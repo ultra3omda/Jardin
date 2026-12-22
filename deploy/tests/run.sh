@@ -46,6 +46,7 @@ new_sandbox() {
   export STUB_LOG="$SANDBOX/stub.log"
   export STUB_PROBE='ok'
   export STUB_IMAGES=''
+  unset STUB_FAIL_PULL STUB_FAIL_UP_COUNT
   export KLASSO_PROBE_ATTEMPTS=2
   export KLASSO_PROBE_DELAY=0
   : > "$STUB_LOG"
@@ -220,6 +221,68 @@ test_deploy() {
   assert_eq 'failed probe on a first deploy exits 2' 2 "$DEPLOY_CODE"
   assert_contains 'first-deploy failure stops the stack' "$(cat "$STUB_LOG")" ' down'
   assert_eq 'first-deploy failure leaves no images.env' 'absent' "$([[ -f "$KLASSO_ROOT/preprod/images.env" ]] && echo present || echo absent)"
+  cleanup_sandbox
+
+  # A failed pull must change nothing: the running version stays described.
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  export STUB_FAIL_PULL=1
+  run_deploy preprod "$SHA_B"
+  assert_eq 'a failed pull exits 3' 3 "$DEPLOY_CODE"
+  assert_contains 'a failed pull leaves images.env on the running version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
+  assert_not_contains 'a failed pull never records the version it could not fetch' "$(cat "$KLASSO_ROOT/preprod/images.env")" "$SHA_B"
+  assert_not_contains 'a failed pull does not restart anything' "$(cat "$STUB_LOG")" ' up -d'
+  assert_eq 'a failed pull leaves no temporary file' 0 "$(find "$KLASSO_ROOT/preprod" -name 'images.next.env' | wc -l | tr -d ' ')"
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env preprod
+  export STUB_FAIL_PULL=1
+  run_deploy preprod "$SHA_A"
+  assert_eq 'a failed pull on a first deploy exits 3' 3 "$DEPLOY_CODE"
+  assert_eq 'a failed pull on a first deploy records nothing' 'absent' "$([[ -f "$KLASSO_ROOT/preprod/images.env" ]] && echo present || echo absent)"
+  cleanup_sandbox
+
+  # A healthy -> B cannot be pulled -> C fails its probes: rollback must land
+  # on A, the last version that actually ran, never on B.
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  local sha_c='cccccccccccccccccccccccccccccccccccccccc'
+  export STUB_FAIL_PULL=1
+  run_deploy preprod "$SHA_B"
+  unset STUB_FAIL_PULL
+  export STUB_PROBE='fail'
+  run_deploy preprod "$sha_c"
+  assert_eq 'the later failing deploy exits 1' 1 "$DEPLOY_CODE"
+  assert_contains 'rollback lands on the last version that ran' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
+  assert_not_contains 'rollback never starts the version that was never pulled' "$(cat "$KLASSO_ROOT/preprod/images.env")" "$SHA_B"
+  cleanup_sandbox
+
+  # `up` itself failing (a container cannot start) is a failed deployment too.
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  export STUB_FAIL_UP_COUNT=1
+  run_deploy preprod "$SHA_B"
+  assert_eq 'a failing "up" with a previous version exits 1' 1 "$DEPLOY_CODE"
+  assert_contains 'a failing "up" restores the previous version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
+  assert_eq 'a failing "up" is followed by a restoring "up"' 2 "$(grep -c ' up -d' "$STUB_LOG")"
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env preprod
+  export STUB_FAIL_UP_COUNT=1
+  run_deploy preprod "$SHA_A"
+  assert_eq 'a failing "up" on a first deploy exits 2' 2 "$DEPLOY_CODE"
+  assert_contains 'a failing "up" on a first deploy stops the stack' "$(cat "$STUB_LOG")" ' down'
+  assert_eq 'a failing "up" on a first deploy leaves no images.env' 'absent' "$([[ -f "$KLASSO_ROOT/preprod/images.env" ]] && echo present || echo absent)"
   cleanup_sandbox
 
   new_sandbox

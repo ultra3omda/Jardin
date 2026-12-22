@@ -5,9 +5,10 @@
 #
 # Exit codes:
 #   0  deployed and healthy
-#   1  probes failed, previous version restored
-#   2  probes failed on a first deployment, stack stopped
-#   64 / 66 / 70  bad arguments / environment not installed / data disk missing
+#   1  the new version did not start or failed its probes; previous version restored
+#   2  same on a first deployment (nothing to restore): stack stopped
+#   3  the images could not be pulled; nothing was changed
+#   64 / 66 / 70 / 75  bad arguments / not installed / data disk missing / busy
 #
 # Rolling back restores the previous images only. Database migrations applied
 # by the failed version are not undone, which is why migrations must stay
@@ -23,6 +24,9 @@ readonly PROBE_DELAY_SECONDS="${KLASSO_PROBE_DELAY:-2}"
 readonly PROBE_TIMEOUT_SECONDS=5
 readonly WEB_PROBE_PATH='/fr'
 readonly API_PROBE_PATH='/health'
+readonly EXIT_ROLLED_BACK=1
+readonly EXIT_STOPPED=2
+readonly EXIT_PULL_FAILED=3
 
 env="${1:-}"
 sha="${2:-}"
@@ -72,22 +76,33 @@ prune_images() {
   done < <(docker image ls --format '{{.Repository}}:{{.Tag}}')
 }
 
+lock_environment "$env"
+
+# 1. Fetch the candidate version without touching the description of what is
+#    running: if the images cannot be pulled, nothing has changed.
+candidate_file="$dir/images.next.env"
+trap 'rm -f "$candidate_file"' EXIT
+render_images > "$candidate_file"
+
+log "deploying $sha on $env"
+if ! KLASSO_IMAGES_FILE="$candidate_file" compose "$env" pull; then
+  log "could not pull the images of $sha: nothing was changed on $env"
+  exit "$EXIT_PULL_FAILED"
+fi
+
+# 2. Make it the current version, remembering the one it replaces.
 had_previous='no'
 if [[ -f "$images_file" ]]; then
   had_previous='yes'
   # Re-deploying the running version must not overwrite the real previous one.
-  if [[ "$(cat "$images_file")" != "$(render_images)" ]]; then
+  if [[ "$(cat "$images_file")" != "$(cat "$candidate_file")" ]]; then
     cp "$images_file" "$previous_file"
   fi
 fi
+mv "$candidate_file" "$images_file"
 
-render_images > "$images_file"
-
-log "deploying $sha on $env"
-compose "$env" pull
-compose "$env" up -d --remove-orphans
-
-if is_healthy; then
+# 3. Start it. A stack that does not start is treated like failed probes.
+if compose "$env" up -d --remove-orphans && is_healthy; then
   log "deployed $sha on $env"
   prune_images
   exit 0
@@ -96,11 +111,11 @@ fi
 if [[ "$had_previous" == 'yes' && -f "$previous_file" ]]; then
   log "restoring the previous version on $env"
   cp "$previous_file" "$images_file"
-  compose "$env" up -d --remove-orphans
-  exit 1
+  compose "$env" up -d --remove-orphans || log "the previous version did not start either: manual action needed on $env"
+  exit "$EXIT_ROLLED_BACK"
 fi
 
 log "no previous version to restore on $env: stopping the stack"
-compose "$env" down
+compose "$env" down || log "could not stop the stack on $env"
 rm -f "$images_file"
-exit 2
+exit "$EXIT_STOPPED"

@@ -7,6 +7,10 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # constants are consumed by the scripts that source this file
 
+# Byte-wise matching: in some locales [a-z] also matches uppercase or accented
+# letters, which would loosen every pattern below.
+export LC_ALL=C
+
 # Root of the Klasso data disk. Overridable for tests only: sshd does not pass
 # client-chosen environment variables to a forced command.
 KLASSO_ROOT="${KLASSO_ROOT:-/mnt/klasso}"
@@ -16,6 +20,7 @@ readonly EXIT_USAGE=64
 readonly EXIT_FORBIDDEN=65
 readonly EXIT_NOT_INSTALLED=66
 readonly EXIT_NO_DISK=70
+readonly EXIT_BUSY=75
 
 # Created once when the data disk is mounted. Its absence means the mount point
 # is an empty directory on the system disk: nothing may be written there.
@@ -91,7 +96,17 @@ read_setting() { # file key
   return 1
 }
 
+# Takes an exclusive lock for one environment, held until the script exits, so
+# two deployments of the same environment never interleave.
+lock_environment() { # env
+  command -v flock > /dev/null 2>&1 || return 0
+  exec 9> "$(env_dir "$1")/.lock"
+  flock --nonblock 9 || die "$EXIT_BUSY" "another operation is running on $1"
+}
+
 # Runs `docker compose` for one environment with its project name and files.
+# KLASSO_IMAGES_FILE overrides which image set is used (deploy.sh pulls a
+# candidate version before making it the current one).
 compose() { # env args...
   local env="$1" dir
   shift
@@ -101,6 +116,6 @@ compose() { # env args...
     --project-directory "$dir" \
     --file "$dir/compose.yml" \
     --env-file "$dir/stack.env" \
-    --env-file "$dir/images.env" \
+    --env-file "${KLASSO_IMAGES_FILE:-$dir/images.env}" \
     "$@"
 }
