@@ -49,7 +49,7 @@
 - Modify: `apps/api/src/common/config/env.validation.ts`, `apps/api/src/common/config/configuration.ts`, `apps/api/src/main.ts`, `deploy/env/app.env.example`, `docs/deploy/vps.md`
 
 **Interfaces:**
-- Produces: `parseTrustProxy(raw: string | undefined): false | string[]` ; clé de configuration `trustProxy` ; variable `TRUST_PROXY` (valeur du VPS : `loopback,uniquelocal`).
+- Produces: `parseTrustProxy(raw: string | undefined): false | string[]` ; clé de configuration `trustProxy` ; variable `TRUST_PROXY` (valeur du VPS : `uniquelocal`).
 
 - [ ] **Step 1: Constat en préprod (avant correction)** — depuis le poste, 105 requêtes `GET https://api-preprod.klasso.tn/api/auth/me` ; puis une requête depuis le serveur lui-même. Expected: la requête venue du serveur reçoit `429`, preuve que les deux clients partagent un compteur. (Constaté le 2026-12-22 : 102 réponses `401` puis `429` depuis le poste, et `429` pour la requête du serveur.)
 - [ ] **Step 2: Écrire les tests qui échouent** dans `trust-proxy.spec.ts` :
@@ -64,7 +64,7 @@
 - [ ] **Step 4: Implémenter `parseTrustProxy`** — valeurs admises : `loopback`, `linklocal`, `uniquelocal`, une adresse IPv4 ou IPv6, un bloc CIDR (validation par `node:net`). Tout le reste lève une erreur.
 - [ ] **Step 5: Brancher** — `TRUST_PROXY` optionnelle dans `env.validation.ts` ; `trustProxy` dans `configuration.ts` ; dans `main.ts`, `NestFactory.create<NestExpressApplication>` puis `app.set('trust proxy', …)` avant les middlewares. Sans variable, comportement actuel inchangé.
 - [ ] **Step 6: Relancer le test de l'étape 3.** Expected: PASS.
-- [ ] **Step 7: Documenter** — `TRUST_PROXY=loopback,uniquelocal` dans `deploy/env/app.env.example` avec la raison ; paragraphe dans `docs/deploy/vps.md`.
+- [ ] **Step 7: Documenter** — `TRUST_PROXY=uniquelocal` dans `deploy/env/app.env.example` avec la raison ; paragraphe dans `docs/deploy/vps.md`.
 - [ ] **Step 8: Commit** — `fix(api): resolve the client address behind the reverse proxy`
 
 ### Task 2: Planification des sauvegardes (dépôt)
@@ -84,7 +84,7 @@
 - [ ] **Step 5: Documenter** l'installation, l'activation et l'essai de restauration dans `docs/deploy/vps.md`.
 - [ ] **Step 6: Commit** — `feat(deploy): schedule database backups with a systemd timer`
 - [ ] **Step 7: PR des tâches 1 et 2 vers `fatma`**, CI verte, fusion, déploiement préprod.
-- [ ] **Step 8: Contrôle en préprod** — ajouter `TRUST_PROXY=loopback,uniquelocal` à `preprod/app.env`, recréer le conteneur API, refaire l'étape 1 de la tâche 1. Expected: la requête venue du serveur reçoit `401`, pas `429`.
+- [ ] **Step 8: Contrôle en préprod** — ajouter `TRUST_PROXY=uniquelocal` à `preprod/app.env`, recréer le conteneur API, refaire l'étape 1 de la tâche 1. Expected: la requête venue du serveur reçoit `401`, pas `429`.
 
 ### Task 3: Place sur le disque système [accord]
 
