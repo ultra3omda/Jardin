@@ -24,6 +24,10 @@ import {
   UserRole,
 } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import {
+  PLATFORM_SUPER_ADMIN_EMAIL,
+  ensurePlatformSuperAdmin,
+} from '../src/common/seed/platform-super-admin';
 import { DEMO_TENANT_BRANDS } from '../src/demo-login/demo-login.tenants';
 
 const prisma = new PrismaClient();
@@ -1298,16 +1302,10 @@ async function main(): Promise<void> {
   await upsertUser({ tenantId: maternelle.id, email: 'parent@demo-maternelle.klasso.tn', firstName: 'Fatma',   lastName: 'Zouari',   role: UserRole.PARENT,       passwordHash });
   await upsertUser({ tenantId: maternelle.id, email: 'staff@demo-maternelle.klasso.tn',  firstName: 'Nour',    lastName: 'Hamdi',    role: UserRole.STAFF,        passwordHash });
 
-  // Vrai super-admin (NON exposé en démo). Mot de passe à définir via le
+  // Vrai super-admin (NON exposé en démo) : jamais le mot de passe de démo,
+  // et un compte existant n'est pas modifié. Mot de passe à définir via le
   // workflow reset-super-admin (SUPER_ADMIN_EMAIL=support@klasso.tn).
-  const superAdmin = await upsertUser({
-    tenantId: null,
-    email: 'support@klasso.tn',
-    firstName: 'Support',
-    lastName: 'Klasso',
-    role: UserRole.SUPER_ADMIN,
-    passwordHash,
-  });
+  const superAdmin = await ensurePlatformSuperAdmin(prisma);
 
   // -- GTM — A signed organization still awaiting its admin's onboarding -----
   // Kept as a demo school (slug demo-*, hidden from the super-admin views).
@@ -1490,7 +1488,7 @@ async function main(): Promise<void> {
   console.log(`    teacher : anim@demo-maternelle.klasso.tn`);
   console.log(`    parent  : parent@demo-maternelle.klasso.tn`);
   console.log(`    staff   : staff@demo-maternelle.klasso.tn`);
-  console.log(`  Super-admin (réel, non-démo): support@klasso.tn`);
+  console.log(`  Super-admin (réel, non-démo): ${PLATFORM_SUPER_ADMIN_EMAIL} — mot de passe inchangé par le seed`);
   if (seedDemoContent) {
     console.log(`  Commercial : commercial@klasso.tn`);
     console.log(`  Pending org (commercial pipeline): ${pendingOrg.slug}`);
