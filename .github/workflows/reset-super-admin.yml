@@ -16,9 +16,11 @@ on:
         required: false
         default: 'support@klasso.tn'
       password:
-        description: 'Mot de passe (>=12 car.). Laisser VIDE pour en générer un automatiquement (affiché dans les logs).'
-        required: false
-        default: ''
+        description: 'Nouveau mot de passe (12 caractères minimum). Masqué dans les journaux.'
+        required: true
+
+permissions:
+  contents: read
 
 concurrency:
   group: klasso-maintenance-${{ inputs.environment }}
@@ -28,20 +30,29 @@ jobs:
   reset:
     name: Reset super-admin (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      # Inputs travel as environment variables, then on the command's standard
-      # input: never on a command line, here or on the server.
+      # This repository is public, so are its logs. A step's `env:` block is
+      # printed there and workflow inputs are not masked: the password is read
+      # from the event payload and masked BEFORE anything can echo it (the
+      # script on the server prints the credentials it has just set).
       - name: Prepare parameters
         env:
           SUPER_ADMIN_EMAIL: ${{ inputs.email }}
-          SUPER_ADMIN_NEW_PASSWORD: ${{ inputs.password }}
         run: |
           umask 077
+          password="$(jq -r '.inputs.password // ""' "$GITHUB_EVENT_PATH")"
+          if [ "${#password}" -lt 12 ]; then
+            echo "::error::Le mot de passe doit contenir au moins 12 caractères."
+            exit 1
+          fi
+          echo "::add-mask::$password"
           printf 'SUPER_ADMIN_EMAIL=%s\nSUPER_ADMIN_NEW_PASSWORD=%s\n' \
-            "$SUPER_ADMIN_EMAIL" "$SUPER_ADMIN_NEW_PASSWORD" > "$RUNNER_TEMP/parameters"
+            "$SUPER_ADMIN_EMAIL" "$password" > "$RUNNER_TEMP/parameters"
 
       - name: Run on the server
         uses: ./.github/actions/klasso-remote

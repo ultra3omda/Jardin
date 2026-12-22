@@ -12,6 +12,9 @@ on:
         options: [preprod, prod]
         default: preprod
 
+permissions:
+  contents: read
+
 concurrency:
   group: klasso-maintenance-${{ inputs.environment }}
   cancel-in-progress: false
@@ -20,6 +23,8 @@ jobs:
   purge:
     name: Purge demo fixtures (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

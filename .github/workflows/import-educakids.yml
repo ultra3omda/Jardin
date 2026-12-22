@@ -25,6 +25,9 @@ on:
         required: false
         default: ''
 
+permissions:
+  contents: read
+
 concurrency:
   group: klasso-maintenance-${{ inputs.environment }}
   cancel-in-progress: false
@@ -33,6 +36,8 @@ jobs:
   import:
     name: Import EducaKids (${{ inputs.environment }}, ${{ inputs.dry_run && 'dry-run' || 'RÉEL' }})
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
     timeout-minutes: 45
     steps:
       - name: Garde-fou confirmation (import réel)

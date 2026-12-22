@@ -19,6 +19,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: klasso-maintenance-${{ inputs.environment }}
   cancel-in-progress: false
@@ -27,6 +30,8 @@ jobs:
   seed:
     name: Seed demo data (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
     timeout-minutes: 20
     steps:
       - name: Refuse a reset outside preprod

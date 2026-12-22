@@ -58,6 +58,9 @@ jobs:
       - name: Compose safety checks
         run: bash deploy/tests/compose.sh
 
+      - name: Workflow hygiene checks
+        run: bash deploy/tests/workflows.sh
+
   build:
     name: Build images (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})
     needs: checks
@@ -249,6 +252,8 @@ jobs:
     needs: [build, mobile]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preprod' }}
     timeout-minutes: 20
     steps:
       # Without the server secrets (repository not wired to a server yet) the
