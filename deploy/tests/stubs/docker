@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Test double for `docker`: records its arguments and fakes the few outputs
+# the scripts under test read. Never talks to a real Docker daemon.
+printf 'docker %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
+
+case " $* " in
+  *' image ls '*)
+    printf '%s\n' "${STUB_IMAGES:-}"
+    ;;
+  *' exec -T postgres '*)
+    [[ "${STUB_DUMP:-}" == 'empty' ]] || printf 'PGDMP-fake-dump\n'
+    ;;
+esac
+exit 0

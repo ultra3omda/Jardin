@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Shared helpers for the Klasso server-side scripts. Sourced, never executed.
+#
+# Every argument that reaches these scripts ultimately comes from a CI job over
+# SSH, so each one is validated against a closed pattern before any use, and
+# nothing is ever passed to `eval` or to a shell as text.
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # constants are consumed by the scripts that source this file
+
+# Root of the Klasso data disk. Overridable for tests only: sshd does not pass
+# client-chosen environment variables to a forced command.
+KLASSO_ROOT="${KLASSO_ROOT:-/mnt/klasso}"
+KLASSO_IMAGE_PREFIX="${KLASSO_IMAGE_PREFIX:-ghcr.io/ultra3omda/klasso}"
+
+readonly EXIT_USAGE=64
+readonly EXIT_FORBIDDEN=65
+readonly EXIT_NOT_INSTALLED=66
+readonly EXIT_NO_DISK=70
+
+# Created once when the data disk is mounted. Its absence means the mount point
+# is an empty directory on the system disk: nothing may be written there.
+readonly DISK_SENTINEL='.klasso-disk'
+
+log() {
+  printf 'klasso: %s\n' "$*" >&2
+}
+
+die() { # exit-code message...
+  local code="$1"
+  shift
+  log "$*"
+  exit "$code"
+}
+
+require_env() {
+  case "${1:-}" in
+    prod | preprod) ;;
+    *) die "$EXIT_USAGE" 'unknown environment (expected prod or preprod)' ;;
+  esac
+}
+
+require_sha() {
+  [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]] || die "$EXIT_USAGE" 'invalid commit sha (expected 40 lowercase hex characters)'
+}
+
+require_task() {
+  case "${1:-}" in
+    seed-demo | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids) ;;
+    *) die "$EXIT_USAGE" 'unknown maintenance task' ;;
+  esac
+}
+
+# Wiping the database is only ever allowed on the preprod environment.
+require_task_allowed() { # env task
+  if [[ "$1" == 'prod' && "$2" == 'reset-and-seed-demo' ]]; then
+    die "$EXIT_FORBIDDEN" 'reset-and-seed-demo is forbidden on prod'
+  fi
+}
+
+require_disk() {
+  [[ -f "$KLASSO_ROOT/$DISK_SENTINEL" ]] \
+    || die "$EXIT_NO_DISK" "data disk is not mounted (missing $KLASSO_ROOT/$DISK_SENTINEL)"
+}
+
+env_dir() { # env
+  printf '%s/%s\n' "$KLASSO_ROOT" "$1"
+}
+
+require_installed() { # env
+  local dir file
+  dir="$(env_dir "$1")"
+  for file in compose.yml stack.env app.env; do
+    [[ -f "$dir/$file" ]] || die "$EXIT_NOT_INSTALLED" "environment $1 is not installed (missing $file)"
+  done
+}
+
+require_deployed() { # env
+  [[ -f "$(env_dir "$1")/images.env" ]] || die "$EXIT_NOT_INSTALLED" "nothing is deployed on $1 yet"
+}
+
+# Prints the value of KEY in a KEY=value file. The file is read as data: it is
+# never sourced, so its content cannot run anything.
+read_setting() { # file key
+  local line
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "$2="* ]]; then
+      printf '%s\n' "${line#*=}"
+      return 0
+    fi
+  done < "$1"
+  return 1
+}
+
+# Runs `docker compose` for one environment with its project name and files.
+compose() { # env args...
+  local env="$1" dir
+  shift
+  dir="$(env_dir "$env")"
+  docker compose \
+    --project-name "klasso-$env" \
+    --project-directory "$dir" \
+    --file "$dir/compose.yml" \
+    --env-file "$dir/stack.env" \
+    --env-file "$dir/images.env" \
+    "$@"
+}
