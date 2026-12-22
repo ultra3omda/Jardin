@@ -399,6 +399,32 @@ test_maintenance() {
   run_maintenance preprod purge-demo-fixtures ''
   assert_eq 'refuses to run before anything is deployed (66)' 66 "$MAINT_CODE"
   cleanup_sandbox
+
+  # import-educakids: parameters, one empty line, then the export as a tarball.
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  mkdir -p "$SANDBOX/export/data"
+  echo '[]' > "$SANDBOX/export/data/students.json"
+  {
+    printf 'TENANT_NAME=Smiley\nDRY_RUN=true\n\n'
+    tar -czf - -C "$SANDBOX/export" .
+  } > "$SANDBOX/import-input"
+  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/import-input" > "$SANDBOX/maint.out" 2>&1
+  assert_eq 'import-educakids accepts parameters followed by a payload' 0 "$?"
+  assert_contains 'mounts the export read-only where the script reads it' "$(cat "$STUB_LOG")" ':/repo/tools/educakids-export/output:ro'
+  assert_contains 'forwards the tenant name by name only' "$(cat "$STUB_LOG")" '-e TENANT_NAME'
+  assert_not_contains 'keeps the tenant name off the command line' "$(cat "$STUB_LOG")" 'Smiley'
+  assert_eq 'the export does not outlive the task' 0 "$(find "$KLASSO_ROOT/preprod" -maxdepth 1 -name '.import.*' | wc -l | tr -d ' ')"
+
+  : > "$STUB_LOG"
+  printf 'TENANT_NAME=Smiley\n\nthis is not a tarball' > "$SANDBOX/bad-input"
+  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/bad-input" > "$SANDBOX/maint.out" 2>&1
+  assert_eq 'a payload that is not a tarball is refused (65)' 65 "$?"
+  assert_eq 'runs nothing when the payload is refused' '' "$(cat "$STUB_LOG")"
+  assert_eq 'a refused payload is cleaned up too' 0 "$(find "$KLASSO_ROOT/preprod" -maxdepth 1 -name '.import.*' | wc -l | tr -d ' ')"
+  cleanup_sandbox
 }
 
 # --- backup.sh ----------------------------------------------------------------

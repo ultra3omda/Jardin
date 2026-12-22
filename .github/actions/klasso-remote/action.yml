@@ -1,0 +1,52 @@
+name: Klasso remote command
+description: >
+  Runs one command on the Klasso server through the restricted CI deploy key.
+  The key is locked server-side to deploy/bin/klasso-ci, which accepts only
+  `deploy <env> <sha>`, `mobile <env> <sha>` and `maintenance <env> <task>`.
+
+inputs:
+  host:
+    description: Server host name or address (secret).
+    required: true
+  ssh-key:
+    description: Private deploy key (secret).
+    required: true
+  known-hosts:
+    description: known_hosts line(s) of the server (secret).
+    required: true
+  command:
+    description: The klasso-ci command, e.g. "deploy preprod <sha>".
+    required: true
+  stdin-file:
+    description: Optional file sent on the command's standard input.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Run on the server
+      shell: bash
+      env:
+        KLASSO_HOST: ${{ inputs.host }}
+        KLASSO_SSH_KEY: ${{ inputs.ssh-key }}
+        KLASSO_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        KLASSO_COMMAND: ${{ inputs.command }}
+        KLASSO_STDIN_FILE: ${{ inputs.stdin-file }}
+      run: |
+        set -euo pipefail
+        if [ -z "$KLASSO_HOST" ] || [ -z "$KLASSO_SSH_KEY" ] || [ -z "$KLASSO_KNOWN_HOSTS" ]; then
+          echo "::error::Secrets VPS_HOST, VPS_SSH_KEY and VPS_KNOWN_HOSTS are required."
+          exit 1
+        fi
+        # The key exists on disk only for the duration of this step.
+        key_file="$(mktemp)"
+        hosts_file="$(mktemp)"
+        trap 'rm -f "$key_file" "$hosts_file"' EXIT
+        printf '%s\n' "$KLASSO_SSH_KEY" > "$key_file"
+        chmod 600 "$key_file"
+        printf '%s\n' "$KLASSO_KNOWN_HOSTS" > "$hosts_file"
+        ssh -i "$key_file" \
+          -o IdentitiesOnly=yes -o BatchMode=yes \
+          -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts_file" \
+          "klasso-deploy@$KLASSO_HOST" "$KLASSO_COMMAND" < "${KLASSO_STDIN_FILE:-/dev/null}"
