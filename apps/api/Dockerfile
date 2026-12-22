@@ -33,7 +33,12 @@ WORKDIR /repo/apps/api
 
 # ---- prod-deps stage: drop dev dependencies, regenerate the Prisma client ----
 FROM build AS prod-deps
-RUN pnpm install --frozen-lockfile --prod --filter "@ecole-saas/api..." \
+# Start from empty node_modules: a `--prod` install on top of the full one
+# unlinks dev packages but leaves them on disk in the virtual store (turbo,
+# swc, typescript… several hundred MB). Packages come back from pnpm's store,
+# already filled by the build stage.
+RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules \
+  && pnpm install --frozen-lockfile --prod --filter "@ecole-saas/api..." \
   && pnpm --filter @ecole-saas/api exec prisma generate
 
 # ---- runtime stage: minimal layout, workspace symlinks preserved ----

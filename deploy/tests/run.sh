@@ -191,6 +191,22 @@ test_deploy() {
   assert_contains 'uses the environment project name' "$(cat "$STUB_LOG")" '--project-name klasso-preprod'
   cleanup_sandbox
 
+  # docker compose stats its working directory: started from a directory the
+  # deploy user cannot read (an administrator's home, via sudo) it fails with
+  # "permission denied". Every compose call must run from the environment's own
+  # directory, wherever the script was launched from.
+  new_sandbox
+  mount_disk
+  install_env preprod
+  mkdir -p "$SANDBOX/elsewhere"
+  (cd "$SANDBOX/elsewhere" && with_stubs bash "$BIN_DIR/deploy.sh" preprod "$SHA_A" > "$SANDBOX/deploy.out" 2>&1)
+  local compose_calls
+  compose_calls="$(awk -F '\t' '$2 == "compose" { print $1 }' "${STUB_LOG}.cwd")"
+  assert_eq 'compose was called' 'yes' "$([[ -n "$compose_calls" ]] && echo yes || echo no)"
+  assert_eq 'compose never runs from the caller directory' 0 "$(grep -c '/elsewhere' <<< "$compose_calls")"
+  assert_eq 'every compose call runs from the environment directory' "$(wc -l <<< "$compose_calls" | tr -d ' ')" "$(grep -c '/klasso/preprod' <<< "$compose_calls")"
+  cleanup_sandbox
+
   new_sandbox
   mount_disk
   install_env preprod
