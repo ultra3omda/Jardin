@@ -119,9 +119,12 @@ Pour chaque environnement, copier `deploy/env/stack.env.example` et `app.env.exa
 - générer **sur le serveur** le mot de passe PostgreSQL (`openssl rand -hex 32`) et les deux secrets
   JWT (`openssl rand -hex 48`) ; reporter ce mot de passe dans `DATABASE_URL`, dans le même `stack.env` ;
 - recopier à la main les clés des services externes (R2, Resend, Sentry) ;
-- garder `TRUST_PROXY=loopback,uniquelocal` : l'API n'est joignable qu'à travers Caddy, et sans ce
-  réglage elle prendrait Caddy pour l'unique visiteur — tous les utilisateurs partageraient alors le
-  même compteur de limitation de débit, et le journal d'audit n'enregistrerait qu'une seule adresse ;
+- garder `TRUST_PROXY=uniquelocal` : l'API n'est joignable qu'à travers Caddy, et sans ce réglage
+  elle prendrait Caddy pour l'unique client — toutes les requêtes partageraient alors le même compteur
+  de limitation de débit, et le journal d'audit n'enregistrerait qu'une seule adresse. **Limite
+  connue** : cela ne distingue que les clients qui appellent l'API directement (application mobile).
+  Le site relaie les appels de ses visiteurs sans transmettre leur adresse : tant que ce n'est pas
+  corrigé, tous les visiteurs du site hébergé sur le serveur partagent un même compteur ;
 - en préprod : secrets JWT distincts de la production, `DEMO_ACCOUNTS_ENABLED=true`, e-mail en bac à sable.
 
 Aucun de ces fichiers ne passe par le dépôt ni par la CI.

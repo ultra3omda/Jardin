@@ -15,4 +15,7 @@ User=klasso-deploy
 Group=klasso-deploy
 WorkingDirectory=/mnt/klasso
 ExecStart=/mnt/klasso/bin/backup.sh %i
+# A dump takes seconds. A run that hangs must end, or it would hold the unit
+# "activating" and silently block every later backup.
+TimeoutStartSec=30min
 NoNewPrivileges=true

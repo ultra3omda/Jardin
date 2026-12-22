@@ -601,6 +601,11 @@ test_systemd() {
   assert_eq 'the backup service never runs as a root-capable unit' \
     'true' "$(unit_value "$service" NoNewPrivileges)"
 
+  assert_eq 'a hung backup is stopped instead of blocking every later run' \
+    'yes' "$([[ -n "$(unit_value "$service" TimeoutStartSec)" ]] && echo yes || echo no)"
+  assert_eq 'the timer can be enabled: it has an [Install] section' \
+    '1' "$(grep -c '^\[Install\]$' "$timer" 2>/dev/null)"
+
   assert_eq 'the timer fires daily' 'daily' "$(unit_value "$timer" OnCalendar | cut -d' ' -f1)"
   assert_eq 'a run missed while the server was down is caught up' 'true' "$(unit_value "$timer" Persistent)"
   assert_eq 'runs are spread to avoid a fixed-minute spike' \

@@ -43,6 +43,32 @@ describe('parseTrustProxy', () => {
       expect(() => parseTrustProxy(raw)).toThrow(/TRUST_PROXY/);
     },
   );
+
+  it.each([
+    '0.0.0.0/0',
+    '::/0',
+    '10.0.0.0/7',
+    '::/1',
+    'fc00::/6',
+    '::ffff:10.0.0.0/8',
+    '::ffff:a00:0/104',
+    '0:0:0:0:0:ffff:a00:0/104',
+  ])('refuses %j, a block wide enough to cover public addresses', (raw) => {
+    expect(() => parseTrustProxy(raw)).toThrow(/TRUST_PROXY/);
+  });
+
+  it.each(['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7', 'fd00::/8', 'uniquelocal'])(
+    'accepts %j, and Express then trusts a private proxy but not a public one',
+    async (raw) => {
+      const app = buildApp(parseTrustProxy(`loopback,${raw}`));
+
+      const response = await request(app)
+        .get('/ip')
+        .set('X-Forwarded-For', `8.8.8.8, ${CLIENT_ADDRESS}`);
+
+      expect(response.body.ip).toBe(CLIENT_ADDRESS);
+    },
+  );
 });
 
 describe('client address behind a trusted proxy', () => {
