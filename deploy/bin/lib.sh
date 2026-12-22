@@ -139,7 +139,7 @@ compose() { # env args...
   # Run from the environment's directory: compose stats its working directory
   # and fails when the caller's one is not readable by the deploy user.
   (
-    cd "$dir"
+    cd "$dir" || die "$EXIT_NOT_INSTALLED" "cannot enter $dir"
     docker compose \
       --project-name "klasso-$env" \
       --project-directory "$dir" \
