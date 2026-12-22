@@ -49,6 +49,7 @@
 - **Web** : Vercel projet `ecole-saas` → déployé par `.github/workflows/deploy-web.yml` (Vercel CLI **pinné 54.6.1**, deploy `--archive=tgz` pour la limite Hobby)
 - **Mobile web** : Vercel projet `klasso-mobile` (`expo export --platform web`) → `deploy-mobile.yml`
 - **API** : Railway (auto-deploy sur push main, `prisma migrate deploy` au boot) → `api.klasso.tn`
+- **Préprod** : branche `fatma` → Vercel Preview (web + mobile web) et environnement Railway préprod (si `RAILWAY_TOKEN_PREPROD` configuré) — voir `docs/deploy/preprod.md`
 - **DB** : Neon PostgreSQL · **Stores** : EAS Build/Submit (profils dans `eas.json`, API URL = `api.klasso.tn`)
 - Workflows annexes : `seed-prod.yml` (re-seed démo manuel), `reset-super-admin.yml`, `purge-demo-fixtures.yml`
 - **Règle cloud-first (D22)** : toute fonctionnalité doit être visible via une URL cloud sans setup local. Avant d'ajouter un Dockerfile/config deploy, vérifier l'existant (`curl https://api.klasso.tn/health` + roadmap).
@@ -127,7 +128,7 @@ Le code livré doit être **production-ready**, pas un prototype.
 
 ### Principes
 1. **Vagues incrémentales** — chaque vague = livrable 1-3j, testable et déployable, avec spec/plan dans `docs/superpowers/`
-2. **Trunk-based light** — `main` (prod, auto-deploy) + feature branches courtes + PRs
+2. **Préprod d'abord** (locked 2026-12-22) — `main` = prod (auto-deploy) · `fatma` = préprod permanente (auto-deploy préprod) · feature branches courtes + PRs **vers `fatma`**. Rien n'arrive sur `main` sans être passé par `fatma`. Détails : `docs/deploy/preprod.md`
 3. **TDD quand pertinent** (auth, multi-tenant, paie) · **YAGNI** · pas de spéculation
 
 ### Workflow par vague
@@ -137,12 +138,15 @@ Le code livré doit être **production-ready**, pas un prototype.
 3. Proposer un plan détaillé (fichiers, ordre, tests)
 4. Attendre validation explicite avant de coder
 5. Coder par sous-tâche avec commits atomiques
-6. Tester localement (pnpm test, pnpm build) — push = deploy prod après merge !
-7. Récap + ouvrir une PR vers main
+6. Tester localement (pnpm test, pnpm build)
+7. Récap + ouvrir une PR vers `fatma` (préprod) — JAMAIS directement vers main
 8. Attendre la CI verte (lint + type + build + tests + e2e)
-9. CI verte → MERGE AUTOMATIQUE (`gh pr merge <N> --merge`)
+9. CI verte → MERGE AUTOMATIQUE dans `fatma` (`gh pr merge <N> --merge`) → déploiement préprod
    — ne PAS attendre d'OK explicite tant que la CI est verte (politique locked 2026-05-22).
-10. STOP — ne JAMAIS commencer la vague suivante sans validation utilisateur
+10. L'utilisateur teste en préprod. Mise en prod = PR `fatma → main`, ouverte et mergée
+    UNIQUEMENT sur validation explicite de l'utilisateur (merge commit, jamais squash ;
+    ne jamais supprimer `fatma`).
+11. STOP — ne JAMAIS commencer la vague suivante sans validation utilisateur
 ```
 
 > Exceptions à la règle 9 (validation explicite TOUJOURS requise) : `git push --force` /
