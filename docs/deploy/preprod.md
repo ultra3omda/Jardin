@@ -31,6 +31,18 @@ jamais cibler la production : pas de `--prod` côté Vercel, pas de token Railwa
 
 L'URL de chaque déploiement préprod est écrite dans le **résumé du run** GitHub Actions.
 
+### Intégration Git Vercel (déjà active)
+
+Les projets Vercel `ecole-saas` et `klasso-mobile` sont aussi connectés au dépôt GitHub : Vercel
+construit de lui-même une preview pour chaque branche poussée, en plus des workflows ci-dessus.
+Pour `fatma`, l'URL de branche attendue (à confirmer au premier push) est stable :
+
+- web : `https://ecole-saas-git-fatma-ultra3omda-6664s-projects.vercel.app`
+- mobile web : `https://klasso-mobile-git-fatma-ultra3omda-6664s-projects.vercel.app`
+
+Chaque push sur `fatma` produit donc deux previews par projet (intégration Git + workflow), comme
+c'est déjà le cas en production sur `main`. Les deux lisent l'environnement Vercel **Preview**.
+
 ## Configuration à faire une fois (hors code)
 
 Tout est optionnel pour que les workflows passent au vert ; sans ces réglages la préprod
