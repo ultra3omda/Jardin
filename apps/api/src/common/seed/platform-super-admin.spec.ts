@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -59,5 +62,21 @@ describe('ensurePlatformSuperAdmin', () => {
     expect(user.create).not.toHaveBeenCalled();
     expect(user.update).not.toHaveBeenCalled();
     expect(user.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('prisma/seed.ts', () => {
+  const seedSource = readFileSync(join(__dirname, '../../../prisma/seed.ts'), 'utf8');
+
+  it('creates the super-admin through ensurePlatformSuperAdmin', () => {
+    expect(seedSource).toContain('await ensurePlatformSuperAdmin(prisma)');
+  });
+
+  it('never routes a SUPER_ADMIN through upsertUser, which applies the demo password', () => {
+    const upsertUserCalls = seedSource.match(/upsertUser\(\{[^}]*\}\)/g) ?? [];
+
+    expect(upsertUserCalls.length).toBeGreaterThan(0);
+    expect(upsertUserCalls.filter((call) => call.includes('SUPER_ADMIN'))).toEqual([]);
+    expect(upsertUserCalls.filter((call) => call.includes('support@klasso.tn'))).toEqual([]);
   });
 });

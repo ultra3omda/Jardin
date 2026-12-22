@@ -1495,7 +1495,7 @@ async function main(): Promise<void> {
   }
   console.log('');
   if (process.env.NODE_ENV !== 'production') {
-    console.log(`  Password (all accounts): ${password}`);
+    console.log(`  Password (demo accounts only, never the super-admin): ${password}`);
   } else {
     console.log('  Password: (hidden — see seed.ts / team docs)');
   }
