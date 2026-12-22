@@ -136,11 +136,16 @@ compose() { # env args...
   local env="$1" dir
   shift
   dir="$(env_dir "$env")"
-  docker compose \
-    --project-name "klasso-$env" \
-    --project-directory "$dir" \
-    --file "$dir/compose.yml" \
-    --env-file "$dir/stack.env" \
-    --env-file "${KLASSO_IMAGES_FILE:-$dir/images.env}" \
-    "$@"
+  # Run from the environment's directory: compose stats its working directory
+  # and fails when the caller's one is not readable by the deploy user.
+  (
+    cd "$dir"
+    docker compose \
+      --project-name "klasso-$env" \
+      --project-directory "$dir" \
+      --file "$dir/compose.yml" \
+      --env-file "$dir/stack.env" \
+      --env-file "${KLASSO_IMAGES_FILE:-$dir/images.env}" \
+      "$@"
+  )
 }

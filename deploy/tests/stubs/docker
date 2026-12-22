@@ -7,6 +7,8 @@
 #   STUB_FAIL_UP_COUNT=<n>    the first n `compose … up` calls fail
 #   STUB_DUMP=empty           `exec -T postgres` prints nothing
 printf 'docker %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
+# Where each call was made from, for the tests that care about it.
+printf '%s\t%s\n' "$PWD" "$1" >> "${STUB_LOG}.cwd"
 
 case " $* " in
   *' image ls '*)

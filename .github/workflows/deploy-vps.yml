@@ -35,7 +35,9 @@ env:
   IMAGE_PREFIX: ghcr.io/ultra3omda/klasso
   TARGET_ENV: ${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }}
   IS_PROD: ${{ github.ref == 'refs/heads/main' }}
-  API_IMAGE_MAX_MB: 700
+  # Compressed size reported by `docker image inspect` on the runner; the image
+  # takes roughly four times that once unpacked on the server.
+  API_IMAGE_MAX_MB: 200
 
 jobs:
   checks:
