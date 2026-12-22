@@ -9,7 +9,8 @@
   DEMO_PASSWORD="KlassoDemo2026!" pnpm --filter @ecole-saas/api prisma db seed
   ```
 - Sans `DEMO_PASSWORD`, un mot de passe aléatoire est généré et **imprimé en fin de seed**.
-- Un re-seed met à jour le hash de **tous** les comptes sur le `DEMO_PASSWORD` courant (pas de divergence).
+- Un re-seed met à jour le hash de **tous les comptes démo** sur le `DEMO_PASSWORD` courant (pas de divergence).
+- Le super-admin réel n'est **pas** un compte démo : le seed ne lui donne jamais ce mot de passe et ne modifie pas un compte existant.
 
 ## Comptes — École primaire (`demo-ecole`, PRIMARY_SCHOOL)
 | Rôle | Email |
@@ -34,7 +35,7 @@ Données : 14 enfants / 2 classes (Petite Section, Grande Section), familles, jo
 ## Plateforme (SaaS)
 | Rôle | Email |
 |---|---|
-| Super-admin | `super@klasso.tn` |
+| Super-admin (réel, **hors démo**) | `support@klasso.tn` — mot de passe défini par le workflow « Reset super-admin password », voir `demo-scenarios.md` |
 
 ## Connexion
 Web : `/login` (ou `/t/<slug>/login` pour un tenant brandé). Mobile : écran de connexion (code école → email/mot de passe). Endpoint démo rapide : `POST /api/auth/demo-login {"persona":"..."}`.
