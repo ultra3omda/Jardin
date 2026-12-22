@@ -1,0 +1,15 @@
+# Runs klasso-backup@<env>.service once a day.
+#   systemctl enable --now klasso-backup@prod.timer
+[Unit]
+Description=Daily Klasso database backup (%i)
+
+[Timer]
+OnCalendar=daily
+# Other projects share the server: do not start exactly at midnight.
+RandomizedDelaySec=45min
+# A run missed while the server was down happens at the next boot.
+Persistent=true
+Unit=klasso-backup@%i.service
+
+[Install]
+WantedBy=timers.target

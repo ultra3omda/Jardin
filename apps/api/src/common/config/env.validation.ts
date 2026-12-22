@@ -58,6 +58,10 @@ export class EnvironmentVariables {
   @IsString()
   CORS_ORIGIN: string = 'http://localhost:3000';
 
+  // Reverse proxies allowed to report the client address (see trust-proxy.ts).
+  // Unset = trust nobody. The value itself is checked by parseTrustProxy.
+  @IsOptional() @IsString() TRUST_PROXY?: string;
+
   @IsString()
   @Matches(/^https?:\/\/.+/, { message: 'WEB_APP_URL must be an absolute http(s) URL' })
   WEB_APP_URL: string = 'https://klasso.tn';

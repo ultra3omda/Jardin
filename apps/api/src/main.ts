@@ -6,6 +6,7 @@ import './instrument';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
@@ -13,10 +14,13 @@ import { AppModule } from './app.module';
 import { isAllowedOrigin } from './common/config/cors-origin';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
 
   const config = app.get(ConfigService);
+  // Behind a reverse proxy, req.ip must be the visitor, not the proxy: rate
+  // limiting and the audit log both key on it. Off unless TRUST_PROXY is set.
+  app.set('trust proxy', config.get<false | string[]>('trustProxy', false));
   // Railway and some PaaS providers inject PORT — honour it; fall back to apiPort.
   const port =
     parseInt(process.env.PORT ?? '', 10) || config.get<number>('apiPort', 4000);

@@ -119,6 +119,12 @@ Pour chaque environnement, copier `deploy/env/stack.env.example` et `app.env.exa
 - générer **sur le serveur** le mot de passe PostgreSQL (`openssl rand -hex 32`) et les deux secrets
   JWT (`openssl rand -hex 48`) ; reporter ce mot de passe dans `DATABASE_URL`, dans le même `stack.env` ;
 - recopier à la main les clés des services externes (R2, Resend, Sentry) ;
+- garder `TRUST_PROXY=uniquelocal` : l'API n'est joignable qu'à travers Caddy, et sans ce réglage
+  elle prendrait Caddy pour l'unique client — toutes les requêtes partageraient alors le même compteur
+  de limitation de débit, et le journal d'audit n'enregistrerait qu'une seule adresse. **Limite
+  connue** : cela ne distingue que les clients qui appellent l'API directement (application mobile).
+  Le site relaie les appels de ses visiteurs sans transmettre leur adresse : tant que ce n'est pas
+  corrigé, tous les visiteurs du site hébergé sur le serveur partagent un même compteur ;
 - en préprod : secrets JWT distincts de la production, `DEMO_ACCOUNTS_ENABLED=true`, e-mail en bac à sable.
 
 Aucun de ces fichiers ne passe par le dépôt ni par la CI.
@@ -190,7 +196,19 @@ La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` pa
 conservés), et une copie hebdomadaire le dimanche dans `backups/weekly/` (4 conservées). Si
 `backup.env` existe, une copie **chiffrée** part vers le bucket indiqué.
 
-Planification par une minuterie `systemd` quotidienne lancée par `klasso-deploy`.
+Planification par une minuterie `systemd` quotidienne, lancée sous l'utilisateur `klasso-deploy`. Les
+unités sont des gabarits (`deploy/systemd/`), une instance par environnement :
+
+```bash
+sudo install -m 644 deploy/systemd/klasso-backup@.service deploy/systemd/klasso-backup@.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now klasso-backup@prod.timer
+systemctl list-timers 'klasso-backup@*'            # prochaine échéance
+sudo systemctl start klasso-backup@prod.service    # sauvegarde immédiate
+journalctl -u klasso-backup@prod.service -n 20     # résultat de la dernière exécution
+```
+
+La sauvegarde est ignorée, sans erreur, tant que le disque de données n'est pas monté.
 
 > La clé `/mnt/klasso/backup.key` doit exister **aussi hors du serveur**. Sans elle, la copie
 > distante est illisible le jour où le serveur est perdu.
