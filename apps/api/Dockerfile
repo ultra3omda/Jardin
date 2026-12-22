@@ -39,8 +39,13 @@ RUN pnpm install --frozen-lockfile --prod --filter "@ecole-saas/api..." \
 # ---- runtime stage: minimal layout, workspace symlinks preserved ----
 FROM base AS runner
 ENV NODE_ENV=production
-# Hoisted workspace node_modules (incl. Prisma client + engine + CLI for migrate deploy).
+# Workspace node_modules: the virtual store and everything publicly hoisted
+# (incl. Prisma client + engine + CLI for migrate deploy)…
 COPY --from=prod-deps /repo/node_modules ./node_modules
+# …and the api's own node_modules: links into that store for the packages
+# .npmrc keeps OUT of the public hoist (react, react-dom), which the e-mail
+# templates import at boot.
+COPY --from=prod-deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=prod-deps /repo/package.json /repo/pnpm-workspace.yaml /repo/pnpm-lock.yaml ./
 # packages/shared is symlinked from node_modules → its dist must exist at the same path.
 COPY --from=prod-deps /repo/packages/shared/package.json ./packages/shared/package.json
