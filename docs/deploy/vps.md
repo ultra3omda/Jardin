@@ -193,7 +193,19 @@ La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` pa
 conservés), et une copie hebdomadaire le dimanche dans `backups/weekly/` (4 conservées). Si
 `backup.env` existe, une copie **chiffrée** part vers le bucket indiqué.
 
-Planification par une minuterie `systemd` quotidienne lancée par `klasso-deploy`.
+Planification par une minuterie `systemd` quotidienne, lancée sous l'utilisateur `klasso-deploy`. Les
+unités sont des gabarits (`deploy/systemd/`), une instance par environnement :
+
+```bash
+sudo install -m 644 deploy/systemd/klasso-backup@.service deploy/systemd/klasso-backup@.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now klasso-backup@prod.timer
+systemctl list-timers 'klasso-backup@*'            # prochaine échéance
+sudo systemctl start klasso-backup@prod.service    # sauvegarde immédiate
+journalctl -u klasso-backup@prod.service -n 20     # résultat de la dernière exécution
+```
+
+La sauvegarde est ignorée, sans erreur, tant que le disque de données n'est pas monté.
 
 > La clé `/mnt/klasso/backup.key` doit exister **aussi hors du serveur**. Sans elle, la copie
 > distante est illisible le jour où le serveur est perdu.

@@ -1,0 +1,18 @@
+# Database backup of one Klasso environment: klasso-backup@prod, klasso-backup@preprod.
+# Installed in /etc/systemd/system: see docs/deploy/vps.md, "Sauvegardes".
+[Unit]
+Description=Klasso database backup (%i)
+# Without the data disk there is nothing to back up and nowhere to write: skip
+# quietly instead of failing every night.
+ConditionPathExists=/mnt/klasso/.klasso-disk
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Same account as deployments: member of the docker group, owner of backups/.
+User=klasso-deploy
+Group=klasso-deploy
+WorkingDirectory=/mnt/klasso
+ExecStart=/mnt/klasso/bin/backup.sh %i
+NoNewPrivileges=true
