@@ -108,7 +108,7 @@ Pour chaque environnement, copier `deploy/env/stack.env.example` et `app.env.exa
 `/mnt/klasso/<env>/stack.env` et `app.env`, en mode `600`, puis :
 
 - générer **sur le serveur** le mot de passe PostgreSQL (`openssl rand -hex 32`) et les deux secrets
-  JWT (`openssl rand -hex 48`) ;
+  JWT (`openssl rand -hex 48`) ; reporter ce mot de passe dans `DATABASE_URL`, dans le même `stack.env` ;
 - recopier à la main les clés des services externes (R2, Resend, Sentry) ;
 - en préprod : secrets JWT distincts de la production, `DEMO_ACCOUNTS_ENABLED=true`, e-mail en bac à sable.
 
