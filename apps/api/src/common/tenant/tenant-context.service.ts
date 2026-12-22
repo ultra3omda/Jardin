@@ -29,6 +29,37 @@ export interface TenantContext {
    * or outside an HTTP request (system/seed/migration paths).
    */
   rlsTx?: Prisma.TransactionClient;
+  /**
+   * Detached work ({@link TenantContextService.runDetached}) waiting for the
+   * request transaction to commit. Set by `TenantContextInterceptor` together
+   * with `rlsTx`; the interceptor settles it with `flushDetached` (commit) or
+   * `discardDetached` (rollback).
+   */
+  afterCommit?: DetachedWorkQueue;
+}
+
+/**
+ * Detached work parked until the request transaction that scheduled it
+ * settles. Once drained it is closed for good: later work is refused, so the
+ * caller starts it right away instead of parking it on a queue nobody will
+ * drain again.
+ */
+export class DetachedWorkQueue {
+  private pending: Array<() => void> | null = [];
+
+  /** Parks `start`. Returns false when the transaction has already settled. */
+  enqueue(start: () => void): boolean {
+    if (this.pending === null) return false;
+    this.pending.push(start);
+    return true;
+  }
+
+  /** Closes the queue and returns the work that was waiting on it. */
+  drain(): Array<() => void> {
+    const waiting = this.pending ?? [];
+    this.pending = null;
+    return waiting;
+  }
 }
 
 @Injectable()
@@ -62,20 +93,48 @@ export class TenantContextService {
    * R1.1 (RLS) — run fire-and-forget background work (e.g. notification
    * fan-out) DETACHED from the current request's transaction. It keeps the
    * tenant identity (tenantId/role/userId) but drops `rlsTx`, so its queries go
-   * to the normal pooled client instead of the request transaction — which has
-   * already committed by the time the background work runs (otherwise: P2028
-   * "transaction already closed"). Errors are swallowed (callers log their own).
+   * to the normal pooled client instead of the request transaction (otherwise:
+   * P2028 "transaction already closed"). Errors are swallowed (callers log
+   * their own).
    *
-   * Deferred to a microtask so it never adds latency to the triggering request.
+   * While a request transaction is open, the work is QUEUED until that
+   * transaction commits: the pooled client is another connection, which cannot
+   * see the request's uncommitted rows. Starting earlier made the work read
+   * stale data (e.g. domain provisioning not finding the tenant it was just
+   * asked to provision). If the transaction rolls back the work is dropped —
+   * nothing it would act on exists.
+   *
+   * Without a request transaction (RLS sessions off, sockets, jobs) the work is
+   * deferred to a microtask so it never adds latency to the caller.
    */
   runDetached(work: () => Promise<unknown>): void {
     const current = this.als.getStore();
     const run =
       current === undefined
         ? work
-        : () => this.als.run({ ...current, rlsTx: undefined }, work);
-    void Promise.resolve()
-      .then(run)
-      .catch(() => undefined);
+        : () => this.als.run({ ...current, rlsTx: undefined, afterCommit: undefined }, work);
+    const start = (): void => {
+      void Promise.resolve()
+        .then(run)
+        .catch(() => undefined);
+    };
+
+    const isParked = current?.afterCommit?.enqueue(start) === true;
+    if (!isParked) start();
+  }
+
+  /**
+   * The request transaction of `ctx` committed: start the detached work queued
+   * on it. Work scheduled later on the same context starts immediately.
+   */
+  flushDetached(ctx: TenantContext): void {
+    for (const start of ctx.afterCommit?.drain() ?? []) {
+      start();
+    }
+  }
+
+  /** The request transaction of `ctx` rolled back: drop its queued detached work. */
+  discardDetached(ctx: TenantContext): void {
+    ctx.afterCommit?.drain();
   }
 }
