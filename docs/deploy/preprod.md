@@ -20,69 +20,45 @@ feature branch ──PR──▶ fatma ──(tests préprod OK + validation)─
 
 ## Ce qui se déclenche
 
-| Événement                 | CI (`ci.yml`) | Web (`deploy-web.yml`) | Mobile web (`deploy-mobile.yml`)                                              | API (`deploy-api.yml`)                                           |
-| ------------------------- | ------------- | ---------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| PR vers `fatma` ou `main` | ✅            | —                      | —                                                                             | —                                                                |
-| Push / merge sur `fatma`  | ✅            | Vercel **Preview**     | Vercel **Preview** (si `apps/mobile`, `packages/shared` ou lockfile changent) | Railway **préprod**, seulement si `RAILWAY_TOKEN_PREPROD` existe |
-| Push / merge sur `main`   | ✅            | Vercel Production      | Vercel Production                                                             | Railway production                                               |
+| Événement                 | CI (`ci.yml`) | Déploiement (`deploy-vps.yml`)                                |
+| ------------------------- | ------------- | ------------------------------------------------------------- |
+| PR vers `fatma` ou `main` | ✅            | images compilées et testées, **rien n'est publié ni déployé** |
+| Push / merge sur `fatma`  | ✅            | web + API + mobile web déployés sur la **préprod** du VPS     |
+| Push / merge sur `main`   | ✅            | web + API + mobile web déployés sur la **production** du VPS  |
 
 Un déploiement lancé depuis une ref autre que `main` (y compris en `workflow_dispatch`) ne peut
-jamais cibler la production : pas de `--prod` côté Vercel, pas de token Railway de prod.
+jamais cibler la production : l'environnement est déduit de la branche dans le workflow.
 
-L'URL de chaque déploiement préprod est écrite dans le **résumé du run** GitHub Actions.
+## URL de la préprod
 
-### Intégration Git Vercel (déjà active)
+| Service    | URL                             |
+| ---------- | ------------------------------- |
+| Web        | `https://preprod.klasso.tn`     |
+| API        | `https://api-preprod.klasso.tn` |
+| Mobile web | `https://app-preprod.klasso.tn` |
 
-Les projets Vercel `ecole-saas` et `klasso-mobile` sont aussi connectés au dépôt GitHub : Vercel
-construit de lui-même une preview pour chaque branche poussée, en plus des workflows ci-dessus.
-Pour `fatma`, l'URL de branche attendue (à confirmer au premier push) est stable :
+Les trois répondent avec `X-Robots-Tag: noindex, nofollow`.
 
-- web : `https://ecole-saas-git-fatma-ultra3omda-6664s-projects.vercel.app`
-- mobile web : `https://klasso-mobile-git-fatma-ultra3omda-6664s-projects.vercel.app`
+## Ce que la préprod isole
 
-Chaque push sur `fatma` produit donc deux previews par projet (intégration Git + workflow), comme
-c'est déjà le cas en production sur `main`. Les deux lisent l'environnement Vercel **Preview**.
+- **Base de données séparée**, sur le même serveur mais dans son propre conteneur PostgreSQL. Elle est
+  alimentée par les données de démonstration (workflow « Seed demo data »), **jamais** par une copie
+  de la production : aucune donnée réelle de parent ou d'élève n'y figure.
+- **Secrets JWT distincts** de la production, e-mail en bac à sable.
+- **Migrations Prisma éprouvées avant `main`** : `prisma migrate deploy` s'exécute au démarrage de
+  l'API de préprod, sur sa propre base.
 
-## Configuration à faire une fois (hors code)
+La remise à zéro complète de la base (« Seed demo data » avec `reset`) n'existe que pour la préprod :
+le serveur la refuse sur la production.
 
-Tout est optionnel pour que les workflows passent au vert ; sans ces réglages la préprod
-fonctionne en mode dégradé (voir « Limites »).
+## Installation et exploitation
 
-### GitHub → Settings → Secrets and variables → Actions
+Tout est décrit dans [`vps.md`](./vps.md) : installation du serveur, secrets GitHub (`VPS_HOST`,
+`VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`), retour arrière, sauvegardes.
 
-| Type     | Nom                           | Rôle                                                                                                                                                  |
-| -------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Variable | `PREPROD_WEB_DOMAIN`          | Domaine stable aliasé sur le dernier déploiement web de `fatma` (ex. `preprod.klasso.tn`). Le domaine doit être ajouté au projet Vercel `ecole-saas`. |
-| Variable | `PREPROD_MOBILE_DOMAIN`       | Idem pour le build mobile web (ex. `preprod-app.klasso.tn`), projet Vercel `klasso-mobile`.                                                           |
-| Variable | `EXPO_PUBLIC_API_URL_PREPROD` | URL de l'API préprod inlinée dans le build mobile. Absente → URL de l'API de prod.                                                                    |
-| Secret   | `RAILWAY_TOKEN_PREPROD`       | _Project token_ Railway **scopé à l'environnement préprod**. Absent → le déploiement API préprod est sauté.                                           |
-| Variable | `RAILWAY_API_SERVICE_PREPROD` | Nom du service API en préprod s'il diffère de `RAILWAY_API_SERVICE` / `api`.                                                                          |
+## Limites
 
-### Vercel (projet `ecole-saas`) → Settings → Environment Variables
-
-Le build préprod lit l'environnement **Preview** (avec les surcharges scopées à la branche `fatma`).
-Y définir au minimum `NEXT_PUBLIC_API_URL` (API préprod) et `NEXT_PUBLIC_APP_URL` (URL web préprod).
-
-Si « Deployment Protection » est actif sur les previews, l'URL préprod demande une connexion
-Vercel : c'est souhaitable pour une préprod, à désactiver seulement si des testeurs externes
-doivent y accéder.
-
-### Railway + Neon (API préprod)
-
-1. Railway → projet API → **New Environment** `preprod` (dupliquer la prod).
-2. Neon → créer une **branche de base** dédiée → `DATABASE_URL` de l'environnement `preprod`.
-   ⚠️ Ne jamais pointer la préprod sur la base de prod : `prisma migrate deploy` s'exécute au boot.
-3. Dans `preprod` : secrets JWT **différents** de la prod, `WEB_APP_URL` = URL web préprod,
-   `CORS_ORIGIN` = origines préprod (les origines `https://<label>.klasso.tn` sont déjà acceptées),
-   ClicToPay en mode test, SMS/email désactivés ou en bac à sable.
-4. Générer un _project token_ pour l'environnement `preprod` → secret GitHub `RAILWAY_TOKEN_PREPROD`.
-
-## Limites tant que l'API préprod n'existe pas
-
-- Les fronts préprod appellent l'**API et la base de production** : valable pour tester de l'UI,
-  **pas** pour tester une migration Prisma ou un changement d'API (non déployés avant le merge
-  sur `main`), et toute écriture de test touche des données réelles.
-- Le build mobile web appelle l'API depuis le navigateur : une URL `*.vercel.app` de preview n'est
-  pas dans la whitelist CORS de l'API de prod. Utiliser un alias `*.klasso.tn`
-  (`PREPROD_MOBILE_DOMAIN`) ou une API préprod avec son propre `CORS_ORIGIN`.
-- Les builds stores (EAS) ne sont pas concernés : ils restent manuels.
+- Préprod et production partagent le même serveur : une panne du VPS arrête les deux.
+- Les builds stores (EAS) ne sont pas concernés : ils restent manuels et visent `api.klasso.tn`.
+- Tant que la migration n'est pas terminée (plans B à D), la **production** n'est pas encore sur le
+  VPS : un merge sur `main` échouera au déploiement avec le code `66` (environnement non installé).

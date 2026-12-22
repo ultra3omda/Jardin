@@ -1,5 +1,9 @@
 # Déploiement de l'API (Railway)
 
+> ⚠️ **Document obsolète (2026-12-22).** L'API n'est plus déployée sur Railway : l'essai est terminé et le
+> service est arrêté. L'hébergement passe sur le VPS — voir [`vps.md`](./vps.md). Ce document est conservé
+> pour l'historique des variables d'environnement.
+
 > L'API Klasso (`apps/api`) se déploie via Docker. Image : `apps/api/Dockerfile` (contexte = racine du repo).
 
 ## Image Docker
