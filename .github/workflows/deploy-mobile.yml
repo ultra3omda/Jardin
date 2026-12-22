@@ -1,8 +1,10 @@
 name: Deploy Mobile Web (Vercel)
 
+# main  → Vercel Production (klasso-mobile.vercel.app)
+# fatma → Vercel Preview = PREPROD (never touches the production alias)
 on:
   push:
-    branches: [main]
+    branches: [main, fatma]
     paths:
       - 'apps/mobile/**'
       - 'packages/shared/**'
@@ -10,9 +12,17 @@ on:
       - '.github/workflows/deploy-mobile.yml'
   workflow_dispatch:
 
+concurrency:
+  group: deploy-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEPLOY_TARGET: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+  VERCEL_SCOPE: ultra3omda-6664s-projects
+
 jobs:
   deploy:
-    name: Build & Deploy Mobile Web to Vercel
+    name: Build & Deploy Mobile Web to Vercel (${{ github.ref_name == 'main' && 'production' || 'preprod' }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -41,8 +51,10 @@ jobs:
         # EXPO_PUBLIC_* vars are inlined at build time (like NEXT_PUBLIC_*).
         # The repo variable VARS.EXPO_PUBLIC_API_URL holds the Railway URL.
         # If unset, falls back to localhost (broken in prod but harmless locally).
+        # Preprod (fatma) uses VARS.EXPO_PUBLIC_API_URL_PREPROD when defined and
+        # falls back to the production API URL otherwise.
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_API_URL: ${{ github.ref_name != 'main' && vars.EXPO_PUBLIC_API_URL_PREPROD || vars.EXPO_PUBLIC_API_URL }}
           EXPO_PUBLIC_PERSONA: ${{ vars.EXPO_PUBLIC_PERSONA || 'dev' }}
         run: pnpm --filter=@klasso/mobile build:web
 
@@ -70,4 +82,22 @@ jobs:
         run: pnpm add -g vercel@54.6.1
 
       - name: Deploy static bundle to Vercel production
-        run: vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }} --scope=ultra3omda-6664s-projects --cwd apps/mobile/klasso-mobile
+        if: env.DEPLOY_TARGET == 'production'
+        run: vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }} --scope="$VERCEL_SCOPE" --cwd apps/mobile/klasso-mobile
+
+      - name: Deploy static bundle to Vercel preprod
+        if: env.DEPLOY_TARGET == 'preview'
+        id: preprod
+        run: |
+          url="$(vercel deploy --yes --token=${{ secrets.VERCEL_TOKEN }} --scope="$VERCEL_SCOPE" --cwd apps/mobile/klasso-mobile)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preprod mobile web deployment: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # Optional stable URL: set the repo variable PREPROD_MOBILE_DOMAIN and the
+      # latest fatma deployment is aliased to it.
+      - name: Alias preprod deployment to stable domain
+        if: env.DEPLOY_TARGET == 'preview' && vars.PREPROD_MOBILE_DOMAIN != ''
+        run: |
+          vercel alias set "${{ steps.preprod.outputs.url }}" "${{ vars.PREPROD_MOBILE_DOMAIN }}" \
+            --token=${{ secrets.VERCEL_TOKEN }} --scope="$VERCEL_SCOPE"
+          echo "Preprod mobile web alias: https://${{ vars.PREPROD_MOBILE_DOMAIN }}" >> "$GITHUB_STEP_SUMMARY"

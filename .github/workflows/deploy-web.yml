@@ -1,11 +1,15 @@
 name: Deploy Web (Vercel)
 
+# main  → Vercel Production (klasso.tn)
+# fatma → Vercel Preview = PREPROD (never touches the production alias)
+# A manual run (workflow_dispatch) targets production only when launched from
+# main; from any other ref it produces a preview deployment.
 on:
   push:
-    branches: [main]
+    branches: [main, fatma]
   workflow_dispatch:
 
-# Avoid stacking redundant production deploys: if a new commit lands on main
+# Avoid stacking redundant deploys: if a new commit lands on the same branch
 # while a deploy is still running, cancel the in-flight one. Fewer deploys =
 # fewer file uploads against the Hobby plan's upload rate limit.
 concurrency:
@@ -15,10 +19,12 @@ concurrency:
 env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  DEPLOY_TARGET: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+  VERCEL_SCOPE: ultra3omda-6664s-projects
 
 jobs:
   deploy:
-    name: Deploy to Vercel Production
+    name: Deploy to Vercel (${{ github.ref_name == 'main' && 'production' || 'preprod' }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -43,15 +49,46 @@ jobs:
         # `vercel build`. 54.6.1 is the last known-good release we deploy with.
         run: pnpm add -g vercel@54.6.1
 
+      # Preprod pulls the Vercel "Preview" environment, so NEXT_PUBLIC_API_URL
+      # & co. come from the Preview variables, including any override scoped to
+      # the fatma branch (see docs/deploy/preprod.md).
       - name: Pull Vercel environment
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ "$DEPLOY_TARGET" = "production" ]; then
+            vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          else
+            vercel pull --yes --environment=preview --git-branch="$GITHUB_REF_NAME" --token=${{ secrets.VERCEL_TOKEN }}
+          fi
 
       - name: Build with Vercel
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ "$DEPLOY_TARGET" = "production" ]; then
+            vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          else
+            vercel build --token=${{ secrets.VERCEL_TOKEN }}
+          fi
 
       # --archive=tgz uploads ONE compressed archive instead of thousands of
       # individual files, which is what tripped the Hobby plan's
       # "api-upload-free" rate limit (>5000 uploads). This keeps the CLI deploy
       # path 100% within the free tier.
-      - name: Deploy to Vercel
+      - name: Deploy to Vercel (production)
+        if: env.DEPLOY_TARGET == 'production'
         run: vercel deploy --prebuilt --prod --archive=tgz --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel (preprod)
+        if: env.DEPLOY_TARGET == 'preview'
+        id: preprod
+        run: |
+          url="$(vercel deploy --prebuilt --archive=tgz --token=${{ secrets.VERCEL_TOKEN }})"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preprod web deployment: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # Optional stable URL: set the repo variable PREPROD_WEB_DOMAIN (e.g.
+      # preprod.klasso.tn) and the latest fatma deployment is aliased to it.
+      - name: Alias preprod deployment to stable domain
+        if: env.DEPLOY_TARGET == 'preview' && vars.PREPROD_WEB_DOMAIN != ''
+        run: |
+          vercel alias set "${{ steps.preprod.outputs.url }}" "${{ vars.PREPROD_WEB_DOMAIN }}" \
+            --token=${{ secrets.VERCEL_TOKEN }} --scope="$VERCEL_SCOPE"
+          echo "Preprod web alias: https://${{ vars.PREPROD_WEB_DOMAIN }}" >> "$GITHUB_STEP_SUMMARY"
