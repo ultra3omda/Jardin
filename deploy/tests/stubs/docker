@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Test double for `docker`: records its arguments and fakes the few outputs
+# the scripts under test read. Never talks to a real Docker daemon.
+#
+# Failure injection:
+#   STUB_FAIL_PULL=1          every `compose … pull` fails
+#   STUB_FAIL_UP_COUNT=<n>    the first n `compose … up` calls fail
+#   STUB_DUMP=empty           `exec -T postgres` prints nothing
+printf 'docker %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
+
+case " $* " in
+  *' image ls '*)
+    printf '%s\n' "${STUB_IMAGES:-}"
+    ;;
+  *' exec -T postgres '*)
+    [[ "${STUB_DUMP:-}" == 'empty' ]] || printf 'PGDMP-fake-dump\n'
+    ;;
+  *' pull '*)
+    [[ "${STUB_FAIL_PULL:-}" == '1' ]] && exit 1
+    ;;
+  *' up '*)
+    counter="${STUB_LOG}.up-count"
+    calls=$(($(cat "$counter" 2> /dev/null || echo 0) + 1))
+    echo "$calls" > "$counter"
+    ((calls <= ${STUB_FAIL_UP_COUNT:-0})) && exit 1
+    ;;
+esac
+exit 0

@@ -8,13 +8,15 @@
 
 | Secret | Workflow | Rôle |
 |---|---|---|
-| `VERCEL_TOKEN` | `deploy-web.yml`, `deploy-mobile.yml` | déploiement Vercel (web + web mobile) |
-| `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | idem | cible Vercel |
-| `RAILWAY_TOKEN` | `deploy-api.yml` | déploiement API (le job est **skip silencieux** si absent — vérifier qu'il est bien présent) |
+| `VPS_HOST` | `deploy-vps.yml` et workflows de maintenance | nom ou adresse du serveur |
+| `VPS_SSH_KEY` | idem | clé privée de déploiement, verrouillée côté serveur sur `deploy/bin/klasso-ci` (aucun shell) |
+| `VPS_KNOWN_HOSTS` | idem | empreinte du serveur (`known_hosts`) |
 | `EAS_TOKEN` | (builds mobiles natifs) | EAS Build/Submit, si automatisé |
 
-> ⚠️ `deploy-api.yml` ne casse pas la CI si `RAILWAY_TOKEN` manque : il se
-> contente de ne pas déployer. Vérifier explicitement sa présence.
+> ⚠️ Sans les trois secrets `VPS_*`, le job de déploiement de `deploy-vps.yml` est **sauté avec un avis** :
+> il ne casse pas la CI. Les anciens secrets `VERCEL_*`, `RAILWAY_TOKEN*`, `DATABASE_URL` et
+> `IMPORT_DATABASE_URL` ne sont plus lus par aucun workflow et sont à supprimer en fin de migration
+> (voir `docs/deploy/vps.md`).
 
 ## Railway (API) — variables d'environnement
 

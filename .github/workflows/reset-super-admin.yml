@@ -1,66 +1,68 @@
 name: Reset super-admin password
 
-# Crée (ou ré-émet) le compte super-admin Klasso sur la base de production.
-#
-# Le mot de passe vient de l'input `password` (ou est GÉNÉRÉ automatiquement et
-# affiché dans les logs si laissé vide) — plus besoin de secret pour ça.
-#
-# Secret requis :   DATABASE_URL   (chaîne de connexion Postgres prod)
-# Inputs :          email          (défaut: support@klasso.tn)
-#                   password       (optionnel; vide => généré + affiché)
-#
-# Après exécution : connexion sur https://klasso.tn/login avec cet email + mot
-# de passe. Toutes les sessions super-admin précédentes sont invalidées.
+# Runs ON THE SERVER through the restricted deploy key (see
+# deploy/bin/maintenance.sh): the database is not reachable from the Internet.
+# Applies pending migrations, then resets (or creates) the super-admin.
 on:
   workflow_dispatch:
     inputs:
+      environment:
+        description: 'Environnement cible'
+        type: choice
+        options: [preprod, prod]
+        default: preprod
       email:
         description: 'Email du super-admin'
         required: false
         default: 'support@klasso.tn'
       password:
-        description: 'Mot de passe (>=12 car.). Laisser VIDE pour en générer un automatiquement (affiché dans les logs).'
-        required: false
-        default: ''
+        description: 'Nouveau mot de passe (12 caractères minimum). Masqué dans les journaux.'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: klasso-maintenance-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   reset:
-    name: Reset super-admin
+    name: Reset super-admin (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Gate on DATABASE_URL secret
+      # This repository is public, so are its logs. A step's `env:` block is
+      # printed there and workflow inputs are not masked: the password is read
+      # from the event payload and masked BEFORE anything can echo it (the
+      # script on the server prints the credentials it has just set).
+      - name: Prepare parameters
+        env:
+          SUPER_ADMIN_EMAIL: ${{ inputs.email }}
         run: |
-          if [ -z "${{ secrets.DATABASE_URL }}" ]; then
-            echo "::error::Le secret DATABASE_URL est requis (chaîne Postgres prod)."
+          umask 077
+          password="$(jq -r '.inputs.password // ""' "$GITHUB_EVENT_PATH")"
+          if [ "${#password}" -lt 12 ]; then
+            echo "::error::Le mot de passe doit contenir au moins 12 caractères."
             exit 1
           fi
+          echo "::add-mask::$password"
+          printf 'SUPER_ADMIN_EMAIL=%s\nSUPER_ADMIN_NEW_PASSWORD=%s\n' \
+            "$SUPER_ADMIN_EMAIL" "$password" > "$RUNNER_TEMP/parameters"
 
-      - uses: pnpm/action-setup@v4
+      - name: Run on the server
+        uses: ./.github/actions/klasso-remote
         with:
-          version: 9.12.0
+          host: ${{ secrets.VPS_HOST }}
+          ssh-key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          command: maintenance ${{ inputs.environment }} reset-super-admin
+          stdin-file: ${{ runner.temp }}/parameters
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm --filter=@ecole-saas/api exec prisma generate
-
-      - name: Apply migrations
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm --filter=@ecole-saas/api exec prisma migrate deploy
-
-      - name: Reset / create super-admin
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SUPER_ADMIN_EMAIL: ${{ inputs.email }}
-          # Vide => le script génère un mot de passe et l'affiche dans les logs.
-          SUPER_ADMIN_NEW_PASSWORD: ${{ inputs.password }}
-        run: pnpm --filter=@ecole-saas/api exec tsx scripts/reset-super-admin-password.ts
+      - name: Remove parameters
+        if: always()
+        run: rm -f "$RUNNER_TEMP/parameters"

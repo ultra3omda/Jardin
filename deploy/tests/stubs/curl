@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Test double for `curl`: succeeds or fails every probe according to STUB_PROBE.
+printf 'curl %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
+[[ "${STUB_PROBE:-ok}" == 'ok' ]] && exit 0
+exit 22

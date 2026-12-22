@@ -1,0 +1,71 @@
+# Klasso — site blocks for the host's Caddyfile.
+#
+# The host Caddy is shared with other projects. Never restart it; follow
+# docs/deploy/vps.md: dated copy of the Caddyfile, `caddy validate`, `reload`,
+# then check that a site of another project still answers.
+#
+# Certificates are issued per host name (HTTP-01), so a name must already
+# point at the server before its block can obtain one.
+
+(klasso_static_headers) {
+	header {
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+	}
+}
+
+# ----------------------------------------------------------------- preprod --
+
+preprod.klasso.tn {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:3400
+}
+
+api-preprod.klasso.tn {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:4200
+}
+
+app-preprod.klasso.tn {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	import klasso_static_headers
+	root * /mnt/klasso/preprod/mobile/courant
+	# Client-side routes: anything that is not a file falls back to the app.
+	try_files {path} /index.html
+	file_server
+}
+
+# -------------------------------------------------------------- production --
+# Enabled by the later plans, one name at a time, once its DNS record points at
+# the server (plan B: api — plan C: next, then klasso.tn, www and app).
+
+# api.klasso.tn {
+# 	encode zstd gzip
+# 	reverse_proxy 127.0.0.1:4100
+# }
+
+# next.klasso.tn {
+# 	encode zstd gzip
+# 	header X-Robots-Tag "noindex, nofollow"
+# 	reverse_proxy 127.0.0.1:3300
+# }
+
+# klasso.tn {
+# 	encode zstd gzip
+# 	reverse_proxy 127.0.0.1:3300
+# }
+
+# www.klasso.tn {
+# 	redir https://klasso.tn{uri} permanent
+# }
+
+# app.klasso.tn {
+# 	encode zstd gzip
+# 	import klasso_static_headers
+# 	root * /mnt/klasso/prod/mobile/courant
+# 	try_files {path} /index.html
+# 	file_server
+# }
