@@ -44,7 +44,7 @@ Pipeline commercial (création de sous-admins / organisations), côté web.
 
 ## Réinitialiser les seeds (production)
 
-Workflow GitHub Actions **« Seed production database »** (`.github/workflows/seed-prod.yml`, déclenchement manuel) :
+Workflow GitHub Actions **« Seed demo data »** (`.github/workflows/seed-demo.yml`, déclenchement manuel, exécuté sur le serveur — la remise à zéro `reset` n'existe que pour la préprod) :
 
 - **Non destructif** (défaut, `reset = false`) : applique les migrations puis (re)sème de façon **idempotente** — ajoute/MAJ les données démo **sans rien supprimer**. À lancer après chaque évolution du seed.
 - **Destructif** (`reset = true`) : `prisma migrate reset` (⚠️ **DROP de toutes les données**) puis reseed à neuf. À n'utiliser que pour repartir d'une base propre.

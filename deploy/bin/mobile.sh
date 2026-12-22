@@ -36,41 +36,28 @@ if [[ -n "$(head -c 1 | tr -d '\0' || true)" ]]; then
   die "$EXIT_FORBIDDEN" 'bundle is larger than the allowed size'
 fi
 
-# 1. Only regular files and directories (no links, devices or FIFOs).
-listing="$(tar -tvzf "$archive" 2> /dev/null)" || die "$EXIT_FORBIDDEN" 'bundle is not a valid gzip tar archive'
-while IFS= read -r entry; do
-  [[ -z "$entry" ]] && continue
-  case "${entry:0:1}" in
-    - | d) ;;
-    *) die "$EXIT_FORBIDDEN" 'bundle contains a link or a special file' ;;
-  esac
-done <<< "$listing"
-
-# 2. Every member stays inside the extraction directory.
-while IFS= read -r member; do
-  case "/$member/" in
-    //* | */../*) die "$EXIT_FORBIDDEN" 'bundle contains a path outside its root' ;;
-  esac
-done < <(tar -tzf "$archive")
-
 mkdir "$work_dir/tree"
-tar -xzf "$archive" -C "$work_dir/tree" --no-same-owner --no-same-permissions
+extract_untrusted_archive "$archive" "$work_dir/tree"
 
 [[ -f "$work_dir/tree/index.html" ]] || die "$EXIT_FORBIDDEN" 'bundle has no index.html at its root'
 
 chmod -R u=rwX,go=rX "$work_dir/tree"
 rm -rf "${releases_dir:?}/$sha"
 mv "$work_dir/tree" "$releases_dir/$sha"
+# tar restored the directory's date from the archive: make this release the
+# newest on disk, so pruning (by date) can never pick it.
+touch "$releases_dir/$sha"
 
 # Atomic switch: build the new link beside the old one, then rename over it.
 ln -sfn "releases/$sha" "$mobile_dir/courant.new"
 mv -Tf "$mobile_dir/courant.new" "$mobile_dir/courant"
 log "mobile web $sha is live on $env"
 
-# Keep the newest releases only; the one just installed is always the newest.
+# Keep the newest releases only, and never the one that is being served.
 stale_index=0
 while IFS= read -r release; do
   stale_index=$((stale_index + 1))
   ((stale_index > RELEASES_TO_KEEP)) || continue
+  [[ "$release" == "$sha" ]] && continue
   rm -rf "${releases_dir:?}/$release"
 done < <(find "$releases_dir" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -rn | cut -d ' ' -f 2-)

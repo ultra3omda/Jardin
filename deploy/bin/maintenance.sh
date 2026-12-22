@@ -32,26 +32,34 @@ require_deployed "$env"
 case "$task" in
   seed-demo)
     allowed_parameters=''
+    required_parameters=''
     container_command='pnpm exec prisma migrate deploy && pnpm exec prisma db seed'
     ;;
   reset-and-seed-demo)
     allowed_parameters=''
+    required_parameters=''
     container_command='pnpm exec prisma migrate reset --force --skip-seed && pnpm exec prisma migrate deploy && pnpm exec prisma db seed'
     ;;
   reset-super-admin)
     allowed_parameters='SUPER_ADMIN_EMAIL SUPER_ADMIN_NEW_PASSWORD'
+    # Without a password the script generates one and PRINTS it; this output
+    # is relayed to a CI log, which is public.
+    required_parameters='SUPER_ADMIN_NEW_PASSWORD'
     container_command='pnpm exec prisma migrate deploy && pnpm exec tsx scripts/reset-super-admin-password.ts'
     ;;
   purge-demo-fixtures)
     allowed_parameters=''
+    required_parameters=''
     container_command='pnpm exec tsx scripts/purge-demo-fixtures.ts'
     ;;
   set-tenant-admin)
     allowed_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
+    required_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
     container_command='pnpm exec tsx scripts/set-tenant-admin-password.ts --slug "$TENANT_SLUG" --email "$ADMIN_EMAIL"'
     ;;
   import-educakids)
     allowed_parameters='TENANT_NAME DRY_RUN'
+    required_parameters='TENANT_NAME'
     # Dry-run unless DRY_RUN is exactly "false".
     container_command='if [ "${DRY_RUN:-true}" = "false" ]; then set --; else set -- --dry-run; fi; pnpm exec tsx scripts/import-educakids.ts --ensure-tenant "$TENANT_NAME" --phase all "$@"'
     ;;
@@ -77,14 +85,17 @@ while IFS= read -r line; do
   docker_arguments+=(-e "$name")
 done
 
+for name in $required_parameters; do
+  [[ -n "${!name:-}" ]] || die "$EXIT_USAGE" "parameter $name is required by $task"
+done
+
 if [[ "$task" == 'import-educakids' ]]; then
   work_dir="$(mktemp -d "$(env_dir "$env")/.import.XXXXXX")"
   # The export holds personal data: it never outlives the task.
   trap 'rm -rf "$work_dir"' EXIT
   head -c "$MAX_PAYLOAD_BYTES" > "$work_dir/payload.tar.gz"
   mkdir "$work_dir/output"
-  tar -xzf "$work_dir/payload.tar.gz" -C "$work_dir/output" --no-same-owner --no-same-permissions \
-    || die "$EXIT_FORBIDDEN" 'import payload is not a valid gzip tar archive'
+  extract_untrusted_archive "$work_dir/payload.tar.gz" "$work_dir/output"
   docker_arguments+=(-v "$work_dir/output:$IMPORT_DATA_MOUNT:ro")
 fi
 

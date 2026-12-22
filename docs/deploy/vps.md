@@ -57,13 +57,17 @@ Vérifier d'abord que le disque est **vide** (`lsblk -f` : ni partition ni syst�
 sudo mkfs.ext4 -L klasso /dev/<disque>
 sudo mkdir -p /mnt/klasso
 echo 'LABEL=klasso /mnt/klasso ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
-sudo mount -a && findmnt /mnt/klasso
-sudo touch /mnt/klasso/.klasso-disk
+sudo mount -a && findmnt /mnt/klasso && sudo touch /mnt/klasso/.klasso-disk
 ```
 
+Le fichier témoin n'est créé que si le montage a réussi : posé sur un point de montage vide, il
+ferait croire aux scripts que le disque est là.
+
 `nofail` évite qu'un disque absent bloque le démarrage du serveur. La contrepartie est gérée par le
-fichier témoin et par `create_host_path: false` dans `compose.yml` : sans disque, les conteneurs
-refusent de démarrer au lieu de créer une base vide sur le disque système.
+fichier témoin et par `create_host_path: false` dans `compose.yml` : sans disque, **PostgreSQL**
+refuse de démarrer au lieu de créer une base vide sur le disque système, et les scripts s'arrêtent
+(code `70`). L'API et le site, eux, démarrent mais l'API échoue faute de base. Une fois le disque
+remonté, relancer la pile (`docker compose … up -d`) : PostgreSQL ne repart pas tout seul.
 
 ### 2. Fichiers
 
@@ -73,6 +77,11 @@ sudo mkdir -p /mnt/klasso/bin /mnt/klasso/{prod,preprod}/{pgdata,backups,mobile/
 sudo cp deploy/bin/* /mnt/klasso/bin/ && sudo chmod 755 /mnt/klasso/bin/*
 for env in prod preprod; do sudo cp deploy/compose.yml /mnt/klasso/$env/compose.yml; done
 ```
+
+Propriétaires (après création de l'utilisateur de l'étape 3) : `bin/` reste à `root` ; chaque
+`/mnt/klasso/<env>/` et ses fichiers `.env` appartiennent à `klasso-deploy`, qui doit pouvoir y
+écrire `images.env`, `mobile/` et `backups/` ; `pgdata/` est laissé à `root` (le conteneur
+PostgreSQL se l'approprie à l'initialisation).
 
 ### 3. Utilisateur de déploiement
 
@@ -84,7 +93,7 @@ sudo -u klasso-deploy ssh-keygen -t ed25519 -N '' -C klasso-ci -f /home/klasso-d
 Dans `/home/klasso-deploy/.ssh/authorized_keys`, une seule ligne, sur la clé publique générée :
 
 ```
-command="/mnt/klasso/bin/klasso-ci",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA… klasso-ci
+restrict,command="/mnt/klasso/bin/klasso-ci" ssh-ed25519 AAAA… klasso-ci
 ```
 
 `klasso-deploy` doit pouvoir écrire dans `/mnt/klasso/<env>/` (fichiers `images*.env`, `mobile/`,
@@ -142,13 +151,15 @@ aussi être relancé à la main depuis l'onglet Actions.
 
 `deploy.sh` récupère les images, démarre la pile, puis sonde `/health` (API) et `/fr` (web) :
 
-| Code | Signification                                               |
-| ---- | ----------------------------------------------------------- |
-| `0`  | déployé                                                     |
-| `1`  | sondes en échec, **version précédente restaurée**           |
-| `2`  | sondes en échec lors d'un premier déploiement, pile arrêtée |
-| `66` | environnement non installé                                  |
-| `70` | disque de données non monté                                 |
+| Code | Signification                                                       |
+| ---- | ------------------------------------------------------------------- |
+| `0`  | déployé                                                             |
+| `1`  | démarrage ou sondes en échec, **version précédente restaurée**      |
+| `2`  | idem lors d'un premier déploiement (rien à restaurer), pile arrêtée |
+| `3`  | images introuvables ou inaccessibles : **rien n'a été modifié**     |
+| `66` | environnement non installé                                          |
+| `70` | disque de données non monté                                         |
+| `75` | un autre déploiement est en cours sur cet environnement             |
 
 Le retour arrière restaure les images, pas le schéma : une migration déjà appliquée le reste. D'où
 la règle du projet, des migrations toujours rétro-compatibles.
@@ -209,7 +220,7 @@ tables), puis redémarrer.
 | Symptôme                                    | Cause probable et action                                                                    |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Déploiement en code `70`                    | disque non monté : `findmnt /mnt/klasso`, puis `sudo mount -a`                              |
-| `pull access denied` au déploiement         | paquet GHCR encore privé (voir « Paquets GHCR »)                                            |
+| Déploiement en code `3`                     | paquet GHCR encore privé (voir « Paquets GHCR ») ou image absente ; rien n'a été modifié    |
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                         |
 | Le site répond mais pas l'API               | `curl -i http://127.0.0.1:<port API>/health` sur le serveur, puis les journaux de `api`     |
 | Certificat absent sur un nouveau nom d'hôte | l'enregistrement DNS ne pointe pas encore sur le serveur                                    |

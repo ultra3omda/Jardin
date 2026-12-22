@@ -353,7 +353,13 @@ test_mobile() {
     done
     assert_eq 'a later bundle replaces the live one' '<html>release 5</html>' "$(cat "$mobile/courant/index.html")"
     assert_eq '"courant" points at the latest release' "releases/$(printf '%040d' 5)" "$(readlink "$mobile/courant")"
+    # An archive whose files carry an old date (tar restores mtimes) must still
+    # count as the newest release once installed.
+    touch -d '2020-01-01 00:00:00' "$SANDBOX/bundle-src" "$SANDBOX/bundle-src/index.html"
+    tar -czf "$SANDBOX/next.tgz" -C "$SANDBOX/bundle-src" .
     run_mobile preprod "$(printf '%040d' 6)" "$SANDBOX/next.tgz"
+    assert_eq 'a release built from old files is still the live one' "releases/$(printf '%040d' 6)" "$(readlink "$mobile/courant")"
+    assert_eq 'the release just installed survives pruning' 'yes' "$([[ -d "$mobile/releases/$(printf '%040d' 6)" ]] && echo yes || echo no)"
     assert_eq 'only the 3 newest releases are kept' 3 "$(find "$mobile/releases" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
     assert_eq 'the live release survives pruning' 'yes' "$([[ -f "$mobile/courant/index.html" ]] && echo yes || echo no)"
   fi
@@ -441,6 +447,19 @@ test_maintenance() {
   run_maintenance preprod drop-everything ''
   assert_eq 'rejects an unknown task (64)' 64 "$MAINT_CODE"
 
+  # A missing password would make the script generate one and print it: the
+  # output of these tasks ends up in a public CI log.
+  : > "$STUB_LOG"
+  run_maintenance preprod reset-super-admin $'SUPER_ADMIN_EMAIL=support@example.test\n'
+  assert_eq 'reset-super-admin without a password is refused (64)' 64 "$MAINT_CODE"
+  run_maintenance preprod reset-super-admin $'SUPER_ADMIN_EMAIL=support@example.test\nSUPER_ADMIN_NEW_PASSWORD=\n'
+  assert_eq 'reset-super-admin with an empty password is refused (64)' 64 "$MAINT_CODE"
+  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=smiley\nADMIN_EMAIL=admin@example.test\n'
+  assert_eq 'set-tenant-admin without a password is refused (64)' 64 "$MAINT_CODE"
+  assert_eq 'runs nothing when a required parameter is missing' '' "$(cat "$STUB_LOG")"
+  run_maintenance preprod reset-super-admin $'SUPER_ADMIN_EMAIL=support@example.test\nSUPER_ADMIN_NEW_PASSWORD=A-long-enough-passw0rd\n'
+  assert_eq 'reset-super-admin with its parameters runs' 0 "$MAINT_CODE"
+
   : > "$STUB_LOG"
   run_maintenance prod reset-and-seed-demo ''
   assert_eq 'refuses reset-and-seed-demo on prod even when called directly (65)' 65 "$MAINT_CODE"
@@ -480,6 +499,24 @@ test_maintenance() {
   assert_contains 'forwards the tenant name by name only' "$(cat "$STUB_LOG")" '-e TENANT_NAME'
   assert_not_contains 'keeps the tenant name off the command line' "$(cat "$STUB_LOG")" 'Smiley'
   assert_eq 'the export does not outlive the task' 0 "$(find "$KLASSO_ROOT/preprod" -maxdepth 1 -name '.import.*' | wc -l | tr -d ' ')"
+
+  # The payload is untrusted too: same rules as a mobile bundle.
+  : > "$STUB_LOG"
+  mkdir -p "$SANDBOX/evil-export"
+  echo 'pwned' > "$SANDBOX/evil-export/payload"
+  {
+    printf 'TENANT_NAME=Smiley\n\n'
+    tar -czPf - -C "$SANDBOX/evil-export" --transform 's,^payload$,../evil,' payload
+  } > "$SANDBOX/evil-input"
+  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/evil-input" > "$SANDBOX/maint.out" 2>&1
+  assert_eq 'an import payload with a ../ member is refused (65)' 65 "$?"
+  assert_eq 'nothing is written outside the import directory' 0 "$(find "$KLASSO_ROOT" -name evil | wc -l | tr -d ' ')"
+  assert_eq 'runs nothing for the refused payload' '' "$(cat "$STUB_LOG")"
+
+  : > "$STUB_LOG"
+  printf 'DRY_RUN=true\n\n' > "$SANDBOX/no-tenant"
+  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/no-tenant" > "$SANDBOX/maint.out" 2>&1
+  assert_eq 'import-educakids without a tenant name is refused (64)' 64 "$?"
 
   : > "$STUB_LOG"
   printf 'TENANT_NAME=Smiley\n\nthis is not a tarball' > "$SANDBOX/bad-input"

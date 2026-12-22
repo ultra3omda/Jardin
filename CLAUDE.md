@@ -171,7 +171,7 @@ pnpm build / lint / type-check / test / format
 pnpm --filter=@ecole-saas/api test          # tests API
 docker compose up -d                        # Postgres local
 pnpm --filter=@ecole-saas/api prisma migrate dev
-gh workflow run seed-prod.yml               # re-seed démo prod (manuel)
+gh workflow run seed-demo.yml               # (re)seed des données démo, exécuté sur le serveur (manuel)
 ```
 
 ### Skills

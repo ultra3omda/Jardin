@@ -96,6 +96,31 @@ read_setting() { # file key
   return 1
 }
 
+# Extracts an UNTRUSTED gzip tar archive into an existing empty directory.
+# The archive is inspected first and refused (exit 65) unless it holds only
+# regular files and directories that stay under its own root.
+extract_untrusted_archive() { # archive destination
+  local archive="$1" destination="$2" listing entry member
+
+  listing="$(tar -tvzf "$archive" 2> /dev/null)" || die "$EXIT_FORBIDDEN" 'not a valid gzip tar archive'
+  while IFS= read -r entry; do
+    [[ -z "$entry" ]] && continue
+    case "${entry:0:1}" in
+      - | d) ;;
+      *) die "$EXIT_FORBIDDEN" 'archive contains a link or a special file' ;;
+    esac
+  done <<< "$listing"
+
+  while IFS= read -r member; do
+    case "/$member/" in
+      //* | */../*) die "$EXIT_FORBIDDEN" 'archive contains a path outside its root' ;;
+    esac
+  done < <(tar -tzf "$archive")
+
+  tar -xzf "$archive" -C "$destination" --no-same-owner --no-same-permissions \
+    || die "$EXIT_FORBIDDEN" 'archive could not be extracted'
+}
+
 # Takes an exclusive lock for one environment, held until the script exits, so
 # two deployments of the same environment never interleave.
 lock_environment() { # env
