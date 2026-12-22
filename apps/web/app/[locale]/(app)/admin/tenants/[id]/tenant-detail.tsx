@@ -17,6 +17,7 @@ import {
   type InviteSummary,
 } from '@/lib/api/admin-tenants';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { getAppUrl, getMobileWebUrl } from '@/lib/config/public-urls';
 import { DomainStatusBadge } from '@/components/tenants/domain-status-badge';
 
 export function TenantDetail({ id }: { id: string }) {
@@ -74,9 +75,9 @@ export function TenantDetail({ id }: { id: string }) {
     );
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ecole-saas-weld.vercel.app';
+  const appUrl = getAppUrl();
   const webUrl = `${appUrl}/t/${tenant.slug}/login`;
-  const mobileUrl = 'https://klasso-mobile.vercel.app';
+  const mobileUrl = getMobileWebUrl();
   const canResend = tenant.inviteStatus !== 'consumed' && !tenant.adminOnboarded;
 
   return (
