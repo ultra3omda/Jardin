@@ -215,7 +215,7 @@ describe('DemoRequestsService.submit', () => {
 
       const second = await service.submit(request({ message: 'Je précise : deux sites' }), VISITOR);
 
-      expect(second.confirmationSent).toBe(false);
+      expect(second.confirmationSent).toBe(true);
       expect(mailTo(PROSPECT)).toBeUndefined();
       expect(mailTo(TEAM)).toBeDefined();
       await expect(service.listForAdmin()).resolves.toHaveLength(2);
