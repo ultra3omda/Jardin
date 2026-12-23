@@ -1,9 +1,11 @@
 'use client';
 import type * as React from 'react';
 
-import type { ReactNode } from 'react';
+import { Fragment, cloneElement, isValidElement, useId } from 'react';
+import type { InputHTMLAttributes, ReactElement, ReactNode } from 'react';
 import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
+import { RequiredMark } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 
 interface FormPageProps {
@@ -62,20 +64,83 @@ export function FormSection({ legend, optional, children }: { legend: string; op
     <fieldset className="space-y-4">
       <legend className="text-sm font-semibold text-navy-900">
         {legend}
-        {optional ? <span className="ml-1 text-xs font-normal text-muted-foreground">(optionnel)</span> : null}
+        {optional ? <span className="ms-1 text-xs font-normal text-muted-foreground">(optionnel)</span> : null}
       </legend>
       {children}
     </fieldset>
   );
 }
 
-/** Champ étiqueté (label + hint + contrôle). */
-export function FormField({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+interface FormFieldProps {
+  label: string;
+  hint?: string;
+  error?: string | null;
+  /** Read from the control itself; only needed when there are several. */
+  required?: boolean;
+  children: ReactNode;
+}
+
+type ControlProps = Pick<
+  InputHTMLAttributes<HTMLInputElement>,
+  'id' | 'required' | 'aria-describedby' | 'aria-invalid'
+>;
+
+const NATIVE_CONTROLS = ['input', 'select', 'textarea'];
+
+/** The control the label belongs to, or null when the field holds something else. */
+function singleControl(children: ReactNode): ReactElement<ControlProps> | null {
+  if (!isValidElement<ControlProps>(children) || children.type === Fragment) return null;
+  const isControl = typeof children.type !== 'string' || NATIVE_CONTROLS.includes(children.type);
+  return isControl ? children : null;
+}
+
+function joinIds(...ids: (string | false | undefined)[]): string | undefined {
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
+/**
+ * Labelled field: label, control, hint and error, tied together.
+ *
+ * With a single control (`<input>`, `<select>`, `<Input>`, `<StudentPicker>`…), the label names
+ * it, the hint and the error describe it, and `required` on it adds the marker. With several
+ * controls, or one that already sits in its own `<label>`, the label names the group and each
+ * control keeps its own name.
+ */
+export function FormField({ label, hint, error, required, children }: FormFieldProps) {
+  const id = useId();
+  const [labelId, hintId, errorId] = [`${id}-label`, `${id}-hint`, `${id}-error`];
+  const control = singleControl(children);
+  const controlId = control?.props.id ?? id;
+  const describedBy = joinIds(
+    control?.props['aria-describedby'],
+    Boolean(hint) && hintId,
+    Boolean(error) && errorId,
+  );
+  const group = { role: 'group', 'aria-labelledby': labelId, 'aria-describedby': describedBy };
+
   return (
-    <div>
-      <label className="mb-1 block text-sm font-medium">{label}</label>
-      {children}
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+    <div {...(control ? {} : group)}>
+      <div className="mb-1 text-sm font-medium">
+        {control ? <label htmlFor={controlId}>{label}</label> : <span id={labelId}>{label}</span>}
+        {(required ?? control?.props.required) ? <RequiredMark /> : null}
+      </div>
+      {control
+        ? cloneElement(control, {
+            id: controlId,
+            'aria-describedby': describedBy,
+            'aria-invalid': error ? true : control.props['aria-invalid'],
+          })
+        : children}
+      {hint ? (
+        <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

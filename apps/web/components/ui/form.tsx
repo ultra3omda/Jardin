@@ -12,7 +12,7 @@ import {
   useFormContext,
 } from 'react-hook-form';
 import { cn } from '@/lib/utils';
-import { Label } from '@/components/ui/label';
+import { Label, RequiredMark } from '@/components/ui/label';
 
 const Form = FormProvider;
 
@@ -38,7 +38,7 @@ const FormField = <
   );
 };
 
-type FormItemContextValue = { id: string };
+type FormItemContextValue = { id: string; required?: boolean };
 const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
 
 const useFormField = () => {
@@ -52,9 +52,10 @@ const useFormField = () => {
     throw new Error('useFormField must be used within <FormField>');
   }
 
-  const { id } = itemContext;
+  const { id, required } = itemContext;
   return {
     id,
+    required,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
@@ -63,11 +64,16 @@ const useFormField = () => {
   };
 };
 
-const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => {
+interface FormItemProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Says beside the label, and to assistive technologies, that the field must be filled in. */
+  required?: boolean;
+}
+
+const FormItem = React.forwardRef<HTMLDivElement, FormItemProps>(
+  ({ className, required, ...props }, ref) => {
     const id = React.useId();
     return (
-      <FormItemContext.Provider value={{ id }}>
+      <FormItemContext.Provider value={{ id, required }}>
         <div ref={ref} className={cn('space-y-2', className)} {...props} />
       </FormItemContext.Provider>
     );
@@ -79,14 +85,17 @@ const FormLabel = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
 >(({ className, ...props }, ref) => {
-  const { error, formItemId } = useFormField();
+  const { error, formItemId, required } = useFormField();
   return (
-    <Label
-      ref={ref}
-      className={cn(error && 'text-destructive', className)}
-      htmlFor={formItemId}
-      {...props}
-    />
+    <>
+      <Label
+        ref={ref}
+        className={cn(error && 'text-destructive', className)}
+        htmlFor={formItemId}
+        {...props}
+      />
+      {required ? <RequiredMark /> : null}
+    </>
   );
 });
 FormLabel.displayName = 'FormLabel';
@@ -95,7 +104,7 @@ const FormControl = React.forwardRef<
   React.ElementRef<typeof Slot>,
   React.ComponentPropsWithoutRef<typeof Slot>
 >(({ ...props }, ref) => {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
+  const { error, required, formItemId, formDescriptionId, formMessageId } = useFormField();
   return (
     <Slot
       ref={ref}
@@ -104,6 +113,7 @@ const FormControl = React.forwardRef<
         !error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`
       }
       aria-invalid={!!error}
+      aria-required={required}
       {...props}
     />
   );
@@ -137,6 +147,7 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
+      role="alert"
       className={cn('text-sm font-medium text-destructive', className)}
       {...props}
     >
