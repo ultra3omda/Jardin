@@ -2,62 +2,71 @@
 
 import { useMemo, useState } from 'react';
 
+import { AllergyWatch } from '@/components/canteen/allergy-watch';
+import { DayMenu } from '@/components/canteen/day-menu';
+import { MealsTable, type MealRow } from '@/components/canteen/meals-table';
+import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { REGIME_LABELS } from '@/lib/api/canteen';
 import {
   useReservations,
   useReserve,
   useReserveClass,
   useSetReservationStatus,
-  todayInput,
-  RESERVATION_STATUS_LABELS,
-  type Reservation,
-  type ReservationStatus,
+  type Meal,
+  type ReserveClassResult,
 } from '@/lib/api/canteen-reservation';
-import { useResource } from '@/lib/hooks/use-resource';
-import { listClasses, type SchoolClass } from '@/lib/api/classes';
+import { listClasses } from '@/lib/api/classes';
+import { useSchoolClock } from '@/lib/api/school-clock';
 import { useStudentDirectory } from '@/lib/api/student-directory';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 
 const SELECT =
   'h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
+const FIELD_LABEL = 'mb-1 block text-xs font-medium text-muted-foreground';
 
-const STATUS_BADGE: Record<ReservationStatus, string> = {
-  RESERVED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
-  CANCELLED: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300',
-  SERVED: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200',
-};
+const FRENCH_LIST = new Intl.ListFormat('fr');
+
+/** "32 repas : 20 Standard, 8 Halal et 4 Végétarien": what to cook, cancelled meals left out. */
+function mealsByDiet(meals: Meal[]): string {
+  const toServe = meals.filter(({ status }) => status !== 'CANCELLED');
+  if (toServe.length === 0) return 'Aucun repas réservé ce jour-là.';
+  const diets = Object.entries(REGIME_LABELS)
+    .map(([regime, label]) => ({
+      label,
+      count: toServe.filter((meal) => meal.regime === regime).length,
+    }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+  return `${toServe.length} repas : ${FRENCH_LIST.format(diets.map(({ label, count }) => `${count} ${label}`))}`;
+}
+
+/** "1 repas réservé pour 28 élèves : 23 l'étaient déjà, 4 annulés n'ont pas été modifiés." */
+function classBooking({ created, alreadyReserved, cancelled, total }: ReserveClassResult): string {
+  const ending = (count: number) => (count > 1 ? 's' : '');
+  const leftAlone = [
+    alreadyReserved > 0 && `${alreadyReserved} l'${alreadyReserved > 1 ? 'étaient' : 'était'} déjà`,
+    cancelled > 0 &&
+      `${cancelled} annulé${ending(cancelled)} ${
+        cancelled > 1 ? "n'ont pas été modifiés" : "n'a pas été modifié"
+      }`,
+  ].filter(Boolean);
+  const booked = `${created} repas réservé${ending(created)} pour ${total} élève${ending(total)}`;
+  return leftAlone.length > 0 ? `${booked} : ${leftAlone.join(', ')}.` : `${booked}.`;
+}
 
 export function ReservationsClient() {
-  const toast = useToast();
-  const user = useAuthStore((s) => s.user);
-
-  const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
+  const role = useAuthStore((s) => s.user?.role);
+  const { today } = useSchoolClock();
+  const classes = useResource(['canteen', 'classes'], listClasses);
 
   const [classId, setClassId] = useState('');
-  const [date, setDate] = useState(todayInput());
+  const [date, setDate] = useState(today);
 
-  const classesQuery = useResource(['canteen', 'classes'], (token) => listClasses(token));
-  const studentsQuery = useStudentDirectory({ classId, enabled: canManage && !!classId });
-
-  const reservationsQuery = useReservations(
-    { classId: classId || undefined, date: date || undefined },
-    { enabled: !!classId && !!date },
-  );
-
-  const reserveMutation = useReserve();
-  const reserveClassMutation = useReserveClass();
-  const statusMutation = useSetReservationStatus();
-
-  const classes: SchoolClass[] = classesQuery.data?.items ?? [];
-  const students = studentsQuery.data ?? [];
-
-  const reservationByStudent = useMemo(() => {
-    const map = new Map<string, Reservation>();
-    for (const r of reservationsQuery.data ?? []) map.set(r.studentId, r);
-    return map;
-  }, [reservationsQuery.data]);
-
-  if (!canManage) {
+  if (role !== 'SCHOOL_ADMIN' && role !== 'STAFF') {
     return (
       <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
         Accès non autorisé : la gestion des réservations est réservée à la direction et au
@@ -66,203 +75,136 @@ export function ReservationsClient() {
     );
   }
 
-  function handleReserve(studentId: string) {
-    reserveMutation.mutate(
-      { studentId, date },
-      {
-        onSuccess: () => toast.success('Réservation enregistrée.'),
-        onError: () => toast.error('Réservation impossible.'),
-      },
-    );
-  }
-
-  function handleSetStatus(reservation: Reservation, status: ReservationStatus) {
-    statusMutation.mutate(
-      { id: reservation.id, status },
-      {
-        onSuccess: () =>
-          toast.success(
-            status === 'CANCELLED' ? 'Réservation annulée.' : 'Statut mis à jour.',
-          ),
-        onError: () => toast.error('Action impossible.'),
-      },
-    );
-  }
-
-  function handleReserveClass() {
-    if (!classId) return;
-    reserveClassMutation.mutate(
-      { classId, date },
-      {
-        onSuccess: (res) =>
-          toast.success(
-            `${res.created} réservation(s) ajoutée(s) sur ${res.total} élève(s).`,
-          ),
-        onError: () => toast.error('Réservation de classe impossible.'),
-      },
-    );
-  }
-
-  const showStudents = !!classId && !!date;
-  const isBusy = reserveMutation.isPending || statusMutation.isPending;
-
   return (
     <>
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label
-              htmlFor="res-class"
-              className="mb-1 block text-xs font-medium text-muted-foreground"
-            >
-              Classe
-            </label>
-            <select
-              id="res-class"
-              value={classId}
-              onChange={(e) => setClassId(e.target.value)}
-              className={SELECT}
-            >
-              <option value="">Sélectionner une classe…</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="res-date"
-              className="mb-1 block text-xs font-medium text-muted-foreground"
-            >
-              Date
-            </label>
-            <input
-              id="res-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className={SELECT}
-            />
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleReserveClass}
-          disabled={!showStudents || reserveClassMutation.isPending || students.length === 0}
-          className="inline-flex h-10 items-center rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-        >
-          {reserveClassMutation.isPending ? 'Réservation…' : 'Réserver toute la classe'}
-        </button>
-      </div>
-
-      {!showStudents ? (
-        <div className="mt-6 rounded-xl border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">
-            Sélectionnez une classe et une date pour gérer les réservations.
-          </p>
-        </div>
-      ) : studentsQuery.isLoading || reservationsQuery.isLoading ? (
-        <div className="mt-6 space-y-2" role="status" aria-label="Chargement des élèves">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
-          ))}
-        </div>
-      ) : studentsQuery.isError || reservationsQuery.isError ? (
-        <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-10 text-center dark:border-rose-900/40 dark:bg-rose-900/10">
-          <p className="text-sm text-rose-700 dark:text-rose-300">
-            Impossible de charger les réservations.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              studentsQuery.refetch();
-              reservationsQuery.refetch();
-            }}
-            className="mt-4 text-sm font-medium text-rose-700 hover:underline dark:text-rose-300"
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="res-class" className={FIELD_LABEL}>
+            Classe
+          </label>
+          <select
+            id="res-class"
+            value={classId}
+            onChange={(e) => setClassId(e.target.value)}
+            className={SELECT}
           >
-            Réessayer
-          </button>
+            <option value="">Toutes les classes</option>
+            {classes.data?.items.map((schoolClass) => (
+              <option key={schoolClass.id} value={schoolClass.id}>
+                {schoolClass.name}
+              </option>
+            ))}
+          </select>
         </div>
-      ) : students.length === 0 ? (
-        <div className="mt-6 rounded-xl border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">Aucun élève dans cette classe.</p>
+        <div>
+          <label htmlFor="res-date" className={FIELD_LABEL}>
+            Date
+          </label>
+          <input
+            id="res-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={SELECT}
+          />
         </div>
+      </div>
+      {date ? (
+        <MealsOfDay date={date} classId={classId} />
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border bg-card">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted/50">
-              <tr>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  Élève
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  Statut
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {students.map((s) => {
-                const reservation = reservationByStudent.get(s.id);
-                const isReserved = reservation?.status === 'RESERVED';
-                return (
-                  <tr key={s.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 text-sm font-medium">
-                      {s.firstName} {s.lastName}
-                    </td>
-                    <td className="px-4 py-3">
-                      {reservation ? (
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[reservation.status]}`}
-                        >
-                          {RESERVATION_STATUS_LABELS[reservation.status]}
-                        </span>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">Non réservé</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {isReserved && reservation ? (
-                        <button
-                          type="button"
-                          onClick={() => handleSetStatus(reservation, 'CANCELLED')}
-                          disabled={isBusy}
-                          className="h-9 rounded-md border border-rose-200 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/40 dark:text-rose-300 dark:hover:bg-rose-900/10"
-                        >
-                          Annuler
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleReserve(s.id)}
-                          disabled={isBusy}
-                          className="h-9 rounded-md bg-navy-700 px-3 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-                        >
-                          Réserver
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <p className="text-sm text-muted-foreground">Choisissez une date pour voir ses repas.</p>
       )}
     </>
   );
+}
+
+/** The meals of a day: those of the whole school, or every pupil of one class with theirs. */
+function MealsOfDay({ date, classId }: { date: string; classId: string }) {
+  const pupils = useStudentDirectory({ classId, enabled: classId !== '' });
+  const reservations = useReservations({ date, classId: classId || undefined });
+  const { reserve, reserveClass, cancel, isBusy } = useMealActions(date, classId);
+
+  const meals = useMemo(() => reservations.data ?? [], [reservations.data]);
+  const rows = useMemo<MealRow[]>(() => {
+    if (!classId) return meals.map((meal) => ({ ...meal, name: meal.studentName, meal }));
+    const mealOf = new Map(meals.map((meal) => [meal.studentId, meal]));
+    return (pupils.data ?? []).map(({ id, firstName, lastName, className }) => ({
+      studentId: id,
+      name: `${firstName} ${lastName}`,
+      className,
+      meal: mealOf.get(id),
+    }));
+  }, [classId, meals, pupils.data]);
+
+  if (reservations.isError || pupils.isError) {
+    return (
+      <ErrorRetry
+        message="Impossible de charger les réservations."
+        onRetry={() => {
+          if (classId) pupils.refetch();
+          reservations.refetch();
+        }}
+      />
+    );
+  }
+  if (reservations.isLoading || pupils.isLoading) {
+    return (
+      <div className="space-y-2" role="status" aria-label="Chargement des repas">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <>
+      <AllergyWatch meals={meals} />
+      <DayMenu day={date} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p role="status" className="font-medium">
+          {mealsByDiet(meals)}
+        </p>
+        {classId ? (
+          <Button onClick={reserveClass} disabled={isBusy || rows.length === 0}>
+            Réserver toute la classe
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">Choisissez une classe pour réserver.</p>
+        )}
+      </div>
+      {rows.length > 0 ? (
+        <MealsTable rows={rows} isBusy={isBusy} onReserve={reserve} onCancel={cancel} />
+      ) : (
+        classId && <p className="text-sm text-muted-foreground">Aucun élève dans cette classe.</p>
+      )}
+    </>
+  );
+}
+
+function useMealActions(date: string, classId: string) {
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const reservation = useReserve();
+  const classReservation = useReserveClass();
+  const status = useSetReservationStatus();
+  const onError = (error: unknown) => toast.error(errorMessage(error));
+
+  return {
+    isBusy: reservation.isPending || classReservation.isPending || status.isPending,
+    reserve: (studentId: string) =>
+      reservation.mutate(
+        { studentId, date },
+        { onSuccess: () => toast.success('Repas réservé.'), onError },
+      ),
+    reserveClass: () =>
+      classReservation.mutate(
+        { classId, date },
+        { onSuccess: (result) => toast.success(classBooking(result)), onError },
+      ),
+    cancel: ({ id }: Meal) =>
+      status.mutate(
+        { id, status: 'CANCELLED' },
+        { onSuccess: () => toast.success('Repas annulé.'), onError },
+      ),
+  };
 }
