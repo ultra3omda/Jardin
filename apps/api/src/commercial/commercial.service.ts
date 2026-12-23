@@ -149,6 +149,8 @@ export class CommercialService {
       });
       const inviterName = actor ? `${actor.firstName} ${actor.lastName}`.trim() : 'Klasso';
       const result = await this.resend.send({
+        tenantId: null,
+        kind: 'school-invite',
         to: adminEmail,
         subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
         template: InviteEmail({

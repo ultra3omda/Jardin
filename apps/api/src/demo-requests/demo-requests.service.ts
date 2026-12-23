@@ -175,6 +175,8 @@ export class DemoRequestsService {
 
   private async notifyTeam(requestId: string, dto: CreateDemoRequestDto): Promise<void> {
     const { success } = await this.resend.send({
+      tenantId: null,
+      kind: 'demo-request',
       to: this.config.get<string>('demoRequest.toEmail') || SUPPORT_EMAIL,
       subject: teamNotificationSubject(dto.schoolName),
       template: createElement(TeamNotificationEmail, { requestId, request: dto }),
@@ -186,6 +188,8 @@ export class DemoRequestsService {
 
   private async confirmToProspect(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {
     const { success } = await this.resend.send({
+      tenantId: null,
+      kind: 'demo-request-confirmation',
       to: dto.email,
       subject: prospectConfirmationSubject(dto.locale),
       template: createElement(ProspectConfirmationEmail, { locale: dto.locale, requestId }),

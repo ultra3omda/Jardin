@@ -29,6 +29,7 @@ import { OnboardingGuard } from './auth/guards/onboarding.guard';
 import { TenantContextInterceptor } from './auth/interceptors/tenant-context.interceptor';
 import { configuration } from './common/config/configuration';
 import { validateEnv } from './common/config/env.validation';
+import { DemoSchoolsModule } from './common/demo/demo-schools.module';
 import { EmailModule } from './common/email/email.module';
 import { LoggerModule } from './common/logger/logger.module';
 import { AuditTrailModule } from './common/audit/audit-trail.module';
@@ -71,9 +72,10 @@ import { UsersModule } from './users/users.module';
     TenantModule,
     AuditTrailModule,
     PrismaModule,
+    DemoSchoolsModule,
     EmailModule,
     PushModule, // V10
-    SmsModule, // GTM — SMS (Twilio)
+    SmsModule, // GTM — SMS (Orange Tunisie)
     R2Module,
     // The throttler is named 'default' so that per-route `@Throttle({ default:
     // {...} })` overrides (login, register, demo-login, payments, …) actually
