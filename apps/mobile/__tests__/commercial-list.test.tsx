@@ -28,20 +28,24 @@ const PHONE = {
   insets: { top: 47, right: 0, bottom: 34, left: 0 },
 };
 
+const school = (name: string, status: string) => ({
+  id: name.toLowerCase(),
+  name,
+  slug: name.toLowerCase(),
+  status,
+  inviteStatus: 'consumed',
+  contractsCount: 1,
+});
+
 afterEach(close);
 
 it('opens the school that is touched', async () => {
   signIn('COMMERCIAL');
   fakeSchoolApi({
     'GET /api/commercial/organizations': () => [
-      {
-        id: 'jasmins',
-        name: 'Les Jasmins',
-        slug: 'jasmins',
-        status: 'ACTIVE',
-        inviteStatus: 'consumed',
-        contractsCount: 1,
-      },
+      school('Jasmins', 'ACTIVE'),
+      school('Oliviers', 'PENDING_ONBOARDING'),
+      school('Palmiers', 'SUSPENDED'),
     ],
   });
   await open(
@@ -50,7 +54,7 @@ it('opens the school that is touched', async () => {
     </SafeAreaProvider>,
   );
 
-  await touch('Les Jasmins, Active');
+  await touch('Jasmins, Active');
 
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/(app)/commercial/[id]',
