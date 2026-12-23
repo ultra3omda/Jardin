@@ -3,10 +3,10 @@ import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
 import { I18nManager, Platform } from 'react-native';
 
-import fr from './locales/fr.json';
-import en from './locales/en.json';
-import es from './locales/es.json';
-import ar from './locales/ar.json';
+import fr from './locales/fr';
+import en from './locales/en';
+import es from './locales/es';
+import ar from './locales/ar';
 import { getSavedLanguage, saveLanguage } from '../auth/secure-storage';
 import { reportError } from '../log';
 
@@ -63,6 +63,8 @@ const initialLang = resolveSavedLanguage() ?? resolveDeviceLanguage();
 applyDirection(initialLang);
 
 void i18n.use(initReactI18next).init({
+  // The engine of the phones has no Intl.PluralRules: this format counts by itself. A text that
+  // counts has two forms (`pupils`, `pupils_plural`), and six in Arabic (`pupils_0` … `pupils_5`).
   compatibilityJSON: 'v3',
   lng: initialLang,
   fallbackLng: 'fr',
