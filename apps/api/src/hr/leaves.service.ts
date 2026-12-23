@@ -74,7 +74,7 @@ export class LeavesService {
     const tenantId = schoolOf(user);
     const { page, pageSize, skip } = pageOf(query);
     const where: Prisma.LeaveRequestWhereInput = {
-      ...inState(query.status),
+      ...shownLeaves(query.status),
       ...(await employeeFilter(this.prisma, tenantId, user, query)),
       tenantId,
     };
@@ -218,7 +218,7 @@ export class LeavesService {
   ): Promise<Row> {
     const row = await db.leaveRequest.findFirst({
       where: {
-        ...inState(),
+        ...shownLeaves(),
         ...(isHrAdmin(user) ? {} : { userId: user.id }),
         id,
         tenantId: schoolOf(user),
@@ -256,7 +256,7 @@ export const tracedLeave = (leave: Pick<Row, 'id' | 'userId' | 'startDate' | 'en
  * The leave in a state, or all of them. An accepted leave that was cancelled still shows; a
  * request that was taken back, or deleted once refused, does not.
  */
-function inState(state?: LeaveState): Prisma.LeaveRequestWhereInput {
+export function shownLeaves(state?: LeaveState): Prisma.LeaveRequestWhereInput {
   if (state === 'CANCELLED') return { status: LeaveStatus.APPROVED, deletedAt: { not: null } };
   if (state) return { status: state, deletedAt: null };
   return { OR: [{ deletedAt: null }, { status: LeaveStatus.APPROVED }] };

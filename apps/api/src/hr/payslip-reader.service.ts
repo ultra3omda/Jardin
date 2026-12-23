@@ -33,8 +33,14 @@ import { buildPayslipDocument } from './templates/payslip-document';
 function readableBy(user: AuthenticatedUser): Prisma.PayslipWhereInput {
   return isHrAdmin(user)
     ? { OR: [{ deletedAt: null }, { status: PayslipStatus.ISSUED }] }
-    : { userId: user.id, status: PayslipStatus.ISSUED };
+    : issuedTo(user.id);
 }
+
+/** What an employee reads of their own payslips. */
+export const issuedTo = (userId: string): Prisma.PayslipWhereInput => ({
+  userId,
+  status: PayslipStatus.ISSUED,
+});
 
 export async function findPayslip(
   db: Pick<Prisma.TransactionClient, 'payslip'>,
