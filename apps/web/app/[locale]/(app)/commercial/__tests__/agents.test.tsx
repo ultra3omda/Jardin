@@ -108,7 +108,7 @@ describe('The sales agents', () => {
       ['Prénom', 'Rim'],
       ['Nom', 'Gharbi'],
       ['Adresse e-mail', 'rim@agents.example'],
-      ['Mot de passe initial', LONG_ENOUGH],
+      ['Mot de passe temporaire', LONG_ENOUGH],
     ] as const) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }

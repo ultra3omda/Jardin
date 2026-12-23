@@ -61,7 +61,7 @@ export function NewAgentForm() {
         <Input {...register('email')} type="email" dir="ltr" autoComplete="off" required />
       </FormField>
       <FormField
-        label="Mot de passe initial"
+        label="Mot de passe temporaire"
         hint={`${PASSWORD_MIN} caractères au moins. Aucun e-mail ne part : communiquez-le vous-même.`}
         error={errors.password?.message}
       >
