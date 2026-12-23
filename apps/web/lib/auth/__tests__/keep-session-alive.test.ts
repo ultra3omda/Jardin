@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { keepSessionAlive } from '../keep-session-alive';
 import { hardNavigate } from '../navigation';
+import { endSession } from '../session';
 import { useAuthStore } from '../use-auth-store';
-import { fakeApi, jsonAnswer, sessionOf } from './fake-api';
+import { fakeApi, jsonAnswer, noNetwork, sessionOf } from './fake-api';
 
 vi.mock('../navigation', () => ({ hardNavigate: vi.fn() }));
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   stop();
   auth().clear();
+  window.localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -181,4 +183,88 @@ describe('after signing out', () => {
     expect(renewals(api)).toBe(2);
     expect(auth().user?.id).toBe('director');
   });
+});
+
+describe('signing out without a connection', () => {
+  const signOuts = (api: ReturnType<typeof fakeApi>) => api.to('/api/auth/logout').length;
+
+  /** The person signed out, the server never heard of it, and the tab was closed. */
+  async function signOutOffline(): Promise<void> {
+    fakeApi().signOut = noNetwork;
+    await endSession();
+  }
+
+  it('is finished by the next page, which must not let the next person in', async () => {
+    await signOutOffline();
+
+    const api = openPage();
+    await wait(MINUTE);
+
+    expect([signOuts(api), renewals(api)]).toEqual([1, 0]);
+    expect(auth().user).toBeNull();
+    expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
+  });
+
+  it('is finished by the page itself once the connection is back', async () => {
+    auth().setSession(sessionOf(tokenLasting(15)));
+    openPage();
+    await signOutOffline();
+    await wait(MINUTE);
+    expect(hardNavigate).not.toHaveBeenCalled();
+    const api = fakeApi();
+
+    window.dispatchEvent(new Event('online'));
+    await wait(0);
+
+    expect([signOuts(api), renewals(api)]).toEqual([1, 0]);
+    expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
+  });
+
+  it('does not sign out whoever signs in afterwards', async () => {
+    await signOutOffline();
+    auth().setSession(sessionOf(tokenLasting(15), 'teacher'));
+
+    const api = openPage();
+    await wait(0);
+
+    expect(signOuts(api)).toBe(0);
+    expect(auth().user?.id).toBe('teacher');
+  });
+});
+
+describe('signing out in another tab', () => {
+  it('ends the session of this one, which shows the same school', async () => {
+    auth().setSession(sessionOf(tokenLasting(15)));
+    const api = openPage();
+    const [key] = await notedBySigningOut();
+
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'now' }));
+    await wait(0);
+
+    expect(auth().user).toBeNull();
+    expect(api.to('/api/auth/refresh')).toHaveLength(0);
+    expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
+  });
+
+  it('is not mistaken for anything else a page writes down', async () => {
+    auth().setSession(sessionOf(tokenLasting(15)));
+    openPage();
+    const [key] = await notedBySigningOut();
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'cookies-accepted', newValue: '1' }));
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: null }));
+    await wait(0);
+
+    expect(auth().user?.id).toBe('director');
+  });
+
+  /** What a sign-out leaves for the other tabs to read. */
+  async function notedBySigningOut(): Promise<string[]> {
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const session = sessionOf(tokenLasting(15));
+    await endSession();
+    vi.mocked(hardNavigate).mockReset();
+    auth().setSession(session);
+    return write.mock.calls.map(([key]) => key);
+  }
 });

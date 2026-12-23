@@ -23,6 +23,8 @@
       "CURRENT_PASSWORD_INVALID": "La contraseña actual es incorrecta.",
       "NEW_PASSWORD_SAME_AS_CURRENT": "La nueva contraseña debe ser distinta de la actual.",
       "DEMO_ACCOUNTS_DISABLED": "Las cuentas de demostración no están disponibles.",
+      "DEMO_ACCOUNT_SHARED": "Esta cuenta de demostración la comparten los visitantes: sus datos no se pueden exportar.",
+      "DEMO_SCHOOL_LIMIT": "El centro de demostración solo admite archivos pequeños. Deja unas diez personas y vuelve a intentarlo.",
       "INVITE_TOKEN_UNKNOWN": "Este enlace de invitación no es válido. Solicita uno nuevo.",
       "INVITE_TOKEN_EXPIRED": "Este enlace de invitación ha caducado. Solicita uno nuevo.",
       "INVITE_TOKEN_CONSUMED": "Este enlace de invitación ya se ha utilizado. Inicia sesión con la cuenta creada.",
@@ -88,6 +90,7 @@
     },
     "session": {
       "title": "No se puede acceder a Klasso",
+      "stillSignedIn": "Tu sesión sigue abierta en este dispositivo",
       "kept": "Tu sesión se mantiene.",
       "signOut": "Cerrar sesión"
     },
@@ -386,7 +389,7 @@
       "success": {
         "title": "Solicitud enviada",
         "description": "Una persona de nuestro equipo te contactará por correo electrónico o por teléfono para acordar una cita y enseñarte Klasso. No tienes que preparar nada.",
-        "confirmation": "Acabamos de enviarte un correo de confirmación. Si no llega, mira en la carpeta de correo no deseado.",
+        "confirmation": "Te hemos enviado un correo de confirmación. Si no llega, mira en la carpeta de correo no deseado.",
         "reference": "Referencia de la solicitud:"
       },
       "errors": {

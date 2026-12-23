@@ -105,11 +105,14 @@ describe('the login page', () => {
     expect(screen.getByRole('status')).toHaveTextContent(text);
   });
 
-  it.each(['', 'message=Appelez-le-0000'])('shows no other message (%s)', (search) => {
-    show(LoginPage, search);
+  it.each(['', 'message=Appelez-le-0000', 'message=constructor', 'message=toString'])(
+    'shows no other message (%s)',
+    (search) => {
+      show(LoginPage, search);
 
-    expect(screen.queryByRole('status')).toBeNull();
-  });
+      expect(screen.queryByRole('status')).toBeNull();
+    },
+  );
 
   it('ties each error to its field and goes to the first one', async () => {
     show(LoginPage);
