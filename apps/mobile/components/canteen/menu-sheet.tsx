@@ -2,19 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { isoDateIn } from '@ecole-saas/shared';
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { MEALS_KEY, MENUS_KEY, createCanteenMenu } from '@/lib/api/canteen';
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
 /** Writes what the canteen serves on a day. */
 export function MenuSheet({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [date, setDate] = useState(today());
+  const timeZone = useSchoolTimeZone();
+  const [date, setDate] = useState(() => isoDateIn(timeZone));
   const [starter, setStarter] = useState('');
   const [main, setMain] = useState('');
   const [dessert, setDessert] = useState('');
@@ -30,7 +27,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
   });
 
   function submit() {
-    const isDay = DATE_RE.test(date);
+    const isDay = isCalendarDay(date);
     setDateError(isDay ? undefined : 'Format AAAA-MM-JJ');
     if (isDay) creation.mutate();
   }

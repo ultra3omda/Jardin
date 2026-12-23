@@ -12,17 +12,12 @@ import {
   useVisitorLogs,
   type VisitorLog,
 } from '@/lib/api/security';
-
-const fmt = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-};
+import { useShownMoment } from './moment-fields';
 
 export function VisitorsTab() {
   const qc = useQueryClient();
   const list = useVisitorLogs();
+  const shown = useShownMoment();
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<VisitorLog | null>(null);
 
@@ -84,14 +79,14 @@ export function VisitorsTab() {
         <FormField label="Nom du visiteur" required value={visitorName} onChangeText={setVisitorName} error={errors.visitorName} placeholder="Mme Dupont" />
         <FormField label="Motif" value={reason} onChangeText={setReason} placeholder="RDV direction…" />
         <FormField label="N° de badge" value={badgeNumber} onChangeText={setBadgeNumber} placeholder="Optionnel" />
-        <Text style={{ fontSize: 12, color: colors.ink[300] }}>L&apos;heure d&apos;entrée est enregistrée automatiquement.</Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>L&apos;heure d&apos;entrée est enregistrée automatiquement.</Text>
         {createM.error ? <Text style={{ fontSize: 13, color: colors.status.danger500 }}>Erreur : {(createM.error as Error).message}</Text> : null}
       </FormSheet>
 
       {toDelete ? (
         <DeleteDialog
           title={`Supprimer la visite de ${toDelete.visitorName} ?`}
-          consequence={`La visite du ${fmt(toDelete.checkInAt)} disparaîtra du registre des visiteurs.`}
+          consequence={`La visite du ${shown(toDelete.checkInAt)} disparaîtra du registre des visiteurs.`}
           remove={() => deleteVisitorLog(toDelete.id)}
           refresh={[VISITOR_LOGS_KEY]}
           onClose={() => setToDelete(null)}
@@ -102,6 +97,7 @@ export function VisitorsTab() {
 }
 
 function VisitCard({ visit, onRemove }: { visit: VisitorLog; onRemove: () => void }) {
+  const shown = useShownMoment();
   return (
     <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.paper[100], padding: 14, marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -111,9 +107,9 @@ function VisitCard({ visit, onRemove }: { visit: VisitorLog; onRemove: () => voi
         </Pressable>
       </View>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-        Entrée {fmt(visit.checkInAt)}
+        Entrée {shown(visit.checkInAt)}
         {visit.badgeNumber ? ` · badge ${visit.badgeNumber}` : ''}
-        {visit.checkOutAt ? ` · sortie ${fmt(visit.checkOutAt)}` : ''}
+        {visit.checkOutAt ? ` · sortie ${shown(visit.checkOutAt)}` : ''}
       </Text>
       {visit.reason ? <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{visit.reason}</Text> : null}
     </View>
