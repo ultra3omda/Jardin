@@ -2,7 +2,8 @@ import type { LegalDoc } from '@/lib/legal/content';
 
 /**
  * Renders a {@link LegalDoc} as a readable article. Paragraphs starting with
- * "- " inside a section become list items.
+ * "- " inside a section become list items. The text is French in every version
+ * of the site, and marked as such for screen readers and for the layout.
  */
 export function LegalDocument({ doc }: { doc: LegalDoc }) {
   const formattedDate = new Date(doc.updatedAt).toLocaleDateString('fr-FR', {
@@ -12,7 +13,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
   });
 
   return (
-    <article className="prose-legal mx-auto max-w-3xl">
+    <article lang="fr" dir="ltr" className="prose-legal mx-auto max-w-3xl">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
         {doc.title}
       </h1>
