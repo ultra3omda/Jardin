@@ -288,6 +288,14 @@ describe('Announcements', () => {
       }
     });
 
+    it('keeps its date in order on a page in Arabic', async () => {
+      schoolWith([announcement()]);
+      renderScreen(<AnnouncementsPage />);
+
+      // It starts with a number, which a page that runs the other way moves to its end.
+      expect((await card('Kermesse')).getByText(/\d{2}:\d{2}$/)).toHaveAttribute('dir', 'auto');
+    });
+
     it('shows a parent nothing to manage', async () => {
       signIn('PARENT');
       schoolWith([announcement({ body: 'Court.' })]);

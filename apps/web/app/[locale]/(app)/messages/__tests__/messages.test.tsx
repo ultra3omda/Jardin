@@ -163,6 +163,14 @@ describe('List of conversations', () => {
     expect(link).toHaveAccessibleName(/2 messages non lus/);
   });
 
+  it('keeps the date in order on a page in Arabic', async () => {
+    schoolWith([conversationWith({})]);
+    renderScreen(<MessagesPage />);
+
+    // It starts with a number, which a page that runs the other way moves to its end.
+    expect(await screen.findByText(/\d{2}:\d{2}$/)).toHaveAttribute('dir', 'auto');
+  });
+
   it('says who has left the school', async () => {
     const last = message('m1', ME, 'Merci', '2026-12-22T09:00:00.000Z');
     schoolWith([conversationWith({ active: false }, { lastMessage: last })]);

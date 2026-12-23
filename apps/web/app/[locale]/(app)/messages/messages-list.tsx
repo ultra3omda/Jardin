@@ -97,7 +97,7 @@ function ConversationLink({ conversation }: { conversation: Conversation }): JSX
           <p className="max-w-full truncate text-sm font-medium">
             {other ? fullName(other) : 'Conversation'}
           </p>{' '}
-          <span className="flex-none text-xs text-muted-foreground">
+          <span dir="auto" className="flex-none text-xs text-muted-foreground">
             {clock.show(lastMessage?.createdAt ?? updatedAt)}
           </span>
         </div>{' '}

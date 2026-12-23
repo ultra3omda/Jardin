@@ -70,7 +70,9 @@ export function AnnouncementCard({ announcement, onEdit, onDelete }: Props): JSX
         <span>{authorName}</span>
         <span>
           {planned && 'Pour le '}
-          <time dateTime={publishAt}>{clock.show(publishAt)}</time>
+          <time dir="auto" dateTime={publishAt}>
+            {clock.show(publishAt)}
+          </time>
         </span>
       </p>
     </article>
