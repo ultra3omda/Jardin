@@ -5,25 +5,66 @@ import { Text, View } from 'react-native';
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import { MEALS_KEY } from '@/lib/api/canteen';
-import { HEALTH_RECORDS_KEY, createHealthRecord } from '@/lib/api/health';
+import {
+  HEALTH_RECORDS_KEY,
+  createHealthRecord,
+  updateHealthRecord,
+  type HealthRecord,
+  type HealthRecordContent,
+} from '@/lib/api/health';
 
-const NOTHING = {
-  studentId: '',
-  bloodType: '',
-  allergies: '',
-  medications: '',
-  emergencyContactName: '',
-  emergencyContactPhone: '',
+interface TextField {
+  name: keyof HealthRecordContent;
+  label: string;
+  /** The longest text the API takes. */
+  maxLength: number;
+  placeholder?: string;
+  hint?: string;
+  multiline?: boolean;
+  keyboardType?: 'phone-pad';
+}
+
+const NAME = { maxLength: 160 };
+const PHONE = { maxLength: 40, keyboardType: 'phone-pad' } as const;
+const TEXT = { maxLength: 2000, multiline: true };
+const READ_BY_THE_KITCHEN = {
+  ...TEXT,
+  hint: 'La cantine le voit avec chaque repas de cet élève.',
 };
 
-/** Writes the health record of a pupil who has none. */
-export function HealthRecordSheet({ onClose }: { onClose: () => void }) {
+const FIELDS: TextField[] = [
+  { name: 'bloodType', label: 'Groupe sanguin', placeholder: 'O+', maxLength: 8 },
+  { name: 'allergies', label: 'Allergies', ...READ_BY_THE_KITCHEN },
+  { name: 'dietaryRestrictions', label: 'Régime alimentaire', ...READ_BY_THE_KITCHEN },
+  { name: 'chronicConditions', label: 'Affections chroniques', ...TEXT },
+  { name: 'medications', label: 'Traitements', ...TEXT },
+  { name: 'emergencyContactName', label: "Contact d'urgence", ...NAME },
+  { name: 'emergencyContactPhone', label: "Téléphone d'urgence", ...PHONE },
+  { name: 'doctorName', label: 'Médecin traitant', ...NAME },
+  { name: 'doctorPhone', label: 'Téléphone du médecin', ...PHONE },
+  { name: 'notes', label: 'Notes', ...TEXT },
+];
+
+const contentOf = (record: HealthRecord | null): HealthRecordContent =>
+  Object.fromEntries(FIELDS.map(({ name }) => [name, record?.[name] ?? '']));
+
+interface HealthRecordSheetProps {
+  /** The record to correct; `null` to write that of a pupil who has none. */
+  record: HealthRecord | null;
+  onClose: () => void;
+}
+
+export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
   const queryClient = useQueryClient();
-  const [record, setRecord] = useState(NOTHING);
+  const [studentId, setStudentId] = useState('');
+  const [content, setContent] = useState(() => contentOf(record));
   const [isPupilMissing, setPupilMissing] = useState(false);
 
-  const creation = useMutation({
-    mutationFn: () => createHealthRecord(record),
+  const saving = useMutation({
+    mutationFn: () =>
+      record
+        ? updateHealthRecord(record.id, content)
+        : createHealthRecord({ studentId, ...content }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HEALTH_RECORDS_KEY });
       void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
@@ -32,51 +73,51 @@ export function HealthRecordSheet({ onClose }: { onClose: () => void }) {
   });
 
   function submit() {
-    setPupilMissing(!record.studentId);
-    if (record.studentId) creation.mutate();
+    const isMissing = !record && !studentId;
+    setPupilMissing(isMissing);
+    if (!isMissing) saving.mutate();
   }
-
-  const field = (name: keyof typeof NOTHING) => ({
-    value: record[name],
-    onChangeText: (text: string) => setRecord((before) => ({ ...before, [name]: text })),
-  });
 
   return (
     <FormSheet
       visible
-      title="Dossier santé"
+      title={record ? `Dossier santé de ${record.studentName}` : 'Dossier santé'}
       onClose={onClose}
       footer={
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Enregistrer" onPress={submit} loading={creation.isPending} />
+        <View style={{ gap: 12 }}>
+          {/* Not after the fields: there are too many of them for it to be seen. */}
+          {saving.error ? (
+            <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
+              Erreur : {saving.error.message}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Annuler" variant="secondary" onPress={onClose} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Enregistrer" onPress={submit} loading={saving.isPending} />
+            </View>
           </View>
         </View>
       }
     >
-      <StudentPicker
-        required
-        value={record.studentId}
-        onChange={field('studentId').onChangeText}
-        error={isPupilMissing && !record.studentId ? 'Élève requis' : undefined}
-      />
-      <FormField label="Groupe sanguin" {...field('bloodType')} placeholder="O+" />
-      <FormField label="Allergies" {...field('allergies')} multiline />
-      <FormField label="Traitements" {...field('medications')} multiline />
-      <FormField label="Contact d'urgence" {...field('emergencyContactName')} />
-      <FormField
-        label="Téléphone d'urgence"
-        {...field('emergencyContactPhone')}
-        keyboardType="phone-pad"
-      />
-      {creation.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
-          Erreur : {creation.error.message}
-        </Text>
-      ) : null}
+      {record ? null : (
+        <StudentPicker
+          required
+          value={studentId}
+          onChange={setStudentId}
+          error={isPupilMissing && !studentId ? 'Élève requis' : undefined}
+        />
+      )}
+      {FIELDS.map(({ name, ...field }) => (
+        <FormField
+          key={name}
+          {...field}
+          value={content[name]}
+          onChangeText={(text) => setContent((before) => ({ ...before, [name]: text }))}
+        />
+      ))}
     </FormSheet>
   );
 }

@@ -10,9 +10,11 @@ export interface HealthRecord {
   studentId: string;
   studentName: string;
   bloodType?: string | null;
+  /** Read by the kitchen with each meal, like `dietaryRestrictions`. */
   allergies?: string | null;
   chronicConditions?: string | null;
   medications?: string | null;
+  dietaryRestrictions?: string | null;
   doctorName?: string | null;
   doctorPhone?: string | null;
   emergencyContactName?: string | null;
@@ -22,12 +24,12 @@ export interface HealthRecord {
   updatedAt: string;
 }
 
-export interface CreateHealthRecordInput {
-  studentId: string;
+export interface HealthRecordContent {
   bloodType?: string;
   allergies?: string;
   chronicConditions?: string;
   medications?: string;
+  dietaryRestrictions?: string;
   doctorName?: string;
   doctorPhone?: string;
   emergencyContactName?: string;
@@ -51,10 +53,23 @@ export function useHealthRecords() {
   return usePagedList<HealthRecord>(HEALTH_RECORDS_KEY, '/api/health-records');
 }
 
-export function createHealthRecord(input: CreateHealthRecordInput): Promise<HealthRecord> {
+export function createHealthRecord(
+  input: HealthRecordContent & { studentId: string },
+): Promise<HealthRecord> {
   return fetchApi<HealthRecord>('/api/health-records', {
     method: 'POST',
     body: JSON.stringify(clean(input)),
+  });
+}
+
+/** An empty text erases what the field said. */
+export function updateHealthRecord(
+  id: string,
+  content: HealthRecordContent,
+): Promise<HealthRecord> {
+  return fetchApi<HealthRecord>(`/api/health-records/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(content),
   });
 }
 

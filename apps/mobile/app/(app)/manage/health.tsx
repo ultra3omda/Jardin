@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Fab, colors, radius } from '@klasso/ui-mobile';
+import { Fab, colors } from '@klasso/ui-mobile';
+import { HealthRecordCard } from '@/components/health/health-record-card';
 import { HealthRecordSheet } from '@/components/health/health-record-sheet';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
@@ -16,6 +17,7 @@ import {
 export default function ManageHealthScreen() {
   const list = useHealthRecords();
   const [isAdding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<HealthRecord | null>(null);
   const [removing, setRemoving] = useState<HealthRecord | null>(null);
 
   return (
@@ -31,7 +33,11 @@ export default function ManageHealthScreen() {
         }}
         loadError="Impossible de charger la santé."
         renderItem={(record) => (
-          <RecordCard record={record} onRemove={() => setRemoving(record)} />
+          <HealthRecordCard
+            record={record}
+            onEdit={() => setEditing(record)}
+            onRemove={() => setRemoving(record)}
+          />
         )}
       >
         <Text style={{ fontSize: 12, color: colors.ink[500] }}>
@@ -40,7 +46,8 @@ export default function ManageHealthScreen() {
       </SearchableList>
 
       <Fab label="Nouveau dossier" extended onPress={() => setAdding(true)} />
-      {isAdding ? <HealthRecordSheet onClose={() => setAdding(false)} /> : null}
+      {isAdding ? <HealthRecordSheet record={null} onClose={() => setAdding(false)} /> : null}
+      {editing ? <HealthRecordSheet record={editing} onClose={() => setEditing(null)} /> : null}
       {removing ? (
         <DeleteDialog
           title={`Supprimer le dossier de ${removing.studentName} ?`}
@@ -49,54 +56,6 @@ export default function ManageHealthScreen() {
           refresh={[HEALTH_RECORDS_KEY, MEALS_KEY]}
           onClose={() => setRemoving(null)}
         />
-      ) : null}
-    </View>
-  );
-}
-
-function RecordCard({ record, onRemove }: { record: HealthRecord; onRemove: () => void }) {
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <View
-        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
-      >
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-          {record.studentName}
-        </Text>
-        <Pressable
-          onPress={onRemove}
-          accessibilityRole="button"
-          accessibilityLabel={`Supprimer le dossier de ${record.studentName}`}
-          hitSlop={8}
-        >
-          <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
-            Suppr.
-          </Text>
-        </Pressable>
-      </View>
-      {record.bloodType ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>
-          Groupe : {record.bloodType}
-        </Text>
-      ) : null}
-      {record.allergies ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 2 }}>
-          Allergies : {record.allergies}
-        </Text>
-      ) : null}
-      {record.emergencyContactPhone ? (
-        <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-          Urgence : {record.emergencyContactName ?? ''} {record.emergencyContactPhone}
-        </Text>
       ) : null}
     </View>
   );
