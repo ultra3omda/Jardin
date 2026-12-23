@@ -1,23 +1,14 @@
 import { Fragment } from 'react';
 import { Text, View } from 'react-native';
+import { isoDateIn } from '@ecole-saas/shared';
 import { colors, useTheme } from '@klasso/ui-mobile';
 import type { Message } from '@/lib/api/messaging';
+import { clockTimeIn, dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
-function isSameDay(a: Date, b: Date): boolean {
-  return a.toDateString() === b.toDateString();
-}
-
-function dayLabel(day: Date): string {
-  const today = new Date();
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (isSameDay(day, today)) return "Aujourd'hui";
-  if (isSameDay(day, yesterday)) return 'Hier';
-  return day.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function timeLabel(date: Date): string {
-  const [hours, minutes] = [date.getHours(), date.getMinutes()];
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+function dayLabel(day: string, today: string): string {
+  if (day === today) return "Aujourd'hui";
+  if (day === dayAfter(today, -1)) return 'Hier';
+  return formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** The messages in reading order, with the day above the first message of each day. */
@@ -30,18 +21,19 @@ export function MessageThread({
   meId: string | undefined;
   otherName: string;
 }) {
+  const timeZone = useSchoolTimeZone();
+  const today = isoDateIn(timeZone);
+  const days = messages.map(({ createdAt }) => isoDateIn(timeZone, new Date(createdAt)));
   return (
     <View role="log" aria-label="Messages">
       {messages.map((message, index) => {
-        const sentAt = new Date(message.createdAt);
-        const previous = messages[index - 1];
-        const isNewDay = !previous || !isSameDay(new Date(previous.createdAt), sentAt);
+        const day = days[index]!;
         return (
           <Fragment key={message.id}>
-            {isNewDay ? <DaySeparator label={dayLabel(sentAt)} /> : null}
+            {day === days[index - 1] ? null : <DaySeparator label={dayLabel(day, today)} />}
             <MessageBubble
               message={message}
-              time={timeLabel(sentAt)}
+              time={clockTimeIn(timeZone, new Date(message.createdAt))}
               author={message.senderId === meId ? null : otherName}
             />
           </Fragment>

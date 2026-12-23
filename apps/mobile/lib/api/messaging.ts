@@ -5,12 +5,17 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
+
+import type { UserRole } from '@/lib/auth/types';
 import { fetchApi } from './client';
+import { usePagedList, type PagedList } from './use-paged-list';
 
 /**
  * Messagerie 1:1 (tous les rôles). Aligné sur
  * apps/api/src/messaging/messaging.controller.ts :
- *  - GET  /messaging/conversations                  → { items }
+ *  - GET  /messaging/contacts?search=               → { items, total }
+ *  - GET  /messaging/conversations                  → { items, total }
+ *  - GET  /messaging/conversations/:id
  *  - GET  /messaging/conversations/:id/messages     → { items, hasMore }
  *      (les 50 derniers, du plus ancien au plus récent ; ?before=<id> pour les précédents)
  *  - POST /messaging/messages { conversationId, body }
@@ -22,7 +27,9 @@ export interface Participant {
   userId: string;
   firstName: string;
   lastName: string;
-  email: string;
+  role: UserRole;
+  /** False once they have left the school: nobody would read them. */
+  active: boolean;
 }
 
 export interface Message {
@@ -52,17 +59,17 @@ export interface MessagesResponse {
   hasMore: boolean;
 }
 
-export interface Contact {
-  userId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: string;
+/** Somebody the person signed in may write to. */
+export interface Contact extends Omit<Participant, 'active'> {
+  id: string;
+  /** Who they are to the reader: the children of a parent, the classes of a teacher. */
+  about: string[];
 }
 
 export const MESSAGING_KEYS = {
   all: ['messaging'] as const,
   conversations: () => ['conversations'] as const,
+  conversation: (id: string) => ['conversation', id] as const,
   messages: (id: string) => ['conversation-messages', id] as const,
   contacts: () => ['messaging-contacts'] as const,
 } as const;
@@ -81,11 +88,38 @@ export function otherParticipant(
   return participants.find((p) => p.userId !== meId) ?? participants[0];
 }
 
-/** Users the current user may start a conversation with (role-scoped server-side). */
-export function useContacts() {
+export function fullNameOf({
+  firstName,
+  lastName,
+}: Pick<Participant, 'firstName' | 'lastName'>): string {
+  return `${firstName} ${lastName}`.trim();
+}
+
+const ROLE_LABEL: Partial<Record<UserRole, string>> = {
+  SCHOOL_ADMIN: 'Direction',
+  TEACHER: 'Enseignant',
+  PARENT: 'Parent',
+  STAFF: 'Personnel',
+};
+
+/** What tells namesakes apart: "Parent de Lina Ben Ali", "Enseignant, CP-A", "Direction". */
+export function describeContact({ role, about }: Contact): string {
+  const label = ROLE_LABEL[role] ?? '';
+  if (about.length === 0) return label;
+  return `${label}${role === 'PARENT' ? ' de ' : ', '}${about.join(', ')}`;
+}
+
+/** The people one may write to, searched by their name or by the one of their child. */
+export function useContacts(): PagedList<Contact> {
+  return usePagedList<Contact>(MESSAGING_KEYS.contacts(), '/api/messaging/contacts');
+}
+
+/** With whom a conversation is: a notification only knows its identifier. */
+export function useConversation(conversationId: string) {
   return useQuery({
-    queryKey: MESSAGING_KEYS.contacts(),
-    queryFn: () => fetchApi<{ items: Contact[] }>('/api/messaging/contacts'),
+    queryKey: MESSAGING_KEYS.conversation(conversationId),
+    queryFn: () => fetchApi<Conversation>(`/api/messaging/conversations/${conversationId}`),
+    enabled: !!conversationId,
   });
 }
 

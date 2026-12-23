@@ -3,13 +3,18 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 import { act } from 'react';
 import { ScrollView } from 'react-native';
 import ConversationScreen from '@/app/(app)/messages/[id]';
+import MessagesScreen from '@/app/(app)/messages/index';
 import type { Message, MessagesResponse } from '@/lib/api/messaging';
 import { endSession, openSession } from '@/lib/auth/session';
-import { leaveScreen, returnToScreen, visit } from '@/lib/test-utils/expo-router-mock';
+import { leaveScreen, returnToScreen, router, visit } from '@/lib/test-utils/expo-router-mock';
 import {
   empty,
   installFakeApi,
@@ -26,6 +31,7 @@ const THREAD = 'GET /api/messaging/conversations/c1/messages';
 const READ = 'POST /api/messaging/conversations/c1/read';
 const SEND = 'POST /api/messaging/messages';
 const CONVERSATIONS = 'GET /api/messaging/conversations';
+const CONVERSATION = 'GET /api/messaging/conversations/c1';
 
 const NOW = new Date('2026-03-12T14:00:00').getTime();
 const MINUTE = 60_000;
@@ -43,20 +49,16 @@ const REPLY = message('m3', TEACHER.id, 'Oui, à 15 h', 0);
 const page = (items: Message[], hasMore = false) =>
   json(200, { items, hasMore } as MessagesResponse);
 
-const LIST = {
-  items: [
-    {
-      id: 'c1',
-      createdAt: QUESTION.createdAt,
-      updatedAt: ANSWER.createdAt,
-      unreadCount: 1,
-      participants: [
-        { userId: PARENT.id, firstName: 'Sami', lastName: 'Gharbi', email: 's@ecole.test' },
-        { userId: TEACHER.id, firstName: 'Amel', lastName: 'Trabelsi', email: 'a@ecole.test' },
-      ],
-    },
+const withAmel = (active = true) => ({
+  id: 'c1',
+  createdAt: QUESTION.createdAt,
+  updatedAt: ANSWER.createdAt,
+  unreadCount: 1,
+  participants: [
+    { userId: PARENT.id, firstName: 'Sami', lastName: 'Gharbi', role: 'PARENT', active: true },
+    { userId: TEACHER.id, firstName: 'Amel', lastName: 'Trabelsi', role: 'TEACHER', active },
   ],
-};
+});
 
 let messages: Message[];
 
@@ -66,7 +68,8 @@ function installThread(
   return installFakeApi({
     [THREAD]: () => page(messages),
     [READ]: () => empty(204),
-    [CONVERSATIONS]: () => json(200, LIST),
+    [CONVERSATION]: () => json(200, withAmel()),
+    [CONVERSATIONS]: () => json(200, { items: [withAmel()], total: 1 }),
     ...routes,
   });
 }
@@ -154,6 +157,18 @@ describe('reading a conversation', () => {
     expect(shown.indexOf("Aujourd'hui")).toBeLessThan(shown.indexOf(QUESTION.body));
   });
 
+  it('gives the day and the time of the school, wherever the phone is', async () => {
+    // Half past midnight at the school, the evening before in universal time.
+    messages = [{ ...ANSWER, createdAt: '2026-03-10T23:30:00.000Z' }];
+    installThread();
+
+    const screen = await openThread();
+    await screen.wait(0);
+
+    expect(screen.texts()).toContain('Hier');
+    expect(screen.texts()).toContain('00:30');
+  });
+
   it('opens on the newest message', async () => {
     installThread();
     const screen = await openThread();
@@ -216,12 +231,21 @@ describe('while a conversation is open', () => {
 
   it('refreshes the unread counters of the list once the messages are read', async () => {
     const api = installThread();
+    const openList = () =>
+      render(
+        <WithQueries>
+          <MessagesScreen />
+        </WithQueries>,
+      );
+    (await openList()).unmount();
     const screen = await openThread();
-
     await screen.wait(0);
+    expect(api.callsTo(READ)).toHaveLength(1);
 
-    const routes = api.calls.map((call) => `${call.method} ${call.path}`);
-    expect(routes.lastIndexOf(CONVERSATIONS)).toBeGreaterThan(routes.indexOf(READ));
+    await openList();
+
+    // Asked for again, although it was read a moment ago.
+    expect(api.callsTo(CONVERSATIONS)).toHaveLength(2);
   });
 
   it('stops asking the API when another screen is displayed, and catches up on return', async () => {
@@ -279,6 +303,33 @@ describe('writing', () => {
     expect(screen.field('Votre message').props.value).toBe('');
     // Even from the top of the thread, the person sees what they have just written.
     expect(layOut(screen, 2060).scrollToEnd).toHaveBeenCalled();
+  });
+
+  it('keeps the text and gives the reason when it is refused', async () => {
+    const message = "Cette personne n'est plus dans l'établissement.";
+    installThread({ [SEND]: () => json(400, { code: 'RECIPIENT_INACTIVE', message }) });
+    const screen = await openThread();
+    await screen.wait(0);
+
+    await screen.type('Votre message', 'Yassine est malade');
+    await screen.press('Envoyer');
+    await screen.wait(0);
+
+    expect(screen.allByRole('alert', `Message non envoyé. ${message}`)).toHaveLength(1);
+    expect(screen.field('Votre message').props.value).toBe('Yassine est malade');
+  });
+
+  it('explains that nobody would read it when the other person has left', async () => {
+    installThread({ [CONVERSATION]: () => json(200, withAmel(false)) });
+    const screen = await openThread();
+    await screen.wait(0);
+
+    expect(screen.shows("Amel Trabelsi n'est plus dans l'établissement")).toBe(true);
+    expect(screen.shows(ANSWER.body)).toBe(true);
+    expect(screen.allByRole('button', 'Envoyer')).toHaveLength(0);
+
+    await screen.press("Écrire à quelqu'un d'autre");
+    expect(router.push).toHaveBeenCalledWith('/(app)/messages/new');
   });
 
   it('keeps the text and says so when it could not be sent', async () => {

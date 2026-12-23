@@ -144,12 +144,14 @@ describe('Conversations (e2e)', () => {
 
       expect(items).toEqual([
         {
+          id: direction.user.id,
           userId: direction.user.id,
           ...person('Nadia', 'Zribi'),
           role: SCHOOL_ADMIN,
           about: [],
         },
         {
+          id: teacher.user.id,
           userId: teacher.user.id,
           ...person('Amel', 'Trabelsi'),
           role: TEACHER,

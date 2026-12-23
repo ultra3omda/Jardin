@@ -96,6 +96,8 @@ export class ListMessagesResponseDto {
 
 /** A user the caller is allowed to start a 1:1 conversation with. */
 export class ContactDto {
+  @ApiProperty({ description: 'The same as `userId`: every entry of a list has an `id`' })
+  id!: string;
   @ApiProperty() userId!: string;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;

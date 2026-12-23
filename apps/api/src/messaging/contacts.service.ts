@@ -88,7 +88,7 @@ function toContact({ id, firstName, lastName, role, ...links }: Person): Contact
     role === UserRole.PARENT
       ? links.parentRelations.map(({ student }) => `${student.firstName} ${student.lastName}`)
       : links.classAssignments.map((assignment) => assignment.class.name);
-  return { userId: id, firstName, lastName, role, about: [...new Set(about)] };
+  return { id, userId: id, firstName, lastName, role, about: [...new Set(about)] };
 }
 
 const wordsOf = ({ firstName, lastName, about }: ContactDto): string =>
