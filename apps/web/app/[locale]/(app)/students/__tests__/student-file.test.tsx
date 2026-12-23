@@ -176,15 +176,16 @@ describe('Changing the file of a pupil', () => {
 
   it('says why the school refused and keeps what was typed', async () => {
     school(aStudentFile(), {
-      'PATCH /api/students/s1': () =>
-        refuseWith(400, 'CLASS_NOT_FOUND', 'Cette classe n’existe plus.'),
+      'PATCH /api/students/s1': () => refuseWith(404, 'CLASS_NOT_FOUND'),
     });
     const user = await openForm();
 
     await user.selectOptions(screen.getByLabelText(/^Classe/), 'c2');
     await save(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cette classe n’existe plus.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Cette classe n'existe pas ou a été supprimée.",
+    );
     expect(screen.getByLabelText(/^Classe/)).toHaveValue('c2');
   });
 

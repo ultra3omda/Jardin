@@ -31,7 +31,9 @@ describe('a visitor without a session', () => {
   it('is asked to sign in for every section of the back-office', () => {
     const sections = readdirSync('app/[locale]/(app)', { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
-      .map(({ name }) => name);
+      .map(({ name }) => name)
+      // Next.js serves no page from a folder that starts with an underscore.
+      .filter((name) => !name.startsWith('_'));
     expect(sections.length).toBeGreaterThan(30);
 
     const open = [...sections, 'onboarding'].filter(
