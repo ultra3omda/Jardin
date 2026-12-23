@@ -120,7 +120,7 @@ export async function removeClassTeacher(token: string, assignmentId: string): P
 export async function updateClass(
   token: string,
   id: string,
-  payload: { name?: string; level?: string },
+  payload: { name?: string; level?: string; schoolYear?: string },
 ): Promise<SchoolClass> {
   return apiPatch(`${BASE}/${id}`, token, payload);
 }

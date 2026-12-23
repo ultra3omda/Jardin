@@ -22,12 +22,17 @@ export function groupByYear<T extends ClassOfYear>(
   }));
 }
 
+/** The school years that have classes, in the order they are offered. */
+export function yearsOf(classes: readonly ClassOfYear[], currentYear: string): string[] {
+  return groupByYear(classes, currentYear).map((year) => year.schoolYear);
+}
+
 /**
  * The school year a screen opens on: the one in progress, or the closest one that has
  * classes. In August the new year has begun and its classes are often still to be created.
  */
 export function yearToShow(classes: readonly ClassOfYear[], currentYear: string): string {
-  const years = groupByYear(classes, currentYear).map((year) => year.schoolYear);
+  const years = yearsOf(classes, currentYear);
   if (years.length === 0 || years.includes(currentYear)) return currentYear;
   return years.find((year) => year < currentYear) ?? years[0]!;
 }
