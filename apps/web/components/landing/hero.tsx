@@ -66,9 +66,13 @@ export function Hero() {
               </span>
             </h1>
 
-            {/* Arabic subtitle */}
+            {/* The title in the other language of the country, on the side of the rest */}
             <p
-              className={`mt-4 ${locale === 'ar' ? 'font-sans' : 'font-display-ar'} text-xl italic`}
+              className={`mt-4 ${
+                locale === 'ar'
+                  ? 'text-right font-sans text-xl italic'
+                  : 'text-left font-display-ar text-2xl'
+              }`}
               style={{ color: 'rgba(255,255,255,0.6)' }}
               lang={locale === 'ar' ? 'fr' : 'ar'}
               dir={locale === 'ar' ? 'ltr' : 'rtl'}
