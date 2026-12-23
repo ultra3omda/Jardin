@@ -9,6 +9,7 @@ import { Button, ConfirmDialog, colors, fonts, radius, useTheme } from '@klasso/
 import { useAuthStore } from '@/lib/auth/store';
 import { logout } from '@/lib/api/auth';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { LegalLinks } from '@/components/ui/legal-links';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -181,14 +182,13 @@ export default function ProfileScreen() {
         <Button label="Se déconnecter" variant="danger" onPress={() => setConfirmOpen(true)} />
       </View>
 
-      {/* App footer */}
+      <LegalLinks />
       <Text
         style={{
           textAlign: 'center',
           fontSize: 11,
-          color: colors.ink[300],
+          color: colors.ink[500],
           fontFamily: fonts.body,
-          marginTop: 4,
         }}
       >
         Klasso · version {appVersion}
