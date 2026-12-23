@@ -3,15 +3,16 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { Locale, TenantType, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { AccountSessionsService } from './core/account-sessions.service';
+import { AuthTrailService } from './core/auth-trail.service';
 import { RefusalReason, SessionRenewalService } from './core/session-renewal.service';
 import { EmailVerificationService } from './email-verification.service';
+import { CredentialsService } from './login/credentials.service';
 
 type EmailVerificationMock = {
   mintAndSend: ReturnType<typeof vi.fn>;
@@ -45,6 +46,7 @@ type PrismaMock = {
     findMany: ReturnType<typeof vi.fn>;
     findFirst: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
   };
   refreshToken: {
@@ -53,27 +55,25 @@ type PrismaMock = {
     update: ReturnType<typeof vi.fn>;
     updateMany: ReturnType<typeof vi.fn>;
   };
-  auditLog: {
-    create: ReturnType<typeof vi.fn>;
-    findFirst: ReturnType<typeof vi.fn>;
-    count: ReturnType<typeof vi.fn>;
-  };
+  auditLog: { create: ReturnType<typeof vi.fn> };
   $transaction: ReturnType<typeof vi.fn>;
 };
 
 function buildPrismaMock(): PrismaMock {
-  return {
+  const mock: PrismaMock = {
     tenant: { findUnique: vi.fn(), create: vi.fn() },
-    user: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
-    refreshToken: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    auditLog: {
-      create: vi.fn().mockResolvedValue({}),
-      // Lockout check defaults: no prior success, zero recent failures.
-      findFirst: vi.fn().mockResolvedValue(null),
-      count: vi.fn().mockResolvedValue(0),
+    user: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      create: vi.fn(),
     },
-    $transaction: vi.fn(),
+    refreshToken: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    auditLog: { create: vi.fn().mockResolvedValue({}) },
+    $transaction: vi.fn((work: (tx: PrismaMock) => unknown) => work(mock)),
   };
+  return mock;
 }
 
 const baseUser = {
@@ -110,6 +110,7 @@ describe('AuthService', () => {
   let prisma: PrismaMock;
   let inviteTokens: InviteTokensMock;
   let emailVerification: EmailVerificationMock;
+  let credentials: { authenticate: ReturnType<typeof vi.fn> };
   let sessionRenewal: { renew: ReturnType<typeof vi.fn> };
   let closeSession: MockInstance<AccountSessionsService['close']>;
 
@@ -126,11 +127,14 @@ describe('AuthService', () => {
       mintAndSend: vi.fn().mockResolvedValue(undefined),
       consume: vi.fn(),
     };
+    credentials = { authenticate: vi.fn() };
     sessionRenewal = { renew: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
         AccountSessionsService,
+        AuthTrailService,
+        { provide: CredentialsService, useValue: credentials },
         { provide: SessionRenewalService, useValue: sessionRenewal },
         { provide: PrismaService, useValue: prisma },
         { provide: InviteTokensService, useValue: inviteTokens },
@@ -163,165 +167,71 @@ describe('AuthService', () => {
   });
 
   // ---------------------------------------------------------------------
-  // login
+  // login — which account a password opens is covered by credentials.service
+  // and by login-protection.e2e
   // ---------------------------------------------------------------------
   describe('login', () => {
-    it('throws UnauthorizedException when email is not found', async () => {
-      prisma.user.findMany.mockResolvedValueOnce([]);
-      await expect(
-        service.login({ email: 'nobody@x.test', password: 'pwdpwdpwdpwd' }, {}),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.failed' }),
-        }),
-      );
-    });
+    const dto = { email: baseUser.email, password: 'whatever' };
 
-    it('returns 400 with available slugs when email matches multiple tenants', async () => {
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, id: 'u1', tenantId: 't1', tenant: { ...baseTenant, slug: 'a' } },
-        { ...baseUser, id: 'u2', tenantId: 't2', tenant: { ...baseTenant, slug: 'b' } },
-      ]);
+    it('opens a session and remembers when', async () => {
+      const user = { ...baseUser, passwordHash: 'checked', tenant: baseTenant };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const err = await service.login({ email: 'x@y.test', password: 'pwdpwdpwdpwd' }, {}).catch((e) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      const response = (err as BadRequestException).getResponse() as {
-        code: string;
-        availableTenantSlugs: string[];
-      };
-      expect(response.code).toBe('TENANT_SLUG_REQUIRED');
-      expect(response.availableTenantSlugs).toEqual(['a', 'b']);
-    });
-
-    it('issues tokens for super_admin (tenantId null, no tenant relation)', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        {
-          ...baseUser,
-          id: 'super-1',
-          tenantId: null,
-          role: UserRole.SUPER_ADMIN,
-          passwordHash,
-          tenant: null,
-        },
-      ]);
-      prisma.user.update.mockResolvedValueOnce({});
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.login(
-        { email: 'super@x.test', password: 'correct-password' },
-        { ip: '127.0.0.1', userAgent: 'vitest' },
-      );
-
-      expect(result.accessToken).toBe('signed-access-token');
-      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(result.user.id).toBe('super-1');
-      expect(result.user.role).toBe(UserRole.SUPER_ADMIN);
-      expect(result.tenant).toBeNull();
-      expect(prisma.refreshToken.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ tenantId: null, userId: 'super-1' }),
-        }),
-      );
-    });
-
-    it('throws UnauthorizedException on bad password', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      await expect(
-        service.login({ email: baseUser.email, password: 'wrong-password' }, {}),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-
-    it('blocks login with EMAIL_NOT_VERIFIED when emailVerifiedAt is null', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, emailVerifiedAt: null, tenant: baseTenant },
-      ]);
-
-      const err = await service
-        .login({ email: baseUser.email, password: 'correct-password' }, {})
-        .catch((e) => e);
-
-      expect(err).toBeInstanceOf(ForbiddenException);
-      expect((err as ForbiddenException).getResponse()).toMatchObject({
-        code: 'EMAIL_NOT_VERIFIED',
-      });
-      expect(prisma.user.update).not.toHaveBeenCalled();
-      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.blocked.email_unverified' }),
-        }),
-      );
-    });
-
-    it('issues tokens on success and updates lastLoginAt', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      prisma.user.update.mockResolvedValueOnce({ ...baseUser, passwordHash });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.login(
-        { email: baseUser.email, password: 'correct-password' },
-        { ip: '127.0.0.1', userAgent: 'vitest' },
-      );
+      const result = await service.login(dto, { ip: '127.0.0.1', userAgent: 'vitest' });
 
       expect(result.accessToken).toBe('signed-access-token');
       expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(result.user.id).toBe('user-1');
       expect(result.tenant?.slug).toBe('demo');
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-1', deletedAt: null, passwordHash: 'checked' },
         data: { lastLoginAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.create).toHaveBeenCalledOnce();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.login.success', userId: 'user-1' }),
+      });
     });
 
-    it('locks the account after too many recent failures (before bcrypt)', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      // 10 recent failures since the last success → locked.
-      prisma.auditLog.count.mockResolvedValueOnce(10);
+    it('signs in a platform account, which has no school', async () => {
+      const user = { ...baseUser, tenantId: null, role: UserRole.SUPER_ADMIN, tenant: null };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const err = await service
-        .login({ email: baseUser.email, password: 'correct-password' }, {})
-        .catch((e) => e);
+      const result = await service.login(dto, {});
 
-      expect(err).toBeInstanceOf(ForbiddenException);
-      expect((err as ForbiddenException).getResponse()).toMatchObject({
-        code: 'ACCOUNT_TEMPORARILY_LOCKED',
-      });
-      // Locked out BEFORE issuing tokens, even with the correct password.
-      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect(result.user.role).toBe(UserRole.SUPER_ADMIN);
+      expect(result.tenant).toBeNull();
+      expect(prisma.refreshToken.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.locked' }),
+          data: expect.objectContaining({ tenantId: null, userId: 'user-1' }),
         }),
       );
     });
 
-    it('does not lock when recent failures are below the threshold', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      prisma.auditLog.count.mockResolvedValueOnce(9); // below threshold
-      prisma.user.update.mockResolvedValueOnce({ ...baseUser, passwordHash });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
+    it('opens nothing for people who registered but did not confirm their address', async () => {
+      const user = { ...baseUser, emailVerifiedAt: null, tenant: baseTenant };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const result = await service.login(
-        { email: baseUser.email, password: 'correct-password' },
-        {},
-      );
-      expect(result.accessToken).toBe('signed-access-token');
+      const err = await service.login(dto, {}).catch((e) => e);
+
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.login.blocked.email_unverified' }),
+      });
+    });
+
+    it('opens nothing when the account changed while the password was checked', async () => {
+      credentials.authenticate.mockResolvedValueOnce({ ...baseUser, tenant: baseTenant });
+      prisma.user.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(service.login(dto, {})).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
   });
 

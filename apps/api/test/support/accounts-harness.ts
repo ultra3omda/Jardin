@@ -10,6 +10,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
 import { TenantType, type Prisma, type Tenant, type User, type UserRole } from '@prisma/client';
+import { render } from '@react-email/render';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 
@@ -169,6 +170,18 @@ export class AccountsHarness {
 
   mailsTo(address: string): SendEmailOptions[] {
     return this.outbox.filter((mail) => mail.to === address);
+  }
+
+  /** The single-use token carried by the last mail sent to an address, once it left. */
+  async tokenMailedTo(address: string): Promise<string> {
+    const mails = await this.eventually(
+      () => this.mailsTo(address),
+      (sent) => sent.length > 0,
+    );
+    const text = await render(mails[mails.length - 1]!.template, { plainText: true });
+    const token = /token=([A-Za-z0-9_-]+)/.exec(text)?.[1];
+    if (!token) throw new Error(`No token in the last mail to ${address}`);
+    return token;
   }
 
   private get emailDomain(): string {

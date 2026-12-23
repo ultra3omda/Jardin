@@ -14,8 +14,10 @@ import * as bcrypt from 'bcrypt';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { normalizeEmail } from '../users/accounts/new-account';
 import { isSchoolAccountRole } from '../users/accounts/school-account.roles';
-import { AccountSessionsService } from './core/account-sessions.service';
+import { AccountSessionsService, type OpenedSession } from './core/account-sessions.service';
+import { AuthTrailService } from './core/auth-trail.service';
 import {
   RefusalReason,
   SessionRenewalService,
@@ -25,6 +27,7 @@ import { AuthResponseDto, MeResponseDto, TenantDto, UserDto } from './dto/auth-r
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from './email-verification.service';
+import { CredentialsService } from './login/credentials.service';
 import type { JwtPayload } from './strategies/jwt.strategy';
 import type { RequestMeta } from './utils/request-meta.utils';
 import { hashRefreshToken } from './utils/token.utils';
@@ -40,35 +43,22 @@ const REFUSED_REFRESH_AUDIT: Partial<Record<RefusalReason, string>> = {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
-  /**
-   * Account lockout (brute-force defense). After {@link LOCKOUT_THRESHOLD}
-   * failed password attempts within {@link LOCKOUT_WINDOW_MS}, a known account
-   * is temporarily locked. This complements the per-IP login throttle: the
-   * throttle stops one IP hammering many accounts; the lockout stops a
-   * distributed attack hammering ONE account from many IPs.
-   *
-   * State is derived from existing `auth.login.failed` / `auth.login.success`
-   * audit rows (no schema migration): we count failures since the more recent
-   * of (now − window) and the account's last successful login, so a successful
-   * login clears the lock and the window slides naturally.
-   */
-  private static readonly LOCKOUT_THRESHOLD = 10;
-  private static readonly LOCKOUT_WINDOW_MS = 15 * 60_000;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly inviteTokens: InviteTokensService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly credentials: CredentialsService,
     private readonly accountSessions: AccountSessionsService,
     private readonly sessionRenewal: SessionRenewalService,
+    private readonly trail: AuthTrailService,
   ) {}
 
   // ===== Public API =====
 
   async register(dto: RegisterDto, meta: RequestMeta): Promise<AuthResponseDto> {
-    const email = this.normalizeEmail(dto.admin.email);
+    const email = normalizeEmail(dto.admin.email);
     const slug = dto.tenant?.slug.toLowerCase();
 
     // When the registrant brings new-tenant details, reject a taken slug up
@@ -163,7 +153,7 @@ export class AuthService {
       return { tenant: targetTenant, user: newUser };
     });
 
-    await this.logAudit('auth.register', {
+    await this.trail.record('auth.register', {
       userId: user.id,
       tenantId: tenant.id,
       metadata: { inviteTokenId: invite.id },
@@ -181,75 +171,17 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, meta: RequestMeta): Promise<AuthResponseDto> {
-    const email = this.normalizeEmail(dto.email);
-    const tenantSlug = dto.tenantSlug?.toLowerCase();
-
-    const candidates = await this.prisma.user.findMany({
-      where: {
-        email,
-        deletedAt: null,
-        ...(tenantSlug
-          ? { tenant: { slug: tenantSlug, deletedAt: null } }
-          : { OR: [{ tenantId: null }, { tenant: { deletedAt: null } }] }),
-      },
-      include: { tenant: true },
-    });
-
-    if (candidates.length === 0) {
-      await this.logAudit('auth.login.failed', {
-        metadata: { email, reason: 'not-found' },
-        ...meta,
-      });
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    if (candidates.length > 1) {
-      const slugs = candidates.map((c) => c.tenant?.slug).filter((s): s is string => !!s);
-      throw new BadRequestException({
-        code: 'TENANT_SLUG_REQUIRED',
-        message: 'Multiple accounts match this email. Specify tenantSlug.',
-        availableTenantSlugs: slugs,
-      });
-    }
-
-    const user = candidates[0]!;
-
-    // Brute-force lockout: block (without burning a bcrypt compare) when this
-    // account has accumulated too many recent failures across all IPs.
-    if (await this.isAccountLocked(user.id)) {
-      await this.logAudit('auth.login.locked', {
-        userId: user.id,
-        tenantId: user.tenantId,
-        metadata: { email },
-        ...meta,
-      });
-      throw new ForbiddenException({
-        code: 'ACCOUNT_TEMPORARILY_LOCKED',
-        message:
-          'Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.',
-      });
-    }
-
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) {
-      await this.logAudit('auth.login.failed', {
-        userId: user.id,
-        tenantId: user.tenantId,
-        metadata: { email, reason: 'bad-password' },
-        ...meta,
-      });
-      throw new UnauthorizedException('Invalid credentials');
-    }
+    const user = await this.credentials.authenticate(dto, meta);
 
     // V1.5: block login if email not yet verified. Legacy users (pre-V1.5)
     // were grandfathered in the 20260522 migration so they are not blocked.
     // Accounts opened by a school are not concerned: the school vouches for the
     // address, and nothing ever asks these people to confirm it.
     if (!user.emailVerifiedAt && !isSchoolAccountRole(user.role)) {
-      await this.logAudit('auth.login.blocked.email_unverified', {
+      await this.trail.record('auth.login.blocked.email_unverified', {
         userId: user.id,
         tenantId: user.tenantId,
-        metadata: { email },
+        metadata: { email: user.email },
         ...meta,
       });
       throw new ForbiddenException({
@@ -258,18 +190,16 @@ export class AuthService {
       });
     }
 
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() },
-    });
+    const session = await this.openCheckedSession(user, meta);
+    if (!session) throw new UnauthorizedException('Invalid credentials');
 
-    await this.logAudit('auth.login.success', {
+    await this.trail.record('auth.login.success', {
       userId: user.id,
       tenantId: user.tenantId,
       ...meta,
     });
 
-    return this.issueTokensAndBuildResponse(user, user.tenant, meta);
+    return this.buildResponse(user, user.tenant, session.refreshToken);
   }
 
   async refresh(token: string, meta: RequestMeta): Promise<AuthResponseDto> {
@@ -280,7 +210,7 @@ export class AuthService {
     }
 
     const { owner } = result;
-    await this.logAudit(result.isWithinGrace ? 'auth.refresh.grace_window' : 'auth.refresh', {
+    await this.trail.record(result.isWithinGrace ? 'auth.refresh.grace_window' : 'auth.refresh', {
       userId: owner.id,
       tenantId: owner.tenantId,
       metadata: result.isWithinGrace ? { originalTokenId: result.presentedTokenId } : undefined,
@@ -298,7 +228,7 @@ export class AuthService {
       where: { tokenHash: hashRefreshToken(token) },
     });
     if (stored && (await this.accountSessions.close(stored))) {
-      await this.logAudit('auth.logout', {
+      await this.trail.record('auth.logout', {
         userId: stored.userId,
         tenantId: stored.tenantId,
         ...meta,
@@ -346,10 +276,6 @@ export class AuthService {
 
   // ===== Private =====
 
-  private normalizeEmail(email: string): string {
-    return email.trim().toLowerCase();
-  }
-
   private async signAccessToken(user: User): Promise<string> {
     const payload: JwtPayload = {
       sub: user.id,
@@ -376,6 +302,20 @@ export class AuthService {
       (user as User & { tenant?: Tenant | null }).tenant ?? null,
       { ip: ip ?? undefined, userAgent: undefined },
     );
+  }
+
+  /**
+   * Opens a session for an account whose password was just checked, unless the
+   * password was replaced or the account closed while we were checking.
+   */
+  private async openCheckedSession(user: User, meta: RequestMeta): Promise<OpenedSession | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, deletedAt: null, passwordHash: user.passwordHash },
+        data: { lastLoginAt: new Date() },
+      });
+      return count === 0 ? null : this.accountSessions.open(tx, user, meta);
+    });
   }
 
   private async issueTokensAndBuildResponse(
@@ -405,60 +345,11 @@ export class AuthService {
     if (!action || !refusal.token) return;
 
     const { id, userId, tenantId } = refusal.token;
-    await this.logAudit(action, { userId, tenantId, metadata: { refreshTokenId: id }, ...meta });
+    await this.trail.record(action, { userId, tenantId, metadata: { refreshTokenId: id }, ...meta });
     if (refusal.refused === RefusalReason.Stolen) {
       this.logger.warn(
         `Refresh token reuse detected for user=${userId} (tenant=${tenantId}). All sessions revoked.`,
       );
-    }
-  }
-
-  /**
-   * Returns true when the account has ≥ LOCKOUT_THRESHOLD failed login attempts
-   * since the more recent of (now − window) and its last successful login.
-   * Derived from audit rows — no dedicated lockout column. Fails open (returns
-   * false) on any error so an audit/DB hiccup never locks everyone out.
-   */
-  private async isAccountLocked(userId: string): Promise<boolean> {
-    try {
-      const windowStart = new Date(Date.now() - AuthService.LOCKOUT_WINDOW_MS);
-      const lastSuccess = await this.prisma.auditLog.findFirst({
-        where: { userId, action: 'auth.login.success' },
-        orderBy: { createdAt: 'desc' },
-        select: { createdAt: true },
-      });
-      const since =
-        lastSuccess && lastSuccess.createdAt > windowStart ? lastSuccess.createdAt : windowStart;
-      const failures = await this.prisma.auditLog.count({
-        where: { userId, action: 'auth.login.failed', createdAt: { gte: since } },
-      });
-      return failures >= AuthService.LOCKOUT_THRESHOLD;
-    } catch (err) {
-      this.logger.error(`Lockout check failed for user=${userId}: ${String(err)}`);
-      return false;
-    }
-  }
-
-  private async logAudit(
-    action: string,
-    opts: { tenantId?: string | null; userId?: string | null; metadata?: object } & RequestMeta,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'auth',
-          tenantId: opts.tenantId ?? null,
-          userId: opts.userId ?? null,
-          metadata: (opts.metadata ?? undefined) as object | undefined,
-          ip: opts.ip,
-          userAgent: opts.userAgent,
-        },
-      });
-    } catch (err) {
-      // Audit logging failures must never break the auth flow
-      this.logger.error(`Failed to write audit log for action=${action}: ${String(err)}`);
     }
   }
 

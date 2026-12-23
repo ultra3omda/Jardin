@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
 import { AccountSessionsService } from './account-sessions.service';
+import { AuthTrailService } from './auth-trail.service';
 import { PasswordLinksService } from './password-links.service';
 import { SessionRenewalService } from './session-renewal.service';
 
@@ -11,7 +12,12 @@ import { SessionRenewalService } from './session-renewal.service';
  */
 @Global()
 @Module({
-  providers: [AccountSessionsService, PasswordLinksService, SessionRenewalService],
-  exports: [AccountSessionsService, PasswordLinksService, SessionRenewalService],
+  providers: [
+    AccountSessionsService,
+    AuthTrailService,
+    PasswordLinksService,
+    SessionRenewalService,
+  ],
+  exports: [AccountSessionsService, AuthTrailService, PasswordLinksService, SessionRenewalService],
 })
 export class AuthCoreModule {}

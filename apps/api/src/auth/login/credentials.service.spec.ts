@@ -1,0 +1,105 @@
+import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcrypt';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PrismaService } from '../../common/prisma/prisma.service';
+import { AuthTrailService } from '../core/auth-trail.service';
+import { CredentialsService } from './credentials.service';
+import { LoginAttemptsService } from './login-attempts.service';
+
+vi.mock('bcrypt', async (importOriginal) => {
+  const actual = await importOriginal<typeof bcrypt>();
+  return { ...actual, compare: vi.fn(actual.compare) };
+});
+
+const ROUNDS = 5;
+const PASSWORD = 'Correct-Horse-42';
+const LOGIN = { email: 'someone@school.test', password: PASSWORD };
+const compare = vi.mocked(bcrypt.compare);
+
+interface FakeAccount {
+  id: string;
+  tenantId: string | null;
+  passwordHash: string;
+  lastLoginAt: Date | null;
+  passwordChangedAt: Date | null;
+  tenant: { slug: string } | null;
+}
+
+function account(index: number, overrides: Partial<FakeAccount> = {}): FakeAccount {
+  return {
+    id: `user-${index}`,
+    tenantId: `school-${index}`,
+    passwordHash: bcrypt.hashSync(`password-${index}`, 4),
+    lastLoginAt: null,
+    passwordChangedAt: null,
+    tenant: { slug: `school-${index}` },
+    ...overrides,
+  };
+}
+
+describe('CredentialsService', () => {
+  const prisma = {
+    user: { findMany: vi.fn() },
+    auditLog: { create: vi.fn(), count: vi.fn(), findFirst: vi.fn() },
+  };
+  let service: CredentialsService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prisma.auditLog.create.mockResolvedValue({});
+    prisma.auditLog.count.mockResolvedValue(0);
+    const client = prisma as unknown as PrismaService;
+    service = new CredentialsService(
+      client,
+      new LoginAttemptsService(client, new AuthTrailService(client)),
+      new ConfigService({ bcryptRounds: ROUNDS }),
+    );
+  });
+
+  it('checks a hash of the configured cost for an e-mail nobody uses', async () => {
+    prisma.user.findMany.mockResolvedValueOnce([]);
+
+    await expect(service.authenticate(LOGIN, {})).rejects.toMatchObject({ status: 401 });
+
+    expect(compare).toHaveBeenCalledOnce();
+    expect(bcrypt.getRounds(compare.mock.calls[0]![1])).toBe(ROUNDS);
+  });
+
+  it('checks no password for whoever has to wait', async () => {
+    prisma.user.findMany.mockResolvedValueOnce([account(1)]);
+    prisma.auditLog.count.mockResolvedValueOnce(10);
+
+    await expect(service.authenticate(LOGIN, {})).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'ACCOUNT_TEMPORARILY_LOCKED' },
+    });
+
+    expect(compare).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'auth.login.locked', userId: 'user-1' }),
+    });
+  });
+
+  it('lets people in when the attempts cannot be counted', async () => {
+    const mine = account(1, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
+    prisma.user.findMany.mockResolvedValueOnce([mine]);
+    prisma.auditLog.count.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(service.authenticate(LOGIN, {})).resolves.toBe(mine);
+  });
+
+  it('tries a bounded number of accounts, the platform one then the most used first', async () => {
+    const crowd = Array.from({ length: 8 }, (_, index) =>
+      account(index, { lastLoginAt: new Date(2026, 0, 1 + index) }),
+    );
+    const platform = account(99, { tenantId: null, tenant: null });
+    prisma.user.findMany.mockResolvedValueOnce([...crowd, platform]);
+
+    await expect(service.authenticate(LOGIN, {})).rejects.toMatchObject({ status: 401 });
+
+    expect(compare.mock.calls.map(([, hash]) => hash)).toEqual(
+      [platform, crowd[7], crowd[6], crowd[5], crowd[4]].map((tried) => tried!.passwordHash),
+    );
+  });
+});
