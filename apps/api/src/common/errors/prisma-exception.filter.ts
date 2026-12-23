@@ -88,7 +88,7 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
     const answer = isKnown ? ANSWERS[exception.code] : INVALID_INPUT;
 
     if (!answer || answer.ours) {
-      Sentry.captureException(exception);
+      Sentry.captureException(exception, { tags: this.tagsOf(exception) });
       this.logger.error(isKnown ? `database error ${exception.code}` : 'invalid database input');
     }
     if (!answer) {
@@ -107,6 +107,20 @@ export class PrismaExceptionFilter extends BaseExceptionFilter {
         message: answer.message,
         ...(fields.length > 0 ? { fields } : {}),
       });
+  }
+
+  /** What the report says of the error: its own words quote the data and are left out. */
+  private tagsOf(
+    exception: Prisma.PrismaClientKnownRequestError | Prisma.PrismaClientValidationError,
+  ): Record<string, string> {
+    if (exception instanceof Prisma.PrismaClientValidationError) {
+      return { 'database.error': 'invalid input' };
+    }
+    const model = exception.meta?.modelName;
+    return {
+      'database.error': exception.code,
+      ...(typeof model === 'string' ? { 'database.model': model } : {}),
+    };
   }
 
   /** Columns of the unique rule that was broken, without the tenant everybody shares. */

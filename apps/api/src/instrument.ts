@@ -9,6 +9,7 @@
  * If SENTRY_DSN_API is missing, this is a no-op. We deliberately don't
  * throw so that local dev / CI without Sentry still boots cleanly.
  */
+import { withoutPersonalData } from '@ecole-saas/shared';
 import * as Sentry from '@sentry/nestjs';
 
 const dsn = process.env.SENTRY_DSN_API;
@@ -23,8 +24,11 @@ if (dsn && dsn.startsWith('https://')) {
     // 10% sampling in prod — fits the Sentry free tier (10k perf events
     // / mo) while still giving meaningful visibility. 0% elsewhere.
     tracesSampleRate: nodeEnv === 'production' ? 0.1 : 0,
-    // Default off for RGPD — opt-in PII only.
+    // Not enough by itself: the library still sends the body of each request,
+    // its headers, its cookies and the address of the visitor.
     sendDefaultPii: false,
+    beforeSend: withoutPersonalData,
+    beforeSendTransaction: withoutPersonalData,
     release: process.env.KLASSO_RELEASE || undefined,
   });
 } else {
