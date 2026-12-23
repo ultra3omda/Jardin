@@ -28,9 +28,69 @@ test_backup() {
   write_images prod "$SHA_A"
   export STUB_DUMP='empty'
   with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
-  local code=$?
-  unset STUB_DUMP
-  assert_eq 'an empty dump is an error' 1 "$code"
+  assert_eq 'an empty dump is an error' 1 "$?"
   assert_eq 'an empty dump is not kept' 0 "$(find "$KLASSO_ROOT/prod/backups" -name '*.dump' | wc -l | tr -d ' ')"
+  cleanup_sandbox
+
+  # A dump taken while a deployment replaces PostgreSQL would be cut short.
+  if command -v flock > /dev/null 2>&1; then
+    new_sandbox
+    mount_disk
+    install_env prod
+    write_images prod "$SHA_A"
+    : > "$KLASSO_ROOT/prod/.lock"
+    export STUB_LOCK_FILE="$KLASSO_ROOT/prod/.lock"
+    with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+    assert_eq 'no deployment can start during the dump' 'held' "$(cat "$STUB_LOG.lock")"
+    exec 8> "$KLASSO_ROOT/prod/.lock"
+    flock 8
+    with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+    assert_eq 'a dump does not start during a deployment' 75 "$?"
+    exec 8>&-
+    cleanup_sandbox
+  fi
+
+  # An outside service that expects this call notices a backup that never ran.
+  new_sandbox
+  mount_disk
+  install_env prod
+  write_images prod "$SHA_A"
+  printf 'BACKUP_HEARTBEAT_URL=https://heartbeat.example/abc\n' > "$KLASSO_ROOT/monitoring.env"
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_contains 'a finished backup calls the heartbeat address' "$(cat "$STUB_LOG")" 'https://heartbeat.example/abc'
+  export STUB_DOWN='heartbeat.example'
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_eq 'an unreachable heartbeat does not fail the backup' 0 "$?"
+  : > "$STUB_LOG"
+  export STUB_DUMP='empty'
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_not_contains 'a failed backup never calls it' "$(cat "$STUB_LOG")" 'heartbeat.example'
+  cleanup_sandbox
+}
+
+test_backup_offsite() {
+  echo 'backup.sh: copy off the server'
+
+  new_sandbox
+  mount_disk
+  install_env prod
+  write_images prod "$SHA_A"
+  printf 'AWS_ACCESS_KEY_ID=id\nAWS_SECRET_ACCESS_KEY=very-secret\nBACKUP_S3_BUCKET=bucket\nBACKUP_S3_ENDPOINT=https://s3.example\n' > "$KLASSO_ROOT/prod/backup.env"
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_eq 'refuses to send anything without the encryption key' 1 "$?"
+  assert_not_contains 'and sends nothing' "$(cat "$STUB_LOG")" 's3 cp'
+  assert_eq 'the local dump is kept all the same' 1 "$(find "$KLASSO_ROOT/prod/backups/daily" -name '*.dump' | wc -l | tr -d ' ')"
+
+  rm -f "$KLASSO_ROOT"/prod/backups/daily/*
+  printf 'a passphrase\n' > "$KLASSO_ROOT/backup.key"
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_eq 'sends the copy' 0 "$?"
+  local sent
+  sent="$(grep 's3 cp' "$STUB_LOG")"
+  assert_contains 'to the bucket, sorted by environment' "$sent" 's3://bucket/prod/'
+  assert_contains 'the copy is encrypted' "$sent" '.dump.enc'
+  assert_not_contains 'the credentials are not on the command line' "$sent" 'very-secret'
+  assert_not_contains 'the tool that sends it is pinned' "$sent" ':latest'
+  assert_eq 'the encrypted copy does not stay on the server' 0 "$(find "$KLASSO_ROOT/prod/backups" -name '*.enc' | wc -l | tr -d ' ')"
   cleanup_sandbox
 }

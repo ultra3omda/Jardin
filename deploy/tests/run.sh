@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests for the server-side scripts in deploy/bin.
 #
-# Pure Bash, no framework. `docker`, `curl` and `df` are replaced by the stubs
-# in deploy/tests/stubs (first in PATH); KLASSO_ROOT points at a temp directory.
+# Pure Bash, no framework. `docker`, `curl`, `df` and `openssl` are replaced by
+# the stubs in deploy/tests/stubs (first in PATH); KLASSO_ROOT points at a temp directory.
 # Usage: bash deploy/tests/run.sh
 set -uo pipefail
 
@@ -25,6 +25,11 @@ test_deploy_survives_the_connection
 test_mobile
 test_maintenance
 test_backup
+test_backup_offsite
+test_restore
+test_start
+test_notify
+test_watch
 test_systemd
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"

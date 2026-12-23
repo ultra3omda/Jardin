@@ -91,10 +91,6 @@ prune_images() {
   done < <(docker image ls --format '{{.Repository}}:{{.Tag}}')
 }
 
-free_gb() { # path
-  df --block-size=1G --output=avail "$1" 2> /dev/null | tail -n 1 | tr -d ' '
-}
-
 # Filling the system disk would stop every project of the server.
 has_enough_space() {
   local docker_root free
