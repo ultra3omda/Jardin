@@ -111,6 +111,12 @@ export * from './student-selection';
 export * from './text-search';
 
 // ============================================================================
+// Pays et langues d'une fiche élève, en toutes lettres
+// ============================================================================
+
+export * from './code-names';
+
+// ============================================================================
 // Calendrier scolaire (fuseau de l'école, année scolaire, période en cours)
 // ============================================================================
 

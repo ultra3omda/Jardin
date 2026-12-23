@@ -17,7 +17,15 @@ export default function StudentsLayout() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="[id]" />
+      <Stack.Screen
+        name="[id]"
+        options={{
+          headerShown: true,
+          title: 'Fiche élève',
+          headerTintColor: colors.ink[900],
+          headerStyle: { backgroundColor: colors.surface },
+        }}
+      />
       <Stack.Screen
         name="new"
         options={{

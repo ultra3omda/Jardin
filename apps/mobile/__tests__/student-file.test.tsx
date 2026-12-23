@@ -1,7 +1,7 @@
 import EditStudentScreen from '@/app/(app)/students/edit/[id]';
 import StudentDetailScreen from '@/app/(app)/students/[id]';
 import type { StudentFile } from '@/lib/api/students';
-import { visit } from '@/lib/test-utils/expo-router-mock';
+import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import { buttonNames, close, open, press, RENDER_TIMEOUT_MS, texts } from './support/screen';
 
@@ -107,6 +107,25 @@ describe('Archiving a pupil', () => {
 });
 
 describe('What the file shows', () => {
+  it('is written the way people say it: dates, country and language', async () => {
+    await openFile();
+
+    for (const text of ['15/09/2018', '01/09/2024', 'Tunisie', 'arabe']) {
+      expect(texts()).toContain(text);
+    }
+    for (const code of ['2018-09-15', 'TN', 'ar']) expect(texts()).not.toContain(code);
+  });
+
+  it('leads to the marks of the pupil', async () => {
+    await openFile();
+
+    await press('Voir le relevé de notes');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(app)/bulletin/[id]',
+      params: { id: 's1', name: 'Ali Zouari' },
+    });
+  });
+
   it('leaves out what the school does not give to the reader', async () => {
     signIn('TEACHER');
     const { parentEmail, previousSchooling, addressLine, city, country, medicalNotes, ...known } =

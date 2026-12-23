@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, colors, fonts, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
@@ -26,15 +26,13 @@ export function ArchiveButton({ student }: { student: StudentFile }) {
   const name = `${student.firstName} ${student.lastName}`;
 
   return (
-    <View className="flex-1">
-      <Pressable
-        onPress={() => setIsAsking(true)}
-        className="items-center rounded-xl border border-rose-200 bg-rose-50 py-3"
-        accessibilityRole="button"
+    <View style={{ flex: 1 }}>
+      <Button
+        label="Archiver"
+        variant="secondary"
         accessibilityLabel="Archiver l'élève"
-      >
-        <Text className="text-base font-semibold text-rose-600">Archiver</Text>
-      </Pressable>
+        onPress={() => setIsAsking(true)}
+      />
       <Refusal error={archive.error} />
       <ConfirmDialog
         visible={isAsking}
