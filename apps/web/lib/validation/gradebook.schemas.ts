@@ -25,3 +25,40 @@ export const newEvaluationSchema = evaluationDetailsSchema.extend({
   gradePeriodId: z.string().min(1, 'Choisissez une période.'),
 });
 export type NewEvaluationValues = z.infer<typeof newEvaluationSchema>;
+
+const MAX_SUBJECT_NAME_LENGTH = 80;
+/** An emoji can be several characters long. */
+const MAX_EMOJI_LENGTH = 8;
+const COEFFICIENT_RANGE = 'Le coefficient va de 1 à 10.';
+const MAX_LEVELS = 30;
+const MAX_LEVEL_LENGTH = 30;
+
+/** The levels typed one after the other: "CP, CE1", with a French or an Arabic comma. */
+export function levelsOf(typed: string): string[] {
+  const levels = typed.split(/[,،]/).map((level) => level.trim());
+  return [...new Set(levels.filter(Boolean))];
+}
+
+export const subjectSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Donnez un nom à la matière.')
+    .max(MAX_SUBJECT_NAME_LENGTH, `Le nom est limité à ${MAX_SUBJECT_NAME_LENGTH} caractères.`),
+  emoji: z.string().trim().max(MAX_EMOJI_LENGTH, 'Un seul emoji suffit.'),
+  coefficient: z
+    .number({ invalid_type_error: 'Indiquez le coefficient.' })
+    .min(1, COEFFICIENT_RANGE)
+    .max(10, COEFFICIENT_RANGE),
+  levels: z
+    .string()
+    .refine(
+      (typed) => levelsOf(typed).every((level) => level.length <= MAX_LEVEL_LENGTH),
+      'Séparez les niveaux par des virgules.',
+    )
+    .refine(
+      (typed) => levelsOf(typed).length <= MAX_LEVELS,
+      `Une matière est limitée à ${MAX_LEVELS} niveaux.`,
+    ),
+});
+export type SubjectValues = z.infer<typeof subjectSchema>;

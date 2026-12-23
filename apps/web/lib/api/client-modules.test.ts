@@ -33,7 +33,6 @@ const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/settings/branding/logo-uploader.tsx',
   'app/[locale]/(app)/settings/establishment/page.tsx',
   'app/[locale]/(app)/settings/grade-periods/page.tsx',
-  'app/[locale]/(app)/settings/subjects/page.tsx',
   'app/[locale]/(app)/students/components/photo-upload.tsx',
   'app/[locale]/onboarding/onboarding-wizard.tsx',
   'components/app-shell/notification-bell.tsx',

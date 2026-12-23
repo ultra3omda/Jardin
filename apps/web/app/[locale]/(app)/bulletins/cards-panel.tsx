@@ -2,12 +2,12 @@
 
 import { FileText } from 'lucide-react';
 
+import { Refusal } from '@/components/grades/refusal';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { ClassCards } from '@/lib/api/bulletins';
 import type { GradePeriod } from '@/lib/api/grade-periods';
-import { useErrorMessage } from '@/lib/api/use-error-message';
 
 import { CardsTable } from './cards-table';
 import { issueMissing, issueOne } from './issue-questions';
@@ -54,7 +54,6 @@ interface CardsProps {
 function Cards({ cards, isWholeClass }: CardsProps): JSX.Element {
   const { pupils, canIssue } = cards;
   const actions = useCardActions(cards);
-  const errorMessage = useErrorMessage();
   const { question } = actions;
   const missingCount = pupils.filter(({ status }) => status === 'READY').length;
 
@@ -78,14 +77,7 @@ function Cards({ cards, isWholeClass }: CardsProps): JSX.Element {
           )}
         </div>
       )}
-      {actions.error !== null && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          {errorMessage(actions.error)}
-        </p>
-      )}
+      <Refusal error={actions.error} />
       <CardsTable
         pupils={pupils}
         canIssue={canIssue}
