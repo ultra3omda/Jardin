@@ -1,5 +1,5 @@
 import { Link, router } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
@@ -35,7 +35,7 @@ function OrgRow({ org }: { org: OrganizationSummary }) {
   const invite = org.inviteStatus ? INVITE_LABEL[org.inviteStatus] : '—';
   return (
     <Link href={{ pathname: '/(app)/commercial/[id]', params: { id: org.id } }} asChild>
-      <View
+      <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${org.name}, ${STATUS_LABEL[org.status].text}`}
         style={{
@@ -60,7 +60,7 @@ function OrgRow({ org }: { org: OrganizationSummary }) {
         <Text style={{ fontSize: 12, color: colors.ink[500], fontFamily: fonts.body }} numberOfLines={1}>
           {org.slug} · {invite}
         </Text>
-      </View>
+      </Pressable>
     </Link>
   );
 }
