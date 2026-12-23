@@ -1,9 +1,10 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { StudentStatus, type Class, type Prisma } from '@prisma/client';
+import { StudentStatus, type Class, type Prisma, type Student } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 
 type Db = Pick<Prisma.TransactionClient, 'class' | 'student'>;
+type FamilyDb = Pick<Prisma.TransactionClient, 'parentStudent'>;
 
 /** The school the caller works for. */
 export function schoolOf(user: AuthenticatedUser): string {
@@ -14,6 +15,19 @@ export function schoolOf(user: AuthenticatedUser): string {
 /** The pupils a class has today: neither those removed from the school nor its graduates. */
 export function currentPupilsOf(tenantId: string, classId: string): Prisma.StudentWhereInput {
   return { tenantId, classId, status: StudentStatus.ACTIVE, deletedAt: null };
+}
+
+/** The children of a parent who are still at the school, with their class. */
+export async function childrenOf(
+  db: FamilyDb,
+  tenantId: string,
+  parentUserId: string,
+): Promise<Pick<Student, 'id' | 'classId'>[]> {
+  const links = await db.parentStudent.findMany({
+    where: { tenantId, parentUserId, student: { deletedAt: null } },
+    select: { student: { select: { id: true, classId: true } } },
+  });
+  return links.map(({ student }) => student);
 }
 
 export async function findClassOfSchool(

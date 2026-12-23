@@ -9,17 +9,19 @@ import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
 export interface ActivityReportProps {
   schoolName: string;
   activityName: string;
-  date: string; // ISO or empty
+  /** As it is printed, or empty. */
+  date: string;
   title: string;
   summary: string;
   photoUrls: string[];
+  /** Those the reader may know the name of. */
   participants: string[];
+  /** All those who took part. */
+  participantCount: number;
 }
 
-function formatDate(iso: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR');
+function participantsTitle(named: number, all: number): string {
+  return named === all ? `Participants (${all})` : `${all} participants, dont :`;
 }
 
 /**
@@ -31,7 +33,8 @@ export function buildActivityReportDocument(
   props: ActivityReportProps,
 ): React.ReactElement {
   const { Document, Page, View, Text, Image, StyleSheet } = primitives;
-  const { schoolName, activityName, date, title, summary, photoUrls, participants } = props;
+  const { schoolName, activityName, date, title, summary, photoUrls } = props;
+  const { participants, participantCount } = props;
 
   const styles = StyleSheet.create({
     page: { padding: 36, fontFamily: 'Helvetica', fontSize: 10, color: '#1a1a1a' },
@@ -60,7 +63,7 @@ export function buildActivityReportDocument(
         <View style={styles.header}>
           <Text style={styles.school}>{schoolName}</Text>
           <Text style={styles.activity}>{activityName}</Text>
-          {formatDate(date) ? <Text style={styles.date}>{formatDate(date)}</Text> : null}
+          {date ? <Text style={styles.date}>{date}</Text> : null}
         </View>
 
         <Text style={styles.title}>{title}</Text>
@@ -79,7 +82,9 @@ export function buildActivityReportDocument(
 
         {participants.length > 0 ? (
           <View>
-            <Text style={styles.sectionTitle}>Participants ({participants.length})</Text>
+            <Text style={styles.sectionTitle}>
+              {participantsTitle(participants.length, participantCount)}
+            </Text>
             {participants.map((name, i) => (
               <Text key={i} style={styles.participant}>
                 • {name}

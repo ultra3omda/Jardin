@@ -1,161 +1,204 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isoDateIn } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
+import { UserRole, type ActivityReport, type Prisma } from '@prisma/client';
 
+import { writtenDay } from '../attendance/classroom/calendar-day';
+import { childrenOf, schoolOf } from '../attendance/classroom/school-checks';
+import { SchoolFilesService, type UploadSlot } from '../attendance/classroom/school-files.service';
+import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
-import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import { findActivity, participantsOf, type ActivityWithReport } from './activity-lookup';
+import { ActivityReportNoticesService } from './activity-report-notices.service';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
-import { UpsertReportDto } from './dto/activity-report.dto';
+import type { ActivityReportResponseDto, UpsertReportDto } from './dto/activity-report.dto';
 
-const PHOTO_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
-const PHOTO_TTL_S = 300;
+function reportFolder(tenantId: string, activityId: string): string {
+  return `activity-reports/${tenantId}/${activityId}`;
+}
+
+function toReportDto(report: ActivityReport): ActivityReportResponseDto {
+  const { id, activityId, title, summary, photoUrls, visibleToParent, generatedAt } = report;
+  return {
+    id,
+    activityId,
+    title,
+    summary,
+    photoUrls,
+    visibleToParent,
+    generatedAt: generatedAt.toISOString(),
+  };
+}
 
 /**
- * G5 — Rapports d'activité PDF. 1 rapport / activité, rendu à la demande
- * (mirror bulletins). Notif aux parents des participants ; PARENT limité aux
- * activités auxquelles son enfant participe.
+ * The report of an activity, one at most, printed on demand. A parent reads it
+ * once it is shown to parents and if one of their children took part.
  */
 @Injectable()
 export class ActivityReportService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2: R2Service,
+    private readonly audit: AuditTrailService,
+    private readonly files: SchoolFilesService,
+    private readonly notices: ActivityReportNoticesService,
     private readonly pdf: ActivityReportPdfService,
-    private readonly fanout: NotificationFanoutService,
-    private readonly config: ConfigService,
   ) {}
 
-  private async loadActivity(tenantId: string, activityId: string) {
-    const activity = await this.prisma.activity.findFirst({
-      where: { id: activityId, tenantId, deletedAt: null },
-      include: {
-        tenant: { select: { name: true } },
-        participations: {
-          include: { student: { select: { id: true, firstName: true, lastName: true } } },
-        },
-      },
+  /** Writes the report, or corrects it: what is left out stays as it is. */
+  async upsert(
+    activityId: string,
+    dto: UpsertReportDto,
+    author: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<ActivityReportResponseDto> {
+    const tenantId = schoolOf(author);
+    const { report, news } = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `activity-report:${activityId}`);
+      const activity = await findActivity(tx, tenantId, activityId);
+      const written = await this.write(tx, activity, dto, author, meta);
+      const becomesVisible = written.visibleToParent && !activity.report?.visibleToParent;
+      return {
+        report: written,
+        news: becomesVisible
+          ? { name: activity.name, to: await participantsOf(tx, tenantId, activityId) }
+          : null,
+      };
     });
-    if (!activity) throw new NotFoundException('Activity not found');
-    return activity;
-  }
-
-  async upsert(tenantId: string, userId: string, activityId: string, dto: UpsertReportDto) {
-    const activity = await this.loadActivity(tenantId, activityId);
-    const report = await this.prisma.activityReport.upsert({
-      where: { activityId },
-      create: {
-        id: createId(),
-        tenantId,
-        activityId,
-        title: dto.title,
-        summary: dto.summary,
-        photoUrls: dto.photoUrls ?? [],
-        visibleToParent: dto.visibleToParent ?? true,
-        generatedById: userId,
-      },
-      update: {
-        title: dto.title,
-        summary: dto.summary,
-        photoUrls: dto.photoUrls ?? [],
-        visibleToParent: dto.visibleToParent ?? true,
-        generatedById: userId,
-        generatedAt: new Date(),
-      },
-    });
-
-    if (report.visibleToParent) {
-      const studentIds = activity.participations.map((p) => p.student.id);
-      if (studentIds.length > 0) {
-        const rels = await this.prisma.parentStudent.findMany({
-          where: { tenantId, studentId: { in: studentIds } },
-          select: { parentUserId: true },
-        });
-        const unique = [...new Set(rels.map((r) => r.parentUserId))];
-        for (const parentUserId of unique) {
-          await this.fanout.fanoutActivityReport(
-            tenantId,
-            parentUserId,
-            activity.name,
-            dto.title,
-            activityId,
-          );
-        }
-      }
+    if (news) {
+      const studentIds = news.to.map(({ studentId }) => studentId);
+      const shared = { activityId, name: news.name, title: report.title };
+      this.notices.schedule(tenantId, shared, studentIds);
     }
-    return report;
+    return toReportDto(report);
   }
 
-  /** Métadonnées du rapport. PARENT : visible + son enfant participe, sinon null. */
-  async get(tenantId: string, activityId: string, user: AuthenticatedUser) {
+  /** Null as long as there is nothing this person can read. */
+  async get(
+    activityId: string,
+    user: AuthenticatedUser,
+  ): Promise<ActivityReportResponseDto | null> {
+    const tenantId = schoolOf(user);
     const report = await this.prisma.activityReport.findFirst({
-      where: { tenantId, activityId },
+      where: { tenantId, activityId, activity: { deletedAt: null } },
     });
     if (!report) return null;
-    if (user.role === 'PARENT') {
+    if (user.role === UserRole.PARENT) {
       if (!report.visibleToParent) return null;
-      const childIds = (
-        await this.prisma.parentStudent.findMany({
-          where: { tenantId, parentUserId: user.id },
-          select: { studentId: true },
-        })
-      ).map((r) => r.studentId);
-      const participates = await this.prisma.activityParticipation.findFirst({
-        where: { tenantId, activityId, studentId: { in: childIds } },
-        select: { id: true },
+      const children = await childrenOf(this.prisma, tenantId, user.id);
+      const joined = await this.prisma.activityParticipation.count({
+        where: { tenantId, activityId, studentId: { in: children.map(({ id }) => id) } },
       });
-      if (!participates) return null;
+      if (joined === 0) return null;
     }
-    return report;
+    return toReportDto(report);
   }
 
-  /** Rendu PDF à la demande. PARENT : son enfant doit participer à l'activité. */
-  async getPdf(tenantId: string, activityId: string, user: AuthenticatedUser): Promise<Buffer> {
-    const report = await this.prisma.activityReport.findFirst({
-      where: { tenantId, activityId },
-    });
-    if (!report) throw new NotFoundException('Report not found');
-
-    const activity = await this.loadActivity(tenantId, activityId);
-
-    if (user.role === 'PARENT') {
-      if (!report.visibleToParent) throw new ForbiddenException({ code: 'REPORT_NOT_VISIBLE' });
-      const childIds = (
-        await this.prisma.parentStudent.findMany({
-          where: { tenantId, parentUserId: user.id },
-          select: { studentId: true },
-        })
-      ).map((r) => r.studentId);
-      const participates = activity.participations.some((p) => childIds.includes(p.student.id));
-      if (!participates) throw new ForbiddenException({ code: 'CHILD_NOT_PARTICIPANT' });
+  /** The copy of a parent names only their own children, among the number of all. */
+  async getPdf(activityId: string, user: AuthenticatedUser): Promise<Buffer> {
+    const tenantId = schoolOf(user);
+    const { name, scheduledAt, report } = await findActivity(this.prisma, tenantId, activityId);
+    if (!report) {
+      throw new NotFoundException({
+        code: 'REPORT_NOT_FOUND',
+        message: "Cette activité n'a pas encore de rapport.",
+      });
     }
-
+    const participants = await participantsOf(this.prisma, tenantId, activityId);
+    const named =
+      user.role === UserRole.PARENT
+        ? await this.namedFor(user.id, report, participants)
+        : participants;
+    const school = await this.prisma.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { name: true, timezone: true },
+    });
     return this.pdf.render({
-      schoolName: activity.tenant.name,
-      activityName: activity.name,
-      date: activity.scheduledAt?.toISOString() ?? '',
+      schoolName: school.name,
+      activityName: name,
+      date: scheduledAt ? writtenDay(isoDateIn(school.timezone, scheduledAt)) : '',
       title: report.title,
       summary: report.summary,
-      photoUrls: report.photoUrls,
-      participants: activity.participations.map(
-        (p) => `${p.student.firstName} ${p.student.lastName}`,
-      ),
+      photoUrls: report.photoUrls.filter((url) => this.canBeOpened(url, tenantId, activityId)),
+      participants: named.map(({ studentName }) => studentName),
+      participantCount: participants.length,
     });
   }
 
-  async photoUploadUrl(tenantId: string, activityId: string, contentType: string) {
-    const ext = PHOTO_EXT[contentType];
-    if (!ext) throw new BadRequestException({ code: 'PHOTO_CONTENT_TYPE_FORBIDDEN' });
-    const bucket = this.config.get<string>('r2.tenantAssetsBucket', 'ecole-saas-tenant-assets');
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    const key = `activity-reports/${tenantId}/${activityId}/${createId()}.${ext}`;
-    const uploadUrl = await this.r2.signedPutUrl(key, contentType, PHOTO_TTL_S, bucket);
-    const finalUrl = publicUrl ? `${publicUrl}/${key}` : `r2://${bucket}/${key}`;
-    return { uploadUrl, finalUrl, expiresIn: PHOTO_TTL_S };
+  async photoUploadUrl(
+    activityId: string,
+    contentType: string,
+    user: AuthenticatedUser,
+  ): Promise<UploadSlot> {
+    const tenantId = schoolOf(user);
+    await findActivity(this.prisma, tenantId, activityId);
+    return this.files.openPhotoUpload(reportFolder(tenantId, activityId), contentType);
+  }
+
+  private async write(
+    tx: Prisma.TransactionClient,
+    { id: activityId, tenantId, report: stored }: ActivityWithReport,
+    dto: UpsertReportDto,
+    author: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<ActivityReport> {
+    const content = {
+      title: dto.title,
+      summary: dto.summary,
+      photoUrls: dto.photoUrls ?? stored?.photoUrls ?? [],
+      visibleToParent: dto.visibleToParent ?? stored?.visibleToParent ?? true,
+    };
+    // Only new addresses are checked: a report from before the rule can still be corrected.
+    const added = content.photoUrls.filter((url) => !stored?.photoUrls.includes(url));
+    this.files.assertUploaded(added, reportFolder(tenantId, activityId));
+
+    const data = { ...content, generatedById: author.id, generatedAt: new Date() };
+    if (!stored) {
+      return tx.activityReport.create({ data: { id: createId(), tenantId, activityId, ...data } });
+    }
+    const { fields, values } = describeChanges(stored, content, {
+      show: ['visibleToParent'],
+      hide: ['title', 'summary', 'photoUrls'],
+    });
+    if (fields.length > 0) {
+      const metadata = { activityId, fields, values };
+      const event = { action: 'activity_report.updated', resource: 'activity', metadata };
+      await this.audit.record(event, author, meta, tx);
+    }
+    return tx.activityReport.update({ where: { id: stored.id, tenantId }, data });
+  }
+
+  private async namedFor<T extends { studentId: string }>(
+    parentUserId: string,
+    { tenantId, visibleToParent }: ActivityReport,
+    participants: readonly T[],
+  ): Promise<T[]> {
+    if (!visibleToParent) {
+      throw new ForbiddenException({
+        code: 'REPORT_NOT_VISIBLE',
+        message: "Ce rapport n'est pas encore partagé avec les parents.",
+      });
+    }
+    const children = await childrenOf(this.prisma, tenantId, parentUserId);
+    const named = participants.filter(({ studentId }) =>
+      children.some(({ id }) => id === studentId),
+    );
+    if (named.length === 0) {
+      throw new ForbiddenException({
+        code: 'CHILD_NOT_PARTICIPANT',
+        message: "Votre enfant n'a pas participé à cette activité.",
+      });
+    }
+    return named;
+  }
+
+  /**
+   * The server itself opens the photos it prints, so never an address from
+   * elsewhere. Without a public address (`r2://`) there is nothing to open.
+   */
+  private canBeOpened(url: string, tenantId: string, activityId: string): boolean {
+    return url.startsWith('http') && this.files.isUploaded(url, reportFolder(tenantId, activityId));
   }
 }

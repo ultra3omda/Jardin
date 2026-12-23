@@ -1,9 +1,15 @@
 import { inflateSync } from 'node:zlib';
 
+import { render } from '@react-email/render';
 import * as library from '@react-pdf/renderer';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ReactPdfPrimitives } from '../common/pdf/react-pdf';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
+import {
+  buildActivityReportDocument,
+  type ActivityReportProps,
+} from './templates/activity-report-document';
 
 // The library is loaded by an `import()` that the test runner does not allow: given as it is.
 vi.mock('../common/pdf/react-pdf', async (original) => {
@@ -20,6 +26,7 @@ const REPORT = {
   summary: 'Les enfants ont peint avec les doigts.',
   photoUrls: [],
   participants: [],
+  participantCount: 0,
 };
 
 /**
@@ -45,6 +52,15 @@ function arabicShownBy(file: Buffer): string {
     .join('');
 }
 
+/** The words of a document, read from the same elements drawn as a web page. */
+function textOf(props: Partial<ActivityReportProps>): Promise<string> {
+  const page = {
+    ...{ Document: 'main', Page: 'section', View: 'div', Text: 'p', Image: 'img' },
+    StyleSheet: { create: () => ({}) },
+  } as unknown as ReactPdfPrimitives;
+  return render(buildActivityReportDocument(page, { ...REPORT, ...props }), { plainText: true });
+}
+
 const fromTheRight = (text: string): string => [...text].reverse().join('');
 
 describe('ActivityReportPdfService', () => {
@@ -52,8 +68,21 @@ describe('ActivityReportPdfService', () => {
     const file = await new ActivityReportPdfService().render({
       ...REPORT,
       participants: ['لينا بن علي'],
+      participantCount: 1,
     });
 
     expect(arabicShownBy(file)).toContain(fromTheRight('لينا بن علي'));
+  });
+
+  it('says how many took part on the copy of a parent, which names only their child', async () => {
+    const everyone = await textOf({
+      participants: ['Lina Bouzid', 'Omar Ayari'],
+      participantCount: 2,
+    });
+    const parents = await textOf({ participants: ['Lina Bouzid'], participantCount: 2 });
+
+    expect(everyone).toContain('Participants (2)');
+    expect(parents).toContain('2 participants, dont :');
+    expect(parents).not.toContain('Omar');
   });
 });

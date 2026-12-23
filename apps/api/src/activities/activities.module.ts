@@ -1,16 +1,23 @@
 import { Module } from '@nestjs/common';
 
+import { ClassroomModule } from '../attendance/classroom/classroom.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import { ActivityReportController } from './activity-report.controller';
+import { ActivityReportNoticesService } from './activity-report-notices.service';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
 import { ActivityReportService } from './activity-report.service';
 
-/** T2b — Activités. G5 — rapports d'activité PDF (R2 @Global, fanout via NotificationsModule). */
+/** T2b — Activités. G5 — rapports d'activité PDF. */
 @Module({
-  imports: [NotificationsModule],
+  imports: [ClassroomModule, NotificationsModule],
   controllers: [ActivitiesController, ActivityReportController],
-  providers: [ActivitiesService, ActivityReportService, ActivityReportPdfService],
+  providers: [
+    ActivitiesService,
+    ActivityReportService,
+    ActivityReportNoticesService,
+    ActivityReportPdfService,
+  ],
 })
 export class ActivitiesModule {}

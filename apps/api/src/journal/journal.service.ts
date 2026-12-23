@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 import { toDateColumn } from '../attendance/classroom/calendar-day';
@@ -20,12 +15,6 @@ import type {
 import { journalFolder } from './journal-writer.service';
 import { toDailyLogDto, WITH_PUPIL } from './journal.mapper';
 
-const PHOTO_EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
-
 /** Reads the daily journal; JournalWriterService writes it. */
 @Injectable()
 export class JournalService {
@@ -38,15 +27,7 @@ export class JournalService {
     contentType: string,
     user: AuthenticatedUser,
   ): Promise<JournalPhotoUploadResponseDto> {
-    const tenantId = schoolOf(user);
-    const ext = PHOTO_EXT[contentType];
-    if (!ext) {
-      throw new BadRequestException({
-        code: 'PHOTO_CONTENT_TYPE_FORBIDDEN',
-        message: 'Choisissez une photo au format JPEG, PNG ou WebP.',
-      });
-    }
-    return this.files.openUpload(journalFolder(tenantId), contentType, ext);
+    return this.files.openPhotoUpload(journalFolder(schoolOf(user)), contentType);
   }
 
   private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {

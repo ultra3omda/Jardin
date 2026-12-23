@@ -6,6 +6,12 @@ import { R2Service } from '../../common/r2/r2.service';
 
 const UPLOAD_TTL_S = 300;
 
+const PHOTO_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
 /** The platform names every file itself: an id and an extension, directly in the folder. */
 const FILE_NAME = /^[a-z0-9]+\.[a-z0-9]+$/;
 
@@ -42,6 +48,18 @@ export class SchoolFilesService {
     const key = `${folder}/${createId()}.${extension}`;
     const uploadUrl = await this.r2.signedPutUrl(key, contentType, UPLOAD_TTL_S, this.bucket);
     return { uploadUrl, finalUrl: `${this.root}/${key}`, expiresIn: UPLOAD_TTL_S };
+  }
+
+  /** A place for one new photo in this folder. */
+  openPhotoUpload(folder: string, contentType: string): Promise<UploadSlot> {
+    const extension = PHOTO_EXTENSIONS[contentType];
+    if (!extension) {
+      throw new BadRequestException({
+        code: 'PHOTO_CONTENT_TYPE_FORBIDDEN',
+        message: 'Choisissez une photo au format JPEG, PNG ou WebP.',
+      });
+    }
+    return this.openUpload(folder, contentType, extension);
   }
 
   /** Whether this is the address of a file sent to this folder of our storage. */
