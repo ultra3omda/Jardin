@@ -12,6 +12,12 @@ describe('assertSafeSubdomain', () => {
     }
   });
 
+  it('rejects the sites of Klasso itself', () => {
+    for (const s of ['app', 'api', 'preprod', 'app-preprod', 'api-preprod', 'next']) {
+      expect(() => assertSafeSubdomain(s)).toThrow(DnsGuardError);
+    }
+  });
+
   it('rejects malformed labels', () => {
     for (const s of ['', 'UPPER', 'a.b', 'has space', '-leading', 'trailing-']) {
       expect(() => assertSafeSubdomain(s)).toThrow(DnsGuardError);

@@ -1,3 +1,5 @@
+import { RESERVED_SLUGS } from '@ecole-saas/shared';
+
 /** DI token for the active DnsProvider implementation. */
 export const DNS_PROVIDER = Symbol('DNS_PROVIDER');
 
@@ -22,22 +24,15 @@ export class DnsGuardError extends Error {
   }
 }
 
-/**
- * Labels we must NEVER create/delete as a tenant subdomain: they map to email
- * (MX/autodiscover/DKIM/DMARC), nameservers, or reserved app hosts. Defense in
- * depth on top of the least-privilege OVH consumer key (DA9).
- */
-export const DNS_RESERVED_SUBDOMAINS = new Set<string>([
-  '@', 'www', 'mail', 'mx', 'smtp', 'imap', 'pop', 'webmail',
-  'autodiscover', 'autoconfig', '_dmarc', '_domainkey', 'dkim',
-  'ns1', 'ns2', 'api', 'admin', 'app', 'assets', 'docs', 'status', 'support', 'dashboard',
-]);
-
 const SUBDOMAIN_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** Guard: a subdomain must be a single safe DNS label and never a reserved/email host. */
+/**
+ * Guard: a tenant subdomain must be a single safe DNS label (which leaves out
+ * `@`, `_dmarc` and `_domainkey`) and never one that Klasso or its mail uses.
+ * Defense in depth on top of the least-privilege OVH consumer key (DA9).
+ */
 export function assertSafeSubdomain(sub: string): void {
-  if (DNS_RESERVED_SUBDOMAINS.has(sub)) {
+  if (RESERVED_SLUGS.has(sub)) {
     throw new DnsGuardError(`Refused: "${sub}" is a reserved/system subdomain.`);
   }
   if (!SUBDOMAIN_RE.test(sub)) {

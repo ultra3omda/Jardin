@@ -32,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "Cette invitation est réservée à une autre adresse email. Utilisez l'adresse qui l'a reçue.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Cette invitation ne permet pas de créer un établissement. Contactez la personne qui vous l'a envoyée.",
       "TENANT_DETAILS_REQUIRED": "Renseignez les informations de l'établissement pour accepter cette invitation.",
+      "SLUG_RESERVED": "Cette adresse est réservée à Klasso. Choisissez-en une autre.",
       "TENANT_SLUG_TAKEN": "Cet identifiant est déjà utilisé. Choisissez-en un autre.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "Ce lien de réinitialisation n'est pas reconnu. Demandez-en un nouveau.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau.",

@@ -8,7 +8,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { Locale, Prisma, UserRole } from '@prisma/client';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import {
+  DEFAULT_BRAND,
+  DEFAULT_TIME_ZONE,
+  RESERVED_SLUGS,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 import * as bcrypt from 'bcrypt';
 import { webcrypto } from 'node:crypto';
 
@@ -27,7 +32,6 @@ import {
   TenantSummaryDto,
 } from './dto/tenant-response.dto';
 import { SeedPersonasDto, SeedPersonasResponseDto } from './dto/seed-personas.dto';
-import { RESERVED_SLUGS } from './constants/reserved-slugs';
 
 const INVITE_EXPIRES_IN_DAYS = 14;
 const PLACEHOLDER_PASSWORD_BYTES = 32;
@@ -95,6 +99,7 @@ export class TenantsService {
           slug,
           type: dto.type,
           locale: dto.locale ?? Locale.fr,
+          timezone: DEFAULT_TIME_ZONE,
           brand: (brand ?? undefined) as unknown as Prisma.InputJsonValue | undefined,
         },
       });

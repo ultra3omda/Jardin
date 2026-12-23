@@ -32,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "Esta invitación es para otra dirección de correo. Usa la dirección que la recibió.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Esta invitación no permite crear un centro. Ponte en contacto con quien te la envió.",
       "TENANT_DETAILS_REQUIRED": "Completa los datos del centro para aceptar esta invitación.",
+      "SLUG_RESERVED": "Esta dirección está reservada a Klasso. Elige otra.",
       "TENANT_SLUG_TAKEN": "Este identificador ya está en uso. Elige otro.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "Este enlace de restablecimiento no es válido. Solicita uno nuevo.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "Este enlace de restablecimiento ha caducado. Solicita uno nuevo.",

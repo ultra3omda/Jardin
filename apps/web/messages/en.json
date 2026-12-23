@@ -32,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "This invitation is for another email address. Use the address that received it.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "This invitation cannot be used to create a school. Contact the person who sent it.",
       "TENANT_DETAILS_REQUIRED": "Fill in the school's details to accept this invitation.",
+      "SLUG_RESERVED": "This address is reserved for Klasso. Choose another one.",
       "TENANT_SLUG_TAKEN": "This identifier is already taken. Choose another one.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "This reset link is not recognised. Ask for a new one.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "This reset link has expired. Ask for a new one.",

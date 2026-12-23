@@ -34,6 +34,9 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
 import { registerSchema, type RegisterFormValues } from '@/lib/validation/auth.schemas';
 
+/** Refusals about the address of the school, shown under its field. */
+const SLUG_REFUSALS = new Set(['TENANT_SLUG_TAKEN', 'SLUG_RESERVED']);
+
 /**
  * Shown when the user lands on /register without a ?token= query param.
  * Invite-only since V1.5 (Q4=B) — public self-service signup is disabled.
@@ -102,7 +105,7 @@ function RegisterFormCard({ inviteToken }: { inviteToken: string }) {
       setSession(session);
       router.push('/dashboard' as Route);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'TENANT_SLUG_TAKEN') {
+      if (err instanceof ApiError && SLUG_REFUSALS.has(err.code ?? '')) {
         form.setError('tenant.slug', { type: 'manual', message: errorMessage(err) });
         return;
       }

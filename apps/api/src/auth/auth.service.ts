@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { DEFAULT_TIME_ZONE, RESERVED_SLUGS } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { Tenant, TenantStatus, User, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -65,6 +66,12 @@ export class AuthService {
     // front — a cheap check before we even validate (and later consume) the
     // invite. Tenant-bound invites (commercial flow) carry no slug here.
     if (slug) {
+      if (RESERVED_SLUGS.has(slug)) {
+        throw new BadRequestException({
+          code: 'SLUG_RESERVED',
+          message: `Le slug "${slug}" est réservé.`,
+        });
+      }
       const existing = await this.prisma.tenant.findUnique({ where: { slug } });
       if (existing) {
         throw new BadRequestException({
@@ -140,7 +147,7 @@ export class AuthService {
               slug: slug!,
               type: dto.tenant!.type,
               locale: dto.tenant!.locale ?? 'fr',
-              timezone: dto.tenant!.timezone ?? 'Europe/Paris',
+              timezone: dto.tenant!.timezone ?? DEFAULT_TIME_ZONE,
               // A self-service org must complete the blocking onboarding wizard.
               // Set explicitly: the column default is ACTIVE (ADR 0016 §9).
               status: TenantStatus.PENDING_ONBOARDING,
