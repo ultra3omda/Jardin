@@ -30,7 +30,8 @@ function localNumbers(text: string): string[] {
   return LOCAL_NUMBERS.test(digits) ? (digits.match(/\d{8}/g) ?? []) : [];
 }
 
-function isFiller(number: string): boolean {
+/** « 00000000 », « 12345678 »: typed to get past a required field, it names nobody. */
+export function isFiller(number: string): boolean {
   const isRepeated = [...number].some((digit) => number.split(digit).length - 1 >= FILLER_REPEATS);
   return isRepeated || DIGITS_IN_A_ROW.some((row) => row.includes(number));
 }

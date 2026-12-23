@@ -18,8 +18,10 @@ const FRENCH_DAY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
 const EARLIEST_YEAR = 1930;
 const LATEST_YEAR = 2100;
 
+/** On one line, without the control characters: PostgreSQL refuses a text that holds a NUL. */
 export function textOf(cell: Cell): string {
-  return cell === null || cell === undefined ? '' : String(cell).replace(/\s+/g, ' ').trim();
+  const text = cell === null || cell === undefined ? '' : String(cell);
+  return text.replace(/[\s\p{Cc}]+/gu, ' ').trim();
 }
 
 /**

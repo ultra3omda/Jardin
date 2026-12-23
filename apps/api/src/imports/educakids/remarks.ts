@@ -44,6 +44,8 @@ export const NOTES = {
     'enseignants sans adresse e-mail à eux : ils ne peuvent pas se connecter',
   'duplicate-teachers': 'lignes d’enseignants en double, ignorées',
   'closed-teachers': 'enseignants dont le compte est fermé dans Klasso : laissé fermé',
+  'absent-teachers':
+    'enseignants d’un import précédent que l’export ne contient plus : à fermer s’ils sont partis',
   'other-class-payments': 'paiements rattachés à un élève qui a changé de groupe',
   'identical-payments': 'paiements identiques en tout point : tous importés, à vérifier',
   'post-dated-cheques': 'chèques à encaisser après cet export, enregistrés comme payés',

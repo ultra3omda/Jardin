@@ -12,6 +12,10 @@ describe('textOf', () => {
     expect(textOf(null)).toBe('');
     expect(textOf(undefined)).toBe('');
   });
+
+  it('drops the characters a database refuses', () => {
+    expect(textOf('Scolarité\u0000\u0007 annuelle')).toBe('Scolarité annuelle');
+  });
 });
 
 describe('readMillimes', () => {
