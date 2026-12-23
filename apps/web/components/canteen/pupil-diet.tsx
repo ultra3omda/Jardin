@@ -59,7 +59,7 @@ export function PupilDiet({ meal }: { meal: Meal }) {
       ))}
       {isServed && meal.warnings.length > 0 && (
         <p className="flex items-start gap-1.5 font-medium text-destructive">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />À vérifier :{' '}
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />À vérifier&nbsp;:{' '}
           {dishesToCheck(meal.warnings)}
         </p>
       )}

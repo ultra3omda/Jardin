@@ -22,8 +22,7 @@ const STATUS_BADGE: Record<ReservationStatus, string> = {
 };
 
 const HEADERS = ['Élève', 'Régime et allergies', 'Repas'] as const;
-const HEADER_CELL =
-  'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground text-left';
+const CELL = 'px-3 py-3 sm:px-4';
 
 export interface MealsTableProps {
   rows: MealRow[];
@@ -40,53 +39,54 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
         <thead className="bg-muted/50">
           <tr>
             {HEADERS.map((header) => (
-              <th key={header} scope="col" className={HEADER_CELL}>
+              <th
+                key={header}
+                scope="col"
+                className={`${CELL} text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
+              >
                 {header}
               </th>
             ))}
-            <th scope="col" className={HEADER_CELL}>
-              <span className="sr-only">Action</span>
-            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map(({ studentId, name, className, meal }) => (
             <tr key={studentId} className="align-top hover:bg-muted/30">
-              <td className="px-4 py-3 text-sm">
+              <td className={`${CELL} text-sm`}>
                 <p className="font-medium">{name}</p>
                 <p className="text-xs text-muted-foreground">{className ?? 'Sans classe'}</p>
               </td>
-              <td className="px-4 py-3">
+              <td className={CELL}>
                 {meal ? (
                   <PupilDiet meal={meal} />
                 ) : (
                   <span className="text-sm text-muted-foreground">—</span>
                 )}
               </td>
-              <td className="px-4 py-3">
-                {meal ? (
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
-                  >
-                    {RESERVATION_STATUS_LABELS[meal.status]}
-                  </span>
-                ) : (
-                  <span className="text-sm text-muted-foreground">Non réservé</span>
-                )}
-              </td>
-              <td className="px-4 py-3 text-right">
-                {meal?.status === 'RESERVED' ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Annuler pour ${name}`}
-                    disabled={isBusy}
-                    onClick={() => onCancel(meal)}
-                  >
-                    Annuler
-                  </Button>
-                ) : (
-                  meal?.status !== 'SERVED' && (
+              <td className={CELL}>
+                {/* The button goes under the status on a phone, where a fourth column would not fit. */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {meal ? (
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
+                    >
+                      {RESERVATION_STATUS_LABELS[meal.status]}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Non réservé</span>
+                  )}
+                  {meal?.status === 'RESERVED' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Annuler pour ${name}`}
+                      disabled={isBusy}
+                      onClick={() => onCancel(meal)}
+                    >
+                      Annuler
+                    </Button>
+                  )}
+                  {(!meal || meal.status === 'CANCELLED') && (
                     <Button
                       size="sm"
                       aria-label={`Réserver pour ${name}`}
@@ -95,8 +95,8 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
                     >
                       Réserver
                     </Button>
-                  )
-                )}
+                  )}
+                </div>
               </td>
             </tr>
           ))}
