@@ -1,10 +1,22 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { type Prisma, StudentStatus } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { findCurrentTerm } from '../grade-periods/current-term';
-import { AVERAGE_SCALE, computeAverages, type ScoredGrade } from './averages';
-import type { ChildGradesDto, TermDto } from './dto/evaluation.dto';
+import {
+  AVERAGE_SCALE,
+  computeAverages,
+  roundAverage,
+  type ScoredGrade,
+  subjectAverage,
+} from './averages';
+import type {
+  AdminClassPerfDto,
+  ChildGradesDto,
+  ClassEvalStatsDto,
+  TermDto,
+} from './dto/evaluation.dto';
 
 interface SubjectRef {
   id: string;
@@ -32,6 +44,24 @@ function schoolOf(user: AuthenticatedUser): string {
 }
 
 const toTerm = ({ id, name, schoolYear }: TermDto): TermDto => ({ id, name, schoolYear });
+
+const PUPIL_TODAY = {
+  deletedAt: null,
+  status: StudentStatus.ACTIVE,
+} satisfies Prisma.StudentWhereInput;
+
+/** Grades of the pupils who are, or were, really there: not those of a record the office removed. */
+const LIVING_GRADES = { student: { deletedAt: null } } satisfies Prisma.GradeWhereInput;
+
+/** The classes of the term's year, and any other one that is tested in this term. */
+const classesOf = (term: TermDto) =>
+  ({
+    deletedAt: null,
+    OR: [{ schoolYear: term.schoolYear }, { evaluations: { some: { gradePeriodId: term.id } } }],
+  }) satisfies Prisma.ClassWhereInput;
+
+const scoredGrades = (test: { maxScore: number; grades: { score: number }[] }): ScoredGrade[] =>
+  test.grades.map(({ score }) => ({ score, maxScore: test.maxScore }));
 
 /** What families and the school read from the gradebook, with the averages of `averages.ts`. */
 @Injectable()
@@ -93,6 +123,95 @@ export class GradeStatisticsService {
           coefficient,
         })),
         average: overall,
+      };
+    });
+  }
+
+  /** TEACHER — for each class and subject in their charge, how far the grades of the term are. */
+  async forTeacher(user: AuthenticatedUser): Promise<ClassEvalStatsDto[]> {
+    const tenantId = schoolOf(user);
+    const term = await findCurrentTerm(this.prisma, tenantId);
+    if (!term) return [];
+    const charges = await this.prisma.classTeacher.findMany({
+      where: { tenantId, teacherUserId: user.id, class: classesOf(term) },
+      select: {
+        subject: true,
+        class: {
+          select: { id: true, name: true, students: { where: PUPIL_TODAY, select: { id: true } } },
+        },
+      },
+      orderBy: [{ class: { name: 'asc' } }, { subject: 'asc' }],
+    });
+    // An assignment names its subject in plain text.
+    const tests = await this.prisma.evaluation.findMany({
+      where: {
+        tenantId,
+        gradePeriodId: term.id,
+        classId: { in: charges.map((charge) => charge.class.id) },
+        subject: { name: { in: charges.map(({ subject }) => subject) } },
+      },
+      select: {
+        classId: true,
+        maxScore: true,
+        subject: { select: { name: true } },
+        grades: { where: LIVING_GRADES, select: { studentId: true, score: true } },
+      },
+    });
+
+    return charges.map(({ subject, class: { id, name, students } }) => {
+      const own = tests.filter((test) => test.classId === id && test.subject.name === subject);
+      const graded = new Set(own.flatMap((test) => test.grades.map(({ studentId }) => studentId)));
+      return {
+        classId: id,
+        className: name,
+        subjectName: subject,
+        period: toTerm(term),
+        average: roundAverage(subjectAverage(own.flatMap(scoredGrades))),
+        studentCount: students.length,
+        doneCount: students.filter((pupil) => graded.has(pupil.id)).length,
+      };
+    });
+  }
+
+  /** SCHOOL_ADMIN — one row per class: general average, best subject and number of pupils. */
+  async forDirection(user: AuthenticatedUser): Promise<AdminClassPerfDto[]> {
+    const tenantId = schoolOf(user);
+    const term = await findCurrentTerm(this.prisma, tenantId);
+    if (!term) return [];
+    const [classes, tests] = await Promise.all([
+      this.prisma.class.findMany({
+        where: { tenantId, ...classesOf(term) },
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { students: { where: PUPIL_TODAY } } },
+        },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.evaluation.findMany({
+        where: { tenantId, gradePeriodId: term.id },
+        select: {
+          classId: true,
+          maxScore: true,
+          subject: { select: { id: true, name: true, coefficient: true } },
+          grades: { where: LIVING_GRADES, select: { score: true } },
+        },
+      }),
+    ]);
+
+    return classes.map(({ id, name, _count }) => {
+      const own = tests.filter((test) => test.classId === id);
+      const { subjects, overall } = computeAverages(gradesBySubject(own, scoredGrades));
+      const [best] = subjects
+        .filter(({ average }) => average !== null)
+        .sort((a, b) => (b.average ?? 0) - (a.average ?? 0));
+      return {
+        classId: id,
+        className: name,
+        period: toTerm(term),
+        overall,
+        topSubject: best ? `${best.name} ${best.average}` : '',
+        studentCount: _count.students,
       };
     });
   }

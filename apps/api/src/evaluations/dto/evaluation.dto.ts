@@ -148,16 +148,22 @@ export class ChildGradesDto {
 }
 
 export class ClassEvalStatsDto {
+  @ApiProperty() classId!: string;
   @ApiProperty() className!: string;
   @ApiProperty() subjectName!: string;
+  @ApiProperty({ type: TermDto }) period!: TermDto;
   @ApiPropertyOptional({ type: Number, nullable: true }) average!: number | null;
-  @ApiProperty() studentCount!: number;
-  @ApiProperty() doneCount!: number;
+  @ApiProperty({ description: 'Pupils of the class today' }) studentCount!: number;
+  @ApiProperty({ description: 'Of these pupils, those with a grade in the subject this term' })
+  doneCount!: number;
 }
 
 export class AdminClassPerfDto {
+  @ApiProperty() classId!: string;
   @ApiProperty() className!: string;
+  @ApiProperty({ type: TermDto }) period!: TermDto;
   @ApiPropertyOptional({ type: Number, nullable: true }) overall!: number | null;
-  @ApiProperty() topSubject!: string;
-  @ApiProperty() studentCount!: number;
+  @ApiProperty({ description: 'Best subject and its average; empty without any grade' })
+  topSubject!: string;
+  @ApiProperty({ description: 'Pupils of the class today' }) studentCount!: number;
 }

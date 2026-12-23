@@ -19,6 +19,23 @@ interface ChildGrades {
   average: number | null;
 }
 
+interface ClassProgress {
+  className: string;
+  subjectName: string;
+  period: { name: string };
+  average: number | null;
+  studentCount: number;
+  doneCount: number;
+}
+
+interface ClassPerformance {
+  className: string;
+  period: { name: string };
+  overall: number | null;
+  topSubject: string;
+  studentCount: number;
+}
+
 describe('Grades read by families and by the school (e2e)', () => {
   let harness: AccountsHarness;
   const books: Gradebook[] = [];
@@ -138,6 +155,133 @@ describe('Grades read by families and by the school (e2e)', () => {
       );
 
       expect(children.map((c) => [c.studentId, c.average])).toEqual([[pupil.id, 14]]);
+    });
+  });
+
+  describe("a teacher's progress", () => {
+    it('lists the classes of this year only, each with its own pupils', async () => {
+      const book = await openGradebook();
+      const maths = await book.addSubject('Mathématiques');
+      const lastYear = await book.addClass('CP-A', LAST_YEAR);
+      const klass = await book.addClass('CP-A');
+      const [graded] = [await book.addPupil(klass), await book.addPupil(klass)];
+      await book.addPupil(lastYear, { status: 'ALUMNI' });
+      await book.grade(await book.addTest(klass, maths, { maxScore: 10 }), graded, 7);
+      const teacher = await book.addTeacher(
+        { klass: lastYear, subject: 'Mathématiques' },
+        { klass, subject: 'Mathématiques' },
+      );
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        {
+          className: 'CP-A',
+          subjectName: 'Mathématiques',
+          period: { name: 'Trimestre 1' },
+          average: 14,
+          studentCount: 2,
+          doneCount: 1,
+        },
+      ]);
+    });
+
+    it('still knows the pupils of a class that was renamed', async () => {
+      const book = await openGradebook();
+      const klass = await book.addClass('CP-A');
+      await book.addPupil(klass);
+      await harness.prisma.class.update({ where: { id: klass.id }, data: { name: 'CP Jasmin' } });
+      const teacher = await book.addTeacher({ klass, subject: 'Mathématiques' });
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        { className: 'CP Jasmin', studentCount: 1 },
+      ]);
+    });
+
+    it('counts neither the pupils who were removed nor their grades', async () => {
+      const book = await openGradebook();
+      const maths = await book.addSubject('Mathématiques');
+      const klass = await book.addClass('CP-A');
+      const test = await book.addTest(klass, maths);
+      await book.grade(test, await book.addPupil(klass), 12);
+      await book.grade(test, await book.addPupil(klass, { deletedAt: new Date() }), 2);
+      const teacher = await book.addTeacher({ klass, subject: 'Mathématiques' });
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        { average: 12, studentCount: 1, doneCount: 1 },
+      ]);
+    });
+
+    it('counts a pupil who left the class in its average, not in the grades still to enter', async () => {
+      const book = await openGradebook();
+      const maths = await book.addSubject('Mathématiques');
+      const klass = await book.addClass('CP-A');
+      const test = await book.addTest(klass, maths);
+      await book.addPupil(klass);
+      await book.grade(test, await book.addPupil(await book.addClass('CP-B')), 16);
+      const teacher = await book.addTeacher({ klass, subject: 'Mathématiques' });
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        { average: 16, studentCount: 1, doneCount: 0 },
+      ]);
+    });
+
+    it('shows no average for a subject that no longer exists, not the one of all the others', async () => {
+      const book = await openGradebook();
+      const maths = await book.addSubject('Mathématiques');
+      const klass = await book.addClass('CE1-A');
+      await book.grade(await book.addTest(klass, maths), await book.addPupil(klass), 18);
+      const teacher = await book.addTeacher({ klass, subject: 'Dessin' });
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        { subjectName: 'Dessin', average: null, doneCount: 0, studentCount: 1 },
+      ]);
+    });
+
+    it('leaves out a class that was removed', async () => {
+      const book = await openGradebook();
+      const klass = await book.addClass('CE1-A');
+      await harness.prisma.class.update({
+        where: { id: klass.id },
+        data: { deletedAt: new Date() },
+      });
+      const teacher = await book.addTeacher({ klass, subject: 'Dessin' });
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toEqual([]);
+    });
+  });
+
+  describe("the direction's view", () => {
+    it('has one row per class of this year, weighed like the report cards', async () => {
+      const book = await openGradebook();
+      const maths = await book.addSubject('Mathématiques', 5);
+      const drawing = await book.addSubject('Dessin', 1);
+      const lastYear = await book.addClass('CP-A', LAST_YEAR);
+      await book.addPupil(lastYear, { status: 'ALUMNI' });
+      const klass = await book.addClass('CP-A');
+      const pupils = [await book.addPupil(klass), await book.addPupil(klass)];
+      const removed = await book.addPupil(klass, { deletedAt: new Date() });
+      await book.addClass('CP-B');
+      const [outOf10, outOf20, picture] = [
+        await book.addTest(klass, maths, { maxScore: 10 }),
+        await book.addTest(klass, maths),
+        await book.addTest(klass, drawing),
+      ];
+      // Maths: 4, 8 and 12 out of 20 → 8. Drawing: 18.
+      await book.grade(outOf10, pupils[0]!, 2);
+      await book.grade(outOf10, pupils[1]!, 4);
+      await book.grade(outOf20, pupils[0]!, 12);
+      await book.grade(picture, pupils[1]!, 18);
+      await book.grade(picture, removed, 0);
+
+      expect(await read<ClassPerformance[]>(book.director, 'admin-perf')).toMatchObject([
+        {
+          className: 'CP-A',
+          period: { name: 'Trimestre 1' },
+          overall: 9.67,
+          topSubject: 'Dessin 18',
+          studentCount: 2,
+        },
+        { className: 'CP-B', overall: null, topSubject: '', studentCount: 0 },
+      ]);
     });
   });
 });

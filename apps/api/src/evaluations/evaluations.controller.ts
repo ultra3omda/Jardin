@@ -86,7 +86,7 @@ export class EvaluationsController {
   @ApiOperation({ summary: 'TEACHER — evaluation progress per assigned class/subject' })
   @ApiResponse({ status: 200, type: [ClassEvalStatsDto] })
   myClasses(@CurrentUser() user: AuthenticatedUser): Promise<ClassEvalStatsDto[]> {
-    return this.service.getMyClassesStats(user.tenantId!, user.id);
+    return this.statistics.forTeacher(user);
   }
 
   @Get('admin-perf')
@@ -94,7 +94,7 @@ export class EvaluationsController {
   @ApiOperation({ summary: 'SCHOOL_ADMIN — class performance overview for current period' })
   @ApiResponse({ status: 200, type: [AdminClassPerfDto] })
   adminPerf(@CurrentUser() user: AuthenticatedUser): Promise<AdminClassPerfDto[]> {
-    return this.service.getAdminPerf(user.tenantId!);
+    return this.statistics.forDirection(user);
   }
 
   // ─── Standard CRUD routes ─────────────────────────────────────────────────
