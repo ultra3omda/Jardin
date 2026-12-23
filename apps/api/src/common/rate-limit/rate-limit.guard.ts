@@ -1,9 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { ExtractJwt } from 'passport-jwt';
 
+import { IS_PUBLIC_KEY } from '../../auth/decorators/public.decorator';
 import type { JwtPayload } from '../../auth/strategies/jwt.strategy';
 
 const bearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
@@ -21,10 +22,22 @@ export class RateLimitGuard extends ThrottlerGuard {
   @Inject(JwtService)
   private readonly jwt!: JwtService;
 
-  protected override async getTracker(req: Request): Promise<string> {
+  /** The library passes the route too, which the type of its method leaves out. */
+  protected override async getTracker(req: Request, route?: ExecutionContext): Promise<string> {
     const address = String(req.ip);
-    const personId = await this.findPerson(req);
+    const personId = this.isOpenToAnybody(route) ? null : await this.findPerson(req);
     return personId ? `${personId}@${address}` : address;
+  }
+
+  /**
+   * Such a route does not look at the token: with several accounts, one visitor
+   * would have as many times its limit, on passwords for one.
+   */
+  private isOpenToAnybody(route?: ExecutionContext): boolean {
+    if (!route) return false;
+    return Boolean(
+      this.reflector.getAllAndOverride(IS_PUBLIC_KEY, [route.getHandler(), route.getClass()]),
+    );
   }
 
   /**
