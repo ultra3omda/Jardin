@@ -57,7 +57,15 @@ test_systemd() {
   assert_contains 'the alert can read the journal of the failed unit' \
     "$(unit_value "$unit_dir/klasso-alert@.service" SupplementaryGroups)" 'systemd-journal'
 
-  assert_eq 'the watch runs every five minutes' '*:0/5' "$(unit_value "$unit_dir/klasso-watch.timer" OnCalendar)"
+  # A server that starts is not a server in trouble.
+  assert_eq 'the watch leaves the server five minutes to start' '5min' "$(unit_value "$unit_dir/klasso-watch.timer" OnBootSec)"
+  assert_eq 'then runs every five minutes' '5min' "$(unit_value "$unit_dir/klasso-watch.timer" OnUnitActiveSec)"
+  assert_eq 'and no fixed hour can start it earlier' '' "$(unit_value "$unit_dir/klasso-watch.timer" OnCalendar)"
+  assert_eq 'systemd gives it a folder of its own' 'klasso-watch' "$(unit_value "$unit_dir/klasso-watch.service" StateDirectory)"
+  assert_eq 'a watch that cannot run writes to the owner' 'klasso-alert@%n.service' \
+    "$(unit_value "$unit_dir/klasso-watch.service" OnFailure)"
+  assert_eq 'the same alert leaves a limited number of times' 'yes' \
+    "$([[ -n "$(unit_value "$unit_dir/klasso-alert@.service" StartLimitIntervalSec)" && "$(unit_value "$unit_dir/klasso-alert@.service" StartLimitBurst)" -le 5 ]] && echo yes || echo no)"
   assert_eq 'a backup is tried every month' 'monthly' "$(unit_value "$unit_dir/klasso-restore-check@.timer" OnCalendar)"
   assert_eq 'a failed trial writes to the owner' 'klasso-alert@%n.service' \
     "$(unit_value "$unit_dir/klasso-restore-check@.service" OnFailure)"

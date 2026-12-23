@@ -1,18 +1,20 @@
 # Looks at the public addresses, the disks, the backups and the certificates,
 # and writes to the owner when something changes. Started by klasso-watch.timer.
 #
-# No OnFailure: a run fails when the message could not be sent, and the next
-# one sends it again.
+# A run that could not send its message fails, and the next one sends it again.
 [Unit]
 Description=Klasso watch
 Wants=network-online.target
 After=network-online.target docker.service
+OnFailure=klasso-alert@%n.service
 
 [Service]
 Type=oneshot
 User=klasso-deploy
 Group=klasso-deploy
 WorkingDirectory=/
+# /var/lib/klasso-watch: what was already reported.
+StateDirectory=klasso-watch
 ExecStart=/mnt/klasso/bin/watch.sh
 TimeoutStartSec=4min
 NoNewPrivileges=true
