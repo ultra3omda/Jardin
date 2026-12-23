@@ -49,36 +49,29 @@ describe('The journal of a child (e2e)', () => {
 
   const pushesTo = ({ user }: Account) => shown.filter(({ to }) => to === user.expoPushToken);
 
-  it('is announced to the parents linked to the child, and to nobody else', async () => {
-    const stranger = await newParent();
-    const gone = await parentOf(lina);
-    await harness.prisma.user.update({
-      where: { id: gone.user.id },
-      data: { deletedAt: new Date() },
-    });
+  const tell = ({ user }: Account, day: string, { id } = lina, at = school): Promise<void> =>
+    fanout.fanoutJournal(at.id, user.id, 'Lina Ayari', day, id);
 
-    await fanout.fanoutJournal(school.id, lina.id, MONDAY);
+  it('is announced to a parent with the way to it', async () => {
+    await tell(mother, MONDAY);
 
-    for (const parent of [mother, father]) {
-      expect(await listOf(parent)).toMatchObject([
-        {
-          title: 'La journée de Lina Ayari',
-          body: 'Le journal du 21 décembre 2026 est prêt pour Lina Ayari.',
-          destination: { web: '/journal', mobile: '/(app)/life' },
-        },
-      ]);
-    }
-    expect(await listOf(stranger)).toEqual([]);
-    expect(await harness.prisma.notification.count({ where: { userId: gone.user.id } })).toBe(0);
+    expect(await listOf(mother)).toMatchObject([
+      {
+        title: 'La journée de Lina Ayari',
+        body: 'Le journal du 21 décembre 2026 est prêt pour Lina Ayari.',
+        destination: { web: '/journal', mobile: '/(app)/life' },
+      },
+    ]);
+    expect(await listOf(father)).toEqual([]);
   });
 
   it('is announced once a day, however often it is saved', async () => {
     // Twice at the same moment, then again: a meal, a nap, a photo.
-    await Promise.all([MONDAY, MONDAY].map((day) => fanout.fanoutJournal(school.id, lina.id, day)));
-    await fanout.fanoutJournal(school.id, lina.id, MONDAY);
+    await Promise.all([tell(mother, MONDAY), tell(mother, MONDAY)]);
+    await tell(mother, MONDAY);
     expect(await listOf(mother)).toHaveLength(1);
 
-    await fanout.fanoutJournal(school.id, lina.id, TUESDAY);
+    await tell(mother, TUESDAY);
 
     expect(await listOf(mother)).toHaveLength(2);
     const pushes = await harness.accounts.eventually(
@@ -90,34 +83,38 @@ describe('The journal of a child (e2e)', () => {
     );
   });
 
-  it('is announced to a parent who joins during the day, not again to the other', async () => {
-    await fanout.fanoutJournal(school.id, lina.id, MONDAY);
-    const aunt = await parentOf(lina);
+  it('is announced to each parent, and for each of their children', async () => {
+    const adam = await harness.addPupil(school, null, { firstName: 'Adam', lastName: 'Ayari' });
+    await tell(mother, MONDAY);
 
-    await fanout.fanoutJournal(school.id, lina.id, MONDAY);
+    await tell(father, MONDAY);
+    await tell(mother, MONDAY, adam);
 
-    expect(await listOf(aunt)).toHaveLength(1);
-    expect(await listOf(mother)).toHaveLength(1);
+    expect(await listOf(father)).toHaveLength(1);
+    expect(await listOf(mother)).toHaveLength(2);
   });
 
   it('is never mailed: it comes back every day', async () => {
-    await fanout.fanoutJournal(school.id, lina.id, MONDAY);
+    await tell(mother, MONDAY);
 
-    // This one leaves after: once it is there, the others never will.
-    await fanout.fanoutAbsence(school.id, father.user.id, 'Lina Ayari', MONDAY, false);
+    // This one leaves after: once it is there, the other never will.
+    await fanout.fanoutAbsence(school.id, mother.user.id, 'Lina Ayari', MONDAY, false);
     const mails = await harness.accounts.eventually(
-      () => harness.accounts.mailsTo(father.user.email),
+      () => harness.accounts.mailsTo(mother.user.email),
       (sent) => sent.length > 0,
     );
     expect(mails.map(({ subject }) => subject)).toEqual(['Absence signalée pour Lina Ayari']);
-    expect(harness.accounts.mailsTo(mother.user.email)).toEqual([]);
   });
 
-  it('says nothing of a child of another school', async () => {
-    const elsewhere = await harness.openSchool();
+  it.each([
+    ['whose account is closed', { deletedAt: new Date() }],
+    ['of another school', {}],
+  ])('is not announced to a parent %s', async (who, change) => {
+    const at = who === 'of another school' ? await harness.openSchool() : school;
+    await harness.prisma.user.update({ where: { id: mother.user.id }, data: change });
 
-    await fanout.fanoutJournal(elsewhere.id, lina.id, MONDAY);
+    await tell(mother, MONDAY, lina, at);
 
-    expect(await listOf(mother)).toEqual([]);
+    expect(await harness.prisma.notification.count({ where: { userId: mother.user.id } })).toBe(0);
   });
 });

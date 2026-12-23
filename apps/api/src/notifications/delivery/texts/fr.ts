@@ -23,6 +23,26 @@ export const fr: NoticeCatalogue = {
     body: `Une absence ${isExcused ? 'justifiée' : 'non justifiée'} a été enregistrée pour ${student} le ${format.day(day)}.`,
     action: 'Voir les absences',
   }),
+  'late-arrival': ({ student, day }, format) => ({
+    title: `Retard signalé pour ${student}`,
+    body: `Un retard a été enregistré pour ${student} le ${format.day(day)}.`,
+    action: 'Voir les absences',
+  }),
+  'attendance-correction': ({ student, day, was, is }, format) => {
+    const action = 'Voir les absences';
+    if (was === 'late') {
+      return {
+        title: `Retard annulé pour ${student}`,
+        body: `Le retard signalé pour le ${format.day(day)} est annulé : ${student} était à l'heure.`,
+        action,
+      };
+    }
+    return {
+      title: `Absence annulée pour ${student}`,
+      body: `L'absence signalée pour le ${format.day(day)} est annulée : ${student} ${is === 'late' ? 'avait seulement du retard' : 'était bien là'}.`,
+      action,
+    };
+  },
   invoice: ({ student, amount, currency }, format) => ({
     title: 'Nouvelle facture',
     body: `Une nouvelle facture d'un montant de ${format.money(amount, currency)} a été émise pour ${student}.`,

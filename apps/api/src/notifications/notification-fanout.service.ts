@@ -1,5 +1,6 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { Injectable, Logger } from '@nestjs/common';
+import { AttendanceStatus } from '@prisma/client';
 
 import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -69,6 +70,37 @@ export class NotificationFanoutService {
       student: studentName,
       day: new Date(date),
       isExcused: justified,
+    });
+  }
+
+  /** A late arrival was recorded for a student. */
+  fanoutLateArrival(
+    tenantId: string,
+    parentUserId: string,
+    studentName: string,
+    date: Date | string,
+  ): Promise<void> {
+    return this.delivery.tell(tenantId, parentUserId, {
+      subject: 'late-arrival',
+      student: studentName,
+      day: new Date(date),
+    });
+  }
+
+  /** An absence or a late arrival the parents had heard of was a mistake. */
+  fanoutAttendanceCorrection(
+    tenantId: string,
+    parentUserId: string,
+    studentName: string,
+    date: Date | string,
+    { from, to }: { from: AttendanceStatus | null; to: AttendanceStatus },
+  ): Promise<void> {
+    return this.delivery.tell(tenantId, parentUserId, {
+      subject: 'attendance-correction',
+      student: studentName,
+      day: new Date(date),
+      was: from === AttendanceStatus.LATE ? 'late' : 'away',
+      is: to === AttendanceStatus.LATE ? 'late' : 'present',
     });
   }
 
@@ -168,26 +200,23 @@ export class NotificationFanoutService {
   }
 
   /**
-   * The journal of a child can be read. Told to the parents of the child once
-   * for each day, however often it is saved, in their list and on their phone.
+   * The journal of a child can be read: told once for each day, however often
+   * it is saved, in the list and on the phone.
    */
-  async fanoutJournal(tenantId: string, studentId: string, date: Date | string): Promise<void> {
-    try {
-      const pupil = await this.prisma.student.findFirst({
-        where: { id: studentId, tenantId, deletedAt: null },
-        select: { ...PUPIL_NAME, parentRelations: { select: { parentUserId: true } } },
-      });
-      if (!pupil) return;
-      const day = new Date(date);
-      await this.delivery.tellEachOnce(
-        tenantId,
-        pupil.parentRelations.map(({ parentUserId }) => parentUserId),
-        { subject: 'journal', student: fullName(pupil), day, studentId },
-        `journal-${studentId}-${isoDateIn('UTC', day)}`,
-      );
-    } catch (err) {
-      this.logger.error(`journal not told: ${errorKind(err)}`);
-    }
+  fanoutJournal(
+    tenantId: string,
+    parentUserId: string,
+    studentName: string,
+    date: Date | string,
+    studentId: string,
+  ): Promise<void> {
+    const day = new Date(date);
+    return this.delivery.tellOfEvent(
+      tenantId,
+      parentUserId,
+      { subject: 'journal', student: studentName, day, studentId },
+      `journal-${studentId}-${isoDateIn('UTC', day)}`,
+    );
   }
 
   private async instalmentDue(

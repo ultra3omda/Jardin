@@ -25,7 +25,7 @@ describe('where a notification leads', () => {
     // The type says nothing here: what the row holds tells the subjects apart.
     ['SYSTEM', { studentName: 'Lina', severity: 'MINOR' }, '/discipline'],
     ['SYSTEM', { studentName: 'Lina', outcome: 'EMERGENCY' }, '/health'],
-    ['SYSTEM', { studentId: 's1', journalDay: '2026-12-23' }, '/journal'],
+    ['SYSTEM', { kind: 'journal', studentId: 's1', date: '2026-12-23' }, '/journal'],
   ])('leads a parent from %s %j to %s, whatever the age of the row', (type, data, web) => {
     expect(destinationOf(type, data, 'PARENT')?.web).toBe(web);
   });

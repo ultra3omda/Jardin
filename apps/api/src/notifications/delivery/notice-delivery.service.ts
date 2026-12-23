@@ -80,14 +80,29 @@ export class NoticeDeliveryService {
    * and the mail, and never throws: what they are told about is done already.
    */
   async tell(tenantId: string, userId: string, notice: Notice): Promise<void> {
-    try {
-      const [reader] = await this.openAccounts(tenantId, [userId]);
-      if (!reader) return;
+    await this.tellOpenAccount(tenantId, userId, notice, async (reader) => {
       await this.list(reader, notice);
-      this.reach([reader], notice, 'personal');
-    } catch (err) {
-      this.logger.error(`${notice.subject} not told to userId=${userId}: ${errorKind(err)}`);
-    }
+      return true;
+    });
+  }
+
+  /**
+   * One person, a single time for the same `event`, however often it is
+   * reported: the line in their list is the proof that they know.
+   */
+  async tellOfEvent(
+    tenantId: string,
+    userId: string,
+    notice: Notice,
+    event: string,
+  ): Promise<void> {
+    await this.tellOpenAccount(tenantId, userId, notice, async (reader) => {
+      const { count } = await this.prisma.notification.createMany({
+        data: [{ ...rowFor(reader, notice), id: `${event}-${userId}` }],
+        skipDuplicates: true,
+      });
+      return count > 0;
+    });
   }
 
   /**
@@ -116,30 +131,19 @@ export class NoticeDeliveryService {
     return isFirstTime;
   }
 
-  /**
-   * Several people, a single time each for the same `event`: the line in their
-   * list is the proof that they know, and whoever joins later is still told.
-   */
-  async tellEachOnce(
+  /** `write` puts the notice in their list, and says whether they still have to be reached. */
+  private async tellOpenAccount(
     tenantId: string,
-    userIds: readonly string[],
+    userId: string,
     notice: Notice,
-    event: string,
+    write: (reader: Reader) => Promise<boolean>,
   ): Promise<void> {
-    const lineOf = ({ id }: Reader) => `${event}-${id}`;
-    const readers = await this.openAccounts(tenantId, userIds);
-    const lines = await this.prisma.notification.findMany({
-      where: { tenantId, id: { in: readers.map(lineOf) } },
-      select: { id: true },
-    });
-    const told = new Set(lines.map(({ id }) => id));
-    const others = readers.filter((reader) => !told.has(lineOf(reader)));
-    const { count } = await this.prisma.notification.createMany({
-      data: others.map((reader) => ({ ...rowFor(reader, notice), id: lineOf(reader) })),
-      skipDuplicates: true,
-    });
-    // None when the same thing, saved at the same moment, was told first.
-    if (count > 0) this.reach(others, notice, 'mass');
+    try {
+      const [reader] = await this.openAccounts(tenantId, [userId]);
+      if (reader && (await write(reader))) this.reach([reader], notice, 'personal');
+    } catch (err) {
+      this.logger.error(`${notice.subject} not told to userId=${userId}: ${errorKind(err)}`);
+    }
   }
 
   private async openAccounts(tenantId: string, userIds: readonly string[]): Promise<Reader[]> {

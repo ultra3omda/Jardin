@@ -14,6 +14,10 @@ const NOTICES: Notice[] = [
   { subject: 'announcement', title: 'Sortie au zoo', announcementId: 'n1' },
   { subject: 'grade', student: 'Lina Ayari', course: 'Calcul', period: 'Trimestre 1' },
   { subject: 'absence', student: 'Lina Ayari', day: DAY, isExcused: false },
+  { subject: 'late-arrival', student: 'Lina Ayari', day: DAY },
+  { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'away', is: 'present' },
+  { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'away', is: 'late' },
+  { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'late', is: 'present' },
   { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND' },
   {
     subject: 'payment-reminder',
@@ -127,6 +131,35 @@ describe('the text of a notice', () => {
     const text = noticeText(noticeOf('absence'), { locale: 'fr', timeZone: 'America/Montreal' });
 
     expect(text.body).toContain('2 décembre 2026');
+  });
+
+  it.each([
+    [
+      'away',
+      'present',
+      'Absence annulée pour Lina Ayari',
+      "L'absence signalée pour le 2 décembre 2026 est annulée : Lina Ayari était bien là.",
+    ],
+    [
+      'away',
+      'late',
+      'Absence annulée pour Lina Ayari',
+      "L'absence signalée pour le 2 décembre 2026 est annulée : Lina Ayari avait seulement du retard.",
+    ],
+    [
+      'late',
+      'present',
+      'Retard annulé pour Lina Ayari',
+      "Le retard signalé pour le 2 décembre 2026 est annulé : Lina Ayari était à l'heure.",
+    ],
+  ] as const)('says what a correction changes: %s, then %s', (was, is, title, body) => {
+    const correction = {
+      subject: 'attendance-correction',
+      student: 'Lina Ayari',
+      day: DAY,
+    } as const;
+
+    expect(read({ ...correction, was, is })).toMatchObject({ title, body });
   });
 
   it('leaves out the period of a grade that has none', () => {

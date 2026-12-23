@@ -23,6 +23,26 @@ export const en: NoticeCatalogue = {
     body: `${student} was marked absent on ${format.day(day)} (${isExcused ? 'excused' : 'not excused'}).`,
     action: 'See the absences',
   }),
+  'late-arrival': ({ student, day }, format) => ({
+    title: `${student} was marked late`,
+    body: `${student} was marked late on ${format.day(day)}.`,
+    action: 'See the absences',
+  }),
+  'attendance-correction': ({ student, day, was, is }, format) => {
+    const action = 'See the absences';
+    if (was === 'late') {
+      return {
+        title: `Late arrival cancelled: ${student}`,
+        body: `The late arrival reported for ${format.day(day)} is cancelled: ${student} was on time.`,
+        action,
+      };
+    }
+    return {
+      title: `Absence cancelled: ${student}`,
+      body: `The absence reported for ${format.day(day)} is cancelled: ${student} was ${is === 'late' ? 'only late' : 'there'}.`,
+      action,
+    };
+  },
   invoice: ({ student, amount, currency }, format) => ({
     title: 'New invoice',
     body: `A new invoice of ${format.money(amount, currency)} has been issued for ${student}.`,

@@ -23,6 +23,26 @@ export const ar: NoticeCatalogue = {
     body: `سُجّل غياب ${isExcused ? 'مبرّر' : 'غير مبرّر'} باسم ${student} يوم ${format.day(day)}.`,
     action: 'الاطلاع على الغيابات',
   }),
+  'late-arrival': ({ student, day }, format) => ({
+    title: `تسجيل تأخير: ${student}`,
+    body: `سُجّل تأخير باسم ${student} يوم ${format.day(day)}.`,
+    action: 'الاطلاع على الغيابات',
+  }),
+  'attendance-correction': ({ student, day, was, is }, format) => {
+    const action = 'الاطلاع على الغيابات';
+    if (was === 'late') {
+      return {
+        title: `إلغاء تأخير: ${student}`,
+        body: `أُلغي التأخير المسجّل باسم ${student} يوم ${format.day(day)}: كان الوصول في الوقت المحدد.`,
+        action,
+      };
+    }
+    return {
+      title: `إلغاء غياب: ${student}`,
+      body: `أُلغي الغياب المسجّل باسم ${student} يوم ${format.day(day)}: ${is === 'late' ? 'كان مجرد تأخير' : 'تم تأكيد الحضور'}.`,
+      action,
+    };
+  },
   invoice: ({ student, amount, currency }, format) => ({
     title: 'فاتورة جديدة',
     body: `صدرت فاتورة جديدة بمبلغ ${format.money(amount, currency)} باسم ${student}.`,

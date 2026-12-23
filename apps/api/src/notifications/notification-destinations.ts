@@ -90,7 +90,7 @@ function subjectOf(type: string, data: NotificationData): NotificationSubject | 
   if (type !== 'SYSTEM') return SUBJECT_OF_TYPE[type] ?? null;
   if (data?.severity) return 'discipline';
   if (data?.outcome) return 'infirmary';
-  if (data?.journalDay) return 'journal';
+  if (data?.kind === 'journal') return 'journal';
   return null;
 }
 

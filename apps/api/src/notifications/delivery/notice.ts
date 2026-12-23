@@ -4,6 +4,14 @@ interface NoticeFacts {
   announcement: { title: string; announcementId: string };
   grade: { student: string; course: string; period?: string };
   absence: { student: string; day: Date; isExcused: boolean };
+  'late-arrival': { student: string; day: Date };
+  /** What was told before was a mistake: `was` is what the parents believe, `is` the truth. */
+  'attendance-correction': {
+    student: string;
+    day: Date;
+    was: 'away' | 'late';
+    is: 'present' | 'late';
+  };
   invoice: { student: string; amount: number; currency: string; invoiceId?: string };
   'payment-reminder': {
     fee: string;
