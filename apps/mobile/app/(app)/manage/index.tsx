@@ -4,11 +4,15 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 
-import { groupByDomain, MANAGE_ENTRIES } from '@/lib/manage-hub';
+import { useAuthStore } from '@/lib/auth/store';
+import { groupByDomain } from '@/lib/manage-hub';
+import { toolsFor } from '@/lib/manage-tools';
 
-/** Admin management hub — entries grouped by domain. */
+/** The tools of the person, grouped by domain. */
 export default function ManageHubScreen() {
-  const groups = groupByDomain(MANAGE_ENTRIES);
+  const role = useAuthStore((s) => s.user?.role);
+  const school = useAuthStore((s) => s.tenant?.type);
+  const groups = role && school ? groupByDomain(toolsFor(role, school)) : [];
 
   return (
     <ScrollView
@@ -16,7 +20,9 @@ export default function ManageHubScreen() {
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
     >
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
-        Gérez votre établissement directement depuis le mobile.
+        {role === 'SCHOOL_ADMIN'
+          ? 'Gérez votre établissement directement depuis le mobile.'
+          : 'Tout ce que vous pouvez faire depuis votre téléphone.'}
       </Text>
 
       {groups.map((group) => (
@@ -27,7 +33,7 @@ export default function ManageHubScreen() {
               fontWeight: '700',
               letterSpacing: 1,
               textTransform: 'uppercase',
-              color: colors.ink[300],
+              color: colors.ink[500],
               marginBottom: 8,
             }}
           >

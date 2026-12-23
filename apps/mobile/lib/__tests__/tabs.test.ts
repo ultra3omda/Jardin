@@ -44,6 +44,28 @@ describe('getTabsForRole', () => {
     ]);
   });
 
+  it('gives the direction of a nursery the journal in the place of the marks', () => {
+    expect(getTabsForRole('SCHOOL_ADMIN', 'KINDERGARTEN').map(({ name }) => name)).toEqual([
+      'dashboard', 'students', 'classes', 'life', 'messages', 'notifications', 'profile',
+    ]);
+  });
+
+  it('leaves the tabs of a school that marks its pupils as they are', () => {
+    for (const role of ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STAFF'] as const) {
+      expect(getTabsForRole(role, 'PRIMARY_SCHOOL')).toEqual(getTabsForRole(role));
+      expect(getTabsForRole(role, 'MIXED')).toEqual(getTabsForRole(role));
+    }
+  });
+
+  it('speaks of children, sections and journal at the nursery', () => {
+    const labels = (role: 'SCHOOL_ADMIN' | 'TEACHER' | 'PARENT') =>
+      getTabsForRole(role, 'KINDERGARTEN').slice(1, 4).map(({ label }) => label);
+
+    expect(labels('SCHOOL_ADMIN')).toEqual(['Enfants', 'Sections', 'Journal']);
+    expect(labels('TEACHER')).toEqual(['Sections', 'Journal', 'Messages']);
+    expect(labels('PARENT')).toEqual(['Mon enfant', 'Journal', 'Messages']);
+  });
+
   it('always ends with the profile tab', () => {
     (['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STAFF', 'SUPER_ADMIN', 'COMMERCIAL'] as const).forEach((role) => {
       const tabs = getTabsForRole(role);
