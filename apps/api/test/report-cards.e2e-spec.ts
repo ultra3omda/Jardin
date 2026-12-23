@@ -261,6 +261,27 @@ describe('Report cards (e2e)', () => {
       expect(await harness.prisma.bulletin.count({ where: { studentId: pupil.id } })).toBe(0);
     });
 
+    it('has no issue date to give', async () => {
+      await book.grade(test, pupil, 12);
+      const director = await book.as(book.director);
+      const latest = `bulletins/${pupil.id}/${book.term1.id}/latest`;
+
+      const before = await director('get', latest);
+      await director('post', 'bulletins/generate', {
+        studentId: pupil.id,
+        gradePeriodId: book.term1.id,
+      });
+      const after = await director('get', latest);
+
+      expect(before.status).toBe(404);
+      expect(before.body).toMatchObject({ code: 'BULLETIN_NOT_ISSUED' });
+      expect(after.body).toMatchObject({
+        studentId: pupil.id,
+        generatedById: book.director.id,
+        generatedAt: expect.any(String) as string,
+      });
+    });
+
     it('is never issued empty', async () => {
       const res = await issue(book.director);
 
@@ -401,9 +422,10 @@ describe('Report cards (e2e)', () => {
           gradePeriodId: elsewhere.term1.id,
         }),
         await stranger('get', `bulletins/${pupil.id}/${book.term1.id}/pdf`),
+        await stranger('get', `bulletins/${pupil.id}/${book.term1.id}/latest`),
       ];
 
-      expect(answers.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404]);
+      expect(answers.map(({ status }) => status)).toEqual([404, 404, 404, 404, 404, 404]);
       await elsewhere.clear();
     });
   });

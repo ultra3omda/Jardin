@@ -79,17 +79,19 @@ export class BulletinsService {
     return this.printer.printPreview(tenantId, drafts);
   }
 
+  /** When and by whom the card was issued. Without one, the answer is the same as for the PDF. */
   async getLatest(
     studentId: string,
     gradePeriodId: string,
     user: AuthenticatedUser,
-  ): Promise<BulletinResponseDto | null> {
+  ): Promise<BulletinResponseDto> {
     const tenantId = schoolOf(user);
     await this.ensureMayRead(user, studentId);
     const issued = await this.prisma.bulletin.findFirst({
       where: { tenantId, studentId, gradePeriodId },
     });
-    return issued && toResponse(issued);
+    if (!issued) throw refuseCard.notIssued();
+    return toResponse(issued);
   }
 
   /** PARENT — each of their children with the cards the school has issued, latest term first. */

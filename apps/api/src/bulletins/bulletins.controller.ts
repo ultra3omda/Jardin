@@ -136,13 +136,14 @@ export class BulletinsController {
 
   @Get(':studentId/:gradePeriodId/latest')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
-  @ApiOperation({ summary: 'When and by whom the card was issued — null if it was not' })
+  @ApiOperation({ summary: 'When and by whom the card was issued' })
   @ApiResponse({ status: 200, type: BulletinResponseDto })
+  @ApiResponse({ status: 404, description: 'BULLETIN_NOT_ISSUED' })
   latest(
     @CurrentUser() user: AuthenticatedUser,
     @Param('studentId') studentId: string,
     @Param('gradePeriodId') gradePeriodId: string,
-  ): Promise<BulletinResponseDto | null> {
+  ): Promise<BulletinResponseDto> {
     return this.service.getLatest(studentId, gradePeriodId, user);
   }
 }

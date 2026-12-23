@@ -106,7 +106,7 @@ GET    /api/bulletins/class-pdf                   tous les bulletins émis d'une
 POST   /api/bulletins/generate                    émet le bulletin d'un élève (SCHOOL_ADMIN), renvoie le PDF
 POST   /api/bulletins/generate-class              émet les bulletins manquants d'une classe, ou ceux des élèves nommés (SCHOOL_ADMIN)
 GET    /api/bulletins/:studentId/:periodId/pdf    le bulletin émis, sinon un aperçu (SCHOOL_ADMIN, TEACHER)
-GET    /api/bulletins/:studentId/:periodId/latest date et auteur de l'émission, ou null
+GET    /api/bulletins/:studentId/:periodId/latest date et auteur de l'émission (404 si rien n'est émis)
 ```
 
 ### Tenant isolation
