@@ -102,7 +102,7 @@ export class AppointmentsService {
     }
     const updated = await this.prisma.appointment.update({ where: { id }, data: { status } });
     if (status === AppointmentStatus.CONFIRMED) {
-      await this.notifyConfirm(tenantId, appt.parentUserId, appt.slot.startsAt, id);
+      await this.notifyConfirm(tenantId, appt.parentUserId, appt.slot, id);
     }
     return updated;
   }
@@ -110,16 +110,25 @@ export class AppointmentsService {
   private async notifyConfirm(
     tenantId: string,
     parentUserId: string,
-    startsAt: Date,
+    { startsAt, staffUserId }: { startsAt: Date; staffUserId: string },
     apptId: string,
   ) {
+    const host = await this.prisma.user.findFirst({
+      where: { id: staffUserId, tenantId },
+      select: { firstName: true, lastName: true },
+    });
     const parent = await this.prisma.user.findFirst({
       where: { id: parentUserId },
       select: { phone: true },
     });
     const when = startsAt.toLocaleString('fr-FR');
     const body = `Votre rendez-vous est confirmé pour le ${when}.`;
-    await this.fanout.fanoutAppointment(tenantId, parentUserId, body, apptId);
+    await this.fanout.fanoutAppointment(tenantId, parentUserId, {
+      event: 'confirmed',
+      other: `${host?.firstName ?? ''} ${host?.lastName ?? ''}`.trim(),
+      at: startsAt,
+      appointmentId: apptId,
+    });
     const res = await this.sms.send(parent?.phone, body);
     const smsStatus: SmsStatus = res.success
       ? SmsStatus.SENT

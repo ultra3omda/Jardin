@@ -10,9 +10,9 @@ import { type Announcement, AnnouncementKind, type Prisma } from '@prisma/client
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
-import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
-import { announcementsReadableBy, audienceWhere, isDirection } from './announcement-audience';
+import { announcementsReadableBy, isDirection } from './announcement-audience';
+import { AnnouncementPublisher } from './announcement-publisher.service';
 import type {
   AnnouncementResponseDto,
   CreateAnnouncementDto,
@@ -30,7 +30,7 @@ type Row = Prisma.AnnouncementGetPayload<{ include: typeof WITH_AUTHOR }>;
 export class AnnouncementsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly fanout: NotificationFanoutService,
+    private readonly publisher: AnnouncementPublisher,
     private readonly tenantContext: TenantContextService,
   ) {}
 
@@ -60,21 +60,26 @@ export class AnnouncementsService {
   ): Promise<AnnouncementResponseDto> {
     const tenantId = schoolOf(user);
     const kind = dto.kind ?? AnnouncementKind.NEWS;
-    const row = await this.prisma.announcement.create({
-      data: {
-        id: createId(),
-        tenantId,
-        authorId: user.id,
-        title: dto.title,
-        body: dto.body,
-        audience: dto.audience,
-        kind,
-        attachmentUrl: documentOf(kind, dto.attachmentUrl),
-        publishAt: dto.publishAt ? new Date(dto.publishAt) : new Date(),
-      },
-      include: WITH_AUTHOR,
+    const attachmentUrl = documentOf(kind, dto.attachmentUrl);
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.announcement.create({
+        data: {
+          id: createId(),
+          tenantId,
+          authorId: user.id,
+          title: dto.title,
+          body: dto.body,
+          audience: dto.audience,
+          kind,
+          attachmentUrl,
+          publishAt: dto.publishAt ? new Date(dto.publishAt) : new Date(),
+        },
+        include: WITH_AUTHOR,
+      });
+      await this.publisher.recordCreation(created, tx);
+      return created;
     });
-    this.tenantContext.runDetached(() => this.notifyAudience(row));
+    this.tenantContext.runDetached(() => this.publisher.announceIfDue(row));
     return toResponse(row);
   }
 
@@ -103,6 +108,8 @@ export class AnnouncementsService {
       },
       include: WITH_AUTHOR,
     });
+    // Brought forward, it may be due now. Once announced, a correction tells nobody.
+    this.tenantContext.runDetached(() => this.publisher.announceIfDue(row));
     return toResponse(row);
   }
 
@@ -130,18 +137,6 @@ export class AnnouncementsService {
       });
     }
     return announcement;
-  }
-
-  private async notifyAudience({ tenantId, audience, title, authorId }: Row): Promise<void> {
-    const recipients = await this.prisma.user.findMany({
-      where: { tenantId, deletedAt: null, id: { not: authorId }, ...audienceWhere(audience) },
-      select: { id: true },
-    });
-    await this.fanout.fanoutAnnouncement(
-      tenantId,
-      recipients.map(({ id }) => id),
-      title,
-    );
   }
 }
 
