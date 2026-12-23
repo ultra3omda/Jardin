@@ -4,7 +4,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { compareByName, matchesName } from '../../students/student-name-search';
 import { CURRENT_PUPIL } from './current-pupil';
-import { pageOf, type PageDto, type PageQueryDto, type PupilListQueryDto } from './list-page';
+import { pageOfIds, type PageDto, type PageQueryDto, type PupilListQueryDto } from './list-page';
 
 /** What a list says of a pupil: never the whole row, which holds medical notes. */
 export const PUPIL_NAME = {
@@ -86,16 +86,8 @@ export function pageByName(
   keys: Array<{ id: string; student: PupilName }>,
   query: PageQueryDto,
 ): PageDto & { ids: string[] } {
-  const { page, pageSize, skip } = pageOf(query);
-  const ids = [...keys]
-    .sort((a, b) => compareByName(a.student, b.student) || (a.id < b.id ? -1 : 1))
-    .slice(skip, skip + pageSize)
-    .map((key) => key.id);
-  return { ids, total: keys.length, page, pageSize };
-}
-
-/** The rows read by id, back in the order of the page. */
-export function inOrder<Row extends { id: string }>(ids: string[], rows: Row[]): Row[] {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return ids.flatMap((id) => byId.get(id) ?? []);
+  const byName = [...keys].sort(
+    (a, b) => compareByName(a.student, b.student) || (a.id < b.id ? -1 : 1),
+  );
+  return pageOfIds(byName, query);
 }

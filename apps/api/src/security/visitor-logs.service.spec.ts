@@ -39,7 +39,7 @@ describe('VisitorLogsService', () => {
   });
 
   it('list scopes to the tenant', async () => {
-    await service.list(staff);
+    await service.list({}, staff);
     const arg = prisma.visitorLog.findMany.mock.calls[0]![0] as { where: { tenantId: string } };
     expect(arg.where.tenantId).toBe('t1');
   });

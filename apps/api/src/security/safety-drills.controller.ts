@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
@@ -17,6 +18,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { Roles } from '../auth/decorators/roles.decorator';
 import {
   CreateSafetyDrillDto,
+  ListSafetyDrillsQueryDto,
   ListSafetyDrillsResponseDto,
   SafetyDrillResponseDto,
   UpdateSafetyDrillDto,
@@ -36,8 +38,11 @@ export class SafetyDrillsController {
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
   @ApiOperation({ summary: 'List safety drills' })
-  list(@CurrentUser() user: AuthenticatedUser): Promise<ListSafetyDrillsResponseDto> {
-    return this.service.list(user);
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListSafetyDrillsQueryDto,
+  ): Promise<ListSafetyDrillsResponseDto> {
+    return this.service.list(query, user);
   }
 
   @Get(':id')

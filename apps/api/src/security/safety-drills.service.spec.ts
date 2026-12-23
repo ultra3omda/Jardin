@@ -44,7 +44,7 @@ describe('SafetyDrillsService', () => {
   });
 
   it('list scopes to the tenant', async () => {
-    await service.list(admin);
+    await service.list({}, admin);
     const arg = prisma.safetyDrill.findMany.mock.calls[0]![0] as { where: { tenantId: string } };
     expect(arg.where.tenantId).toBe('t1');
   });

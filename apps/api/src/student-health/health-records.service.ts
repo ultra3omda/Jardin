@@ -13,10 +13,10 @@ import type {
 } from './dto/health-record.dto';
 import { createOrRevive, TWIN_SELECT } from './shared/create-or-revive';
 import { currentPupilOrThrow } from './shared/current-pupil';
+import { inOrder } from './shared/list-page';
 import {
   assertMayRead,
   fullName,
-  inOrder,
   pageByName,
   PUPIL_NAME,
   pupilFilter,

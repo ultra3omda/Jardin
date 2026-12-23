@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IncidentStatus, SecurityIncidentType, SecuritySeverity } from '@prisma/client';
 import { IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
 import { IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateSecurityIncidentDto {
@@ -43,7 +44,8 @@ export class ResolveSecurityIncidentDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(5000) resolutionNote?: string;
 }
 
-export class ListSecurityIncidentsQueryDto {
+/** `search` looks in the place, the description and the resolution note. */
+export class ListSecurityIncidentsQueryDto extends SearchPageQueryDto {
   @ApiPropertyOptional({ enum: IncidentStatus })
   @IsOptional()
   @IsEnum(IncidentStatus)
@@ -66,7 +68,6 @@ export class SecurityIncidentResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListSecurityIncidentsResponseDto {
+export class ListSecurityIncidentsResponseDto extends PageDto {
   @ApiProperty({ type: [SecurityIncidentResponseDto] }) items!: SecurityIncidentResponseDto[];
-  @ApiProperty() total!: number;
 }

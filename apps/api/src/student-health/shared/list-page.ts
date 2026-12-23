@@ -59,3 +59,19 @@ export function pageOf(query: PageQueryDto): Page {
   const pageSize = query.pageSize ?? (isPaged ? DEFAULT_PAGE_SIZE : UNPAGED_SIZE);
   return { page, pageSize, skip: (page - 1) * pageSize };
 }
+
+/** One page of entries already found and in order: the caller reads the rows of these ids. */
+export function pageOfIds(
+  found: Array<{ id: string }>,
+  query: PageQueryDto,
+): PageDto & { ids: string[] } {
+  const { page, pageSize, skip } = pageOf(query);
+  const ids = found.slice(skip, skip + pageSize).map((entry) => entry.id);
+  return { ids, total: found.length, page, pageSize };
+}
+
+/** The rows read by id, back in the order of the page. */
+export function inOrder<Row extends { id: string }>(ids: string[], rows: Row[]): Row[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}

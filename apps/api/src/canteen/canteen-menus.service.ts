@@ -5,6 +5,7 @@ import { createId } from '@paralleldrive/cuid2';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
+import { pageOf } from '../student-health/shared/list-page';
 import type {
   CanteenMenuResponseDto,
   CreateCanteenMenuDto,
@@ -31,11 +32,12 @@ export class CanteenMenusService {
         ...(query.to ? { lte: new Date(query.to) } : {}),
       };
     }
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
-      this.prisma.canteenMenu.findMany({ where, orderBy: { date: 'desc' }, take: 500 }),
+      this.prisma.canteenMenu.findMany({ where, orderBy: { date: 'desc' }, skip, take: pageSize }),
       this.prisma.canteenMenu.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<CanteenMenuResponseDto> {

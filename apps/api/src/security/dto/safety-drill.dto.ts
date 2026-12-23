@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DrillType } from '@prisma/client';
 import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
+import { PageDto, PageQueryDto } from '../../student-health/shared/list-page';
 import { IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateSafetyDrillDto {
@@ -45,7 +46,8 @@ export class SafetyDrillResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListSafetyDrillsResponseDto {
+export class ListSafetyDrillsQueryDto extends PageQueryDto {}
+
+export class ListSafetyDrillsResponseDto extends PageDto {
   @ApiProperty({ type: [SafetyDrillResponseDto] }) items!: SafetyDrillResponseDto[];
-  @ApiProperty() total!: number;
 }

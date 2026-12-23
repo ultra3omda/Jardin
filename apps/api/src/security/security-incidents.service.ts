@@ -4,6 +4,8 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { inOrder, pageOf, pageOfIds } from '../student-health/shared/list-page';
+import { matchesName } from '../students/student-name-search';
 import type {
   CreateSecurityIncidentDto,
   ListSecurityIncidentsQueryDto,
@@ -15,6 +17,12 @@ import type {
 
 type Row = Prisma.SecurityIncidentGetPayload<Record<string, never>>;
 
+const NEWEST_FIRST = [
+  { occurredAt: 'desc' },
+  { createdAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.SecurityIncidentOrderByWithRelationInput[];
+
 @Injectable()
 export class SecurityIncidentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -24,17 +32,40 @@ export class SecurityIncidentsService {
     user: AuthenticatedUser,
   ): Promise<ListSecurityIncidentsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.SecurityIncidentWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    if (query.status) where.status = query.status;
+    const where: Prisma.SecurityIncidentWhereInput = {
+      tenantId: user.tenantId,
+      deletedAt: null,
+      ...(query.status ? { status: query.status } : {}),
+    };
+    const search = query.search?.trim();
+    if (search) return this.search(where, search, query);
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
-      this.prisma.securityIncident.findMany({
-        where,
-        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
-      }),
+      this.prisma.securityIncident.findMany({ where, orderBy: NEWEST_FIRST, skip, take: pageSize }),
       this.prisma.securityIncident.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
+  }
+
+  /** Matched here rather than in SQL: ILIKE does not see through accents. */
+  private async search(
+    where: Prisma.SecurityIncidentWhereInput,
+    search: string,
+    query: ListSecurityIncidentsQueryDto,
+  ): Promise<ListSecurityIncidentsResponseDto> {
+    const incidents = await this.prisma.securityIncident.findMany({
+      where,
+      select: { id: true, location: true, description: true, resolutionNote: true },
+      orderBy: NEWEST_FIRST,
+    });
+    const found = incidents.filter(({ location, description, resolutionNote }) =>
+      matchesName([location, description, resolutionNote].join(' '), search),
+    );
+    const { ids, ...page } = pageOfIds(found, query);
+    const rows = await this.prisma.securityIncident.findMany({
+      where: { ...where, id: { in: ids } },
+    });
+    return { items: inOrder(ids, rows).map((r) => this.toResponse(r)), ...page };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<SecurityIncidentResponseDto> {

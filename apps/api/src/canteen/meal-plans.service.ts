@@ -6,10 +6,10 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import { inOrder } from '../student-health/shared/list-page';
 import {
   assertMayRead,
   fullName,
-  inOrder,
   pageByName,
   PUPIL_NAME,
   pupilFilter,

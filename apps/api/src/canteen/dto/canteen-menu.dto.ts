@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
+import { PageDto, PageQueryDto } from '../../student-health/shared/list-page';
 import { IsCalendarDay } from '../../student-health/shared/request-fields';
 
 export class CreateCanteenMenuDto {
@@ -18,7 +19,7 @@ export class UpdateCanteenMenuDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) vegetarian?: string;
 }
 
-export class ListCanteenMenusQueryDto {
+export class ListCanteenMenusQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ example: '2026-05-25' }) @IsOptional() @IsCalendarDay() from?: string;
   @ApiPropertyOptional({ example: '2026-05-31' }) @IsOptional() @IsCalendarDay() to?: string;
 }
@@ -34,7 +35,6 @@ export class CanteenMenuResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListCanteenMenusResponseDto {
+export class ListCanteenMenusResponseDto extends PageDto {
   @ApiProperty({ type: [CanteenMenuResponseDto] }) items!: CanteenMenuResponseDto[];
-  @ApiProperty() total!: number;
 }

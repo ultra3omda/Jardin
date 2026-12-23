@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
 import { BlankToNull, IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateVisitorLogDto {
@@ -45,7 +46,9 @@ export class VisitorLogResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListVisitorLogsResponseDto {
+/** `search` looks in the name, the reason and the badge number. */
+export class ListVisitorLogsQueryDto extends SearchPageQueryDto {}
+
+export class ListVisitorLogsResponseDto extends PageDto {
   @ApiProperty({ type: [VisitorLogResponseDto] }) items!: VisitorLogResponseDto[];
-  @ApiProperty() total!: number;
 }

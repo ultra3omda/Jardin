@@ -4,8 +4,10 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { pageOf } from '../student-health/shared/list-page';
 import type {
   CreateSafetyDrillDto,
+  ListSafetyDrillsQueryDto,
   ListSafetyDrillsResponseDto,
   SafetyDrillResponseDto,
   UpdateSafetyDrillDto,
@@ -17,14 +19,23 @@ type Row = Prisma.SafetyDrillGetPayload<Record<string, never>>;
 export class SafetyDrillsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(user: AuthenticatedUser): Promise<ListSafetyDrillsResponseDto> {
+  async list(
+    query: ListSafetyDrillsQueryDto,
+    user: AuthenticatedUser,
+  ): Promise<ListSafetyDrillsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const where: Prisma.SafetyDrillWhereInput = { tenantId: user.tenantId, deletedAt: null };
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
-      this.prisma.safetyDrill.findMany({ where, orderBy: { conductedAt: 'desc' }, take: 500 }),
+      this.prisma.safetyDrill.findMany({
+        where,
+        orderBy: [{ conductedAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: pageSize,
+      }),
       this.prisma.safetyDrill.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<SafetyDrillResponseDto> {

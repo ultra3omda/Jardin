@@ -4,8 +4,11 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { inOrder, pageOf, pageOfIds } from '../student-health/shared/list-page';
+import { matchesName } from '../students/student-name-search';
 import type {
   CreateVisitorLogDto,
+  ListVisitorLogsQueryDto,
   ListVisitorLogsResponseDto,
   UpdateVisitorLogDto,
   VisitorLogResponseDto,
@@ -13,18 +16,48 @@ import type {
 
 type Row = Prisma.VisitorLogGetPayload<Record<string, never>>;
 
+const NEWEST_FIRST = [
+  { checkInAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.VisitorLogOrderByWithRelationInput[];
+
 @Injectable()
 export class VisitorLogsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(user: AuthenticatedUser): Promise<ListVisitorLogsResponseDto> {
+  async list(
+    query: ListVisitorLogsQueryDto,
+    user: AuthenticatedUser,
+  ): Promise<ListVisitorLogsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.VisitorLogWhereInput = { tenantId: user.tenantId, deletedAt: null };
+    const where = { tenantId: user.tenantId, deletedAt: null };
+    const search = query.search?.trim();
+    if (search) return this.search(where, search, query);
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
-      this.prisma.visitorLog.findMany({ where, orderBy: { checkInAt: 'desc' }, take: 500 }),
+      this.prisma.visitorLog.findMany({ where, orderBy: NEWEST_FIRST, skip, take: pageSize }),
       this.prisma.visitorLog.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
+  }
+
+  /** Matched here rather than in SQL: ILIKE does not see through accents. */
+  private async search(
+    where: { tenantId: string; deletedAt: null },
+    search: string,
+    query: ListVisitorLogsQueryDto,
+  ): Promise<ListVisitorLogsResponseDto> {
+    const visits = await this.prisma.visitorLog.findMany({
+      where,
+      select: { id: true, visitorName: true, reason: true, badgeNumber: true },
+      orderBy: NEWEST_FIRST,
+    });
+    const found = visits.filter(({ visitorName, reason, badgeNumber }) =>
+      matchesName([visitorName, reason, badgeNumber].join(' '), search),
+    );
+    const { ids, ...page } = pageOfIds(found, query);
+    const rows = await this.prisma.visitorLog.findMany({ where: { ...where, id: { in: ids } } });
+    return { items: inOrder(ids, rows).map((r) => this.toResponse(r)), ...page };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<VisitorLogResponseDto> {
