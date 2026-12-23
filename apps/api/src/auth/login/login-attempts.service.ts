@@ -8,31 +8,34 @@ import type { RequestMeta } from '../utils/request-meta.utils';
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
-/** Wrong passwords one address may send before it has to wait. */
-const ADDRESS_LIMIT = { failures: 10, windowMs: 15 * MINUTE_MS };
-/** Wrong passwords accepted from everywhere before unusual addresses have to wait. */
+/** Wrong passwords one place may send in a row before it has to wait. */
+const PLACE_LIMIT = { failures: 10, windowMs: 15 * MINUTE_MS };
+/** Wrong passwords accepted from everywhere before unusual places have to wait. */
 const OVERALL_LIMIT = { failures: 50, windowMs: DAY_MS };
 
 const FAILED_ACTION = 'auth.login.failed';
 const REFUSED_ACTION = 'auth.login.locked';
+const SUCCESS_ACTION = 'auth.login.success';
 /** Only the owner of an account leaves these behind. */
-const OWNER_ACTIONS = ['auth.login.success', 'auth.refresh', 'auth.password.reset'];
-const USUAL_ADDRESS_MS = 90 * DAY_MS;
+const OWNER_ACTIONS = [SUCCESS_ACTION, 'auth.refresh', 'auth.password.reset'];
+const USUAL_PLACE_MS = 90 * DAY_MS;
 
-/** What somebody tries to sign in to: an account, or an e-mail nobody uses. */
+/** Who somebody tries to sign in as: the e-mail typed, and the accounts it stands for. */
 export interface LoginTarget {
   email: string;
-  account: Pick<User, 'id' | 'tenantId' | 'lastLoginAt' | 'passwordChangedAt'> | null;
+  accounts: readonly Pick<User, 'id' | 'tenantId' | 'passwordChangedAt'>[];
 }
 
 /**
- * Limits how many passwords can be tried on an account, without letting anyone
- * shut its owner out: wrong passwords make the address they come from wait. An
- * attack from many addresses makes every address wait, except those the owner
- * is known to use. Signing in or choosing a new password clears the count.
+ * Limits how many passwords can be tried on an e-mail, without letting anyone
+ * shut its owner out: wrong passwords make the place they come from wait. An
+ * attack from many places makes every place wait, except those the owner is
+ * known to use. Signing in starts the count again where it is done, and a new
+ * password starts it again everywhere.
  *
- * E-mails nobody uses follow the same rules, so waiting says nothing about
- * whether an account exists. The count is read from the audit log.
+ * Tries are counted by the e-mail that was typed, whether or not it has an
+ * account and whichever school was named: having to wait says nothing about it.
+ * The count is read from the audit log.
  */
 @Injectable()
 export class LoginAttemptsService {
@@ -46,10 +49,9 @@ export class LoginAttemptsService {
   /** Fails open: an unreadable audit log must not lock everybody out. */
   async mustWait(target: LoginTarget, ip: string | undefined): Promise<boolean> {
     try {
-      const fromHere = await this.countFailures(target, ADDRESS_LIMIT.windowMs, { ip });
-      if (fromHere >= ADDRESS_LIMIT.failures) return true;
-      const overall = await this.countFailures(target, OVERALL_LIMIT.windowMs);
-      return overall >= OVERALL_LIMIT.failures && !(await this.isUsualAddress(target, ip));
+      if (await this.hasOnlyFailedFrom(ip, target)) return true;
+      const isUnderAttack = (await this.countFailures(target)) >= OVERALL_LIMIT.failures;
+      return isUnderAttack && !(await this.isUsualPlace(target, ip));
     } catch (err) {
       const reason = err instanceof Error ? err.name : 'unknown error';
       this.logger.error(`Login attempts could not be counted: ${reason}`);
@@ -57,57 +59,80 @@ export class LoginAttemptsService {
     }
   }
 
-  async recordFailure({ email, account }: LoginTarget, meta: RequestMeta): Promise<void> {
-    await this.trail.record(FAILED_ACTION, {
-      userId: account?.id,
-      tenantId: account?.tenantId,
-      metadata: { email, reason: account ? 'bad-password' : 'not-found' },
+  async recordFailure(target: LoginTarget, meta: RequestMeta): Promise<void> {
+    const reason = target.accounts.length > 0 ? 'bad-password' : 'not-found';
+    await this.record(FAILED_ACTION, target, meta, { reason });
+  }
+
+  async recordRefusal(target: LoginTarget, meta: RequestMeta): Promise<void> {
+    await this.record(REFUSED_ACTION, target, meta);
+  }
+
+  /** One line per try: one per account would tell how many schools know the e-mail. */
+  private async record(
+    action: string,
+    { email, accounts }: LoginTarget,
+    meta: RequestMeta,
+    details: Prisma.InputJsonObject = {},
+  ): Promise<void> {
+    await this.trail.record(action, {
+      userId: accounts[0]?.id,
+      tenantId: accounts[0]?.tenantId,
+      metadata: { email, ...details, ...(accounts.length > 1 && { accounts: accounts.length }) },
       ...meta,
     });
   }
 
-  async recordRefusal({ email, account }: LoginTarget, meta: RequestMeta): Promise<void> {
-    await this.trail.record(REFUSED_ACTION, {
-      userId: account?.id,
-      tenantId: account?.tenantId,
-      metadata: { email },
-      ...meta,
+  private async hasOnlyFailedFrom(ip: string | undefined, target: LoginTarget): Promise<boolean> {
+    const tries = await this.prisma.auditLog.findMany({
+      where: {
+        ip,
+        createdAt: { gt: startOfCount(target, PLACE_LIMIT.windowMs) },
+        OR: [
+          failuresOn(target.email),
+          { action: SUCCESS_ACTION, userId: { in: target.accounts.map(({ id }) => id) } },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: PLACE_LIMIT.failures,
+      select: { action: true },
     });
-  }
-
-  private async countFailures(
-    { email, account }: LoginTarget,
-    windowMs: number,
-    from: Pick<Prisma.AuditLogWhereInput, 'ip'> = {},
-  ): Promise<number> {
-    const since = Math.max(
-      Date.now() - windowMs,
-      account?.lastLoginAt?.getTime() ?? 0,
-      account?.passwordChangedAt?.getTime() ?? 0,
+    return (
+      tries.length === PLACE_LIMIT.failures && tries.every(({ action }) => action === FAILED_ACTION)
     );
+  }
+
+  private countFailures(target: LoginTarget): Promise<number> {
     return this.prisma.auditLog.count({
       where: {
-        action: FAILED_ACTION,
-        createdAt: { gt: new Date(since) },
-        ...(account
-          ? { userId: account.id }
-          : { userId: null, metadata: { path: ['email'], equals: email } }),
-        ...from,
+        ...failuresOn(target.email),
+        createdAt: { gt: startOfCount(target, OVERALL_LIMIT.windowMs) },
       },
     });
   }
 
-  private async isUsualAddress({ account }: LoginTarget, ip: string | undefined): Promise<boolean> {
-    if (!account || !ip) return false;
+  private async isUsualPlace({ accounts }: LoginTarget, ip: string | undefined): Promise<boolean> {
+    if (accounts.length === 0 || !ip) return false;
     const visit = await this.prisma.auditLog.findFirst({
       where: {
-        userId: account.id,
+        userId: { in: accounts.map(({ id }) => id) },
         action: { in: OWNER_ACTIONS },
         ip,
-        createdAt: { gt: new Date(Date.now() - USUAL_ADDRESS_MS) },
+        createdAt: { gt: new Date(Date.now() - USUAL_PLACE_MS) },
       },
       select: { id: true },
     });
     return visit !== null;
   }
+}
+
+function failuresOn(email: string): Prisma.AuditLogWhereInput {
+  return { action: FAILED_ACTION, metadata: { path: ['email'], equals: email } };
+}
+
+function startOfCount({ accounts }: LoginTarget, windowMs: number): Date {
+  const passwordChanges = accounts.map(
+    ({ passwordChangedAt }) => passwordChangedAt?.getTime() ?? 0,
+  );
+  return new Date(Math.max(Date.now() - windowMs, ...passwordChanges));
 }

@@ -211,6 +211,36 @@ describe('Signing in (e2e)', () => {
       });
     });
 
+    it('do not tell who has an account when another school is named', async () => {
+      const user = await createAdmin();
+      const unknown = harness.email('nobody');
+      const elsewhere = await harness.createSchool();
+      await failFrom(ELSEWHERE, user.email, TRIES_PER_ADDRESS);
+      await failFrom(ELSEWHERE, unknown, TRIES_PER_ADDRESS);
+
+      const answers = await Promise.all(
+        [user.email, unknown].map((email) =>
+          signIn(email, {
+            password: WRONG_PASSWORD,
+            tenantSlug: elsewhere.slug,
+            from: ELSEWHERE,
+          }),
+        ),
+      );
+
+      expect(answers.map(({ status }) => status)).toEqual([403, 403]);
+    });
+
+    it('do not tell when the person signs in from their own place', async () => {
+      const user = await createAdmin();
+      await failFrom(ELSEWHERE, user.email, TRIES_PER_ADDRESS);
+      expect((await signIn(user.email)).status).toBe(200);
+
+      const there = await signIn(user.email, { password: WRONG_PASSWORD, from: ELSEWHERE });
+
+      expect(there.status).toBe(403);
+    });
+
     it('are forgotten once the password was reset', async () => {
       const user = await createAdmin();
       await failFrom(HOME, user.email, TRIES_PER_ADDRESS);
@@ -226,7 +256,7 @@ describe('Signing in (e2e)', () => {
       expect((await signIn(user.email, { password: OTHER_PASSWORD })).status).toBe(200);
     });
 
-    it('are forgotten once the person signed in', async () => {
+    it('are forgotten where the person signed in', async () => {
       const user = await createAdmin();
       for (let round = 0; round < 2; round += 1) {
         await failFrom(HOME, user.email, TRIES_PER_ADDRESS - 1);
