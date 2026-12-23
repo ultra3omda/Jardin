@@ -1,5 +1,7 @@
 'use client';
 
+import type { UserRole } from '@/lib/auth/types';
+
 import { apiBlob, apiGet, apiUpload } from './http';
 
 const BASE = '/api/imports';
@@ -9,13 +11,45 @@ export interface ImportEntity {
   label: string;
 }
 
+/** Something to say about a line, numbered as in the spreadsheet. */
+export interface ImportRemark {
+  row: number;
+  message: string;
+}
+
+/** Somebody of the list who already has an account, or is there twice. */
+export interface SkippedPerson {
+  row: number;
+  email: string;
+  reason: 'DUPLICATE_ROW' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_DEACTIVATED';
+  role?: UserRole;
+}
+
+export interface NewAccount {
+  email: string;
+  firstName: string;
+  lastName: string;
+  /** Given once, in the answer to the import. */
+  tempPassword: string;
+}
+
 export interface ImportResult {
   entity: string;
-  total: number;
-  valid: number;
-  imported: number;
   dryRun: boolean;
-  errors: { row: number; message: string }[];
+  total: number;
+  /** Lines nothing is wrong with. */
+  valid: number;
+  /** Among them, those that add or change something. */
+  toImport: number;
+  imported: number;
+  /** Lines to correct: while there is one, nothing is written. */
+  errors: ImportRemark[];
+  notices: ImportRemark[];
+  /** Columns of the file that nothing is read from. */
+  ignoredColumns: string[];
+  /** Only for a list of people. */
+  skipped?: SkippedPerson[];
+  accounts?: NewAccount[];
 }
 
 export const listImportEntities = (token: string) =>
@@ -31,7 +65,7 @@ export async function downloadImportTemplate(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${entityId}-template.${format}`;
+  a.download = `modele-${entityId}.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();

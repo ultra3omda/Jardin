@@ -1,0 +1,210 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ImportResult } from '@/lib/api/imports';
+import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  fakeSchoolRoutes,
+  frenchTab,
+  refuseWith,
+  type SentRequest,
+} from '@/lib/api/__tests__/fake-school-routes';
+import * as csv from '@/lib/ui/export-csv';
+
+import ImportsPage from '../page';
+
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+const ENTITIES = [
+  { id: 'parents', label: 'Parents' },
+  { id: 'meal-plans', label: 'Cantine (régimes et allergies)' },
+];
+
+/** What the API says of a file with nothing special in it. */
+const aReport = (overrides: Partial<ImportResult> = {}): ImportResult => ({
+  entity: 'meal-plans',
+  dryRun: true,
+  total: 2,
+  valid: 2,
+  toImport: 2,
+  imported: 0,
+  errors: [],
+  notices: [],
+  ignoredColumns: [],
+  ...overrides,
+});
+
+const DIETS = 'POST /api/imports/meal-plans';
+const PARENTS = 'POST /api/imports/parents';
+
+type Routes = Parameters<typeof fakeSchoolRoutes>[0];
+
+function openPage(routes: Routes = {}) {
+  const sent = fakeSchoolRoutes({ 'GET /api/imports/entities': () => ENTITIES, ...routes });
+  const user = userEvent.setup();
+  render(<ImportsPage />, { wrapper: frenchTab() });
+  return { sent, user };
+}
+
+const file = (name = 'liste.xlsx') => new File(['x'], name);
+const dryRuns = (sent: SentRequest[]) =>
+  sent.filter(({ method }) => method === 'POST').map(({ query }) => query.get('dryRun'));
+
+/** Chooses the kind of list, then the file. */
+async function send(routes: Routes, list = 'meal-plans') {
+  const opened = openPage(routes);
+  await opened.user.selectOptions(await screen.findByLabelText('Liste à importer'), list);
+  await opened.user.upload(screen.getByLabelText('Choisir le fichier'), file());
+  return opened;
+}
+
+beforeEach(() => signIn('SCHOOL_ADMIN'));
+afterEach(() => {
+  closeSchool();
+  vi.restoreAllMocks();
+});
+
+describe('Importing a list', () => {
+  it('checks the file as soon as it is chosen, and says what it would do', async () => {
+    const { sent } = await send({
+      [DIETS]: () =>
+        aReport({
+          total: 5,
+          valid: 5,
+          toImport: 2,
+          notices: [{ row: 4, message: 'Allergies : « Arachides » sera effacé.' }],
+          ignoredColumns: ['Remarque'],
+        }),
+    });
+
+    expect(await screen.findByRole('heading', { name: /2 lignes à importer/ })).toHaveTextContent(
+      '2 lignes à importer, 3 déjà enregistrées',
+    );
+    expect(screen.getByRole('row', { name: /^4 .*« Arachides » sera effacé/ })).toBeInTheDocument();
+    expect(screen.getByText(/laissées de côté : Remarque/)).toBeInTheDocument();
+    expect(dryRuns(sent)).toEqual(['true']);
+  });
+
+  it('does not offer to import while a line is wrong, and shows those lines first', async () => {
+    await send({
+      [DIETS]: () =>
+        aReport({
+          valid: 1,
+          toImport: 1,
+          errors: [{ row: 3, message: 'Régime : à remplir' }],
+          notices: [{ row: 2, message: 'Allergies : « Lait » sera ajouté.' }],
+        }),
+    });
+
+    const [, ...lines] = within(await screen.findByRole('table')).getAllByRole('row');
+    expect(lines.map((line) => line.textContent)).toEqual([
+      '3À corrigerRégime : à remplir',
+      '2À savoirAllergies : « Lait » sera ajouté.',
+    ]);
+    expect(screen.getByRole('heading', { name: /1 ligne à corriger/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
+  });
+
+  it('imports once the person has read the report', async () => {
+    const { sent, user } = await send({
+      [DIETS]: ({ query }) =>
+        query.get('dryRun') === 'true' ? aReport() : aReport({ dryRun: false, imported: 2 }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Importer 2 lignes' }));
+
+    expect(await screen.findByRole('heading', { name: '2 lignes importées' })).toBeInTheDocument();
+    expect(dryRuns(sent)).toEqual(['true', 'false']);
+    expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
+  });
+
+  it('says that there is nothing to import when the school has it all', async () => {
+    await send({ [DIETS]: () => aReport({ toImport: 0 }) });
+
+    expect(await screen.findByText(/rien à importer/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
+  });
+
+  it('shows once how the new people sign in, and who was left aside', async () => {
+    const save = vi.spyOn(csv, 'downloadCsv').mockImplementation(() => undefined);
+    const report = {
+      entity: 'parents',
+      total: 3,
+      valid: 3,
+      toImport: 1,
+      skipped: [
+        { row: 3, email: 'sami@ecole.example', reason: 'EMAIL_ALREADY_USED', role: 'TEACHER' },
+        { row: 4, email: 'lina@ecole.example', reason: 'DUPLICATE_ROW' },
+      ],
+    } satisfies Partial<ImportResult>;
+    const { user } = await send(
+      {
+        [PARENTS]: ({ query }) =>
+          query.get('dryRun') === 'true'
+            ? aReport(report)
+            : aReport({
+                ...report,
+                dryRun: false,
+                imported: 1,
+                accounts: [
+                  {
+                    email: 'lina@ecole.example',
+                    firstName: 'Lina',
+                    lastName: 'Ben Ali',
+                    tempPassword: 'abc-def',
+                  },
+                ],
+              }),
+      },
+      'parents',
+    );
+
+    expect(await screen.findByRole('row', { name: /^3 .*sami@ecole.*enseignant/i })).toBeVisible();
+    expect(screen.getByRole('row', { name: /^4 .*lina@ecole.*une autre ligne/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Importer 1 ligne' }));
+
+    const accounts = await screen.findByRole('table', { name: 'Mots de passe provisoires' });
+    expect(within(accounts).getByRole('row', { name: /Lina Ben Ali.*abc-def/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Télécharger ces mots de passe' }));
+    expect(save).toHaveBeenCalledWith('comptes-parents.csv', expect.stringContaining('abc-def'));
+  });
+
+  it('says what to do about a file it cannot read, then takes another one', async () => {
+    let isRepaired = false;
+    const { user } = await send({
+      [DIETS]: () =>
+        isRepaired
+          ? aReport()
+          : refuseWith(400, 'IMPORT_CELLS_IN_ERROR', 'Des cellules sont en erreur : B7.'),
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Des cellules sont en erreur : B7.');
+
+    isRepaired = true;
+    await user.upload(screen.getByLabelText('Choisir le fichier'), file());
+
+    expect(await screen.findByRole('button', { name: 'Importer 2 lignes' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('forgets the file when another list is chosen: it was not checked for that one', async () => {
+    const { user } = await send({ [DIETS]: () => aReport() });
+    await screen.findByRole('button', { name: 'Importer 2 lignes' });
+
+    await user.selectOptions(screen.getByLabelText('Liste à importer'), 'parents');
+
+    expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
+  });
+
+  it('says so when the lists could not be read, and tries again', async () => {
+    let isUp = false;
+    const { user } = openPage({
+      'GET /api/imports/entities': () => (isUp ? ENTITIES : refuseWith(503, 'DOWN')),
+    });
+
+    isUp = true;
+    await user.click(await screen.findByRole('button', { name: /Réessayer/ }));
+
+    expect(await screen.findByLabelText('Liste à importer')).toBeInTheDocument();
+  });
+});
