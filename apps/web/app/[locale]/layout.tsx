@@ -4,7 +4,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { CookieConsent } from '@/components/CookieConsent';
 import { locales, type Locale } from '@/i18n';
 import { siteMetadata } from '@/lib/seo/public-metadata';
 import '../globals.css';
@@ -77,7 +76,6 @@ export default async function LocaleLayout({ children, params: { locale } }: Pro
       <body className={locale === 'ar' ? 'font-sans-ar antialiased' : 'font-sans antialiased'}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
-          <CookieConsent />
         </NextIntlClientProvider>
       </body>
     </html>

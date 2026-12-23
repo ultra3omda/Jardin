@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
+import { CookieConsent } from '@/components/CookieConsent';
 import { LEGAL_LINKS } from '@/components/landing/legal-links';
 import { defaultLocale } from '@/i18n';
 import { Link } from '@/i18n/routing';
@@ -58,6 +59,7 @@ function LegalShell({ children }: { children: ReactNode }) {
           ))}
         </div>
       </footer>
+      <CookieConsent />
     </div>
   );
 }

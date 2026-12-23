@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { CookieConsent } from '@/components/CookieConsent';
+
 /**
  * V7 — Two-column auth layout. Left: navy gradient hero with brand + value
  * props. Right: child form (login/register/forgot/reset/verify). Locale is
@@ -18,9 +20,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="space-y-4 max-w-md">
-          <h1 className="font-serif text-[32px] leading-[1.15] font-medium">
+          <p className="font-serif text-[32px] leading-[1.15] font-medium">
             La plateforme qui <em className="not-italic underline decoration-ambre-500 decoration-4 underline-offset-4">simplifie</em> la gestion de votre établissement.
-          </h1>
+          </p>
           <ul className="space-y-2 text-sm text-white/80">
             <li className="flex gap-2"><span className="text-ambre-500">→</span> Notes et bulletins en quelques clics</li>
             <li className="flex gap-2"><span className="text-ambre-500">→</span> Communication 1:1 avec les parents</li>
@@ -35,6 +37,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <main className="flex items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-md">{children}</div>
       </main>
+      <CookieConsent />
     </div>
   );
 }

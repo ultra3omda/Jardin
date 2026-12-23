@@ -1,5 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 
+import { CookieConsent } from '@/components/CookieConsent';
 import { Benefits } from '@/components/landing/benefits';
 import { CtaFinal } from '@/components/landing/cta-final';
 import { DashboardMockup } from '@/components/landing/dashboard-mockup';
@@ -29,20 +30,23 @@ export default function LandingPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <TopNav />
-      <Hero />
-      <Stats />
-      <SchoolSegments />
-      <Benefits />
-      <DashboardMockup />
-      <ModulesGrid />
-      <Trust />
-      <Pricing />
-      <Faq />
-      <CtaFinal />
-      <DemoForm />
-      <Footer />
-    </main>
+    <>
+      <main className="min-h-screen bg-paper text-ink">
+        <TopNav />
+        <Hero />
+        <Stats />
+        <SchoolSegments />
+        <Benefits />
+        <DashboardMockup />
+        <ModulesGrid />
+        <Trust />
+        <Pricing />
+        <Faq />
+        <CtaFinal />
+        <DemoForm />
+        <Footer />
+      </main>
+      <CookieConsent />
+    </>
   );
 }
