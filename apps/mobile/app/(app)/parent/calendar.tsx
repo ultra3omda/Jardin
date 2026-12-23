@@ -1,96 +1,137 @@
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Button, EmptyState, colors, radius } from '@klasso/ui-mobile';
+import { isoDateIn } from '@ecole-saas/shared';
+import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
-  calendarTypeColor,
-  calendarTypeLabel,
-  formatEventRange,
+  EVENT_TYPE_LABELS,
+  eventDays,
+  isOver,
   useCalendar,
   type CalendarEvent,
+  type CalendarEventType,
 } from '@/lib/api/calendar';
-import { useAuthStore } from '@/lib/auth/store';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
-/**
- * G8 — Calendrier scolaire (parent, lecture seule). Agenda chronologique des
- * vacances, jours fériés, événements, examens et réunions de l'établissement.
- */
+/** The word says what it is; the colour only helps to find it. */
+const TYPE_COLORS: Record<CalendarEventType, string> = {
+  VACATION: '#02a896',
+  HOLIDAY: '#ff4318',
+  EVENT: '#f08d00',
+  EXAM: '#671bf0',
+  MEETING: '#3b82f6',
+};
+/** Added to a colour: the same one, almost transparent. */
+const TINT = '18';
+
+/** The school year in progress, for those who only read it. */
 export default function ParentCalendarScreen() {
-  const role = useAuthStore((s) => s.user?.role);
-  const { data, isLoading, isError, refetch } = useCalendar(role);
-
-  const events = [...(data ?? [])].sort(
-    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-  );
-
+  const calendar = useCalendar();
+  const refreshControl = useRefreshControl(calendar.refetch);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      refreshControl={refreshControl}
     >
-      {isLoading ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : isError ? (
-        <View style={{ alignItems: 'center', paddingVertical: 32, gap: 16 }}>
-          <Text style={{ color: colors.status.danger500, fontSize: 14 }}>Erreur de chargement.</Text>
-          <View style={{ width: 160 }}>
-            <Button label="Réessayer" variant="secondary" onPress={() => void refetch()} />
-          </View>
-        </View>
-      ) : events.length === 0 ? (
+      {calendar.isPending ? <Skeleton height={96} radius={radius.lg} /> : null}
+      {calendar.isLoadingError ? (
+        <ErrorState
+          message="Impossible de charger le calendrier."
+          onRetry={() => void calendar.refetch()}
+        />
+      ) : null}
+      {calendar.data?.length === 0 ? (
         <EmptyState
           icon="calendar-outline"
-          title="Aucun événement"
-          description="Le calendrier scolaire de l'établissement apparaîtra ici."
+          title="Aucun événement cette année"
+          description="Les dates importantes de l'établissement apparaîtront ici."
         />
-      ) : (
-        events.map((event) => <CalendarCard key={event.id} event={event} />)
-      )}
+      ) : null}
+      {calendar.data?.length ? <Events events={calendar.data} /> : null}
     </ScrollView>
   );
 }
 
-function CalendarCard({ event }: { event: CalendarEvent }) {
-  const accent = calendarTypeColor(event.type);
-  const typeLabel = calendarTypeLabel(event.type);
-  const range = formatEventRange(event.startDate, event.endDate);
+function Events({ events }: { events: CalendarEvent[] }) {
+  const today = isoDateIn(useSchoolTimeZone());
+  const past = events.filter((event) => isOver(event, today));
+  const toCome = events.filter((event) => !isOver(event, today));
+  return (
+    <View>
+      {toCome.map((event) => (
+        <EventCard key={event.id} event={event} />
+      ))}
+      {past.length > 0 ? <PastEvents events={past} startsOpen={toCome.length === 0} /> : null}
+    </View>
+  );
+}
 
+function PastEvents({ events, startsOpen }: { events: CalendarEvent[]; startsOpen: boolean }) {
+  const [isOpen, setOpen] = useState(startsOpen);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setOpen(!isOpen)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+      >
+        <Ionicons
+          name={isOpen ? 'chevron-down' : 'chevron-forward'}
+          size={18}
+          color={colors.ink[500]}
+        />
+        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[700] }}>
+          {events.length === 1 ? '1 événement passé' : `${events.length} événements passés`}
+        </Text>
+      </Pressable>
+      {isOpen ? events.map((event) => <EventCard key={event.id} event={event} />) : null}
+    </View>
+  );
+}
+
+function EventCard({ event }: { event: CalendarEvent }) {
+  const color = TYPE_COLORS[event.type];
   return (
     <View
-      accessibilityLabel={`${typeLabel} : ${event.title}, ${range}`}
       style={{
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
         borderColor: colors.paper[100],
         borderLeftWidth: 4,
-        borderLeftColor: accent,
+        borderLeftColor: color,
         padding: 14,
         marginBottom: 12,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View
-          style={{
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            borderRadius: 6,
-            backgroundColor: accent + '18',
-          }}
-        >
-          <Text style={{ fontSize: 11, fontWeight: '700', color: accent }}>{typeLabel}</Text>
-        </View>
-        <Text style={{ flex: 1, fontSize: 12, color: colors.ink[500], textAlign: 'right' }}>
-          {event.schoolYear}
-        </Text>
-      </View>
-
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 8 }}>
+      <Text
+        style={{
+          alignSelf: 'flex-start',
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          borderRadius: radius.sm,
+          overflow: 'hidden',
+          fontSize: 12,
+          fontWeight: '600',
+          color: colors.ink[900],
+          backgroundColor: color + TINT,
+        }}
+      >
+        {EVENT_TYPE_LABELS[event.type]}
+      </Text>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginTop: 8 }}
+      >
         {event.title}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{range}</Text>
-
+      <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{eventDays(event)}</Text>
       {event.notes ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 6 }} numberOfLines={4}>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 6 }}>
           {event.notes}
         </Text>
       ) : null}
