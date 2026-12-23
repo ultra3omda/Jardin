@@ -39,7 +39,6 @@ describe('Live messages (e2e)', () => {
 
   beforeAll(async () => {
     harness = await AccountsHarness.start('live');
-    await harness.app.listen(0, '127.0.0.1');
     const { port } = harness.app.getHttpServer().address() as AddressInfo;
     url = `http://127.0.0.1:${port}/messaging`;
   });
