@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { VisitorLogForm } from '@/components/crud/visitor-log-form';
 import {
   listVisitorLogs,
@@ -39,16 +40,15 @@ export function VisitorsSection() {
   const toast = useToast();
   const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(VISITORS_KEY, listVisitorLogs);
-  const visitors = data?.items ?? [];
+  const list = usePagedList(VISITORS_KEY, listVisitorLogs);
+  const visitors = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<VisitorLog | null>(null);
   const [deleting, setDeleting] = useState<VisitorLog | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VISITORS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: VisitorLogValues) =>
@@ -62,7 +62,7 @@ export function VisitorsSection() {
       setCreateOpen(false);
       toast.success('Visiteur enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -79,19 +79,18 @@ export function VisitorsSection() {
       setEditing(null);
       toast.success('Visiteur mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Journal des visiteurs"
         description="Entrées et sorties des visiteurs."
         action={<Button onClick={() => setCreateOpen(true)}>Enregistrer un visiteur</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={visitors.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['visite', 'visites']}
+        searchLabel="Rechercher un visiteur"
         errorMessage="Impossible de charger le journal."
         emptyTitle="Aucun visiteur"
         emptyDescription="Les passages de visiteurs apparaîtront ici."
@@ -135,7 +134,7 @@ export function VisitorsSection() {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouveau visiteur" onClose={() => setCreateOpen(false)}>
         <VisitorLogForm

@@ -91,6 +91,11 @@ describe('Infirmerie', () => {
   it('edits a visit without moving its time, and can remove the temperature', async () => {
     const { user, writes } = openInfirmary(VISIT);
     await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+    expect(
+      screen.getByRole('dialog', { name: 'Modifier le passage de Lina Ben Ali' }),
+    ).toBeVisible();
+    // A visit stays with its pupil: the API would ignore another one.
+    expect(screen.queryByRole('combobox', { name: 'Élève' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Date & heure')).toHaveValue('2026-12-23T08:30');
 
     await user.clear(screen.getByLabelText('Température (°C)'));
@@ -124,6 +129,10 @@ describe('Vaccinations', () => {
     const { user, writes } = openVaccinations(VACCINE);
     const row = await screen.findByRole('row', { name: /DTP 05\/01\/2026 05\/01\/2027/ });
     await user.click(within(row).getByRole('button', { name: /^Modifier/ }));
+    expect(
+      screen.getByRole('dialog', { name: 'Modifier la vaccination de Lina Ben Ali' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Élève' })).not.toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Prochain rappel'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));

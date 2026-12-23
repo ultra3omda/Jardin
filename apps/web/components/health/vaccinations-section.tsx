@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
 import {
   listVaccinations,
@@ -38,16 +39,15 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(VACCINATIONS_KEY, listVaccinations);
-  const vaccinations = data?.items ?? [];
+  const list = usePagedList(VACCINATIONS_KEY, listVaccinations);
+  const vaccinations = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Vaccination | null>(null);
   const [deleting, setDeleting] = useState<Vaccination | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VACCINATIONS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: VaccinationValues) =>
@@ -60,7 +60,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Vaccination ajoutée.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -76,13 +76,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Vaccination mise à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
-
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Vaccinations"
         description="Carnet vaccinal des élèves."
         action={
@@ -90,10 +89,9 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             <Button onClick={() => setCreateOpen(true)}>Ajouter une vaccination</Button>
           ) : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={vaccinations.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['vaccination', 'vaccinations']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les vaccinations."
         emptyTitle="Aucune vaccination"
         emptyDescription="Les vaccinations enregistrées apparaîtront ici."
@@ -143,7 +141,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouvelle vaccination" onClose={() => setCreateOpen(false)}>
         <VaccinationForm
@@ -154,11 +152,16 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier la vaccination" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier la vaccination de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <VaccinationForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
+            hideStudentId
             submitLabel="Enregistrer"
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}

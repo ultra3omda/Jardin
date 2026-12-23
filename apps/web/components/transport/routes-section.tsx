@@ -104,7 +104,6 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-
   const addStopMut = useMutation({
     mutationFn: (vars: { routeId: string; name: string; order: number; pickupTime?: string }) =>
       addBusStop(requireToken(accessToken), vars.routeId, {
@@ -121,7 +120,6 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
     },
     onError: (err) => toast.error(errMsg(err, 'Ajout impossible.')),
   });
-
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api/http';
+import { pagePath, type PageRequest } from '@/lib/api/list-page';
 
 export type MealRegime = 'STANDARD' | 'VEGETARIAN' | 'HALAL' | 'NO_PORK' | 'OTHER';
 
@@ -27,8 +28,8 @@ export interface CreateCanteenMenuInput {
 export type UpdateCanteenMenuInput = Omit<Partial<CreateCanteenMenuInput>, 'date'>;
 
 const MENUS = '/api/canteen-menus';
-export const listCanteenMenus = (token: string) =>
-  apiGet<ListCanteenMenusResponse>(MENUS, token);
+export const listCanteenMenus = (token: string, request: PageRequest) =>
+  apiGet<ListCanteenMenusResponse>(pagePath(MENUS, request), token);
 export const createCanteenMenu = (token: string, input: CreateCanteenMenuInput) =>
   apiPost<CanteenMenu>(MENUS, token, input);
 export const updateCanteenMenu = (token: string, id: string, input: UpdateCanteenMenuInput) =>
@@ -61,7 +62,8 @@ export interface CreateMealPlanInput {
 export type UpdateMealPlanInput = Omit<Partial<CreateMealPlanInput>, 'studentId'>;
 
 const PLANS = '/api/meal-plans';
-export const listMealPlans = (token: string) => apiGet<ListMealPlansResponse>(PLANS, token);
+export const listMealPlans = (token: string, request: PageRequest) =>
+  apiGet<ListMealPlansResponse>(pagePath(PLANS, request), token);
 export const createMealPlan = (token: string, input: CreateMealPlanInput) =>
   apiPost<MealPlan>(PLANS, token, input);
 export const updateMealPlan = (token: string, id: string, input: UpdateMealPlanInput) =>

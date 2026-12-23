@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api/http';
+import { pagePath, type PageRequest } from '@/lib/api/list-page';
 
 export type IncidentStatus = 'OPEN' | 'RESOLVED';
 export type SecurityIncidentType = 'INTRUSION' | 'THEFT' | 'INJURY' | 'FIRE' | 'OTHER';
@@ -35,8 +36,8 @@ export interface CreateSecurityIncidentInput {
 export type UpdateSecurityIncidentInput = Partial<CreateSecurityIncidentInput>;
 
 const INCIDENTS = '/api/security-incidents';
-export const listSecurityIncidents = (token: string) =>
-  apiGet<ListSecurityIncidentsResponse>(INCIDENTS, token);
+export const listSecurityIncidents = (token: string, request: PageRequest) =>
+  apiGet<ListSecurityIncidentsResponse>(pagePath(INCIDENTS, request), token);
 export const createSecurityIncident = (token: string, input: CreateSecurityIncidentInput) =>
   apiPost<SecurityIncident>(INCIDENTS, token, input);
 export const updateSecurityIncident = (
@@ -76,7 +77,8 @@ export interface CreateVisitorLogInput {
 export type UpdateVisitorLogInput = Partial<CreateVisitorLogInput>;
 
 const VISITORS = '/api/visitor-logs';
-export const listVisitorLogs = (token: string) => apiGet<ListVisitorLogsResponse>(VISITORS, token);
+export const listVisitorLogs = (token: string, request: PageRequest) =>
+  apiGet<ListVisitorLogsResponse>(pagePath(VISITORS, request), token);
 export const createVisitorLog = (token: string, input: CreateVisitorLogInput) =>
   apiPost<VisitorLog>(VISITORS, token, input);
 export const updateVisitorLog = (token: string, id: string, input: UpdateVisitorLogInput) =>
@@ -108,7 +110,8 @@ export interface CreateSafetyDrillInput {
 export type UpdateSafetyDrillInput = Partial<CreateSafetyDrillInput>;
 
 const DRILLS = '/api/safety-drills';
-export const listSafetyDrills = (token: string) => apiGet<ListSafetyDrillsResponse>(DRILLS, token);
+export const listSafetyDrills = (token: string, request: PageRequest) =>
+  apiGet<ListSafetyDrillsResponse>(pagePath(DRILLS, request), token);
 export const createSafetyDrill = (token: string, input: CreateSafetyDrillInput) =>
   apiPost<SafetyDrill>(DRILLS, token, input);
 export const updateSafetyDrill = (token: string, id: string, input: UpdateSafetyDrillInput) =>

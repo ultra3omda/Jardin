@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
 import {
   listMealPlans,
@@ -46,16 +47,15 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(PLANS_KEY, listMealPlans);
-  const plans = data?.items ?? [];
+  const list = usePagedList(PLANS_KEY, listMealPlans);
+  const plans = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<MealPlan | null>(null);
   const [deleting, setDeleting] = useState<MealPlan | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: MealPlanValues) => createMealPlan(requireToken(accessToken), values),
@@ -64,7 +64,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Régime ajouté.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -80,20 +80,18 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Régime mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
-
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Régimes alimentaires"
         description="Un régime par élève (allergies, restrictions)."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={plans.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['régime', 'régimes']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les régimes."
         emptyTitle="Aucun régime"
         emptyDescription="Les régimes alimentaires des élèves apparaîtront ici."
@@ -147,7 +145,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouveau régime" onClose={() => setCreateOpen(false)}>
         <MealPlanForm
@@ -158,7 +156,11 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le régime" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier le régime de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <MealPlanForm
             key={editing.id}

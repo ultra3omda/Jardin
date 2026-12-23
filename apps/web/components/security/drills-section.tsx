@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
 import {
   listSafetyDrills,
@@ -46,16 +47,15 @@ export function DrillsSection() {
   const toast = useToast();
   const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(DRILLS_KEY, listSafetyDrills);
-  const drills = data?.items ?? [];
+  const list = usePagedList(DRILLS_KEY, listSafetyDrills);
+  const drills = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SafetyDrill | null>(null);
   const [deleting, setDeleting] = useState<SafetyDrill | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: DRILLS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: SafetyDrillValues) =>
@@ -68,7 +68,7 @@ export function DrillsSection() {
       setCreateOpen(false);
       toast.success('Exercice enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -83,20 +83,17 @@ export function DrillsSection() {
       setEditing(null);
       toast.success('Exercice mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
-
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Exercices de sécurité"
         description="Exercices d'évacuation et de confinement."
         action={<Button onClick={() => setCreateOpen(true)}>Enregistrer un exercice</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={drills.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['exercice', 'exercices']}
         errorMessage="Impossible de charger les exercices."
         emptyTitle="Aucun exercice"
         emptyDescription="Les exercices de sécurité apparaîtront ici."
@@ -138,7 +135,7 @@ export function DrillsSection() {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouvel exercice" onClose={() => setCreateOpen(false)}>
         <SafetyDrillForm

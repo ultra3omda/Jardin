@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
 import {
   listSecurityIncidents,
@@ -55,16 +56,15 @@ export function IncidentsSection() {
   const toast = useToast();
   const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(INCIDENTS_KEY, listSecurityIncidents);
-  const incidents = data?.items ?? [];
+  const list = usePagedList(INCIDENTS_KEY, listSecurityIncidents);
+  const incidents = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SecurityIncident | null>(null);
   const [deleting, setDeleting] = useState<SecurityIncident | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: SecurityIncidentValues) =>
@@ -77,7 +77,7 @@ export function IncidentsSection() {
       setCreateOpen(false);
       toast.success('Incident enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -91,7 +91,7 @@ export function IncidentsSection() {
       setEditing(null);
       toast.success('Incident mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const resolveMut = useMutation({
@@ -100,20 +100,18 @@ export function IncidentsSection() {
       invalidate();
       toast.success('Incident résolu.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Résolution impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
-
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Incidents de sécurité"
         description="Intrusions, vols, blessures et autres incidents."
         action={<Button onClick={() => setCreateOpen(true)}>Signaler un incident</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={incidents.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['incident', 'incidents']}
+        searchLabel="Rechercher un incident"
         errorMessage="Impossible de charger les incidents."
         emptyTitle="Aucun incident"
         emptyDescription="Les incidents de sécurité apparaîtront ici."
@@ -186,7 +184,7 @@ export function IncidentsSection() {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Signaler un incident" onClose={() => setCreateOpen(false)}>
         <SecurityIncidentForm

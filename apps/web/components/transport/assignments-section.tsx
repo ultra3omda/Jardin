@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { TransportAssignmentForm } from '@/components/crud/transport-assignment-form';
 import {
   listTransportAssignments,
@@ -35,13 +37,10 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(
-    ASSIGNMENTS_KEY,
-    listTransportAssignments,
-  );
+  const list = usePagedList(ASSIGNMENTS_KEY, listTransportAssignments);
   // Routes are needed for the assignment form's route/stop pickers (managers only).
   const { data: routesData } = useResource(ROUTES_KEY, listBusRoutes, { enabled: canManage });
-  const assignments = data?.items ?? [];
+  const assignments = list.items;
   const routes = routesData?.items ?? [];
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -52,8 +51,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
     // The lines show how many pupils they carry.
     void queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
   };
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: TransportAssignmentValues) =>
@@ -68,20 +66,18 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Affectation créée.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
-
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Affectations"
         description="Élèves affectés aux lignes de transport."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Affecter un élève</Button> : undefined}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={assignments.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['affectation', 'affectations']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les affectations."
         emptyTitle="Aucune affectation"
         emptyDescription="Les affectations de transport apparaîtront ici."
@@ -122,7 +118,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouvelle affectation" onClose={() => setCreateOpen(false)}>
         <TransportAssignmentForm
