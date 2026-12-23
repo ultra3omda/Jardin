@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 
+import { SessionGate } from '@/components/auth/session-gate';
 import { Button, FormField, ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { completeOnboarding } from '@/lib/api/onboarding';
 import { useAuthStore } from '@/lib/auth/store';
@@ -15,7 +15,14 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
  * bascule le tenant en ACTIVE et débloque l'app.
  */
 export default function OnboardingSetupScreen() {
-  const router = useRouter();
+  return (
+    <SessionGate allow="onboarding">
+      <SetupForm />
+    </SessionGate>
+  );
+}
+
+function SetupForm() {
   const theme = useTheme();
   const tenant = useAuthStore((s) => s.tenant);
   const patchTenant = useAuthStore((s) => s.patchTenant);
@@ -36,7 +43,7 @@ export default function OnboardingSetupScreen() {
         name: name.trim(),
         ...(HEX_RE.test(primaryColor) ? { brand: { primaryColor } } : {}),
       });
-      router.replace('/(app)/dashboard');
+      // The gate opens the app as soon as the school is set up.
     },
   });
 

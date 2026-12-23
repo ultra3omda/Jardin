@@ -2,9 +2,19 @@ import { Tabs } from 'expo-router';
 
 import { ALL_TAB_NAMES, NON_TAB_ROUTES } from '@/lib/tabs';
 import { usePushNotifications } from '@/lib/notifications/use-push-notifications';
+import { SessionGate } from '@/components/auth/session-gate';
 import { MobileTabBar } from '@/components/tab-bar';
 
 export default function AppLayout() {
+  return (
+    <SessionGate allow="ready">
+      <AppTabs />
+    </SessionGate>
+  );
+}
+
+/** Mounted only for a logged-in user, so that no screen loads data without a session. */
+function AppTabs() {
   // Register the device push token and handle incoming/ tapped notifications
   // for the authenticated session.
   usePushNotifications();
