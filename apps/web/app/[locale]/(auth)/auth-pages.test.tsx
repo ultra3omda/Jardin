@@ -274,5 +274,12 @@ describe('the registration page', () => {
     await vi.waitFor(() =>
       expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/déjà utilisé/),
     );
+
+    server.mockResolvedValueOnce(answer(400, { code: 'SLUG_RESERVED' }));
+    fill('Slug', 'preprod');
+    await click("Créer l'établissement");
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/réservé/),
+    );
   });
 });

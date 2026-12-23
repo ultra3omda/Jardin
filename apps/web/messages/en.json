@@ -32,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "This invitation is for another email address. Use the address that received it.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "This invitation cannot be used to create a school. Contact the person who sent it.",
       "TENANT_DETAILS_REQUIRED": "Fill in the school's details to accept this invitation.",
+      "SLUG_RESERVED": "This address is reserved for Klasso. Choose another one.",
       "TENANT_SLUG_TAKEN": "This identifier is already taken. Choose another one.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "This reset link is not recognised. Ask for a new one.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "This reset link has expired. Ask for a new one.",
@@ -130,6 +131,26 @@
     "text": "Klasso only uses necessary cookies: your sign-in and the language you choose. No advertising or audience measurement cookies.",
     "more": "More about cookies",
     "dismiss": "Got it"
+  },
+  "onboarding": {
+    "title": "Make Klasso yours",
+    "intro": "Welcome to Klasso. Check the name of your school: it appears on report cards, invoices and the messages sent to families.",
+    "name": "Name of the school",
+    "nameTooShort": "Enter the name of the school, at least two characters long.",
+    "look": "Colours and logo",
+    "lookHint": "Optional: you can change them later in the settings.",
+    "primaryColor": "Main colour",
+    "secondaryColor": "Second colour",
+    "colorPicker": "{color}, chosen from a palette",
+    "invalidColor": "Write the colour as #1A2B3C, or choose it from the palette.",
+    "logo": "Logo",
+    "logoHint": "PNG, JPEG or SVG picture.",
+    "logoSending": "Sending the logo…",
+    "logoReady": "Logo added.",
+    "logoLater": "You can go on without a logo and add it later.",
+    "submit": "Open my application",
+    "saving": "Saving…",
+    "loadFailed": "The setup could not be opened"
   },
   "landing": {
     "nav": {
@@ -460,7 +481,8 @@
         "privacy": "Privacy",
         "terms": "Terms",
         "legalNotice": "Legal notice",
-        "cookies": "Cookies"
+        "cookies": "Cookies",
+        "inFrench": "This document is written in French, and the French version is the one that applies."
       },
       "language": "Language",
       "copyright": "© Klasso. All rights reserved."

@@ -1,0 +1,78 @@
+import { Image, Text, View } from 'react-native';
+import { Trans, useTranslation } from 'react-i18next';
+import { ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { useTenantStore } from '@/lib/tenant/store';
+
+/**
+ * Top of the login: the logo and name of the establishment when it has chosen
+ * its own, in its colours; the Klasso brand otherwise.
+ */
+export function LoginHero() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const name = useTenantStore((s) => s.name);
+  const logoUrl = useTenantStore((s) => s.brand?.logoUrl ?? null);
+
+  return (
+    <View
+      style={{
+        backgroundColor: theme.primaryDark,
+        padding: 24,
+        paddingTop: 64,
+        paddingBottom: 44,
+        overflow: 'hidden',
+        borderBottomLeftRadius: 28,
+        borderBottomRightRadius: 28,
+      }}
+    >
+      <ZelligePattern color={colors.gold[100]} opacity={0.12} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        {logoUrl ? (
+          <Image
+            source={{ uri: logoUrl }}
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              backgroundColor: 'rgba(255,255,255,0.18)',
+            }}
+            accessibilityLabel={t('auth.logo', { name: name ?? 'Klasso' })}
+          />
+        ) : null}
+        <View style={{ flexShrink: 1 }}>
+          <Text style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}>
+            {name ?? '📘 Klasso'}
+          </Text>
+          <Text
+            style={{
+              color: colors.gold[100],
+              fontSize: 12,
+              marginTop: 2,
+              textTransform: 'uppercase',
+              letterSpacing: 1.5,
+              fontFamily: fonts.bodySemibold,
+            }}
+          >
+            {name ? t('auth.poweredBy') : t('auth.tagline')}
+          </Text>
+        </View>
+      </View>
+      <Text
+        style={{
+          color: colors.white,
+          fontSize: 25,
+          fontFamily: fonts.display,
+          lineHeight: 32,
+          marginTop: 20,
+        }}
+      >
+        <Trans
+          i18nKey="auth.promise"
+          components={{
+            strong: <Text style={{ color: colors.gold[100], fontFamily: fonts.displayBold }} />,
+          }}
+        />
+      </Text>
+    </View>
+  );
+}

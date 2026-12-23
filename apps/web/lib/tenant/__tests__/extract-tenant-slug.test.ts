@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  extractTenantSlugFromHost,
-  RESERVED_SLUGS,
-} from '../extract-tenant-slug';
+import { extractTenantSlugFromHost } from '../extract-tenant-slug';
 
 describe('extractTenantSlugFromHost', () => {
   it('extrait le slug pour <slug>.klasso.tn', () => {
@@ -21,8 +18,10 @@ describe('extractTenantSlugFromHost', () => {
     expect(extractTenantSlugFromHost('www.klasso.tn', 'klasso.tn')).toBeNull();
   });
 
-  it('retourne null pour app (reservé)', () => {
-    expect(extractTenantSlugFromHost('app.klasso.tn', 'klasso.tn')).toBeNull();
+  it('retourne null pour les sites de Klasso', () => {
+    for (const host of ['app.klasso.tn', 'preprod.klasso.tn', 'api-preprod.klasso.tn']) {
+      expect(extractTenantSlugFromHost(host, 'klasso.tn')).toBeNull();
+    }
   });
 
   it('retourne null pour localhost', () => {
@@ -41,6 +40,3 @@ describe('extractTenantSlugFromHost', () => {
     expect(extractTenantSlugFromHost('ecole-victor-hugo.klasso.tn', 'klasso.tn')).toBe('ecole-victor-hugo');
   });
 });
-
-// Reference RESERVED_SLUGS to ensure the named export is wired through.
-void RESERVED_SLUGS;

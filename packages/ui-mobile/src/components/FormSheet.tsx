@@ -25,6 +25,8 @@ export function FormSheet({ visible, title, onClose, children, footer }: FormShe
         >
           <View
             style={{
+              // Without this, a long form pushes the footer below the screen instead of scrolling.
+              flexShrink: 1,
               backgroundColor: colors.paper[50],
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,

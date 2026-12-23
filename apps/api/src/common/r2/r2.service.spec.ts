@@ -9,6 +9,22 @@ function buildConfig(map: Record<string, string | undefined>): ConfigService {
   } as unknown as ConfigService;
 }
 
+describe('link to send a file', () => {
+  it('says nothing about the content, which is not known yet', async () => {
+    const storage = new R2Service(
+      buildConfig({
+        'r2.accountId': 'account',
+        'r2.accessKeyId': 'key-id',
+        'r2.secretAccessKey': 'secret',
+      }),
+    );
+    const link = new URL(await storage.signedPutUrl('students/photo.png', 'image/png'));
+
+    // The SDK would add the checksum of an empty file, which no real file has.
+    expect([...link.searchParams.keys()].filter((name) => /checksum/i.test(name))).toEqual([]);
+  });
+});
+
 describe('R2Service', () => {
   it('isEnabled is false when env missing', () => {
     const svc = new R2Service(buildConfig({}));

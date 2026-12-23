@@ -32,7 +32,8 @@ export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
 }
 
 /** Names that keep their Latin letters in an Arabic text. */
-const LATIN_NAMES = /support@klasso\.tn|Klasso|OVHcloud|Cloudflare|App Store|Google Play|PDF|CSV/g;
+const LATIN_NAMES =
+  /support@klasso\.tn|Klasso|OVHcloud|Cloudflare|App Store|Google Play|PDF|CSV|PNG|JPEG|SVG/g;
 const READ_ATTRIBUTES = ['aria-label', 'alt', 'title', 'placeholder'];
 
 /**

@@ -54,6 +54,23 @@ flaky build Docker API.
 
 ---
 
+## 🧰 Programme « Amélioration générale » — EN COURS (décembre 2026)
+
+> Revue de tout le produit après le passage sur le VPS, puis corrections en trois vagues. Chaque
+> correction part d'un test qui échoue, passe par la préprod, et n'atteint la production que sur
+> validation de l'utilisateur.
+
+| Vague | Contenu | Statut |
+|---|---|---|
+| 1. Fondations | Comptes et sessions (API, web, mobile) · site public en quatre langues · composants partagés et contrastes · déploiement, sauvegardes et surveillance du serveur | 🔄 préprod |
+| 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | 🔄 en cours |
+| 3. Finitions | Traduction du back-office et du mobile · accessibilité · vitesse des écrans chargés · parcours automatiques de tous les rôles | ⏳ |
+
+**Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
+workflows GitHub, activation de la RLS, textes et mentions légales.
+
+---
+
 ## 📋 Vagues — vue d'ensemble
 
 | Vague | Scope court | Effort estimé | Dépendances | Statut |

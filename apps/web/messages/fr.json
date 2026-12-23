@@ -32,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "Cette invitation est réservée à une autre adresse email. Utilisez l'adresse qui l'a reçue.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Cette invitation ne permet pas de créer un établissement. Contactez la personne qui vous l'a envoyée.",
       "TENANT_DETAILS_REQUIRED": "Renseignez les informations de l'établissement pour accepter cette invitation.",
+      "SLUG_RESERVED": "Cette adresse est réservée à Klasso. Choisissez-en une autre.",
       "TENANT_SLUG_TAKEN": "Cet identifiant est déjà utilisé. Choisissez-en un autre.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "Ce lien de réinitialisation n'est pas reconnu. Demandez-en un nouveau.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau.",
@@ -130,6 +131,26 @@
     "text": "Klasso n'utilise que des cookies nécessaires : votre connexion et la langue choisie. Aucun cookie publicitaire ni de mesure d'audience.",
     "more": "En savoir plus sur les cookies",
     "dismiss": "J'ai compris"
+  },
+  "onboarding": {
+    "title": "Personnalisez votre établissement",
+    "intro": "Bienvenue sur Klasso. Vérifiez le nom de votre établissement : il figure sur les bulletins, les factures et les messages envoyés aux familles.",
+    "name": "Nom de l'établissement",
+    "nameTooShort": "Indiquez le nom de l'établissement, en deux caractères au moins.",
+    "look": "Couleurs et logo",
+    "lookHint": "Facultatif : vous pourrez les changer plus tard dans les paramètres.",
+    "primaryColor": "Couleur principale",
+    "secondaryColor": "Couleur secondaire",
+    "colorPicker": "{color}, au choix dans une palette",
+    "invalidColor": "Écrivez la couleur sous la forme #1A2B3C, ou choisissez-la dans la palette.",
+    "logo": "Logo",
+    "logoHint": "Image PNG, JPEG ou SVG.",
+    "logoSending": "Envoi du logo…",
+    "logoReady": "Logo ajouté.",
+    "logoLater": "Vous pouvez continuer sans logo et l'ajouter plus tard.",
+    "submit": "Ouvrir mon application",
+    "saving": "Enregistrement…",
+    "loadFailed": "La configuration n'a pas pu s'ouvrir"
   },
   "landing": {
     "nav": {
@@ -460,7 +481,8 @@
         "privacy": "Confidentialité",
         "terms": "CGU / CGV",
         "legalNotice": "Mentions légales",
-        "cookies": "Cookies"
+        "cookies": "Cookies",
+        "inFrench": "Ce document est rédigé en français, qui fait foi."
       },
       "language": "Langue",
       "copyright": "© Klasso. Tous droits réservés."

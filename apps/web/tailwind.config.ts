@@ -143,6 +143,8 @@ const config: Config = {
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'Georgia', 'serif'],
+        // Without this, `font-serif` is the serif of the visitor's computer.
+        serif: ['var(--font-display)', 'Georgia', 'serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
         'sans-ar': ['var(--font-body-ar)', 'system-ui', 'sans-serif'],
         'display-ar': ['var(--font-display-ar)', 'Amiri', 'serif'],

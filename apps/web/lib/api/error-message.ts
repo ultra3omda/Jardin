@@ -19,6 +19,7 @@ const SAME_AS: Record<string, keyof ErrorTexts['codes']> = {
   NOT_CLASS_TEACHER: 'NOT_ASSIGNED_TO_CLASS',
   NO_TENANT_CONTEXT: 'TENANT_REQUIRED',
   TENANT_CONTEXT_REQUIRED: 'TENANT_REQUIRED',
+  SLUG_TAKEN: 'TENANT_SLUG_TAKEN',
 };
 
 /** Refusals the API still sends as an English text, without any code. */
