@@ -22,7 +22,6 @@ const DOORS = new Set([
 const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/absences/page.tsx',
   'app/[locale]/(app)/announcements/page.tsx',
-  'app/[locale]/(app)/bulletins/page.tsx',
   'app/[locale]/(app)/children/[id]/child-detail.tsx',
   'app/[locale]/(app)/classes/[id]/class-detail.tsx',
   'app/[locale]/(app)/commercial/new/create-organization-form.tsx',
@@ -36,7 +35,6 @@ const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/settings/establishment/page.tsx',
   'app/[locale]/(app)/settings/grade-periods/page.tsx',
   'app/[locale]/(app)/settings/subjects/page.tsx',
-  'app/[locale]/(app)/students/[id]/bulletin/bulletin-client.tsx',
   'app/[locale]/(app)/students/components/photo-upload.tsx',
   'app/[locale]/onboarding/onboarding-wizard.tsx',
   'components/app-shell/notification-bell.tsx',

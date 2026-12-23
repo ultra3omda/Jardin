@@ -3,9 +3,17 @@ import { currentPeriod, DEFAULT_TIME_ZONE, isoDateIn } from '@ecole-saas/shared'
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
+const useSchoolTimeZone = () => useAuthStore((s) => s.tenant?.timezone) ?? DEFAULT_TIME_ZONE;
+
 /** Today (YYYY-MM-DD) where the school is, whatever the clock of this computer. */
 export function useSchoolToday(): string {
-  return isoDateIn(useAuthStore((s) => s.tenant?.timezone) ?? DEFAULT_TIME_ZONE);
+  return isoDateIn(useSchoolTimeZone());
+}
+
+/** Writes the day something happened at, by the clock of the school. */
+export function useDayOf(): (instant: string) => string {
+  const timeZone = useSchoolTimeZone();
+  return (instant) => new Date(instant).toLocaleDateString('fr-FR', { timeZone });
 }
 
 /** The term a new test goes in: the one that runs, or the next one once it is closed. */

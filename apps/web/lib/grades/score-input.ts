@@ -25,3 +25,8 @@ export function readScore(typed: string, maxScore: number): ReadScore {
 export function scoreText(score: number): string {
   return String(score).replace('.', ',');
 }
+
+/** An average, always with two decimals: 12,50. */
+export function averageText(average: number | null): string {
+  return average === null ? '—' : average.toFixed(2).replace('.', ',');
+}
