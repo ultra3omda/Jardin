@@ -35,6 +35,7 @@ export default defineConfig({
         '**/*.test.tsx',
         'lib/**/__tests__/**',
         'components/**/__tests__/**',
+        'lib/test-utils/**',
       ],
       // CLAUDE.md mandates 70% min — matches apps/api/vitest.config.ts
       thresholds: {

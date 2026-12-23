@@ -7,7 +7,7 @@ import {
   LOCALES,
   MESSAGES,
   renderInLocale,
-} from '@/components/landing/__tests__/render-in-locale';
+} from '@/lib/test-utils/render-in-locale';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';

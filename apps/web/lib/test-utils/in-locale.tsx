@@ -1,6 +1,5 @@
-import { render, type RenderResult } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ReactElement } from 'react';
+import { Fragment, type ComponentType, type ReactElement, type ReactNode } from 'react';
 
 import type { Locale } from '@/i18n';
 import ar from '@/messages/ar/index';
@@ -11,11 +10,7 @@ import fr from '@/messages/fr/index';
 export const LOCALES: Locale[] = ['fr', 'en', 'es', 'ar'];
 export const MESSAGES = { fr, en, es, ar };
 
-/** Renders with the real texts of a language; a missing text fails the test. */
-export function renderInLocale(ui: ReactElement, locale: Locale): RenderResult {
-  return render(inLocale(ui, locale));
-}
-
+/** `ui` with the real texts of a language; a missing text fails the test. */
 export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
   return (
     <NextIntlClientProvider
@@ -29,6 +24,13 @@ export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
       {ui}
     </NextIntlClientProvider>
   );
+}
+
+/** What a test puts around its component, itself inside the French texts: see `vitest.setup.ts`. */
+export function insideFrench(Wrapper: ComponentType<{ children: ReactNode }> = Fragment) {
+  return function InFrench({ children }: { children: ReactNode }) {
+    return inLocale(<Wrapper>{children}</Wrapper>, 'fr');
+  };
 }
 
 /** Names that keep their Latin letters in an Arabic text. */

@@ -4,30 +4,22 @@ import { Component, type ReactElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
-import ar from '@/messages/ar/index';
-import es from '@/messages/es/index';
-import fr from '@/messages/fr/index';
+import { MESSAGES } from '@/lib/test-utils/in-locale';
 
 import { AppTexts } from '../app-texts';
 import { EVERYWHERE, pickTexts } from '../given-texts';
 import { PageTexts } from '../page-texts';
 
-const MESSAGES = { fr, es, ar };
-
 vi.mock('next-intl/server', () => ({
-  getMessages: async ({ locale }: { locale: keyof typeof MESSAGES }) => MESSAGES[locale],
+  getMessages: async ({ locale }: { locale: Locale }) => MESSAGES[locale],
 }));
-vi.mock('@/messages/en/index', () => {
-  throw new Error('No network');
-});
 
 /** The page around: it has the texts that every page has, and no others. */
 function show(content: ReactNode, locale: Locale): void {
-  const messages = locale === 'en' ? fr : MESSAGES[locale];
   render(
     <NextIntlClientProvider
       locale={locale}
-      messages={pickTexts(messages, EVERYWHERE)}
+      messages={pickTexts(MESSAGES[locale], EVERYWHERE)}
       onError={(error) => {
         throw error;
       }}
@@ -49,12 +41,12 @@ describe('the texts of a public page', () => {
   it('come with the page, on top of those that every page has', async () => {
     show(await PageTexts({ locale: 'es', domains: ['landing'], children: <Menu /> }), 'es');
 
-    const menu = screen.getByRole('navigation', { name: es.landing.nav.label });
-    expect(menu).toHaveTextContent(es.common.retry);
+    const menu = screen.getByRole('navigation', { name: MESSAGES.es.landing.nav.label });
+    expect(menu).toHaveTextContent(MESSAGES.es.common.retry);
   });
 
   it('do not bring along those of the other pages', () => {
-    expect(Object.keys(pickTexts(fr, ['landing']))).toEqual(['landing']);
+    expect(Object.keys(pickTexts(MESSAGES.fr, ['landing']))).toEqual(['landing']);
   });
 });
 
@@ -68,12 +60,15 @@ describe('the texts of the back-office', () => {
     );
 
     expect(screen.getByText('Un instant')).toBeInTheDocument();
-    const menu = await screen.findByRole('navigation', { name: ar.landing.nav.label });
-    expect(menu).toHaveTextContent(ar.common.retry);
+    const menu = await screen.findByRole('navigation', { name: MESSAGES.ar.landing.nav.label });
+    expect(menu).toHaveTextContent(MESSAGES.ar.common.retry);
   });
 
   it('that cannot be fetched are a crash of the page, which says what to do', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.doMock('@/messages/en/index', () => {
+      throw new Error('No network');
+    });
 
     show(
       <Boundary>

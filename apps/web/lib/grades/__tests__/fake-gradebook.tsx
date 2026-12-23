@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
-import { inLocale } from '@/components/landing/__tests__/render-in-locale';
+import { inLocale } from '@/lib/test-utils/render-in-locale';
 import { fakeSchoolApi } from '@/lib/api/__tests__/fake-school-api';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 
