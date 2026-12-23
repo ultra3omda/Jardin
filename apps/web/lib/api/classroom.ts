@@ -1,0 +1,96 @@
+'use client';
+
+import { DEFAULT_TIME_ZONE, currentSchoolYear } from '@ecole-saas/shared';
+import { useMemo } from 'react';
+
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
+import { listClasses, type ListClassesResponse, type SchoolClass } from './classes';
+import { apiGet } from './http';
+
+/** What the screens of the classroom share: the clock of the school, and its classes. */
+
+export function useSchoolTimeZone(): string {
+  return useAuthStore((s) => s.tenant?.timezone) ?? DEFAULT_TIME_ZONE;
+}
+
+/** A calendar day (`YYYY-MM-DD`) as people write it. It has no hour, hence no time zone. */
+export function formatDay(day: string): string {
+  return new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
+}
+
+export interface ClassGroup {
+  label: string;
+  classes: SchoolClass[];
+}
+
+/**
+ * The classes in the order a picker shows them: those of the teacher, the other
+ * classes of this year, then the past years. The classes of a year to come close
+ * the list: they are only being prepared, and often bear the same names.
+ */
+export function groupClasses(
+  classes: SchoolClass[],
+  mine: ReadonlySet<string>,
+  thisYear: string,
+): ClassGroup[] {
+  const ofYear = (year: string) => classes.filter((c) => c.schoolYear === year);
+  const otherYears = [...new Set(classes.map((c) => c.schoolYear))]
+    .filter((year) => year !== thisYear)
+    .sort();
+  const past = otherYears.filter((year) => year < thisYear).reverse();
+  const toCome = otherYears.filter((year) => year > thisYear);
+
+  return [
+    { label: 'Mes classes', classes: ofYear(thisYear).filter((c) => mine.has(c.id)) },
+    { label: `Année ${thisYear}`, classes: ofYear(thisYear).filter((c) => !mine.has(c.id)) },
+    ...[...past, ...toCome].map((year) => ({ label: `Année ${year}`, classes: ofYear(year) })),
+  ].filter((group) => group.classes.length > 0);
+}
+
+export interface ClassChoices {
+  groups: ClassGroup[];
+  /** The class to open on: one of the teacher's own, else the first of this year. */
+  defaultClassId: string | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+  refetch: () => void;
+}
+
+/** The classes to choose from in a classroom screen. */
+export function useClassChoices(): ClassChoices {
+  const userId = useAuthStore((s) => s.user?.id);
+  const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
+  const timeZone = useSchoolTimeZone();
+  const { data, isLoading, isError, error, refetch } = useResource(
+    ['classes', 'choices', userId],
+    (token) => listClasses(token),
+  );
+  // Only puts them first: when it fails, the teacher finds them among the others.
+  const mine = useResource(
+    ['classes', 'choices', userId, 'mine'],
+    (token) => apiGet<ListClassesResponse>('/api/classes?mine=true', token),
+    { enabled: isTeacher },
+  );
+
+  const thisYear = currentSchoolYear(timeZone);
+  const groups = useMemo(
+    () =>
+      groupClasses(
+        data?.items ?? [],
+        new Set(mine.data?.items.map((schoolClass) => schoolClass.id)),
+        thisYear,
+      ),
+    [data, mine.data, thisYear],
+  );
+
+  return {
+    groups,
+    defaultClassId: groups[0]?.classes[0]?.id,
+    isLoading: isLoading || mine.isLoading,
+    isError: isError && !data,
+    error,
+    refetch,
+  };
+}

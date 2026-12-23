@@ -11,7 +11,6 @@ const DOORS = new Set(['lib/api/http.ts', 'lib/api/upstream.ts', 'lib/tenant/bra
  * this list when it is moved to the helpers, never add one.
  */
 const NOT_MOVED_YET = new Set([
-  'app/[locale]/(app)/absences/page.tsx',
   'app/[locale]/(app)/announcements/page.tsx',
   'app/[locale]/(app)/bulletins/page.tsx',
   'app/[locale]/(app)/children/[id]/child-detail.tsx',
