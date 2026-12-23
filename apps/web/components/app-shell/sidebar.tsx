@@ -11,6 +11,7 @@ import { getNavForUser } from '@/lib/nav/menu';
 
 import { DomainPanel } from './domain-panel';
 import { DomainRail } from './domain-rail';
+import { LanguageChoice } from './language-choice';
 import { PhoneMenu } from './phone-menu';
 import { UserPill } from './user-pill';
 
@@ -103,10 +104,13 @@ function MenuContent({ onLogout, onClose }: MenuContentProps) {
 
       <div className="mx-3 my-2 border-t border-white/5 px-2 py-3">
         <UserPill variant="sidebar" />
+        <div className="mt-2">
+          <LanguageChoice />
+        </div>
         <button
           type="button"
           onClick={onLogout}
-          className="mt-2 flex w-full items-center gap-2.5 px-2 py-1.5 text-xs hover:text-white"
+          className="mt-1 flex w-full items-center gap-2.5 px-2 py-1.5 text-xs hover:text-white"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Déconnexion

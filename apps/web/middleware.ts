@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { defaultLocale, locales } from '@/i18n';
+import { routing } from '@/i18n/locale-routing';
 import { detectLocale, stripLocalePrefix } from '@/lib/i18n/locale-path';
 import { REFRESH_COOKIE_NAME } from '@/lib/auth/cookies';
 import { loginPath, safeNextPath } from '@/lib/auth/login-redirect';
@@ -36,6 +37,7 @@ const PROTECTED_SECTIONS = new Set([
   'imports',
   'journal',
   'messages',
+  'mon-dossier',
   'notes',
   'notifications',
   'observations',
@@ -54,11 +56,7 @@ const PROTECTED_SECTIONS = new Set([
 const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'klasso.tn';
 const SUBDOMAIN_RESOLVER_ENABLED = process.env.ENABLE_SUBDOMAIN_RESOLVER === 'true';
 
-const intlMiddleware = createMiddleware({
-  locales,
-  defaultLocale,
-  localePrefix: 'always',
-});
+const intlMiddleware = createMiddleware(routing);
 
 export function middleware(request: NextRequest): NextResponse {
   const host = request.headers.get('host') ?? '';

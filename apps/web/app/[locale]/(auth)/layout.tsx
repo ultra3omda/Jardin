@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { CookieConsent } from '@/components/CookieConsent';
+import { LanguageSwitcher } from '@/components/landing/language-switcher';
 
 /**
  * V7 — Two-column auth layout. Left: navy gradient hero with brand + value
@@ -34,9 +35,14 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="text-xs text-white/60">© 2026 Klasso · Conçu pour les écoles tunisiennes</div>
       </aside>
 
-      <main className="flex items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-md">{children}</div>
-      </main>
+      <div className="flex flex-col p-6 md:p-10">
+        <header className="self-end">
+          <LanguageSwitcher />
+        </header>
+        <main className="flex flex-1 items-center justify-center py-6">
+          <div className="w-full max-w-md">{children}</div>
+        </main>
+      </div>
       <CookieConsent />
     </div>
   );

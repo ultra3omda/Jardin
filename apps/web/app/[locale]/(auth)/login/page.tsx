@@ -24,6 +24,7 @@ import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { isLoginNotice, safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { chosenLanguage } from '@/lib/i18n/languages';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 
 import { NewPasswordHint } from '../_components/new-password-hint';
@@ -55,7 +56,10 @@ function LoginPageContent() {
     try {
       const session = await login(values);
       setSession(session);
-      router.push(safeNextPath(params.get('next')) as never);
+      const page = safeNextPath(params.get('next')) as never;
+      const locale = chosenLanguage(session.user);
+      if (locale) router.push(page, { locale });
+      else router.push(page);
     } catch (err) {
       setError(err);
       const found = err instanceof ApiError ? schoolsOf(err) : [];

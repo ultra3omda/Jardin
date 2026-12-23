@@ -122,13 +122,8 @@ export async function revokeSession(accessToken: string, sessionId: string): Pro
   return apiDelete(`${USERS_PROXY_BASE}/me/sessions/${sessionId}`, accessToken);
 }
 
-export interface ExportResultResponse {
-  key: string;
-  downloadUrl: string;
-  expiresAt: string;
-}
-
-export async function requestDataExport(accessToken: string): Promise<ExportResultResponse> {
+/** Everything kept about the person signed in, as one document. */
+export async function exportOwnData(accessToken: string): Promise<Record<string, unknown>> {
   return apiPost(`${USERS_PROXY_BASE}/me/export`, accessToken);
 }
 

@@ -2,19 +2,32 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { Globe } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { Link, usePathname } from '@/i18n/routing';
-import { locales, type Locale } from '@/i18n';
+import { locales } from '@/i18n';
+import { LANGUAGES } from '@/lib/i18n/languages';
 
-const LANGUAGES: Record<Locale, { short: string; name: string }> = {
-  fr: { short: 'FR', name: 'Français' },
-  en: { short: 'EN', name: 'English' },
-  es: { short: 'ES', name: 'Español' },
-  ar: { short: 'العربية', name: 'العربية' },
-};
+/**
+ * This page in the other languages, with what follows it in the address: the token of an
+ * invitation, the page to open after signing in. Only the browser knows that part; the page the
+ * server sends has the plain links.
+ */
+export function LanguageSwitcher() {
+  return (
+    <Suspense fallback={<LanguageLinks />}>
+      <LanguageLinksOfThisAddress />
+    </Suspense>
+  );
+}
+
+function LanguageLinksOfThisAddress() {
+  return <LanguageLinks query={useSearchParams()?.toString()} />;
+}
 
 /** Links rather than buttons, so that search engines find the page in the other languages. */
-export function LanguageSwitcher() {
+function LanguageLinks({ query }: { query?: string }) {
   const t = useTranslations('landing.languageSwitcher');
   const locale = useLocale();
   const pathname = usePathname();
@@ -29,7 +42,7 @@ export function LanguageSwitcher() {
       {locales.map((loc) => (
         <Link
           key={loc}
-          href={pathname}
+          href={query ? `${pathname}?${query}` : pathname}
           locale={loc}
           replace
           lang={loc}

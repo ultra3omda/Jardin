@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { frenchTab } from '@/lib/api/__tests__/fake-school-routes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { AuthTenant } from '@/lib/auth/types';
 
@@ -13,6 +14,8 @@ const page = vi.hoisted(() => ({ pathname: '/fr/dashboard' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => page.pathname }));
 vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => page.pathname,
   Link: ({ onClick, ...props }: ComponentProps<'a'>) => (
     <a
       {...props}
@@ -40,9 +43,11 @@ function BackOffice() {
 const opener = () => screen.getByRole('button', { name: 'Ouvrir le menu' });
 const phoneMenu = () => screen.queryByRole('dialog', { name: 'Menu' });
 
+const showBackOffice = () => render(<BackOffice />, { wrapper: frenchTab() });
+
 async function openPhoneMenu() {
   const user = userEvent.setup();
-  render(<BackOffice />);
+  showBackOffice();
   await user.click(opener());
   return { user, menu: within(screen.getByRole('dialog', { name: 'Menu' })) };
 }
@@ -59,7 +64,7 @@ afterEach(closeSchool);
 
 describe('the menu on a phone', () => {
   it('is not in the page while it is closed: Tab does not go through it', () => {
-    render(<BackOffice />);
+    showBackOffice();
     expect(phoneMenu()).not.toBeInTheDocument();
   });
 
@@ -90,6 +95,12 @@ describe('the menu on a phone', () => {
     expect(phoneMenu()).not.toBeInTheDocument();
   });
 
+  it('lets the person change the language', async () => {
+    const { menu } = await openPhoneMenu();
+    const languages = within(menu.getByRole('group', { name: 'Langue' }));
+    expect(languages.getByRole('button', { name: 'العربية' })).toBeInTheDocument();
+  });
+
   it('closes when the screen becomes wide enough for the menu at the side', async () => {
     let becomeWide = () => {};
     const query = {
@@ -115,7 +126,7 @@ describe('the menu at the side', () => {
   const pages = (name: string) => screen.queryByRole('navigation', { name });
 
   it('shows the domain of the page, and follows the person from page to page', async () => {
-    const { rerender } = render(<BackOffice />);
+    const { rerender } = showBackOffice();
     expect(pages('Accueil')).toBeInTheDocument();
 
     page.pathname = '/fr/billing';
@@ -127,7 +138,7 @@ describe('the menu at the side', () => {
 
   it('lets the person look at another domain until they change page', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<BackOffice />);
+    const { rerender } = showBackOffice();
 
     await user.click(domain('Communication'));
     expect(pages('Communication')).toBeInTheDocument();
@@ -139,7 +150,7 @@ describe('the menu at the side', () => {
 
   it('marks the entry of the page only, not the one above it', () => {
     page.pathname = '/fr/canteen/dishes';
-    render(<BackOffice />);
+    showBackOffice();
 
     expect(screen.getByRole('link', { name: 'Plats' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Cantine' })).not.toHaveAttribute('aria-current');
