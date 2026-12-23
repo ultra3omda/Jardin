@@ -68,7 +68,7 @@
       "CLASS_OR_CLASSROOM_REQUIRED": "Elige la clase del alumno.",
       "ACTIVITY_HAS_NO_CLASS": "Esta actividad no está vinculada a ninguna clase.",
       "CANTEEN_MENU_ALREADY_EXISTS": "Ya existe un menú para este día. Modifícalo en lugar de crear otro.",
-      "NO_ACTIVE_CONTRACT": "Esta persona no tiene un contrato activo. Crea su contrato y vuelve a empezar.",
+      "NO_ACTIVE_CONTRACT": "Ningún contrato de esta persona cubre este mes. Comprueba las fechas de su contrato y vuelve a empezar.",
       "PAYSLIP_PERIOD_EXISTS": "Ya existe una nómina para este periodo. Ábrela desde la lista.",
       "PAYSLIP_NOT_EDITABLE": "Esta nómina ya se ha emitido: no se puede modificar.",
       "ALREADY_ISSUED": "Esta nómina ya está emitida.",
@@ -131,7 +131,14 @@
       "HOMEWORK_ALREADY_TRACKED": "Ya hay entregas registradas para esta tarea. Crea otra para la otra clase.",
       "OBSERVATION_NOT_FOUND": "No se encuentra esta observación. Es posible que se haya eliminado.",
       "NOT_OBSERVATION_AUTHOR": "Solo la persona que escribió esta observación y la dirección pueden modificarla.",
-      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado."
+      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado.",
+      "HR_ADMIN_REQUIRED": "Solo la dirección gestiona los contratos, los permisos y las nóminas.",
+      "EMPLOYEE_NOT_FOUND": "Esta persona no forma parte del personal del centro.",
+      "PAYSLIP_NOT_FOUND": "Esta nómina no existe o se ha eliminado.",
+      "PAYSLIP_COMPONENT_NOT_FOUND": "Esta línea ya no está en la nómina.",
+      "PAYSLIP_ISSUED": "Esta nómina ya se ha emitido: no se puede eliminar. Anúlala indicando el motivo.",
+      "PAYSLIP_NOT_ISSUED": "Solo se puede anular una nómina emitida. Elimina el borrador si ya no sirve.",
+      "PAYSLIP_NEGATIVE_NET": "El neto a pagar es negativo: las deducciones superan el bruto. Corrige las líneas antes de emitir la nómina."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

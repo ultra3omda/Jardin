@@ -8,16 +8,21 @@ import {
   Param,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { PayrollService } from './payroll.service';
+import { PayslipReader } from './payslip-reader.service';
 import {
   AddPayslipComponentDto,
+  CancelPayslipDto,
   GeneratePayslipDto,
   ListPayslipsQueryDto,
   ListPayslipsResponseDto,
@@ -25,24 +30,29 @@ import {
 } from './dto/payslip.dto';
 
 /**
- * T2c V3 — Bulletins de paie.
+ * T2c V3 — Fiches de paie.
  * RBAC : SCHOOL_ADMIN/SUPER_ADMIN = CRUD complet + émission. TEACHER/STAFF =
- * lecture de leurs propres bulletins uniquement (filtrage forcé dans le service).
+ * lecture de leurs propres fiches émises uniquement (filtrage forcé dans le service).
  */
 @ApiTags('hr-payroll')
 @ApiBearerAuth('access-token')
 @Controller('hr/payslips')
 export class PayrollController {
-  constructor(private readonly service: PayrollService) {}
+  constructor(
+    private readonly service: PayrollService,
+    private readonly reader: PayslipReader,
+  ) {}
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER, UserRole.STAFF)
-  @ApiOperation({ summary: 'List payslips (admins: all/by employee/period; employees: own)' })
+  @ApiOperation({
+    summary: 'List payslips (admins: all/by employee/period; employees: own, once issued)',
+  })
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListPayslipsQueryDto,
   ): Promise<ListPayslipsResponseDto> {
-    return this.service.list(query, user);
+    return this.reader.list(query, user);
   }
 
   @Get(':id')
@@ -51,18 +61,19 @@ export class PayrollController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<PayslipResponseDto> {
-    return this.service.getById(id, user);
+    return this.reader.getById(id, user);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Generate a payslip from the employee active contract' })
+  @ApiOperation({ summary: 'Draft a payslip from the contract the employee has that month' })
   generate(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: GeneratePayslipDto,
+    @Req() req: Request,
   ): Promise<PayslipResponseDto> {
-    return this.service.generate(dto, user);
+    return this.service.generate(dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Post(':id/components')
@@ -70,38 +81,58 @@ export class PayrollController {
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Add an earning/deduction component (DRAFT only) and recompute' })
   addComponent(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: AddPayslipComponentDto,
+    @Req() req: Request,
   ): Promise<PayslipResponseDto> {
-    return this.service.addComponent(id, dto, user);
+    return this.service.addComponent(id, dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Delete(':id/components/:componentId')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Remove a component (DRAFT only) and recompute' })
   removeComponent(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
     @Param('componentId') componentId: string,
+    @Req() req: Request,
   ): Promise<PayslipResponseDto> {
-    return this.service.removeComponent(id, componentId, user);
+    return this.service.removeComponent(id, componentId, { actor, meta: getRequestMeta(req) });
   }
 
   @Post(':id/issue')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Issue a payslip (DRAFT → ISSUED)' })
+  @ApiOperation({ summary: 'Issue a payslip (DRAFT → ISSUED); refused while the net is negative' })
   issue(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() actor: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<PayslipResponseDto> {
-    return this.service.issue(id, user);
+    return this.service.issue(id, { actor, meta: getRequestMeta(req) });
+  }
+
+  @Post(':id/cancel')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Cancel an issued payslip; the month can then be generated again' })
+  cancel(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: CancelPayslipDto,
+    @Req() req: Request,
+  ): Promise<PayslipResponseDto> {
+    return this.service.cancel(id, dto, { actor, meta: getRequestMeta(req) });
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  @ApiOperation({ summary: 'Delete a draft; an issued payslip is cancelled instead' })
+  remove(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, { actor, meta: getRequestMeta(req) });
   }
 }

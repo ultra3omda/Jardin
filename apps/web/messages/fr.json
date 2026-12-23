@@ -68,7 +68,7 @@
       "CLASS_OR_CLASSROOM_REQUIRED": "Choisissez la classe de l'élève.",
       "ACTIVITY_HAS_NO_CLASS": "Cette activité n'est rattachée à aucune classe.",
       "CANTEEN_MENU_ALREADY_EXISTS": "Un menu existe déjà pour ce jour. Modifiez-le au lieu d'en créer un autre.",
-      "NO_ACTIVE_CONTRACT": "Cette personne n'a pas de contrat actif. Créez son contrat, puis recommencez.",
+      "NO_ACTIVE_CONTRACT": "Aucun contrat de cette personne ne couvre ce mois. Vérifiez les dates de son contrat, puis recommencez.",
       "PAYSLIP_PERIOD_EXISTS": "Une fiche de paie existe déjà pour cette période. Ouvrez-la depuis la liste.",
       "PAYSLIP_NOT_EDITABLE": "Cette fiche de paie est émise : elle ne peut plus être modifiée.",
       "ALREADY_ISSUED": "Cette fiche de paie est déjà émise.",
@@ -131,7 +131,14 @@
       "HOMEWORK_ALREADY_TRACKED": "Des rendus sont déjà notés pour ce devoir. Créez-en un nouveau pour l'autre classe.",
       "OBSERVATION_NOT_FOUND": "Cette observation est introuvable. Elle a peut-être été supprimée.",
       "NOT_OBSERVATION_AUTHOR": "Seuls la personne qui a écrit cette observation et la direction peuvent la changer.",
-      "INCIDENT_NOT_FOUND": "Cet incident est introuvable. Il a peut-être été supprimé."
+      "INCIDENT_NOT_FOUND": "Cet incident est introuvable. Il a peut-être été supprimé.",
+      "HR_ADMIN_REQUIRED": "Seule la direction gère les contrats, les congés et la paie.",
+      "EMPLOYEE_NOT_FOUND": "Cette personne ne fait pas partie du personnel de l'établissement.",
+      "PAYSLIP_NOT_FOUND": "Cette fiche de paie n'existe pas ou a été supprimée.",
+      "PAYSLIP_COMPONENT_NOT_FOUND": "Cette ligne n'est plus sur la fiche de paie.",
+      "PAYSLIP_ISSUED": "Cette fiche de paie est émise : elle ne peut pas être supprimée. Annulez-la en donnant le motif.",
+      "PAYSLIP_NOT_ISSUED": "Seule une fiche de paie émise peut être annulée. Supprimez le brouillon s'il ne sert plus.",
+      "PAYSLIP_NEGATIVE_NET": "Le net à payer est négatif : les retenues dépassent le brut. Corrigez les lignes avant d'émettre la fiche."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

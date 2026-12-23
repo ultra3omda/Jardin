@@ -108,12 +108,12 @@ export class ContractsService {
   async end(id: string, user: AuthenticatedUser): Promise<EmploymentContractResponseDto> {
     this.assertAdmin(user);
     const existing = await this.findOrThrow(id, user);
+    const today = new Date();
+    const { endDate } = existing;
     const row = await this.prisma.employmentContract.update({
       where: { id },
-      data: {
-        status: 'ENDED',
-        endDate: existing.endDate ?? new Date(),
-      },
+      // Ended before its term, it stops today: the months after are not paid from it.
+      data: { status: 'ENDED', endDate: endDate && endDate < today ? endDate : today },
     });
     return this.toResponse(row);
   }

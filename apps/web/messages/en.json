@@ -68,7 +68,7 @@
       "CLASS_OR_CLASSROOM_REQUIRED": "Choose the student's class.",
       "ACTIVITY_HAS_NO_CLASS": "This activity is not linked to any class.",
       "CANTEEN_MENU_ALREADY_EXISTS": "A menu already exists for this day. Edit it instead of creating another one.",
-      "NO_ACTIVE_CONTRACT": "This person has no active contract. Create the contract, then start again.",
+      "NO_ACTIVE_CONTRACT": "No contract of this person covers this month. Check the dates of the contract, then start again.",
       "PAYSLIP_PERIOD_EXISTS": "A payslip already exists for this period. Open it from the list.",
       "PAYSLIP_NOT_EDITABLE": "This payslip has been issued: it can no longer be changed.",
       "ALREADY_ISSUED": "This payslip has already been issued.",
@@ -131,7 +131,14 @@
       "HOMEWORK_ALREADY_TRACKED": "Work has already been recorded for this homework. Create another one for the other class.",
       "OBSERVATION_NOT_FOUND": "This observation cannot be found. It may have been deleted.",
       "NOT_OBSERVATION_AUTHOR": "Only the person who wrote this observation and the school administrators can change it.",
-      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted."
+      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted.",
+      "HR_ADMIN_REQUIRED": "Only the head office manages contracts, leave and payroll.",
+      "EMPLOYEE_NOT_FOUND": "This person is not a member of the school's staff.",
+      "PAYSLIP_NOT_FOUND": "This payslip does not exist or has been deleted.",
+      "PAYSLIP_COMPONENT_NOT_FOUND": "This line is no longer on the payslip.",
+      "PAYSLIP_ISSUED": "This payslip has been issued: it cannot be deleted. Cancel it and give the reason.",
+      "PAYSLIP_NOT_ISSUED": "Only an issued payslip can be cancelled. Delete the draft if it is no longer needed.",
+      "PAYSLIP_NEGATIVE_NET": "The net pay is negative: the deductions exceed the gross pay. Correct the lines before issuing the payslip."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
