@@ -29,7 +29,7 @@ async function saveMark(evaluationId: string, { studentId, score }: MarkChange):
 }
 
 const TOO_MANY_REQUESTS = 429;
-/** The session ended, the school used up its requests, or the server is down: not about one pupil. */
+/** The session ended, too many requests were sent, or the server is down: not about one pupil. */
 const OUTAGES: readonly number[] = [401, TOO_MANY_REQUESTS, 502, 503, 504];
 
 const isOutage = (error: unknown) =>
@@ -37,7 +37,7 @@ const isOutage = (error: unknown) =>
 
 function failureReason(error: unknown): string {
   if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS) {
-    return "Trop de demandes en même temps dans l'école. Patientez une minute, puis réessayez.";
+    return 'Trop de tentatives. Patientez une minute, puis réessayez.';
   }
   return error instanceof Error ? error.message : '';
 }

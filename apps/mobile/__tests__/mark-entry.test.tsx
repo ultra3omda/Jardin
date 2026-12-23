@@ -168,7 +168,7 @@ describe('a mark that is typed', () => {
     [
       'the school sent too many requests',
       () => json(429, { message: 'ThrottlerException: Too Many Requests' }),
-      'Trop de demandes',
+      'Trop de tentatives. Patientez une minute, puis réessayez.',
     ],
   ])('waits with the next ones when %s, and leaves on the next try', async (_, answer, reason) => {
     let isDown = true;
