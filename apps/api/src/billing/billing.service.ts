@@ -11,7 +11,9 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import { syncInstallmentsWithInvoice, type InvoiceState } from './fees/installment-ledger';
 import { InvoicePdfService } from './invoice-pdf.service';
+import { createInvoice } from './invoice-writer';
 
 const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   PENDING: 'En attente',
@@ -19,6 +21,15 @@ const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   PAID: 'Payée',
   OVERDUE: 'En retard',
   CANCELLED: 'Annulée',
+};
+
+/** What the state of an invoice means for the fee instalments it was made from. */
+const INSTALLMENT_STATE: Record<InvoiceStatus, InvoiceState> = {
+  PENDING: 'OPEN',
+  PARTIAL: 'OPEN',
+  OVERDUE: 'OPEN',
+  PAID: 'PAID',
+  CANCELLED: 'CANCELLED',
 };
 import type {
   BillingDashboardStatsDto,
@@ -193,44 +204,23 @@ export class BillingService {
       if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
     }
 
-    // Compute item amounts and invoice total
-    const itemsWithAmounts = dto.items.map((item) => ({
-      id: createId(),
-      label: item.label,
-      quantity: item.quantity,
-      unitPrice: new Prisma.Decimal(item.unitPrice),
-      amount: new Prisma.Decimal(item.unitPrice * item.quantity),
-    }));
-    const invoiceAmount = itemsWithAmounts.reduce(
-      (sum, item) => sum.add(item.amount),
-      new Prisma.Decimal(0),
+    const created = await this.prisma.$transaction((tx) =>
+      createInvoice(tx, {
+        tenantId,
+        studentId: dto.studentId ?? null,
+        title: dto.title,
+        currency: dto.currency,
+        dueDate: new Date(dto.dueDate),
+        notes: dto.notes,
+        lines: dto.items,
+      }),
     );
-
-    const created = await this.prisma.$transaction(async (tx) => {
-      return tx.invoice.create({
-        data: {
-          id: createId(),
-          tenantId,
-          studentId: dto.studentId ?? null,
-          title: dto.title,
-          amount: invoiceAmount,
-          currency: dto.currency ?? 'TND',
-          status: InvoiceStatus.PENDING,
-          dueDate: new Date(dto.dueDate),
-          notes: dto.notes ?? null,
-          items: {
-            create: itemsWithAmounts,
-          },
-        },
-        include: { items: true, payments: true },
-      });
-    });
 
     // V10 — notify the student's parents of the new invoice. Fire-and-forget.
     if (dto.studentId) {
       const notifyStudentId = dto.studentId;
       this.tenantContext.runDetached(() =>
-        this.fanoutInvoiceNotification(tenantId, notifyStudentId, Number(invoiceAmount)),
+        this.fanoutInvoiceNotification(tenantId, notifyStudentId, Number(created.amount)),
       );
     }
 
@@ -248,15 +238,24 @@ export class BillingService {
         ? new Date()
         : undefined;
 
-    const updated = await this.prisma.invoice.update({
-      where: { id },
-      data: {
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(dto.dueDate !== undefined ? { dueDate: new Date(dto.dueDate) } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-        ...(paidAt !== undefined ? { paidAt } : {}),
-      },
-      include: { items: true, payments: true },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (dto.status !== undefined) {
+        await syncInstallmentsWithInvoice(tx, {
+          tenantId,
+          invoiceId: id,
+          state: INSTALLMENT_STATE[dto.status],
+        });
+      }
+      return tx.invoice.update({
+        where: { id },
+        data: {
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
+          ...(dto.dueDate !== undefined ? { dueDate: new Date(dto.dueDate) } : {}),
+          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+          ...(paidAt !== undefined ? { paidAt } : {}),
+        },
+        include: { items: true, payments: true },
+      });
     });
 
     return this.toInvoiceResponse(updated);
@@ -333,6 +332,11 @@ export class BillingService {
       } else {
         newStatus = InvoiceStatus.PARTIAL;
       }
+      await syncInstallmentsWithInvoice(tx, {
+        tenantId,
+        invoiceId,
+        state: INSTALLMENT_STATE[newStatus],
+      });
 
       return tx.invoice.update({
         where: { id: invoiceId },
@@ -350,9 +354,9 @@ export class BillingService {
     });
     if (!existing) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
 
-    await this.prisma.invoice.update({
-      where: { id },
-      data: { status: InvoiceStatus.CANCELLED },
+    await this.prisma.$transaction(async (tx) => {
+      await syncInstallmentsWithInvoice(tx, { tenantId, invoiceId: id, state: 'CANCELLED' });
+      await tx.invoice.update({ where: { id }, data: { status: InvoiceStatus.CANCELLED } });
     });
   }
 

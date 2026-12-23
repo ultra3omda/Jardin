@@ -95,6 +95,10 @@ function buildPrismaMock() {
       update: vi.fn(),
     },
     // G1 — caisse : par défaut aucune session ouverte (le chemin cash est un no-op)
+    // Invoices made by hand; those of an instalment: test/fee-invoices.e2e-spec.ts.
+    feeInstallment: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     cashRegisterSession: {
       findFirst: vi.fn().mockResolvedValue(null),
     },
