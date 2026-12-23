@@ -9,11 +9,14 @@ import {
 import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
+import * as Sentry from '@sentry/nestjs';
 import { SentryGlobalFilter } from '@sentry/nestjs/setup';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PrismaExceptionFilter } from './prisma-exception.filter';
+
+vi.mock('@sentry/nestjs', () => ({ captureException: vi.fn() }));
 
 const known = (code: string, meta?: Record<string, unknown>): Error =>
   new Prisma.PrismaClientKnownRequestError(`secret table name in ${code}`, {
@@ -28,7 +31,7 @@ const ERRORS: Record<string, () => Error> = {
   reference: () => known('P2003', { field_name: 'studentId' }),
   long: () => known('P2000'),
   busy: () => known('P2024'),
-  other: () => known('P2010'),
+  other: () => known('P2010', { modelName: 'Student' }),
   invalid: () =>
     new Prisma.PrismaClientValidationError('Invalid value for argument `category`', {
       clientVersion: 'test',
@@ -64,6 +67,10 @@ describe('PrismaExceptionFilter', () => {
     await app.init();
   });
 
+  beforeEach(() => {
+    vi.mocked(Sentry.captureException).mockClear();
+  });
+
   afterAll(async () => {
     await app.close();
   });
@@ -95,6 +102,22 @@ describe('PrismaExceptionFilter', () => {
 
       expect(JSON.stringify(response.body)).not.toMatch(/secret|argument|private/);
     }
+  });
+
+  it.each([
+    ['other', { 'database.error': 'P2010', 'database.model': 'Student' }],
+    ['busy', { 'database.error': 'P2024' }],
+    ['invalid', { 'database.error': 'invalid input' }],
+  ])('reports %s by its code, since its words are withheld', async (kind, tags) => {
+    await request(app.getHttpServer()).get(`/boom/${kind}`);
+
+    expect(vi.mocked(Sentry.captureException).mock.calls).toEqual([[expect.any(Error), { tags }]]);
+  });
+
+  it('does not report a mistake of the person', async () => {
+    await request(app.getHttpServer()).get('/boom/duplicate');
+
+    expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
   it('leaves the other errors alone', async () => {

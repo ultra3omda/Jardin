@@ -9,6 +9,8 @@ import {
   type SyntheticEvent,
 } from 'react';
 
+import { registerDialog } from '@/lib/ui/open-dialogs';
+
 const FOCUSABLE = ['a[href]', 'button', 'input', 'select', 'textarea', '[tabindex]']
   .map((selector) => `${selector}:not([tabindex="-1"])`)
   .join(',');
@@ -50,8 +52,10 @@ export function useModalDialog({ onClose, dismissible = true, focusWithin }: Mod
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
     dialog.showModal();
+    const forgetDialog = registerDialog(dialog);
     if (!focusFirst(focusWithin?.current)) focusFirst(dialog);
     return () => {
+      forgetDialog();
       dialog.close();
       opener?.focus({ preventScroll: true });
     };
