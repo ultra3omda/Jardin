@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../common/prisma/prisma.service';
+import { DomainProvisioningService } from './domain-provisioning.service';
 import { SchoolInvitationsService } from './school-invitations.service';
 import { TenantSummariesService } from './tenant-summaries.service';
 
@@ -20,6 +21,7 @@ describe('TenantSummariesService', () => {
         TenantSummariesService,
         { provide: PrismaService, useValue: prisma },
         { provide: SchoolInvitationsService, useValue: { statesOf: () => new Map() } },
+        { provide: DomainProvisioningService, useValue: { isEnabled: () => false } },
       ],
     }).compile();
 

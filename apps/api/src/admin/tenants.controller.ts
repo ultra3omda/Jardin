@@ -118,7 +118,8 @@ export class TenantsController {
   async retryDomain(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<{ domainStatus: string }> {
-    return this.tenants.retryDomain(id, user.id);
+    return this.tenants.retryDomain(id, { id: user.id, meta: getRequestMeta(req) });
   }
 }

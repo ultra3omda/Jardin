@@ -25,6 +25,8 @@ export class TenantSummaryDto {
     description: 'Its address, or that of the account prepared for the director.',
   })
   invitedEmail!: string | null;
+  @ApiProperty({ description: 'Whether the platform can create the address of the school.' })
+  isDomainAutomated!: boolean;
   @ApiProperty({ enum: ['NONE', 'PROVISIONING', 'ACTIVE', 'FAILED'] })
   domainStatus!: string;
   @ApiPropertyOptional({ nullable: true }) customDomain!: string | null;

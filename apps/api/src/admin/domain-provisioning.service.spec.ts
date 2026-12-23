@@ -9,7 +9,7 @@ import { DomainStatus } from '@prisma/client';
 
 function deps(overrides: Record<string, unknown> = {}) {
   const tenant = { id: 't1', slug: 'ecole', name: 'École', brand: null, locale: 'fr' };
-  const admin = { id: 'u1', email: 'admin@ecole.tn', firstName: 'A', lastName: 'B' };
+  const admin = { email: 'admin@ecole.tn', emailVerifiedAt: null, lastLoginAt: null };
 
   // txStub: used only when $transaction is exercised (RLS path, not active here).
   const txStub = { $queryRawUnsafe: vi.fn().mockResolvedValue(undefined) };
@@ -20,7 +20,7 @@ function deps(overrides: Record<string, unknown> = {}) {
       findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue(tenant),
     },
-    user: { findFirst: vi.fn().mockResolvedValue(admin) },
+    user: { findMany: vi.fn().mockResolvedValue([admin]) },
     auditLog: { create: vi.fn() },
     // Safe $transaction fallback — passes the tx stub to the callback.
     $transaction: vi.fn().mockImplementation(
@@ -111,6 +111,21 @@ describe('DomainProvisioningService', () => {
       undefined,
     );
     expect(d.invitations.send).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['once the address works', () => Promise.resolve(true)],
+    ['when it could not be created', () => Promise.reject(new Error('ovh down'))],
+  ])('invites nobody to a school in use, %s', async (_, isReady) => {
+    const d = deps();
+    d.vercel.isReady = vi.fn(isReady);
+    const inUse = { email: 'admin@ecole.tn', emailVerifiedAt: new Date(), lastLoginAt: null };
+    d.prisma.user.findMany.mockResolvedValue([inUse]);
+
+    await make(d).provision('t1', 'super1');
+
+    expect(d.invitations.issue).not.toHaveBeenCalled();
+    expect(d.invitations.send).not.toHaveBeenCalled();
   });
 
   it('marks FAILED when OVH throws', async () => {

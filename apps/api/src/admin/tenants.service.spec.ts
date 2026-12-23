@@ -257,12 +257,7 @@ describe('TenantsService.retryDomain', () => {
         findFirst: vi.fn().mockResolvedValue(null),
       },
       auditLog: { create: vi.fn().mockResolvedValue({}) },
-      $transaction: vi.fn(async (fn: any) =>
-        fn({
-          tenant: { create: vi.fn().mockResolvedValue({ id: 'existing-id', name: 'Demo', slug: 'demo', type: TenantType.PRIMARY_SCHOOL, locale: Locale.fr, brand: null, createdAt: new Date() }) },
-          user: { create: vi.fn().mockResolvedValue({ id: 'u1' }) },
-        }),
-      ),
+      $transaction: vi.fn((fn: any) => fn(prisma)),
     };
     domains = { isEnabled: () => true, provision: vi.fn() };
     tenantContext = {
@@ -288,7 +283,7 @@ describe('TenantsService.retryDomain', () => {
   });
 
   it('retryDomain happy path: updates status to PROVISIONING and calls domains.provision', async () => {
-    const result = await service.retryDomain('existing-id', 'super1');
+    const result = await service.retryDomain('existing-id', { id: 'super1' });
 
     expect(result).toEqual({ domainStatus: 'PROVISIONING' });
     expect(prisma.tenant.update).toHaveBeenCalledWith({
@@ -301,8 +296,18 @@ describe('TenantsService.retryDomain', () => {
   it('retryDomain throws NotFoundException when tenant not found', async () => {
     prisma.tenant.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.retryDomain('nonexistent-id', 'super1')).rejects.toMatchObject({
+    await expect(service.retryDomain('nonexistent-id', { id: 'super1' })).rejects.toMatchObject({
       response: { code: 'TENANT_NOT_FOUND' },
     });
+  });
+
+  it('retryDomain leaves the school alone when nothing is automated', async () => {
+    domains.isEnabled = () => false;
+
+    await expect(service.retryDomain('existing-id', { id: 'super1' })).rejects.toMatchObject({
+      response: { code: 'DOMAIN_AUTOMATION_DISABLED' },
+    });
+    expect(prisma.tenant.update).not.toHaveBeenCalled();
+    expect(domains.provision).not.toHaveBeenCalled();
   });
 });

@@ -216,6 +216,21 @@ describe('The direction of a school, seen from the platform (e2e)', () => {
       expect(joined.body.tenant.id).toBe(school.id);
     });
 
+    it('does not write to somebody whose account in the school was closed', async () => {
+      const former = await api.createAccount(school.id, UserRole.SCHOOL_ADMIN, {
+        deletedAt: new Date(),
+      });
+      const { id } = await api.moduleRef
+        .get(InviteTokensService)
+        .create(platform.id, { invitedEmail: former.email }, {}, { tenantId: school.id });
+      await api.prisma.inviteToken.update({ where: { id }, data: { consumedAt: new Date() } });
+
+      const { body } = await send(`${school.id}/resend-invite`).expect(409);
+
+      expect(body.code).toBe('INVITED_ADDRESS_HAS_ACCOUNT');
+      await send(`${school.id}/resend-invite`, { email: api.email('nouvelle') }).expect(201);
+    });
+
     it('asks for an address when none is known', async () => {
       const { body } = await send(`${school.id}/resend-invite`).expect(400);
       expect(body.code).toBe('TENANT_HAS_NO_ADMIN');

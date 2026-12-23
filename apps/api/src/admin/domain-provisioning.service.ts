@@ -7,6 +7,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { DNS_PROVIDER, type DnsProvider } from '../dns/dns-provider.interface';
 import { VercelDomainsClient } from '../dns/vercel-domains.client';
+import { hasJoined } from './school-direction';
 import { SchoolInvitationsService, type InvitingSchool } from './school-invitations.service';
 
 const MAX_LOG_ERROR_LEN = 200;
@@ -242,7 +243,8 @@ export class DomainProvisioningService {
   }
 
   /**
-   * Mint a fresh invite and email it to the tenant's SCHOOL_ADMIN.
+   * Mint a fresh invite and email it to the tenant's SCHOOL_ADMIN, unless the school
+   * already is in use: whoever directs it has nothing to join.
    * Threading tenantId directly avoids a redundant DB query (plan note §9).
    * baseUrlOverride = subdomain URL on ACTIVE, undefined on FAILED (path-based fallback).
    */
@@ -252,7 +254,7 @@ export class DomainProvisioningService {
     superAdminId: string,
     baseUrlOverride: string | undefined,
   ): Promise<void> {
-    const admin = await this.findTenantAdmin(tenantId);
+    const admin = await this.findAwaitedAdmin(tenantId);
     if (!admin) return;
 
     const invite = await this.prisma.$transaction((tx) =>
@@ -261,12 +263,13 @@ export class DomainProvisioningService {
     await this.invitations.send(tenant, invite);
   }
 
-  private async findTenantAdmin(tenantId: string): Promise<AdminSnapshot | null> {
-    return this.prisma.user.findFirst({
+  private async findAwaitedAdmin(tenantId: string): Promise<AdminSnapshot | undefined> {
+    const admins = await this.prisma.user.findMany({
       where: { tenantId, role: UserRole.SCHOOL_ADMIN, deletedAt: null },
       orderBy: { createdAt: 'asc' },
-      select: { email: true },
+      select: { email: true, emailVerifiedAt: true, lastLoginAt: true },
     });
+    return admins.some(hasJoined) ? undefined : admins[0];
   }
 
   private async audit(

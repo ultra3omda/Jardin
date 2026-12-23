@@ -50,6 +50,7 @@ export class SchoolDirectorsService {
     const known = prepared?.email ?? states.get(school.id)?.email;
     const address = email ? normalizeEmail(email) : known;
     if (!address) throw directorAddressUnknown();
+    await this.assertNoAccount(school.id, address);
     const waiting = [
       { tenantId: school.id },
       ...(prepared ? [{ tenantId: null, invitedEmail: prepared.email }] : []),
@@ -69,14 +70,20 @@ export class SchoolDirectorsService {
   ): Promise<SentInviteDto> {
     const school = await this.findOrThrow(tenantId);
     const address = normalizeEmail(email);
-    const holder = await this.prisma.user.findFirst({
-      where: { tenantId: school.id, email: address },
-    });
-    if (holder && !isPreparedForDirector(holder)) throw addressHasAccount();
+    await this.assertNoAccount(school.id, address);
     return this.invitations.renew(school, address, issuer, {
       tenantId: school.id,
       invitedEmail: address,
     });
+  }
+
+  /**
+   * An address belongs to one account of a school, open or closed: nobody could answer
+   * the invitation, except with the account that was prepared for them.
+   */
+  private async assertNoAccount(tenantId: string, email: string): Promise<void> {
+    const holder = await this.prisma.user.findFirst({ where: { tenantId, email } });
+    if (holder && !isPreparedForDirector(holder)) throw addressHasAccount();
   }
 
   /** The account waits for whoever is invited, so it follows the invitation. */

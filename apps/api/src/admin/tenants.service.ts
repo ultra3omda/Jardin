@@ -124,14 +124,24 @@ export class TenantsService {
     };
   }
 
-  async retryDomain(id: string, superAdminId: string): Promise<{ domainStatus: string }> {
+  /** Creates the address of a school again, or for the first time. */
+  async retryDomain(id: string, issuer: InviteIssuer): Promise<{ domainStatus: DomainStatus }> {
+    if (!this.domains.isEnabled()) {
+      throw new BadRequestException({
+        code: 'DOMAIN_AUTOMATION_DISABLED',
+        message: "La création automatique des adresses d'école n'est pas activée.",
+      });
+    }
     await this.findOrThrow(id);
-    await this.prisma.tenant.update({
-      where: { id },
-      data: { domainStatus: 'PROVISIONING', domainError: null },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.tenant.update({
+        where: { id },
+        data: { domainStatus: DomainStatus.PROVISIONING, domainError: null },
+      });
+      await this.trace(tx, 'admin.tenant.domain_retried', issuer, { tenantId: id });
     });
-    this.tenantContext.runDetached(() => this.domains.provision(id, superAdminId));
-    return { domainStatus: 'PROVISIONING' };
+    this.tenantContext.runDetached(() => this.domains.provision(id, issuer.id));
+    return { domainStatus: DomainStatus.PROVISIONING };
   }
 
   /**

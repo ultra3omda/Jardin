@@ -4,6 +4,7 @@ import { UserRole, type Tenant } from '@prisma/client';
 
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
+import { DomainProvisioningService } from './domain-provisioning.service';
 import type { TenantSummaryDto } from './dto/tenant-response.dto';
 import { hasJoined, tenantNotFound } from './school-direction';
 import { SchoolInvitationsService } from './school-invitations.service';
@@ -14,6 +15,7 @@ export class TenantSummariesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly invitations: SchoolInvitationsService,
+    private readonly domains: DomainProvisioningService,
   ) {}
 
   async list(): Promise<TenantSummaryDto[]> {
@@ -64,6 +66,7 @@ export class TenantSummariesService {
         adminOnboarded: directing.some(hasJoined),
         inviteStatus: invitation?.status ?? null,
         invitedEmail: invitation?.email ?? directing[0]?.email ?? null,
+        isDomainAutomated: this.domains.isEnabled(),
         domainStatus: school.domainStatus,
         customDomain: school.customDomain,
       };

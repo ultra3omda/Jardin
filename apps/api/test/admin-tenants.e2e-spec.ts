@@ -511,10 +511,19 @@ describe('domain automation', () => {
     it('POST /admin/tenants/:id/domain/retry → 202 with domainStatus PROVISIONING', async () => {
       const tenant = await prisma.tenant.findUnique({ where: { slug: 'da-active' } });
       expect(tenant).not.toBeNull();
+      // The school is in use: its director must not be invited to join it again.
+      await prisma.user.updateMany({
+        where: { tenantId: tenant!.id },
+        data: { lastLoginAt: new Date() },
+      });
+      const invites = { where: { tenantId: tenant!.id } };
+      const invitesBefore = await prisma.inviteToken.count(invites);
+      noopResend.send.mockClear();
 
       const res = await request(app.getHttpServer())
         .post(`/api/admin/tenants/${tenant!.id}/domain/retry`)
         .set('Authorization', `Bearer ${token}`)
+        .set('User-Agent', 'console')
         .expect(202);
 
       expect(res.body.domainStatus).toBe('PROVISIONING');
@@ -522,6 +531,15 @@ describe('domain automation', () => {
       // Finding 3: drain the detached provision() so afterAll cleanup doesn't
       // race against an in-flight DB write (FK / record-not-found in CI).
       await waitForTerminalStatus(prisma, tenant!.id);
+      expect(noopResend.send).not.toHaveBeenCalled();
+      expect(await prisma.inviteToken.count(invites)).toBe(invitesBefore);
+      const trace = await prisma.auditLog.findFirst({
+        where: {
+          action: 'admin.tenant.domain_retried',
+          metadata: { path: ['tenantId'], equals: tenant!.id },
+        },
+      });
+      expect(trace).toMatchObject({ userAgent: 'console', ip: expect.any(String) });
     });
   });
 
@@ -708,6 +726,22 @@ describe('domain automation', () => {
       expect(res.body.invite).not.toBeNull();
       expect(res.body.invite.url).toMatch(/\/register\?token=/);
       expect(res.body.inviteEmailSent).toBe(false);
+    });
+
+    it('POST /admin/tenants/:id/domain/retry says that nothing is automated (flag off)', async () => {
+      const { id } = await prisma.tenant.findUniqueOrThrow({ where: { slug: 'da-legacy' } });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/admin/tenants/${id}/domain/retry`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(400);
+
+      expect(res.body.code).toBe('DOMAIN_AUTOMATION_DISABLED');
+      const summary = await request(app.getHttpServer())
+        .get(`/api/admin/tenants/${id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(summary.body).toMatchObject({ domainStatus: 'NONE', isDomainAutomated: false });
     });
   });
 });
