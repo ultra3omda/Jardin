@@ -27,6 +27,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { TEACHER_NOT_FOUND } from '../classes/teacher-check';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ParentLinksService } from '../parent-relations/parent-links.service';
@@ -328,6 +329,6 @@ export class StaffController {
       where: { id: teacherId, tenantId, role: UserRole.TEACHER, deletedAt: null },
       select: { id: true },
     });
-    if (!teacher) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
+    if (!teacher) throw new NotFoundException(TEACHER_NOT_FOUND);
   }
 }

@@ -7,6 +7,12 @@ export type ClassRef = Pick<Class, 'id' | 'name'>;
 
 type Db = Pick<Prisma.TransactionClient, 'class' | 'tenant'>;
 
+/** The phone app shows these words as they are. */
+export const CLASS_NOT_FOUND = {
+  code: 'CLASS_NOT_FOUND',
+  message: "Cette classe n'existe pas ou a été supprimée.",
+};
+
 /** The school year running today where the school is. */
 export async function schoolYearToday(db: Db, tenantId: string): Promise<string> {
   const school = await db.tenant.findUnique({
@@ -62,8 +68,5 @@ export async function classOrThrow(db: Db, tenantId: string, id: string): Promis
     select: { id: true, name: true },
   });
   if (found) return found;
-  throw new BadRequestException({
-    code: 'CLASS_NOT_FOUND',
-    message: "Cette classe n'existe pas ou a été supprimée.",
-  });
+  throw new BadRequestException(CLASS_NOT_FOUND);
 }

@@ -91,7 +91,13 @@
       "TARGET_CLASS_NOT_FOUND": "Une classe d'arrivée n'existe plus. Aucun élève n'a changé de classe : revenez à la correspondance et choisissez-en une autre.",
       "PROMOTION_NOT_FOUND": "Ce passage de classe est introuvable. Actualisez la page.",
       "PROMOTION_ALREADY_UNDONE": "Ce passage de classe a déjà été annulé.",
-      "PROMOTION_NOT_TRACED": "Ce passage de classe est trop ancien pour être annulé : remettez les élèves dans leur classe depuis leur fiche."
+      "PROMOTION_NOT_TRACED": "Ce passage de classe est trop ancien pour être annulé : remettez les élèves dans leur classe depuis leur fiche.",
+      "SLOT_NOT_FOUND": "Ce créneau n'existe plus.",
+      "ASSIGNMENT_NOT_FOUND": "Cette affectation n'existe plus.",
+      "TEACHER_NOT_FOUND": "Cet enseignant n'existe pas ou son compte est fermé.",
+      "STUDENT_NOT_OWNED_BY_PARENT": "Cet élève n'est pas rattaché à votre compte.",
+      "PARENT_USER_NOT_FOUND": "Ce compte parent n'existe pas ou a été désactivé.",
+      "PARENT_RELATION_NOT_FOUND": "Ce lien entre le parent et l'élève n'existe plus."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

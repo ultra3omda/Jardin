@@ -10,6 +10,7 @@ import { createId } from '@paralleldrive/cuid2';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { R2Service } from '../common/r2/r2.service';
+import { STUDENT_NOT_FOUND } from './student-visibility';
 
 /**
  * V2 — Module Élèves : signed PUT URL R2 pour upload photo.
@@ -55,7 +56,7 @@ export class StudentsPhotoService {
       where: { id: studentId, tenantId: currentUser.tenantId, deletedAt: null },
     });
     if (!student) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
 
     const ext: 'jpg' | 'png' | 'webp' =

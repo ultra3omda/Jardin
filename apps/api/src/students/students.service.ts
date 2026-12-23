@@ -41,7 +41,7 @@ import {
   toFile,
   toListItem,
 } from './student-file';
-import { listedAs, namedLike, visibleStudentsWhere } from './student-visibility';
+import { listedAs, namedLike, STUDENT_NOT_FOUND, visibleStudentsWhere } from './student-visibility';
 
 /**
  * V2 — Module Élèves : Service métier.
@@ -84,7 +84,10 @@ export class StudentsService {
     const student = await this.prisma.$transaction(async (tx) => {
       const placement = await resolvePlacement(tx, tenantId, dto);
       if (!placement) {
-        throw new BadRequestException({ code: 'CLASS_OR_CLASSROOM_REQUIRED' });
+        throw new BadRequestException({
+          code: 'CLASS_OR_CLASSROOM_REQUIRED',
+          message: "Choisissez la classe de l'élève.",
+        });
       }
 
       const created = await tx.student.create({
@@ -221,7 +224,7 @@ export class StudentsService {
       include: STUDENT_FILE_INCLUDE,
     });
     if (!student) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
     if (currentUser.role === UserRole.PARENT) {
       const link = await this.prisma.parentStudent.findFirst({
@@ -229,7 +232,10 @@ export class StudentsService {
         select: { id: true },
       });
       if (!link) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
+        throw new ForbiddenException({
+          code: 'STUDENT_NOT_OWNED_BY_PARENT',
+          message: "Cet élève n'est pas rattaché à votre compte.",
+        });
       }
     }
     return toFile(student, await fileAccess(this.prisma, student, currentUser));
@@ -248,7 +254,7 @@ export class StudentsService {
       where: { id, tenantId: currentUser.tenantId, deletedAt: null },
     });
     if (!existing) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -323,7 +329,7 @@ export class StudentsService {
       where: { id, tenantId: currentUser.tenantId, deletedAt: null },
     });
     if (!existing) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
 
     await this.prisma.$transaction(async (tx) => {

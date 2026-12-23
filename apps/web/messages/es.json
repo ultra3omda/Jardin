@@ -91,7 +91,13 @@
       "TARGET_CLASS_NOT_FOUND": "Una de las clases de llegada ya no existe. Ningún alumno ha cambiado de clase: vuelve atrás y elige otra.",
       "PROMOTION_NOT_FOUND": "No se encuentra este paso de curso. Actualiza la página.",
       "PROMOTION_ALREADY_UNDONE": "Este paso de curso ya se ha anulado.",
-      "PROMOTION_NOT_TRACED": "Este paso de curso es demasiado antiguo para anularlo: devuelve a los alumnos a su clase desde su ficha."
+      "PROMOTION_NOT_TRACED": "Este paso de curso es demasiado antiguo para anularlo: devuelve a los alumnos a su clase desde su ficha.",
+      "SLOT_NOT_FOUND": "Esta franja horaria ya no existe.",
+      "ASSIGNMENT_NOT_FOUND": "Esta asignación ya no existe.",
+      "TEACHER_NOT_FOUND": "Este profesor no existe o su cuenta está cerrada.",
+      "STUDENT_NOT_OWNED_BY_PARENT": "Este alumno no está vinculado a tu cuenta.",
+      "PARENT_USER_NOT_FOUND": "Esta cuenta de padre o madre no existe o se ha desactivado.",
+      "PARENT_RELATION_NOT_FOUND": "Este vínculo entre el padre o la madre y el alumno ya no existe."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

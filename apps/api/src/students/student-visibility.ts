@@ -4,6 +4,12 @@ import { Prisma, StudentStatus, UserRole } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { StudentListStatus } from './dto/student.dto';
 
+/** The phone app shows these words as they are. */
+export const STUDENT_NOT_FOUND = {
+  code: 'STUDENT_NOT_FOUND',
+  message: "Cet élève n'existe pas ou n'est plus dans l'établissement.",
+};
+
 /** The children of a parent: a link is the only thing that opens a child's file. */
 export function childrenOf(parentUserId: string): Prisma.StudentWhereInput {
   return { parentRelations: { some: { parentUserId } } };

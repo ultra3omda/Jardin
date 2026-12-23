@@ -9,7 +9,7 @@ import type { TimeSlot } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { schoolYearToday } from './class-lookup';
+import { CLASS_NOT_FOUND, schoolYearToday } from './class-lookup';
 import { toLesson } from './class-response';
 import {
   type CreateTimeSlotDto,
@@ -20,6 +20,7 @@ import {
 import { type Claim, type LessonPlan, refuseConflicts } from './lesson-conflicts';
 import { teacherOrThrow } from './teacher-check';
 
+const SLOT_NOT_FOUND = { code: 'SLOT_NOT_FOUND', message: "Ce créneau n'existe plus." };
 const EVERYTHING: readonly Claim[] = ['class', 'teacher', 'room'];
 
 /** The weekly lessons of the classes, and the timetable of whoever teaches them. */
@@ -62,7 +63,7 @@ export class TimetableService {
       where: { id: classId, tenantId, deletedAt: null },
       select: { schoolYear: true },
     });
-    if (!schoolClass) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    if (!schoolClass) throw new NotFoundException(CLASS_NOT_FOUND);
 
     const plan: LessonPlan = {
       classId,
@@ -96,7 +97,7 @@ export class TimetableService {
       where: { id, tenantId },
       include: { class: { select: { schoolYear: true } } },
     });
-    if (!lesson) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
+    if (!lesson) throw new NotFoundException(SLOT_NOT_FOUND);
 
     const changes = toChanges(dto);
     const plan = changedPlan(lesson, changes);
@@ -119,7 +120,7 @@ export class TimetableService {
       where: { id, tenantId: tenantOf(user) },
       select: { id: true },
     });
-    if (!lesson) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
+    if (!lesson) throw new NotFoundException(SLOT_NOT_FOUND);
     await this.prisma.timeSlot.delete({ where: { id } });
   }
 }

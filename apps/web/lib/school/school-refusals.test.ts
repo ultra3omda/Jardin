@@ -21,6 +21,12 @@ const REFUSALS: [status: number, code: string][] = [
   [404, 'PROMOTION_NOT_FOUND'],
   [409, 'PROMOTION_ALREADY_UNDONE'],
   [409, 'PROMOTION_NOT_TRACED'],
+  [404, 'SLOT_NOT_FOUND'],
+  [404, 'ASSIGNMENT_NOT_FOUND'],
+  [404, 'TEACHER_NOT_FOUND'],
+  [403, 'STUDENT_NOT_OWNED_BY_PARENT'],
+  [404, 'PARENT_USER_NOT_FOUND'],
+  [404, 'PARENT_RELATION_NOT_FOUND'],
 ];
 const SERVER_TEXT = 'Le texte du serveur, en français.';
 

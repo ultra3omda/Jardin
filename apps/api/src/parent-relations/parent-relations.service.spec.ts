@@ -44,7 +44,7 @@ const link = {
 };
 
 function makePrismaMock() {
-  const prisma: any = {
+  const tables = {
     user: { findFirst: vi.fn() },
     student: { findFirst: vi.fn(), update: vi.fn() },
     parentStudent: {
@@ -57,10 +57,12 @@ function makePrismaMock() {
     },
     auditLog: { create: vi.fn() },
   };
-  prisma.$transaction = vi.fn((work: any) =>
-    typeof work === 'function' ? work(prisma) : Promise.all(work),
-  );
-  return prisma;
+  return {
+    ...tables,
+    $transaction: vi.fn((work: ((tx: typeof tables) => unknown) | unknown[]) =>
+      typeof work === 'function' ? work(tables) : Promise.all(work),
+    ),
+  };
 }
 
 describe('ParentRelationsService', () => {

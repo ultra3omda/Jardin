@@ -12,6 +12,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CURRENT_STUDENT, rosterOf } from '../students/student-roster';
 import { childrenOf } from '../students/student-visibility';
+import { CLASS_NOT_FOUND } from './class-lookup';
 import { releaseName, retiredName, withFreeName } from './class-names';
 import { CLASS_DETAIL_INCLUDE, toAssignment, toClassDetail, toClassResponse } from './class-response';
 import {
@@ -85,7 +86,7 @@ export class ClassesService {
       where: { id, tenantId: tenantOf(user), deletedAt: null, ...visibleTo(user) },
       include: CLASS_DETAIL_INCLUDE,
     });
-    if (!found) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    if (!found) throw new NotFoundException(CLASS_NOT_FOUND);
     return toClassDetail(found, user);
   }
 
@@ -153,7 +154,10 @@ export class ClassesService {
       return toAssignment(created);
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'TEACHER_ALREADY_ASSIGNED' });
+        throw new BadRequestException({
+          code: 'TEACHER_ALREADY_ASSIGNED',
+          message: 'Cet enseignant est déjà affecté à cette classe pour cette matière.',
+        });
       }
       throw e;
     }
@@ -163,7 +167,12 @@ export class ClassesService {
     const existing = await this.prisma.classTeacher.findFirst({
       where: { id: assignmentId, tenantId: tenantOf(user) },
     });
-    if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'ASSIGNMENT_NOT_FOUND',
+        message: "Cette affectation n'existe plus.",
+      });
+    }
     await this.prisma.classTeacher.delete({ where: { id: assignmentId } });
   }
 
@@ -173,7 +182,7 @@ export class ClassesService {
     const found = await this.prisma.class.findFirst({
       where: { id, tenantId: tenantOf(user), deletedAt: null },
     });
-    if (!found) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+    if (!found) throw new NotFoundException(CLASS_NOT_FOUND);
     return found;
   }
 

@@ -10,6 +10,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { STUDENT_NOT_FOUND } from '../students/student-visibility';
 import type {
   CreateParentRelationDto,
   ListParentRelationsQueryDto,
@@ -22,6 +23,10 @@ import { describeLink, ParentLinksService } from './parent-links.service';
 
 /** `Student.parentEmail` is required: this is how a file says it has no contact address. */
 const NO_CONTACT_ADDRESS = '';
+const LINK_NOT_FOUND = {
+  code: 'PARENT_RELATION_NOT_FOUND',
+  message: "Ce lien entre le parent et l'élève n'existe plus.",
+};
 
 const LINK_INCLUDE = {
   parent: {
@@ -71,10 +76,16 @@ export class ParentRelationsService {
       select: { id: true, role: true },
     });
     if (!parent) {
-      throw new NotFoundException({ code: 'PARENT_USER_NOT_FOUND' });
+      throw new NotFoundException({
+        code: 'PARENT_USER_NOT_FOUND',
+        message: "Ce compte parent n'existe pas ou a été désactivé.",
+      });
     }
     if (parent.role !== UserRole.PARENT) {
-      throw new BadRequestException({ code: 'USER_NOT_PARENT_ROLE' });
+      throw new BadRequestException({
+        code: 'USER_NOT_PARENT_ROLE',
+        message: "Ce compte n'est pas un compte parent.",
+      });
     }
 
     const student = await this.prisma.student.findFirst({
@@ -82,7 +93,7 @@ export class ParentRelationsService {
       select: { id: true },
     });
     if (!student) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
 
     const link = {
@@ -155,7 +166,7 @@ export class ParentRelationsService {
 
     const existing = await this.prisma.parentStudent.findFirst({ where: { id } });
     if (!existing) {
-      throw new NotFoundException({ code: 'PARENT_RELATION_NOT_FOUND' });
+      throw new NotFoundException(LINK_NOT_FOUND);
     }
 
     const changes = describeChanges(existing, dto, { show: ['relationType', 'isPrimaryContact'] });
@@ -196,7 +207,7 @@ export class ParentRelationsService {
       },
     });
     if (!existing) {
-      throw new NotFoundException({ code: 'PARENT_RELATION_NOT_FOUND' });
+      throw new NotFoundException(LINK_NOT_FOUND);
     }
 
     const { parent, student, ...link } = existing;

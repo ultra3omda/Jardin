@@ -127,7 +127,7 @@ describe('ClassesService', () => {
         count: vi.fn().mockResolvedValue(0),
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
-      $transaction: vi.fn((work: any) =>
+      $transaction: vi.fn((work: ((tx: unknown) => unknown) | unknown[]) =>
         typeof work === 'function' ? work(prisma) : Promise.all(work),
       ),
     };
@@ -256,7 +256,7 @@ describe('ClassesService', () => {
       prisma.class.findFirst.mockResolvedValueOnce(null);
       const err = await service.findById('cls_missing', schoolAdmin).catch((e: any) => e);
       expect(err).toBeInstanceOf(NotFoundException);
-      expect((err as NotFoundException).getResponse()).toEqual({ code: 'CLASS_NOT_FOUND' });
+      expect((err as NotFoundException).getResponse()).toMatchObject({ code: 'CLASS_NOT_FOUND' });
     });
 
     it('TENANT ISOLATION — tenant B cannot read a class belonging to tenant A', async () => {
@@ -332,7 +332,7 @@ describe('ClassesService', () => {
       prisma.class.findFirst.mockResolvedValueOnce(makeClassRow());
       prisma.student.count.mockResolvedValueOnce(STUDENT_COUNT);
 
-      const err = await service.remove('cls_1', schoolAdmin).catch((e: any) => e);
+      const err = await service.remove('cls_1', schoolAdmin).catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(ConflictException);
       expect((err as ConflictException).getResponse()).toMatchObject({
@@ -436,7 +436,9 @@ describe('ClassesService', () => {
         .assignTeacher('cls_1', { teacherUserId: 'u_teach', subject: 'X' }, schoolAdmin)
         .catch((e: any) => e);
       expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual({ code: 'TEACHER_ALREADY_ASSIGNED' });
+      expect((err as BadRequestException).getResponse()).toMatchObject({
+        code: 'TEACHER_ALREADY_ASSIGNED',
+      });
     });
 
     it('TENANT ISOLATION — tenant B cannot assign teacher to tenant A class', async () => {

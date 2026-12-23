@@ -91,7 +91,13 @@
       "TARGET_CLASS_NOT_FOUND": "One of the target classes no longer exists. No student has moved: go back and choose another one.",
       "PROMOTION_NOT_FOUND": "This class promotion cannot be found. Refresh the page.",
       "PROMOTION_ALREADY_UNDONE": "This class promotion has already been undone.",
-      "PROMOTION_NOT_TRACED": "This class promotion is too old to be undone: put the students back in their class from their file."
+      "PROMOTION_NOT_TRACED": "This class promotion is too old to be undone: put the students back in their class from their file.",
+      "SLOT_NOT_FOUND": "This time slot no longer exists.",
+      "ASSIGNMENT_NOT_FOUND": "This assignment no longer exists.",
+      "TEACHER_NOT_FOUND": "This teacher does not exist or their account is closed.",
+      "STUDENT_NOT_OWNED_BY_PARENT": "This student is not linked to your account.",
+      "PARENT_USER_NOT_FOUND": "This parent account does not exist or has been deactivated.",
+      "PARENT_RELATION_NOT_FOUND": "This link between the parent and the student no longer exists."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
