@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
+import { StudentFileError } from '@/components/students/student-file-error';
 import { StudentForm } from '@/components/students/student-form';
 import { useAuthStore } from '@/lib/auth/store';
 import { getStudent } from '@/lib/api/students';
@@ -14,7 +15,7 @@ export default function EditStudentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useAuthStore((s) => s.user?.role);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student', id],
     queryFn: () => getStudent(id!),
     enabled: !!id,
@@ -36,12 +37,10 @@ export default function EditStudentScreen() {
       </Centered>
     );
   }
-  if (error || !data) {
+  if (!data) {
     return (
       <Centered>
-        <Text style={{ color: colors.status.danger500, textAlign: 'center' }}>
-          {error ? (error as Error).message : 'Élève introuvable.'}
-        </Text>
+        <StudentFileError error={error} onRetry={() => void refetch()} />
       </Centered>
     );
   }

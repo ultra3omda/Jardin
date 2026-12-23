@@ -1,0 +1,16 @@
+import { ErrorState } from '@klasso/ui-mobile';
+import { ApiError } from '@/lib/api/client';
+
+const NOT_FOUND = 404;
+
+interface StudentFileErrorProps {
+  error: Error | null;
+  onRetry: () => void;
+}
+
+/** The file of a pupil did not come: there is none, or asking again may bring it. */
+export function StudentFileError({ error, onRetry }: StudentFileErrorProps) {
+  const isUnknown = !error || (error instanceof ApiError && error.status === NOT_FOUND);
+  if (isUnknown) return <ErrorState message="Élève introuvable." />;
+  return <ErrorState message="Impossible de charger la fiche de l'élève." onRetry={onRetry} />;
+}

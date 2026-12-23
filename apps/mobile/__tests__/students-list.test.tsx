@@ -117,6 +117,26 @@ describe('List of pupils', () => {
   });
 });
 
+describe('Children of a parent', () => {
+  it('are asked for again after a failure', async () => {
+    signIn('PARENT');
+    let isDown = true;
+    fakeSchoolApi({
+      'GET /api/students/my-children': () =>
+        isDown
+          ? refuse(503)
+          : [{ id: 'z', firstName: 'Ali', lastName: 'Zouari', classId: null, className: null }],
+    });
+    await openList();
+    expect(texts()).toContain('Impossible de charger vos enfants.');
+    expect(texts()).not.toContain('Aucun enfant');
+
+    isDown = false;
+    await press('Réessayer');
+    expect(texts()).toEqual(expect.arrayContaining(['Zouari Ali', 'Sans classe']));
+  });
+});
+
 describe('Archived pupils', () => {
   const archived = (id: string, lastName: string) => ({
     ...pupil(id, 'Ali', lastName),

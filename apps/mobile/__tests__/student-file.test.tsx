@@ -1,3 +1,4 @@
+import EditStudentScreen from '@/app/(app)/students/edit/[id]';
 import StudentDetailScreen from '@/app/(app)/students/[id]';
 import type { StudentFile } from '@/lib/api/students';
 import { visit } from '@/lib/test-utils/expo-router-mock';
@@ -146,5 +147,21 @@ describe('What the file shows', () => {
 
     expect(texts()).toContain('Élève introuvable.');
     expect(buttonNames()).not.toContain('Réessayer');
+  });
+});
+
+describe('Correcting a pupil', () => {
+  it('can be tried again when the file could not be loaded', async () => {
+    let isDown = true;
+    fakeSchoolApi({
+      'GET /api/students/s1': () => (isDown ? refuse(503) : ALI),
+      'GET /api/classes': () => ({ items: [], total: 0 }),
+    });
+    await open(<EditStudentScreen />);
+    expect(texts()).toContain("Impossible de charger la fiche de l'élève.");
+
+    isDown = false;
+    await press('Réessayer');
+    expect(buttonNames()).toContain('Enregistrer');
   });
 });

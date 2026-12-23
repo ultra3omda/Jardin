@@ -2,13 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { ErrorState } from '@klasso/ui-mobile';
 import { ArchiveButton, ArchivedNotice } from '@/components/students/student-archive';
-import { ApiError } from '@/lib/api/client';
+import { StudentFileError } from '@/components/students/student-file-error';
 import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
-
-const NOT_FOUND = 404;
 
 /**
  * V2 — Mobile : détail élève read-only.
@@ -75,17 +72,7 @@ export default function StudentDetailScreen() {
       </Text>
     );
   }
-  if (!s) {
-    const isUnknown = !error || (error instanceof ApiError && error.status === NOT_FOUND);
-    return isUnknown ? (
-      <ErrorState message="Élève introuvable." />
-    ) : (
-      <ErrorState
-        message="Impossible de charger la fiche de l'élève."
-        onRetry={() => void refetch()}
-      />
-    );
-  }
+  if (!s) return <StudentFileError error={error} onRetry={() => void refetch()} />;
 
   return (
     <ScrollView className="flex-1 bg-gray-50 p-4">

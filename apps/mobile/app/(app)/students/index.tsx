@@ -110,8 +110,7 @@ export default function StudentsListScreen() {
 
 function MyChildrenScreen() {
   const insets = useSafeAreaInsets();
-  const { data, isLoading, error } = useMyChildren();
-  const kids = data ?? [];
+  const { data: kids, isLoading, refetch } = useMyChildren();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
@@ -123,11 +122,12 @@ function MyChildrenScreen() {
         ListEmptyComponent={
           isLoading ? (
             <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 32 }} />
-          ) : error ? (
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Erreur"
-              description={(error as Error).message}
+          ) : !kids ? (
+            <ErrorState
+              message="Impossible de charger vos enfants."
+              onRetry={() => {
+                void refetch();
+              }}
             />
           ) : (
             <EmptyState
@@ -142,7 +142,7 @@ function MyChildrenScreen() {
             id={item.id}
             first={item.firstName}
             last={item.lastName}
-            subtitle={item.className ?? 'Classe non assignée'}
+            subtitle={item.className ?? 'Sans classe'}
           />
         )}
       />
@@ -262,7 +262,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
             id={item.id}
             first={item.firstName}
             last={item.lastName}
-            subtitle={item.className ?? 'Classe non assignée'}
+            subtitle={item.className ?? 'Sans classe'}
           />
         )}
       />
