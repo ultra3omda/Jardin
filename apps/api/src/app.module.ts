@@ -31,6 +31,8 @@ import { configuration } from './common/config/configuration';
 import { validateEnv } from './common/config/env.validation';
 import { EmailModule } from './common/email/email.module';
 import { LoggerModule } from './common/logger/logger.module';
+import { AuditTrailModule } from './common/audit/audit-trail.module';
+import { PrismaExceptionFilter } from './common/errors/prisma-exception.filter';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { PushModule } from './common/push/push.module';
 import { SmsModule } from './common/sms/sms.module';
@@ -67,6 +69,7 @@ import { UsersModule } from './users/users.module';
     }),
     LoggerModule,
     TenantModule,
+    AuditTrailModule,
     PrismaModule,
     EmailModule,
     PushModule, // V10
@@ -124,6 +127,8 @@ import { UsersModule } from './users/users.module';
     // V1.5 — Sentry global filter MUST be first so it catches every other
     // filter's caught exceptions and forwards them to Sentry.
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
+    // Declared after it so it answers first for the database errors it knows.
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
     // Order matters: rate limit first, then auth, then role check, then the
     // onboarding gate (server-side block of writes for not-yet-onboarded
     // SCHOOL_ADMINs — ADR 0016), then wrap the request in a tenant context for
