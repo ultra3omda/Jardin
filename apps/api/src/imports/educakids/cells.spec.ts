@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readDay, readMillimes, textOf } from './cells';
+import { inDinars, readDay, readMillimes, textOf } from './cells';
 
 const NBSP = '\u00a0';
 const NARROW_NBSP = '\u202f';
@@ -15,6 +15,14 @@ describe('textOf', () => {
 
   it('drops the characters a database refuses', () => {
     expect(textOf('Scolarité\u0000\u0007 annuelle')).toBe('Scolarité annuelle');
+  });
+});
+
+describe('inDinars', () => {
+  it('writes an amount without losing a millime', () => {
+    expect(inDinars(150_000)).toBe('150.000');
+    expect(inDinars(1_250_500)).toBe('1250.500');
+    expect(inDinars(5)).toBe('0.005');
   });
 });
 

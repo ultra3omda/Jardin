@@ -15,7 +15,15 @@ export interface PaymentContent {
   millimes: number;
 }
 
-const REF = /^ek-pay-v2-([0-9a-f]{32})-(\d+)$/;
+/** `externalRef` of an imported invoice. */
+export interface PaymentRef {
+  method: PaymentMethod;
+  print: string;
+  /** Tells apart the payments of the same print: 1, 2… */
+  rank: number;
+}
+
+const REF = /^ek-pay-v2-(cash|cheque)-([0-9a-f]{32})-(\d+)$/;
 /** The first import numbered the payments by their line: one more at the top moved them all. */
 const FIRST_IMPORT_REF = /^ek-pay-(cash|cheque)-\d+$/;
 const PRINT_LENGTH = 32;
@@ -34,20 +42,15 @@ export function paymentPrint({ method, pupilId, label, day, millimes }: PaymentC
     .slice(0, PRINT_LENGTH);
 }
 
-/** `rank` tells apart the payments of the same print: 1, 2… */
-export function paymentRef(print: string, rank: number): string {
-  return `${PAYMENT_REF_PREFIX}v2-${print}-${rank}`;
+export function paymentRef({ method, print, rank }: PaymentRef): string {
+  return `${PAYMENT_REF_PREFIX}v2-${method}-${print}-${rank}`;
 }
 
-export function readPaymentRef(ref: string): { print: string; rank: number } | null {
-  const [, print, rank] = REF.exec(ref) ?? [];
-  return print && rank ? { print, rank: Number(rank) } : null;
+export function readPaymentRef(ref: string): PaymentRef | null {
+  const [, method, print, rank] = REF.exec(ref) ?? [];
+  return print && rank ? { method: method as PaymentMethod, print, rank: Number(rank) } : null;
 }
 
 export function legacyPaymentMethod(ref: string): PaymentMethod | null {
   return (FIRST_IMPORT_REF.exec(ref)?.[1] as PaymentMethod | undefined) ?? null;
-}
-
-export function isImportedPayment(ref: string | null): boolean {
-  return ref !== null && (readPaymentRef(ref) !== null || legacyPaymentMethod(ref) !== null);
 }

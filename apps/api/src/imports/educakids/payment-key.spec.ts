@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isImportedPayment,
-  legacyPaymentMethod,
-  paymentPrint,
-  paymentRef,
-  readPaymentRef,
-} from './payment-key';
+import { legacyPaymentMethod, paymentPrint, paymentRef, readPaymentRef } from './payment-key';
 
 const PAYMENT = {
   method: 'cash',
@@ -46,22 +40,17 @@ describe('paymentPrint', () => {
 
 describe('paymentRef', () => {
   it('can be read back', () => {
-    const print = paymentPrint(PAYMENT);
+    const ref = { method: 'cheque', print: paymentPrint(PAYMENT), rank: 2 } as const;
 
-    expect(readPaymentRef(paymentRef(print, 2))).toEqual({ print, rank: 2 });
+    expect(readPaymentRef(paymentRef(ref))).toEqual(ref);
   });
 
   it('is not the one of the first import, made of a line number', () => {
     expect(readPaymentRef('ek-pay-cash-12')).toBeNull();
     expect(legacyPaymentMethod('ek-pay-cash-12')).toBe('cash');
     expect(legacyPaymentMethod('ek-pay-cheque-0')).toBe('cheque');
-    expect(legacyPaymentMethod(paymentRef(paymentPrint(PAYMENT), 1))).toBeNull();
-  });
-
-  it('marks an invoice as imported, whichever import wrote it', () => {
-    expect(isImportedPayment('ek-pay-cash-12')).toBe(true);
-    expect(isImportedPayment(paymentRef(paymentPrint(PAYMENT), 1))).toBe(true);
-    expect(isImportedPayment('something-else')).toBe(false);
-    expect(isImportedPayment(null)).toBe(false);
+    expect(
+      legacyPaymentMethod(paymentRef({ method: 'cash', print: paymentPrint(PAYMENT), rank: 1 })),
+    ).toBeNull();
   });
 });

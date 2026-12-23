@@ -34,6 +34,11 @@ export function readMillimes(cell: Cell): number | null {
   return millimes > 0 && millimes <= HIGHEST_MILLIMES ? millimes : null;
 }
 
+/** The amount as the database and the report write it: « 1250.500 ». */
+export function inDinars(millimes: number): string {
+  return (millimes / MILLIMES_IN_A_DINAR).toFixed(3);
+}
+
 /** A day of the calendar as `YYYY-MM-DD`, or null. */
 export function readDay(cell: Cell): string | null {
   const text = textOf(cell);
