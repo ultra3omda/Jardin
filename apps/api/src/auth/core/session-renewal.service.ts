@@ -82,7 +82,8 @@ export class SessionRenewalService {
   ): Promise<RenewedSession | RefusedSession> {
     const open = await this.sessions.findOpenTokens(tx, token.id);
     const refusal = refusalOf(token, open);
-    const isAnswerLost = refusal === RefusalReason.Stolen && neverAnswered(token, open, meta);
+    const isAnswerLost =
+      refusal === RefusalReason.Stolen && (await this.neverAnswered(tx, token, open, meta));
     if (refusal && !isAnswerLost) return { refused: refusal, token };
 
     const next = await this.sessions.open(tx, token.user, meta);
@@ -92,7 +93,7 @@ export class SessionRenewalService {
       await this.useUp(tx, [token]);
     } else if (!isWithinGrace) {
       // The device shows which one it kept: those given together with it go too.
-      await this.useUp(tx, open);
+      await this.useUp(tx, [token, ...open]);
     }
     const last = isAnswerLost ? token : (open.find(isLast) ?? token);
     await tx.refreshToken.update({
@@ -105,6 +106,28 @@ export class SessionRenewalService {
       isWithinGrace,
       presentedTokenId: token.id,
     };
+  }
+
+  /**
+   * Whether what was given for this token never reached the device: a phone in a
+   * tunnel, a laptop closed at the wrong moment. Nobody used any of it, and the
+   * device comes back, sometimes days later, with the token it still holds. Only
+   * the browser or phone that had asked for it is believed.
+   */
+  private async neverAnswered(
+    tx: Prisma.TransactionClient,
+    token: StoredToken,
+    open: readonly OpenToken[],
+    { userAgent = null }: { userAgent?: string | null },
+  ): Promise<boolean> {
+    if (open.some((answer) => answer.userAgent !== userAgent)) return false;
+    // The last use of the session must be the one this token made. Those used up
+    // together, by whichever the device had kept, bear the same date.
+    const lastUsed = await tx.refreshToken.findFirst({
+      where: { replacedByTokenId: { in: open.map(({ id }) => id) }, revokedAt: { not: null } },
+      select: { revokedAt: true },
+    });
+    return lastUsed?.revokedAt?.getTime() === token.revokedAt?.getTime();
   }
 
   private async useUp(
@@ -146,23 +169,6 @@ function refusalOf(token: StoredToken, open: readonly OpenToken[]): RefusalReaso
 
   const replacedForMs = Date.now() - token.revokedAt.getTime();
   return replacedForMs < GRACE_WINDOW_MS ? null : RefusalReason.Stolen;
-}
-
-/**
- * Whether what was given for this token never reached the device: a phone in a
- * tunnel, a laptop closed at the wrong moment. Nobody used any of it, and the
- * device comes back, sometimes days later, with the token it still holds. Only
- * the browser or phone that had asked for it is believed.
- */
-function neverAnswered(
-  { replacedByTokenId }: StoredToken,
-  open: readonly OpenToken[],
-  { userAgent = null }: { userAgent?: string | null },
-): boolean {
-  return (
-    open.some(({ id }) => id === replacedByTokenId) &&
-    open.every((answer) => answer.userAgent === userAgent)
-  );
 }
 
 function isLast({ replacedByTokenId }: OpenToken): boolean {

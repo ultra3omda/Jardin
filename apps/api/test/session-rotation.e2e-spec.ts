@@ -42,11 +42,13 @@ describe('Refresh-token rotation (e2e)', () => {
     return res.body.refreshToken;
   }
 
-  async function ageRotation(refreshToken: string): Promise<void> {
-    await harness.prisma.refreshToken.update({
-      where: { tokenHash: hashRefreshToken(refreshToken) },
-      data: { revokedAt: new Date(Date.now() - PAST_GRACE_MS) },
-    });
+  /** As if everything done so far had been done that much earlier. */
+  async function letTimePass(): Promise<void> {
+    await harness.prisma.$executeRaw`
+      UPDATE "refresh_tokens"
+      SET "createdAt" = "createdAt" - ${PAST_GRACE_MS} * interval '1 millisecond',
+          "revokedAt" = "revokedAt" - ${PAST_GRACE_MS} * interval '1 millisecond'
+      WHERE "userId" = ${user.id}`;
   }
 
   function changePassword(session: TestSession) {
@@ -141,7 +143,7 @@ describe('Refresh-token rotation (e2e)', () => {
       // The answer to its last refresh never reached the phone.
       const phone = await harness.login(user);
       const lost = await renew(phone.refreshToken);
-      await ageRotation(phone.refreshToken);
+      await letTimePass();
       const laptop = await harness.login(user);
       await revokeSession(laptop, await sessionId(lost)).expect(204);
 
@@ -254,7 +256,7 @@ describe('Refresh-token rotation (e2e)', () => {
     it('is not signed out when neither answer reached it', async () => {
       const browser = await harness.login(user);
       const [first, second] = await renewFromTwoTabs(browser.refreshToken);
-      await ageRotation(browser.refreshToken);
+      await letTimePass();
 
       await renew(await renew(browser.refreshToken));
 
@@ -266,11 +268,26 @@ describe('Refresh-token rotation (e2e)', () => {
   });
 
   describe('an answer that never reached the device', () => {
+    it.each([
+      ['first', 0],
+      ['second', 1],
+    ])('may follow two tabs refreshing together, when it kept the %s', async (_which, kept) => {
+      const browser = await harness.login(user);
+      const answers = await renewFromTwoTabs(browser.refreshToken);
+      await renew(answers[kept]!);
+      await letTimePass();
+
+      await renew(await renew(answers[kept]!));
+
+      expect(await liveSessions()).toBe(1);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+    });
+
     it('does not sign its owner out, however long after it asks again', async () => {
       const phone = await harness.login(user);
       const laptop = await harness.login(user);
       await renew(phone.refreshToken);
-      await ageRotation(phone.refreshToken);
+      await letTimePass();
 
       const again = await renew(phone.refreshToken);
 
@@ -282,7 +299,7 @@ describe('Refresh-token rotation (e2e)', () => {
     it('raises the alarm when somebody does hold the token that was lost', async () => {
       const phone = await harness.login(user);
       const intercepted = await renew(phone.refreshToken);
-      await ageRotation(phone.refreshToken);
+      await letTimePass();
       const again = await renew(phone.refreshToken);
       expect(await liveSessions()).toBe(1);
 
@@ -295,7 +312,7 @@ describe('Refresh-token rotation (e2e)', () => {
     it('serves every page that comes back at the same moment', async () => {
       const browser = await harness.login(user);
       await renew(browser.refreshToken);
-      await ageRotation(browser.refreshToken);
+      await letTimePass();
 
       const pages = await Promise.all([1, 2, 3].map(() => renew(browser.refreshToken)));
 
@@ -306,7 +323,7 @@ describe('Refresh-token rotation (e2e)', () => {
       const phone = await harness.login(user);
       for (let round = 0; round < 3; round += 1) {
         await renew(phone.refreshToken);
-        await ageRotation(phone.refreshToken);
+        await letTimePass();
       }
 
       await renew(await renew(phone.refreshToken));
@@ -320,7 +337,7 @@ describe('Refresh-token rotation (e2e)', () => {
       const session = await harness.login(user);
       const other = await harness.login(user);
       const renewed = await renew(await renew(session.refreshToken));
-      await ageRotation(session.refreshToken);
+      await letTimePass();
 
       await harness.refresh(session.refreshToken).expect(401);
 
@@ -336,7 +353,7 @@ describe('Refresh-token rotation (e2e)', () => {
         .refresh(session.refreshToken)
         .set('User-Agent', 'somebody else')
         .expect(200);
-      await ageRotation(session.refreshToken);
+      await letTimePass();
 
       await harness.refresh(session.refreshToken).expect(401);
 
@@ -348,7 +365,7 @@ describe('Refresh-token rotation (e2e)', () => {
       const browser = await harness.login(user);
       const [, kept] = await renewFromTwoTabs(browser.refreshToken);
       const current = await renew(kept);
-      await ageRotation(browser.refreshToken);
+      await letTimePass();
 
       await harness.refresh(browser.refreshToken).expect(401);
 
@@ -361,7 +378,7 @@ describe('Refresh-token rotation (e2e)', () => {
       const session = await harness.login(user);
       let latest = session.refreshToken;
       for (let hop = 0; hop < 12; hop += 1) latest = await renew(latest);
-      await ageRotation(session.refreshToken);
+      await letTimePass();
 
       await harness.refresh(session.refreshToken).expect(401);
 
@@ -372,7 +389,7 @@ describe('Refresh-token rotation (e2e)', () => {
     it('cannot sign its owner out again once everything was closed', async () => {
       const session = await harness.login(user);
       await renew(await renew(session.refreshToken));
-      await ageRotation(session.refreshToken);
+      await letTimePass();
       await harness.refresh(session.refreshToken).expect(401);
       const newSession = await harness.login(user);
 
