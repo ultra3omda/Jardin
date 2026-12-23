@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpenText, LogOut, X } from 'lucide-react';
+import { LogOut, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
@@ -8,11 +8,13 @@ import { Link } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { currentPage } from '@/lib/nav/current-page';
 import { getNavForUser } from '@/lib/nav/menu';
+import { brandOf } from '@/lib/tenant/brand-of';
 
 import { DomainPanel } from './domain-panel';
 import { DomainRail } from './domain-rail';
 import { LanguageChoice } from './language-choice';
 import { PhoneMenu } from './phone-menu';
+import { SchoolMark } from './school-mark';
 import { UserPill } from './user-pill';
 
 interface Props {
@@ -73,9 +75,7 @@ function MenuContent({ onLogout, onClose }: MenuContentProps) {
           onClick={onClose}
           className="flex min-w-0 flex-1 items-center gap-3 px-5 py-5"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-ambre-500 to-ambre-600 text-white shadow-md">
-            <BookOpenText className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <SchoolMark logoUrl={brandOf(tenant).logoUrl} />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-serif text-[17px] font-bold text-white">Klasso</span>
             {tenant && <span className="truncate text-[11px] text-navy-500">{tenant.name}</span>}

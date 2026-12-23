@@ -24,8 +24,6 @@ const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/commercial/new/create-organization-form.tsx',
   'app/[locale]/(app)/payments/[id]/page.tsx',
   'app/[locale]/(app)/payments/page.tsx',
-  'app/[locale]/(app)/settings/branding/logo-uploader.tsx',
-  'app/[locale]/(app)/settings/establishment/page.tsx',
 ]);
 
 /** The files, but those of a list, whose code matches. */

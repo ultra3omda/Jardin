@@ -145,7 +145,9 @@
       "LEAVE_FOR_SOMEONE_ELSE": "You can only request leave for yourself.",
       "LEAVE_ALREADY_REVIEWED": "This leave request has already been answered. Reload the list.",
       "LEAVE_ALREADY_CANCELLED": "This leave is already cancelled. Reload the list.",
-      "LEAVE_REFUSAL_REASON_REQUIRED": "Give the reason for the refusal: the person concerned will read it."
+      "LEAVE_REFUSAL_REASON_REQUIRED": "Give the reason for the refusal: the person concerned will read it.",
+      "BRAND_URL_NOT_IN_R2": "This picture was not sent from Klasso. Add it again.",
+      "BRAND_CONTENT_TYPE_FORBIDDEN": "Choose a PNG, JPEG, SVG or ICO picture."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

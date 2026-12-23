@@ -145,7 +145,9 @@
       "LEAVE_FOR_SOMEONE_ELSE": "لا يمكنك طلب عطلة إلا لنفسك.",
       "LEAVE_ALREADY_REVIEWED": "تم الرد على طلب العطلة هذا. أعد تحميل القائمة.",
       "LEAVE_ALREADY_CANCELLED": "هذه العطلة ملغاة بالفعل. أعد تحميل القائمة.",
-      "LEAVE_REFUSAL_REASON_REQUIRED": "اذكر سبب الرفض: سيقرؤه الشخص المعني."
+      "LEAVE_REFUSAL_REASON_REQUIRED": "اذكر سبب الرفض: سيقرؤه الشخص المعني.",
+      "BRAND_URL_NOT_IN_R2": "لم تُرسل هذه الصورة من Klasso. أضفها من جديد.",
+      "BRAND_CONTENT_TYPE_FORBIDDEN": "اختر صورة بصيغة PNG أو JPEG أو SVG أو ICO."
     },
     "notice": {
       "session-expired": "انتهت جلستك، سجّل الدخول من جديد.",

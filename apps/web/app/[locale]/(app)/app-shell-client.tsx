@@ -1,6 +1,5 @@
 'use client';
 
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
@@ -16,6 +15,7 @@ import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { pageTitle } from '@/lib/nav/current-page';
 import { getNavForUser } from '@/lib/nav/menu';
+import { brandOf } from '@/lib/tenant/brand-of';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
@@ -75,10 +75,7 @@ function AppShell({ children }: { children: ReactNode }) {
     if (needsOnboarding) router.replace('/onboarding' as never);
   }, [needsOnboarding, router]);
 
-  const brand: TenantBrand = useMemo(() => {
-    const stored = (tenant?.brand ?? {}) as Partial<TenantBrand>;
-    return { ...DEFAULT_BRAND, ...stored };
-  }, [tenant?.brand]);
+  const brand = useMemo(() => brandOf(tenant), [tenant]);
 
   useEffect(() => {
     if (!user) return;

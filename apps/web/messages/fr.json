@@ -145,7 +145,9 @@
       "LEAVE_FOR_SOMEONE_ELSE": "Vous ne pouvez demander un congé que pour vous-même.",
       "LEAVE_ALREADY_REVIEWED": "Cette demande de congé a déjà reçu une réponse. Rechargez la liste.",
       "LEAVE_ALREADY_CANCELLED": "Ce congé est déjà annulé. Rechargez la liste.",
-      "LEAVE_REFUSAL_REASON_REQUIRED": "Donnez le motif du refus : la personne concernée le lira."
+      "LEAVE_REFUSAL_REASON_REQUIRED": "Donnez le motif du refus : la personne concernée le lira.",
+      "BRAND_URL_NOT_IN_R2": "Cette image n’a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+      "BRAND_CONTENT_TYPE_FORBIDDEN": "Choisissez une image au format PNG, JPEG, SVG ou ICO."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",
