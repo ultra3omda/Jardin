@@ -78,6 +78,14 @@ export class ClassroomFixtures {
     });
   }
 
+  /**
+   * Removes the pupils with everything recorded about them. To do before the
+   * harness stops: a record holds on to the account that wrote it.
+   */
+  async removePupils(): Promise<void> {
+    await this.harness.prisma.student.deleteMany({ where: { tenantId: this.tenantId } });
+  }
+
   /** What the bell of an account shows, oldest first. */
   noticesOf(userId: string): Promise<Notification[]> {
     return this.harness.prisma.notification.findMany({

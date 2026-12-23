@@ -77,9 +77,7 @@ describe('Roll call (e2e)', () => {
     motherToken = (await harness.login(mother)).accessToken;
     await school.linkParent(mother.id, amine.id);
 
-    return async () => {
-      await harness.prisma.student.deleteMany({ where: { tenantId: school.tenantId } });
-    };
+    return () => school.removePupils();
   });
 
   afterAll(async () => {

@@ -11,6 +11,7 @@ import { AttendanceNoticesService, type StatusChange } from './attendance-notice
 import { toAttendanceDto } from './attendance.mapper';
 import { fromDateColumn, toDateColumn } from './classroom/calendar-day';
 import { currentPupilsOf, findClassOfSchool, schoolOf } from './classroom/school-checks';
+import { waitForTurn } from './classroom/turn';
 import type {
   AttendanceEntryDto,
   AttendanceResponseDto,
@@ -28,6 +29,12 @@ interface Sheet {
   author: AuthenticatedUser;
   meta: RequestMeta;
 }
+
+/**
+ * Two saves of the same day wait for each other: both would otherwise read the
+ * same previous status, and tell the parents twice.
+ */
+const turnOf = (tenantId: string, day: string): string => `attendance:${tenantId}:${day}`;
 
 /**
  * Writes the roll call. Only the lines that differ from what is stored are
@@ -57,7 +64,7 @@ export class AttendanceRecorderService {
     } satisfies Prisma.AttendanceWhereInput;
 
     const { lines, changes } = await this.prisma.$transaction(async (tx) => {
-      await this.waitForTurn(tx, tenantId, day);
+      await waitForTurn(tx, turnOf(tenantId, day));
       await findClassOfSchool(tx, tenantId, classId);
       const stored = await tx.attendance.findMany({
         where: ofThePupils,
@@ -89,7 +96,7 @@ export class AttendanceRecorderService {
     const { day, line, change } = await this.prisma.$transaction(async (tx) => {
       const found = await this.findLine(tx, tenantId, id);
       const day = fromDateColumn(found.date);
-      await this.waitForTurn(tx, tenantId, day);
+      await waitForTurn(tx, turnOf(tenantId, day));
 
       const stored = await this.findLine(tx, tenantId, id);
       const correction = compareWithStored(stored, asked, stored.classId);
@@ -101,19 +108,6 @@ export class AttendanceRecorderService {
 
     this.notices.schedule(tenantId, day, change ? [change] : []);
     return toAttendanceDto(line);
-  }
-
-  /**
-   * Two saves of the same day wait for each other: both would otherwise read
-   * the same previous status, and tell the parents twice.
-   */
-  private async waitForTurn(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    day: string,
-  ): Promise<void> {
-    const key = `attendance:${tenantId}:${day}`;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   }
 
   private async findLine(

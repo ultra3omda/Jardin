@@ -19,3 +19,10 @@ export function toDateColumn(day: string): Date {
 export function fromDateColumn(date: Date): string {
   return date.toISOString().slice(0, 'YYYY-MM-DD'.length);
 }
+
+const WRITTEN_DAY = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+
+/** A day as a sentence says it: "14 octobre 2026". */
+export function writtenDay(day: string): string {
+  return WRITTEN_DAY.format(toDateColumn(day));
+}

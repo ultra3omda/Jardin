@@ -5,7 +5,7 @@ import { NotificationType } from '../notifications/dto/notification.dto';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { noticeFor, type AttendanceNotice } from './attendance-changes';
-import { toDateColumn } from './classroom/calendar-day';
+import { toDateColumn, writtenDay } from './classroom/calendar-day';
 import { FamilyNoticesService, type Family } from './classroom/family-notices.service';
 
 export interface StatusChange {
@@ -22,9 +22,6 @@ interface NoticeText {
   title: string;
   body: string;
 }
-
-/** A DATE column holds its day at midnight UTC: read in any other zone, it may be the day before. */
-const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
 
 function lateText(studentName: string, day: string): NoticeText {
   return {
@@ -77,24 +74,23 @@ export class AttendanceNoticesService {
     { parentUserId, studentId, studentName }: Family,
     { kind, ...change }: Notice,
   ): Promise<void> {
-    const date = toDateColumn(day);
     if (kind === 'absence') {
+      const date = toDateColumn(day);
       const isJustified = change.to === AttendanceStatus.EXCUSED;
       await this.fanout.fanoutAbsence(tenantId, parentUserId, studentName, date, isJustified);
       return;
     }
 
-    const writtenDay = DAY_FORMAT.format(date);
     const text =
       kind === 'late'
-        ? lateText(studentName, writtenDay)
-        : correctionText(studentName, writtenDay, change);
+        ? lateText(studentName, writtenDay(day))
+        : correctionText(studentName, writtenDay(day), change);
     // In the application only: the fan-out service has no e-mail or push for these two yet.
     await this.notifications.create(tenantId, {
       userId: parentUserId,
       type: NotificationType.ATTENDANCE,
       ...text,
-      data: { kind, studentId, date: day },
+      data: { kind, studentId, date: day, href: '/absences' },
     });
   }
 }
