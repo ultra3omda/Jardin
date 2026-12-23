@@ -226,15 +226,16 @@ describe('a mark that is typed', () => {
     expect(sent).toEqual([]);
   });
 
-  it('keeps its failure next to the pupil while the others are saved', async () => {
+  it.each([
+    [403, 'NOT_ASSIGNED_TO_CLASS', "Vous n'êtes pas affecté à cette classe."],
+    [429, 'ThrottlerException', 'Trop de tentatives.'],
+  ])('keeps its %i next to the pupil while the others are saved', async (status, code, reason) => {
     let isRefused = true;
     const { sent } = fakeGradebook(
       { [GRID]: () => sheet() },
       {
         [PUT]: (body: { studentId: string }) =>
-          body.studentId === 's1' && isRefused
-            ? refuses(403, 'NOT_ASSIGNED_TO_CLASS')()
-            : accepts(body)(),
+          body.studentId === 's1' && isRefused ? refuses(status, code)() : accepts(body)(),
       },
     );
     const user = open();
@@ -242,9 +243,7 @@ describe('a mark that is typed', () => {
     await mark(user, 'Adam MANSOUR', '9');
     await waitFor(() => expect(line('MANSOUR Adam')).toHaveTextContent('Enregistrée'));
 
-    expect(line('BEN ALI Lina')).toHaveTextContent(
-      "Non enregistrée. Vous n'êtes pas affecté à cette classe.",
-    );
+    expect(line('BEN ALI Lina')).toHaveTextContent(`Non enregistrée. ${reason}`);
     expect(await cell('Lina BEN ALI')).toHaveValue('16');
     expect(sent).toHaveLength(2);
 

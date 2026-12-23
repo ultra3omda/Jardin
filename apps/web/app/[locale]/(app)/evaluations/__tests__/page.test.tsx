@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { closeSchool, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
 import type { Evaluation } from '@/lib/api/evaluations';
 import {
   accepts,
@@ -99,6 +99,25 @@ describe('the list of evaluations', () => {
       expect(lists(requested).at(-1)).toEqual({ classId: 'c2', subjectId: 'm', page: '1' }),
     );
     expect(lists(requested)[0]).toEqual({ page: '1' });
+  });
+
+  it('is never shown empty because it could not be loaded', async () => {
+    let isDown = true;
+    const reads = school([dictation()]);
+    fakeGradebook({
+      ...reads,
+      '/api/evaluations': (url: URL) => (isDown ? refuse(503) : reads['/api/evaluations'](url)),
+    });
+    const user = await openPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Impossible de charger les évaluations.',
+    );
+    expect(screen.queryByText('Aucune évaluation')).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    expect(await screen.findByText('Dictée 4')).toBeInTheDocument();
   });
 
   it('offers the terms of the year of the chosen class only', async () => {
