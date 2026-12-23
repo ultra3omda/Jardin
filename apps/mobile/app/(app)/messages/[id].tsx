@@ -7,6 +7,7 @@ import { Composer } from '@/components/messages/composer';
 import { MessageThread } from '@/components/messages/message-thread';
 import { NobodyReads } from '@/components/messages/nobody-reads';
 import { useThreadScroll } from '@/components/messages/use-thread-scroll';
+import { Notice } from '@/components/ui/notice';
 import { useAuthStore } from '@/lib/auth/store';
 import {
   fullNameOf,
@@ -46,6 +47,9 @@ export default function ConversationScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: 12 }}
       >
+        {thread.isFetchNextPageError ? (
+          <Notice tone="error" text="Les messages précédents n'ont pas pu être chargés." />
+        ) : null}
         {thread.hasNextPage ? (
           <Button
             label="Voir les messages précédents"

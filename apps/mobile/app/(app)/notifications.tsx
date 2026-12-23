@@ -3,6 +3,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 
 import { Button, EmptyState, ErrorState, colors, radius, useTheme } from '@klasso/ui-mobile';
+import { Notice } from '@/components/ui/notice';
+import { Refusal } from '@/components/ui/refusal';
 import {
   useNotifications,
   useMarkRead,
@@ -228,6 +230,7 @@ export default function NotificationsScreen() {
             </Pressable>
           ) : null}
         </View>
+        <Refusal error={markAllRead.error ?? markRead.error} />
       </View>
 
       {!notifications && inbox.isError ? (
@@ -266,6 +269,9 @@ export default function NotificationsScreen() {
               />
             );
           })}
+          {inbox.isFetchNextPageError ? (
+            <Notice tone="error" text="Les notifications précédentes n'ont pas pu être chargées." />
+          ) : null}
           {inbox.hasNextPage ? (
             <Button
               label="Voir les notifications précédentes"

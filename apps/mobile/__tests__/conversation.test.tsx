@@ -202,6 +202,30 @@ describe('reading a conversation', () => {
   });
 });
 
+it('says that the previous messages did not come, and gives them on a second try', async () => {
+  const older = message('m0', PARENT.id, 'Le tout premier message', 90);
+  let isDown = true;
+  installThread({
+    [THREAD]: ({ query }) => {
+      if (query.before !== 'm1') return page(messages, true);
+      return isDown ? json(403, {}) : page([older]);
+    },
+  });
+  const screen = await openThread();
+  await screen.wait(0);
+
+  await screen.press('Voir les messages précédents');
+  await screen.wait(0);
+  expect(screen.shows("Les messages précédents n'ont pas pu être chargés.")).toBe(true);
+  expect(screen.shows(ANSWER.body)).toBe(true);
+
+  isDown = false;
+  await screen.press('Voir les messages précédents');
+  await screen.wait(0);
+  expect(screen.shows(older.body)).toBe(true);
+  expect(screen.allByRole('alert')).toHaveLength(0);
+});
+
 describe('while a conversation is open', () => {
   it('shows an answer without any action, and marks it as read', async () => {
     const api = installThread();

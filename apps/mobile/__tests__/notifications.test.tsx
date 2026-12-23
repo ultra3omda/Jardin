@@ -158,6 +158,18 @@ it('marks everything as read without emptying the list', async () => {
   expect(screen.allByRole('button', 'Tout marquer comme lu')).toHaveLength(0);
 });
 
+it('says that the notifications could not be marked as read', async () => {
+  installFakeApi({ [LIST]: listOf, 'POST /api/notifications/read-all': () => json(503, {}) });
+  const screen = await openInbox();
+
+  await screen.press('Tout marquer comme lu');
+
+  expect(screen.byRole('alert').props.children).toBe(
+    'Le serveur ne répond pas correctement. Réessayez dans quelques instants.',
+  );
+  expect(screen.allByRole('button', 'Tout marquer comme lu')).toHaveLength(1);
+});
+
 it('gives access to the oldest notifications', async () => {
   stored = Array.from({ length: 45 }, (_, index) => older(index));
   const screen = await openInbox();
@@ -168,6 +180,24 @@ it('gives access to the oldest notifications', async () => {
   expect(screen.shows('Notification 0')).toBe(true);
   expect(screen.shows('Notification 44')).toBe(true);
   expect(screen.allByRole('button', 'Voir les notifications précédentes')).toHaveLength(0);
+});
+
+it('says that the oldest notifications did not come, and gives them on a second try', async () => {
+  stored = Array.from({ length: 45 }, (_, index) => older(index));
+  let isDown = true;
+  installFakeApi({
+    [LIST]: (call) => (isDown && call.query.page === '2' ? json(403, {}) : listOf(call)),
+  });
+  const screen = await openInbox();
+
+  await screen.press('Voir les notifications précédentes');
+  expect(screen.shows("Les notifications précédentes n'ont pas pu être chargées.")).toBe(true);
+  expect(screen.shows('Notification 0')).toBe(true);
+
+  isDown = false;
+  await screen.press('Voir les notifications précédentes');
+  expect(screen.shows('Notification 44')).toBe(true);
+  expect(screen.allByRole('alert')).toHaveLength(0);
 });
 
 it('shows a new notification as soon as the badge announces it', async () => {
