@@ -10,9 +10,10 @@ import {
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { CURRENT_PUPIL, currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
 import { fullName, pupilFilter } from '../student-health/shared/pupil-entries';
 import { compareByName } from '../students/student-name-search';
+import { CURRENT_STUDENT } from '../students/student-roster';
 import { allergenWatch } from './allergens';
 import type {
   ListReservationsQueryDto,
@@ -90,7 +91,7 @@ export class ReservationsService {
       });
     }
     const pupils = await this.prisma.student.findMany({
-      where: { tenantId, classId, ...CURRENT_PUPIL },
+      where: { tenantId, classId, ...CURRENT_STUDENT },
       select: { id: true },
     });
     const existing = await this.prisma.canteenReservation.findMany({
@@ -203,7 +204,7 @@ export class ReservationsService {
       tenantId,
       date: { gte: new Date(from), lte: new Date(to) },
       status: { in: [ReservationStatus.RESERVED, ReservationStatus.SERVED] },
-      student: CURRENT_PUPIL,
+      student: CURRENT_STUDENT,
     };
     const [perDay, perPupil, plans] = await Promise.all([
       this.prisma.canteenReservation.groupBy({
