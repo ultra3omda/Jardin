@@ -69,8 +69,11 @@ it('opens on what is going on and what comes next, and folds what is over', asyn
     'Examens du trimestre',
   ]);
 
+  const past = () => screen.byRole('button', '1 événement passé').props.accessibilityState;
+  expect(past()).toMatchObject({ expanded: false });
   await screen.press('1 événement passé');
   expect(screen.shows('Photo de classe')).toBe(true);
+  expect(past()).toMatchObject({ expanded: true });
   await screen.press('1 événement passé');
   expect(screen.shows('Photo de classe')).toBe(false);
 });

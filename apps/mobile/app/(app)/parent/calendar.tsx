@@ -75,7 +75,8 @@ function PastEvents({ events, startsOpen }: { events: CalendarEvent[]; startsOpe
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
+        // `aria-expanded` rather than `accessibilityState`, which the web build ignores.
+        aria-expanded={isOpen}
         onPress={() => setOpen(!isOpen)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
       >
