@@ -99,6 +99,18 @@ describe('Plats de la cantine', () => {
     expect(writes).toEqual([]);
   });
 
+  it('says in the window why a dish is refused, and keeps what was typed', async () => {
+    const { user } = openCatalogue([], () => refuse(503));
+    await user.click(await screen.findByRole('button', { name: 'Nouveau plat' }));
+
+    await user.type(inDialog().getByLabelText('Nom du plat'), 'Brik au thon');
+    await user.click(inDialog().getByRole('button', { name: 'Créer le plat' }));
+
+    expect(await inDialog().findByRole('alert')).toHaveTextContent(fr.errors.status.unavailable);
+    expect(useToastStore.getState().toasts).toEqual([]);
+    expect(inDialog().getByLabelText('Nom du plat')).toHaveValue('Brik au thon');
+  });
+
   it('asks before removing a dish and says that the menus keep it', async () => {
     const { user, writes } = openCatalogue([COUSCOUS], () => null);
     await user.click(await screen.findByRole('button', { name: 'Supprimer Couscous royal' }));
