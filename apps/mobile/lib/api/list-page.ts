@@ -7,18 +7,24 @@ export interface Page<T> {
   total: number;
 }
 
+/** What narrows a list besides its search: `{ status: 'PENDING' }`. */
+export type Filters = Readonly<Record<string, string | undefined>>;
+
 export interface PageRequest {
   page: number;
   pageSize: number;
   search?: string;
+  filters?: Filters;
 }
 
 export function fetchPage<T>(
   path: string,
-  { page, pageSize, search }: PageRequest,
+  { page, pageSize, search, filters }: PageRequest,
 ): Promise<Page<T>> {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-  if (search) query.set('search', search);
+  for (const [name, value] of Object.entries({ search, ...filters })) {
+    if (value) query.set(name, value);
+  }
   return fetchApi<Page<T>>(`${path}?${query}`);
 }
 

@@ -84,15 +84,29 @@ export function buttonNames(): string[] {
   return buttons().map(nameOf);
 }
 
-/** Presses the button whose name starts with `name`, like a finger would: not when it is disabled. */
+/**
+ * Presses the button of this name, or else the last one whose name starts with it, like a
+ * finger would: not when it is disabled.
+ */
 export async function press(name: string): Promise<void> {
-  const button = buttons()
-    .filter((node) => nameOf(node).startsWith(name))
-    .at(-1);
+  const candidates = buttons().filter((node) => nameOf(node).startsWith(name));
+  const button = candidates.filter((node) => nameOf(node) === name).at(-1) ?? candidates.at(-1);
   if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
   if (button.props.disabled) throw new Error(`The button "${name}" is disabled`);
   const onPress = button.props.onPress as () => void;
   await act(async () => onPress());
+  await settle();
+}
+
+/** Two presses before the screen is drawn again, as with a double tap on a slow phone. */
+export async function pressTwice(name: string): Promise<void> {
+  const button = buttons().find((node) => nameOf(node) === name);
+  if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
+  const onPress = button.props.onPress as () => void;
+  await act(async () => {
+    onPress();
+    onPress();
+  });
   await settle();
 }
 

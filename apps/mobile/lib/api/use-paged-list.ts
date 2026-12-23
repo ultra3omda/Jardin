@@ -1,13 +1,15 @@
 import { keepPreviousData, useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import { fetchPage } from './list-page';
+import { fetchPage, type Filters } from './list-page';
 import { LIVE_DATA_STALE_MS } from './live-data';
 
 const PAGE_SIZE = 25;
 
 /** Long enough for a word: the phones of a school share their quota of calls. */
 const SEARCH_PAUSE_MS = 400;
+
+const NO_FILTER: Filters = {};
 
 export interface PagedList<T> {
   /** The entries loaded so far. */
@@ -43,13 +45,17 @@ function useSettled(text: string): string {
  * A long list of the API, a page more on demand, with its search: no entry is out
  * of reach. `key` is the key of the whole list; invalidate it after a change.
  */
-export function usePagedList<T extends { id: string }>(key: QueryKey, path: string): PagedList<T> {
+export function usePagedList<T extends { id: string }>(
+  key: QueryKey,
+  path: string,
+  filters = NO_FILTER,
+): PagedList<T> {
   const [typed, setTyped] = useState('');
   const wanted = useSettled(typed.trim());
   const { data, ...query } = useInfiniteQuery({
-    queryKey: [...key, 'pages', wanted],
-    queryFn: async ({ pageParam }) => ({
-      ...(await fetchPage<T>(path, { page: pageParam, pageSize: PAGE_SIZE, search: wanted })),
+    queryKey: [...key, 'pages', wanted, filters],
+    queryFn: async ({ pageParam: page }) => ({
+      ...(await fetchPage<T>(path, { page, pageSize: PAGE_SIZE, search: wanted, filters })),
       search: wanted,
     }),
     initialPageParam: 1,
