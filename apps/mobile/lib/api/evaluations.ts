@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, fetchApi, isNetworkError } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 
@@ -97,9 +97,16 @@ export interface CreateEvaluationInput {
   maxScore: number;
 }
 
-interface ListEvaluationsResponse {
+export interface EvaluationFilters {
+  classId?: string;
+  gradePeriodId?: string;
+}
+
+interface EvaluationPage {
   items: Evaluation[];
   total: number;
+  page: number;
+  pageSize: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -151,12 +158,30 @@ export function useAdminClassPerf() {
 
 // ── Management (admin + teacher) ─────────────────────────────────────────────
 
-/** List evaluations, optionally filtered by class. */
-export function useEvaluations(classId?: string) {
-  const qs = classId ? `?classId=${encodeURIComponent(classId)}` : '';
-  return useQuery({
-    queryKey: ['evaluations', 'list', classId ?? 'all'] as const,
-    queryFn: () => fetchApi<ListEvaluationsResponse>(`/api/evaluations${qs}`),
+/** An evaluation created between two pages pushes the last one of a page onto the next. */
+function withoutDuplicates(evaluations: Evaluation[]): Evaluation[] {
+  return [...new Map(evaluations.map((evaluation) => [evaluation.id, evaluation])).values()];
+}
+
+/**
+ * The evaluations of this school year, or of the class or term asked for, latest first;
+ * `fetchNextPage` adds older ones. Teachers get those of their classes.
+ */
+export function useEvaluations({ classId, gradePeriodId }: EvaluationFilters) {
+  return useInfiniteQuery({
+    queryKey: ['evaluations', 'list', classId ?? '', gradePeriodId ?? ''] as const,
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({ page: String(pageParam) });
+      if (classId) query.append('classId', classId);
+      if (gradePeriodId) query.append('gradePeriodId', gradePeriodId);
+      return fetchApi<EvaluationPage>(`/api/evaluations?${query.toString()}`);
+    },
+    initialPageParam: 1,
+    getNextPageParam: ({ page, pageSize, total }) => (page * pageSize < total ? page + 1 : null),
+    select: ({ pages }) => ({
+      total: pages[0]?.total ?? 0,
+      items: withoutDuplicates(pages.flatMap(({ items }) => items)),
+    }),
   });
 }
 
