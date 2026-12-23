@@ -6,11 +6,11 @@ import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
-import { formatDay } from '@/lib/ui/format-day';
 import { formatMoney } from '@/lib/ui/format-money';
 import { ofPerson } from '@/lib/ui/of-person';
 
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
+import { contractDays } from './contract-text';
 import { EmployeeName } from './employee-name';
 import { CONTRACT_STATUSES, CONTRACT_TYPE_LABELS } from './labels';
 import { StaffTable } from './staff-table';
@@ -61,7 +61,7 @@ interface RowProps {
 }
 
 function ContractRow({ contract, onAsk }: RowProps) {
-  const { type, status, startDate, endDate, baseSalary, currency, employeeName } = contract;
+  const { type, status, baseSalary, currency, employeeName } = contract;
   const actions = ACTIONS.filter(({ kind }) => kind !== 'end' || status === 'ACTIVE');
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
@@ -70,10 +70,7 @@ function ContractRow({ contract, onAsk }: RowProps) {
       </td>
       <td className="px-4 py-3 text-muted-foreground">{CONTRACT_TYPE_LABELS[type]}</td>
       <td className="whitespace-nowrap px-4 py-3">{formatMoney(baseSalary, currency)}</td>
-      <td className="px-4 py-3 text-muted-foreground">
-        {formatDay(startDate)}
-        {endDate && ` → ${formatDay(endDate)}`}
-      </td>
+      <td className="px-4 py-3 text-muted-foreground">{contractDays(contract)}</td>
       <td className="px-4 py-3">
         <StatusPill {...CONTRACT_STATUSES[status]} />
       </td>

@@ -15,6 +15,8 @@ const OFFICE_AND_FAMILIES: SchoolRole[] = [...OFFICE, 'PARENT'];
 const CLASSROOM: SchoolRole[] = ['SCHOOL_ADMIN', 'TEACHER'];
 const CLASSROOM_AND_FAMILIES: SchoolRole[] = [...CLASSROOM, 'PARENT'];
 const TEAM: SchoolRole[] = [...CLASSROOM, 'STAFF'];
+/** They have a contract, leave and payslips. */
+const EMPLOYEES: SchoolRole[] = ['TEACHER', 'STAFF'];
 
 interface Page {
   /** Those the API answers, and for whom the page has something to show. */
@@ -25,6 +27,7 @@ interface Page {
 export const PAGES: Record<string, Page> = {
   '/dashboard': { roles: ROLES },
   '/profile': { roles: ROLES },
+  '/mon-dossier': { roles: EMPLOYEES },
 
   '/students': { roles: TEAM },
   '/classes': { roles: TEAM },

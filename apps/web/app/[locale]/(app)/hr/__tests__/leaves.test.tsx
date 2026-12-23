@@ -207,15 +207,19 @@ describe('the leave of the staff', () => {
     expect(row).toHaveTextContent('Une autre personne de la direction doit y répondre.');
   });
 
-  it('can be kept to what waits for an answer', async () => {
-    const sent = school();
+  it('can be kept to what waits for an answer, and says when nothing does', async () => {
+    const sent = school([aLeave({ status: 'APPROVED' })], {
+      'GET /api/hr/leaves': ({ query }) =>
+        query.get('status') === 'PENDING' ? allOf() : allOf(aLeave({ status: 'APPROVED' })),
+    });
     const user = await openLeaves();
 
     await user.selectOptions(screen.getByLabelText('Statut'), 'En attente');
 
-    await waitFor(() => {
-      const last = sent.filter(({ path }) => path === '/api/hr/leaves').at(-1);
-      expect(last?.query.get('status')).toBe('PENDING');
-    });
+    expect(
+      await screen.findByText('Aucune demande avec le statut « En attente »'),
+    ).toBeInTheDocument();
+    const last = sent.filter(({ path }) => path === '/api/hr/leaves').at(-1);
+    expect(last?.query.get('status')).toBe('PENDING');
   });
 });

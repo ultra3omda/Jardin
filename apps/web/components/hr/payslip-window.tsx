@@ -7,21 +7,17 @@ import { NotSaved } from '@/components/crud/not-saved';
 import { PayslipComponentForm } from '@/components/crud/payslip-component-form';
 import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
-import { ErrorRetry } from '@/components/ui/error-retry';
-import { Modal, ModalActions } from '@/components/ui/modal';
-import { Skeleton } from '@/components/ui/skeleton';
-import { addPayslipLine, getPayslip, HR_KEY, removePayslipLine, type Payslip } from '@/lib/api/hr';
+import { ModalActions } from '@/components/ui/modal';
+import { addPayslipLine, HR_KEY, removePayslipLine, type Payslip } from '@/lib/api/hr';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useResource } from '@/lib/hooks/use-resource';
-import { ofPerson } from '@/lib/ui/of-person';
 import type { PayslipLineValues } from '@/lib/validation/hr.schemas';
 
 import { useDownloadPayslip } from './download-payslip';
 import { useGeneratePayslip } from './generate-payslip';
+import { PayslipFrame } from './payslip-frame';
 import { PayslipQuestions, type PayslipQuestion } from './payslip-questions';
 import { PayslipSheet } from './payslip-sheet';
-import { monthTitle } from './payslip-text';
 
 interface Props {
   id: string;
@@ -30,27 +26,10 @@ interface Props {
 
 /** One payslip, for the direction: completed, issued, then only cancelled. */
 export function PayslipWindow({ id, onClose }: Props) {
-  const { data, isError, refetch } = useResource([...HR_KEY, 'payslips', id], (token) =>
-    getPayslip(token, id),
-  );
   return (
-    <Modal
-      open
-      size="xl"
-      title={data ? `Fiche de paie ${ofPerson(data.employeeName)}` : 'Fiche de paie'}
-      description={data && monthTitle(data.period)}
-      onClose={onClose}
-      // A line may have been typed.
-      dismissible={data?.status !== 'DRAFT'}
-    >
-      {data ? (
-        <PayslipContent payslip={data} onClose={onClose} />
-      ) : isError ? (
-        <ErrorRetry message="Impossible de charger cette fiche de paie." onRetry={refetch} />
-      ) : (
-        <Skeleton className="h-64" />
-      )}
-    </Modal>
+    <PayslipFrame id={id} onClose={onClose}>
+      {(payslip) => <PayslipContent payslip={payslip} onClose={onClose} />}
+    </PayslipFrame>
   );
 }
 

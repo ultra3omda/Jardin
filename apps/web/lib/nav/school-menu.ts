@@ -79,8 +79,12 @@ const COMMUNICATION = section('communication', 'Communication', [
   page('appointments', 'Rendez-vous'),
 ]);
 
-const ACCOUNT = section('compte', 'Compte', [
-  page('profile', 'Profil', '/profile', ICONS.branding),
+const PROFILE = page('profile', 'Profil', '/profile', ICONS.branding);
+const ACCOUNT = section('compte', 'Compte', [PROFILE]);
+/** Those who work at the school, the direction aside, also find their own contract and leave. */
+const EMPLOYEE_ACCOUNT = section('compte', 'Compte', [
+  page('ownFile', 'Mon dossier', '/mon-dossier', ICONS.hrPayroll),
+  PROFILE,
 ]);
 
 const FINANCE = section('finance', 'Finance', [
@@ -156,7 +160,7 @@ function teacherMenu({ terms, hasNursery, hasPrimary }: School): NavSection[] {
       page('schedule', 'Mon emploi du temps'),
     ]),
     COMMUNICATION,
-    ACCOUNT,
+    EMPLOYEE_ACCOUNT,
   ];
 }
 
@@ -196,6 +200,6 @@ function staffMenu({ terms, hasPrimary }: School): NavSection[] {
     section('pedagogie', 'Pédagogie', only(hasPrimary, REPORT_CARDS)),
     section('outils', 'Outils', [IMPORTS]),
     COMMUNICATION,
-    ACCOUNT,
+    EMPLOYEE_ACCOUNT,
   ];
 }

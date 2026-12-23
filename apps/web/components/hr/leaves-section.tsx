@@ -14,6 +14,7 @@ import { EmployeeName } from './employee-name';
 import { LEAVE_STATUSES, LEAVE_TYPE_LABELS } from './labels';
 import { LeaveQuestions, type LeaveQuestion } from './leave-questions';
 import { leaveDays } from './leave-text';
+import { Remark } from './remark';
 import { RequestLeaveForStaff } from './request-leave';
 import { StaffTable } from './staff-table';
 import { StatusPill } from './status-pill';
@@ -23,6 +24,17 @@ const COLUMNS = ['Employé', 'Type', 'Dates', 'Jours', 'Statut', 'Actions'];
 const STATUS_OPTIONS = Object.fromEntries(
   Object.entries(LEAVE_STATUSES).map(([status, { label }]) => [status, label]),
 ) as Record<LeaveStatus, string>;
+
+const NOTHING_YET = {
+  emptyTitle: 'Aucune demande',
+  emptyDescription:
+    'Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l’écrire pour eux.',
+};
+
+const noneWith = (status: string) => ({
+  emptyTitle: `Aucune demande avec le statut « ${status} »`,
+  emptyDescription: 'Choisissez un autre statut pour voir les autres demandes.',
+});
 
 /** The leave of all the staff, answered by the direction. */
 export function LeavesSection() {
@@ -58,9 +70,8 @@ export function LeavesSection() {
         counted={['demande', 'demandes']}
         searchLabel="Rechercher un employé"
         errorMessage="Impossible de charger les congés."
-        emptyTitle="Aucune demande"
-        emptyDescription="Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l’écrire pour eux."
-        emptyAction={request}
+        {...(status ? noneWith(LEAVE_STATUSES[status].label) : NOTHING_YET)}
+        emptyAction={status ? undefined : request}
         skeletonCols={COLUMNS.length}
       >
         <StaffTable label="Congés" columns={COLUMNS}>
@@ -102,11 +113,6 @@ function LeaveRow({ leave, onAsk }: RowProps) {
       </td>
     </tr>
   );
-}
-
-function Remark({ text }: { text: string | null }) {
-  if (!text) return null;
-  return <p className="mt-1 max-w-xs break-words text-xs text-muted-foreground">{text}</p>;
 }
 
 const ACTIONS = {
