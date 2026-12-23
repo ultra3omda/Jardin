@@ -65,10 +65,17 @@ case "$task" in
     container_command='if [ "${DRY_RUN:-true}" = "false" ]; then set -- --apply; else set --; fi; pnpm exec tsx scripts/backfill-student-links.ts "$@"'
     ;;
   import-educakids)
-    allowed_parameters='TENANT_NAME DRY_RUN'
-    required_parameters='TENANT_NAME'
-    # Dry-run unless DRY_RUN is exactly "false".
-    container_command='if [ "${DRY_RUN:-true}" = "false" ]; then set --; else set -- --dry-run; fi; pnpm exec tsx scripts/import-educakids.ts --ensure-tenant "$TENANT_NAME" --phase all "$@"'
+    # The school is named twice, by its address and by its name: the script
+    # compares them. A simulation unless DRY_RUN is exactly "false".
+    allowed_parameters='TENANT_SLUG TENANT_NAME SCHOOL_YEAR DEFAULT_SEX ACCEPT DRY_RUN'
+    required_parameters='TENANT_SLUG TENANT_NAME'
+    container_command='
+      set -- --slug "$TENANT_SLUG" --name "$TENANT_NAME"
+      [ -z "${SCHOOL_YEAR:-}" ] || set -- "$@" --school-year "$SCHOOL_YEAR"
+      [ -z "${DEFAULT_SEX:-}" ] || set -- "$@" --default-sex "$DEFAULT_SEX"
+      [ -z "${ACCEPT:-}" ] || set -- "$@" --accept "$ACCEPT"
+      [ "${DRY_RUN:-true}" != "false" ] || set -- "$@" --apply
+      pnpm exec tsx scripts/import-educakids.ts "$@"'
     ;;
 esac
 
@@ -95,6 +102,11 @@ done
 for name in $required_parameters; do
   [[ -n "${!name:-}" ]] || die "$EXIT_USAGE" "parameter $name is required by $task"
 done
+
+# Preprod holds invented people only: unreviewed code and test accounts read it.
+if [[ "$task" == 'import-educakids' && "$env" != 'prod' && "${DRY_RUN:-true}" == 'false' ]]; then
+  die "$EXIT_FORBIDDEN" 'a real import holds personal data: it only runs on prod'
+fi
 
 if [[ "$task" == 'import-educakids' ]]; then
   work_dir="$(mktemp -d "$(env_dir "$env")/.import.XXXXXX")"

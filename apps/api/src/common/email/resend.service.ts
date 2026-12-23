@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
 import { outsideServiceLimit } from '../http/time-limit';
 import { errorKind } from '../logger/error-kind';
+import { isUndeliverableEmail } from './undeliverable-address';
 
 export interface SendEmailOptions {
   /** The school the mail is sent for; `null` when Klasso itself writes. */
@@ -22,12 +23,14 @@ export interface SendEmailOptions {
 
 export interface SendResult {
   success: boolean;
-  /** true when no send was attempted: a demo school writes to nobody. */
+  /** true when no send was attempted: a demo school, or an address nobody reads. */
   skipped?: boolean;
   id?: string;
   /** Code of the failure. The provider's own sentence may quote the address. */
   error?: string;
 }
+
+const NO_REAL_ADDRESS_SKIP = { success: false, skipped: true, error: 'NO_REAL_ADDRESS' } as const;
 
 /**
  * Thin wrapper around the Resend SDK. Renders @react-email JSX templates to
@@ -59,6 +62,10 @@ export class ResendService {
 
   async send(opts: SendEmailOptions): Promise<SendResult> {
     const from = opts.from ?? this.defaultFrom;
+    if (isUndeliverableEmail(opts.to)) {
+      this.logger.log(`E-mail not sent, no real address: kind=${opts.kind}`);
+      return NO_REAL_ADDRESS_SKIP;
+    }
     try {
       if (await this.demoSchools.isDemo(opts.tenantId)) {
         this.logger.log(`E-mail not sent, demo school: kind=${opts.kind}`);
