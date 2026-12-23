@@ -3,8 +3,8 @@
 import { apiGet, apiPost } from './http';
 
 /**
- * V3-B — Messaging API client (REST).
- * Pour le temps réel : voir `lib/messaging/socket.ts`.
+ * Conversations between two people of a school. To hear about new messages as
+ * they arrive, see `lib/messaging/live-messages.ts`.
  */
 const BASE = '/api/messaging';
 
@@ -64,7 +64,7 @@ export async function listMessages(
   return apiGet(url, token);
 }
 
-export async function sendMessageHttp(
+export async function sendMessage(
   token: string,
   conversationId: string,
   body: string,

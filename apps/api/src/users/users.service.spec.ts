@@ -6,8 +6,10 @@ import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
+import { LiveConnectionsService } from '../auth/core/live-connections.service';
 import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { PushTokensService } from '../common/push/push-tokens.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -101,7 +103,9 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         AccountSessionsService,
+        LiveConnectionsService,
         PasswordLinksService,
+        TenantContextService,
         { provide: PushTokensService, useValue: { assign: assignPhone } },
         { provide: PrismaService, useValue: prisma },
         {
