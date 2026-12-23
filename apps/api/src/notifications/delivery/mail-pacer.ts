@@ -76,7 +76,8 @@ export class MailPacer implements OnModuleDestroy {
     const startedAt = Date.now();
     try {
       const result = await mail.send();
-      if (!result) return 0;
+      // The provider saw nothing of it: a demo school, or an address nobody reads.
+      if (!result || result.skipped) return 0;
       if (!result.success && WORTH_ANOTHER_TRY.has(result.error ?? '')) return this.postpone(mail);
     } catch (err) {
       this.logger.error(`Mail not written: ${errorKind(err)}`);

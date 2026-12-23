@@ -125,10 +125,13 @@ describe('MailPacer', () => {
     expect(order).toEqual(['announcement 1', 'absence', 'announcement 2', 'announcement 3']);
   });
 
-  it('wastes no time on the mails that do not have to leave any more', async () => {
+  it.each([
+    ['that do not have to leave any more', null],
+    ['the provider never sees', { success: false, skipped: true }],
+  ])('wastes no time on the mails %s', async (_, result) => {
     const send = vi.fn().mockResolvedValue(SENT);
 
-    for (let index = 0; index < 100; index += 1) pacer.add('mass', async () => null);
+    for (let index = 0; index < 100; index += 1) pacer.add('mass', async () => result);
     pacer.add('mass', send);
     await vi.advanceTimersByTimeAsync(SECOND_MS);
 
