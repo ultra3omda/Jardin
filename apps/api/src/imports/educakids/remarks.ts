@@ -4,8 +4,8 @@
  */
 export const GAPS = {
   'unmatched-payments':
-    'paiements dont l’élève n’est pas reconnu : non importés, à corriger dans EducaKids ou à saisir à la main',
-  'unreadable-payments': 'paiements illisibles : non importés',
+    'paiements dont l’élève n’est pas reconnu : non importés. Corrigez le nom dans EducaKids et importez de nouveau : saisis à la main, ils seraient comptés deux fois',
+  'unreadable-payments': 'paiements illisibles : non importés, à corriger dans EducaKids',
   'vanished-payments':
     'paiements déjà importés que l’export ne contient plus (corrigés ou supprimés dans EducaKids) : ils restent dans Klasso, à annuler à la main',
   'cheque-dates':

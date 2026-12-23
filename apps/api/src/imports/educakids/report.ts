@@ -92,7 +92,7 @@ function paymentFigures({ method, read, created, unmatched, repaired }: PaymentS
   };
   return [
     '',
-    `${SPREADSHEETS[method]} : ${read.count} lignes lues, ${amount(read)}`,
+    `${SPREADSHEETS[method]} : ${read.count} ${read.count > 1 ? 'lignes lues' : 'ligne lue'}, ${amount(read)}`,
     figure(created.count, `nouveaux paiements, ${amount(created)}`),
     figure(known.count, `déjà dans Klasso, ${amount(known)} (${repaired} complétés)`),
     figure(unmatched.count, `sans élève, ${amount(unmatched)}`),
