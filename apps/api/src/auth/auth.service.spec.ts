@@ -394,9 +394,10 @@ describe('AuthService', () => {
         tenantId: 'tenant-1',
         revokedAt: null,
       });
+      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
       await service.logout('whatever', {});
-      expect(prisma.refreshToken.update).toHaveBeenCalledWith({
-        where: { id: 'rt1' },
+      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rt1', revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
     });
@@ -404,7 +405,7 @@ describe('AuthService', () => {
     it('silently succeeds when the token is unknown', async () => {
       prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
       await expect(service.logout('unknown', {})).resolves.toBeUndefined();
-      expect(prisma.refreshToken.update).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
   });
 

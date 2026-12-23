@@ -45,6 +45,13 @@ export class AuthService {
   private static readonly REFRESH_GRACE_WINDOW_MS = 30_000;
 
   /**
+   * How many rotations a client may lag behind and still have its session
+   * found. Racing tabs are one or two behind; the bound only stops a very old
+   * token from walking a month of rotations.
+   */
+  private static readonly MAX_ROTATION_HOPS = 10;
+
+  /**
    * Account lockout (brute-force defense). After {@link LOCKOUT_THRESHOLD}
    * failed password attempts within {@link LOCKOUT_WINDOW_MS}, a known account
    * is temporarily locked. This complements the per-IP login throttle: the
@@ -377,21 +384,20 @@ export class AuthService {
     };
   }
 
+  /**
+   * Closes the session a refresh token belongs to. Silently succeeds for an
+   * unknown, expired or already closed one, so the caller learns nothing.
+   */
   async logout(token: string, meta: RequestMeta): Promise<void> {
     const tokenHash = hashRefreshToken(token);
     const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
-    if (stored && !stored.revokedAt) {
-      await this.prisma.refreshToken.update({
-        where: { id: stored.id },
-        data: { revokedAt: new Date() },
-      });
+    if (stored && (await this.closeSession(stored.id))) {
       await this.logAudit('auth.logout', {
         userId: stored.userId,
         tenantId: stored.tenantId,
         ...meta,
       });
     }
-    // Silently succeed for unknown/already-revoked tokens — avoids leaking info
   }
 
   /**
@@ -496,6 +502,31 @@ export class AuthService {
       user: this.userToDto(user),
       tenant: tenant ? this.tenantToDto(tenant) : null,
     };
+  }
+
+  /**
+   * Revokes the live token of a session. When a concurrent refresh has already
+   * rotated the one we were given, the session goes on under its successor:
+   * follow it, or logging out would leave the session open.
+   *
+   * @returns whether a live token was found and revoked.
+   */
+  private async closeSession(refreshTokenId: string): Promise<boolean> {
+    let id: string | null = refreshTokenId;
+    for (let hop = 0; id && hop <= AuthService.MAX_ROTATION_HOPS; hop += 1) {
+      const { count } = await this.prisma.refreshToken.updateMany({
+        where: { id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (count > 0) return true;
+      const revoked: { replacedByTokenId: string | null } | null =
+        await this.prisma.refreshToken.findUnique({
+          where: { id },
+          select: { replacedByTokenId: true },
+        });
+      id = revoked?.replacedByTokenId ?? null;
+    }
+    return false;
   }
 
   private async revokeAllUserTokens(userId: string): Promise<void> {
