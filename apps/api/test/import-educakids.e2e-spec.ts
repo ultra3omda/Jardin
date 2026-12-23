@@ -51,16 +51,16 @@ const FIRST_EXPORT: ExportRows = {
     },
   ],
   cash: [
-    { name: 'Sami Testfam', amount: '1 150,500', day: '05/11/2026', month: 'November' },
-    { name: 'Sami Testfam', amount: '150,000', day: '05/10/2026' },
+    { name: 'Sami Testfam', amount: '1 150,500', day: '2026-11-05Z', month: 'November' },
+    { name: 'Sami Testfam', amount: '150.0', day: '2026-10-05Z' },
     { name: 'Adam Autrefam', amount: 150, day: '05/10/2026' },
   ],
   cheques: [
     {
       name: 'Lina Testfam',
       amount: '300',
-      day: '05/03/2027',
-      receivedOn: '05/10/2026',
+      day: '2027-03-05Z',
+      receivedOn: '2026-10-05Z',
       number: '0001234',
       bank: 'BANQUESSAI',
       group: PROTOS,
@@ -300,7 +300,7 @@ describe('Import of an EducaKids export (e2e)', () => {
         ],
         // The newest payment comes first, as in EducaKids.
         cash: [
-          { name: 'Nour Testfam', amount: 90, day: '01/12/2026', month: 'December' },
+          { name: 'Nour Testfam', amount: 90, day: '2026-12-01Z', month: 'December' },
           ...FIRST_EXPORT.cash,
         ],
       });
