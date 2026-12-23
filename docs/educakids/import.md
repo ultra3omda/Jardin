@@ -41,8 +41,8 @@ sur le serveur :
 | `ACCEPT`      | `--accept`       | Écarts acceptés : `unmatched-payments:3,empty-groups:1`     |
 | `DRY_RUN`     | `--apply`        | Rien n'est écrit, sauf si `DRY_RUN` vaut exactement `false` |
 
-Le workflow a les mêmes paramètres, en minuscules. L'année est obligatoire quand l'export n'est pas de l'année en cours, par exemple un export de juin
-importé en septembre.
+Le workflow a les mêmes paramètres, en minuscules. L'année est à donner quand l'export n'est pas de
+l'année en cours, par exemple un export de juin importé en septembre.
 
 ## Lire le rapport
 
@@ -53,20 +53,20 @@ identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
 
 ### Écarts qui arrêtent l'import
 
-| Code                  | Que faire                                                                                                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unmatched-payments`  | Corriger le nom dans EducaKids. Pour un élève parti, créer sa fiche dans Klasso (même nom). Puis importer de nouveau. Saisir le paiement à la main le compterait deux fois |
-| `unreadable-payments` | Corriger le montant ou la date dans EducaKids                                                                                                                              |
-| `vanished-payments`   | Corrigé ou supprimé dans EducaKids depuis : annuler l'ancien paiement dans Klasso, puis sa facture                                                                         |
-| `cheque-dates`        | Vérifier le sens des deux dates avant tout import                                                                                                                          |
-| `unusable-pupils`     | Compléter le nom ou la date de naissance ; un élève dans deux groupes n'est créé qu'une fois                                                                               |
-| `absent-pupils`       | L'élève n'est plus dans EducaKids : l'archiver dans Klasso s'il est parti                                                                                                  |
-| `other-pupils`        | Des élèves saisis dans Klasso ne sont pas dans l'export : vérifier que c'est la bonne école                                                                                |
-| `unknown-sex`         | Remplir le sexe dans EducaKids, ou donner `DEFAULT_SEX`. Un grand nombre signale une colonne déplacée                                                                      |
-| `teacher-conflicts`   | Sans nom, plusieurs comptes du même nom, ou adresse d'un autre compte : corriger, ou créer le compte à la main. Le prochain import le reconnaît                            |
-| `empty-groups`        | Vérifier dans EducaKids que le groupe est bien vide                                                                                                                        |
-| `deleted-classes`     | Une classe supprimée dans Klasso est encore dans EducaKids : elle serait créée de nouveau                                                                                  |
-| `unverified-export`   | Le contrôle de l'export manque ou contredit les fichiers : relancer l'extraction                                                                                           |
+| Code                  | Que faire                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unmatched-payments`  | Corriger le nom dans EducaKids. Pour un élève parti, créer sa fiche dans Klasso (même nom) et l'archiver. Puis importer de nouveau : saisi à la main, le paiement serait compté deux fois |
+| `unreadable-payments` | Corriger le montant ou la date dans EducaKids                                                                                                                                             |
+| `vanished-payments`   | Corrigé ou supprimé dans EducaKids depuis : annuler l'ancien paiement dans Klasso, puis sa facture                                                                                        |
+| `cheque-dates`        | Vérifier le sens des deux dates avant tout import                                                                                                                                         |
+| `unusable-pupils`     | Compléter le nom ou la date de naissance ; un élève dans deux groupes n'est créé qu'une fois                                                                                              |
+| `absent-pupils`       | L'élève n'est plus dans EducaKids : l'archiver dans Klasso s'il est parti                                                                                                                 |
+| `other-pupils`        | Des élèves saisis dans Klasso ne sont pas dans l'export : vérifier que c'est la bonne école                                                                                               |
+| `unknown-sex`         | Remplir le sexe dans EducaKids, ou donner `DEFAULT_SEX`. Un grand nombre signale une colonne déplacée                                                                                     |
+| `teacher-conflicts`   | Sans nom, plusieurs comptes du même nom, ou adresse d'un autre compte : corriger, ou créer le compte à la main. Le prochain import le reconnaît                                           |
+| `empty-groups`        | Vérifier dans EducaKids que le groupe est bien vide                                                                                                                                       |
+| `deleted-classes`     | Une classe supprimée dans Klasso est encore dans EducaKids : elle serait créée de nouveau                                                                                                 |
+| `unverified-export`   | Le contrôle de l'export manque ou contredit les fichiers : relancer l'extraction                                                                                                          |
 
 ### À vérifier après l'import
 
@@ -96,6 +96,8 @@ identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
   numéro de remplissage (`00000000`) ne réunit personne. EducaKids n'a pas leur e-mail : le compte reçoit
   une adresse en `@import.invalid`, un domaine qui n'existe pas, et Klasso n'y envoie rien. Le parent
   peut se connecter quand l'école l'a remplacée par la vraie, depuis la page Parents.
+- **Enseignants** : un compte à l'adresse que donne EducaKids. L'import n'envoie aucun message : ils
+  choisissent leur mot de passe avec « Mot de passe oublié ».
 - **Paiements** : une facture payée par paiement, avec une ligne « Reprise EducaKids », datée du jour du
   paiement.
 
@@ -115,8 +117,9 @@ avec la banque). À confirmer sur 5 chèques avec la direction avant le premier 
 | Enseignant | son numéro d'identité, son téléphone ou son adresse, sinon son nom                             |
 | Paiement   | l'élève, les frais, le mois, le jour et le montant, et son rang parmi les paiements identiques |
 
-Du numéro d'identité d'un enseignant, Klasso ne garde qu'une empreinte. Un import interrompu n'a rien
-écrit : le relancer. Deux imports de la même école ne tournent jamais ensemble.
+Un paiement déjà importé reste à l'élève qui l'a, même si un homonyme arrive ou si l'école corrige un
+nom. Du numéro d'identité d'un enseignant, Klasso ne garde qu'une empreinte. Un import interrompu n'a
+rien écrit : le relancer. Deux imports de la même école ne tournent jamais ensemble.
 
 ## Réparer une école importée avec la première version (juin 2026)
 
@@ -138,9 +141,15 @@ UPDATE users SET "deletedAt" = now()
  WHERE "tenantId" = (SELECT id FROM tenants WHERE slug = '<école>')
    AND role = 'SCHOOL_ADMIN' AND email LIKE 'admin@%.import.klasso.tn' AND "deletedAt" IS NULL;
 
+-- Écoles dont l'adresse est vide ou bancale : à corriger avant tout import
+SELECT id, slug FROM tenants WHERE slug !~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$';
+
 -- Sur la préprod : doit répondre 0, sinon des personnes réelles y ont été copiées
 SELECT count(*) FROM students WHERE "externalRef" LIKE 'ek-%';
 ```
+
+Si la préprod ne répond pas 0 : la remettre à zéro (workflow « Seed demo data » avec `reset`), puis
+supprimer ses sauvegardes, qui contiennent les mêmes personnes.
 
 ## Données personnelles
 
