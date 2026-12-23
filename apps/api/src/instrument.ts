@@ -17,15 +17,15 @@ const nodeEnv = process.env.NODE_ENV ?? 'development';
 if (dsn && dsn.startsWith('https://')) {
   Sentry.init({
     dsn,
-    environment: nodeEnv,
+    // Preprod and production both run with NODE_ENV=production; compose.yml
+    // names the environment and the deployed commit.
+    environment: process.env.SENTRY_ENVIRONMENT || nodeEnv,
     // 10% sampling in prod — fits the Sentry free tier (10k perf events
     // / mo) while still giving meaningful visibility. 0% elsewhere.
     tracesSampleRate: nodeEnv === 'production' ? 0.1 : 0,
     // Default off for RGPD — opt-in PII only.
     sendDefaultPii: false,
-    // Link issues to the release / commit when Railway or Vercel inject it.
-    release:
-      process.env.RAILWAY_GIT_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA,
+    release: process.env.KLASSO_RELEASE || undefined,
   });
 } else {
   // eslint-disable-next-line no-console

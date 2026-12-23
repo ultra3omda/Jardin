@@ -1,52 +1,52 @@
-# Runbook — Supervision (Sentry + uptime + logs)
+# Runbook — Supervision
 
-> Mettre la prod sous surveillance : capture d'erreurs, disponibilité, logs.
-> Sans cela, une panne API reste invisible jusqu'à ce qu'un client la signale.
+> Ce qui surveille la production, ce qui reste à brancher, et où regarder.
 
-## 1. Sentry (capture d'erreurs)
+## 1. Sur le serveur : `klasso-watch`
 
-Le code est déjà instrumenté (web : `sentry.*.config.ts` ; API : `src/instrument.ts`).
-Il suffit de **fournir les DSN en production** — sans DSN, l'app démarre mais
-ne remonte rien.
+Adresses publiques, disques, sauvegardes, certificats : contrôle toutes les cinq minutes, e-mail quand
+un problème apparaît et quand il disparaît. Mise en service : `/mnt/klasso/monitoring.env`, voir
+[`docs/deploy/vps.md`](../deploy/vps.md), « Surveillance ».
 
-- [ ] Créer/ouvrir les projets Sentry `klasso-web` et `klasso-api`.
-- [ ] Renseigner les variables :
-  - Vercel (web) : `NEXT_PUBLIC_SENTRY_DSN_WEB`
-  - Railway (API) : `SENTRY_DSN_API`
-- [ ] Redéployer, puis déclencher une erreur de test et vérifier sa réception.
-- [ ] (Option) Augmenter `tracesSampleRate` (actuellement 0.1) si le volume le permet.
+## 2. Hors du serveur : disponibilité
 
-## 2. Uptime (disponibilité externe)
+Le serveur ne peut pas annoncer sa propre panne. Un service extérieur gratuit (Better Stack,
+UptimeRobot…) doit appeler ces adresses et alerter au bout de deux échecs :
 
-Aucun monitoring externe aujourd'hui (le healthcheck Railway ne sert qu'au
-redémarrage, il n'alerte personne). Mettre en place **Better Stack** (tier
-gratuit : 10 moniteurs) ou équivalent (UptimeRobot…).
+| Adresse                        | Réponse attendue                              |
+| ------------------------------ | --------------------------------------------- |
+| `https://api.klasso.tn/health` | `200` ; `503` si l'API n'atteint plus la base |
+| `https://klasso.tn/api/health` | `200`                                         |
+| `https://app.klasso.tn/`       | `200`                                         |
 
-- [ ] Créer 3 moniteurs HTTP :
-  - `https://api.klasso.tn/health` (attendu : 200, `{"status":"ok"}`)
-  - `https://klasso.tn/` (landing)
-  - `https://klasso-mobile.vercel.app/` (web mobile)
-- [ ] Configurer les alertes (email + éventuellement SMS/Slack).
-- [ ] Définir une page de statut publique (optionnel).
+Pour les sauvegardes : un contrôle de type _heartbeat_ (healthchecks.io…) attendu chaque jour, dont
+l'adresse va dans `BACKUP_HEARTBEAT_URL`. Il alerte aussi quand la sauvegarde n'a pas pu démarrer.
 
-## 3. Agrégation de logs (optionnel mais recommandé)
+## 3. Erreurs : Sentry
 
-L'API journalise via Pino (avec redaction PII — voir
-`apps/api/src/common/logger/logger.module.ts`), mais les logs ne vont que sur la
-sortie standard Railway (rétention limitée, pas de recherche).
+| Application | Réglage                                                                               |
+| ----------- | ------------------------------------------------------------------------------------- |
+| API         | `SENTRY_DSN_API` dans `/mnt/klasso/<env>/app.env`                                     |
+| Web         | variable GitHub Actions `NEXT_PUBLIC_SENTRY_DSN_WEB`, lue à la compilation de l'image |
 
-- [ ] Brancher un sink (Better Stack Logs / Datadog) via un transport Pino.
-- [ ] Ajouter le token correspondant aux variables Railway.
-- [ ] Vérifier que les champs sensibles (santé, paie, tokens) restent bien rédigés.
+Chaque erreur porte son environnement (`prod` ou `preprod`) et, côté serveur, le commit déployé. Aucune
+donnée personnelle n'est envoyée (`sendDefaultPii: false`).
 
-## 4. Base de données (Neon)
+## 4. Journaux
 
-- [ ] Activer **Query Insights** dans la console Neon (gratuit) pour repérer les
-      requêtes lentes / N+1.
-- [ ] Définir les variables de pool si nécessaire côté Railway.
+L'API écrit des lignes JSON (Pino) où les champs sensibles sont masqués
+(`apps/api/src/common/logger/logger.module.ts`). Docker en garde 50 Mo par conteneur :
 
-## Checklist minimale avant facturation
+```bash
+cd /mnt/klasso/prod
+sudo -u klasso-deploy docker compose --project-name klasso-prod --env-file stack.env --env-file images.env logs --since 1h api
+```
 
-- [ ] Sentry DSN actifs (web + API) et testés.
-- [ ] 3 moniteurs uptime actifs avec alertes.
-- [ ] Au moins une personne reçoit les alertes.
+Les journaux des déploiements sont dans `/mnt/klasso/<env>/logs/`, ceux des tâches planifiées dans
+`journalctl -u 'klasso-*'`.
+
+## Avant de facturer un client
+
+- [ ] `monitoring.env` rempli, message d'essai reçu.
+- [ ] Trois contrôles extérieurs actifs, alerte d'essai reçue.
+- [ ] Une erreur d'essai visible dans Sentry pour le web et pour l'API.

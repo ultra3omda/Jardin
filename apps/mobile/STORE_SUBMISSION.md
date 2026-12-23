@@ -39,8 +39,8 @@ navigation **par rôle**, le changement de langue. ⚠️ Les **push notificatio
 ne fonctionnent pas dans Expo Go — c'est attendu (elles marcheront dans un build
 EAS *development*/*preview*).
 
-> Prérequis backend : `api.klasso.tn` doit pointer vers l'API (Railway) et son
-> CORS autoriser l'app. Sinon « Network request failed ».
+> Prérequis : `https://api.klasso.tn/health` répond `200`. Sinon l'app affiche
+> « Network request failed ».
 
 ---
 
@@ -91,7 +91,7 @@ automatiquement la 1ʳᵉ fois (réponds *yes* pour qu'EAS les gère).
   - iOS : 6,7″ (1290×2796) + 5,5″ — depuis le simulateur ou un device.
   - Android : téléphone (≥ 2 captures) + une *feature graphic* 1024×500.
 - **Politique de confidentialité** : URL publique **obligatoire** sur les deux
-  stores (ex. `https://klasso.tn/privacy`).
+  stores : `https://klasso.tn/fr/legal/privacy`.
 - **Textes** : nom (Klasso), sous-titre, description, mots-clés, catégorie
   (Éducation), classification d'âge.
 

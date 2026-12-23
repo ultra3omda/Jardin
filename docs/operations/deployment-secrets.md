@@ -1,53 +1,52 @@
-# Runbook — Secrets de déploiement
+# Runbook — Secrets et réglages
 
-> Inventaire des secrets nécessaires au déploiement et à l'exécution en prod,
-> et où les renseigner. Aucun secret n'est commité — tout passe par les
-> dashboards des plateformes / GitHub Actions.
+> Où vit chaque secret et comment le changer. Aucun n'est dans le dépôt, qui est public.
 
-## GitHub Actions (CI/CD)
+## GitHub Actions
 
-| Secret | Workflow | Rôle |
-|---|---|---|
-| `VPS_HOST` | `deploy-vps.yml` et workflows de maintenance | nom ou adresse du serveur |
-| `VPS_SSH_KEY` | idem | clé privée de déploiement, verrouillée côté serveur sur `deploy/bin/klasso-ci` (aucun shell) |
-| `VPS_KNOWN_HOSTS` | idem | empreinte du serveur (`known_hosts`) |
-| `EAS_TOKEN` | (builds mobiles natifs) | EAS Build/Submit, si automatisé |
+| Nom                                                            | Type     | Rôle                                                                           |
+| -------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `VPS_HOST`                                                     | secret   | nom ou adresse du serveur                                                      |
+| `VPS_SSH_KEY`                                                  | secret   | clé de déploiement, limitée côté serveur à `deploy/bin/klasso-ci` (sans shell) |
+| `VPS_KNOWN_HOSTS`                                              | secret   | empreinte du serveur                                                           |
+| `RESEND_API_KEY`                                               | secret   | tests de la CI seulement                                                       |
+| `NEXT_PUBLIC_SENTRY_DSN_WEB`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | variable | valeurs publiques, inscrites dans l'image du site à la compilation             |
 
-> ⚠️ Sans les trois secrets `VPS_*`, le job de déploiement de `deploy-vps.yml` est **sauté avec un avis** :
-> il ne casse pas la CI. Les anciens secrets `VERCEL_*`, `RAILWAY_TOKEN*`, `DATABASE_URL` et
-> `IMPORT_DATABASE_URL` ne sont plus lus par aucun workflow et sont à supprimer en fin de migration
-> (voir `docs/deploy/vps.md`).
+Sans les trois secrets `VPS_*`, le job de déploiement est sauté avec un avis. Les secrets `VERCEL_*` et
+`RAILWAY_TOKEN*` ne sont plus lus par aucun workflow.
 
-## Railway (API) — variables d'environnement
+## Serveur
 
-Obligatoires : `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
-(≥ 32 chars), `CORS_ORIGIN`, `WEB_APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`.
+| Fichier                        | Contenu                                                                    | Modèle                              |
+| ------------------------------ | -------------------------------------------------------------------------- | ----------------------------------- |
+| `/mnt/klasso/<env>/stack.env`  | ports, identifiants PostgreSQL, `DATABASE_URL`                             | `deploy/env/stack.env.example`      |
+| `/mnt/klasso/<env>/app.env`    | API : secrets JWT, Resend, R2, Sentry, ClicToPay, SMS, Turnstile           | `deploy/env/app.env.example`        |
+| `/mnt/klasso/<env>/backup.env` | bucket des sauvegardes distantes                                           | `deploy/env/backup.env.example`     |
+| `/mnt/klasso/monitoring.env`   | destinataire des alertes                                                   | `deploy/env/monitoring.env.example` |
+| `/mnt/klasso/backup.key`       | chiffrement des sauvegardes distantes — **à garder aussi hors du serveur** | —                                   |
 
-Recommandés en prod : `SENTRY_DSN_API`, `R2_*` (exports + assets tenants),
-`DEMO_ACCOUNTS_ENABLED`, `BCRYPT_ROUNDS=12`.
+Tous sont en mode `600`. Après une modification de `app.env` ou de `stack.env`, recréer les conteneurs :
 
-Paiements / SMS / bot (optionnels) : `CLICTOPAY_*`, `ORANGE_SMS_*`, `TURNSTILE_SECRET_KEY`.
+```bash
+cd /mnt/klasso/<env>
+sudo -u klasso-deploy docker compose --project-name klasso-<env> --env-file stack.env --env-file images.env up -d
+curl -i http://127.0.0.1:<port API>/health
+```
 
-Subdomain (dormant) : `ENABLE_SUBDOMAIN_RESOLVER` (cf.
-[subdomain-activation.md](subdomain-activation.md)).
+## Mobile (EAS)
 
-## Vercel (web) — variables
+`EXPO_PUBLIC_API_URL` est fixée par les profils de `apps/mobile/eas.json`. Les identifiants Apple et
+Google restent chez EAS, voir `apps/mobile/STORE_SUBMISSION.md`.
 
-`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SENTRY_DSN_WEB`,
-et pour le subdomain : `NEXT_PUBLIC_ENABLE_SUBDOMAIN`, `NEXT_PUBLIC_BASE_DOMAIN`.
+## Changer un secret compromis
 
-## EAS (mobile)
+1. Le remplacer chez le fournisseur (Resend, Cloudflare, Sentry, ClicToPay…), ou en générer un nouveau
+   sur le serveur (`openssl rand -hex 48` pour les secrets JWT).
+2. Mettre à jour le fichier du serveur ou le secret GitHub, puis recréer les conteneurs.
+3. Révoquer l'ancien.
 
-`EXPO_PUBLIC_API_URL` (injecté au build via `app.config.ts`), credentials Apple
-/ Google pour la soumission (voir `apps/mobile/STORE_SUBMISSION.md`).
+Changer les secrets JWT déconnecte tout le monde : c'est voulu. Le mot de passe PostgreSQL se change
+**aussi** dans la base (`ALTER ROLE … PASSWORD …`), avant de modifier `stack.env` : la variable du
+conteneur ne sert qu'à la création de la base.
 
-## Rotation des secrets
-
-En cas de compromission présumée :
-1. Régénérer le secret sur la plateforme source.
-2. Mettre à jour la variable (Railway / Vercel / GitHub).
-3. Redéployer.
-4. Pour les secrets JWT : la rotation invalide les sessions en cours (refresh
-   tokens) — comportement attendu.
-
-> Référence complète des variables : [`.env.example`](../../.env.example).
+> Liste complète des variables : [`.env.example`](../../.env.example).

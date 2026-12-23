@@ -45,8 +45,7 @@ Les trois répondent avec `X-Robots-Tag: noindex, nofollow`.
   alimentée par les données de démonstration (workflow « Seed demo data »), **jamais** par une copie
   de la production : aucune donnée réelle de parent ou d'élève n'y figure.
 - **Secrets JWT distincts** de la production, e-mail en bac à sable.
-- **Migrations Prisma éprouvées avant `main`** : `prisma migrate deploy` s'exécute au démarrage de
-  l'API de préprod, sur sa propre base.
+- **Migrations Prisma éprouvées avant `main`** : `deploy.sh` les applique d'abord à la base de préprod.
 
 La remise à zéro complète de la base (« Seed demo data » avec `reset`) n'existe que pour la préprod :
 le serveur la refuse sur la production.
@@ -60,5 +59,3 @@ Tout est décrit dans [`vps.md`](./vps.md) : installation du serveur, secrets Gi
 
 - Préprod et production partagent le même serveur : une panne du VPS arrête les deux.
 - Les builds stores (EAS) ne sont pas concernés : ils restent manuels et visent `api.klasso.tn`.
-- Tant que la migration n'est pas terminée (plans B à D), la **production** n'est pas encore sur le
-  VPS : un merge sur `main` échouera au déploiement avec le code `66` (environnement non installé).

@@ -1,0 +1,14 @@
+# Sends the end of a failed unit's journal to the owner. Never enabled: other
+# units name it in OnFailure=.
+[Unit]
+Description=Klasso alert about %i
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/
+ExecStart=/mnt/klasso/bin/notify.sh "Klasso : échec de %i" %i
+TimeoutStartSec=1min
+NoNewPrivileges=true

@@ -1,0 +1,17 @@
+# Restores the last dump beside the live database, checks it, removes the copy.
+# A backup that nobody ever restored is only a hope. Started by its timer.
+[Unit]
+Description=Klasso restoration trial (%i)
+ConditionPathExists=/mnt/klasso/.klasso-disk
+Wants=docker.service
+After=docker.service
+OnFailure=klasso-alert@%n.service
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+WorkingDirectory=/mnt/klasso
+ExecStart=/mnt/klasso/bin/restore.sh %i latest
+TimeoutStartSec=30min
+NoNewPrivileges=true

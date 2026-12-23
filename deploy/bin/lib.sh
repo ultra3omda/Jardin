@@ -22,6 +22,9 @@ readonly EXIT_NOT_INSTALLED=66
 readonly EXIT_NO_DISK=70
 readonly EXIT_BUSY=75
 
+# A dump takes seconds, a deployment a minute or two.
+readonly LOCK_WAIT_SECONDS="${KLASSO_LOCK_WAIT:-300}"
+
 # Created once when the data disk is mounted. Its absence means the mount point
 # is an empty directory on the system disk: nothing may be written there.
 readonly DISK_SENTINEL='.klasso-disk'
@@ -121,12 +124,23 @@ extract_untrusted_archive() { # archive destination
     || die "$EXIT_FORBIDDEN" 'archive could not be extracted'
 }
 
-# Takes an exclusive lock for one environment, held until the script exits, so
-# two deployments of the same environment never interleave.
+# Takes an exclusive lock for one environment, held until the script exits or
+# calls unlock_environment, so that deployments, dumps and restorations of the
+# same environment never interleave. Waits for the operation in progress.
 lock_environment() { # env
   command -v flock > /dev/null 2>&1 || return 0
   exec 9> "$(env_dir "$1")/.lock"
-  flock --nonblock 9 || die "$EXIT_BUSY" "another operation is running on $1"
+  flock --wait "$LOCK_WAIT_SECONDS" 9 || die "$EXIT_BUSY" "another operation is running on $1"
+}
+
+unlock_environment() {
+  command -v flock > /dev/null 2>&1 || return 0
+  exec 9>&-
+}
+
+# Free space of the disk that holds a path, in whole gigabytes.
+free_gb() { # path
+  df --block-size=1G --output=avail "$1" 2> /dev/null | tail -n 1 | tr -d ' '
 }
 
 # Runs `docker compose` for one environment with its project name and files.

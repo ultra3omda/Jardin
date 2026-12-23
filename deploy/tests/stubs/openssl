@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Test double for `openssl`: fakes the certificate checks, encrypts for real.
+#   STUB_EXPIRING=<host>   the certificate of this host is about to expire
+case "${1:-}" in
+  s_client) printf 'certificate of %s\n' "$*" ;;
+  x509)
+    certificate="$(cat)"
+    [[ -n "${STUB_EXPIRING:-}" && "$certificate" == *"-servername $STUB_EXPIRING"* ]] && exit 1
+    exit 0
+    ;;
+  *) PATH="${PATH#*:}" exec openssl "$@" ;;
+esac
