@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { JSX } from 'react';
+import { Image } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 /** The first render of a file loads React Native itself, which is slow on a cold cache. */
@@ -127,15 +128,30 @@ export async function touch(name: string): Promise<void> {
   await settle();
 }
 
-/** Types in the field with this exact label. */
-export async function type(label: string, text: string): Promise<void> {
+/** The field with this exact label. */
+function fieldOf(label: string): ReactTestInstance {
   const field = root()
     .findAll(
       ({ props }) => props.accessibilityLabel === label && typeof props.onChangeText === 'function',
     )
     .at(-1);
   if (!field) throw new Error(`No field "${label}"`);
-  const onChangeText = field.props.onChangeText as (value: string) => void;
+  return field;
+}
+
+/** What is written in the field with this exact label. */
+export const valueOf = (label: string): string => fieldOf(label).props.value as string;
+
+/** The addresses of the pictures on screen. */
+export function pictures(): string[] {
+  return root()
+    .findAll(({ type: kind }) => kind === Image)
+    .map(({ props }) => (props.source as { uri: string }).uri);
+}
+
+/** Types in the field with this exact label. */
+export async function type(label: string, text: string): Promise<void> {
+  const onChangeText = fieldOf(label).props.onChangeText as (value: string) => void;
   await act(async () => onChangeText(text));
   await settle();
 }

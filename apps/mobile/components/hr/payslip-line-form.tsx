@@ -7,7 +7,7 @@ import { HR_KEY, addPayslipLine, type Payslip, type PayslipLineKind } from '@/li
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { amountProblem, hasProblem } from './form-checks';
 import { LINE_KIND_LABELS, optionsOf } from './labels';
-import { NotDone } from './not-done';
+import { NotDone } from '@/components/ui/not-done';
 
 const MAX_LABEL = 160;
 

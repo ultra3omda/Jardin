@@ -11,8 +11,12 @@ interface UploadSlot {
 interface UploadRequest {
   /** The address of the API that gives a place in the storage. */
   slotPath: string;
+  /** What the API has to know besides the kind of file, to give that place. */
+  slot?: Record<string, string>;
   /** The kinds of files the person may choose. */
   accept: string;
+  /** Why the chosen file cannot be sent, if it cannot. */
+  whatIsWrong?: (file: File) => string | null;
   /** What to say when the storage did not take the file. */
   failure: string;
 }
@@ -34,16 +38,20 @@ interface FileInput {
  */
 export async function pickAndUpload({
   slotPath,
+  slot,
   accept,
+  whatIsWrong,
   failure,
 }: UploadRequest): Promise<string | null> {
   if (Platform.OS !== 'web') return null;
   const file = await chooseFile(accept);
   if (!file) return null;
+  const wrong = whatIsWrong?.(file);
+  if (wrong) throw new Error(wrong);
 
   const signed = await fetchApi<UploadSlot>(slotPath, {
     method: 'POST',
-    body: JSON.stringify({ contentType: file.type }),
+    body: JSON.stringify({ ...slot, contentType: file.type }),
   });
   const sent = await fetch(signed.uploadUrl, {
     method: 'PUT',

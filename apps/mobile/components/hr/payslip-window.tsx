@@ -7,7 +7,7 @@ import { Notice } from '@/components/ui/notice';
 import { HR_KEY, removePayslipLine, type Payslip } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { NewPayslip } from './new-payslip';
-import { NotDone } from './not-done';
+import { NotDone } from '@/components/ui/not-done';
 import { PayslipDetails } from './payslip-details';
 import { DownloadPayslip, PayslipFrame } from './payslip-frame';
 import { PayslipLineForm } from './payslip-line-form';

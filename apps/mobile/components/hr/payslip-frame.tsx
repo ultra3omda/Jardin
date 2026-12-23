@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { downloadPayslip, usePayslip, type Payslip } from '@/lib/api/hr';
 import { canSaveFiles } from '@/lib/save-file';
-import { NotDone } from './not-done';
+import { NotDone } from '@/components/ui/not-done';
 import { monthText } from './texts';
 
 /** Room for the payslip that is on its way, so that the sheet does not jump. */

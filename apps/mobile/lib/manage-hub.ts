@@ -265,7 +265,7 @@ export const MANAGE_ENTRIES: ManageEntry[] = [
   {
     route: '/(app)/manage/settings',
     title: 'Réglages',
-    subtitle: 'Établissement & couleurs',
+    subtitle: 'Logo et couleurs de votre école',
     icon: 'settings-outline',
     color: '#64748b',
     domain: 'parametres',
