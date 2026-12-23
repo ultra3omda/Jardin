@@ -136,7 +136,7 @@ describe('Pupils of a bus line', () => {
 
   function openSheet() {
     const onClose = jest.fn();
-    return open(<AssignStudentsSheet route={LINE} visible onClose={onClose} />).then(() => onClose);
+    return open(<AssignStudentsSheet route={LINE} onClose={onClose} />).then(() => onClose);
   }
 
   it('saves the pupils added to and removed from the line', async () => {

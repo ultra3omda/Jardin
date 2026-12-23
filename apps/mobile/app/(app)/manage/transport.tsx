@@ -209,11 +209,9 @@ export default function ManageTransportScreen() {
         onCancel={() => setToDelete(null)}
       />
 
-      <AssignStudentsSheet
-        route={assignRoute}
-        visible={!!assignRoute}
-        onClose={() => setAssignRoute(null)}
-      />
+      {assignRoute ? (
+        <AssignStudentsSheet route={assignRoute} onClose={() => setAssignRoute(null)} />
+      ) : null}
     </View>
   );
 }
