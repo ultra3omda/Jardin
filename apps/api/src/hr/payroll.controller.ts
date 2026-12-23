@@ -3,14 +3,16 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   Post,
   Query,
   Req,
+  StreamableFile,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 
@@ -62,6 +64,23 @@ export class PayrollController {
     @Param('id') id: string,
   ): Promise<PayslipResponseDto> {
     return this.reader.getById(id, user);
+  }
+
+  @Get(':id/pdf')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER, UserRole.STAFF)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'The payslip to print; employees: their own, once issued' })
+  @ApiResponse({ status: 200, description: 'application/pdf' })
+  async pdf(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ): Promise<StreamableFile> {
+    const { file, period } = await this.reader.print(id, user);
+    return new StreamableFile(file, {
+      type: 'application/pdf',
+      disposition: `inline; filename="fiche-de-paie_${period}.pdf"`,
+      length: file.length,
+    });
   }
 
   @Post()
