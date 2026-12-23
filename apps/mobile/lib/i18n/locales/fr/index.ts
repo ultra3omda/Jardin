@@ -6,6 +6,7 @@ import canteen from './canteen.json';
 import children from './children.json';
 import classes from './classes.json';
 import common from './common.json';
+import discipline from './discipline.json';
 import errors from './errors.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
@@ -35,6 +36,7 @@ export default {
   children,
   classes,
   common,
+  discipline,
   errors,
   evaluations,
   fields,

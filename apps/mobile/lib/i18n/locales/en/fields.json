@@ -36,6 +36,15 @@
     "title": "Enter a title",
     "name": "Enter a name",
     "level": "Enter a level",
-    "instructions": "Enter the instructions"
-  }
+    "instructions": "Enter the instructions",
+    "student": "Choose a student",
+    "description": "Enter a description",
+    "text": "Enter a text"
+  },
+  "student": "Student",
+  "category": "Category",
+  "description": "Description",
+  "chooseStudent": "Choose a student…",
+  "noStudentFound": "No student matches.",
+  "studentsNotLoaded": "The students could not be loaded."
 }

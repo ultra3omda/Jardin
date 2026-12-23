@@ -20,5 +20,26 @@
     "SPORT": "Sport",
     "OUTING": "Sortie",
     "OTHER": "Autre"
-  }
+  },
+  "new": "Nouvelle activité",
+  "createFirst": "Enregistrez la première avec « Nouvelle activité ».",
+  "nameExample": "Atelier peinture",
+  "dateHint": "Laissez vide si elle n'est pas encore fixée.",
+  "duration": "Durée (minutes)",
+  "durationLimits": "Un nombre de minutes, de 1 à {{max}}",
+  "place": "Lieu",
+  "placeExample": "Salle d'éveil",
+  "notSaved": "L'activité n'est pas enregistrée. {{reason}}",
+  "enrol": "Inscrire les présents",
+  "notEnrolled": "Les présents n'ont pas été inscrits. {{reason}}",
+  "later": "Plus tard",
+  "done": "Terminé",
+  "enrolText": "« {{name}} » : les élèves de la classe {{class}} venus ce jour-là sont inscrits, même ceux arrivés en retard.",
+  "rollCallDay": "Jour de l'appel",
+  "nobodyCame": "Aucun élève n'était présent ce jour-là : personne n'est inscrit.",
+  "enrolled": "Inscription faite : {{students}}.",
+  "enrolledLate": "Inscription faite : {{students}}, dont {{late}} en retard.",
+  "removeQuestion": "Supprimer cette activité ?",
+  "removeText": "« {{name}} » : ni les parents ni l'équipe ne la verront plus.",
+  "notRemoved": "L'activité n'est pas supprimée."
 }

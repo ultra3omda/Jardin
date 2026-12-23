@@ -1,16 +1,18 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, colors, radius } from '@klasso/ui-mobile';
 import {
   DISCIPLINE_KEY,
-  SEVERITIES,
+  SEVERITY_COLORS,
   deleteIncident,
   resolveIncident,
   useIncidents,
   type DisciplineIncident,
 } from '@/lib/api/discipline';
 import { formatDay, formatLongDay } from '@/lib/api/school-day';
+import { listOf } from '@/lib/i18n/punctuation';
 import { ConfirmedAction } from './confirmed-action';
 import { PagedCards } from './paged-cards';
 import { StatusChip } from './status-chip';
@@ -22,6 +24,7 @@ interface Asked {
 
 /** The incidents of the school, the last ones first. */
 export function IncidentList({ canChange }: { canChange: boolean }) {
+  const { t } = useTranslation();
   const list = useIncidents();
   const [asked, setAsked] = useState<Asked | null>(null);
 
@@ -30,13 +33,13 @@ export function IncidentList({ canChange }: { canChange: boolean }) {
       <PagedCards
         list={list}
         keyOf={({ id }) => id}
-        failure="Impossible de charger les incidents."
+        failure={t('discipline.notLoaded')}
         empty={{
           icon: 'warning-outline',
-          title: 'Aucun incident',
-          description: "Rien n'a été signalé.",
+          title: t('discipline.none'),
+          description: t('discipline.noneText'),
         }}
-        nextLabel="Voir les incidents précédents"
+        nextLabel={t('discipline.earlier')}
       >
         {(incident) => (
           <IncidentCard
@@ -57,8 +60,9 @@ interface IncidentCardProps {
 }
 
 function IncidentCard({ incident, onAsk }: IncidentCardProps) {
+  const { t } = useTranslation();
   const { studentName, type, occurredAt, description, sanction, status } = incident;
-  const about = `${studentName}, ${formatDay(occurredAt)}`;
+  const about = listOf([studentName, formatDay(occurredAt)]);
   return (
     <View
       style={{
@@ -74,32 +78,35 @@ function IncidentCard({ incident, onAsk }: IncidentCardProps) {
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
           {studentName}
         </Text>
-        <StatusChip {...SEVERITIES[type]} />
+        <StatusChip label={t(`discipline.severity.${type}`)} color={SEVERITY_COLORS[type]} />
       </View>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-        {formatDay(occurredAt)} · {status === 'RESOLVED' ? 'Résolu' : 'En cours'}
+        {formatDay(occurredAt)} · {t(`discipline.status.${status}`)}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
         {description}
       </Text>
       {sanction ? (
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-          Sanction : {sanction}
+          {t('common.labelled', { label: t('discipline.sanction'), value: sanction })}
         </Text>
       ) : null}
       {onAsk ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
           {status === 'OPEN' ? (
             <Button
-              label="Résoudre"
-              accessibilityLabel={`Résoudre : ${about}`}
+              label={t('discipline.resolve')}
+              accessibilityLabel={t('common.labelled', {
+                label: t('discipline.resolve'),
+                value: about,
+              })}
               variant="secondary"
               onPress={() => onAsk('resolve')}
             />
           ) : null}
           <Button
-            label="Supprimer"
-            accessibilityLabel={`Supprimer : ${about}`}
+            label={t('common.delete')}
+            accessibilityLabel={t('common.labelled', { label: t('common.delete'), value: about })}
             variant="ghost"
             onPress={() => onAsk('delete')}
           />
@@ -111,27 +118,28 @@ function IncidentCard({ incident, onAsk }: IncidentCardProps) {
 
 /** Asks before an incident is closed or removed: neither can be undone. */
 function IncidentQuestion({ action, incident, onClose }: Asked & { onClose: () => void }) {
+  const { t } = useTranslation();
   const { id, studentName, occurredAt } = incident;
-  const about = `${studentName}, ${formatLongDay(occurredAt)}`;
+  const about = listOf([studentName, formatLongDay(occurredAt)]);
   return action === 'resolve' ? (
     <ConfirmedAction
-      title="Marquer cet incident comme résolu ?"
-      message={`${about}. Un incident résolu ne peut pas être rouvert.`}
-      confirmLabel="Résoudre"
+      title={t('discipline.resolveQuestion')}
+      message={t('discipline.resolveText', { about })}
+      confirmLabel={t('discipline.resolve')}
       act={() => resolveIncident(id)}
       outdates={DISCIPLINE_KEY}
-      notDone="L'incident est toujours en cours."
+      notDone={t('discipline.stillOpen')}
       onClose={onClose}
     />
   ) : (
     <ConfirmedAction
-      title="Supprimer cet incident ?"
-      message={`${about} : il disparaît aussi pour ses parents.`}
-      confirmLabel="Supprimer"
+      title={t('discipline.removeQuestion')}
+      message={t('discipline.removeText', { about })}
+      confirmLabel={t('common.delete')}
       destructive
       act={() => deleteIncident(id)}
       outdates={DISCIPLINE_KEY}
-      notDone="L'incident n'est pas supprimé."
+      notDone={t('discipline.notRemoved')}
       onClose={onClose}
     />
   );

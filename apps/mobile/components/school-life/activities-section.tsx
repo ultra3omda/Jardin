@@ -18,7 +18,7 @@ export function ActivitiesSection() {
   }
   return (
     <View style={{ gap: 12 }}>
-      <Button label="Nouvelle activité" onPress={() => setWriting(true)} />
+      <Button label={t('activities.new')} onPress={() => setWriting(true)} />
       <StaffActivities isWriting={isWriting} onWritten={() => setWriting(false)} />
     </View>
   );

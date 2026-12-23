@@ -1,10 +1,10 @@
+import { useTranslation } from 'react-i18next';
+
 import { FormField, Picker } from '@klasso/ui-mobile';
 import { activityCategories } from '@/lib/api/activities';
 import type { useClassChoices } from '@/lib/api/class-choices';
 import { ChoicesNotLoaded } from './choices-not-loaded';
 import type { ActivityForm } from './use-activity-form';
-
-const NO_CLASS = { value: '', label: 'Aucune classe' };
 
 const NAME_MAX = 160;
 const LOCATION_MAX = 160;
@@ -16,37 +16,38 @@ interface ActivityFieldsProps {
 }
 
 export function ActivityFields({ form, classes }: ActivityFieldsProps) {
+  const { t } = useTranslation();
   const { texts, errors, change } = form;
   return (
     <>
       <FormField
-        label="Nom"
+        label={t('fields.name')}
         required
         value={texts.name}
         onChangeText={change('name')}
         error={errors.name}
         maxLength={NAME_MAX}
-        placeholder="Atelier peinture"
+        placeholder={t('activities.nameExample')}
       />
       <Picker
-        label="Catégorie"
+        label={t('fields.category')}
         value={texts.category}
         onChange={change('category')}
         options={activityCategories()}
       />
       <FormField
-        label="Date"
+        label={t('fields.date')}
         value={texts.day}
         onChangeText={change('day')}
         error={errors.day}
-        hint="Laissez vide si elle n'est pas encore fixée."
-        placeholder="AAAA-MM-JJ"
+        hint={t('activities.dateHint')}
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />
       {texts.day ? (
         <FormField
-          label="Heure"
+          label={t('fields.time')}
           value={texts.time}
           onChangeText={change('time')}
           error={errors.time}
@@ -56,7 +57,7 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         />
       ) : null}
       <FormField
-        label="Durée (minutes)"
+        label={t('activities.duration')}
         value={texts.duration}
         onChangeText={change('duration')}
         error={errors.duration}
@@ -65,26 +66,26 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
       />
       {classes.isError ? (
         <ChoicesNotLoaded
-          message="Les classes n'ont pas pu être chargées."
+          message={t('fields.classesNotLoaded')}
           onRetry={() => void classes.refetch()}
         />
       ) : (
         <Picker
-          label="Classe"
+          label={t('fields.class')}
           value={texts.classId}
           onChange={change('classId')}
-          options={[NO_CLASS, ...classes.options]}
+          options={[{ value: '', label: t('fields.noClass') }, ...classes.options]}
         />
       )}
       <FormField
-        label="Lieu"
+        label={t('activities.place')}
         value={texts.location}
         onChangeText={change('location')}
         maxLength={LOCATION_MAX}
-        placeholder="Salle d'éveil"
+        placeholder={t('activities.placeExample')}
       />
       <FormField
-        label="Description"
+        label={t('fields.description')}
         value={texts.description}
         onChangeText={change('description')}
         maxLength={DESCRIPTION_MAX}

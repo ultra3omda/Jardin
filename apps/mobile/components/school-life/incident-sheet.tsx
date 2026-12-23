@@ -1,18 +1,20 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import {
   DISCIPLINE_KEY,
-  SEVERITY_OPTIONS,
   createIncident,
+  severityOptions,
   type DisciplineSeverity,
 } from '@/lib/api/discipline';
 import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n from '@/lib/i18n';
 
 const DESCRIPTION_MAX = 5000;
 const SANCTION_MAX = 500;
@@ -22,14 +24,15 @@ type IncidentErrors = Partial<IncidentTexts>;
 
 function findErrors({ studentId, day, description }: IncidentTexts): IncidentErrors {
   return {
-    studentId: studentId ? undefined : 'Élève requis',
-    day: isCalendarDay(day) ? undefined : 'Écrivez la date ainsi : 2026-10-15',
-    description: description.trim() ? undefined : 'Description requise',
+    studentId: studentId ? undefined : i18n.t('fields.needed.student'),
+    day: isCalendarDay(day) ? undefined : i18n.t('fields.writeDate'),
+    description: description.trim() ? undefined : i18n.t('fields.needed.description'),
   };
 }
 
 /** Reports an incident, of today unless another day is typed. */
 export function IncidentSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<IncidentErrors>({});
@@ -68,21 +71,21 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
   return (
     <FormSheet
       visible
-      title="Signaler un incident"
+      title={t('discipline.report')}
       onClose={onClose}
       footer={
         <View style={{ gap: 10 }}>
           {saving.error ? (
             <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
-              L&apos;incident n&apos;est pas enregistré. {saving.error.message}
+              {t('discipline.notSaved', { reason: saving.error.message })}
             </Text>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Button label="Annuler" variant="secondary" onPress={onClose} />
+              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Signaler" onPress={save} loading={saving.isPending} />
+              <Button label={t('discipline.send')} onPress={save} loading={saving.isPending} />
             </View>
           </View>
         </View>
@@ -100,6 +103,7 @@ interface IncidentFieldsProps {
 }
 
 function IncidentFields({ texts, errors, change }: IncidentFieldsProps) {
+  const { t } = useTranslation();
   return (
     <>
       <StudentPicker
@@ -109,37 +113,37 @@ function IncidentFields({ texts, errors, change }: IncidentFieldsProps) {
         error={errors.studentId}
       />
       <Picker
-        label="Gravité"
+        label={t('discipline.severityOf')}
         value={texts.type}
         onChange={change('type')}
-        options={SEVERITY_OPTIONS}
+        options={severityOptions()}
       />
       <FormField
-        label="Date"
+        label={t('fields.date')}
         required
         value={texts.day}
         onChangeText={change('day')}
         error={errors.day}
-        placeholder="AAAA-MM-JJ"
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />
       <FormField
-        label="Description"
+        label={t('fields.description')}
         required
         value={texts.description}
         onChangeText={change('description')}
         error={errors.description}
         maxLength={DESCRIPTION_MAX}
         multiline
-        placeholder="Ce qui s'est passé…"
+        placeholder={t('discipline.whatHappened')}
       />
       <FormField
-        label="Sanction"
+        label={t('discipline.sanction')}
         value={texts.sanction}
         onChangeText={change('sanction')}
         maxLength={SANCTION_MAX}
-        placeholder="Facultatif"
+        placeholder={t('fields.optional')}
       />
     </>
   );

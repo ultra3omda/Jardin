@@ -1,6 +1,7 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
@@ -12,6 +13,7 @@ import {
 } from '@/lib/api/activities';
 import { useClassChoices } from '@/lib/api/class-choices';
 import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
 import { ActivityFields } from './activity-fields';
 import { useActivityForm } from './use-activity-form';
 
@@ -26,6 +28,7 @@ interface ActivitySheetProps {
  * sheet: an iPhone does not open a second one while the first is closing.
  */
 export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   const classes = useClassChoices();
   const [activity, setActivity] = useState(opened);
@@ -42,19 +45,21 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
     return (
       <FormSheet
         visible
-        title="Inscrire les présents"
+        title={t('activities.enrol')}
         onClose={onClose}
         footer={
           enrolment.added ? (
-            <Button label="Terminé" onPress={onClose} />
+            <Button label={t('activities.done')} onPress={onClose} />
           ) : (
             <Choices
-              failure={failureText("Les présents n'ont pas été inscrits.", enrolment.error)}
-              cancelLabel={opened ? 'Annuler' : 'Plus tard'}
+              failure={
+                enrolment.error && t('activities.notEnrolled', { reason: enrolment.error.message })
+              }
+              cancelLabel={opened ? t('common.cancel') : t('activities.later')}
               onCancel={onClose}
             >
               <Button
-                label="Inscrire les présents"
+                label={t('activities.enrol')}
                 onPress={enrolment.save}
                 loading={enrolment.isSaving}
                 disabled={!isCalendarDay(enrolment.day)}
@@ -70,16 +75,16 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
   return (
     <FormSheet
       visible
-      title="Nouvelle activité"
+      title={t('activities.new')}
       onClose={onClose}
       footer={
         <Choices
-          failure={failureText("L'activité n'est pas enregistrée.", form.saveError)}
-          cancelLabel="Annuler"
+          failure={form.saveError && t('activities.notSaved', { reason: form.saveError.message })}
+          cancelLabel={t('common.cancel')}
           onCancel={onClose}
         >
           <Button
-            label="Créer"
+            label={t('common.create')}
             onPress={form.save}
             loading={form.isSaving}
             disabled={classes.isLoading}
@@ -90,10 +95,6 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
       <ActivityFields form={form} classes={classes} />
     </FormSheet>
   );
-}
-
-function failureText(what: string, error: Error | null): string | null {
-  return error && `${what} ${error.message}`;
 }
 
 interface ChoicesProps {
@@ -148,9 +149,11 @@ function useEnrolment(activity: Activity | undefined) {
 
 function addedText({ present, late }: AddedPupils): string {
   const came = present + late;
-  if (came === 0) return "Aucun élève n'était présent ce jour-là : personne n'est inscrit.";
-  const pupils = `${came} élève${came > 1 ? 's' : ''}`;
-  return `Inscription faite : ${pupils}${late > 0 ? `, dont ${late} en retard` : ''}.`;
+  if (came === 0) return i18n.t('activities.nobodyCame');
+  const students = i18n.t('students.count', { count: came });
+  return late > 0
+    ? i18n.t('activities.enrolledLate', { students, late })
+    : i18n.t('activities.enrolled', { students });
 }
 
 function EnrolmentFields({
@@ -160,19 +163,19 @@ function EnrolmentFields({
   activity: Activity;
   enrolment: ReturnType<typeof useEnrolment>;
 }) {
+  const { t } = useTranslation();
   const { day, onDay, added } = enrolment;
   return (
     <>
       <Text style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20, marginBottom: 14 }}>
-        « {activity.name} » : les élèves de la classe {activity.className} venus ce jour-là sont
-        inscrits, même ceux arrivés en retard.
+        {t('activities.enrolText', { name: activity.name, class: activity.className })}
       </Text>
       <FormField
-        label="Jour de l'appel"
+        label={t('activities.rollCallDay')}
         value={day}
         onChangeText={onDay}
-        error={isCalendarDay(day) ? undefined : 'Écrivez la date ainsi : 2026-10-15'}
-        placeholder="AAAA-MM-JJ"
+        error={isCalendarDay(day) ? undefined : t('fields.writeDate')}
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />

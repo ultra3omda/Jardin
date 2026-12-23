@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, colors } from '@klasso/ui-mobile';
@@ -20,6 +21,7 @@ interface Asked {
 
 /** What the staff wrote about the pupils; who may change it can share it and remove it. */
 export function StaffObservations() {
+  const { t } = useTranslation();
   const list = useObservations();
   const [asked, setAsked] = useState<Asked | null>(null);
   const close = () => setAsked(null);
@@ -29,13 +31,13 @@ export function StaffObservations() {
       <PagedCards
         list={list}
         keyOf={({ id }) => id}
-        failure="Impossible de charger les observations."
+        failure={t('observations.notLoaded')}
         empty={{
           icon: 'eye-outline',
-          title: 'Aucune observation',
-          description: "Celles de l'équipe apparaîtront ici.",
+          title: t('observations.none'),
+          description: t('observations.noneForStaff'),
         }}
-        nextLabel="Voir les observations précédentes"
+        nextLabel={t('observations.earlier')}
       >
         {(observation) => (
           <ObservationCard
@@ -62,23 +64,27 @@ function StaffActions({
   observation: Observation;
   onAsk: (action: Asked['action']) => void;
 }) {
-  const sharing = visibleToParent ? 'Masquer aux parents' : 'Rendre visible aux parents';
+  const { t } = useTranslation();
+  const sharing = visibleToParent ? t('observations.hide') : t('observations.share');
   return (
     <View style={{ gap: 10, marginTop: 12 }}>
       <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500] }}>
-        {visibleToParent ? 'Visible par les parents' : "Réservée à l'équipe"}
+        {visibleToParent ? t('observations.visible') : t('observations.staffOnly')}
       </Text>
       {canChange ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Button
             label={sharing}
-            accessibilityLabel={`${sharing} : ${title}`}
+            accessibilityLabel={t('common.labelled', { label: sharing, value: title })}
             variant="secondary"
             onPress={() => onAsk('share')}
           />
           <Button
-            label="Supprimer"
-            accessibilityLabel={`Supprimer : ${title}`}
+            label={t('common.delete')}
+            accessibilityLabel={t('common.labelled', {
+              label: t('common.delete'),
+              value: title,
+            })}
             variant="ghost"
             onPress={() => onAsk('delete')}
           />
@@ -95,19 +101,21 @@ interface QuestionProps {
 
 /** Asks before the parents are told about an observation: that cannot be taken back. */
 function Sharing({ observation, onClose }: QuestionProps) {
+  const { t } = useTranslation();
   const { id, title, studentName, visibleToParent: isShared } = observation;
+  const about = { title, name: studentName };
   const texts = isShared
     ? {
-        title: 'Masquer cette observation aux parents ?',
-        message: `« ${title} », sur ${studentName} : ses parents ne pourront plus la lire.`,
-        confirmLabel: 'Masquer',
-        notDone: 'Les parents voient toujours cette observation.',
+        title: t('observations.hideQuestion'),
+        message: t('observations.hideText', about),
+        confirmLabel: t('observations.hideAction'),
+        notDone: t('observations.stillShared'),
       }
     : {
-        title: 'Rendre cette observation visible aux parents ?',
-        message: `« ${title} », sur ${studentName} : ses parents sont prévenus tout de suite et peuvent la lire.`,
-        confirmLabel: 'Rendre visible',
-        notDone: "L'observation reste réservée à l'équipe.",
+        title: t('observations.shareQuestion'),
+        message: t('observations.shareText', about),
+        confirmLabel: t('observations.shareAction'),
+        notDone: t('observations.stillPrivate'),
       };
   return (
     <ConfirmedAction
@@ -121,20 +129,22 @@ function Sharing({ observation, onClose }: QuestionProps) {
 
 /** Asks before an observation disappears, for the parents too when they can read it. */
 function Removal({ observation, onClose }: QuestionProps) {
+  const { t } = useTranslation();
   const { id, title, studentName, visibleToParent } = observation;
+  const about = { title, name: studentName };
   return (
     <ConfirmedAction
-      title="Supprimer cette observation ?"
+      title={t('observations.removeQuestion')}
       message={
         visibleToParent
-          ? `« ${title} », sur ${studentName}, disparaît aussi pour ses parents.`
-          : `« ${title} », sur ${studentName}, disparaît pour toute l'équipe.`
+          ? t('observations.removeShared', about)
+          : t('observations.removePrivate', about)
       }
-      confirmLabel="Supprimer"
+      confirmLabel={t('common.delete')}
       destructive
       act={() => deleteObservation(id)}
       outdates={OBSERVATIONS_KEY}
-      notDone="L'observation n'est pas supprimée."
+      notDone={t('observations.notRemoved')}
       onClose={onClose}
     />
   );

@@ -36,6 +36,15 @@
     "title": "أدخل العنوان",
     "name": "أدخل الاسم",
     "level": "أدخل المستوى",
-    "instructions": "أدخل التعليمات"
-  }
+    "instructions": "أدخل التعليمات",
+    "student": "اختر التلميذ",
+    "description": "أدخل الوصف",
+    "text": "أدخل النص"
+  },
+  "student": "التلميذ",
+  "category": "الصنف",
+  "description": "الوصف",
+  "chooseStudent": "اختر تلميذًا…",
+  "noStudentFound": "لا يوجد تلميذ مطابق.",
+  "studentsNotLoaded": "تعذّر تحميل قائمة التلاميذ."
 }

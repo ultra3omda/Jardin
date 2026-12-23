@@ -20,5 +20,26 @@
     "SPORT": "Sport",
     "OUTING": "Outing",
     "OTHER": "Other"
-  }
+  },
+  "new": "New activity",
+  "createFirst": "Record the first one with “New activity”.",
+  "nameExample": "Painting workshop",
+  "dateHint": "Leave empty if it is not set yet.",
+  "duration": "Duration (minutes)",
+  "durationLimits": "A number of minutes, from 1 to {{max}}",
+  "place": "Place",
+  "placeExample": "Playroom",
+  "notSaved": "The activity has not been saved. {{reason}}",
+  "enrol": "Enrol those present",
+  "notEnrolled": "Those present have not been enrolled. {{reason}}",
+  "later": "Later",
+  "done": "Done",
+  "enrolText": "“{{name}}”: the students of {{class}} who came that day are enrolled, even those who arrived late.",
+  "rollCallDay": "Day of the roll call",
+  "nobodyCame": "No student was present that day: nobody is enrolled.",
+  "enrolled": "Enrolled: {{students}}.",
+  "enrolledLate": "Enrolled: {{students}}, {{late}} of them late.",
+  "removeQuestion": "Delete this activity?",
+  "removeText": "“{{name}}”: neither the parents nor the staff will see it any more.",
+  "notRemoved": "The activity has not been deleted."
 }

@@ -8,6 +8,7 @@ import {
   type ObservationCategory,
 } from '@/lib/api/observations';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n from '@/lib/i18n';
 
 type ObservationWords = Omit<NewObservation, 'observedAt'>;
 
@@ -23,9 +24,9 @@ const NOTHING_SAID: ObservationWords = {
 
 function findErrors({ studentId, title, content }: ObservationWords): ObservationErrors {
   return {
-    studentId: studentId ? undefined : 'Élève requis',
-    title: title.trim() ? undefined : 'Titre requis',
-    content: content.trim() ? undefined : 'Texte requis',
+    studentId: studentId ? undefined : i18n.t('fields.needed.student'),
+    title: title.trim() ? undefined : i18n.t('fields.needed.title'),
+    content: content.trim() ? undefined : i18n.t('fields.needed.text'),
   };
 }
 

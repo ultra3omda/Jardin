@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 import { fetchPage, usePagedList, type Page } from './paged-list';
@@ -142,6 +143,6 @@ export function pickAndUploadJournalPhoto(): Promise<string | null> {
   return pickAndUpload({
     slotPath: '/api/journal/photo-upload-url',
     accept: 'image/png,image/jpeg,image/webp',
-    failure: "La photo n'a pas été envoyée. Réessayez.",
+    failure: i18n.t('journal.photoNotSent'),
   });
 }

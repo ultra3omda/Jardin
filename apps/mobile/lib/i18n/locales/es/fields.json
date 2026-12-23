@@ -36,6 +36,15 @@
     "title": "Escribe un título",
     "name": "Escribe un nombre",
     "level": "Escribe un nivel",
-    "instructions": "Escribe las instrucciones"
-  }
+    "instructions": "Escribe las instrucciones",
+    "student": "Elige un alumno",
+    "description": "Escribe una descripción",
+    "text": "Escribe un texto"
+  },
+  "student": "Alumno",
+  "category": "Categoría",
+  "description": "Descripción",
+  "chooseStudent": "Elegir un alumno…",
+  "noStudentFound": "Ningún alumno coincide.",
+  "studentsNotLoaded": "No se ha podido cargar la lista de alumnos."
 }

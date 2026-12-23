@@ -1,5 +1,6 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import {
@@ -21,6 +22,7 @@ import {
   type DailyLogEntry,
 } from '@/lib/api/journal';
 import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { listOf } from '@/lib/i18n/punctuation';
 import { ConfirmedAction } from './confirmed-action';
 import { DayField } from './day-field';
 import { DayTitle } from './family-journal';
@@ -28,21 +30,19 @@ import { GroupJournalSheet } from './group-journal-sheet';
 import { JournalCard } from './journal-card';
 import { JournalComposer } from './journal-composer';
 
-const ALL_CLASSES: PickerOption = { value: '', label: 'Toutes les classes' };
-
 /** The journal of the staff, day by day: to read, to complete, to fill for a whole class. */
 export function StaffJournal() {
+  const { t } = useTranslation();
   const { options, ownClassId, isLoading, isError, refetch } = useClassChoices();
   if (isLoading) return <CardSkeleton height={120} />;
   if (isError) {
-    return (
-      <ErrorState message="Impossible de charger les classes." onRetry={() => void refetch()} />
-    );
+    return <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void refetch()} />;
   }
   return <DayJournal classes={options} ownClassId={ownClassId} />;
 }
 
 function DayJournal({ classes, ownClassId }: { classes: PickerOption[]; ownClassId: string }) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   // Until a day is chosen it is today, also in an app left open since yesterday.
   const [chosen, setChosen] = useState<{ classId?: string; day?: string }>({});
@@ -55,22 +55,20 @@ function DayJournal({ classes, ownClassId }: { classes: PickerOption[]; ownClass
   return (
     <View>
       <Picker
-        label="Classe"
+        label={t('fields.class')}
         value={classId}
         onChange={(next) => setChosen({ ...chosen, classId: next })}
-        options={[...classes, ALL_CLASSES]}
+        options={[...classes, { value: '', label: t('classes.all') }]}
       />
       <DayField day={day} onDay={see} />
 
       <View style={{ gap: 10, marginBottom: 12 }}>
         {classId ? (
-          <Button label="Remplir pour la classe" onPress={() => setFilling(true)} />
+          <Button label={t('journal.fill')} onPress={() => setFilling(true)} />
         ) : (
-          <Text style={{ fontSize: 13, color: colors.ink[500] }}>
-            Choisissez une classe pour la remplir en une fois.
-          </Text>
+          <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('journal.fillHint')}</Text>
         )}
-        <Button label="Ajouter une entrée" variant="secondary" onPress={() => setWriting({})} />
+        <Button label={t('journal.addEntry')} variant="secondary" onPress={() => setWriting({})} />
       </View>
 
       <DayEntries
@@ -106,14 +104,13 @@ interface DayEntriesProps {
 
 /** What is written about the children for one day. */
 function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
+  const { t } = useTranslation();
   const [removing, setRemoving] = useState<DailyLogEntry | null>(null);
   const list = useJournalEntries({ classId, date: day });
 
   if (list.isLoading) return <CardSkeleton height={120} />;
   if (!list.data) {
-    return (
-      <ErrorState message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
-    );
+    return <ErrorState message={t('journal.notLoaded')} onRetry={() => void list.refetch()} />;
   }
   if (list.data.items.length === 0) {
     return <NothingThatDay classId={classId} day={day} onSeeDay={onSeeDay} />;
@@ -129,14 +126,20 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
           actions={
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <Button
-                label="Modifier"
-                accessibilityLabel={`Modifier : ${entry.studentName}`}
+                label={t('common.edit')}
+                accessibilityLabel={t('common.labelled', {
+                  label: t('common.edit'),
+                  value: entry.studentName,
+                })}
                 variant="secondary"
                 onPress={() => onEdit(entry)}
               />
               <Button
-                label="Supprimer"
-                accessibilityLabel={`Supprimer : ${entry.studentName}`}
+                label={t('common.delete')}
+                accessibilityLabel={t('common.labelled', {
+                  label: t('common.delete'),
+                  value: entry.studentName,
+                })}
                 variant="ghost"
                 onPress={() => setRemoving(entry)}
               />
@@ -144,16 +147,18 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
           }
         />
       ))}
-      <NextPage label="Voir les entrées suivantes" list={list} />
+      <NextPage label={t('journal.nextEntries')} list={list} />
       {removing ? (
         <ConfirmedAction
-          title="Supprimer cette entrée ?"
-          message={`${removing.studentName}, ${formatLongDay(removing.date)} : les parents ne la verront plus.`}
-          confirmLabel="Supprimer"
+          title={t('journal.removeQuestion')}
+          message={t('journal.removeText', {
+            about: listOf([removing.studentName, formatLongDay(removing.date)]),
+          })}
+          confirmLabel={t('common.delete')}
           destructive
           act={() => deleteDailyLog(removing.id)}
           outdates={JOURNAL_KEY}
-          notDone="L'entrée n'est pas supprimée."
+          notDone={t('journal.notRemoved')}
           onClose={() => setRemoving(null)}
         />
       ) : null}
@@ -163,13 +168,14 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
 
 /** An empty day is usual on Sundays and holidays: leads to the last one that is written. */
 function NothingThatDay({ classId, day, onSeeDay }: Omit<DayEntriesProps, 'onEdit'>) {
+  const { t } = useTranslation();
   const { data: latest } = useJournalEntry({ classId });
   return (
     <View>
-      <EmptyState icon="book-outline" title={`Rien n'est noté pour le ${formatLongDay(day)}`} />
+      <EmptyState icon="book-outline" title={t('journal.nothingOn', { day: formatLongDay(day) })} />
       {latest && latest.date !== day ? (
         <Button
-          label={`Voir le ${formatLongDay(latest.date)}`}
+          label={t('journal.seeDay', { day: formatLongDay(latest.date) })}
           variant="secondary"
           onPress={() => onSeeDay(latest.date)}
         />

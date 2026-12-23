@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/activities';
 import { clockTimeIn, isCalendarDay, readClockTime, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n from '@/lib/i18n';
 
 /** What the form shows, as text. A class left undefined is the one of the teacher. */
 export interface ActivityTexts {
@@ -44,11 +45,13 @@ function readDuration(text: string): number | null | undefined {
 
 function findErrors({ name, day, time, duration }: ActivityTexts): ActivityErrors {
   return {
-    name: name.trim() ? undefined : 'Nom requis',
-    day: !day || isCalendarDay(day) ? undefined : 'Écrivez la date ainsi : 2026-10-15',
-    time: !day || readClockTime(time) ? undefined : "Écrivez l'heure ainsi : 14:30",
+    name: name.trim() ? undefined : i18n.t('fields.needed.name'),
+    day: !day || isCalendarDay(day) ? undefined : i18n.t('fields.writeDate'),
+    time: !day || readClockTime(time) ? undefined : i18n.t('fields.writeTime'),
     duration:
-      readDuration(duration) === null ? `Un nombre de minutes, de 1 à ${LONGEST_MIN}` : undefined,
+      readDuration(duration) === null
+        ? i18n.t('activities.durationLimits', { max: LONGEST_MIN })
+        : undefined,
   };
 }
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
@@ -11,6 +12,7 @@ const CONTENT_MAX = 5000;
 
 /** Writes what has just been noticed about a pupil, then is ready for the next one. */
 export function ObservationForm() {
+  const { t } = useTranslation();
   const form = useObservationForm();
   const { words, errors, changeText, saveError } = form;
   return (
@@ -22,33 +24,33 @@ export function ObservationForm() {
         error={errors.studentId}
       />
       <Picker
-        label="Catégorie"
+        label={t('fields.category')}
         value={words.category}
         onChange={form.changeCategory}
         options={observationCategories()}
       />
       <FormField
-        label="Titre"
+        label={t('fields.title')}
         required
         value={words.title}
         onChangeText={changeText('title')}
         error={errors.title}
         maxLength={TITLE_MAX}
-        placeholder="Progrès en motricité fine"
+        placeholder={t('observations.titleExample')}
       />
       <FormField
-        label="Observation"
+        label={t('observations.text')}
         required
         value={words.content}
         onChangeText={changeText('content')}
         error={errors.content}
         maxLength={CONTENT_MAX}
         multiline
-        placeholder="Ce que vous avez remarqué…"
+        placeholder={t('observations.textExample')}
       />
       <CheckField
-        label="Visible par les parents"
-        hint="Ils sont prévenus une fois, dès qu'elle devient visible."
+        label={t('observations.visible')}
+        hint={t('observations.visibleHint')}
         isChecked={words.visibleToParent}
         onChange={form.changeVisibility}
       />
@@ -57,7 +59,7 @@ export function ObservationForm() {
           accessibilityRole="alert"
           style={{ fontSize: 13, color: colors.danger, marginBottom: 10 }}
         >
-          L&apos;observation n&apos;est pas enregistrée. {saveError.message}
+          {t('observations.notSaved', { reason: saveError.message })}
         </Text>
       ) : null}
       {form.isSaved ? (
@@ -70,10 +72,10 @@ export function ObservationForm() {
             marginBottom: 10,
           }}
         >
-          Observation créée.
+          {t('observations.created')}
         </Text>
       ) : null}
-      <Button label="Créer" onPress={form.save} loading={form.isSaving} />
+      <Button label={t('common.create')} onPress={form.save} loading={form.isSaving} />
     </View>
   );
 }

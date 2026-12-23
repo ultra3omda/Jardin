@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
@@ -16,6 +17,7 @@ import {
 } from '@/lib/api/journal';
 import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { listOf } from '@/lib/i18n/punctuation';
 import { UsualAnswers } from './journal-answers';
 
 interface JournalComposerProps {
@@ -37,6 +39,7 @@ export function JournalComposer({
   onSaved,
   onClose,
 }: JournalComposerProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [studentId, setStudentId] = useState(entry?.studentId ?? '');
   const [date, setDate] = useState(entry?.date ?? day);
@@ -69,31 +72,31 @@ export function JournalComposer({
     const changes = changesTo(stored, typed);
     const isEmpty = !stored && Object.keys(changes).length === 0;
     const found = {
-      studentId: studentId ? undefined : 'Élève requis',
-      date: isCalendarDay(date) ? undefined : 'Écrivez la date ainsi : 2026-10-15',
-      content: isEmpty ? "Notez au moins une chose sur la journée de l'enfant." : undefined,
+      studentId: studentId ? undefined : t('fields.needed.student'),
+      date: isCalendarDay(date) ? undefined : t('fields.writeDate'),
+      content: isEmpty ? t('journal.somethingNeeded') : undefined,
     };
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     send({ entryId: stored?.id, studentId, date, changes });
   }
 
-  const failure = saving.error && `L'entrée n'est pas enregistrée. ${saving.error.message}`;
+  const failure = saving.error && t('journal.notSaved', { reason: saving.error.message });
   return (
     <FormSheet
       visible={visible}
-      title={entry ? "Modifier l'entrée" : 'Ajouter une entrée'}
+      title={entry ? t('journal.editEntry') : t('journal.addEntry')}
       onClose={onClose}
       footer={
         <View style={{ gap: 10 }}>
           <ErrorText text={errors.content ?? failure} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Button label="Annuler" variant="secondary" onPress={onClose} />
+              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                label="Enregistrer"
+                label={t('common.save')}
                 onPress={submit}
                 loading={saving.isPending}
                 disabled={isSendingPhoto}
@@ -105,7 +108,7 @@ export function JournalComposer({
     >
       {entry ? (
         <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 14 }}>
-          {entry.studentName}, {formatLongDay(entry.date)}
+          {listOf([entry.studentName, formatLongDay(entry.date)])}
         </Text>
       ) : (
         <>
@@ -116,12 +119,12 @@ export function JournalComposer({
             error={errors.studentId}
           />
           <FormField
-            label="Date"
+            label={t('fields.date')}
             required
             value={date}
             onChangeText={setDate}
             error={errors.date}
-            placeholder="AAAA-MM-JJ"
+            placeholder={t('fields.dateFormat')}
             autoCapitalize="none"
             keyboardType="numbers-and-punctuation"
           />
@@ -130,7 +133,7 @@ export function JournalComposer({
               accessibilityLiveRegion="polite"
               style={{ fontSize: 13, color: colors.ink[500], marginBottom: 14 }}
             >
-              {stored.studentName} a déjà une entrée ce jour-là : vous la complétez.
+              {t('journal.completing', { name: stored.studentName })}
             </Text>
           ) : null}
         </>
@@ -162,31 +165,40 @@ function JournalFields({
   texts: JournalTexts;
   onChange: (field: keyof JournalTexts) => (text: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <UsualAnswers field="mood" value={texts.mood} onChange={onChange('mood')} />
-      <FormField label="Repas" value={texts.meals} onChangeText={onChange('meals')} />
+      <FormField
+        label={t('journal.fields.meals')}
+        value={texts.meals}
+        onChangeText={onChange('meals')}
+      />
       <UsualAnswers
         field="meals"
         hasTitle={false}
         value={texts.meals}
         onChange={onChange('meals')}
       />
-      <FormField label="Sieste" value={texts.nap} onChangeText={onChange('nap')} />
+      <FormField label={t('journal.fields.nap')} value={texts.nap} onChangeText={onChange('nap')} />
       <UsualAnswers field="nap" hasTitle={false} value={texts.nap} onChange={onChange('nap')} />
-      <FormField label="Propreté" value={texts.bathroom} onChangeText={onChange('bathroom')} />
       <FormField
-        label="Activités"
+        label={t('journal.fields.bathroom')}
+        value={texts.bathroom}
+        onChangeText={onChange('bathroom')}
+      />
+      <FormField
+        label={t('journal.fields.activities')}
         value={texts.activitiesNote}
         onChangeText={onChange('activitiesNote')}
         multiline
       />
       <FormField
-        label="Mot du jour"
+        label={t('journal.fields.note')}
         value={texts.generalNote}
         onChangeText={onChange('generalNote')}
         multiline
-        placeholder="Message pour les parents…"
+        placeholder={t('journal.messageExample')}
       />
     </>
   );
@@ -203,6 +215,7 @@ function PhotoField({
   isSending: boolean;
   onSending: (isSending: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [failure, setFailure] = useState<string | null>(null);
   const isPhoneApp = Platform.OS !== 'web';
 
@@ -222,7 +235,7 @@ function PhotoField({
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
-        Photo du jour
+        {t('journal.photo')}
       </Text>
       {address ? (
         <>
@@ -239,11 +252,11 @@ function PhotoField({
           <Pressable
             onPress={() => onChange('')}
             accessibilityRole="button"
-            accessibilityLabel="Retirer la photo"
+            accessibilityLabel={t('journal.removePhoto')}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
             <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
-              Retirer la photo
+              {t('journal.removePhoto')}
             </Text>
           </Pressable>
         </>
@@ -252,7 +265,7 @@ function PhotoField({
           onPress={() => void attach()}
           disabled={isSending || isPhoneApp}
           accessibilityRole="button"
-          accessibilityLabel="Ajouter une photo"
+          accessibilityLabel={t('journal.addPhoto')}
           style={{
             minHeight: 44,
             justifyContent: 'center',
@@ -266,10 +279,10 @@ function PhotoField({
         >
           <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
             {isSending
-              ? 'Envoi…'
+              ? t('common.sending')
               : isPhoneApp
-                ? 'Disponible sur le web'
-                : '📷 Prendre / choisir une photo'}
+                ? t('common.onWebsite')
+                : `📷 ${t('journal.choosePhoto')}`}
           </Text>
         </Pressable>
       )}

@@ -36,6 +36,15 @@
     "title": "Titre requis",
     "name": "Nom requis",
     "level": "Niveau requis",
-    "instructions": "Consigne requise"
-  }
+    "instructions": "Consigne requise",
+    "student": "Élève requis",
+    "description": "Description requise",
+    "text": "Texte requis"
+  },
+  "student": "Élève",
+  "category": "Catégorie",
+  "description": "Description",
+  "chooseStudent": "Choisir un élève…",
+  "noStudentFound": "Aucun élève ne correspond.",
+  "studentsNotLoaded": "Impossible de charger les élèves."
 }

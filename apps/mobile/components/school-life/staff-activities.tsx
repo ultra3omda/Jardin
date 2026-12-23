@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
@@ -15,26 +16,33 @@ interface StaffActivitiesProps {
 
 /** The activities as the staff sees them: to record, to fill with those who came, to remove. */
 export function StaffActivities({ isWriting, onWritten }: StaffActivitiesProps) {
+  const { t } = useTranslation();
   const [enrolling, setEnrolling] = useState<Activity | null>(null);
   const [removing, setRemoving] = useState<Activity | null>(null);
 
   return (
     <View>
       <ActivityList
-        whenEmpty="Enregistrez la première avec « Nouvelle activité »."
+        whenEmpty={t('activities.createFirst')}
         actionsOf={(activity) => (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
             {activity.classId ? (
               <Button
-                label="Inscrire les présents"
-                accessibilityLabel={`Inscrire les présents : ${activity.name}`}
+                label={t('activities.enrol')}
+                accessibilityLabel={t('common.labelled', {
+                  label: t('activities.enrol'),
+                  value: activity.name,
+                })}
                 variant="secondary"
                 onPress={() => setEnrolling(activity)}
               />
             ) : null}
             <Button
-              label="Supprimer"
-              accessibilityLabel={`Supprimer : ${activity.name}`}
+              label={t('common.delete')}
+              accessibilityLabel={t('common.labelled', {
+                label: t('common.delete'),
+                value: activity.name,
+              })}
               variant="ghost"
               onPress={() => setRemoving(activity)}
             />
@@ -45,13 +53,13 @@ export function StaffActivities({ isWriting, onWritten }: StaffActivitiesProps) 
       {enrolling ? <ActivitySheet activity={enrolling} onClose={() => setEnrolling(null)} /> : null}
       {removing ? (
         <ConfirmedAction
-          title="Supprimer cette activité ?"
-          message={`« ${removing.name} » : ni les parents ni l'équipe ne la verront plus.`}
-          confirmLabel="Supprimer"
+          title={t('activities.removeQuestion')}
+          message={t('activities.removeText', { name: removing.name })}
+          confirmLabel={t('common.delete')}
           destructive
           act={() => deleteActivity(removing.id)}
           outdates={ACTIVITIES_KEY}
-          notDone="L'activité n'est pas supprimée."
+          notDone={t('activities.notRemoved')}
           onClose={() => setRemoving(null)}
         />
       ) : null}

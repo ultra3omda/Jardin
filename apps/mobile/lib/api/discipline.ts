@@ -1,3 +1,4 @@
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
 
@@ -32,16 +33,18 @@ export interface NewIncident {
 /** Everything about discipline is stored in the cache under this key. */
 export const DISCIPLINE_KEY = ['discipline'] as const;
 
-export const SEVERITIES: Record<DisciplineSeverity, { label: string; color: string }> = {
-  MINOR: { label: 'Mineur', color: '#b45309' },
-  MAJOR: { label: 'Majeur', color: '#dc2626' },
-  SUSPENSION: { label: 'Suspension', color: '#991b1b' },
+export const SEVERITY_COLORS: Record<DisciplineSeverity, string> = {
+  MINOR: '#b45309',
+  MAJOR: '#dc2626',
+  SUSPENSION: '#991b1b',
 };
 
-export const SEVERITY_OPTIONS = Object.entries(SEVERITIES).map(([value, { label }]) => ({
-  value,
-  label,
-}));
+const SEVERITIES = Object.keys(SEVERITY_COLORS) as DisciplineSeverity[];
+
+/** Every severity, in the language of the reader. */
+export function severityOptions() {
+  return SEVERITIES.map((value) => ({ value, label: i18n.t(`discipline.severity.${value}`) }));
+}
 
 /** The last ones first. */
 export function useIncidents() {
