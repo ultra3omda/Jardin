@@ -17,8 +17,11 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // Kept for later
   'admin',
   'assets',
+  'auth',
+  'cdn',
   'dashboard',
   'docs',
+  'static',
   'status',
   'support',
   // Mail and DNS
