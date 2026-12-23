@@ -1,0 +1,140 @@
+/** One demo school as its content files see it: its people, its classes, its day. */
+import type { Sex, UserRole } from '@prisma/client';
+
+import type { DemoSchoolSlug } from '../../src/demo-login/demo-login.tenants';
+import type { DemoClock } from './demo-clock';
+
+/** Age that the children of a level reach during the first year of the school year. */
+export const AGE_OF_LEVEL = { PS: 3, MS: 4, GS: 5, CP: 6, CE1: 7, CE2: 8 } as const;
+export type DemoLevel = keyof typeof AGE_OF_LEVEL;
+
+export interface ClassPlan {
+  /** Short name used in the ids and by the other plans. */
+  key: string;
+  name: string;
+  level: DemoLevel;
+  room: string;
+  /** Account of the teacher in charge. */
+  teacher: string;
+}
+
+export interface TeamMember {
+  /** Beginning of the address of the account: `prof.math`. */
+  key: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+}
+
+export interface FamilyPlan {
+  lastName: string;
+  mother: string;
+  father?: string;
+  children: { firstName: string; sex: Sex; classKey: string }[];
+}
+
+/** Who lives in a demo school. The first family is the one of the demo parent. */
+export interface SchoolPlan {
+  classes: ClassPlan[];
+  /** The team and the demo parent; the others come with their families. */
+  team: TeamMember[];
+  families: FamilyPlan[];
+}
+
+export interface DemoPupil {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  sex: Sex;
+  level: DemoLevel;
+  classId: string;
+  className: string;
+  /** The parent the school calls first. */
+  motherId: string;
+}
+
+export interface DemoClass extends ClassPlan {
+  id: string;
+  teacherId: string;
+  pupils: DemoPupil[];
+}
+
+export interface DemoSchool {
+  /** The id of its tenant. */
+  id: string;
+  slug: DemoSchoolSlug;
+  name: string;
+  clock: DemoClock;
+  plan: SchoolPlan;
+  classes: DemoClass[];
+  pupils: DemoPupil[];
+  /** The children of the demo parent. */
+  children: DemoPupil[];
+  /**
+   * The same id every night for the same thing, so that a page left open the day
+   * before still opens: `demo_ecole_stu_lina_ben_ali`.
+   */
+  rowId(...parts: (string | number)[]): string;
+  /** The id of an account from the beginning of its address. */
+  accountId(key: string): string;
+}
+
+/** The demo parent, whose family comes first in every plan. */
+export const DEMO_PARENT = 'parent';
+
+export function describeSchool(
+  about: Pick<DemoSchool, 'id' | 'slug' | 'name' | 'clock' | 'plan'>,
+  /** Accounts that already exist, by address: they keep their id. */
+  knownAccounts: ReadonlyMap<string, string> = new Map(),
+): DemoSchool {
+  const { slug, plan } = about;
+  const rowId = (...parts: (string | number)[]) => [slug, ...parts].map(inId).join('_');
+  const accountId = (key: string) => knownAccounts.get(addressOf(slug, key)) ?? rowId('usr', key);
+
+  const classes = plan.classes.map((planned) => {
+    const id = rowId('cls', planned.key);
+    const pupils = plan.families.flatMap((family, i) =>
+      family.children
+        .filter(({ classKey }) => classKey === planned.key)
+        .map(({ firstName, sex }) => ({
+          id: rowId('stu', firstName, family.lastName),
+          firstName,
+          lastName: family.lastName,
+          fullName: `${firstName} ${family.lastName}`,
+          sex,
+          level: planned.level,
+          classId: id,
+          className: planned.name,
+          motherId: accountId(motherKey(family, i)),
+        })),
+    );
+    return { ...planned, id, teacherId: accountId(planned.teacher), pupils };
+  });
+  const pupils = classes.flatMap((group) => group.pupils);
+  const children = pupils.filter(({ motherId }) => motherId === accountId(DEMO_PARENT));
+  return { ...about, classes, pupils, children, rowId, accountId };
+}
+
+/** The account of a mother: the demo parent for the first family. */
+export function motherKey({ lastName }: FamilyPlan, position: number): string {
+  return position === 0 ? DEMO_PARENT : `${DEMO_PARENT}.${inAddress(lastName)}`;
+}
+
+export function fatherKey({ lastName }: FamilyPlan): string {
+  return `papa.${inAddress(lastName)}`;
+}
+
+/** An address of the demo: nothing is ever sent to it. */
+export function addressOf(slug: DemoSchoolSlug, key: string): string {
+  return `${key}@${slug}.klasso.tn`;
+}
+
+const plain = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+const inId = (part: string | number): string => plain(String(part)).replace(/[^a-z0-9]+/g, '_');
+const inAddress = (name: string): string => plain(name).replace(/[^a-z0-9]+/g, '');

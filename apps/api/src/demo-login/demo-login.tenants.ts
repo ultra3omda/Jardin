@@ -1,12 +1,17 @@
 import { TenantType, UserRole } from '@prisma/client';
 import type { TenantBrand } from '@ecole-saas/shared';
 
+import type { DemoPersona } from './dto/demo-login.dto';
+
 /**
- * V7-C — Hardcoded map of the 2 demo tenants. Used by the self-healing
- * `DemoLoginService.ensureDemoUserSeeded()` flow when the prod DB has not
- * been seeded yet (e.g. fresh Neon Postgres on Railway).
+ * The schools of the public demo. This list is closed: the seed and the nightly
+ * reset delete what these schools hold, and refuse any other one.
  */
-export const DEMO_TENANT_MAP: Record<string, { name: string; type: TenantType }> = {
+export const DEMO_SCHOOL_SLUGS = ['demo-ecole', 'demo-maternelle'] as const;
+export type DemoSchoolSlug = (typeof DEMO_SCHOOL_SLUGS)[number];
+
+/** What each demo school is, for the seed and for the one-click sign-in that repairs it. */
+export const DEMO_TENANT_MAP: Record<DemoSchoolSlug, { name: string; type: TenantType }> = {
   'demo-ecole': { name: 'Démo École Pilote', type: TenantType.PRIMARY_SCHOOL },
   'demo-maternelle': { name: 'Démo Jardin Les Pétales', type: TenantType.KINDERGARTEN },
 };
@@ -37,12 +42,9 @@ export const DEMO_TENANT_BRANDS: Record<string, Partial<TenantBrand>> = {
   },
 };
 
-/**
- * V7-C — Hardcoded firstName/lastName for each demo user email.
- * Mirrors the values used in `apps/api/prisma/seed.ts`.
- */
+/** Who each demo account is: the seed and the one-click sign-in give it the same name. */
 export const DEMO_USER_NAMES: Record<string, { firstName: string; lastName: string }> = {
-  'admin@demo-ecole.klasso.tn': { firstName: 'Amadou', lastName: 'Koné' },
+  'admin@demo-ecole.klasso.tn': { firstName: 'Hatem', lastName: 'Bouzid' },
   'prof@demo-ecole.klasso.tn': { firstName: 'Sami', lastName: 'Hadj' },
   'parent@demo-ecole.klasso.tn': { firstName: 'Salma', lastName: 'Ben Ali' },
   'staff@demo-ecole.klasso.tn': { firstName: 'Omar', lastName: 'Mansour' },
@@ -50,14 +52,10 @@ export const DEMO_USER_NAMES: Record<string, { firstName: string; lastName: stri
   'anim@demo-maternelle.klasso.tn': { firstName: 'Leila', lastName: 'Marzouki' },
   'parent@demo-maternelle.klasso.tn': { firstName: 'Fatma', lastName: 'Zouari' },
   'staff@demo-maternelle.klasso.tn': { firstName: 'Nour', lastName: 'Hamdi' },
-  'super@klasso.tn': { firstName: 'Super', lastName: 'Admin' },
 };
 
-/**
- * V7-C — Role mapping for each demo persona, used by `ensureDemoUserSeeded()`
- * when creating a fresh user row.
- */
-export const DEMO_ROLE_MAP: Record<string, UserRole> = {
+/** The role each button of the demo opens. */
+export const DEMO_ROLE_MAP: Record<DemoPersona, UserRole> = {
   'admin-primary': UserRole.SCHOOL_ADMIN,
   'admin-kindergarten': UserRole.SCHOOL_ADMIN,
   'teacher-primary': UserRole.TEACHER,
