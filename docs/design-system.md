@@ -1,221 +1,223 @@
-# Design System — École SaaS
+# Design system — Klasso
 
-> **Goal:** every UI in this product is **tailored to its target user role**. This document captures the design tokens, component library, accessibility baseline, and per-persona layout rules. Treat it as the contract that all `apps/web` and `apps/mobile` pages must honour.
+> **Goal:** every screen is **made for the person who uses it**. This document holds the colours,
+> the shared components, the accessibility rules and the layout of each role. All pages of
+> `apps/web` and `apps/mobile` follow it.
 
 ---
 
-## 1. Personas (`UserRole`)
+## 1. Who we design for (`UserRole`)
 
-The product targets 5 distinct personas. Every dashboard, list, form, and email **must** be designed for one of them — never a generic "user" view.
+Six roles. Every dashboard, list, form and e-mail is designed for one of them, never for a generic
+"user".
 
-| Role | Primary device | Info density | Mental model | Key actions |
-|---|---|---|---|---|
-| **SUPER_ADMIN** | Desktop | High | Cross-tenant platform operator | Mint invites, view tenant analytics, audit logs, billing |
-| **SCHOOL_ADMIN** | Desktop + tablet | High | School operations director | Enrollment, staff, billing summary, communications, settings |
-| **TEACHER** | Tablet + mobile | Medium | Class manager | Daily attendance, grades, parent messages, schedule |
-| **PARENT** | Mobile-first | Low | Child-centric observer | Read kids' grades/attendance/messages, pay bills, RSVP |
-| **STAFF** | Mobile + dedicated kiosk | Narrow | Operational specialist (cantine / transport / health) | Quick check-ins, stock, transport rosters |
+| Role | Main device | Density | What this person comes for |
+|---|---|---|---|
+| **PARENT** | Phone | Low | News of their children: absences, marks, messages, invoices |
+| **TEACHER** | Tablet, phone | Medium | The day of their classes: roll call, journal, homework, marks |
+| **STAFF** | Phone, shared computer | Narrow | One job: canteen, transport, infirmary, reception |
+| **SCHOOL_ADMIN** | Computer, tablet | High | Running the school: enrolment, team, invoices, settings |
+| **COMMERCIAL** | Computer, phone | Medium | The schools they brought in, and their opening |
+| **SUPER_ADMIN** | Computer | High | All schools: accounts, activity log, subscriptions |
 
-Mobile (Vague 2+) ships as **3 separate Expo binaries** (Parent / Teacher / Direction) — not one app with toggles. SUPER_ADMIN is web-only.
+On the phone there is **one app** (Expo) for everybody: its tabs, its first screen and its
+menus follow the role of the person who signs in (`apps/mobile/lib/tabs.ts`).
 
-When designing a page :
+When designing a page:
 
-1. Identify the role(s) it serves.
-2. Pick the layout pattern from §4 below.
-3. Use copy register from §5 (vouvoiement for PARENT, plainer for SCHOOL_ADMIN, terse for TEACHER's mobile actions).
-4. If two roles need the same data, **build two views** instead of compromising on density.
+1. Say which role it serves.
+2. Pick the layout in §4.
+3. Use the words of §5.
+4. When two roles need the same data, **make two views** rather than a compromise.
 
 ---
 
 ## 2. Design tokens
 
-### Color palette
+### Colours
 
-> **Single source of truth:** `@ecole-saas/shared` → `design-tokens.ts`
-> (`STRUCTURAL_TOKENS`, `WEB_BRAND_TOKENS`, `MOBILE_BRAND_TOKENS`). Guard tests
-> (`apps/web/lib/ui/__tests__/design-tokens.test.ts`,
-> `apps/mobile/lib/__tests__/design-tokens.test.ts`) fail CI on any drift.
+> **Where the values live:** `packages/shared/src/design-tokens.ts` (what both platforms share),
+> `apps/web/app/globals.css` + `tailwind.config.ts` (web), `packages/ui-mobile/src/tokens/colors.ts`
+> (mobile). Tests fail when they drift apart.
 
-V7 « Médina »: a cool **teal** brand (authority without feeling corporate), a
-deep **navy** structure, warm **cream** paper and a **coral** accent. The brand
-hierarchy is **deliberately different per platform** (locked 2026-05-24,
-branding non touché):
+V7 « Médina »: a **teal** and a **coral** on **cream** paper, with a deep **navy** structure. The two
+platforms put the accent differently, on purpose (decided 2026-05-24):
 
-| Token | Web | Mobile | Use |
-|---|---|---|---|
-| **primary** | teal `#02c4ad` (`--primary`) | electric coral `#ff4318` (`ambre`) | Buttons, links, focus rings, active states |
-| **accent** | coral `#f2683f` (`ambre`) | teal `#02c4ad` + gold/grape | CTAs, badges, highlights |
-| `navy-900…500` | `--navy-*` | `colors.navy` | Sidebar, strong ink, borders (identical) |
-| `ink-900…300` | `--ink-*` | `colors.ink` | Headings → muted captions (identical) |
-| `paper-50` | cream `#f4f4ef` | warm `#f7f2e9` | Page background |
-| `surface` | white | white | Cards, inputs (identical) |
-| `success` | `#16a34a` / `#dcfce7` | same | Confirmations, paid, attended |
-| `info` | `#1d4ed8` / `#dbeafe` | same | Informational |
-| `danger` | `#ef4444` | same | Errors, overdue, destructive actions |
+| Use | Web | Mobile |
+|---|---|---|
+| Buttons, links, focus | teal `#0b7375` (`primary`) | coral `#c8390e` (`theme.primary`, `colors.action`) |
+| Second accent | coral `#c2461f` (`ambre-action`) | teal `#02c4ad`, gold, grape |
+| Coral that is looked at, not read | `#f2683f` (`ambre-500`) | `#ff4318` (`colors.ambre[500]`) |
+| Page | cream `#f4f4ef` (`paper-50`) | warm cream `#f7f2e9` (`paper[50]`) |
+| Cards, fields | white (`surface`) | white (`surface`) |
+| Headings, text | `ink-900`, `ink-700`, `ink-500` | the same |
+| Hints, dates, placeholders | `#5c6a80` (`muted-foreground`, `ink-300`, `ink-400`) | `#5f6c80` (`colors.muted`) |
+| Errors, what deletes | `#b81e1e` (`destructive`) | `#b91c1c` (`colors.danger`) |
+| Outline of a field | `#7d8ca1` (`input`) | `#7c8aa0` (`colors.outline`) |
 
-White-label: a tenant `brand` overrides **only** the accent vars (`--primary`,
-`--primary-hover`, `--ring`, `--secondary` on web; `theme.primary` on mobile) —
-structural tokens never change. Brandless fallback is `DEFAULT_BRAND` (indigo),
-a known white-label inconsistency vs the teal base, tracked separately.
+**Bright to look at, measured to read.** The bright shades of the brand (coral 500, gold, green 500,
+red 500…) are for icons, bars, gradients and pictures. Anything that is read, and any background
+behind a white text, uses a shade measured at 4.5:1 or more:
 
-Dark mode is **mandatory** on web (`.dark` overrides, teal lightened for
-contrast). Mobile is light-only by design (V7-B).
+- web: the class names already give the right shade (`bg-ambre-500` behind a white text is the darker
+  coral). `components/ui/__tests__/colour-contrast.test.ts` measures each pair; add the new ones.
+- mobile: `colors.action/muted/danger/success/warning`, `theme.primaryText` for a text in the colour of
+  the school, `theme.onPrimary` for a text on top of it. For a status, use `StatusChip`, which computes
+  its own shade, or `readable(color)` on `tintOf(color)`. Every screen test fails when a text cannot be
+  read (`lib/test-utils/unreadable-texts.ts`).
+- never make a text lighter with `opacity`: the ratio drops without a warning.
+
+**Colours of a school.** A school may choose its own (`Tenant.brand`): they replace the accent only, never
+the structure. The text on its buttons and the shade of its links are computed from it
+(`apps/web/lib/tenant/brand-style-tag.ts`, `packages/ui-mobile/src/theme.tsx`).
+
+The app is light on both platforms. The `.dark` variables of the web exist, but nothing turns them on.
 
 ### Typography
 
-- Web: `font-display` → **Fraunces** (serif, headings), `font-sans` → **Public Sans** (body), `font-mono` → JetBrains Mono. Arabic (RTL): **Markazi Text** (display) + **IBM Plex Sans Arabic** (body). Mobile embeds the same Fraunces + Public Sans faces via expo-font (`app/_layout.tsx`).
-- Scale: `text-sm` (12px) for meta, `text-base` (14-16px) for body, `text-lg` (18px) for sub-headers, `text-2xl` (24px) for page titles, `text-4xl` (36px) reserved for marketing.
-- Headlines: `font-display font-semibold` (600). Body: `font-normal` (400). Captions: `font-medium text-ink-500`.
-- Line height: `leading-relaxed` for body, `leading-tight` for headlines.
+- **Fraunces** for headings (`font-display`, `fonts.display`), **Public Sans** for the rest
+  (`font-sans`, `fonts.body`), JetBrains Mono for codes. In Arabic: Markazi Text and IBM Plex Sans Arabic.
+- `text-sm` for hints, `text-base` for text, `text-lg` for section titles, `text-2xl` for page titles;
+  `text-4xl` and above on the public site only.
+- One `h1` per page, then `h2`, `h3` in order: screen readers move from one to the next.
 
-### Spacing
+### Spacing, radii, shadows
 
-- Tailwind 4-px grid (`1` = 4px, `2` = 8px, etc.).
-- Page padding: `px-4 md:px-8` mobile/tablet, `lg:px-12` desktop, max content width `max-w-7xl`.
-- Card padding: `p-6` desktop, `p-4` mobile.
-- Vertical rhythm between sections: `space-y-8` desktop, `space-y-6` mobile.
-
-### Radii
-
-- Inputs/buttons: `rounded-md` (6px).
-- Cards: `rounded-lg` (8px).
-- Avatars/badges: `rounded-full`.
-
-### Shadows
-
-- Cards: `shadow-sm`. Hover lifts: `shadow-md`. Avoid heavier shadows — keep the UI flat.
+- Grid of 4 px. Page: `px-4 md:px-8 lg:px-12`, at most `max-w-7xl`. Cards: `p-4` on a phone, `p-6` above.
+- `rounded-md` for fields and buttons, `rounded-lg` for cards, `rounded-full` for badges and pictures.
+- `shadow-sm` for cards, nothing heavier.
+- Use logical sides (`ms-`, `pe-`, `start-`, `text-end`), so that Arabic mirrors by itself.
 
 ---
 
-## 3. Component library
+## 3. Components
 
-### Web (`apps/web`)
+Look here before writing one. A new component must be needed twice.
 
-- **Base**: [shadcn/ui](https://ui.shadcn.com/) installed component-by-component (already used in V1 for `Button`, `Input`, `Label`, `Card`, `Form`).
-- **Forms**: react-hook-form + zod (already in V1).
-- **Tables**: TanStack Table when a list grows beyond ~20 rows or needs sort/filter; before that, plain `<ul>` of cards.
-- **Icons**: lucide-react.
-- **Charts** (V4+): recharts.
-- **Date picker** (V3+): shadcn `Calendar`.
+### Web (`apps/web/components`)
 
-**Rule:** never reach for a heavy library when a 20-line component covers the need. Don't pull in Radix Toast if a `<div>` suffices.
+| Need | Component |
+|---|---|
+| A dialog | `ui/modal.tsx` (`Modal`, `ModalActions`) |
+| A yes/no question | `ui/confirm-dialog.tsx`; before a deletion, `crud/delete-dialog.tsx` |
+| Nothing to show | `ui/empty-state.tsx` |
+| Loading failed | `ui/error-retry.tsx` |
+| Loading | `ui/skeleton.tsx`, `ui/table-skeleton.tsx`, `ui/kpi-skeleton.tsx` |
+| Said it worked, or not | `useToast()` (`lib/ui/use-toast.ts`) |
+| Search in a list, pages of a list | `crud/search-field.tsx`, `crud/list-pagination.tsx` |
+| Choose one among many: a pupil, a class | `pickers/student-picker.tsx`, `pickers/combo-picker.tsx` |
+| Tabs, page title | `ui/tabs.tsx`, `ui/page-header.tsx` |
 
-### Mobile (Vague 2+)
+Icons: lucide-react. Forms: react-hook-form + zod when there is something to check while typing.
 
-- Expo SDK 51 + NativeWind (Tailwind-on-RN).
-- shadcn-style primitives ported via `packages/ui-mobile`.
-- Native bottom tab nav (Expo Router).
+### Mobile (`packages/ui-mobile`, `apps/mobile/components/ui`)
 
----
+Expo SDK 54, plain React Native styles built on the tokens: NativeWind is configured but not used.
 
-## 4. Layout patterns
+| Need | Component |
+|---|---|
+| Top of a screen, card, button | `ScreenHeader`, `Card`, `Button`, `Fab` |
+| A form | `FormSheet`, `FormField`, `Picker` |
+| Nothing to show, loading failed | `EmptyState`, `ErrorState` |
+| Loading | `components/ui/card-skeleton.tsx` |
+| Said it worked, or not | `components/ui/notice.tsx`, `components/ui/refusal.tsx` |
+| A status in a word | `components/school-life/status-chip.tsx` |
+| Before a deletion | `components/ui/delete-dialog.tsx` |
 
-Each pattern targets one or more personas. Match the page to the pattern, don't invent new ones unless none fit.
+A page that breaks is replaced by a message and a "Réessayer" button; the tabs keep working
+(`components/ui/screen-boundary.tsx`).
 
-### 4.1 Auth pages (login, register, forgot, reset, verify)
-
-Centered single-column. Max width `max-w-md`. Card-based form. Logo + 1-line tagline above. Footer link to alternate action (e.g. "Already have an account? Log in").
-
-**Used by**: all personas — they share auth.
-
-### 4.2 SCHOOL_ADMIN dashboard
-
-Two-column: collapsible sidebar nav (left, 240px) + main content. Top bar with tenant switcher (V10+), user menu, notifications bell. KPI cards at top (4 max). Sectioned grid below.
-
-### 4.3 TEACHER day view
-
-Mobile: bottom tab nav (Today / Classes / Messages / Profile). Today = vertical timeline of periods with one-tap attendance.
-Tablet: same content, two-column (timeline left, current-class detail right).
-
-### 4.4 PARENT kid-feed
-
-Mobile-only. Top: kid avatar selector (if multiple). Feed: chronological cards (today's note > yesterday's attendance > weekly grade > monthly bill). One CTA per card. No nested nav.
-
-### 4.5 STAFF kiosk view
-
-Single-purpose full-screen view (e.g. cantine check-in). Big buttons, minimal text, high-contrast colors. Always retains a back / sign-out affordance.
-
-### 4.6 SUPER_ADMIN console
-
-Like SCHOOL_ADMIN but cross-tenant. Tenant filter at top, raw data tables, audit log search, invite mint button prominent.
+**Rule:** no heavy library where twenty lines are enough.
 
 ---
 
-## 5. Copy & tone
+## 4. Layouts
 
-### Language register per persona
+### 4.1 Signing in (login, registration, password, address check)
 
-- **PARENT**: vouvoiement, simple words, no jargon. "Votre enfant a obtenu 18/20 en mathématiques." Never "élève", say "votre enfant".
-- **TEACHER**: terse, action-oriented. "Présents : 22 / 25. Marquer absents → ✓"
-- **SCHOOL_ADMIN**: professional, complete sentences. "Le tenant comporte 3 classes actives et 87 élèves inscrits."
-- **STAFF**: short imperatives. "Scanner le badge."
-- **SUPER_ADMIN**: technical, can include IDs/timestamps. "Tenant `cl9...` — 14 invites pending, 3 expired this week."
+One column, `max-w-md`. The name of the school and its colours when it is known. A link to the other
+way in.
 
-### Error messages
+### 4.2 Direction
 
-- Lead with the cause from the user's perspective, then the action. "Cet email est déjà utilisé. Connectez-vous ou utilisez un autre email."
-- Never show an API error code (e.g. `INVITE_TOKEN_EXPIRED`): give it a sentence under `errors` in the four catalogues, `apps/web/messages/*.json`.
+Menu on the left (a drawer on a phone), top bar with search, notifications and account. At most four
+figures at the top, then the day's work.
 
-### Empty states
+### 4.3 Teacher
 
-Always informative, never just "Aucune donnée". Examples:
-- "Aucun élève pour l'instant. Importez votre liste via le bouton ci-dessus."
-- "Aucun message reçu. Vos enseignants vous écriront ici."
+The classes of the day first; roll call, journal and homework at most two presses away.
 
----
+### 4.4 Parent
 
-## 6. State patterns
+A child to choose when there are several, then their news from the most recent to the oldest. One
+action per card. The parent sees only their children.
 
-### Loading
+### 4.5 Staff
 
-- Page-level: skeleton matching the final layout (cards, table rows) — **not** a centered spinner.
-- Inline (button submit): replace label with spinner, disable button. Keep min-width.
+One job per screen, large buttons, short lists, a way to sign out always in view (shared computers).
 
-### Error
+### 4.6 Console of Klasso
 
-- Inline form errors: red text below field, lucide `AlertCircle` icon.
-- API errors: top-of-form alert banner with retry button when applicable.
-- Page-level: error boundary card with "Reload" and "Contact" CTAs.
-
-### Empty
-
-See §5 above.
-
-### Success
-
-- Toast for transient confirmations (leaves by itself after 6 s, waits while the pointer or the focus is on it).
-- A failure told by a toast stays until it is closed or until the action succeeds. When a form is open, it shows inside its dialog; the form keeps what was typed.
-- Inline banner for permanent successes (e.g. "Compte vérifié ✓ — vous pouvez vous connecter").
+As the direction, for all schools: search and filters at the top, tables, activity log.
 
 ---
 
-## 7. Accessibility — WCAG 2.1 AA (non-negotiable)
+## 5. Words
 
-From CLAUDE.md, must hold on every page :
+- **Parent**: « vous », simple words. « Votre enfant a obtenu 18/20 en mathématiques. »
+- **Teacher, staff**: short, starts with a verb. « Faire l'appel »
+- **Direction**: whole sentences, no jargon. « 3 classes, 87 élèves inscrits. » Never « tenant », « slug ».
+- **Console**: may be technical.
 
-- Color contrast ≥ 4.5:1 on body text (verify with browser devtools).
-- All interactive elements keyboard-navigable. `<button>` not `<div onClick>`.
-- Focus rings visible on every focusable element (`focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2` — `ring` maps to the teal primary / tenant accent).
-- `aria-label` on icon-only buttons.
-- Forms: every `<input>` has a `<label>` (or `aria-labelledby`).
-- Form errors announced via `aria-describedby` linked to the error text.
-- Avoid `placeholder`-as-label.
-- Lang attribute set on the `<html>` element via next-intl (V1.5 Group D).
-- Respect `prefers-reduced-motion` — gate animations behind it.
+Rules for all:
 
----
-
-## 8. Performance budgets
-
-From CLAUDE.md :
-
-- Lighthouse mobile ≥ 90 on `/`, `/login`, `/dashboard`.
-- Bundle size monitored (alert on +20%).
-- Images: Next.js `<Image>` with explicit `width`/`height` (CLS = 0).
-- Fonts: `display=swap` to prevent FOIT.
+- Sentence case; no all-caps labels.
+- A button says what happens, and keeps its name to the end: « Publier » → « Annonce publiée ».
+- An error says what happened, then what to do. « Cette adresse est déjà utilisée. Connectez-vous, ou
+  choisissez-en une autre. » Never a code or an English sentence: give each code of the API its sentence,
+  under `errors` in the four catalogues (`apps/web/messages/*.json`).
+- An empty page says what to do next. « Aucun élève pour l'instant. Importez votre liste, ou ajoutez
+  le premier. »
+- A failure is never shown as an empty list: « Aucune absence » must be true.
+- Dates and hours in the language of the reader and in the time zone of the school.
+- Every new text exists in French, English, Arabic and Spanish.
 
 ---
 
-## 9. Versioning of this doc
+## 6. States
 
-When you introduce a new layout pattern (§4) or token (§2), describe it here in the same commit. Keep this file the **current canonical state** — no historical drift.
+**Loading** — a skeleton in the shape of what comes, not a spinner in the middle. In a button: a
+spinner, and the button is disabled.
+
+**Error** — under the field for a form; on top of the page with « Réessayer » for a list.
+
+**Success** — a toast that leaves after 6 s, and waits while the pointer or the focus is on it.
+A failure told by a toast stays until it is closed or until the action succeeds. When a form is
+open, the failure shows inside its dialog, and the form keeps what was typed.
+
+---
+
+## 7. Accessibility — WCAG 2.1 AA, on every page
+
+- Text at 4.5:1, outline of a field at 3:1 (§2).
+- Everything works with the keyboard; the focus is always visible. `<button>`, not `<div onClick>`.
+- A button with an icon only has an `aria-label` (`accessibilityLabel` on mobile).
+- Every field has a `<label>`; a placeholder is not one. Its error is tied to it (`aria-describedby`).
+- A table that scrolls sideways can be reached with the keyboard (`tabIndex={0}` and a name).
+- Nothing moves under `prefers-reduced-motion`.
+- The page carries its language and its direction (`lang`, `dir`).
+
+---
+
+## 8. Speed
+
+- Lighthouse on a phone ≥ 90 on `/`, `/login`, `/dashboard`.
+- Lists are paginated by the server; a search asks the server, not the page already loaded.
+- Pictures are resized before they are sent, and have a width and a height.
+
+---
+
+## 9. Keeping this document true
+
+A new layout (§4) or colour (§2) is described here in the same commit. This file says how things
+**are**: no history, no plans.
