@@ -50,6 +50,7 @@ export interface CreateBusRouteInput {
 export type UpdateBusRouteInput = Omit<Partial<CreateBusRouteInput>, 'stops'>;
 
 const ROUTES = '/api/bus-routes';
+export const ROUTES_KEY = ['bus-routes', 'list'] as const;
 export const listBusRoutes = (token: string) => apiGet<ListBusRoutesResponse>(ROUTES, token);
 export const createBusRoute = (token: string, input: CreateBusRouteInput) =>
   apiPost<BusRoute>(ROUTES, token, input);

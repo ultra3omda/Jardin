@@ -6,26 +6,26 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { BusRouteForm } from '@/components/crud/bus-route-form';
+import { AddStopDialog } from '@/components/transport/add-stop-dialog';
 import {
   listBusRoutes,
   createBusRoute,
   updateBusRoute,
   deleteBusRoute,
-  addBusStop,
   removeBusStop,
+  ROUTES_KEY,
   type BusRoute,
   type BusStop,
   type RouteStatus,
 } from '@/lib/api/transport';
 import type { BusRouteValues } from '@/lib/validation/transport.schemas';
 
-const ROUTES_KEY = ['bus-routes', 'list'] as const;
 /** The pupils and their stops, on the other tab. */
 const ASSIGNMENTS_KEY = ['transport-assignments', 'list'] as const;
 
@@ -68,12 +68,9 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
   const [deleting, setDeleting] = useState<BusRoute | null>(null);
   const [removingStop, setRemovingStop] = useState<{ route: BusRoute; stop: BusStop } | null>(null);
   const [addStopFor, setAddStopFor] = useState<BusRoute | null>(null);
-  const [stopName, setStopName] = useState('');
-  const [stopTime, setStopTime] = useState('');
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: BusRouteValues) =>
@@ -86,7 +83,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Ligne créée.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -101,24 +98,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Ligne mise à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const addStopMut = useMutation({
-    mutationFn: (vars: { routeId: string; name: string; order: number; pickupTime?: string }) =>
-      addBusStop(requireToken(accessToken), vars.routeId, {
-        name: vars.name,
-        order: vars.order,
-        pickupTime: vars.pickupTime || undefined,
-      }),
-    onSuccess: () => {
-      invalidate();
-      setAddStopFor(null);
-      setStopName('');
-      setStopTime('');
-      toast.success('Arrêt ajouté.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Ajout impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
@@ -260,38 +240,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         onClose={() => setRemovingStop(null)}
       />
 
-      <CrudModal open={!!addStopFor} title="Ajouter un arrêt" onClose={() => setAddStopFor(null)}>
-        {addStopFor && (
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Nom de l&apos;arrêt</label>
-              <Input value={stopName} onChange={(e) => setStopName(e.target.value)} placeholder="Ariana Centre" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">Heure de passage (optionnel)</label>
-              <Input type="time" value={stopTime} onChange={(e) => setStopTime(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setAddStopFor(null)} disabled={addStopMut.isPending}>
-                Annuler
-              </Button>
-              <Button
-                disabled={addStopMut.isPending || stopName.trim() === ''}
-                onClick={() =>
-                  addStopMut.mutate({
-                    routeId: addStopFor.id,
-                    name: stopName.trim(),
-                    order: addStopFor.stops.length,
-                    pickupTime: stopTime || undefined,
-                  })
-                }
-              >
-                {addStopMut.isPending ? 'En cours…' : 'Ajouter'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </CrudModal>
+      <AddStopDialog route={addStopFor} onClose={() => setAddStopFor(null)} />
     </>
   );
 }
