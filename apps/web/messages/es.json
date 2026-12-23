@@ -96,8 +96,8 @@
       "notFoundText": "Esta dirección no existe o ya no existe. Comprueba el enlace o vuelve a la página de inicio.",
       "crashTitle": "No se ha podido mostrar esta página",
       "crashText": "Inténtalo de nuevo. Si el problema continúa, escribe a support@klasso.tn indicando lo que estabas haciendo.",
-      "updatedTitle": "Klasso se acaba de actualizar",
-      "updatedText": "Vuelve a cargar la página para continuar con la nueva versión.",
+      "partMissingTitle": "No se ha podido cargar una parte de la página",
+      "partMissingText": "Puede que Klasso se acabe de actualizar o que se haya perdido la conexión. Vuelve a cargar la página para continuar.",
       "reload": "Volver a cargar la página",
       "home": "Volver al inicio",
       "dashboard": "Ir al panel"

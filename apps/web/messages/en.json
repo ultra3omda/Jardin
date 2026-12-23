@@ -96,8 +96,8 @@
       "notFoundText": "This address does not exist, or no longer does. Check the link, or start again from the home page.",
       "crashTitle": "This page could not be displayed",
       "crashText": "Try again. If the problem continues, write to support@klasso.tn and say what you were doing.",
-      "updatedTitle": "Klasso has just been updated",
-      "updatedText": "Reload the page to continue with the new version.",
+      "partMissingTitle": "Part of the page could not be loaded",
+      "partMissingText": "Klasso may just have been updated, or the connection was lost. Reload the page to continue.",
       "reload": "Reload the page",
       "home": "Back to the home page",
       "dashboard": "Go to the dashboard"
