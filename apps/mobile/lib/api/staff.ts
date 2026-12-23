@@ -57,8 +57,3 @@ export function createDirectoryUser(
     body: JSON.stringify(input),
   });
 }
-
-/** Parents have no delete endpoint; teachers & staff do. */
-export function deleteDirectoryUser(kind: 'teachers' | 'staff', id: string): Promise<void> {
-  return fetchApi<void>(`${PATH[kind]}/${id}`, { method: 'DELETE' });
-}

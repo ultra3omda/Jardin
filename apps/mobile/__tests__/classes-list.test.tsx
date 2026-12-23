@@ -3,7 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ClassesScreen from '@/app/(app)/classes/index';
 import { router } from '@/lib/test-utils/expo-router-mock';
 import { fakeSchoolApi, signIn } from './support/fake-school-api';
-import { buttonNames, close, open, press, RENDER_TIMEOUT_MS } from './support/screen';
+import { buttonNames, close, open, press, RENDER_TIMEOUT_MS, texts } from './support/screen';
 import { itIs } from './support/today';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
@@ -29,6 +29,30 @@ beforeEach(() => itIs('2027-01-05T09:00:00Z'));
 afterEach(async () => {
   await close();
   jest.useRealTimers();
+});
+
+describe('Classes of the children of a parent', () => {
+  it('say which term the average is from, in French numbers', async () => {
+    signIn('PARENT');
+    const child = (studentId: string, average: number | null) => ({
+      studentId,
+      childName: 'Lina Gharbi',
+      className: 'CP-A',
+      period: { id: 't1', name: 'Trimestre 1', schoolYear: '2026-2027' },
+      subjects: [],
+      average,
+    });
+    fakeSchoolApi({ 'GET /api/evaluations/my-grades': () => [child('a', 14.5), child('b', null)] });
+    await open(
+      <SafeAreaProvider initialMetrics={PHONE}>
+        <ClassesScreen />
+      </SafeAreaProvider>,
+    );
+
+    expect(texts().filter((text) => text === 'Lina Gharbi')).toHaveLength(2);
+    expect(texts()).toContain('Moyenne Trimestre 1 : 14,50/20');
+    expect(texts().join(' ')).not.toMatch(/14\.5|null/);
+  });
 });
 
 describe.each(['TEACHER', 'SCHOOL_ADMIN'] as const)('Classes of a %s', (role) => {

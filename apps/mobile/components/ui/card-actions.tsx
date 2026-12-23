@@ -7,14 +7,16 @@ interface CardActionsProps {
   of: string;
   onEdit: () => void;
   onRemove: () => void;
+  /** When the entry is put aside rather than deleted: "Archiver". */
+  removeLabel?: string;
 }
 
 /** What can be done with the entry of a card. */
-export function CardActions({ of, onEdit, onRemove }: CardActionsProps) {
+export function CardActions({ of, onEdit, onRemove, removeLabel = 'Supprimer' }: CardActionsProps) {
   return (
     <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
       <Action label="Modifier" of={of} color={colors.teal[700]} onPress={onEdit} />
-      <Action label="Supprimer" of={of} color={colors.status.danger500} onPress={onRemove} />
+      <Action label={removeLabel} of={of} color={colors.status.danger500} onPress={onRemove} />
     </View>
   );
 }

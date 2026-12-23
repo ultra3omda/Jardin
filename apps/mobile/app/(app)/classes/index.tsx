@@ -7,6 +7,7 @@ import { YearPicker } from '@/components/classes/year-picker';
 import { useAuthStore } from '@/lib/auth/store';
 import { useMyClasses as useMyClassesAPI, type ClassSummary } from '@/lib/api/classes';
 import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
+import { averageText } from '@/lib/grades/marks';
 import { useClassesOfYear } from '@/lib/school/class-years';
 
 // ─── Level → left-border color map ───────────────────────────────────────────
@@ -229,9 +230,9 @@ function ParentChildCard({ child }: { child: ChildGrades }) {
       <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{child.className}</Text>
       {child.average !== null ? (
         <Text
-          style={{ fontSize: 12, color: colors.ambre[600], marginTop: 4, fontWeight: '600' }}
+          style={{ fontSize: 12, color: colors.ambre[700], marginTop: 4, fontWeight: '600' }}
         >
-          Moyenne : {child.average}/20
+          {`Moyenne${child.period ? ` ${child.period.name}` : ''} : ${averageText(child.average)}/20`}
         </Text>
       ) : null}
     </View>
@@ -247,8 +248,8 @@ function ParentContainer() {
   return (
     <View>
       <SectionTitle>Classes de vos enfants</SectionTitle>
-      {children.map((child, i) => (
-        <ParentChildCard key={i} child={child} />
+      {children.map((child) => (
+        <ParentChildCard key={child.studentId} child={child} />
       ))}
     </View>
   );
