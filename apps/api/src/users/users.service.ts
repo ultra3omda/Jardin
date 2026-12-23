@@ -13,6 +13,7 @@ import * as bcrypt from 'bcrypt';
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { PushTokensService } from '../common/push/push-tokens.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import {
@@ -30,6 +31,7 @@ export class UsersService {
     private readonly config: ConfigService,
     private readonly accountSessions: AccountSessionsService,
     private readonly passwordLinks: PasswordLinksService,
+    private readonly pushTokens: PushTokensService,
   ) {}
 
   /** Reads the authenticated user's profile (with tenant). */
@@ -128,8 +130,7 @@ export class UsersService {
   }
 
   /**
-   * Soft-delete the account. Sets `deletedAt`, revokes all active sessions and
-   * forgets the phone, which must stop receiving news about the children.
+   * Soft-delete the account. Sets `deletedAt` and revokes all active sessions.
    * The user record is preserved for audit / RGPD obligations.
    */
   async softDelete(userId: string, meta: RequestMeta): Promise<void> {
@@ -141,10 +142,7 @@ export class UsersService {
     }
 
     await this.accountSessions.closeAllWith(userId, (tx, closedAt) =>
-      tx.user.update({
-        where: { id: userId },
-        data: { deletedAt: closedAt, expoPushToken: null },
-      }),
+      tx.user.update({ where: { id: userId }, data: { deletedAt: closedAt } }),
     );
 
     await this.writeAudit('users.soft_deleted', {
@@ -158,7 +156,10 @@ export class UsersService {
 
   // ===== V10 — Push token & notification preferences =====
 
-  /** Register or refresh the caller's Expo push token (mobile device). */
+  /**
+   * Register or refresh the caller's Expo push token (mobile device). Whoever
+   * used the phone before stops receiving notifications on it.
+   */
   async setPushToken(userId: string, token: string): Promise<void> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
@@ -167,10 +168,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { expoPushToken: token },
-    });
+    await this.pushTokens.assign(userId, token);
   }
 
   /** Clear the caller's Expo push token (e.g. on logout / device change). */

@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { PushTokensService } from '../common/push/push-tokens.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { SessionsService } from './sessions.service';
@@ -90,15 +91,18 @@ const META = { ip: '127.0.0.1', userAgent: 'vitest' };
 describe('UsersService', () => {
   let service: UsersService;
   let prisma: PrismaMock;
+  let assignPhone: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
+    assignPhone = vi.fn();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
         AccountSessionsService,
         PasswordLinksService,
+        { provide: PushTokensService, useValue: { assign: assignPhone } },
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,
@@ -295,8 +299,8 @@ describe('UsersService', () => {
           cb({
             $queryRaw: vi.fn(),
             user: {
-              update: vi.fn().mockImplementation(({ data }: { data: { passwordHash: string } }) => {
-                capturedHash = data.passwordHash;
+              update: vi.fn().mockImplementation(({ data }: { data: { passwordHash?: string } }) => {
+                capturedHash ??= data.passwordHash ?? null;
                 return Promise.resolve({});
               }),
             },
@@ -427,7 +431,11 @@ describe('UsersService', () => {
 
       expect(txUserUpdate).toHaveBeenCalledWith({
         where: { id: 'user-1' },
-        data: { deletedAt: expect.any(Date), expoPushToken: null },
+        data: { deletedAt: expect.any(Date) },
+      });
+      expect(txUserUpdate).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { expoPushToken: null },
       });
       expect(txRefreshUpdate).toHaveBeenCalledWith({
         where: { userId: 'user-1', revokedAt: null },
@@ -446,8 +454,8 @@ describe('UsersService', () => {
           cb({
             $queryRaw: vi.fn(),
             user: {
-              update: vi.fn().mockImplementation(({ data }: { data: { deletedAt: Date } }) => {
-                capturedUserTs = data.deletedAt;
+              update: vi.fn().mockImplementation(({ data }: { data: { deletedAt?: Date } }) => {
+                capturedUserTs ??= data.deletedAt ?? null;
                 return Promise.resolve({});
               }),
             },
@@ -499,16 +507,12 @@ describe('UsersService', () => {
   // V10 — push token (setPushToken / clearPushToken)
   // -------------------------------------------------------------------------
   describe('setPushToken', () => {
-    it('persists the Expo token for an existing user', async () => {
+    it('gives the phone to an existing user', async () => {
       prisma.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
-      prisma.user.update.mockResolvedValueOnce({});
 
       await service.setPushToken('user-1', 'ExponentPushToken[abc]');
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: { expoPushToken: 'ExponentPushToken[abc]' },
-      });
+      expect(assignPhone).toHaveBeenCalledWith('user-1', 'ExponentPushToken[abc]');
     });
 
     it('throws NotFoundException when the user does not exist', async () => {
@@ -517,7 +521,7 @@ describe('UsersService', () => {
       await expect(service.setPushToken('ghost', 'ExponentPushToken[abc]')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(assignPhone).not.toHaveBeenCalled();
     });
   });
 

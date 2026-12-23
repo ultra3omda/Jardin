@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { PrismaService } from '../prisma/prisma.service';
+import { EXPO_PUSH_TOKEN_RE, PushTokensService } from './push-tokens.service';
 
 export interface ExpoPushResult {
   success: boolean;
@@ -12,12 +12,6 @@ export interface ExpoPushResult {
 
 /** Expo Push API endpoint (HTTP v2). */
 const EXPO_PUSH_ENDPOINT = 'https://exp.host/--/api/v2/push/send';
-
-/**
- * Matches the modern `ExpoPushToken[…]` and legacy `ExponentPushToken[…]`
- * formats — mirrors `expo-server-sdk`'s `Expo.isExpoPushToken`.
- */
-const EXPO_PUSH_TOKEN_RE = /^Expo(nent)?PushToken\[[^\]]+\]$/;
 
 /** Shape of a single push ticket returned by the Expo API. */
 interface ExpoPushTicket {
@@ -55,7 +49,7 @@ export class ExpoPushService {
 
   constructor(
     private readonly config: ConfigService,
-    private readonly prisma: PrismaService,
+    private readonly pushTokens: PushTokensService,
   ) {
     this.accessToken = this.config.get<string>('push.expoAccessToken') || undefined;
   }
@@ -141,10 +135,7 @@ export class ExpoPushService {
    */
   private async clearToken(token: string): Promise<void> {
     try {
-      await this.prisma.user.updateMany({
-        where: { expoPushToken: token },
-        data: { expoPushToken: null },
-      });
+      await this.pushTokens.forget(token);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`Failed to clear invalid push token: ${errMsg}`);

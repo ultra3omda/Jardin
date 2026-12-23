@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpoPushService } from './expo-push.service';
+import { PushTokensService } from './push-tokens.service';
 
 const VALID_TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
 
@@ -20,6 +21,7 @@ async function buildService(opts?: { accessToken?: string }): Promise<{
   const moduleRef = await Test.createTestingModule({
     providers: [
       ExpoPushService,
+      PushTokensService,
       {
         provide: ConfigService,
         useValue: {

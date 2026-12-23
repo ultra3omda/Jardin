@@ -132,7 +132,7 @@ export class SchoolAccountsService {
       await this.trace(tx, 'users.account_closed', account);
       return tx.user.update({
         where: { id: account.id },
-        data: { ...details, deletedAt: closedAt, expoPushToken: null },
+        data: { ...details, deletedAt: closedAt },
         select: ACCOUNT_SELECT,
       });
     });

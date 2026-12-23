@@ -90,6 +90,9 @@ export class AccountSessionsService {
    * Closes every session of an account in the same transaction as `change` —
    * the new password, the removal… — so that neither happens without the other.
    * `change` receives the moment the sessions are closed at.
+   *
+   * The phone is forgotten too: signed out, it must stop displaying news about
+   * the children. It registers again when somebody signs in on it.
    */
   async closeAllWith<T>(
     userId: string,
@@ -103,6 +106,7 @@ export class AccountSessionsService {
         where: { userId, revokedAt: null },
         data: { revokedAt: closedAt },
       });
+      await tx.user.update({ where: { id: userId }, data: { expoPushToken: null } });
       return result;
     });
   }
