@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, ConfirmDialog } from '@klasso/ui-mobile';
+import { Button } from '@klasso/ui-mobile';
 import { ACTIVITIES_KEY, deleteActivity, type Activity } from '@/lib/api/activities';
 import { ActivityList } from './activity-list';
 import { ActivitySheet } from './activity-sheet';
+import { ConfirmedAction } from './confirmed-action';
 
 interface StaffActivitiesProps {
   /** Whether a new activity is being recorded: each screen has its own button for it. */
@@ -43,34 +43,18 @@ export function StaffActivities({ isWriting, onWritten }: StaffActivitiesProps) 
       />
       {isWriting ? <ActivitySheet onClose={onWritten} /> : null}
       {enrolling ? <ActivitySheet activity={enrolling} onClose={() => setEnrolling(null)} /> : null}
-      {removing ? <RemoveActivity activity={removing} onClose={() => setRemoving(null)} /> : null}
+      {removing ? (
+        <ConfirmedAction
+          title="Supprimer cette activité ?"
+          message={`« ${removing.name} » : ni les parents ni l'équipe ne la verront plus.`}
+          confirmLabel="Supprimer"
+          destructive
+          act={() => deleteActivity(removing.id)}
+          outdates={ACTIVITIES_KEY}
+          notDone="L'activité n'est pas supprimée."
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
     </View>
-  );
-}
-
-function RemoveActivity({ activity, onClose }: { activity: Activity; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const removal = useMutation({
-    mutationFn: () => deleteActivity(activity.id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ACTIVITIES_KEY });
-      onClose();
-    },
-  });
-  return (
-    <ConfirmDialog
-      visible
-      title="Supprimer cette activité ?"
-      message={
-        removal.error
-          ? `L'activité n'est pas supprimée. ${removal.error.message}`
-          : `« ${activity.name} » : ni les parents ni l'équipe ne la verront plus.`
-      }
-      confirmLabel="Supprimer"
-      destructive
-      loading={removal.isPending}
-      onConfirm={() => removal.mutate()}
-      onCancel={onClose}
-    />
   );
 }

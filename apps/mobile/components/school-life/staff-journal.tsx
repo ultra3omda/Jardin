@@ -1,9 +1,8 @@
 import { isoDateIn } from '@ecole-saas/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, ConfirmDialog, Picker, colors, type PickerOption } from '@klasso/ui-mobile';
+import { Button, Picker, colors, type PickerOption } from '@klasso/ui-mobile';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { EmptyView } from '@/components/ui/empty-view';
 import { ErrorView } from '@/components/ui/error-view';
@@ -17,6 +16,7 @@ import {
   type DailyLogEntry,
 } from '@/lib/api/journal';
 import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { ConfirmedAction } from './confirmed-action';
 import { DayField } from './day-field';
 import { DayTitle } from './family-journal';
 import { GroupJournalSheet } from './group-journal-sheet';
@@ -140,7 +140,18 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
         />
       ))}
       <NextPage label="Voir les entrées suivantes" list={list} />
-      {removing ? <RemoveEntry entry={removing} onClose={() => setRemoving(null)} /> : null}
+      {removing ? (
+        <ConfirmedAction
+          title="Supprimer cette entrée ?"
+          message={`${removing.studentName}, ${formatLongDay(removing.date)} : les parents ne la verront plus.`}
+          confirmLabel="Supprimer"
+          destructive
+          act={() => deleteDailyLog(removing.id)}
+          outdates={JOURNAL_KEY}
+          notDone="L'entrée n'est pas supprimée."
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -159,33 +170,5 @@ function NothingThatDay({ classId, day, onSeeDay }: Omit<DayEntriesProps, 'onEdi
         />
       ) : null}
     </View>
-  );
-}
-
-function RemoveEntry({ entry, onClose }: { entry: DailyLogEntry; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const removal = useMutation({
-    mutationFn: () => deleteDailyLog(entry.id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: JOURNAL_KEY });
-      onClose();
-    },
-  });
-  const about = `${entry.studentName}, ${formatLongDay(entry.date)}`;
-  return (
-    <ConfirmDialog
-      visible
-      title="Supprimer cette entrée ?"
-      message={
-        removal.error
-          ? `L'entrée n'est pas supprimée. ${removal.error.message}`
-          : `${about} : les parents ne la verront plus.`
-      }
-      confirmLabel="Supprimer"
-      destructive
-      loading={removal.isPending}
-      onConfirm={() => removal.mutate()}
-      onCancel={onClose}
-    />
   );
 }
