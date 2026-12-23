@@ -1,13 +1,7 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { deleteHomework, HOMEWORK_KEY, type Homework } from '@/lib/api/homework';
-import { useErrorMessage } from '@/lib/api/use-error-message';
-import { requireToken } from '@/lib/auth/require-token';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useToast } from '@/lib/ui/use-toast';
 
 export interface HomeworkRemovalProps {
   homework: Homework;
@@ -16,34 +10,26 @@ export interface HomeworkRemovalProps {
 }
 
 /** Asks before a homework disappears, with what was recorded about it. */
-export function HomeworkRemoval({ homework, onDone, onCancel }: HomeworkRemovalProps) {
-  const token = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const removal = useMutation({
-    mutationFn: () => deleteHomework(requireToken(token), homework.id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: HOMEWORK_KEY });
-      toast.success('Devoir supprimé.');
-      onDone();
-    },
-    onError: (error) => toast.error(`Le devoir n'est pas supprimé. ${errorMessage(error)}`),
-  });
-
+export function HomeworkRemoval({
+  homework: { id, title, submissionCount },
+  onDone,
+  onCancel,
+}: HomeworkRemovalProps) {
   return (
-    <ConfirmDialog
-      open
+    <ConfirmedAction
       title="Supprimer ce devoir ?"
       description={
-        homework.submissionCount > 0
-          ? `« ${homework.title} » disparaît aussi pour les parents, avec le suivi des rendus.`
-          : `« ${homework.title} » disparaît aussi pour les parents.`
+        submissionCount > 0
+          ? `« ${title} » disparaît aussi pour les parents, avec le suivi des rendus.`
+          : `« ${title} » disparaît aussi pour les parents.`
       }
       confirmLabel="Supprimer"
       destructive
-      loading={removal.isPending}
-      onConfirm={() => removal.mutate()}
+      act={(token) => deleteHomework(token, id)}
+      outdates={HOMEWORK_KEY}
+      done="Devoir supprimé."
+      notDone="Le devoir n'est pas supprimé."
+      onDone={onDone}
       onCancel={onCancel}
     />
   );

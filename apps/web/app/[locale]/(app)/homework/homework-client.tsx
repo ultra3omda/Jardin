@@ -79,11 +79,7 @@ export function HomeworkClient() {
       {opened?.action === 'delete' && (
         <HomeworkRemoval
           homework={opened.homework}
-          onDone={() => {
-            setOpened(null);
-            // The page may have held this homework only.
-            setPage(1);
-          }}
+          onDone={() => setOpened(null)}
           onCancel={() => setOpened(null)}
         />
       )}

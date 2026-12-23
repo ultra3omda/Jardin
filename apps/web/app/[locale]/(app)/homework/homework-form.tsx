@@ -121,7 +121,6 @@ export function HomeworkForm({
         <AttachmentField
           address={form.watch('attachmentUrl')}
           onChange={(address) => form.setValue('attachmentUrl', address, { shouldDirty: true })}
-          isSending={isSending}
           onSending={setSending}
         />
         {notSaved}

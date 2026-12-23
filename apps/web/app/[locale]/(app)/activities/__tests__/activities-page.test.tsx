@@ -386,10 +386,10 @@ describe('The activities page', () => {
         photo('2.jpg'),
       ]);
 
-      expect(await screen.findByRole('alert')).toHaveTextContent("Une photo n'est pas envoyée");
+      expect(await screen.findByRole('alert')).toHaveTextContent("Un fichier n'est pas envoyé");
       expect(screen.getByRole('img', { name: 'Photo 1' })).toHaveAttribute('src', PHOTO);
       await press('Retirer la photo 1');
-      expect(screen.getByText('Aucune photo ajoutée.')).toBeInTheDocument();
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
 
     it('says that nobody will read it as long as no pupil takes part', async () => {

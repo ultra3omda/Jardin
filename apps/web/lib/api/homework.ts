@@ -6,6 +6,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, uploadToStorage } from './http';
+import type { Page } from './page';
 
 /**
  * Homework: given and followed by the teachers and the direction, read by the
@@ -85,12 +86,6 @@ export interface HomeworkInput {
   attachmentUrl?: string | null;
   /** A day, `YYYY-MM-DD`. */
   dueDate: string;
-}
-
-export interface Page<T> {
-  items: T[];
-  /** How many there are in all, whatever the page. */
-  total: number;
 }
 
 export interface HomeworkFilters {

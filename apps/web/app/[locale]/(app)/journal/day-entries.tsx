@@ -1,22 +1,17 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
 import { useState } from 'react';
 
+import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { formatDay } from '@/lib/api/classroom';
 import { deleteDailyLog, listJournal, type DailyLog } from '@/lib/api/journal';
-import { useErrorMessage } from '@/lib/api/use-error-message';
-import { requireToken } from '@/lib/auth/require-token';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
-import { useToast } from '@/lib/ui/use-toast';
 import { JournalCard } from './journal-card';
 
 const PAGE_SIZE = 24;
@@ -84,15 +79,20 @@ export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps)
         noun="entrées"
         onPage={setPage}
       />
-      <RemoveEntry
-        entry={removing}
-        onDone={() => {
-          setRemoving(null);
-          // The page may have held this entry only.
-          setPage(1);
-        }}
-        onCancel={() => setRemoving(null)}
-      />
+      {removing && (
+        <ConfirmedAction
+          title="Supprimer cette entrée ?"
+          description={`${removing.studentName}, ${formatDay(removing.date, 'full')} : les parents ne la verront plus.`}
+          confirmLabel="Supprimer"
+          destructive
+          act={(token) => deleteDailyLog(token, removing.id)}
+          outdates={['journal']}
+          done="Entrée supprimée."
+          notDone="L'entrée n'est pas supprimée."
+          onDone={() => setRemoving(null)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
     </section>
   );
 }
@@ -115,50 +115,6 @@ function NothingThatDay({ classId, date, onSeeDay }: Omit<DayEntriesProps, 'onEd
           ? { label: `Voir le ${formatDay(latest, 'full')}`, onClick: () => onSeeDay(latest) }
           : undefined
       }
-    />
-  );
-}
-
-function RemoveEntry({
-  entry,
-  onDone,
-  onCancel,
-}: {
-  entry: DailyLog | null;
-  onDone: () => void;
-  onCancel: () => void;
-}) {
-  const token = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const removal = useMutation({
-    mutationFn: (id: string) => deleteDailyLog(requireToken(token), id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['journal'] });
-      toast.success('Entrée supprimée.');
-      onDone();
-    },
-    onError: (error) => {
-      toast.error(`L'entrée n'est pas supprimée. ${errorMessage(error)}`);
-      onCancel();
-    },
-  });
-
-  return (
-    <ConfirmDialog
-      open={entry !== null}
-      title="Supprimer cette entrée ?"
-      description={
-        entry
-          ? `${entry.studentName}, ${formatDay(entry.date, 'full')} : les parents ne la verront plus.`
-          : undefined
-      }
-      confirmLabel="Supprimer"
-      destructive
-      loading={removal.isPending}
-      onConfirm={() => entry && removal.mutate(entry.id)}
-      onCancel={onCancel}
     />
   );
 }

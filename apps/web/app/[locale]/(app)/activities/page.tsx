@@ -81,14 +81,7 @@ export default function ActivitiesPage() {
         </>
       )}
       {isCreating && <ActivityDialog onClose={() => setCreating(false)} />}
-      {opened && (
-        <OpenedActivity
-          {...opened}
-          onClose={() => setOpened(null)}
-          // The page may have held this activity only.
-          onRemoved={() => setPage(1)}
-        />
-      )}
+      {opened && <OpenedActivity {...opened} onClose={() => setOpened(null)} />}
     </div>
   );
 }
@@ -107,28 +100,14 @@ function NoActivity({ search }: { search: string }) {
   );
 }
 
-function OpenedActivity({
-  action,
-  activity,
-  onClose,
-  onRemoved,
-}: Opened & { onClose: () => void; onRemoved: () => void }) {
+function OpenedActivity({ action, activity, onClose }: Opened & { onClose: () => void }) {
   if (action === 'edit') return <ActivityDialog activity={activity} onClose={onClose} />;
   if (action === 'participants') {
     return <ManageParticipantsModal activity={activity} onClose={onClose} />;
   }
   if (action === 'report') return <ActivityReportModal activity={activity} onClose={onClose} />;
   if (action === 'delete') {
-    return (
-      <ActivityRemoval
-        activity={activity}
-        onDone={() => {
-          onClose();
-          onRemoved();
-        }}
-        onCancel={onClose}
-      />
-    );
+    return <ActivityRemoval activity={activity} onDone={onClose} onCancel={onClose} />;
   }
   return (
     activity.report && (
