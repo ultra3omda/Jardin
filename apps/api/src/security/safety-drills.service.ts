@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, type AuditEvent } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { realChanges } from '../student-health/shared/entry-trace';
 import { pageOf } from '../student-health/shared/list-page';
 import type {
   CreateSafetyDrillDto,
@@ -17,7 +20,10 @@ type Row = Prisma.SafetyDrillGetPayload<Record<string, never>>;
 
 @Injectable()
 export class SafetyDrillsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListSafetyDrillsQueryDto,
@@ -62,23 +68,39 @@ export class SafetyDrillsService {
     id: string,
     dto: UpdateSafetyDrillDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<SafetyDrillResponseDto> {
-    await this.findOrThrow(id, user);
-    const row = await this.prisma.safetyDrill.update({
-      where: { id },
-      data: {
-        ...(dto.type !== undefined ? { type: dto.type } : {}),
-        ...(dto.conductedAt !== undefined ? { conductedAt: new Date(dto.conductedAt) } : {}),
-        ...(dto.durationMin !== undefined ? { durationMin: dto.durationMin } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-      },
+    const existing = await this.findOrThrow(id, user);
+    const changes = {
+      ...(dto.type !== undefined ? { type: dto.type } : {}),
+      ...(dto.conductedAt !== undefined ? { conductedAt: new Date(dto.conductedAt) } : {}),
+      ...(dto.durationMin !== undefined ? { durationMin: dto.durationMin } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const traced = realChanges(existing, changes, ['type', 'conductedAt', 'durationMin']);
+    if (traced.fields.length === 0) return this.toResponse(existing);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(this.eventOf('updated', existing, traced), user, meta, tx);
+      return tx.safetyDrill.update({ where: { id }, data: changes });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    await this.findOrThrow(id, user);
-    await this.prisma.safetyDrill.update({ where: { id }, data: { deletedAt: new Date() } });
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const existing = await this.findOrThrow(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.safetyDrill.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(this.eventOf('deleted', existing), user, meta, tx);
+    });
+  }
+
+  /** The drill keeps the name of its first author: the audit log tells who touched it since. */
+  private eventOf(what: 'updated' | 'deleted', drill: Row, details: object = {}): AuditEvent {
+    return {
+      action: `safety_drill.${what}`,
+      resource: 'safety_drill',
+      metadata: { recordId: drill.id, previousAuthorId: drill.recordedById, ...details },
+    };
   }
 
   private async findOrThrow(id: string, user: AuthenticatedUser): Promise<Row> {

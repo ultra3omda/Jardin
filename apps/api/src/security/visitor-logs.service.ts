@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, type AuditEvent } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { realChanges } from '../student-health/shared/entry-trace';
 import { inOrder, pageOf, pageOfIds } from '../student-health/shared/list-page';
 import { matchesName } from '../students/student-name-search';
 import type {
@@ -23,7 +26,10 @@ const NEWEST_FIRST = [
 
 @Injectable()
 export class VisitorLogsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListVisitorLogsQueryDto,
@@ -85,26 +91,42 @@ export class VisitorLogsService {
     id: string,
     dto: UpdateVisitorLogDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<VisitorLogResponseDto> {
-    await this.findOrThrow(id, user);
-    const row = await this.prisma.visitorLog.update({
-      where: { id },
-      data: {
-        ...(dto.visitorName !== undefined ? { visitorName: dto.visitorName.trim() } : {}),
-        ...(dto.reason !== undefined ? { reason: dto.reason } : {}),
-        ...(dto.checkInAt !== undefined ? { checkInAt: new Date(dto.checkInAt) } : {}),
-        ...(dto.checkOutAt !== undefined
-          ? { checkOutAt: dto.checkOutAt ? new Date(dto.checkOutAt) : null }
-          : {}),
-        ...(dto.badgeNumber !== undefined ? { badgeNumber: dto.badgeNumber } : {}),
-      },
+    const existing = await this.findOrThrow(id, user);
+    const changes = {
+      ...(dto.visitorName !== undefined ? { visitorName: dto.visitorName.trim() } : {}),
+      ...(dto.reason !== undefined ? { reason: dto.reason } : {}),
+      ...(dto.checkInAt !== undefined ? { checkInAt: new Date(dto.checkInAt) } : {}),
+      ...(dto.checkOutAt !== undefined
+        ? { checkOutAt: dto.checkOutAt ? new Date(dto.checkOutAt) : null }
+        : {}),
+      ...(dto.badgeNumber !== undefined ? { badgeNumber: dto.badgeNumber } : {}),
+    };
+    const traced = realChanges(existing, changes, ['checkInAt', 'checkOutAt']);
+    if (traced.fields.length === 0) return this.toResponse(existing);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(this.eventOf('updated', existing, traced), user, meta, tx);
+      return tx.visitorLog.update({ where: { id }, data: changes });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    await this.findOrThrow(id, user);
-    await this.prisma.visitorLog.update({ where: { id }, data: { deletedAt: new Date() } });
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const existing = await this.findOrThrow(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.visitorLog.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(this.eventOf('deleted', existing), user, meta, tx);
+    });
+  }
+
+  /** The visit keeps the name of its first author: the audit log tells who touched it since. */
+  private eventOf(what: 'updated' | 'deleted', visit: Row, details: object = {}): AuditEvent {
+    return {
+      action: `visitor_log.${what}`,
+      resource: 'visitor_log',
+      metadata: { recordId: visit.id, previousAuthorId: visit.recordedById, ...details },
+    };
   }
 
   private async findOrThrow(id: string, user: AuthenticatedUser): Promise<Row> {

@@ -182,4 +182,99 @@ describe('Trace of the care modules (e2e)', () => {
       expect(row.ip).toBeTruthy();
     });
   });
+
+  /** These keep the name of their first author: the log tells who edited them since. */
+  describe('safety of the school', () => {
+    it('tells who changed, closed and removed an incident', async () => {
+      const { staff, direction } = school;
+      const path = '/security-incidents';
+      const { body } = await staff
+        .post(path, { type: 'THEFT', occurredAt: VISITED_AT, description: `${SECRET} vélo` })
+        .expect(201);
+      const change = { severity: 'HIGH', description: `${SECRET} trottinette`, type: 'THEFT' };
+      await direction.patch(`${path}/${body.id}`, change).expect(200);
+      await direction.patch(`${path}/${body.id}`, change).expect(200);
+      await direction.post(`${path}/${body.id}/resolve`, { resolutionNote: SECRET }).expect(201);
+      await direction.delete(`${path}/${body.id}`).expect(204);
+
+      const trail = await trailOf('security_incident');
+
+      const about = { recordId: body.id, previousAuthorId: staff.id };
+      expect(trail).toEqual([
+        {
+          action: 'security_incident.updated',
+          resource: 'security_incident',
+          userId: direction.id,
+          metadata: {
+            ...about,
+            fields: ['severity', 'description'],
+            values: { severity: { from: 'LOW', to: 'HIGH' } },
+          },
+        },
+        {
+          action: 'security_incident.resolved',
+          resource: 'security_incident',
+          userId: direction.id,
+          metadata: about,
+        },
+        {
+          action: 'security_incident.deleted',
+          resource: 'security_incident',
+          userId: direction.id,
+          metadata: about,
+        },
+      ]);
+      expect(JSON.stringify(trail)).not.toContain(SECRET);
+    });
+
+    it('tells who changed and removed a visitor, without their name', async () => {
+      const { staff, direction } = school;
+      const path = '/visitor-logs';
+      const { body } = await staff
+        .post(path, { visitorName: `${SECRET} Gharbi`, checkInAt: VISITED_AT })
+        .expect(201);
+      const change = { visitorName: `${SECRET} Mejri`, checkOutAt: '2027-01-08T10:00:00.000Z' };
+      await direction.patch(`${path}/${body.id}`, change).expect(200);
+      await direction.delete(`${path}/${body.id}`).expect(204);
+
+      const trail = await trailOf('visitor_log');
+
+      expect(trail.map(({ action, userId }) => [action, userId])).toEqual([
+        ['visitor_log.updated', direction.id],
+        ['visitor_log.deleted', direction.id],
+      ]);
+      expect(trail[0]!.metadata).toEqual({
+        recordId: body.id,
+        previousAuthorId: staff.id,
+        fields: ['checkOutAt', 'visitorName'],
+        values: { checkOutAt: { from: null, to: '2027-01-08T10:00:00.000Z' } },
+      });
+      expect(JSON.stringify(trail)).not.toContain(SECRET);
+    });
+
+    it('tells who changed and removed a drill', async () => {
+      const { staff, direction } = school;
+      const path = '/safety-drills';
+      const { body } = await staff
+        .post(path, { type: 'FIRE', conductedAt: VISITED_AT, durationMin: 12 })
+        .expect(201);
+      const change = { durationMin: 4, notes: SECRET };
+      await direction.patch(`${path}/${body.id}`, change).expect(200);
+      await direction.delete(`${path}/${body.id}`).expect(204);
+
+      const trail = await trailOf('safety_drill');
+
+      expect(trail.map(({ action, userId }) => [action, userId])).toEqual([
+        ['safety_drill.updated', direction.id],
+        ['safety_drill.deleted', direction.id],
+      ]);
+      expect(trail[0]!.metadata).toEqual({
+        recordId: body.id,
+        previousAuthorId: staff.id,
+        fields: ['durationMin', 'notes'],
+        values: { durationMin: { from: 12, to: 4 } },
+      });
+      expect(JSON.stringify(trail)).not.toContain(SECRET);
+    });
+  });
 });

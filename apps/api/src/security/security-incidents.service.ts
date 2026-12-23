@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, type AuditEvent } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { realChanges } from '../student-health/shared/entry-trace';
 import { inOrder, pageOf, pageOfIds } from '../student-health/shared/list-page';
 import { matchesName } from '../students/student-name-search';
 import type {
@@ -25,7 +28,10 @@ const NEWEST_FIRST = [
 
 @Injectable()
 export class SecurityIncidentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListSecurityIncidentsQueryDto,
@@ -96,17 +102,21 @@ export class SecurityIncidentsService {
     id: string,
     dto: UpdateSecurityIncidentDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<SecurityIncidentResponseDto> {
-    await this.findOrThrow(id, user);
-    const row = await this.prisma.securityIncident.update({
-      where: { id },
-      data: {
-        ...(dto.type !== undefined ? { type: dto.type } : {}),
-        ...(dto.severity !== undefined ? { severity: dto.severity } : {}),
-        ...(dto.location !== undefined ? { location: dto.location } : {}),
-        ...(dto.occurredAt !== undefined ? { occurredAt: new Date(dto.occurredAt) } : {}),
-        ...(dto.description !== undefined ? { description: dto.description } : {}),
-      },
+    const existing = await this.findOrThrow(id, user);
+    const changes = {
+      ...(dto.type !== undefined ? { type: dto.type } : {}),
+      ...(dto.severity !== undefined ? { severity: dto.severity } : {}),
+      ...(dto.location !== undefined ? { location: dto.location } : {}),
+      ...(dto.occurredAt !== undefined ? { occurredAt: new Date(dto.occurredAt) } : {}),
+      ...(dto.description !== undefined ? { description: dto.description } : {}),
+    };
+    const traced = realChanges(existing, changes, ['type', 'severity', 'occurredAt']);
+    if (traced.fields.length === 0) return this.toResponse(existing);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(this.eventOf('updated', existing, traced), user, meta, tx);
+      return tx.securityIncident.update({ where: { id }, data: changes });
     });
     return this.toResponse(row);
   }
@@ -115,23 +125,43 @@ export class SecurityIncidentsService {
     id: string,
     dto: ResolveSecurityIncidentDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<SecurityIncidentResponseDto> {
-    await this.findOrThrow(id, user);
-    const row = await this.prisma.securityIncident.update({
-      where: { id },
-      data: {
-        status: 'RESOLVED',
-        resolvedAt: new Date(),
-        resolvedById: user.id,
-        ...(dto.resolutionNote !== undefined ? { resolutionNote: dto.resolutionNote } : {}),
-      },
+    const existing = await this.findOrThrow(id, user);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(this.eventOf('resolved', existing), user, meta, tx);
+      return tx.securityIncident.update({
+        where: { id },
+        data: {
+          status: 'RESOLVED',
+          resolvedAt: new Date(),
+          resolvedById: user.id,
+          ...(dto.resolutionNote !== undefined ? { resolutionNote: dto.resolutionNote } : {}),
+        },
+      });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    await this.findOrThrow(id, user);
-    await this.prisma.securityIncident.update({ where: { id }, data: { deletedAt: new Date() } });
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const existing = await this.findOrThrow(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.securityIncident.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(this.eventOf('deleted', existing), user, meta, tx);
+    });
+  }
+
+  /** The incident keeps the name of its first author: the audit log tells who touched it since. */
+  private eventOf(
+    what: 'updated' | 'resolved' | 'deleted',
+    incident: Row,
+    details: object = {},
+  ): AuditEvent {
+    return {
+      action: `security_incident.${what}`,
+      resource: 'security_incident',
+      metadata: { recordId: incident.id, previousAuthorId: incident.reportedById, ...details },
+    };
   }
 
   private async findOrThrow(id: string, user: AuthenticatedUser): Promise<Row> {
