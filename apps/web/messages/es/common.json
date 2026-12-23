@@ -42,5 +42,10 @@
   "optional": "(opcional)",
   "colourPicker": "Selector de color",
   "colourPickerOf": "{label} (selector visual)",
-  "colourCode": "Código del color"
+  "colourCode": "Código del color",
+  "unsaved": "{count, plural, one {{count} cambio sin guardar.} other {{count} cambios sin guardar.}}",
+  "unsavedLost": "{count, plural, one {{count} cambio sin guardar: se perderá.} other {{count} cambios sin guardar: se perderán.}}",
+  "changeWithoutSaving": "Cambiar sin guardar",
+  "stay": "Quedarse",
+  "saving": "Guardando…"
 }

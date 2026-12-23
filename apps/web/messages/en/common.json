@@ -42,5 +42,10 @@
   "optional": "(optional)",
   "colourPicker": "Colour picker",
   "colourPickerOf": "{label} (visual picker)",
-  "colourCode": "Colour code"
+  "colourCode": "Colour code",
+  "unsaved": "{count, plural, one {{count} change is not saved.} other {{count} changes are not saved.}}",
+  "unsavedLost": "{count, plural, one {{count} change is not saved: it will be lost.} other {{count} changes are not saved: they will be lost.}}",
+  "changeWithoutSaving": "Change without saving",
+  "stay": "Stay",
+  "saving": "Saving…"
 }
