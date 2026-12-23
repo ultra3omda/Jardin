@@ -135,6 +135,29 @@ describe('Roll call', () => {
     expect(await screen.findByText('Ayari Amine')).toBeInTheDocument();
   });
 
+  it('does not show the late answer of the class just left', async () => {
+    let answerForA = (_sheet: unknown) => undefined as void;
+    const sheetOf = (classId: string, lines: Line[]) => ({
+      ...{ classId, className: '', date: '2026-10-15', lastSaved: null },
+      lines,
+    });
+    openSchool({
+      sheet: ({ searchParams }) =>
+        searchParams.get('classId') === 'c1'
+          ? new Promise((resolve) => (answerForA = resolve))
+          : sheetOf('c2', [BAYA]),
+    });
+    const user = userEvent.setup();
+    renderScreen(<AbsencesPage />);
+
+    await user.selectOptions(await screen.findByLabelText('Classe'), 'c2');
+    await screen.findByText('Bouzid Baya');
+    await act(async () => answerForA(sheetOf('c1', [AMINE])));
+
+    expect(screen.getByText('Bouzid Baya')).toBeInTheDocument();
+    expect(screen.queryByText('Ayari Amine')).not.toBeInTheDocument();
+  });
+
   it("opens on today's sheet of this year's class, today being the day at school", async () => {
     const requested = openSchool({ classes: [schoolClass('next', 'CP-A', '2027-2028'), CP_A] });
     renderScreen(<AbsencesPage />);

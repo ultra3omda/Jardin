@@ -61,11 +61,18 @@ interface School {
   items?: Activity[];
   total?: number;
   report?: () => unknown;
+  participants?: () => unknown;
   /** An answer other than the usual one to what is written. */
   onWrite?: () => unknown;
 }
 
-function openSchool({ items = [ZOO], total = items.length, report, onWrite }: School = {}) {
+function openSchool({
+  items = [ZOO],
+  total = items.length,
+  report,
+  participants = () => [LINA],
+  onWrite,
+}: School = {}) {
   const write = () => onWrite?.() ?? ZOO;
   let photosTaken = 0;
   return fakeSchoolApi({
@@ -77,7 +84,7 @@ function openSchool({ items = [ZOO], total = items.length, report, onWrite }: Sc
     },
     '/api/activities/a1': (_url, init) => (init?.method === 'DELETE' ? null : write()),
     '/api/activities/a1/participations': (_url, init) =>
-      init?.method === 'POST' ? write() : [LINA],
+      init?.method === 'POST' ? write() : participants(),
     '/api/activities/a1/participations/s1': () => null,
     '/api/activities/a1/participations/fill-from-attendance': write,
     '/api/activities/a1/report': (_url, init) =>
@@ -413,6 +420,22 @@ describe('The activities page', () => {
       expect(sent()[0]?.to).toBe(
         'POST /api/activities/a1/participations/fill-from-attendance?date=2026-10-14',
       );
+    });
+
+    it('are not said to be nobody when they could not be loaded', async () => {
+      let isDown = true;
+      openSchool({ participants: () => (isDown ? refuse(500) : [LINA]) });
+      renderScreen(<ActivitiesPage />);
+
+      await open('Participants : Sortie au zoo');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Impossible de charger les participants.',
+      );
+      expect(screen.queryByText(/aucun/i)).not.toBeInTheDocument();
+
+      isDown = false;
+      await press('Réessayer');
+      expect(await screen.findByText('Lina Bouzid')).toBeInTheDocument();
     });
 
     it('stay as they were when the roll call was not taken', async () => {

@@ -128,18 +128,23 @@ it('keeps the marks while the date is being typed, and asks before dropping them
   expect(isChosen(screen, 'Ayari Amine : Présent')).toBe(true);
 });
 
-it('cannot be filled in when the sheet cannot be loaded, and offers to try again', async () => {
-  let isDown = true;
-  openClass([AMINE], { sheet: () => (isDown ? json(403, {}) : undefined) });
-  const screen = await openScreen();
+it.each([403, 429, 503])(
+  'cannot be filled in when the sheet cannot be loaded (%s), and offers to try again',
+  async (status) => {
+    let isDown = true;
+    openClass([AMINE], { sheet: () => (isDown ? json(status, {}) : undefined) });
+    const screen = await openScreen();
+    await screen.wait(10_000);
 
-  expect(screen.allByRole('radio')).toEqual([]);
-  expect(screen.allByRole('button', "Enregistrer l'appel")).toEqual([]);
+    expect(screen.shows("L'appel de cette classe n'a pas pu être chargé.")).toBe(true);
+    expect(screen.allByRole('radio')).toEqual([]);
+    expect(screen.allByRole('button', "Enregistrer l'appel")).toEqual([]);
 
-  isDown = false;
-  await screen.press('Réessayer');
-  expect(screen.shows('Ayari Amine')).toBe(true);
-});
+    isDown = false;
+    await screen.press('Réessayer');
+    expect(screen.shows('Ayari Amine')).toBe(true);
+  },
+);
 
 it('says the roll call is not saved when saving fails, and loses nothing', async () => {
   let isDown = true;
