@@ -1,5 +1,7 @@
 import React from 'react';
 
+import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
+
 // NOTE: `@react-pdf/renderer` v4 is pure ESM and cannot be statically imported
 // from this CJS-compiled NestJS code. Primitives are injected by the caller
 // (ActivityReportPdfService) after a dynamic import(). Mirrors bulletin-document.
@@ -12,20 +14,6 @@ export interface ActivityReportProps {
   summary: string;
   photoUrls: string[];
   participants: string[];
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Primitive = React.ComponentType<any>;
-export interface ReactPdfPrimitives {
-  Document: Primitive;
-  Page: Primitive;
-  View: Primitive;
-  Text: Primitive;
-  Image: Primitive;
-  StyleSheet: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    create: <T extends Record<string, any>>(styles: T) => T;
-  };
 }
 
 function formatDate(iso: string): string {
