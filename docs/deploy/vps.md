@@ -258,7 +258,9 @@ Les workflows manuels `Seed demo data`, `Reset super-admin password`, `Purge dem
 un conteneur jetable de l'image `klasso-tools`. La liste des tâches est fermée
 (`deploy/bin/maintenance.sh`) et leurs paramètres ne passent jamais par une ligne de commande.
 
-La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même.
+La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même, et un
+import EducaKids réel l'est ailleurs que sur `prod` : la préprod ne contient que des personnes inventées.
+Reprendre une école, lire le rapport, relancer : [`docs/educakids/import.md`](../educakids/import.md).
 
 ### Rattacher les élèves à leur classe et à leurs parents
 
