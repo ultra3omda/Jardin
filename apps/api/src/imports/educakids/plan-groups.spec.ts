@@ -108,6 +108,42 @@ describe('planGroups', () => {
     expect(codes(groups)).toEqual(['renamed-classes groupe#710']);
   });
 
+  it('recognises it too when as many pupils have joined those who were in it', () => {
+    const groups = plan(
+      [
+        ...['1', '2', '3', '4'].map((ekId) => pupil(ekId, '710', 'Jardin 3 ans: Les Papillons')),
+        ...['5', '6'].map((ekId) => pupil(ekId, '711', 'Jardin 4 ans: Les Tests')),
+      ],
+      {
+        classes: [schoolClass('c1', 'Les Essais'), schoolClass('c2', 'Les Tests')],
+        // One of them has left EducaKids since.
+        pupils: [
+          ...['1', '2', '9'].map((ekId) => inClass(ekId, 'c1')),
+          ...['3', '4', '5', '6'].map((ekId) => inClass(ekId, 'c2')),
+        ],
+      },
+    );
+
+    expect(groups.create).toEqual([]);
+    expect(groups.classOf('710')).toEqual({ id: 'c1', name: 'Les Essais' });
+  });
+
+  it('gives a class cut in two to the group that has most of its pupils', () => {
+    const groups = plan(
+      [
+        pupil('1', '710', 'Jardin 3 ans: Les Papillons'),
+        ...['2', '3'].map((ekId) => pupil(ekId, '711', 'Jardin 3 ans: Les Abeilles')),
+      ],
+      {
+        classes: [schoolClass('c1', 'Les Essais')],
+        pupils: ['1', '2', '3'].map((ekId) => inClass(ekId, 'c1')),
+      },
+    );
+
+    expect(groups.classOf('711')).toEqual({ id: 'c1', name: 'Les Essais' });
+    expect(groups.create.map(({ name }) => name)).toEqual(['Les Papillons']);
+  });
+
   it('does not take the class of another group for a renamed one', () => {
     const groups = plan(
       [pupil('1', '710', 'Jardin 3 ans: Les Essais'), pupil('2', '711', 'Jardin 4 ans: Les Tests')],

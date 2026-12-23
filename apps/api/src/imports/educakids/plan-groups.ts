@@ -51,7 +51,7 @@ export function planGroups(
   const renamed = renamedClasses(
     groups.filter(({ id }) => !named.get(id)),
     open.filter((schoolClass) => ![...named.values()].includes(schoolClass)),
-    school.pupils,
+    pupilsIn(pupils, school.pupils),
   );
   const missing = groups.filter(({ id }) => !named.get(id) && !renamed.has(id));
   const create = [...groupBy(missing, ({ name }) => foldName(name)).values()].flatMap(([group]) =>
@@ -96,27 +96,42 @@ function groupsOf(pupils: readonly ExportedPupil[]): Group[] {
   });
 }
 
+/** The pupils of the export who are in Klasso, and the class they are in there. */
+function pupilsIn(rows: readonly ExportedPupil[], known: School['pupils']): School['pupils'] {
+  const exported = new Set(rows.map(({ ekId }) => ekId));
+  return known.filter(({ ekId }) => ekId !== null && exported.has(ekId));
+}
+
 /**
- * The classes that the school gave another name: most of the pupils an earlier
- * import put in the group are in there. Without this, the group would come back
- * under its old name, and take its pupils out of the renamed class.
+ * The classes whose group has another name now, changed in Klasso or in EducaKids: most
+ * pupils of the group are in there, or most of its pupils are in the group. Without this
+ * the group would come back beside it, and take its pupils out of it. A class goes to
+ * the group that has the most of them.
  */
 function renamedClasses(
   groups: readonly Group[],
   free: readonly KnownClass[],
   pupils: School['pupils'],
-): Map<string, KnownClass> {
-  const found = new Map<string, KnownClass>();
-  for (const { id, pupilIds } of groups) {
-    const known = pupils.filter(({ ekId }) => ekId !== null && pupilIds.has(ekId));
-    const home = free.find(
-      (schoolClass) =>
-        ![...found.values()].includes(schoolClass) &&
-        known.filter(({ classId }) => classId === schoolClass.id).length > known.length / 2,
+): ReadonlyMap<string, KnownClass> {
+  const pairs = groups.flatMap(({ id, pupilIds }) => {
+    const members = pupils.filter(({ ekId }) => ekId !== null && pupilIds.has(ekId));
+    return free.map((schoolClass) => {
+      const isInside = ({ classId }: School['pupils'][number]) => classId === schoolClass.id;
+      const common = members.filter(isInside).length;
+      const isMost = common > members.length / 2 || common > pupils.filter(isInside).length / 2;
+      return { id, schoolClass, common, isMost };
+    });
+  });
+  return pairs
+    .filter(({ isMost }) => isMost)
+    .sort((one, other) => other.common - one.common)
+    .reduce<ReadonlyMap<string, KnownClass>>(
+      (found, { id, schoolClass }) =>
+        found.has(id) || [...found.values()].includes(schoolClass)
+          ? found
+          : new Map([...found, [id, schoolClass]]),
+      new Map(),
     );
-    if (home) found.set(id, home);
-  }
-  return found;
 }
 
 function wasDeletedIn(classes: readonly KnownClass[]): (group: Group) => boolean {
