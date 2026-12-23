@@ -7,8 +7,11 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import type { RequestMeta } from '../utils/request-meta.utils';
 import { generateRefreshToken, hashRefreshToken } from '../utils/token.utils';
 
+const HOUR_MS = 60 * 60 * 1000;
 /** Links somebody can be sent on request, so that nobody fills a mailbox with them. */
-const ON_REQUEST = { links: 5, windowMs: 6 * 60 * 60 * 1000 };
+const ON_REQUEST = { links: 5, windowMs: 6 * HOUR_MS };
+/** Used or not: whoever uses theirs at once would otherwise be sent as many as they like. */
+const IN_A_DAY = { links: 10, windowMs: 24 * HOUR_MS };
 
 export interface PasswordLink {
   id: string;
@@ -35,7 +38,7 @@ export class PasswordLinksService {
 
   /**
    * A link for whoever asked for one, or says to be them. Null when enough of
-   * them are waiting in the mailbox: those still work.
+   * them are waiting in the mailbox, where they still work, or were sent today.
    */
   async mintOnRequest(
     owner: PasswordLinkOwner,
@@ -46,14 +49,18 @@ export class PasswordLinksService {
       // Requests for the same account take turns, or each would miss the others.
       const turn = `password links: ${owner.id}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${turn}, 0))`;
-      const waiting = await tx.passwordResetToken.count({
-        where: {
-          userId: owner.id,
-          consumedAt: null,
-          createdAt: { gt: new Date(Date.now() - ON_REQUEST.windowMs) },
-        },
+      const sent = await tx.passwordResetToken.findMany({
+        where: { userId: owner.id, createdAt: { gt: new Date(Date.now() - IN_A_DAY.windowMs) } },
+        select: { createdAt: true, consumedAt: true },
+        take: IN_A_DAY.links,
+        orderBy: { createdAt: 'desc' },
       });
-      return waiting < ON_REQUEST.links ? this.create(tx, owner, ttlMs, meta) : null;
+      const recently = Date.now() - ON_REQUEST.windowMs;
+      const waiting = sent.filter(
+        ({ createdAt, consumedAt }) => !consumedAt && createdAt.getTime() > recently,
+      );
+      const isEnough = sent.length >= IN_A_DAY.links || waiting.length >= ON_REQUEST.links;
+      return isEnough ? null : this.create(tx, owner, ttlMs, meta);
     });
   }
 

@@ -74,13 +74,13 @@ describe('OwnAccountService', () => {
       prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
 
       const txUserUpdate = vi.fn().mockResolvedValue({});
-      const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 2 });
+      const closeSessions = vi.fn().mockResolvedValue(2);
       const txLinksUpdate = vi.fn().mockResolvedValue({ count: 1 });
       prisma.$transaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<void>) =>
         cb({
           $queryRaw: vi.fn(),
+          $executeRaw: closeSessions,
           user: { update: txUserUpdate },
-          refreshToken: { updateMany: txRefreshUpdate },
           passwordResetToken: { updateMany: txLinksUpdate },
           auditLog: prisma.auditLog,
         }),
@@ -99,10 +99,11 @@ describe('OwnAccountService', () => {
           passwordChangedAt: expect.any(Date),
         }),
       });
-      expect(txRefreshUpdate).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
-      });
+      expect(closeSessions).toHaveBeenCalledWith(
+        expect.arrayContaining([expect.stringContaining('UPDATE "refresh_tokens"')]),
+        expect.any(Date),
+        'user-1',
+      );
       expect(txLinksUpdate).toHaveBeenCalledWith({
         where: { userId: 'user-1', consumedAt: null },
         data: { consumedAt: expect.any(Date) },
@@ -117,13 +118,13 @@ describe('OwnAccountService', () => {
       prisma.$transaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<void>) =>
         cb({
           $queryRaw: vi.fn(),
+          $executeRaw: vi.fn(),
           user: {
             update: vi.fn().mockImplementation(({ data }: { data: { passwordHash?: string } }) => {
               capturedHash ??= data.passwordHash ?? null;
               return Promise.resolve({});
             }),
           },
-          refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
           passwordResetToken: { updateMany: vi.fn() },
           auditLog: prisma.auditLog,
         }),
@@ -216,8 +217,8 @@ describe('OwnAccountService', () => {
       prisma.$transaction.mockImplementationOnce(async (cb: (tx: unknown) => Promise<void>) =>
         cb({
           $queryRaw: vi.fn(),
+          $executeRaw: vi.fn(),
           user: { update: vi.fn().mockResolvedValue({}) },
-          refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
           passwordResetToken: { updateMany: vi.fn() },
           auditLog: prisma.auditLog,
         }),

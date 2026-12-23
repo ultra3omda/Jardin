@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { AuditLog, Prisma, User } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthTrailService } from '../core/auth-trail.service';
 import type { RequestMeta } from '../utils/request-meta.utils';
+import { FAILED_ACTION, findFailedTries, type FailedTry } from './failed-tries';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -15,7 +16,6 @@ const IN_A_DAY = { failures: 50, windowMs: DAY_MS };
 /** One place counts for that many of them: alone, it must not shut the owner out elsewhere. */
 const SHARE_OF_ONE_PLACE = 10;
 
-const FAILED_ACTION = 'auth.login.failed';
 const REFUSED_ACTION = 'auth.login.locked';
 const SUCCESS_ACTION = 'auth.login.success';
 /** Only the owner of an account leaves these behind. */
@@ -23,7 +23,6 @@ const OWNER_ACTIONS = [SUCCESS_ACTION, 'auth.refresh', 'auth.password.reset'];
 const USUAL_PLACE_MS = 90 * DAY_MS;
 
 type TriedAccount = Pick<User, 'id' | 'tenantId' | 'passwordChangedAt'>;
-type Failure = Pick<AuditLog, 'ip' | 'createdAt'>;
 
 /** Who somebody tries to sign in as: the e-mail typed, and the accounts it stands for. */
 export interface LoginTarget<Account extends TriedAccount = TriedAccount> {
@@ -75,7 +74,7 @@ export class LoginAttemptsService {
   ): Promise<readonly Account[] | null> {
     const place = ip ?? null;
     try {
-      const failures = await this.findFailures(email);
+      const failures = await this.findFailures(email, place);
       if (accounts.length === 0) return hasToWait(failures, place, NOBODY) ? null : [];
 
       const traces = await this.findOwnerTraces(accounts, place);
@@ -112,15 +111,15 @@ export class LoginAttemptsService {
     });
   }
 
-  /** Never many: places have to wait long before they could fill a day with them. */
-  private findFailures(email: string): Promise<Failure[]> {
-    return this.prisma.auditLog.findMany({
-      where: {
-        action: FAILED_ACTION,
-        metadata: { path: ['email'], equals: email },
-        createdAt: { gt: new Date(Date.now() - IN_A_DAY.windowMs) },
-      },
-      select: { ip: true, createdAt: true },
+  /** No more than {@link hasToWait} compares with: beyond that, it decides the same. */
+  private findFailures(email: string, place: string | null): Promise<FailedTry[]> {
+    return findFailedTries(this.prisma, {
+      email,
+      place,
+      since: new Date(Date.now() - IN_A_DAY.windowMs),
+      here: IN_A_DAY.failures,
+      elsewhere: IN_A_DAY.failures,
+      perOtherPlace: SHARE_OF_ONE_PLACE,
     });
   }
 
@@ -151,7 +150,11 @@ export class LoginAttemptsService {
   }
 }
 
-function hasToWait(failures: readonly Failure[], place: string | null, owner: OwnerTrace): boolean {
+function hasToWait(
+  failures: readonly FailedTry[],
+  place: string | null,
+  owner: OwnerTrace,
+): boolean {
   const counted = after(owner.newPasswordAt, failures);
   const here = counted.filter(({ ip }) => ip === place);
 
@@ -161,11 +164,11 @@ function hasToWait(failures: readonly Failure[], place: string | null, owner: Ow
   return here.length >= IN_A_DAY.failures || countEverywhere(counted) >= IN_A_DAY.failures;
 }
 
-function after(time: number, failures: readonly Failure[]): Failure[] {
+function after(time: number, failures: readonly FailedTry[]): FailedTry[] {
   return failures.filter(({ createdAt }) => createdAt.getTime() > time);
 }
 
-function countEverywhere(failures: readonly Failure[]): number {
+function countEverywhere(failures: readonly FailedTry[]): number {
   const places = new Map<string | null, number>();
   for (const { ip } of failures) places.set(ip, (places.get(ip) ?? 0) + 1);
   return [...places.values()].reduce((sum, own) => sum + Math.min(own, SHARE_OF_ONE_PLACE), 0);

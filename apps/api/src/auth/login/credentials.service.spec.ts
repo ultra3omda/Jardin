@@ -51,14 +51,16 @@ const tooManyFailures = (minutesAgo = 0) =>
 describe('CredentialsService', () => {
   const prisma = {
     user: { findMany: vi.fn() },
-    auditLog: { create: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
+    auditLog: { create: vi.fn(), groupBy: vi.fn() },
+    /** The wrong passwords already tried. */
+    $queryRaw: vi.fn(),
   };
   let service: CredentialsService;
 
   beforeEach(() => {
     vi.clearAllMocks();
     prisma.auditLog.create.mockResolvedValue({});
-    prisma.auditLog.findMany.mockResolvedValue([]);
+    prisma.$queryRaw.mockReset().mockResolvedValue([]);
     prisma.auditLog.groupBy.mockResolvedValue([]);
     const client = prisma as unknown as PrismaService;
     service = new CredentialsService(
@@ -79,7 +81,7 @@ describe('CredentialsService', () => {
 
   it('checks no password for whoever has to wait', async () => {
     prisma.user.findMany.mockResolvedValueOnce([account(1)]);
-    prisma.auditLog.findMany.mockResolvedValueOnce(tooManyFailures());
+    prisma.$queryRaw.mockResolvedValueOnce(tooManyFailures());
 
     await expect(service.authenticate(LOGIN, { ip: PLACE })).rejects.toMatchObject({
       status: 403,
@@ -92,11 +94,28 @@ describe('CredentialsService', () => {
     });
   });
 
+  it.each([
+    ['the right password', PASSWORD],
+    ['a wrong one', 'Not-The-Password-1'],
+  ])('answers the same to %s when those sent with it have failed', async (_what, password) => {
+    const mine = account(1, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
+    prisma.user.findMany.mockResolvedValueOnce([mine]);
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce(tooManyFailures());
+
+    await expect(service.authenticate({ ...LOGIN, password }, { ip: PLACE })).rejects.toMatchObject(
+      { status: 403, response: { code: 'ACCOUNT_TEMPORARILY_LOCKED' } },
+    );
+
+    expect(prisma.auditLog.create.mock.calls.map(([{ data }]) => data.action)).toEqual([
+      'auth.login.locked',
+    ]);
+  });
+
   it('starts the count again only for the account whose password changed', async () => {
     const guessed = account(1, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
     const changed = account(2, { passwordChangedAt: new Date(Date.now() - MINUTE_MS) });
     prisma.user.findMany.mockResolvedValueOnce([guessed, changed]);
-    prisma.auditLog.findMany.mockResolvedValueOnce(tooManyFailures(2));
+    prisma.$queryRaw.mockResolvedValue(tooManyFailures(2));
 
     await expect(service.authenticate(LOGIN, { ip: PLACE })).rejects.toMatchObject({ status: 401 });
 
@@ -106,7 +125,7 @@ describe('CredentialsService', () => {
   it('lets people in when the attempts cannot be counted', async () => {
     const mine = account(1, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
     prisma.user.findMany.mockResolvedValueOnce([mine]);
-    prisma.auditLog.findMany.mockRejectedValueOnce(new Error('database unavailable'));
+    prisma.$queryRaw.mockRejectedValue(new Error('database unavailable'));
 
     await expect(service.authenticate(LOGIN, {})).resolves.toBe(mine);
   });

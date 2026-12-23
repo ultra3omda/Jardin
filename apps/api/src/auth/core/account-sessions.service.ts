@@ -121,10 +121,11 @@ export class AccountSessionsService {
     const result = await this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, userId);
       const changed = await change(tx, closedAt);
-      await tx.refreshToken.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: closedAt },
-      });
+      // Lost tokens too, dated as of their creation until now: with nothing left to
+      // protect, whoever holds one must not go on signing the owner out.
+      await tx.$executeRaw`
+        UPDATE "refresh_tokens" SET "revokedAt" = ${closedAt}
+        WHERE "userId" = ${userId} AND ("revokedAt" IS NULL OR "revokedAt" = "createdAt")`;
       await tx.user.update({ where: { id: userId }, data: { expoPushToken: null } });
       return changed;
     });

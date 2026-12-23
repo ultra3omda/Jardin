@@ -8,8 +8,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { UserRole, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import type { Response } from 'supertest';
+import { createId } from '@paralleldrive/cuid2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { findFailedTries } from '../src/auth/login/failed-tries';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
 
 const OTHER_PASSWORD = 'Another-Secret-2026';
@@ -369,6 +371,43 @@ describe('Signing in (e2e)', () => {
       expect([there.status, there.body.code]).toEqual([403, 'ACCOUNT_TEMPORARILY_LOCKED']);
       expect(unusual.status).toBe(200);
     });
+  });
+
+  it('reads the latest wrong passwords only, however many places sent some all day', async () => {
+    const email = harness.email('tried-all-day');
+    const now = Date.now();
+    const tries = (ip: string, count: number, firstMinutesAgo = 0) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: createId(),
+        action: 'auth.login.failed',
+        resource: 'auth',
+        ip,
+        metadata: { email },
+        createdAt: new Date(now - (firstMinutesAgo + index) * 60_000),
+      }));
+    const others = Array.from({ length: 30 }, (_, index) => `203.0.113.${index + 1}`);
+    await harness.prisma.auditLog.createMany({
+      data: [...tries(HOME, 200), ...others.flatMap((ip, index) => tries(ip, 40, index))],
+    });
+
+    const read = await findFailedTries(harness.prisma, {
+      email,
+      place: HOME,
+      since: new Date(now - TWO_DAYS_MS),
+      here: 50,
+      elsewhere: 60,
+      perOtherPlace: 10,
+    });
+
+    const minutesAgo = (ip: string) =>
+      read
+        .filter((one) => one.ip === ip)
+        .map(({ createdAt }) => Math.round((now - createdAt.getTime()) / 60_000))
+        .sort((a, b) => a - b);
+    expect(read).toHaveLength(50 + 60);
+    expect(minutesAgo(HOME)).toEqual(Array.from({ length: 50 }, (_, index) => index));
+    expect(minutesAgo(others[0]!)).toEqual(Array.from({ length: 10 }, (_, index) => index));
+    expect(minutesAgo(others[29]!)).toEqual([]);
   });
 
   it('opens no session with a password replaced meanwhile', async () => {
