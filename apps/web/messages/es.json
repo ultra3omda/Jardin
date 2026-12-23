@@ -82,7 +82,21 @@
       "SLOT_IN_PAST": "Esta franja horaria ya ha pasado. Elige otra.",
       "SLOT_NOT_AVAILABLE": "Esta franja horaria ya no está libre. Elige otra.",
       "CANNOT_MESSAGE_SELF": "No puedes escribirte a ti mismo.",
-      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo."
+      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo.",
+      "PHOTO_URL_FORBIDDEN": "Esta foto no se ha enviado desde Klasso. Añádela de nuevo.",
+      "ATTACHMENT_URL_FORBIDDEN": "Este archivo adjunto no se ha enviado desde Klasso. Añádelo de nuevo.",
+      "JOURNAL_ENTRY_EMPTY": "Anota al menos una cosa sobre el día del niño.",
+      "ACTIVITY_NOT_FOUND": "No se encuentra esta actividad. Es posible que se haya eliminado.",
+      "RESPONSIBLE_NOT_FOUND": "La persona responsable elegida no trabaja en el centro. Elige a otra.",
+      "PARTICIPATION_ALREADY_EXISTS": "Este alumno ya está inscrito en esta actividad.",
+      "REPORT_NOT_FOUND": "Esta actividad aún no tiene informe.",
+      "REPORT_NOT_VISIBLE": "Este informe aún no se ha compartido con los padres.",
+      "CHILD_NOT_PARTICIPANT": "Tu hijo no ha participado en esta actividad.",
+      "HOMEWORK_NOT_FOUND": "No se encuentra esta tarea. Es posible que se haya eliminado.",
+      "HOMEWORK_ALREADY_TRACKED": "Ya hay entregas registradas para esta tarea. Crea otra para la otra clase.",
+      "OBSERVATION_NOT_FOUND": "No se encuentra esta observación. Es posible que se haya eliminado.",
+      "NOT_OBSERVATION_AUTHOR": "Solo la persona que escribió esta observación y la dirección pueden modificarla.",
+      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

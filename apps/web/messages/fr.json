@@ -82,7 +82,21 @@
       "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
       "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",
       "CANNOT_MESSAGE_SELF": "Vous ne pouvez pas vous écrire à vous-même.",
-      "MESSAGE_TOO_LONG": "Ce message est trop long."
+      "MESSAGE_TOO_LONG": "Ce message est trop long.",
+      "PHOTO_URL_FORBIDDEN": "Cette photo n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+      "ATTACHMENT_URL_FORBIDDEN": "Cette pièce jointe n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+      "JOURNAL_ENTRY_EMPTY": "Notez au moins une chose sur la journée de l'enfant.",
+      "ACTIVITY_NOT_FOUND": "Cette activité est introuvable. Elle a peut-être été supprimée.",
+      "RESPONSIBLE_NOT_FOUND": "Le responsable choisi ne travaille pas dans l'école. Choisissez quelqu'un d'autre.",
+      "PARTICIPATION_ALREADY_EXISTS": "Cet élève est déjà inscrit à cette activité.",
+      "REPORT_NOT_FOUND": "Cette activité n'a pas encore de rapport.",
+      "REPORT_NOT_VISIBLE": "Ce rapport n'est pas encore partagé avec les parents.",
+      "CHILD_NOT_PARTICIPANT": "Votre enfant n'a pas participé à cette activité.",
+      "HOMEWORK_NOT_FOUND": "Ce devoir est introuvable. Il a peut-être été supprimé.",
+      "HOMEWORK_ALREADY_TRACKED": "Des rendus sont déjà notés pour ce devoir. Créez-en un nouveau pour l'autre classe.",
+      "OBSERVATION_NOT_FOUND": "Cette observation est introuvable. Elle a peut-être été supprimée.",
+      "NOT_OBSERVATION_AUTHOR": "Seuls la personne qui a écrit cette observation et la direction peuvent la changer.",
+      "INCIDENT_NOT_FOUND": "Cet incident est introuvable. Il a peut-être été supprimé."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",
