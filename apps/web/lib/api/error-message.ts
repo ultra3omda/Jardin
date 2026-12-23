@@ -48,8 +48,12 @@ export function errorMessage(error: unknown, texts: ErrorTexts = fr.errors): str
   return error instanceof ApiError ? failureMessage(error, texts) : texts.generic;
 }
 
-/** `errorMessage` of an error that is still being built. */
-export function failureMessage(failure: Failure, texts: ErrorTexts = fr.errors): string {
+/** The error of a failed call. Its `message` can be shown as it is, in French. */
+export function apiFailure(status: number, code?: string, body?: unknown): ApiError {
+  return new ApiError(status, failureMessage({ status, code, body }, fr.errors), code, body);
+}
+
+function failureMessage(failure: Failure, texts: ErrorTexts): string {
   const { status, code = '' } = failure;
   const codes: Record<string, string> = texts.codes;
   return (

@@ -1,11 +1,8 @@
-import {
-  ApiError,
-  INVALID_ANSWER,
-  NETWORK_ERROR,
-  NO_ANSWER_STATUS,
-  UPLOAD_FAILED,
-} from './api-error';
-import { errorCode, failureMessage } from './error-message';
+import { renewSession } from '@/lib/auth/session';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+
+import { INVALID_ANSWER, NETWORK_ERROR, NO_ANSWER_STATUS, UPLOAD_FAILED } from './api-error';
+import { apiFailure, errorCode } from './error-message';
 
 /**
  * The only door to `/api/*`: no other client module calls `fetch` (a test
@@ -15,6 +12,7 @@ import { errorCode, failureMessage } from './error-message';
 export { ApiError } from './api-error';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const UNAUTHORIZED = 401;
 
 /** A request without headers: this module is the one that sets them. */
 type RequestOptions = Omit<RequestInit, 'headers'>;
@@ -33,8 +31,8 @@ export function authHeaders(token: string): Record<string, string> {
 export async function apiOk<T>(res: Response): Promise<T> {
   const text = await res.text();
   const body = parseJson(text);
-  if (!res.ok) throw failure(res.status, errorCode(body), body);
-  if (body === undefined) throw failure(res.status, INVALID_ANSWER, text);
+  if (!res.ok) throw apiFailure(res.status, errorCode(body), body);
+  if (body === undefined) throw apiFailure(res.status, INVALID_ANSWER, text);
   return body as T;
 }
 
@@ -48,17 +46,12 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** The error of a failed call. Its `message` is a sentence that a screen can show as it is. */
-function failure(status: number, code?: string, body?: unknown): ApiError {
-  return new ApiError(status, failureMessage({ status, code, body }), code, body);
-}
-
 /** `fetch`, except that getting no answer at all is an `ApiError` too. */
 async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch {
-    throw failure(NO_ANSWER_STATUS, NETWORK_ERROR);
+    throw apiFailure(NO_ANSWER_STATUS, NETWORK_ERROR);
   }
 }
 
@@ -69,7 +62,33 @@ async function sendAs(
   init: RequestOptions,
   headers: Record<string, string> = {},
 ): Promise<Response> {
-  return send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${token}` } });
+  return withCurrentToken(token, (current) =>
+    send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${current}` } }),
+  );
+}
+
+/**
+ * Sends a request with the current token of the session, which may be newer
+ * than the one a page was given. If the API refuses it, renews the session and
+ * sends the request once more: a refused request was not processed, so this is
+ * safe for writes too. A second refusal goes back to the caller.
+ */
+async function withCurrentToken(
+  given: string,
+  request: (token: string) => Promise<Response>,
+): Promise<Response> {
+  const token = useAuthStore.getState().currentToken ?? given;
+  const answer = await request(token);
+  if (!(await isTokenRefused(answer))) return answer;
+
+  const { currentToken } = useAuthStore.getState();
+  if (!currentToken) return answer; // signed out meanwhile
+  return request(currentToken === token ? await renewSession() : currentToken);
+}
+
+/** A 401 with a code is about the request itself, such as a wrong current password. */
+async function isTokenRefused(answer: Response): Promise<boolean> {
+  return answer.status === UNAUTHORIZED && !errorCode(parseJson(await answer.clone().text()));
 }
 
 /** Authenticated JSON request. */
@@ -133,5 +152,5 @@ export async function uploadToStorage(
     headers: { 'Content-Type': contentType },
     body: file,
   });
-  if (!res.ok) throw failure(res.status, UPLOAD_FAILED);
+  if (!res.ok) throw apiFailure(res.status, UPLOAD_FAILED);
 }
