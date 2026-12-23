@@ -194,8 +194,8 @@ export function useEvaluationDetail(id: string) {
   });
 }
 
-export function createEvaluation(input: CreateEvaluationInput): Promise<Evaluation> {
-  return fetchApi<Evaluation>('/api/evaluations', {
+export function createEvaluation(input: CreateEvaluationInput): Promise<{ id: string }> {
+  return fetchApi<{ id: string }>('/api/evaluations', {
     method: 'POST',
     body: JSON.stringify(input),
   });

@@ -13,7 +13,7 @@ interface MarkLineProps {
 
 /** One pupil of the sheet: their mark, and why it is not saved when it is not. */
 export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
-  const { pupil, saved, text, message } = row;
+  const { pupil, saved, message } = row;
   return (
     <View
       style={{
@@ -34,29 +34,7 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
           ) : null}
         </View>
         {canEdit ? (
-          <>
-            <TextInput
-              value={text}
-              onChangeText={(typed) => onType(cleanMark(typed))}
-              keyboardType="decimal-pad"
-              placeholder="—"
-              placeholderTextColor={colors.ink[300]}
-              accessibilityLabel={`Note de ${pupil.firstName} ${pupil.lastName}`}
-              accessibilityHint={message ?? undefined}
-              style={{
-                width: 64,
-                height: 44,
-                borderWidth: 1,
-                borderColor: message ? colors.status.danger500 : colors.line,
-                borderRadius: radius.md,
-                textAlign: 'center',
-                fontSize: 15,
-                fontWeight: '700',
-                color: colors.ink[900],
-              }}
-            />
-            <Text style={{ fontSize: 13, color: colors.ink[500] }}>/{scoreText(maxScore)}</Text>
-          </>
+          <MarkField row={row} maxScore={maxScore} onType={onType} />
         ) : (
           <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
             {saved === null ? '—' : `${scoreText(saved)}/${scoreText(maxScore)}`}
@@ -72,5 +50,34 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
         </Text>
       ) : null}
     </View>
+  );
+}
+
+function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
+  const { pupil, text, message } = row;
+  return (
+    <>
+      <TextInput
+        value={text}
+        onChangeText={(typed) => onType(cleanMark(typed))}
+        keyboardType="decimal-pad"
+        placeholder="—"
+        placeholderTextColor={colors.ink[300]}
+        accessibilityLabel={`Note de ${pupil.firstName} ${pupil.lastName}`}
+        accessibilityHint={message ?? undefined}
+        style={{
+          width: 64,
+          height: 44,
+          borderWidth: 1,
+          borderColor: message ? colors.status.danger500 : colors.line,
+          borderRadius: radius.md,
+          textAlign: 'center',
+          fontSize: 15,
+          fontWeight: '700',
+          color: colors.ink[900],
+        }}
+      />
+      <Text style={{ fontSize: 13, color: colors.ink[500] }}>/{scoreText(maxScore)}</Text>
+    </>
   );
 }

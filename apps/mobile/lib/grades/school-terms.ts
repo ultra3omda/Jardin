@@ -1,4 +1,4 @@
-import { currentSchoolYear, DEFAULT_TIME_ZONE } from '@ecole-saas/shared';
+import { currentPeriod, currentSchoolYear, DEFAULT_TIME_ZONE, isoDateIn } from '@ecole-saas/shared';
 import type { PickerOption } from '@klasso/ui-mobile';
 
 import type { ClassSummary } from '@/lib/api/classes';
@@ -6,6 +6,19 @@ import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useAuthStore } from '@/lib/auth/store';
 
 const useSchoolTimeZone = () => useAuthStore((s) => s.tenant?.timezone) ?? DEFAULT_TIME_ZONE;
+
+/** Today (YYYY-MM-DD) where the school is, whatever the clock of this phone. */
+export function useSchoolToday(): string {
+  return isoDateIn(useSchoolTimeZone());
+}
+
+/** The term a new evaluation goes in: the one that runs, or the next one once it is closed. */
+export function termForNewTest(terms: GradePeriod[], today: string): GradePeriod | null {
+  const running = currentPeriod(terms, today);
+  if (!running?.isClosed) return running;
+  const next = terms.filter((term) => !term.isClosed && term.startDate > running.startDate);
+  return currentPeriod(next, today);
+}
 
 /** Classes and terms carry the same names every year: those of another year say which one. */
 function yearly(name: string, schoolYear: string | undefined, thisYear: string): string {
