@@ -84,7 +84,9 @@ const DELETIONS: Deletion[] = [
   {
     what: 'the menu of a day',
     path: '/api/canteen-menus',
-    entry: { id: 'j1', date: '2026-12-24', main: 'Couscous' } as { id: string },
+    entry: { id: 'j1', date: '2026-12-24', main: 'Couscous', dishes: [], allergens: [] } as {
+      id: string;
+    },
     section: <MenusSection canManage />,
     question: 'Supprimer le menu du jeudi 24 décembre 2026 ?',
     consequence: /réservations.*gardées/,

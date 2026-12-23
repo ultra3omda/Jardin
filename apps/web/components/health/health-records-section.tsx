@@ -12,6 +12,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { HealthRecordForm } from '@/components/crud/health-record-form';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
 import {
   listHealthRecords,
   createHealthRecord,
@@ -51,7 +52,11 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<HealthRecord | null>(null);
   const [deleting, setDeleting] = useState<HealthRecord | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: RECORDS_KEY });
+  // The kitchen shows the allergies written here with each meal.
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: RECORDS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
   const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
@@ -182,7 +187,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
         }
         remove={(token, r) => deleteHealthRecord(token, r.id)}
         done="Dossier supprimé."
-        refresh={[RECORDS_KEY]}
+        refresh={[RECORDS_KEY, MEALS_KEY]}
         onClose={() => setDeleting(null)}
       />
     </>

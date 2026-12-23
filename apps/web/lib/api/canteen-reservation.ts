@@ -21,7 +21,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
-import type { MealRegime } from './canteen';
+import { MENUS_KEY, type MealRegime } from './canteen';
 import { apiFetch } from './http';
 
 const BASE = '/api/canteen';
@@ -205,6 +205,9 @@ export const dishesKey = (): QueryKey => ['canteen', 'dishes'];
  */
 export const MEALS_KEY = ['canteen', 'reservations'] as const;
 
+/** What shows a dish: the catalogue, the menus that serve it, the meals it must be checked for. */
+export const DISH_READERS: QueryKey[] = [dishesKey(), MENUS_KEY, MEALS_KEY];
+
 export const reservationsKey = (filters: ReservationFilters = {}): QueryKey => [
   ...MEALS_KEY,
   filters.date ?? null,
@@ -242,6 +245,7 @@ export function useCanteenStats(
 
 // ─── Write hooks ─────────────────────────────────────────────────────────────
 
+
 export function useCreateDish() {
   const token = useAuthStore((s) => s.accessToken);
   const qc = useQueryClient();
@@ -260,18 +264,7 @@ export function useUpdateDish() {
     mutationFn: ({ id, data }: { id: string; data: UpdateDishInput }) =>
       updateDish(requireToken(token), id, data),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dishesKey() });
-    },
-  });
-}
-
-export function useDeleteDish() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteDish(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dishesKey() });
+      for (const queryKey of DISH_READERS) void qc.invalidateQueries({ queryKey });
     },
   });
 }

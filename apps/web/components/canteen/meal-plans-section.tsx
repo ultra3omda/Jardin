@@ -17,20 +17,13 @@ import {
   createMealPlan,
   updateMealPlan,
   deleteMealPlan,
+  REGIME_LABELS,
   type MealPlan,
-  type MealRegime,
 } from '@/lib/api/canteen';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
 import type { MealPlanValues } from '@/lib/validation/canteen.schemas';
 
 const PLANS_KEY = ['meal-plans', 'list'] as const;
-
-const REGIME_LABELS: Record<MealRegime, string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
 
 function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
   return {
@@ -54,7 +47,10 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<MealPlan | null>(null);
   const [deleting, setDeleting] = useState<MealPlan | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
   const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
@@ -182,7 +178,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         }
         remove={(token, p) => deleteMealPlan(token, p.id)}
         done="Régime supprimé."
-        refresh={[PLANS_KEY]}
+        refresh={[PLANS_KEY, MEALS_KEY]}
         onClose={() => setDeleting(null)}
       />
     </>

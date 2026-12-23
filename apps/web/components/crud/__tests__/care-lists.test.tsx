@@ -90,7 +90,7 @@ const LISTS: List[] = [
     what: 'menus',
     path: '/api/canteen-menus',
     section: <MenusSection canManage />,
-    entry: (main) => ({ main, date: '2026-12-24' }),
+    entry: (main) => ({ main, date: '2026-12-24', dishes: [], allergens: [] }),
     count: 'menus',
   },
   {
