@@ -13,7 +13,6 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import type {
   AdminClassPerfDto,
-  ChildGradesDto,
   ClassEvalStatsDto,
   CreateEvaluationDto,
   EvaluationResponseDto,
@@ -219,121 +218,6 @@ export class EvaluationsService {
   }
 
   // ───── Mobile aggregation endpoints ─────
-
-  /**
-   * For PARENT role — returns grades for all children linked to this parent.
-   * Groups by child → subject → latest grade (normalized to /20).
-   */
-  async getMyGrades(tenantId: string, userId: string): Promise<ChildGradesDto[]> {
-    // 1. Fetch the parent's children
-    const parentLinks = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId: userId },
-      include: {
-        student: {
-          select: { id: true, firstName: true, lastName: true, classroom: true },
-        },
-      },
-    });
-    if (parentLinks.length === 0) return [];
-
-    // 2. Find the current (open) grade period for this tenant
-    const currentPeriod = await this.prisma.gradePeriod.findFirst({
-      where: { tenantId, isClosed: false },
-      orderBy: { startDate: 'desc' },
-      select: { id: true },
-    });
-    // Fall back to the most recent period if all are closed
-    const fallbackPeriod = currentPeriod
-      ? currentPeriod
-      : await this.prisma.gradePeriod.findFirst({
-          where: { tenantId },
-          orderBy: { startDate: 'desc' },
-          select: { id: true },
-        });
-    if (!fallbackPeriod) return [];
-
-    const periodId = fallbackPeriod.id;
-
-    // 3. For each child, aggregate grades per subject
-    const results: ChildGradesDto[] = [];
-
-    for (const link of parentLinks) {
-      const { student } = link;
-
-      // Find the class entity that matches the student's classroom string
-      const classEntity = await this.prisma.class.findFirst({
-        where: { tenantId, name: student.classroom, deletedAt: null },
-        select: { id: true },
-      });
-
-      // Fetch all evaluations for this period (scoped to class if found)
-      const evaluations = await this.prisma.evaluation.findMany({
-        where: {
-          tenantId,
-          gradePeriodId: periodId,
-          ...(classEntity ? { classId: classEntity.id } : {}),
-        },
-        include: {
-          subject: { select: { name: true } },
-          grades: {
-            where: { studentId: student.id },
-            select: { score: true },
-          },
-        },
-      });
-
-      // Group by subject and compute per-subject average normalized to /20
-      const subjectMap = new Map<
-        string,
-        { name: string; scores: number[]; maxScores: number[] }
-      >();
-
-      for (const evaluation of evaluations) {
-        const subjectName = evaluation.subject.name;
-        if (!subjectMap.has(subjectName)) {
-          subjectMap.set(subjectName, { name: subjectName, scores: [], maxScores: [] });
-        }
-        const entry = subjectMap.get(subjectName)!;
-        for (const grade of evaluation.grades) {
-          entry.scores.push(grade.score);
-          entry.maxScores.push(evaluation.maxScore);
-        }
-      }
-
-      const subjects = Array.from(subjectMap.values()).map((s) => {
-        let grade: number | null = null;
-        if (s.scores.length > 0) {
-          const totalRaw = s.scores.reduce((a, b) => a + b, 0);
-          const totalMax = s.maxScores.reduce((a, b) => a + b, 0);
-          grade = Math.round((totalRaw / totalMax) * 20 * 100) / 100;
-        }
-        return {
-          subjectName: s.name,
-          grade,
-          outOf: 20,
-          coefficient: 1,
-        };
-      });
-
-      // Compute overall average
-      const graded = subjects.filter((s) => s.grade !== null);
-      const average =
-        graded.length > 0
-          ? Math.round(
-              (graded.reduce((a, s) => a + s.grade!, 0) / graded.length) * 100,
-            ) / 100
-          : null;
-
-      results.push({
-        childName: `${student.firstName} ${student.lastName}`,
-        className: student.classroom,
-        subjects,
-        average,
-      });
-    }
-
-    return results;
-  }
 
   /**
    * For TEACHER role — returns evaluation progress stats per assigned class/subject.

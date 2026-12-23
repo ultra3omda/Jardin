@@ -26,17 +26,22 @@ import {
   EvaluationWithGradesResponseDto,
   GradeResponseDto,
   ListEvaluationsResponseDto,
+  MyGradesQueryDto,
   UpdateEvaluationDto,
   UpsertGradeDto,
 } from './dto/evaluation.dto';
 import { EvaluationsService } from './evaluations.service';
+import { GradeStatisticsService } from './grade-statistics.service';
 
 /** V6 — Evaluations + Grades (TEACHER & SCHOOL_ADMIN). */
 @ApiTags('evaluations')
 @ApiBearerAuth()
 @Controller('evaluations')
 export class EvaluationsController {
-  constructor(private readonly service: EvaluationsService) {}
+  constructor(
+    private readonly service: EvaluationsService,
+    private readonly statistics: GradeStatisticsService,
+  ) {}
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
@@ -67,10 +72,13 @@ export class EvaluationsController {
 
   @Get('my-grades')
   @Roles(UserRole.PARENT)
-  @ApiOperation({ summary: 'PARENT — grades for all linked children (current period)' })
+  @ApiOperation({ summary: 'PARENT — averages of each child in a term (the current one by default)' })
   @ApiResponse({ status: 200, type: [ChildGradesDto] })
-  myGrades(@CurrentUser() user: AuthenticatedUser): Promise<ChildGradesDto[]> {
-    return this.service.getMyGrades(user.tenantId!, user.id);
+  myGrades(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: MyGradesQueryDto,
+  ): Promise<ChildGradesDto[]> {
+    return this.statistics.forParent(user, query.gradePeriodId);
   }
 
   @Get('my-classes')

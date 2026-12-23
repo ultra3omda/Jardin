@@ -114,7 +114,23 @@ export class EvaluationWithGradesResponseDto {
 
 // ─── Mobile aggregation DTOs ───────────────────────────────────────────────
 
+export class MyGradesQueryDto {
+  @ApiPropertyOptional({ description: 'Term to read; the current one by default' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  gradePeriodId?: string;
+}
+
+/** The term a figure is about: always shown with it. */
+export class TermDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'Trimestre 1' }) name!: string;
+  @ApiProperty({ example: '2026-2027' }) schoolYear!: string;
+}
+
 export class SubjectGradeDto {
+  @ApiProperty() subjectId!: string;
   @ApiProperty() subjectName!: string;
   @ApiPropertyOptional() subjectEmoji?: string;
   @ApiPropertyOptional({ type: Number, nullable: true }) grade!: number | null;
@@ -123,8 +139,10 @@ export class SubjectGradeDto {
 }
 
 export class ChildGradesDto {
+  @ApiProperty() studentId!: string;
   @ApiProperty() childName!: string;
   @ApiProperty() className!: string;
+  @ApiPropertyOptional({ type: TermDto, nullable: true }) period!: TermDto | null;
   @ApiProperty({ type: [SubjectGradeDto] }) subjects!: SubjectGradeDto[];
   @ApiPropertyOptional({ type: Number, nullable: true }) average!: number | null;
 }
