@@ -63,12 +63,9 @@ export default function ManageClassesScreen() {
       {task?.kind === 'assign' ? (
         <AssignTeacherSheet schoolClass={task.schoolClass} onClose={close} />
       ) : null}
-      <ScheduleEditorSheet
-        classId={task?.kind === 'schedule' ? task.schoolClass.id : null}
-        className={task?.kind === 'schedule' ? task.schoolClass.name : ''}
-        visible={task?.kind === 'schedule'}
-        onClose={close}
-      />
+      {task?.kind === 'schedule' ? (
+        <ScheduleEditorSheet schoolClass={task.schoolClass} onClose={close} />
+      ) : null}
     </View>
   );
 }

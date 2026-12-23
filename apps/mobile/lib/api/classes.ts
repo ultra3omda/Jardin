@@ -12,6 +12,8 @@ export interface TimeSlot {
   periodEnd: string;
   subject: string;
   room?: string | null;
+  /** Nobody yet: `null`. The direction also sees those whose account is closed. */
+  teacher?: { id: string; firstName: string; lastName: string; isActive: boolean } | null;
 }
 
 export interface ClassSummary {
@@ -146,7 +148,10 @@ export interface CreateTimeSlotInput {
   periodStart: string;
   periodEnd: string;
   subject: string;
+  teacherUserId?: string;
   room?: string;
+  /** The room is taken at that hour, and the direction wants it shared. */
+  allowRoomConflict?: boolean;
 }
 
 export function createTimeSlot(classId: string, input: CreateTimeSlotInput): Promise<TimeSlot> {

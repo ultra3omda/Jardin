@@ -1,16 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { FormSheet, type PickerOption } from '@klasso/ui-mobile';
-import { RemotePicker } from '@/components/students/remote-picker';
+import { FormSheet } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import { assignClassTeacher, CLASSES_KEYS, type ClassSummary } from '@/lib/api/classes';
-import { useDirectory } from '@/lib/api/staff';
-import { useSubjects } from '@/lib/api/subjects';
 import { useAuthStore } from '@/lib/auth/store';
-
-const EVERY_SUBJECT = { value: '', label: 'Toutes les matières' };
+import { SubjectPicker, TeacherPicker } from './class-choices';
 
 interface AssignTeacherSheetProps {
   schoolClass: ClassSummary;
@@ -54,58 +50,10 @@ export function AssignTeacherSheet({ schoolClass, onClose }: AssignTeacherSheetP
       }
     >
       <TeacherPicker value={teacherUserId} onChange={setTeacherUserId} error={error} />
-      {isKindergarten ? null : <SubjectPicker value={subject} onChange={setSubject} />}
+      {isKindergarten ? null : (
+        <SubjectPicker value={subject} onChange={setSubject} nothing="Toutes les matières" />
+      )}
       <Refusal error={assign.error} />
     </FormSheet>
-  );
-}
-
-interface ChoiceProps {
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}
-
-function TeacherPicker(field: ChoiceProps) {
-  const teachers = useDirectory('teachers');
-  const options = useMemo<PickerOption[]>(
-    () =>
-      (teachers.data?.items ?? [])
-        .filter(({ deletedAt }) => !deletedAt)
-        .map((t) => ({ value: t.id, label: `${t.firstName} ${t.lastName}`, hint: t.email })),
-    [teachers.data],
-  );
-  return (
-    <RemotePicker
-      {...field}
-      label="Enseignant"
-      required
-      source={teachers}
-      options={options}
-      placeholder="Choisir…"
-      emptyPlaceholder="Aucun enseignant"
-      loadError="Impossible de charger les enseignants."
-    />
-  );
-}
-
-function SubjectPicker(field: ChoiceProps) {
-  const subjects = useSubjects();
-  const options = useMemo<PickerOption[]>(
-    () =>
-      subjects.data
-        ? [EVERY_SUBJECT, ...subjects.data.items.map(({ name }) => ({ value: name, label: name }))]
-        : [],
-    [subjects.data],
-  );
-  return (
-    <RemotePicker
-      {...field}
-      label="Matière"
-      source={subjects}
-      options={options}
-      emptyPlaceholder={EVERY_SUBJECT.label}
-      loadError="Impossible de charger les matières."
-    />
   );
 }
