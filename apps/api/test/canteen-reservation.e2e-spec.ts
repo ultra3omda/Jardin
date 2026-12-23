@@ -133,7 +133,7 @@ describe('Canteen reservation (e2e)', () => {
     expect(res.body.created).toBe(2);
   });
 
-  it('PARENT réserve pour son enfant (201) mais pas pour un autre (403)', async () => {
+  it('PARENT réserve pour son enfant (201) mais pas pour un autre (404)', async () => {
     await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
@@ -143,7 +143,7 @@ describe('Canteen reservation (e2e)', () => {
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .send({ studentId: studentOther, date: '2026-02-12' })
-      .expect(403);
+      .expect(404);
   });
 
   it('PARENT annule sa réservation (CANCELLED) mais pas celle d’un autre enfant', async () => {
@@ -169,7 +169,7 @@ describe('Canteen reservation (e2e)', () => {
       .patch(`/api/canteen/reservations/${other.body.id}`)
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .send({ status: 'CANCELLED' })
-      .expect(403);
+      .expect(404);
 
     // un parent ne peut pas marquer SERVED (seulement annuler)
     const own2 = await request(app.getHttpServer())

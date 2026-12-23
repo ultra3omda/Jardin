@@ -28,6 +28,15 @@ import { dietOf, kitchenView } from './pupil-diet';
 const MEALS_WITHOUT_A_DAY = 500;
 
 /**
+ * The pupils someone may book for. To a parent, those of the other families are
+ * not there: a refusal of its own would say that they are.
+ */
+const mayBookFor = ({ role, id, tenantId }: AuthenticatedUser): Prisma.StudentWhereInput =>
+  role === UserRole.PARENT
+    ? { parentRelations: { some: { tenantId: tenantId!, parentUserId: id } } }
+    : {};
+
+/**
  * G4 — Réservation de repas (reservationcantine). Idempotente par [élève, jour].
  * Un PARENT ne réserve/voit que pour ses enfants.
  */
@@ -45,8 +54,7 @@ export class ReservationsService {
   async reserve(user: AuthenticatedUser, dto: ReserveDto): Promise<CanteenReservation> {
     const tenantId = user.tenantId!;
     const { studentId } = dto;
-    if (user.role === UserRole.PARENT) await this.assertOwnChild(tenantId, user.id, studentId);
-    await currentPupilOrThrow(this.prisma, tenantId, studentId);
+    await currentPupilOrThrow(this.prisma, tenantId, studentId, mayBookFor(user));
 
     const meal = { tenantId, studentId, date: new Date(dto.date) };
     await this.prisma.canteenReservation.createMany({
@@ -114,18 +122,18 @@ export class ReservationsService {
     status: ReservationStatus,
   ): Promise<CanteenReservation> {
     const tenantId = user.tenantId!;
-    const existing = await this.prisma.canteenReservation.findFirst({ where: { id, tenantId } });
+    const existing = await this.prisma.canteenReservation.findFirst({
+      where: { id, tenantId, student: mayBookFor(user) },
+      select: { id: true },
+    });
     if (!existing) {
       throw new NotFoundException({
         code: 'RESERVATION_NOT_FOUND',
         message: "Cette réservation n'existe pas.",
       });
     }
-    if (user.role === UserRole.PARENT) {
-      if (status !== ReservationStatus.CANCELLED) {
-        throw new ForbiddenException({ code: 'PARENT_CANCEL_ONLY' });
-      }
-      await this.assertOwnChild(tenantId, user.id, existing.studentId);
+    if (user.role === UserRole.PARENT && status !== ReservationStatus.CANCELLED) {
+      throw new ForbiddenException({ code: 'PARENT_CANCEL_ONLY' });
     }
     return this.prisma.canteenReservation.update({ where: { id }, data: { status } });
   }
@@ -218,17 +226,5 @@ export class ReservationsService {
       perDay: perDay.map(({ date, _count }) => ({ date, count: _count })),
       regimes: meals.filter(({ count }) => count > 0).sort((a, b) => b.count - a.count),
     };
-  }
-
-  private async assertOwnChild(
-    tenantId: string,
-    parentUserId: string,
-    studentId: string,
-  ): Promise<void> {
-    const link = await this.prisma.parentStudent.findFirst({
-      where: { tenantId, parentUserId, studentId },
-      select: { id: true },
-    });
-    if (!link) throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED' });
   }
 }

@@ -129,6 +129,38 @@ describe('Canteen reservations (e2e)', () => {
     });
   });
 
+  describe('ids of another family', () => {
+    it('refuses a parent a meal for a child who is not theirs, and books nothing', async () => {
+      for (const { parent } of [school, otherSchool]) {
+        const res = await parent.post('/canteen/reservations', {
+          studentId: school.classmate.id,
+          date: '2027-01-13',
+        });
+        expect([res.status, res.body.code]).toEqual([404, 'STUDENT_NOT_FOUND']);
+      }
+
+      expect(await reservationsOn('2027-01-13')).toEqual([]);
+    });
+
+    it('refuses a parent the meal of another family, whatever they ask for', async () => {
+      const reserved = await givenReservation(
+        school,
+        school.classmate.id,
+        '2027-01-14',
+        ReservationStatus.RESERVED,
+      );
+
+      for (const { parent } of [school, otherSchool]) {
+        for (const status of Object.values(ReservationStatus)) {
+          const res = await parent.patch(`/canteen/reservations/${reserved.id}`, { status });
+          expect([res.status, res.body.code]).toEqual([404, 'RESERVATION_NOT_FOUND']);
+        }
+      }
+
+      expect(await reservationsOn('2027-01-14')).toEqual([reserved]);
+    });
+  });
+
   describe('pupils who are no longer there', () => {
     it.each([
       ['unknown', () => Promise.resolve({ id: createId() })],
