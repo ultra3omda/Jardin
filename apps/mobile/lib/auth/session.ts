@@ -9,10 +9,9 @@ import { useAuthStore, type SessionEndReason } from './store';
 import type { AuthSessionResponse } from './types';
 
 /**
- * Each renewal replaces the refresh token. If the answer is lost on the way, the
- * API still accepts the previous token for 30 seconds; later it takes it for a
- * stolen one and closes every session of the user. Hence a short time limit and
- * automatic retries that all start within that window.
+ * Each renewal replaces the refresh token. When the answer is lost on the way,
+ * the API gives another one to the device that asks again, as long as nobody
+ * used the lost one: retrying is always safe, and nobody waits for long.
  */
 const RENEWAL_TIMEOUT_MS = 8_000;
 const RESTORE_DELAYS_MS: readonly number[] = [0, 1_500, 4_000];
