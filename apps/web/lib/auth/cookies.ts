@@ -45,8 +45,28 @@ export function refreshCookieOptions(): CookieOptions {
   };
 }
 
+/**
+ * `.<base>`: the scope the refresh cookie has in subdomain mode. A browser may
+ * hold such a cookie whatever the current mode — the site ran in subdomain mode
+ * before, or another host of the same base domain set it — so it is expired
+ * whenever this host is not the one maintaining it.
+ */
+function baseCookieDomain(): string | undefined {
+  const base = process.env.NEXT_PUBLIC_BASE_DOMAIN;
+  return base ? `.${base}` : undefined;
+}
+
 export function setRefreshCookie(response: NextResponse, token: string): void {
-  response.cookies.set(REFRESH_COOKIE_NAME, token, refreshCookieOptions());
+  const options = refreshCookieOptions();
+  response.cookies.set(REFRESH_COOKIE_NAME, token, options);
+
+  // Host-only mode: a leftover `.<base>` cookie carries the same name, so the
+  // browser would send both and the stale one could win. Expire it. Appended
+  // raw, after `cookies.set`, because that API keeps one cookie per name.
+  const legacyDomain = baseCookieDomain();
+  if (!options.domain && legacyDomain) {
+    response.headers.append('Set-Cookie', serializeClearCookie(legacyDomain));
+  }
 }
 
 /** Serialize an expiring (Max-Age=0) refresh cookie, optionally scoped to `domain`. */
@@ -61,16 +81,16 @@ function serializeClearCookie(domain?: string): string {
  * Clear the refresh cookie. A cookie set host-only (`klasso.tn`) and one set
  * with `Domain=.klasso.tn` are DISTINCT cookies, so a single domain-scoped
  * clear cannot delete a host-only cookie (and vice-versa). We therefore emit
- * BOTH clears: the host-only one always (covers apex/preview AND legacy
- * sessions created before subdomain mode was enabled), plus the
- * `.<base>`-scoped one when subdomain mode is on. Without this, enabling
- * subdomain mode leaves users from an earlier (host-only) session unable to
- * log out. Uses raw Set-Cookie appends so both headers (same cookie name,
- * different Domain) are emitted.
+ * BOTH clears whenever the base domain is known, in either mode: a session
+ * may predate a mode switch in one direction or the other. A cookie that is
+ * left behind keeps the middleware convinced there is a session while the API
+ * refuses it — the visitor can then neither log out nor reach the login page.
+ * Uses raw Set-Cookie appends so both headers (same cookie name, different
+ * Domain) are emitted.
  */
 export function clearRefreshCookie(response: NextResponse): void {
   response.headers.append('Set-Cookie', serializeClearCookie());
-  const domain = subdomainCookieDomain();
+  const domain = baseCookieDomain();
   if (domain) {
     response.headers.append('Set-Cookie', serializeClearCookie(domain));
   }

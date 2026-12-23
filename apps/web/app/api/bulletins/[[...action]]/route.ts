@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * V6 — Passthrough proxy `/api/bulletins*` → NestJS `/api/bulletins*`.
@@ -7,11 +8,6 @@ import { NextRequest, NextResponse } from 'next/server';
  * (binary). We detect non-JSON content types upstream and pass the raw bytes
  * back to the caller, preserving Content-Disposition / X-Bulletin-Id headers.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`);
-}
 
 interface Context {
   params: { action?: string[] };
@@ -47,7 +43,7 @@ async function passthrough(
   }
   const body: BodyInit | undefined = method === 'POST' ? await req.text() : undefined;
 
-  const upstream = await fetch(target, { method, headers, body });
+  const upstream = await upstreamFetch(target, { method, headers, body });
   const upstreamCt = upstream.headers.get('content-type') ?? 'application/json';
 
   // Binary PDF passthrough

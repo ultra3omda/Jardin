@@ -1,30 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * V0 Landing — passthrough proxy `/api/public/demo-request` → NestJS API.
  * No auth required (public endpoint).
- * Forwards X-Forwarded-For for Cloudflare Turnstile remoteip verification.
+ * The visitor address reaches the API through `upstreamFetch` (Cloudflare
+ * Turnstile checks it as `remoteip`).
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be absolute http(s). Got: "${API_URL}"`);
-}
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const body = await request.text();
-  const upstream = await fetch(`${API_URL}/api/public/demo-request`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/public/demo-request`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Forwarded-For':
-        request.headers.get('x-forwarded-for') ??
-        request.headers.get('x-real-ip') ??
-        '',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body,
   });
   const text = await upstream.text();

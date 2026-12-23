@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * GTM — Passthrough proxy /api/payments* → NestJS API (checkout, plans, return, callback).
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`);
-}
 
 interface Context {
   params: { action?: string[] };
@@ -42,7 +38,7 @@ async function passthrough(
     body = await req.text();
   }
 
-  const upstream = await fetch(target, { method, headers, body });
+  const upstream = await upstreamFetch(target, { method, headers, body });
   const text = await upstream.text();
   return new NextResponse(text || null, {
     status: upstream.status,

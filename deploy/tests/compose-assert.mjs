@@ -60,6 +60,10 @@ check(
 check('api: publishes host port 4200', api.ports?.[0]?.published === '4200');
 check('web: publishes host port 3400', web.ports?.[0]?.published === '3400');
 check(
+  'web: reaches the api over the internal network, not back through the public proxy',
+  web.environment?.API_INTERNAL_URL === 'http://api:4000',
+);
+check(
   'api: reaches the database through the internal service name',
   String(api.environment?.DATABASE_URL).includes('@postgres:5432/'),
 );
