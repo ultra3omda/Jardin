@@ -44,5 +44,7 @@
     "5": "Vie",
     "6": "Sáb",
     "7": "Dom"
-  }
+  },
+  "labelled": "{{label}}: {{value}}",
+  "colon": "{{label}}:"
 }

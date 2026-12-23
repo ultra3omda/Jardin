@@ -1,0 +1,28 @@
+{
+  "title": "الأنشطة",
+  "notLoaded": "تعذّر تحميل الأنشطة.",
+  "none": "لا توجد أنشطة",
+  "noneForParents": "ستظهر هنا ورشات أبنائك ورحلاتهم.",
+  "next": "عرض المزيد من الأنشطة",
+  "dateToCome": "التاريخ غير محدّد بعد",
+  "minutes": "{{minutes}} دق",
+  "participantCount_0": "لا مشاركين",
+  "participantCount_1": "مشارك واحد",
+  "participantCount_2": "مشاركان",
+  "participantCount_3": "{{count}} مشاركين",
+  "participantCount_4": "{{count}} مشاركًا",
+  "participantCount_5": "{{count}} مشارك",
+  "notShared": "لم يُشارَك التقرير مع الأولياء بعد",
+  "photo": "الصورة {{number}}: {{name}}",
+  "seeReport": "عرض التقرير (PDF)",
+  "seeReportOf": "عرض تقرير PDF: {{name}}",
+  "pdfNotOpened": "لا يمكن فتح ملف PDF على هذا الجهاز.",
+  "reportNotOpened": "تعذّر فتح التقرير. {{reason}}",
+  "categories": {
+    "ART": "الفنون التشكيلية",
+    "MUSIC": "الموسيقى",
+    "SPORT": "الرياضة",
+    "OUTING": "رحلة",
+    "OTHER": "نشاط آخر"
+  }
+}

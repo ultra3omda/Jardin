@@ -4,13 +4,13 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 
 import { Button, EmptyState, colors, radius } from '@klasso/ui-mobile';
 import {
-  formatAmount,
   formatDueDate,
   useRemindUnpaid,
   useUnpaid,
   type UnpaidInstallment,
 } from '@/lib/api/fees';
 import { useAuthStore } from '@/lib/auth/store';
+import { formatAmount } from '@/lib/school/money';
 
 export default function ManageUnpaidScreen() {
   const role = useAuthStore((s) => s.user?.role);

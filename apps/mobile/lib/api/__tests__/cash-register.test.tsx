@@ -6,8 +6,8 @@ import { WithQueries } from '@/lib/test-utils/queries';
 import { render } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 import { endSession, openSession } from '@/lib/auth/session';
+import { formatAmount } from '@/lib/school/money';
 import {
-  formatAmount,
   sumByKind,
   useCloseSession,
   useCurrentSession,
@@ -58,9 +58,9 @@ it('reads the amounts of the open session as numbers', async () => {
   await open();
 
   expect(current).not.toBeNull();
-  expect(formatAmount(current?.openingFloat ?? NaN)).toBe('100.500 TND');
-  expect(formatAmount(sumByKind(current?.movements ?? [], 'INCOME'))).toBe('50.250 TND');
-  expect(formatAmount(sumByKind(current?.movements ?? [], 'EXPENSE'))).toBe('7.500 TND');
+  expect(formatAmount(current?.openingFloat ?? NaN)).toBe('100,500\u00a0TND');
+  expect(formatAmount(sumByKind(current?.movements ?? [], 'INCOME'))).toBe('50,250\u00a0TND');
+  expect(formatAmount(sumByKind(current?.movements ?? [], 'EXPENSE'))).toBe('7,500\u00a0TND');
 });
 
 it('understands that no session is open when the API answers with an empty body', async () => {

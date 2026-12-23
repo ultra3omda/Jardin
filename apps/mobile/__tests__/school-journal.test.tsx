@@ -168,7 +168,7 @@ describe('the journal of the staff', () => {
 
     expect(api.callsTo(LIST)[0]?.query).toMatchObject({ date: TODAY, classId: 'c1' });
     expect(screen.allByRole('button', 'Classe. Petite section')).toHaveLength(1);
-    expect(screen.shows('jeudi 15 octobre 2026')).toBe(true);
+    expect(screen.shows('Jeudi 15 octobre 2026')).toBe(true);
     expect(screen.shows('Aziz Ayari')).toBe(true);
     expect(screen.shows('Chedi Chaouch')).toBe(false);
   });
@@ -347,8 +347,8 @@ describe('the journal of a family', () => {
 
     const screen = await openJournal(PARENT);
 
-    expect(screen.shows('jeudi 15 octobre 2026')).toBe(true);
-    expect(screen.shows('mardi 13 octobre 2026')).toBe(true);
+    expect(screen.shows('Jeudi 15 octobre 2026')).toBe(true);
+    expect(screen.shows('Mardi 13 octobre 2026')).toBe(true);
     const photos = screen.allByRole('image', 'Photo du jour : Aziz Ayari, jeudi 15 octobre 2026');
     expect(photos).toHaveLength(1);
     expect(screen.texts()).toEqual(expect.arrayContaining(['Peinture', 'Deux fois']));

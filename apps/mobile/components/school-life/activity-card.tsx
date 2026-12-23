@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -23,9 +24,16 @@ interface ActivityCardProps {
 
 /** An activity with its report, as the parents read it. */
 export function ActivityCard({ activity, actions }: ActivityCardProps) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   const { name, category, scheduledAt, location, description, report } = activity;
-  const date = scheduledAt ? formatMoment(scheduledAt, timeZone) : 'Date à définir';
+  const { className, durationMin, participantCount } = activity;
+  const date = scheduledAt ? formatMoment(scheduledAt, timeZone) : t('activities.dateToCome');
+  const facts = [
+    className,
+    durationMin ? t('activities.minutes', { minutes: durationMin }) : null,
+    t('activities.participantCount', { count: participantCount }),
+  ];
   return (
     <View
       style={{
@@ -42,9 +50,9 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
           label={activityCategoryLabel(category)}
           color={activityCategoryColor(category)}
         />
-        <Text style={{ flex: 1, fontSize: 12, color: colors.ink[500], textAlign: 'right' }}>
-          {date}
-        </Text>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+          <Text style={{ fontSize: 12, color: colors.ink[500] }}>{date}</Text>
+        </View>
       </View>
 
       <Text
@@ -54,7 +62,7 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
         {name}
       </Text>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-        {factsOf(activity)}
+        {facts.filter(Boolean).join(' · ')}
       </Text>
       {location ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
@@ -74,19 +82,14 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
   );
 }
 
-function factsOf({ className, durationMin, participantCount }: Activity): string {
-  const participants = `${participantCount} participant${participantCount > 1 ? 's' : ''}`;
-  const duration = durationMin ? `${durationMin} min` : null;
-  return [className, duration, participants].filter(Boolean).join(' · ');
-}
-
 function Report({ activity, report }: { activity: Activity; report: ActivityReport }) {
+  const { t } = useTranslation();
   return (
     <View style={{ marginTop: 10 }}>
       {/* The API never gives a parent a report that is not shared: only the staff reads this. */}
       {report.visibleToParent ? null : (
         <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500], marginBottom: 6 }}>
-          Rapport pas encore partagé avec les parents
+          {t('activities.notShared')}
         </Text>
       )}
       <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 18 }}>{report.summary}</Text>
@@ -98,7 +101,7 @@ function Report({ activity, report }: { activity: Activity; report: ActivityRepo
               source={{ uri: url }}
               accessible
               accessibilityRole="image"
-              accessibilityLabel={`Photo ${index + 1} : ${activity.name}`}
+              accessibilityLabel={t('activities.photo', { number: index + 1, name: activity.name })}
               style={{
                 width: THUMB_SIZE,
                 height: THUMB_SIZE,
@@ -115,6 +118,7 @@ function Report({ activity, report }: { activity: Activity; report: ActivityRepo
 }
 
 function PdfButton({ activity }: { activity: Activity }) {
+  const { t } = useTranslation();
   const [isOpening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -123,9 +127,9 @@ function PdfButton({ activity }: { activity: Activity }) {
     setOpening(true);
     try {
       const isOpen = await openActivityReportPdf(activity.id);
-      if (!isOpen) setError("Impossible d'ouvrir le PDF sur cet appareil.");
+      if (!isOpen) setError(t('activities.pdfNotOpened'));
     } catch (cause) {
-      setError(`Le rapport n'a pas pu être ouvert. ${(cause as Error).message}`);
+      setError(t('activities.reportNotOpened', { reason: (cause as Error).message }));
     } finally {
       setOpening(false);
     }
@@ -138,7 +142,7 @@ function PdfButton({ activity }: { activity: Activity }) {
         disabled={isOpening}
         accessibilityRole="button"
         aria-busy={isOpening}
-        accessibilityLabel={`Voir le rapport PDF : ${activity.name}`}
+        accessibilityLabel={t('activities.seeReportOf', { name: activity.name })}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -160,7 +164,7 @@ function PdfButton({ activity }: { activity: Activity }) {
           <Ionicons name="document-text-outline" size={16} color={colors.action} />
         )}
         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.action }}>
-          Voir le rapport (PDF)
+          {t('activities.seeReport')}
         </Text>
       </Pressable>
       {error ? (

@@ -1,0 +1,12 @@
+{
+  "title": "Calificaciones",
+  "subtitle": "Resultados de tu hijo o hija",
+  "notLoaded": "No se han podido cargar las notas.",
+  "loading": "Cargando las notas",
+  "term": "Periodo",
+  "overall": "Media general",
+  "noneInTerm": "No hay notas en este periodo.",
+  "noTerm": "El centro aún no ha creado los periodos del curso.",
+  "coefficient": "coef. {{value}}",
+  "inProgress": "En curso"
+}

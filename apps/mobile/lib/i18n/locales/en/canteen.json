@@ -1,4 +1,52 @@
 {
   "menuCount": "{{count}} menu",
-  "menuCount_plural": "{{count}} menus"
+  "menuCount_plural": "{{count}} menus",
+  "title": "Canteen",
+  "noMenu": "No menus",
+  "menusToCome": "The canteen menus will appear here.",
+  "menusNotLoaded": "The menus could not be loaded.",
+  "noMenuYet": "No menu yet.",
+  "mealsOf": "Meals of {{name}}",
+  "mealsNotLoaded": "The meals of {{name}} could not be loaded.",
+  "knownOf": "What the canteen knows about {{name}}",
+  "noAllergyNoted": "No allergy on record. If {{name}} has one, tell the school.",
+  "today": "{{day}} (today)",
+  "status": {
+    "RESERVED": "Booked",
+    "CANCELLED": "Cancelled",
+    "SERVED": "Served"
+  },
+  "notBooked": "Not booked",
+  "book": "Book",
+  "bookOn": "Book the meal for {{day}}",
+  "booked": "Meal booked for {{day}}.",
+  "notBookedOn": "The meal for {{day}} is not booked. {{reason}}",
+  "cancel": "Cancel",
+  "cancelOn": "Cancel the meal for {{day}}",
+  "cancelled": "Meal cancelled for {{day}}.",
+  "notCancelledOn": "The meal for {{day}} is not cancelled. {{reason}}",
+  "courses": {
+    "starter": "Starter",
+    "main": "Main course",
+    "dessert": "Dessert",
+    "vegetarian": "Vegetarian",
+    "dishes": "Dishes",
+    "allergens": "Allergens"
+  },
+  "allergensUnknown": "Not given",
+  "regimes": {
+    "STANDARD": "Standard",
+    "VEGETARIAN": "Vegetarian",
+    "HALAL": "Halal",
+    "NO_PORK": "No pork",
+    "OTHER": "Other"
+  },
+  "allergy": "Allergy",
+  "restriction": "Restriction",
+  "places": {
+    "MEAL_PLAN": "diet record",
+    "HEALTH_RECORD": "medical record",
+    "DIETARY_RESTRICTIONS": "medical record"
+  },
+  "toCheck": "To check: {{dishes}}"
 }

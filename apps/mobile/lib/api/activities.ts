@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
+import i18n from '@/lib/i18n';
 import { fetchApi, fetchApiBlob } from './client';
 import { usePagedList } from './paged-list';
 
@@ -39,14 +40,6 @@ export interface ActivityReport {
 /** Everything about the activities is stored in the cache under this key. */
 export const ACTIVITIES_KEY = ['activities'] as const;
 
-const CATEGORY_LABELS: Record<ActivityCategory, string> = {
-  ART: 'Arts plastiques',
-  MUSIC: 'Musique',
-  SPORT: 'Sport',
-  OUTING: 'Sortie',
-  OTHER: 'Autre',
-};
-
 const CATEGORY_COLORS: Record<ActivityCategory, string> = {
   ART: '#ff4318',
   MUSIC: '#671bf0',
@@ -55,18 +48,20 @@ const CATEGORY_COLORS: Record<ActivityCategory, string> = {
   OTHER: '#475569',
 };
 
+/** A category this version does not know is shown as it is. */
 export function activityCategoryLabel(category: ActivityCategory): string {
-  return CATEGORY_LABELS[category] ?? category;
+  return i18n.t(`activities.categories.${category}`, { defaultValue: category });
 }
 
 export function activityCategoryColor(category: ActivityCategory): string {
-  return CATEGORY_COLORS[category] ?? '#475569';
+  return CATEGORY_COLORS[category] ?? CATEGORY_COLORS.OTHER;
 }
 
-export const ACTIVITY_CATEGORIES = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
+/** The categories as choices of a `Picker`. */
+export function activityCategories(): { value: string; label: string }[] {
+  const categories = Object.keys(CATEGORY_COLORS) as ActivityCategory[];
+  return categories.map((value) => ({ value, label: activityCategoryLabel(value) }));
+}
 
 /** The activities the caller may see, the last ones first. */
 export function useActivities() {

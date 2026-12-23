@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -57,6 +58,7 @@ const THUMB_SIZE = 72;
 
 /** Each opens on its own, where it can be enlarged and kept. */
 function MediaLinks({ observation: { title, media } }: { observation: Observation }) {
+  const { t } = useTranslation();
   const shown = media.filter(({ url }) => isWebAddress(url));
   if (shown.length === 0) return null;
   return (
@@ -66,7 +68,10 @@ function MediaLinks({ observation: { title, media } }: { observation: Observatio
           key={one.id}
           onPress={() => void Linking.openURL(one.url)}
           accessibilityRole="link"
-          accessibilityLabel={`${one.kind === 'PHOTO' ? 'Photo' : 'Film'} ${index + 1} : ${title}`}
+          accessibilityLabel={t(one.kind === 'PHOTO' ? 'observations.photo' : 'observations.film', {
+            number: index + 1,
+            title,
+          })}
           style={{
             width: THUMB_SIZE,
             height: THUMB_SIZE,

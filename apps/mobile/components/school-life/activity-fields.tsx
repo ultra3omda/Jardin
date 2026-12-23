@@ -1,5 +1,5 @@
 import { FormField, Picker } from '@klasso/ui-mobile';
-import { ACTIVITY_CATEGORIES } from '@/lib/api/activities';
+import { activityCategories } from '@/lib/api/activities';
 import type { useClassChoices } from '@/lib/api/class-choices';
 import { ChoicesNotLoaded } from './choices-not-loaded';
 import type { ActivityForm } from './use-activity-form';
@@ -32,7 +32,7 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         label="Catégorie"
         value={texts.category}
         onChange={change('category')}
-        options={ACTIVITY_CATEGORIES}
+        options={activityCategories()}
       />
       <FormField
         label="Date"

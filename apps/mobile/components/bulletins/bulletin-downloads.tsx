@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -13,6 +14,7 @@ import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 
 /** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
 export function BulletinDownloads({ studentId }: { studentId: string }) {
+  const { t } = useTranslation();
   const { data, isError, refetch } = useMyChildrenBulletins();
   const child = data?.find((each) => each.studentId === studentId);
 
@@ -31,7 +33,7 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
         accessibilityRole="header"
         style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}
       >
-        Bulletins officiels (PDF)
+        {t('reportCards.title')}
       </Text>
       {child && child.bulletins.length > 0 ? (
         child.bulletins.map((bulletin) => (
@@ -39,18 +41,17 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
         ))
       ) : data ? (
         <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
-          Pas encore disponible. Un bulletin apparaît ici dès que l&apos;établissement l&apos;a
-          généré.
+          {t('reportCards.none')}
         </Text>
       ) : isError ? (
         <ErrorState
-          message="Impossible de charger les bulletins."
+          message={t('reportCards.notLoaded')}
           onRetry={() => {
             void refetch();
           }}
         />
       ) : (
-        <View accessibilityRole="progressbar" accessibilityLabel="Chargement des bulletins">
+        <View accessibilityRole="progressbar" accessibilityLabel={t('reportCards.loading')}>
           <Skeleton height={20} />
         </View>
       )}
@@ -64,6 +65,7 @@ function fileName({ studentName }: ChildBulletins, bulletin: ChildBulletinEntry)
 }
 
 function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildBulletinEntry }) {
+  const { t } = useTranslation();
   const { gradePeriodId, gradePeriodName, schoolYear } = bulletin;
   const download = useMutation({
     mutationFn: () =>
@@ -74,7 +76,7 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
   if (Platform.OS !== 'web') {
     return (
       <Text style={{ fontSize: 13, color: colors.ink[500], paddingVertical: 6 }}>
-        {title} — téléchargeable sur l&apos;app web
+        {t('reportCards.onTheSite', { card: title })}
       </Text>
     );
   }
@@ -84,7 +86,10 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
         onPress={() => download.mutate()}
         disabled={download.isPending}
         accessibilityRole="button"
-        accessibilityLabel={`Télécharger le bulletin ${gradePeriodName} de ${child.studentName}`}
+        accessibilityLabel={t('reportCards.downloadOf', {
+          term: gradePeriodName,
+          name: child.studentName,
+        })}
         accessibilityState={{ busy: download.isPending, disabled: download.isPending }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
       >

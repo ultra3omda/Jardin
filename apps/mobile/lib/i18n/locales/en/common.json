@@ -44,5 +44,7 @@
     "5": "Fri",
     "6": "Sat",
     "7": "Sun"
-  }
+  },
+  "labelled": "{{label}}: {{value}}",
+  "colon": "{{label}}:"
 }

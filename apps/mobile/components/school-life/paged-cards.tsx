@@ -1,5 +1,6 @@
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { Fragment, type ComponentProps, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { EmptyState, ErrorState, Skeleton, radius } from '@klasso/ui-mobile';
@@ -27,9 +28,14 @@ export function PagedCards<T>({
   empty,
   nextLabel,
 }: PagedCardsProps<T>) {
+  const { t } = useTranslation();
   if (list.isLoading) {
     return (
-      <View style={{ gap: 10 }} accessibilityRole="progressbar" accessibilityLabel="Chargement">
+      <View
+        style={{ gap: 10 }}
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('common.loading')}
+      >
         {PLACEHOLDERS.map((placeholder) => (
           <Skeleton key={placeholder} height={96} radius={radius.lg} />
         ))}

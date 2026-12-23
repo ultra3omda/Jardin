@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import type { DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
-import { MOODS } from './journal-answers';
+import { MOOD_EMOJIS, wordsOf } from './journal-answers';
 import { isWebAddress } from './web-address';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -20,7 +21,8 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /** The day of one child, as their parents read it too. */
 export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?: ReactNode }) {
-  const mood = entry.mood ? MOODS[entry.mood] : null;
+  const { t } = useTranslation();
+  const { mood, meals, nap, bathroom, activitiesNote, generalNote } = entry;
   return (
     <View
       style={{
@@ -38,7 +40,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
         </Text>
         {mood ? (
           <Text style={{ fontSize: 18 }} aria-hidden>
-            {mood.emoji}
+            {MOOD_EMOJIS[mood]}
           </Text>
         ) : null}
       </View>
@@ -48,7 +50,10 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
           source={{ uri: entry.photoUrl }}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Photo du jour : ${entry.studentName}, ${formatLongDay(entry.date)}`}
+          accessibilityLabel={t('journal.photoOf', {
+            name: entry.studentName,
+            day: formatLongDay(entry.date),
+          })}
           style={{
             width: '100%',
             aspectRatio: 4 / 3,
@@ -60,12 +65,14 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
         />
       ) : null}
 
-      {mood ? <Row label="Humeur" value={mood.label} /> : null}
-      {entry.meals ? <Row label="Repas" value={entry.meals} /> : null}
-      {entry.nap ? <Row label="Sieste" value={entry.nap} /> : null}
-      {entry.bathroom ? <Row label="Propreté" value={entry.bathroom} /> : null}
-      {entry.activitiesNote ? <Row label="Activités" value={entry.activitiesNote} /> : null}
-      {entry.generalNote ? <Row label="Mot du jour" value={entry.generalNote} /> : null}
+      {mood ? <Row label={t('journal.fields.mood')} value={t(`journal.moods.${mood}`)} /> : null}
+      {meals ? <Row label={t('journal.fields.meals')} value={wordsOf('meals', meals)} /> : null}
+      {nap ? <Row label={t('journal.fields.nap')} value={wordsOf('nap', nap)} /> : null}
+      {bathroom ? <Row label={t('journal.fields.bathroom')} value={bathroom} /> : null}
+      {activitiesNote ? (
+        <Row label={t('journal.fields.activities')} value={activitiesNote} />
+      ) : null}
+      {generalNote ? <Row label={t('journal.fields.note')} value={generalNote} /> : null}
       {actions}
     </View>
   );

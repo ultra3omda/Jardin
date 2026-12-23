@@ -1,18 +1,14 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { Button, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { DayField } from '@/components/school-life/day-field';
-import {
-  MEAL_STATUS_LABELS,
-  useMealsOfDay,
-  useMenusBetween,
-  type CanteenMenu,
-  type Meal,
-} from '@/lib/api/canteen';
-import { MEAL_REGIMES, MEAL_REGIME_LABELS } from '@/lib/api/meal-plans';
+import { useMealsOfDay, useMenusBetween, type CanteenMenu, type Meal } from '@/lib/api/canteen';
+import { MEAL_REGIMES } from '@/lib/api/meal-plans';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { AllergyWatch } from './allergy-watch';
 import { dayName } from './day-name';
@@ -74,7 +70,7 @@ function mealsByDiet(meals: Meal[]): string {
   const toCook = meals.filter(({ status }) => status !== 'CANCELLED');
   if (toCook.length === 0) return 'Aucun repas à préparer : ils sont tous annulés.';
   const diets = MEAL_REGIMES.map((regime) => ({
-    label: MEAL_REGIME_LABELS[regime],
+    label: i18n.t(`canteen.regimes.${regime}`),
     count: toCook.filter((meal) => meal.regime === regime).length,
   }))
     .filter(({ count }) => count > 0)
@@ -129,6 +125,7 @@ function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
 }
 
 function MealCard({ meal }: { meal: Meal }) {
+  const { t } = useTranslation();
   const isCancelled = meal.status === 'CANCELLED';
   return (
     <View style={CARD}>
@@ -144,7 +141,7 @@ function MealCard({ meal }: { meal: Meal }) {
           {meal.studentName}
         </Text>
         <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500] }}>
-          {MEAL_STATUS_LABELS[meal.status]}
+          {t(`canteen.status.${meal.status}`)}
         </Text>
       </View>
       {meal.className ? (

@@ -1,3 +1,4 @@
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
 
@@ -56,24 +57,33 @@ export function canWriteObservation(role: string | undefined): boolean {
   return role !== undefined && WRITE_ROLES.includes(role);
 }
 
-const CATEGORIES: Record<ObservationCategory, { label: string; color: string }> = {
-  LANGAGE: { label: 'Langage', color: '#3b82f6' },
-  MOTRICITE: { label: 'Motricité', color: '#02a896' },
-  SOCIAL: { label: 'Social', color: '#ec4899' },
-  AUTONOMIE: { label: 'Autonomie', color: '#f08d00' },
-  COGNITIF: { label: 'Cognitif', color: '#671bf0' },
-  ARTISTIQUE: { label: 'Artistique', color: '#ff4318' },
-  AUTRE: { label: 'Autre', color: '#475569' },
+const CATEGORY_COLORS: Record<ObservationCategory, string> = {
+  LANGAGE: '#3b82f6',
+  MOTRICITE: '#02a896',
+  SOCIAL: '#ec4899',
+  AUTONOMIE: '#f08d00',
+  COGNITIF: '#671bf0',
+  ARTISTIQUE: '#ff4318',
+  AUTRE: '#475569',
 };
 
-export const OBSERVATION_CATEGORIES = Object.entries(CATEGORIES).map(([value, { label }]) => ({
-  value,
-  label,
-}));
+/** A category this version does not know is shown as it is. */
+function categoryLabel(category: ObservationCategory): string {
+  return i18n.t(`observations.categories.${category}`, { defaultValue: category });
+}
 
-/** How a category is named and coloured; one this version does not know is shown as it is. */
+/** The categories as choices of a `Picker`. */
+export function observationCategories(): { value: string; label: string }[] {
+  const categories = Object.keys(CATEGORY_COLORS) as ObservationCategory[];
+  return categories.map((value) => ({ value, label: categoryLabel(value) }));
+}
+
+/** How a category is named and coloured. */
 export function categoryOf({ category }: Observation): { label: string; color: string } {
-  return CATEGORIES[category] ?? { label: category, color: CATEGORIES.AUTRE.color };
+  return {
+    label: categoryLabel(category),
+    color: CATEGORY_COLORS[category] ?? CATEGORY_COLORS.AUTRE,
+  };
 }
 
 /** The last observed first; for a parent, those shared about their children. */

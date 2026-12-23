@@ -1,0 +1,18 @@
+{
+  "title": "Observations",
+  "notLoaded": "Impossible de charger les observations.",
+  "none": "Aucune observation",
+  "noneForParents": "Celles que l'équipe partage avec vous apparaîtront ici.",
+  "earlier": "Voir les observations précédentes",
+  "photo": "Photo {{number}} : {{title}}",
+  "film": "Film {{number}} : {{title}}",
+  "categories": {
+    "LANGAGE": "Langage",
+    "MOTRICITE": "Motricité",
+    "SOCIAL": "Social",
+    "AUTONOMIE": "Autonomie",
+    "COGNITIF": "Cognitif",
+    "ARTISTIQUE": "Artistique",
+    "AUTRE": "Autre"
+  }
+}

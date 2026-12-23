@@ -1,22 +1,32 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import type { CanteenMenu } from '@/lib/api/canteen';
+import { listOf } from '@/lib/i18n/punctuation';
+
+const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
 
 /**
  * What a menu serves and contains. Allergens nobody wrote are said to be missing:
  * a blank would look like a menu without any.
  */
 export function MenuContents({ menu }: { menu: CanteenMenu }) {
-  const dishes = menu.dishes.map(({ name }) => name).join(', ');
+  const { t } = useTranslation();
+  const dishes = listOf(menu.dishes.map(({ name }) => name));
   return (
     <View style={{ gap: 4 }}>
-      {menu.starter ? <Line label="Entrée" value={menu.starter} /> : null}
-      {menu.main ? <Line label="Plat" value={menu.main} /> : null}
-      {menu.dessert ? <Line label="Dessert" value={menu.dessert} /> : null}
-      {menu.vegetarian ? <Line label="Végétarien" value={menu.vegetarian} /> : null}
-      {dishes ? <Line label="Plats servis" value={dishes} /> : null}
-      <Line label="Allergènes" value={menu.allergens.join(', ') || 'Non renseignés'} />
+      {COURSES.map((course) => {
+        const served = menu[course];
+        return served ? (
+          <Line key={course} label={t(`canteen.courses.${course}`)} value={served} />
+        ) : null;
+      })}
+      {dishes ? <Line label={t('canteen.courses.dishes')} value={dishes} /> : null}
+      <Line
+        label={t('canteen.courses.allergens')}
+        value={listOf(menu.allergens) || t('canteen.allergensUnknown')}
+      />
     </View>
   );
 }

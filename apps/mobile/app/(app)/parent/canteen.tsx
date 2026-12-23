@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text } from 'react-native';
 
 import { EmptyState, ErrorState, Picker, colors } from '@klasso/ui-mobile';
@@ -7,6 +8,7 @@ import { useMyChildren, type MyChild } from '@/lib/api/parent';
 
 /** Cantine (parent) : les menus et les repas de ses enfants pour les prochains jours. */
 export default function ParentCanteenScreen() {
+  const { t } = useTranslation();
   const children = useMyChildren();
 
   return (
@@ -19,16 +21,14 @@ export default function ParentCanteenScreen() {
       ) : children.isPending ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 16 }} />
       ) : (
-        <ErrorState
-          message="Impossible de charger vos enfants."
-          onRetry={() => void children.refetch()}
-        />
+        <ErrorState message={t('children.notLoaded')} onRetry={() => void children.refetch()} />
       )}
     </ScrollView>
   );
 }
 
 function Meals({ kids }: { kids: MyChild[] }) {
+  const { t } = useTranslation();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const child = kids.find(({ id }) => id === chosenId) ?? kids[0];
 
@@ -36,8 +36,8 @@ function Meals({ kids }: { kids: MyChild[] }) {
     return (
       <EmptyState
         icon="restaurant-outline"
-        title="Aucun enfant"
-        description="Aucun enfant n'est rattaché à votre compte."
+        title={t('children.none')}
+        description={t('children.noneText')}
       />
     );
   }
@@ -45,7 +45,7 @@ function Meals({ kids }: { kids: MyChild[] }) {
     <>
       {kids.length > 1 ? (
         <Picker
-          label="Enfant"
+          label={t('children.child')}
           value={child.id}
           onChange={setChosenId}
           options={kids.map((kid) => ({
@@ -56,7 +56,7 @@ function Meals({ kids }: { kids: MyChild[] }) {
         />
       ) : (
         <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
-          Repas de {child.firstName} {child.lastName}
+          {t('canteen.mealsOf', { name: `${child.firstName} ${child.lastName}` })}
         </Text>
       )}
       <ChildMeals key={child.id} child={child} />

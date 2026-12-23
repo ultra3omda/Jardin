@@ -1,12 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
-import { EmptyView } from '@/components/ui/empty-view';
-import { ErrorView } from '@/components/ui/error-view';
 import { NextPage } from '@/components/ui/next-page';
 import { useJournalEntries, type DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
+import { asTitle } from '@/lib/i18n/punctuation';
 import { JournalCard } from './journal-card';
 
 /** The entries come from the latest day to the oldest. */
@@ -21,13 +21,14 @@ export function DayTitle({ day }: { day: string }) {
       accessibilityRole="header"
       style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginVertical: 8 }}
     >
-      {formatLongDay(day)}
+      {asTitle(formatLongDay(day))}
     </Text>
   );
 }
 
 /** Read only: the last days of the children of a parent. */
 export function FamilyJournal() {
+  const { t } = useTranslation();
   const list = useJournalEntries({});
 
   if (list.isLoading) {
@@ -39,16 +40,14 @@ export function FamilyJournal() {
     );
   }
   if (!list.data) {
-    return (
-      <ErrorView message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
-    );
+    return <ErrorState message={t('journal.notLoaded')} onRetry={() => void list.refetch()} />;
   }
   if (list.data.items.length === 0) {
     return (
-      <EmptyView
-        icon="📓"
-        title="Le journal est encore vide"
-        subtitle="Ce que l'équipe note sur les journées de vos enfants apparaîtra ici."
+      <EmptyState
+        icon="book-outline"
+        title={t('journal.none')}
+        description={t('journal.noneForParents')}
       />
     );
   }
@@ -63,7 +62,7 @@ export function FamilyJournal() {
           ))}
         </View>
       ))}
-      <NextPage label="Voir les jours précédents" list={list} />
+      <NextPage label={t('journal.earlier')} list={list} />
     </View>
   );
 }

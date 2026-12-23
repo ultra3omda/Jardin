@@ -114,7 +114,7 @@ describe('the marks and report cards of a child', () => {
   it('say on a phone that the PDF is on the web app', async () => {
     const screen = await openReportCard();
 
-    expect(screen.shows("téléchargeable sur l'app web")).toBe(true);
+    expect(screen.shows('à télécharger sur app.klasso.tn')).toBe(true);
     expect(screen.allByRole('button', DOWNLOAD)).toHaveLength(0);
   });
 });

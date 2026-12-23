@@ -44,5 +44,7 @@
     "5": "Ven",
     "6": "Sam",
     "7": "Dim"
-  }
+  },
+  "labelled": "{{label}} : {{value}}",
+  "colon": "{{label}} :"
 }

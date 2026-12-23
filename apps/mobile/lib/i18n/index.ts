@@ -24,9 +24,14 @@ export type AppLanguage = (typeof LANGUAGES)[number]['code'];
 const isSupported = (code: string | null | undefined): code is AppLanguage =>
   LANGUAGES.some((l) => l.code === code);
 
-/** The language the app is in, with its region: how dates and numbers are written in it. */
+/** The language the app is in. */
+export function currentLanguage(): AppLanguage {
+  return isSupported(i18n.language) ? i18n.language : 'fr';
+}
+
+/** The same with its region: how dates and numbers are written in it. */
 export function currentIntlLocale(): string {
-  return intlLocaleOf(isSupported(i18n.language) ? i18n.language : 'fr');
+  return intlLocaleOf(currentLanguage());
 }
 
 /** True for right-to-left locales (Arabic). */

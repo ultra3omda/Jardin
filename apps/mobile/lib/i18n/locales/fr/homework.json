@@ -1,0 +1,16 @@
+{
+  "title": "Devoirs",
+  "notLoaded": "Impossible de charger les devoirs.",
+  "none": "Aucun devoir",
+  "noneForParents": "Les devoirs de vos enfants apparaîtront ici.",
+  "earlier": "Voir les devoirs précédents",
+  "due": "Pour le {{day}}",
+  "duePassed": "Échéance passée",
+  "status": {
+    "PENDING": "À rendre",
+    "SUBMITTED": "Rendu",
+    "LATE": "En retard"
+  },
+  "openAttachment": "Ouvrir la pièce jointe",
+  "attachmentNotSent": "La pièce jointe n'a pas été envoyée. Réessayez."
+}

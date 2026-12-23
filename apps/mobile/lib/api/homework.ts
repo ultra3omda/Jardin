@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { usePagedList } from './paged-list';
 import { pickAndUpload } from './pick-and-upload';
@@ -143,16 +144,10 @@ export function pickAndUploadAttachment(): Promise<string | null> {
   return pickAndUpload({
     slotPath: '/api/homework/attachment-upload-url',
     accept: 'image/png,image/jpeg,image/webp,application/pdf',
-    failure: "La pièce jointe n'a pas été envoyée. Réessayez.",
+    failure: i18n.t('homework.attachmentNotSent'),
   });
 }
 
-const STATUS_LABEL: Record<SubmissionStatus, string> = {
-  PENDING: 'À rendre',
-  SUBMITTED: 'Rendu',
-  LATE: 'En retard',
-};
-
 export function submissionLabel(status: SubmissionStatus): string {
-  return STATUS_LABEL[status];
+  return i18n.t(`homework.status.${status}`);
 }

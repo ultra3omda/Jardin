@@ -6,7 +6,7 @@ import { Card, EmptyState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { useMyChildren, useMyInvoices } from '@/lib/api/parent';
 import { useMyGrades } from '@/lib/api/evaluations';
 import { useJournal } from '@/lib/api/school-life';
-import { formatAmount } from '@/lib/api/billing';
+import { formatAmount } from '@/lib/school/money';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 

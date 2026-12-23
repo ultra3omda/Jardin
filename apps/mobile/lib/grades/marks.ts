@@ -2,24 +2,25 @@ import { parseDecimal, sanitizeDecimal } from '@klasso/ui-mobile';
 
 import type { EvaluationWithGrades, SheetPupil } from '@/lib/api/evaluations';
 import type { MarkChange } from '@/lib/api/save-marks';
+import { decimalMark } from '@/lib/i18n/punctuation';
 
-/** A mark, a scale or a coefficient as a French reader writes it: 12,5. */
+/** A mark, a scale or a coefficient as the reader writes it: 12,5 in French, 12.5 in English. */
 export function scoreText(score: number): string {
-  return String(score).replace('.', ',');
+  return String(score).replace('.', decimalMark());
 }
 
 /** An average, always with two decimals as on the report card: 12,50. */
 export function averageText(average: number): string {
-  return average.toFixed(2).replace('.', ',');
+  return average.toFixed(2).replace('.', decimalMark());
 }
 
 /** What a field of marks keeps of what is typed in it. */
 export function cleanMark(text: string): string {
-  return sanitizeDecimal(text).replace('.', ',');
+  return sanitizeDecimal(text).replace('.', decimalMark());
 }
 
 /** Quarters and tenths: nobody marks finer, a third decimal is a slip of the finger. */
-const THIRD_DECIMAL = /,\d{3}/;
+const THIRD_DECIMAL = /[.,]\d{3}/;
 
 /** Why a text is not a mark on this scale, or null. No text at all is no mark, not a mistake. */
 function problemOf(text: string, maxScore: number): string | null {

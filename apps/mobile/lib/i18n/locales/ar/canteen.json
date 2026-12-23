@@ -4,5 +4,53 @@
   "menuCount_2": "قائمتان",
   "menuCount_3": "{{count}} قوائم",
   "menuCount_4": "{{count}} قائمة",
-  "menuCount_5": "{{count}} قائمة"
+  "menuCount_5": "{{count}} قائمة",
+  "title": "المطعم المدرسي",
+  "noMenu": "لا توجد قوائم",
+  "menusToCome": "ستظهر هنا قوائم المطعم المدرسي.",
+  "menusNotLoaded": "تعذّر تحميل القوائم.",
+  "noMenuYet": "لا توجد قائمة بعد.",
+  "mealsOf": "وجبات {{name}}",
+  "mealsNotLoaded": "تعذّر تحميل وجبات {{name}}.",
+  "knownOf": "ما يعرفه المطعم عن {{name}}",
+  "noAllergyNoted": "لم تُسجَّل أي حساسية. إن كانت لدى {{name}} حساسية فأعلم المدرسة.",
+  "today": "{{day}} (اليوم)",
+  "status": {
+    "RESERVED": "محجوزة",
+    "CANCELLED": "ملغاة",
+    "SERVED": "قُدّمت"
+  },
+  "notBooked": "غير محجوزة",
+  "book": "حجز",
+  "bookOn": "حجز وجبة {{day}}",
+  "booked": "تم حجز وجبة {{day}}.",
+  "notBookedOn": "لم تُحجز وجبة {{day}}. {{reason}}",
+  "cancel": "إلغاء",
+  "cancelOn": "إلغاء وجبة {{day}}",
+  "cancelled": "تم إلغاء وجبة {{day}}.",
+  "notCancelledOn": "لم تُلغَ وجبة {{day}}. {{reason}}",
+  "courses": {
+    "starter": "المقبلات",
+    "main": "الطبق الرئيسي",
+    "dessert": "التحلية",
+    "vegetarian": "نباتي",
+    "dishes": "الأطباق",
+    "allergens": "مسببات الحساسية"
+  },
+  "allergensUnknown": "غير مذكورة",
+  "regimes": {
+    "STANDARD": "عادي",
+    "VEGETARIAN": "نباتي",
+    "HALAL": "حلال",
+    "NO_PORK": "دون لحم خنزير",
+    "OTHER": "نظام آخر"
+  },
+  "allergy": "حساسية",
+  "restriction": "ممنوع عليه",
+  "places": {
+    "MEAL_PLAN": "بطاقة النظام الغذائي",
+    "HEALTH_RECORD": "الملف الطبي",
+    "DIETARY_RESTRICTIONS": "الملف الطبي"
+  },
+  "toCheck": "للتثبّت: {{dishes}}"
 }

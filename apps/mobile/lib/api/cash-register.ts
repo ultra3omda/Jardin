@@ -154,10 +154,6 @@ export function useAddMovement() {
   });
 }
 
-export function formatAmount(amount: number, currency = 'TND'): string {
-  return `${amount.toFixed(3)} ${currency}`;
-}
-
 export function sumByKind(movements: CashMovement[], kind: MovementKind): number {
   return movements.reduce((acc, m) => (m.kind === kind ? acc + m.amount : acc), 0);
 }

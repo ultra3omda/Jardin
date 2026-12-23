@@ -1,4 +1,5 @@
 import { isoDateIn } from '@ecole-saas/shared';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -22,6 +23,7 @@ const STATUS_COLOR: Record<SubmissionStatus, string> = {
 
 /** Devoirs des enfants du parent, avec l'échéance et le statut de chacun. */
 export default function ParentHomeworkScreen() {
+  const { t } = useTranslation();
   const list = useChildrenHomework();
   return (
     <ScrollView
@@ -31,13 +33,13 @@ export default function ParentHomeworkScreen() {
       <PagedCards
         list={list}
         keyOf={lineOfChild}
-        failure="Impossible de charger les devoirs."
+        failure={t('homework.notLoaded')}
         empty={{
           icon: 'reader-outline',
-          title: 'Aucun devoir',
-          description: 'Les devoirs de vos enfants apparaîtront ici.',
+          title: t('homework.none'),
+          description: t('homework.noneForParents'),
         }}
-        nextLabel="Voir les devoirs précédents"
+        nextLabel={t('homework.earlier')}
       >
         {(homework) => <ChildHomeworkCard homework={homework} />}
       </PagedCards>
@@ -50,14 +52,16 @@ export default function ParentHomeworkScreen() {
  * tells whether the child did the work, and "À rendre" would worry for nothing.
  */
 function useStatusOf({ status, recorded, dueDate }: ChildHomework) {
+  const { t } = useTranslation();
   const today = isoDateIn(useSchoolTimeZone());
   const isUnknown = !recorded && dueDate.slice(0, 10) < today;
   return isUnknown
-    ? { label: 'Échéance passée', color: colors.ink[500] }
+    ? { label: t('homework.duePassed'), color: colors.ink[500] }
     : { label: submissionLabel(status), color: STATUS_COLOR[status] };
 }
 
 function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
+  const { t } = useTranslation();
   const { title, studentName, className, subjectName, instructions, attachmentUrl } = homework;
   return (
     <View
@@ -86,7 +90,7 @@ function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
         {instructions}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[900], fontWeight: '600', marginTop: 8 }}>
-        Pour le {formatLongDay(homework.dueDate)}
+        {t('homework.due', { day: formatLongDay(homework.dueDate) })}
       </Text>
       <AttachmentLink address={attachmentUrl} />
     </View>

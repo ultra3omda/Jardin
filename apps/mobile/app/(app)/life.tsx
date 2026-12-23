@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius } from '@klasso/ui-mobile';
@@ -10,13 +11,8 @@ import { CanteenSection } from '@/components/school-life/canteen-section';
 
 type Segment = 'journal' | 'activities' | 'canteen';
 
-const SEGMENT_LABELS: Record<Segment, string> = {
-  journal: 'Journal',
-  activities: 'Activités',
-  canteen: 'Cantine',
-};
-
 export default function SchoolLifeScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
   const tenantType = useAuthStore((s) => s.tenant?.type);
@@ -30,14 +26,21 @@ export default function SchoolLifeScreen() {
   const [active, setActive] = useState<Segment>('journal');
   const current = segments.includes(active) ? active : segments[0];
 
-  const title = tenantType === 'KINDERGARTEN' ? 'Cahier de liaison' : 'Vie scolaire';
+  const title = tenantType === 'KINDERGARTEN' ? t('journal.notebook') : t('shell.tabs.life');
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 32 }}
     >
-      <Text style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900], marginBottom: 12 }}>
+      <Text
+        style={{
+          fontSize: 24,
+          fontFamily: fonts.displayBold,
+          color: colors.ink[900],
+          marginBottom: 12,
+        }}
+      >
         {title}
       </Text>
 
@@ -73,7 +76,7 @@ export default function SchoolLifeScreen() {
                   color: isActive ? colors.ink[900] : colors.ink[500],
                 }}
               >
-                {SEGMENT_LABELS[seg]}
+                {t(`${seg}.title`)}
               </Text>
             </Pressable>
           );

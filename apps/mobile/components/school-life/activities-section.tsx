@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
@@ -8,13 +9,12 @@ import { StaffActivities } from './staff-activities';
 
 /** The activities of the school: recorded by the staff, read by the parents. */
 export function ActivitiesSection() {
+  const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
   const [isWriting, setWriting] = useState(false);
 
   if (role !== 'TEACHER' && role !== 'SCHOOL_ADMIN') {
-    return (
-      <ActivityList whenEmpty="Les ateliers et les sorties de vos enfants apparaîtront ici." />
-    );
+    return <ActivityList whenEmpty={t('activities.noneForParents')} />;
   }
   return (
     <View style={{ gap: 12 }}>

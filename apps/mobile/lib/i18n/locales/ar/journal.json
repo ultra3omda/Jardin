@@ -1,0 +1,36 @@
+{
+  "title": "اليوميات",
+  "notebook": "دفتر المراسلة",
+  "notLoaded": "تعذّر تحميل اليوميات.",
+  "none": "لا توجد يوميات بعد",
+  "noneForParents": "سيظهر هنا ما يدوّنه الفريق عن أيام أبنائك.",
+  "earlier": "عرض الأيام السابقة",
+  "photoOf": "صورة اليوم: {{name}}، {{day}}",
+  "fields": {
+    "mood": "المزاج",
+    "meals": "الأكل",
+    "nap": "القيلولة",
+    "bathroom": "النظافة",
+    "activities": "الأنشطة",
+    "note": "كلمة اليوم"
+  },
+  "moods": {
+    "HAPPY": "سعيد",
+    "CALM": "هادئ",
+    "TIRED": "متعب",
+    "UPSET": "منزعج",
+    "SICK": "مريض"
+  },
+  "usual": {
+    "ateAll": "أكل كل شيء",
+    "ateHalf": "النصف",
+    "ateLittle": "القليل",
+    "ateNothing": "لم يأكل",
+    "noNap": "لم ينم",
+    "halfHour": "نصف ساعة",
+    "oneHour": "ساعة",
+    "oneHourHalf": "ساعة ونصف",
+    "twoHours": "ساعتان",
+    "longer": "أكثر من ساعتين"
+  }
+}

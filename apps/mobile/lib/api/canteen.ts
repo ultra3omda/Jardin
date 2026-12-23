@@ -86,12 +86,6 @@ export function useDishes() {
  */
 export type MealStatus = 'RESERVED' | 'CANCELLED' | 'SERVED';
 
-export const MEAL_STATUS_LABELS: Record<MealStatus, string> = {
-  RESERVED: 'Réservé',
-  CANCELLED: 'Annulé',
-  SERVED: 'Servi',
-};
-
 /** Where an allergy was written: the diet, or one of two fields of the health record. */
 export type AllergySource = 'MEAL_PLAN' | 'HEALTH_RECORD' | 'DIETARY_RESTRICTIONS';
 

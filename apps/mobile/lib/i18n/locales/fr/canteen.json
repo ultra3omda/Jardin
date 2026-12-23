@@ -1,4 +1,52 @@
 {
   "menuCount": "{{count}} menu",
-  "menuCount_plural": "{{count}} menus"
+  "menuCount_plural": "{{count}} menus",
+  "title": "Cantine",
+  "noMenu": "Aucun menu",
+  "menusToCome": "Les menus de la cantine apparaîtront ici.",
+  "menusNotLoaded": "Impossible de charger les menus.",
+  "noMenuYet": "Pas encore de menu.",
+  "mealsOf": "Repas de {{name}}",
+  "mealsNotLoaded": "Impossible de charger les repas de {{name}}.",
+  "knownOf": "Ce que la cantine sait de {{name}}",
+  "noAllergyNoted": "Aucune allergie notée. Si {{name}} en a une, prévenez l'école.",
+  "today": "{{day}} (aujourd'hui)",
+  "status": {
+    "RESERVED": "Réservé",
+    "CANCELLED": "Annulé",
+    "SERVED": "Servi"
+  },
+  "notBooked": "Non réservé",
+  "book": "Réserver",
+  "bookOn": "Réserver le repas du {{day}}",
+  "booked": "Repas réservé pour le {{day}}.",
+  "notBookedOn": "Le repas du {{day}} n'est pas réservé. {{reason}}",
+  "cancel": "Annuler",
+  "cancelOn": "Annuler le repas du {{day}}",
+  "cancelled": "Repas annulé pour le {{day}}.",
+  "notCancelledOn": "Le repas du {{day}} n'est pas annulé. {{reason}}",
+  "courses": {
+    "starter": "Entrée",
+    "main": "Plat",
+    "dessert": "Dessert",
+    "vegetarian": "Végétarien",
+    "dishes": "Plats servis",
+    "allergens": "Allergènes"
+  },
+  "allergensUnknown": "Non renseignés",
+  "regimes": {
+    "STANDARD": "Standard",
+    "VEGETARIAN": "Végétarien",
+    "HALAL": "Halal",
+    "NO_PORK": "Sans porc",
+    "OTHER": "Autre"
+  },
+  "allergy": "Allergie",
+  "restriction": "Restriction",
+  "places": {
+    "MEAL_PLAN": "fiche régime",
+    "HEALTH_RECORD": "dossier médical",
+    "DIETARY_RESTRICTIONS": "dossier médical"
+  },
+  "toCheck": "À vérifier : {{dishes}}"
 }

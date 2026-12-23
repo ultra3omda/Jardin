@@ -1,0 +1,16 @@
+{
+  "title": "Homework",
+  "notLoaded": "The homework could not be loaded.",
+  "none": "No homework",
+  "noneForParents": "Your children's homework will appear here.",
+  "earlier": "Show earlier homework",
+  "due": "Due {{day}}",
+  "duePassed": "Due date passed",
+  "status": {
+    "PENDING": "To hand in",
+    "SUBMITTED": "Handed in",
+    "LATE": "Late"
+  },
+  "openAttachment": "Open the attachment",
+  "attachmentNotSent": "The attachment was not sent. Try again."
+}

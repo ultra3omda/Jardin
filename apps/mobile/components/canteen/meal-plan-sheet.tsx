@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
@@ -9,7 +10,6 @@ import { MEALS_KEY } from '@/lib/api/canteen';
 import {
   MEAL_PLANS_KEY,
   MEAL_REGIMES,
-  MEAL_REGIME_LABELS,
   createMealPlan,
   deleteMealPlan,
   updateMealPlan,
@@ -96,6 +96,7 @@ function RegimeChoice({
   value: MealRegime;
   onChange: (regime: MealRegime) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Régime">
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900], marginBottom: 8 }}>
@@ -126,7 +127,7 @@ function RegimeChoice({
                   color: isChosen ? colors.white : colors.ink[900],
                 }}
               >
-                {MEAL_REGIME_LABELS[regime]}
+                {t(`canteen.regimes.${regime}`)}
               </Text>
             </Pressable>
           );

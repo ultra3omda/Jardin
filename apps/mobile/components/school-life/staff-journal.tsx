@@ -2,10 +2,15 @@ import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Picker, colors, type PickerOption } from '@klasso/ui-mobile';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Picker,
+  colors,
+  type PickerOption,
+} from '@klasso/ui-mobile';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
-import { EmptyView } from '@/components/ui/empty-view';
-import { ErrorView } from '@/components/ui/error-view';
 import { NextPage } from '@/components/ui/next-page';
 import { useClassChoices } from '@/lib/api/class-choices';
 import {
@@ -31,7 +36,7 @@ export function StaffJournal() {
   if (isLoading) return <CardSkeleton height={120} />;
   if (isError) {
     return (
-      <ErrorView message="Impossible de charger les classes." onRetry={() => void refetch()} />
+      <ErrorState message="Impossible de charger les classes." onRetry={() => void refetch()} />
     );
   }
   return <DayJournal classes={options} ownClassId={ownClassId} />;
@@ -107,7 +112,7 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
   if (list.isLoading) return <CardSkeleton height={120} />;
   if (!list.data) {
     return (
-      <ErrorView message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
+      <ErrorState message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
     );
   }
   if (list.data.items.length === 0) {
@@ -161,7 +166,7 @@ function NothingThatDay({ classId, day, onSeeDay }: Omit<DayEntriesProps, 'onEdi
   const { data: latest } = useJournalEntry({ classId });
   return (
     <View>
-      <EmptyView icon="📓" title={`Rien n'est noté pour le ${formatLongDay(day)}`} />
+      <EmptyState icon="book-outline" title={`Rien n'est noté pour le ${formatLongDay(day)}`} />
       {latest && latest.date !== day ? (
         <Button
           label={`Voir le ${formatLongDay(latest.date)}`}

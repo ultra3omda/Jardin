@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { EmptyState, ErrorState } from '@klasso/ui-mobile';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
-import { EmptyView } from '@/components/ui/empty-view';
-import { ErrorView } from '@/components/ui/error-view';
 import { NextPage } from '@/components/ui/next-page';
 import { useActivities, type Activity } from '@/lib/api/activities';
 import { ActivityCard } from './activity-card';
@@ -16,6 +16,7 @@ interface ActivityListProps {
 
 /** The activities the caller may see, with their reports: one request a page. */
 export function ActivityList({ whenEmpty, actionsOf }: ActivityListProps) {
+  const { t } = useTranslation();
   const list = useActivities();
 
   if (list.isLoading) {
@@ -27,22 +28,23 @@ export function ActivityList({ whenEmpty, actionsOf }: ActivityListProps) {
     );
   }
   if (!list.data) {
-    return (
-      <ErrorView
-        message="Impossible de charger les activités."
-        onRetry={() => void list.refetch()}
-      />
-    );
+    return <ErrorState message={t('activities.notLoaded')} onRetry={() => void list.refetch()} />;
   }
   if (list.data.items.length === 0) {
-    return <EmptyView icon="🎨" title="Aucune activité" subtitle={whenEmpty} />;
+    return (
+      <EmptyState
+        icon="color-palette-outline"
+        title={t('activities.none')}
+        description={whenEmpty}
+      />
+    );
   }
   return (
     <View>
       {list.data.items.map((activity) => (
         <ActivityCard key={activity.id} activity={activity} actions={actionsOf?.(activity)} />
       ))}
-      <NextPage label="Voir les activités suivantes" list={list} />
+      <NextPage label={t('activities.next')} list={list} />
     </View>
   );
 }

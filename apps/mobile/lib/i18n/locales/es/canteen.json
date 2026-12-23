@@ -1,4 +1,52 @@
 {
   "menuCount": "{{count}} menú",
-  "menuCount_plural": "{{count}} menús"
+  "menuCount_plural": "{{count}} menús",
+  "title": "Comedor",
+  "noMenu": "No hay menús",
+  "menusToCome": "Los menús del comedor aparecerán aquí.",
+  "menusNotLoaded": "No se han podido cargar los menús.",
+  "noMenuYet": "Aún no hay menú.",
+  "mealsOf": "Comidas de {{name}}",
+  "mealsNotLoaded": "No se han podido cargar las comidas de {{name}}.",
+  "knownOf": "Lo que el comedor sabe de {{name}}",
+  "noAllergyNoted": "No consta ninguna alergia. Si {{name}} tiene alguna, avisa al centro.",
+  "today": "{{day}} (hoy)",
+  "status": {
+    "RESERVED": "Reservada",
+    "CANCELLED": "Anulada",
+    "SERVED": "Servida"
+  },
+  "notBooked": "Sin reservar",
+  "book": "Reservar",
+  "bookOn": "Reservar la comida del {{day}}",
+  "booked": "Comida reservada para el {{day}}.",
+  "notBookedOn": "La comida del {{day}} no está reservada. {{reason}}",
+  "cancel": "Anular",
+  "cancelOn": "Anular la comida del {{day}}",
+  "cancelled": "Comida anulada para el {{day}}.",
+  "notCancelledOn": "La comida del {{day}} no está anulada. {{reason}}",
+  "courses": {
+    "starter": "Entrante",
+    "main": "Plato principal",
+    "dessert": "Postre",
+    "vegetarian": "Vegetariano",
+    "dishes": "Platos",
+    "allergens": "Alérgenos"
+  },
+  "allergensUnknown": "Sin indicar",
+  "regimes": {
+    "STANDARD": "Estándar",
+    "VEGETARIAN": "Vegetariano",
+    "HALAL": "Halal",
+    "NO_PORK": "Sin cerdo",
+    "OTHER": "Otro"
+  },
+  "allergy": "Alergia",
+  "restriction": "Restricción",
+  "places": {
+    "MEAL_PLAN": "ficha de dieta",
+    "HEALTH_RECORD": "historial médico",
+    "DIETARY_RESTRICTIONS": "historial médico"
+  },
+  "toCheck": "Por comprobar: {{dishes}}"
 }

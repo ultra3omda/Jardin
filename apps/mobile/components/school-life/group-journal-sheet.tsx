@@ -154,7 +154,8 @@ function WholeClass({ group: { fillEmpty, isSaving } }: { group: GroupJournalSta
 }
 
 function summaryOf({ answers: { meals, nap, mood, activitiesNote } }: GroupChild): string {
-  const said = [meals, nap, wordsOf('mood', mood), activitiesNote].filter((text) => text.trim());
+  const answers = [wordsOf('meals', meals), wordsOf('nap', nap), wordsOf('mood', mood)];
+  const said = [...answers, activitiesNote].filter((text) => text.trim());
   return said.length > 0 ? said.join(', ') : 'Rien de noté';
 }
 

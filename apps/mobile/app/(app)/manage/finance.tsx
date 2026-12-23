@@ -17,7 +17,6 @@ import { StudentPicker } from '@/components/students/student-picker';
 import {
   BILLING_KEYS,
   createInvoice,
-  formatAmount,
   recordPayment,
   statusLabel,
   useBillingStats,
@@ -25,6 +24,7 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from '@/lib/api/billing';
+import { formatAmount } from '@/lib/school/money';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

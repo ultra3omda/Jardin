@@ -1,0 +1,16 @@
+{
+  "title": "Deberes",
+  "notLoaded": "No se han podido cargar los deberes.",
+  "none": "No hay deberes",
+  "noneForParents": "Los deberes de tus hijos aparecerán aquí.",
+  "earlier": "Ver los deberes anteriores",
+  "due": "Para el {{day}}",
+  "duePassed": "Plazo vencido",
+  "status": {
+    "PENDING": "Por entregar",
+    "SUBMITTED": "Entregado",
+    "LATE": "Con retraso"
+  },
+  "openAttachment": "Abrir el archivo adjunto",
+  "attachmentNotSent": "El archivo adjunto no se ha enviado. Inténtalo de nuevo."
+}

@@ -5,7 +5,6 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Button, EmptyState, FormField, colors, radius } from '@klasso/ui-mobile';
 import {
   canAccessCashRegister,
-  formatAmount,
   sumByKind,
   useCloseSession,
   useCurrentSession,
@@ -14,6 +13,7 @@ import {
   type CloseSessionResult,
 } from '@/lib/api/cash-register';
 import { useAuthStore } from '@/lib/auth/store';
+import { formatAmount } from '@/lib/school/money';
 import { OpenCaisseForm } from '@/components/caisse/open-caisse-form';
 import { AddMovementForm } from '@/components/caisse/add-movement-form';
 

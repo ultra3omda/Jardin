@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, Picker, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -15,6 +16,7 @@ interface ChildrenMarksProps {
 
 /** For a parent: the averages of their children by subject, for a term. */
 export function ChildrenMarks({ studentId }: ChildrenMarksProps) {
+  const { t } = useTranslation();
   const [periodId, setPeriodId] = useState<string>();
   const { data, isError, refetch } = useMyGrades(periodId);
   const shownId = periodId ?? data?.[0]?.period?.id;
@@ -29,7 +31,7 @@ export function ChildrenMarks({ studentId }: ChildrenMarksProps) {
     <View>
       {terms.length > 0 ? (
         <Picker
-          label="Période"
+          label={t('marks.term')}
           value={shownId ?? ''}
           onChange={setPeriodId}
           options={choices.ofTerms(terms)}
@@ -39,7 +41,7 @@ export function ChildrenMarks({ studentId }: ChildrenMarksProps) {
         <Children marks={children} />
       ) : isError ? (
         <ErrorState
-          message="Impossible de charger les notes."
+          message={t('marks.notLoaded')}
           onRetry={() => {
             void refetch();
           }}
@@ -48,7 +50,7 @@ export function ChildrenMarks({ studentId }: ChildrenMarksProps) {
         <View
           style={{ gap: 8 }}
           accessibilityRole="progressbar"
-          accessibilityLabel="Chargement des notes"
+          accessibilityLabel={t('marks.loading')}
         >
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={52} radius={radius.lg} />
@@ -60,12 +62,13 @@ export function ChildrenMarks({ studentId }: ChildrenMarksProps) {
 }
 
 function Children({ marks }: { marks: ChildGrades[] }) {
+  const { t } = useTranslation();
   if (marks.length === 0) {
     return (
       <EmptyState
         icon="school-outline"
-        title="Aucun enfant rattaché à votre compte"
-        description="L'établissement peut rattacher votre enfant à votre compte."
+        title={t('children.none')}
+        description={t('children.noneText')}
       />
     );
   }
@@ -73,6 +76,7 @@ function Children({ marks }: { marks: ChildGrades[] }) {
 }
 
 function ChildMarks({ child }: { child: ChildGrades }) {
+  const { t } = useTranslation();
   const { childName, className, period, subjects, average } = child;
   const termName = period && `${period.name} ${period.schoolYear}`;
 
@@ -91,15 +95,13 @@ function ChildMarks({ child }: { child: ChildGrades }) {
       </View>
       {average === null ? null : (
         <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontSize: 13, color: colors.ink[500] }}>Moyenne générale</Text>
+          <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('marks.overall')}</Text>
           <GradeChip value={average} />
         </View>
       )}
       {subjects.length === 0 ? (
         <Text style={{ fontSize: 13, color: colors.ink[700] }}>
-          {period
-            ? 'Aucune note dans cette période.'
-            : "L'établissement n'a pas encore créé les périodes de l'année."}
+          {period ? t('marks.noneInTerm') : t('marks.noTerm')}
         </Text>
       ) : null}
       {subjects.map((subject) => (
@@ -111,6 +113,7 @@ function ChildMarks({ child }: { child: ChildGrades }) {
 
 /** Read in one go by a screen reader. */
 function SubjectLine({ subject }: { subject: SubjectGrade }) {
+  const { t } = useTranslation();
   const { subjectName, subjectEmoji, coefficient, grade, outOf } = subject;
   return (
     <View
@@ -131,10 +134,12 @@ function SubjectLine({ subject }: { subject: SubjectGrade }) {
           {subjectEmoji ? `${subjectEmoji} ` : ''}
           {subjectName}
         </Text>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>coef. {scoreText(coefficient)}</Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>
+          {t('marks.coefficient', { value: scoreText(coefficient) })}
+        </Text>
       </View>
       {grade === null ? (
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>En cours</Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('marks.inProgress')}</Text>
       ) : (
         <GradeChip value={grade} outOf={outOf} />
       )}

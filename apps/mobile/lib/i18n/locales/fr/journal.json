@@ -1,0 +1,36 @@
+{
+  "title": "Journal",
+  "notebook": "Cahier de liaison",
+  "notLoaded": "Impossible de charger le journal.",
+  "none": "Le journal est encore vide",
+  "noneForParents": "Ce que l'équipe note sur les journées de vos enfants apparaîtra ici.",
+  "earlier": "Voir les jours précédents",
+  "photoOf": "Photo du jour : {{name}}, {{day}}",
+  "fields": {
+    "mood": "Humeur",
+    "meals": "Repas",
+    "nap": "Sieste",
+    "bathroom": "Propreté",
+    "activities": "Activités",
+    "note": "Mot du jour"
+  },
+  "moods": {
+    "HAPPY": "Joyeux",
+    "CALM": "Calme",
+    "TIRED": "Fatigué",
+    "UPSET": "Contrarié",
+    "SICK": "Malade"
+  },
+  "usual": {
+    "ateAll": "Tout mangé",
+    "ateHalf": "La moitié",
+    "ateLittle": "Un peu",
+    "ateNothing": "N'a pas mangé",
+    "noNap": "N'a pas dormi",
+    "halfHour": "30 min",
+    "oneHour": "1 h",
+    "oneHourHalf": "1 h 30",
+    "twoHours": "2 h",
+    "longer": "Plus de 2 h"
+  }
+}

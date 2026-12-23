@@ -1,0 +1,12 @@
+{
+  "title": "Marks",
+  "subtitle": "Your child's results",
+  "notLoaded": "The marks could not be loaded.",
+  "loading": "Loading the marks",
+  "term": "Term",
+  "overall": "Overall average",
+  "noneInTerm": "No marks this term.",
+  "noTerm": "The school has not set up this year's terms yet.",
+  "coefficient": "coef. {{value}}",
+  "inProgress": "In progress"
+}

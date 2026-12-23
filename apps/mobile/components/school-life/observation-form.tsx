@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
-import { OBSERVATION_CATEGORIES } from '@/lib/api/observations';
+import { observationCategories } from '@/lib/api/observations';
 import { CheckField } from './check-field';
 import { useObservationForm } from './use-observation-form';
 
@@ -25,7 +25,7 @@ export function ObservationForm() {
         label="Catégorie"
         value={words.category}
         onChange={form.changeCategory}
-        options={OBSERVATION_CATEGORIES}
+        options={observationCategories()}
       />
       <FormField
         label="Titre"

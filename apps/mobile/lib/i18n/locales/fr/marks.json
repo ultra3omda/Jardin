@@ -1,0 +1,12 @@
+{
+  "title": "Relevé de notes",
+  "subtitle": "Résultats de votre enfant",
+  "notLoaded": "Impossible de charger les notes.",
+  "loading": "Chargement des notes",
+  "term": "Période",
+  "overall": "Moyenne générale",
+  "noneInTerm": "Aucune note dans cette période.",
+  "noTerm": "L'établissement n'a pas encore créé les périodes de l'année.",
+  "coefficient": "coef. {{value}}",
+  "inProgress": "En cours"
+}

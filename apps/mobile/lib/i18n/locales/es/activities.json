@@ -1,0 +1,24 @@
+{
+  "title": "Actividades",
+  "notLoaded": "No se han podido cargar las actividades.",
+  "none": "No hay actividades",
+  "noneForParents": "Los talleres y las salidas de tus hijos aparecerán aquí.",
+  "next": "Ver más actividades",
+  "dateToCome": "Fecha por definir",
+  "minutes": "{{minutes}} min",
+  "participantCount": "{{count}} participante",
+  "participantCount_plural": "{{count}} participantes",
+  "notShared": "Informe aún no compartido con las familias",
+  "photo": "Foto {{number}}: {{name}}",
+  "seeReport": "Ver el informe (PDF)",
+  "seeReportOf": "Ver el informe PDF: {{name}}",
+  "pdfNotOpened": "No se puede abrir el PDF en este dispositivo.",
+  "reportNotOpened": "No se ha podido abrir el informe. {{reason}}",
+  "categories": {
+    "ART": "Artes plásticas",
+    "MUSIC": "Música",
+    "SPORT": "Deporte",
+    "OUTING": "Salida",
+    "OTHER": "Otra"
+  }
+}

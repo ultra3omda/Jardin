@@ -60,9 +60,9 @@ describe('Canteen of a parent', () => {
     fakeCanteen();
     const screen = await openWeek();
 
-    expect(screen.shows('jeudi 15 octobre')).toBe(true);
-    expect(screen.shows('mercredi 21 octobre')).toBe(true);
-    expect(screen.shows('mercredi 14 octobre')).toBe(false);
+    expect(screen.shows('Jeudi 15 octobre')).toBe(true);
+    expect(screen.shows('Mercredi 21 octobre')).toBe(true);
+    expect(screen.shows('Mercredi 14 octobre')).toBe(false);
   });
 
   it('books a meal, then cancels it', async () => {
@@ -104,7 +104,7 @@ describe('Canteen of a parent', () => {
     const refusal = `Le repas du mercredi 21 octobre n'est pas réservé. ${message}`;
     screen.byRole('alert', refusal);
     const texts = screen.texts();
-    expect(texts.indexOf(refusal)).toBeGreaterThan(texts.indexOf('mercredi 21 octobre'));
+    expect(texts.indexOf(refusal)).toBeGreaterThan(texts.indexOf('Mercredi 21 octobre'));
   });
 
   it('never tells a parent that they have no child when the children did not load', async () => {

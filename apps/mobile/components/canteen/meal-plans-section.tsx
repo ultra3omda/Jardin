@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
@@ -7,7 +8,6 @@ import { SearchField } from '@/components/ui/search-field';
 import { LIVE_DATA_STALE_MS } from '@/lib/api/live-data';
 import {
   MEAL_PLANS_KEY,
-  MEAL_REGIME_LABELS,
   joinStudentsWithPlans,
   listMealPlans,
   type MealPlan,
@@ -109,6 +109,7 @@ function DietRow({
   plan: MealPlan | null;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
@@ -126,7 +127,7 @@ function DietRow({
         {student.firstName} {student.lastName}
       </Text>
       <Text style={{ fontSize: 13, color: plan ? colors.ink[700] : colors.ink[500], marginTop: 4 }}>
-        {plan ? MEAL_REGIME_LABELS[plan.regime] : 'Régime non défini'}
+        {plan ? t(`canteen.regimes.${plan.regime}`) : 'Régime non défini'}
         {plan?.allergies ? ` · allergies : ${plan.allergies}` : ''}
       </Text>
     </Pressable>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
@@ -7,6 +8,7 @@ import { useObservations } from '@/lib/api/observations';
 
 /** Ce que l'équipe a remarqué et partagé sur les enfants du parent, en lecture seule. */
 export default function ParentObservationsScreen() {
+  const { t } = useTranslation();
   const list = useObservations();
   return (
     <ScrollView
@@ -16,13 +18,13 @@ export default function ParentObservationsScreen() {
       <PagedCards
         list={list}
         keyOf={({ id }) => id}
-        failure="Impossible de charger les observations."
+        failure={t('observations.notLoaded')}
         empty={{
           icon: 'eye-outline',
-          title: 'Aucune observation',
-          description: "Celles que l'équipe partage avec vous apparaîtront ici.",
+          title: t('observations.none'),
+          description: t('observations.noneForParents'),
         }}
-        nextLabel="Voir les observations précédentes"
+        nextLabel={t('observations.earlier')}
       >
         {(observation) => <ObservationCard observation={observation} />}
       </PagedCards>

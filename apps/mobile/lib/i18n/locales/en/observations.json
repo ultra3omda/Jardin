@@ -1,0 +1,18 @@
+{
+  "title": "Observations",
+  "notLoaded": "The observations could not be loaded.",
+  "none": "No observations",
+  "noneForParents": "Those the team shares with you will appear here.",
+  "earlier": "Show earlier observations",
+  "photo": "Photo {{number}}: {{title}}",
+  "film": "Video {{number}}: {{title}}",
+  "categories": {
+    "LANGAGE": "Language",
+    "MOTRICITE": "Motor skills",
+    "SOCIAL": "Social skills",
+    "AUTONOMIE": "Independence",
+    "COGNITIF": "Thinking skills",
+    "ARTISTIQUE": "Art",
+    "AUTRE": "Other"
+  }
+}

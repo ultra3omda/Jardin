@@ -1,0 +1,36 @@
+{
+  "title": "Journal",
+  "notebook": "Home–school book",
+  "notLoaded": "The journal could not be loaded.",
+  "none": "The journal is still empty",
+  "noneForParents": "What the team writes about your children's days will appear here.",
+  "earlier": "Show earlier days",
+  "photoOf": "Photo of the day: {{name}}, {{day}}",
+  "fields": {
+    "mood": "Mood",
+    "meals": "Meals",
+    "nap": "Nap",
+    "bathroom": "Toilet",
+    "activities": "Activities",
+    "note": "Note of the day"
+  },
+  "moods": {
+    "HAPPY": "Happy",
+    "CALM": "Calm",
+    "TIRED": "Tired",
+    "UPSET": "Upset",
+    "SICK": "Ill"
+  },
+  "usual": {
+    "ateAll": "Ate everything",
+    "ateHalf": "Half",
+    "ateLittle": "A little",
+    "ateNothing": "Did not eat",
+    "noNap": "Did not sleep",
+    "halfHour": "30 min",
+    "oneHour": "1 h",
+    "oneHourHalf": "1 h 30",
+    "twoHours": "2 h",
+    "longer": "More than 2 h"
+  }
+}

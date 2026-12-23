@@ -238,12 +238,12 @@ describe('Menus of the canteen', () => {
     const screen = await openAs('PARENT', <CanteenSection />);
 
     expect(screen.texts()).toEqual([
-      'vendredi 16 octobre',
+      'Vendredi 16 octobre',
       'Plat',
       'Poisson',
       'Allergènes',
       'Non renseignés',
-      'jeudi 15 octobre',
+      'Jeudi 15 octobre',
       'Plat',
       'Poisson',
       'Plats servis',

@@ -1,3 +1,5 @@
+import { USUAL_MEALS, USUAL_NAPS } from '@ecole-saas/shared';
+
 import type { ChildMood } from '@/lib/api/journal';
 
 /** The words of the journal, the same in the form, in the grid of a class and on the cards. */
@@ -11,5 +13,5 @@ export const MOODS: Record<ChildMood, { emoji: string; label: string; tone: stri
 };
 
 /** The usual answers. A meal and a nap are free texts: anything else can be written too. */
-export const MEALS = ['Tout mangé', 'La moitié', 'Un peu', "N'a pas mangé"];
-export const NAPS = ["N'a pas dormi", '30 min', '1 h', '1 h 30', '2 h', 'Plus de 2 h'];
+export const MEALS: string[] = [...USUAL_MEALS];
+export const NAPS: string[] = [...USUAL_NAPS];

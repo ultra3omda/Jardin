@@ -1,0 +1,24 @@
+{
+  "title": "Activities",
+  "notLoaded": "The activities could not be loaded.",
+  "none": "No activities",
+  "noneForParents": "Your children's workshops and outings will appear here.",
+  "next": "Show more activities",
+  "dateToCome": "Date to be set",
+  "minutes": "{{minutes}} min",
+  "participantCount": "{{count}} participant",
+  "participantCount_plural": "{{count}} participants",
+  "notShared": "Report not yet shared with the parents",
+  "photo": "Photo {{number}}: {{name}}",
+  "seeReport": "View the report (PDF)",
+  "seeReportOf": "View the PDF report: {{name}}",
+  "pdfNotOpened": "The PDF cannot be opened on this device.",
+  "reportNotOpened": "The report could not be opened. {{reason}}",
+  "categories": {
+    "ART": "Arts and crafts",
+    "MUSIC": "Music",
+    "SPORT": "Sport",
+    "OUTING": "Outing",
+    "OTHER": "Other"
+  }
+}
