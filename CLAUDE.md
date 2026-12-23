@@ -82,7 +82,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
 - **`docs/adr/`** — 16 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial…)
-- **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/MOBILE_WEB_DEPLOY.md`**, **`docs/deploy/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
+- **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/deploy/`**, **`docs/operations/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
 
 ---
 

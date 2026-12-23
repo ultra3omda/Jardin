@@ -36,13 +36,13 @@
 - [ ] Demander à Monétique d'enregistrer l'URL de callback :
       `https://api.klasso.tn/api/payments/callback`
 - [ ] Le cas échéant, whitelister l'IP de l'API chez la banque.
-- [ ] Mettre à jour les variables d'environnement Railway :
+- [ ] Renseigner `/mnt/klasso/prod/app.env` sur le serveur :
   ```
   CLICTOPAY_BASE_URL=https://ipay.clictopay.com/rest   # URL prod fournie par la banque
   CLICTOPAY_USER=<utilisateur production>
   CLICTOPAY_PWD=<mot de passe production>
   ```
-- [ ] Redéployer l'API (push sur `main` → auto-deploy Railway).
+- [ ] Recréer le conteneur de l'API ([deployment-secrets.md](deployment-secrets.md), « Serveur »).
 
 ## Post-lancement (J1)
 

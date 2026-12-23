@@ -31,6 +31,7 @@ test_start
 test_notify
 test_watch
 test_systemd
+test_docs
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
 [[ "$failed" -eq 0 ]]
