@@ -5,6 +5,7 @@
  * import (idempotent), header-label remap, atomic failure (bad row rolls back),
  * and RBAC (PARENT forbidden).
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -152,20 +153,33 @@ describe('Imports engine (e2e)', () => {
     expect(subject).toMatchObject({ name: 'Éducation islamique', code: 'ÉI', coefficient: 2 });
   });
 
-  it('students import fails atomically when a parent account is missing', async () => {
-    // A class exists, but the parent email has no account → whole import rolls back.
+  it('enrols nobody while one line is wrong', async () => {
+    const csv = [
+      'Prénom,Nom,Date de naissance,Sexe,Classe,Email parent',
+      `Test,Kid,2018-01-01,M,CP-A,ghost@${DOMAIN}`,
+      `Other,Kid,2018-01-02,F,CP-Z,ghost@${DOMAIN}`,
+    ].join('\n');
     await prisma.class.create({
-      data: { id: createId(), tenantId, name: 'CP-A', level: 'CP', schoolYear: '2025-2026' },
+      data: {
+        id: createId(),
+        tenantId,
+        name: 'CP-A',
+        level: 'CP',
+        schoolYear: currentSchoolYear(),
+      },
     });
-    const csv = `Prénom,Nom,Date de naissance,Sexe,Classe,Email parent\nTest,Kid,2018-01-01,M,CP-A,ghost@${DOMAIN}\n`;
-    const res = await request(app.getHttpServer())
+
+    const { body } = await request(app.getHttpServer())
       .post('/api/imports/students?dryRun=false')
       .set('Authorization', `Bearer ${adminToken}`)
       .attach('file', Buffer.from(csv), 'students.csv')
-      .expect(400);
-    expect(res.body.code).toBe('IMPORT_FAILED');
-    const count = await prisma.student.count({ where: { tenantId } });
-    expect(count).toBe(0);
+      .expect(201);
+
+    expect(body).toMatchObject({
+      imported: 0,
+      errors: [{ row: 3, message: expect.stringContaining('« CP-Z »') }],
+    });
+    expect(await prisma.student.count({ where: { tenantId } })).toBe(0);
   });
 
   it('PARENT cannot import (403)', async () => {

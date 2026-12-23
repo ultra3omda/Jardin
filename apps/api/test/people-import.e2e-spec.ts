@@ -23,6 +23,7 @@ const PEOPLE_IN_A_DEMO_FILE = 20;
 const PACE_MS = 200;
 const TIMER_TOLERANCE_MS = 100;
 const SLOW_TEST_MS = 60_000;
+const SPREADSHEET_USER = 'people-import-spec';
 
 interface Row {
   firstName: string;
@@ -73,6 +74,7 @@ describe('Importing people (e2e)', () => {
     return harness.http
       .post(`/api/imports/${entity}?dryRun=${dryRun}`)
       .set('Authorization', `Bearer ${adminToken}`)
+      .set('User-Agent', SPREADSHEET_USER)
       .attach('file', Buffer.from(['Prénom,Nom,Email', ...lines].join('\n')), `${entity}.csv`);
   }
 
@@ -158,10 +160,17 @@ describe('Importing people (e2e)', () => {
           .send({ email, password: tempPassword })
           .expect(200);
       }
+      const opened = await harness.prisma.user.findMany({ where: { tenantId: school.id, role } });
       const audit = await harness.prisma.auditLog.findFirstOrThrow({
         where: { tenantId: school.id, action: 'import.completed' },
       });
-      expect(audit.metadata).toEqual({ entity, imported: 2 });
+      expect(audit).toMatchObject({
+        userAgent: SPREADSHEET_USER,
+        ip: expect.any(String),
+        metadata: { entity, imported: 2, accountIds: expect.any(Array) },
+      });
+      const { accountIds } = audit.metadata as { accountIds: string[] };
+      expect([...accountIds].sort()).toEqual(opened.map(({ id }) => id).sort());
     },
   );
 
@@ -215,20 +224,20 @@ describe('Importing people (e2e)', () => {
         file: [row(parent), newcomer!, row(former), row(newcomer!)],
         skipped: [
           {
-            row: 1,
+            row: 2,
             email: parent.email,
             reason: 'EMAIL_ALREADY_USED',
             accountId: parent.id,
             role: UserRole.PARENT,
           },
           {
-            row: 3,
+            row: 4,
             email: former.email,
             reason: 'ACCOUNT_DEACTIVATED',
             accountId: former.id,
             role: UserRole.TEACHER,
           },
-          { row: 4, email: newcomer!.email, reason: 'DUPLICATE_ROW' },
+          { row: 5, email: newcomer!.email, reason: 'DUPLICATE_ROW' },
         ],
       };
     }
