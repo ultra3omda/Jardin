@@ -1,9 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
-import { PrismaService } from '../common/prisma/prisma.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, type AuditActor } from '../common/audit/audit-trail.service';
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
+import { PrismaService } from '../common/prisma/prisma.service';
 
 export interface SessionListItem {
   id: string;
@@ -13,23 +15,27 @@ export interface SessionListItem {
   expiresAt: string;
 }
 
+/** Where the sessions of an account are open, for its owner to see and close. */
 @Injectable()
 export class SessionsService {
-  private readonly logger = new Logger(SessionsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly accountSessions: AccountSessionsService,
+    private readonly auditTrail: AuditTrailService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {}
 
   /**
    * Returns active sessions for the user — newest first.
    * Excludes revoked + expired tokens. The plaintext / hash is NEVER returned.
    */
-  async list(userId: string): Promise<SessionListItem[]> {
-    const now = new Date();
+  async list(user: AuditActor, meta: RequestMeta): Promise<SessionListItem[]> {
     const rows = await this.prisma.refreshToken.findMany({
-      where: { userId, revokedAt: null, expiresAt: { gt: now } },
+      where: {
+        ...(await this.whatTheySee(user, meta)),
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { createdAt: 'desc' },
       select: { id: true, ip: true, userAgent: true, createdAt: true, expiresAt: true },
     });
@@ -48,36 +54,30 @@ export class SessionsService {
    * extension). The session may have been renewed since the list was loaded:
    * it is its current token that gets revoked.
    */
-  async revoke(userId: string, sessionId: string, meta: RequestMeta): Promise<void> {
+  async revoke(user: AuditActor, sessionId: string, meta: RequestMeta): Promise<void> {
     const listed = await this.prisma.refreshToken.findFirst({
-      where: { id: sessionId, userId },
+      where: { ...(await this.whatTheySee(user, meta)), id: sessionId },
       select: { id: true, userId: true },
     });
-    if (!listed || !(await this.accountSessions.close(listed))) {
-      throw new NotFoundException({ code: 'SESSION_NOT_FOUND_OR_ALREADY_REVOKED' });
-    }
-    await this.writeAudit('users.session_revoked', { userId, metadata: { sessionId }, ...meta });
+    const event = { action: 'users.session_revoked', resource: 'session', metadata: { sessionId } };
+    const wasOpen =
+      listed !== null &&
+      (await this.accountSessions.close(listed, (tx) =>
+        this.auditTrail.record(event, user, meta, tx),
+      ));
+    if (!wasOpen) throw new NotFoundException({ code: 'SESSION_NOT_FOUND_OR_ALREADY_REVOKED' });
   }
 
-  private async writeAudit(
-    action: string,
-    opts: { userId: string; metadata?: object } & RequestMeta,
-  ): Promise<void> {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'session',
-          tenantId: null,
-          userId: opts.userId,
-          metadata: (opts.metadata ?? undefined) as object | undefined,
-          ip: opts.ip,
-          userAgent: opts.userAgent,
-        },
-      });
-    } catch (err) {
-      this.logger.error(`Failed to write audit log for action=${action}: ${String(err)}`);
-    }
+  /**
+   * Every session of the account — except in a demo school, whose accounts all
+   * the visitors share: there, only those opened from the same place with the
+   * same browser. The others tell where somebody else comes from.
+   */
+  private async whatTheySee(
+    { id, tenantId }: AuditActor,
+    { ip, userAgent }: RequestMeta,
+  ): Promise<Prisma.RefreshTokenWhereInput> {
+    const isShared = await this.demoSchools.isDemo(tenantId);
+    return isShared ? { userId: id, ip: ip ?? null, userAgent: userAgent ?? null } : { userId: id };
   }
 }
