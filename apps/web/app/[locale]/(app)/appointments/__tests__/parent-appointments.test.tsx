@@ -105,11 +105,17 @@ describe('Appointments, for a parent', () => {
     );
   });
 
-  it('says inside the window that somebody was faster, and reads the free times again', async () => {
+  it('says inside the window that somebody was faster, even when it was the last free time', async () => {
     const user = userEvent.setup();
-    const sent = schoolWith(
-      { slots: [slot()] },
-      { 'POST /api/appointments': () => refuseWith(409, 'SLOT_NOT_AVAILABLE') },
+    const free = [slot()];
+    schoolWith(
+      { slots: free },
+      {
+        'POST /api/appointments': () => {
+          free.pop();
+          return refuseWith(409, 'SLOT_NOT_AVAILABLE');
+        },
+      },
     );
     openPage();
 
@@ -118,11 +124,9 @@ describe('Appointments, for a parent', () => {
     await user.type(form.getByLabelText(/Message/), 'Bonjour');
     await user.click(form.getByRole('button', { name: 'Réserver' }));
 
-    expect(await form.findByText(/plus libre/)).toBeInTheDocument();
+    expect(await screen.findByText(/Aucun créneau libre pour le moment/)).toBeInTheDocument();
+    expect(form.getByText(/plus libre/)).toBeInTheDocument();
     expect(form.getByLabelText(/Message/)).toHaveValue('Bonjour');
-    await waitFor(() =>
-      expect(sent.filter(({ path }) => path === '/api/appointments/slots')).toHaveLength(2),
-    );
   });
 
   it('explains that nothing can be booked while the school has given no reason to choose', async () => {

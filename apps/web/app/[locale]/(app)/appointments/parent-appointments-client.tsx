@@ -128,9 +128,26 @@ function MyAppointment({ appointment, onCancel }: MyAppointmentProps): JSX.Eleme
 }
 
 function FreeSlots(): JSX.Element {
-  const slots = useFreeSlots();
   const types = useAppointmentTypes();
   const [chosen, setChosen] = useState<AppointmentSlot | null>(null);
+  return (
+    <>
+      <TimesToBook types={types} onPick={setChosen} />
+      {/* Not inside the list: it stays open, with what is typed, when the last time is taken. */}
+      {chosen && (
+        <BookingModal slot={chosen} types={types.data ?? []} onClose={() => setChosen(null)} />
+      )}
+    </>
+  );
+}
+
+interface TimesToBookProps {
+  types: ReturnType<typeof useAppointmentTypes>;
+  onPick: (slot: AppointmentSlot) => void;
+}
+
+function TimesToBook({ types, onPick }: TimesToBookProps): JSX.Element {
+  const slots = useFreeSlots();
 
   if (slots.isLoading || types.isLoading) return <Skeleton className="h-40 w-full rounded-lg" />;
   if (slots.isError || types.isError) {
@@ -159,8 +176,7 @@ function FreeSlots(): JSX.Element {
   return (
     <>
       <p className="text-sm text-muted-foreground">Choisissez une heure pour la réserver.</p>
-      <SlotsByPerson slots={slots.data} action={{ verb: 'Réserver', onPick: setChosen }} />
-      {chosen && <BookingModal slot={chosen} types={types.data} onClose={() => setChosen(null)} />}
+      <SlotsByPerson slots={slots.data} action={{ verb: 'Réserver', onPick }} />
     </>
   );
 }
