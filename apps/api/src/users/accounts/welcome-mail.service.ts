@@ -36,6 +36,7 @@ type School = Pick<Tenant, 'name' | 'slug' | 'brand'>;
 export class WelcomeMailService implements OnModuleDestroy {
   private readonly logger = new Logger(WelcomeMailService.name);
   private isStopping = false;
+  private nextTurn = 0;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -64,15 +65,29 @@ export class WelcomeMailService implements OnModuleDestroy {
     });
     if (!school) return;
 
-    for (const [index, recipient] of recipients.entries()) {
-      if (index > 0) await sleep(PACE_MS, undefined, { ref: false });
+    for (const recipient of recipients) {
+      await this.waitForTurn();
       if (this.isStopping) return;
       await this.sendOne(school, recipient);
     }
   }
 
+  /** The last of a long list waits for minutes: the account may be gone by then. */
+  private async isStillOpen(userId: string): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { id: userId, deletedAt: null } })) > 0;
+  }
+
+  /** One pace for the whole service: two imports at once must not add up. */
+  private async waitForTurn(): Promise<void> {
+    const now = Date.now();
+    const turn = Math.max(now, this.nextTurn);
+    this.nextTurn = turn + PACE_MS;
+    await sleep(turn - now, undefined, { ref: false });
+  }
+
   private async sendOne(school: School, recipient: WelcomeMailRecipient): Promise<void> {
     try {
+      if (!(await this.isStillOpen(recipient.id))) return;
       const passwordUrl = await this.passwordLinks.mint(
         { id: recipient.id, tenantSlug: school.slug },
         LINK_TTL_MS,

@@ -1,0 +1,165 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { User } from '@prisma/client';
+
+import { PrismaService } from '../../common/prisma/prisma.service';
+import { normalizeEmail, prepareAccount, type PreparedAccount } from './new-account';
+import type { SchoolAccountRole } from './school-account.roles';
+import { WelcomeMailService } from './welcome-mail.service';
+
+const DEFAULT_BCRYPT_ROUNDS = 12;
+/**
+ * bcrypt runs on the 4 threads Node shares between everything it does in the
+ * background. One is left free, or nobody could sign in during a long import.
+ */
+const HASHES_AT_ONCE = 3;
+/** The insert itself takes about a second; the margin is for a busy database. */
+const INSERT_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
+
+export interface PersonToAdd {
+  /** Where the person is in the file, to name the row in the result. */
+  row: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+export type SkipReason = 'DUPLICATE_ROW' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_DEACTIVATED';
+
+export interface SkippedPerson {
+  row: number;
+  email: string;
+  reason: SkipReason;
+  /** The account of the school that already uses the address. */
+  accountId?: string;
+  role?: User['role'];
+}
+
+/** `tempPassword` leaves the server here and nowhere else. */
+export interface AccountCredentials extends Omit<PersonToAdd, 'row'> {
+  role: SchoolAccountRole;
+  tempPassword: string;
+}
+
+type Holder = Pick<User, 'id' | 'email' | 'role' | 'deletedAt'>;
+
+/** Opens the accounts of a whole list of people: hundreds at once, or none. */
+@Injectable()
+export class BulkAccountsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly welcomeMail: WelcomeMailService,
+  ) {}
+
+  /** People of the list who cannot be added, and why. Writes nothing. */
+  async findSkipped(tenantId: string, people: readonly PersonToAdd[]): Promise<SkippedPerson[]> {
+    return (await this.sort(tenantId, people)).skipped;
+  }
+
+  async create(
+    tenantId: string,
+    role: SchoolAccountRole,
+    people: readonly PersonToAdd[],
+  ): Promise<{ accounts: AccountCredentials[]; skipped: SkippedPerson[] }> {
+    const { newcomers, skipped } = await this.sort(tenantId, people);
+    const prepared = await this.prepareAll(tenantId, role, newcomers);
+    const inserted = await this.insert(tenantId, prepared);
+
+    // Somebody else may have added one of them while the passwords were hashed.
+    const overtaken = newcomers
+      .filter((_, index) => !inserted.has(prepared[index]!.data.id))
+      .map(({ row, email }): SkippedPerson => ({ row, email, reason: 'EMAIL_ALREADY_USED' }));
+    const created = prepared.filter(({ data }) => inserted.has(data.id));
+
+    this.welcomeMail.schedule(
+      tenantId,
+      created.map(({ data }) => data),
+    );
+    return {
+      accounts: created.map(({ data, tempPassword }) => ({
+        email: data.email,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        role,
+        tempPassword,
+      })),
+      skipped: [...skipped, ...overtaken].sort((a, b) => a.row - b.row),
+    };
+  }
+
+  private async sort(
+    tenantId: string,
+    people: readonly PersonToAdd[],
+  ): Promise<{ newcomers: PersonToAdd[]; skipped: SkippedPerson[] }> {
+    const listed = people.map((person) => ({ ...person, email: normalizeEmail(person.email) }));
+    const holders = await this.findHolders(
+      tenantId,
+      listed.map(({ email }) => email),
+    );
+
+    const seen = new Set<string>();
+    const newcomers: PersonToAdd[] = [];
+    const skipped: SkippedPerson[] = [];
+    for (const person of listed) {
+      const { row, email } = person;
+      const holder = holders.get(email);
+      if (seen.has(email)) skipped.push({ row, email, reason: 'DUPLICATE_ROW' });
+      else if (holder) skipped.push({ row, email, ...describeHolder(holder) });
+      else newcomers.push(person);
+      seen.add(email);
+    }
+    return { newcomers, skipped };
+  }
+
+  private async findHolders(tenantId: string, emails: string[]): Promise<Map<string, Holder>> {
+    const holders = await this.prisma.user.findMany({
+      where: { tenantId, email: { in: emails } },
+      select: { id: true, email: true, role: true, deletedAt: true },
+    });
+    return new Map(holders.map((holder) => [holder.email, holder]));
+  }
+
+  private async prepareAll(
+    tenantId: string,
+    role: SchoolAccountRole,
+    people: readonly PersonToAdd[],
+  ): Promise<PreparedAccount[]> {
+    const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
+    const prepared: PreparedAccount[] = [];
+    for (let start = 0; start < people.length; start += HASHES_AT_ONCE) {
+      const batch = people.slice(start, start + HASHES_AT_ONCE);
+      prepared.push(
+        ...(await Promise.all(
+          batch.map((person) => prepareAccount(tenantId, { ...person, role }, rounds)),
+        )),
+      );
+    }
+    return prepared;
+  }
+
+  /** @returns the ids that were really inserted. */
+  private async insert(
+    tenantId: string,
+    prepared: readonly PreparedAccount[],
+  ): Promise<Set<string>> {
+    if (prepared.length === 0) return new Set();
+    const data = prepared.map((account) => account.data);
+    const inserted = await this.prisma.$transaction(async (tx) => {
+      await tx.user.createMany({ data, skipDuplicates: true });
+      return tx.user.findMany({
+        where: { tenantId, id: { in: data.map(({ id }) => id) } },
+        select: { id: true },
+      });
+    }, INSERT_TRANSACTION);
+    return new Set(inserted.map(({ id }) => id));
+  }
+}
+
+function describeHolder(holder: Holder): Pick<SkippedPerson, 'reason' | 'accountId' | 'role'> {
+  return {
+    reason: holder.deletedAt ? 'ACCOUNT_DEACTIVATED' : 'EMAIL_ALREADY_USED',
+    accountId: holder.id,
+    role: holder.role,
+  };
+}

@@ -2,13 +2,17 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { Prisma, UserRole, type User } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 
 import { AccountSessionsService } from '../../auth/core/account-sessions.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
+import {
+  normalizeEmail,
+  prepareAccount,
+  type NewSchoolAccount,
+  type PreparedAccount,
+} from './new-account';
 import { isSchoolAccountRole, type SchoolAccountRole } from './school-account.roles';
-import { generateTemporaryPassword } from './temporary-password';
 import { WelcomeMailService } from './welcome-mail.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
@@ -27,14 +31,6 @@ const ACCOUNT_SELECT = {
 
 /** What a school administrator sees of an account: never the password hash. */
 export type SchoolAccount = Prisma.UserGetPayload<{ select: typeof ACCOUNT_SELECT }>;
-
-export interface NewSchoolAccount {
-  role: SchoolAccountRole;
-  email: string;
-  firstName: string;
-  lastName: string;
-  phone?: string | null;
-}
 
 export interface SchoolAccountChanges {
   firstName?: string;
@@ -86,25 +82,14 @@ export class SchoolAccountsService {
 
   /** Opens an account the person can use at once, and tells them by e-mail. */
   async create(tenantId: string, input: NewSchoolAccount): Promise<CreatedSchoolAccount> {
-    const email = input.email.trim().toLowerCase();
-    await this.assertEmailAvailable(tenantId, email);
+    await this.assertEmailAvailable(tenantId, normalizeEmail(input.email));
 
-    const tempPassword = generateTemporaryPassword();
-    const passwordHash = await bcrypt.hash(
-      tempPassword,
+    const { data, tempPassword } = await prepareAccount(
+      tenantId,
+      input,
       this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS),
     );
-    const account = await this.insert({
-      id: createId(),
-      tenantId,
-      role: input.role,
-      email,
-      passwordHash,
-      firstName: input.firstName.trim(),
-      lastName: input.lastName.trim(),
-      phone: input.phone?.trim() || null,
-      emailVerifiedAt: new Date(),
-    });
+    const account = await this.insert(data);
 
     this.welcomeMail.schedule(tenantId, [account]);
     return { ...account, tempPassword };
@@ -212,7 +197,7 @@ export class SchoolAccountsService {
    * the lookup, and the unique index settles it. No query may follow a
    * violation — it has aborted the transaction the request runs in.
    */
-  private async insert(data: Prisma.UserUncheckedCreateInput): Promise<SchoolAccount> {
+  private async insert(data: PreparedAccount['data']): Promise<SchoolAccount> {
     try {
       return await this.prisma.user.create({ data, select: ACCOUNT_SELECT });
     } catch (err) {
