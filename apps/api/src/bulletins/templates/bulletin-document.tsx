@@ -2,6 +2,7 @@ import { formatDateTimeIn } from '@ecole-saas/shared';
 import React from 'react';
 
 import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
+import { roundAverage } from '../../evaluations/averages';
 
 export interface BulletinSubjectEntry {
   subjectId: string;
@@ -36,8 +37,13 @@ export interface BulletinDocumentProps {
 
 const PREVIEW_NOTICE = 'Aperçu, non émis';
 
+/** A number as a French reader writes it, and as the screens show it: 12,5. */
+function inFrench(value: number | string): string {
+  return String(value).replace('.', ',');
+}
+
 function formatAverage(v: number | null): string {
-  return v === null ? '—' : v.toFixed(2);
+  return v === null ? '—' : inFrench(v.toFixed(2));
 }
 
 const e = React.createElement;
@@ -155,13 +161,15 @@ function subjectsTable({ View, Text, styles }: Kit, subjects: BulletinSubjectEnt
         View,
         { key: s.subjectId, style: styles.tableRow },
         e(Text, { style: colSubject }, s.subjectName),
-        isWeighted ? e(Text, { style: styles.colCoefficient }, String(s.coefficient ?? '—')) : null,
+        isWeighted
+          ? e(Text, { style: styles.colCoefficient }, inFrench(s.coefficient ?? '—'))
+          : null,
         e(Text, { style: [styles.colAvg, styles.bold] }, formatAverage(s.average)),
         e(Text, { style: styles.colCount }, String(s.grades.length)),
         e(
           Text,
           { style: styles.colDetails },
-          s.grades.map((g) => g.scaledScore.toFixed(1)).join(' · '),
+          s.grades.map((g) => inFrench(roundAverage(g.scaledScore) ?? '—')).join(' · '),
         ),
       ),
     ),

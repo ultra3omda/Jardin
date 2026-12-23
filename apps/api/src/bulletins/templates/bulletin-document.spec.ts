@@ -59,14 +59,32 @@ describe('the report card document', () => {
     expect(lines.slice(lines.indexOf('Dessin'), lines.indexOf('Dessin') + 3)).toEqual([
       'Dessin',
       '1',
-      '6.00',
+      '6,00',
     ]);
     expect(lines.slice(lines.indexOf('Mathématiques')).slice(0, 3)).toEqual([
       'Mathématiques',
-      '2.5',
-      '16.00',
+      '2,5',
+      '16,00',
     ]);
-    expect(lines).toContain('13.14 / 20');
+    expect(lines).toContain('13,14 / 20');
+  });
+
+  // A quarter of a point rounded to a tenth is no longer the mark on the pupil's paper.
+  it('prints each mark as the teacher gave it, brought to 20', async () => {
+    const given = [16, 12.25, 7.5, 28 / 3];
+    const lines = await linesOf({
+      subjects: [
+        {
+          subjectId: 's1',
+          subjectName: 'Dessin',
+          coefficient: 1,
+          average: 11.27,
+          grades: given.map((scaledScore) => ({ ...grades[0]!, scaledScore })),
+        },
+      ],
+    });
+
+    expect(lines).toContain('16 · 12,25 · 7,5 · 9,33');
   });
 
   it('prints a card issued before coefficients existed as it was, without the column', async () => {
@@ -76,7 +94,7 @@ describe('the report card document', () => {
     });
 
     expect(lines).not.toContain('Coef.');
-    expect(lines.slice(lines.indexOf('Dessin')).slice(0, 2)).toEqual(['Dessin', '6.00']);
+    expect(lines.slice(lines.indexOf('Dessin')).slice(0, 2)).toEqual(['Dessin', '6,00']);
   });
 
   it('is dated with the day and hour of the school', async () => {
