@@ -101,18 +101,18 @@ describe('Timetable of a class', () => {
 
   it('says why a lesson or a teacher could not be removed', async () => {
     school(aClassPage({ timeSlots: [aLesson()], teachers: [anAssignment()] }), {
-      'DELETE /api/classes/timeslots/l1': () => refuseWith(503, 'DOWN'),
-      'DELETE /api/classes/teachers/a1': () => refuseWith(503, 'DOWN'),
+      'DELETE /api/classes/timeslots/l1': () => refuseWith(404, 'SLOT_NOT_FOUND'),
+      'DELETE /api/classes/teachers/a1': () => refuseWith(404, 'ASSIGNMENT_NOT_FOUND'),
     });
     const user = await openPage();
 
     await user.click(screen.getByRole('button', { name: /Supprimer Mathématiques/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
-    await waitFor(() => expect(toasts()).toHaveLength(1));
+    await waitFor(() => expect(toasts()).toContain("Ce créneau n'existe plus."));
 
     await user.click(screen.getByRole('button', { name: 'Retirer Rim Gharbi' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer' }));
-    await waitFor(() => expect(toasts()).toHaveLength(2));
+    await waitFor(() => expect(toasts()).toContain("Cette affectation n'existe plus."));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
