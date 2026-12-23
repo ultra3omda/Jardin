@@ -209,15 +209,17 @@
     },
     "demoForm": {
       "title": "Solicitar una demo",
-      "subtitle": "Un miembro de nuestro equipo te contactará en menos de 24 horas hábiles.",
+      "subtitle": "Déjanos tus datos de contacto. Una persona de nuestro equipo te contactará para acordar una cita y enseñarte Klasso.",
+      "requiredHint": "Los campos marcados con * son obligatorios.",
       "fields": {
         "firstName": "Nombre",
-        "lastName": "Apellido",
-        "email": "Email profesional",
+        "lastName": "Apellidos",
+        "email": "Correo electrónico",
         "phone": "Teléfono (opcional)",
         "schoolName": "Nombre del centro",
         "studentsCount": "Número aproximado de alumnos",
-        "message": "Mensaje (opcional)"
+        "message": "Mensaje (opcional)",
+        "website": "Deja este campo vacío"
       },
       "studentsCountOptions": {
         "lt50": "Menos de 50",
@@ -225,18 +227,29 @@
         "200to500": "Entre 200 y 500",
         "gt500": "Más de 500"
       },
-      "submit": "Enviar solicitud",
+      "fieldErrors": {
+        "required": "Este campo es obligatorio.",
+        "email": "Esta dirección de correo parece incompleta. Revísala.",
+        "phone": "No reconocemos este número: escribe al menos 8 cifras, con o sin prefijo.",
+        "tooLong": "Este texto es demasiado largo."
+      },
+      "submit": "Enviar la solicitud",
       "submitting": "Enviando…",
+      "privacy": "Usamos estos datos para responder a tu solicitud. <link>Política de privacidad</link>",
+      "contact": "También puedes escribirnos a <email></email>.",
       "success": {
-        "title": "Solicitud recibida ✓",
-        "description": "Recibirás una confirmación por email. Un miembro de nuestro equipo te contactará en 24 horas hábiles."
+        "title": "Solicitud enviada",
+        "description": "Una persona de nuestro equipo te contactará por correo electrónico o por teléfono para acordar una cita y enseñarte Klasso. No tienes que preparar nada.",
+        "confirmation": "Acabamos de enviarte un correo de confirmación. Si no llega, mira en la carpeta de correo no deseado.",
+        "reference": "Referencia de la solicitud:"
       },
       "errors": {
-        "validation": "Comprueba los campos en rojo.",
-        "turnstile": "Falló la verificación antispam. Inténtalo de nuevo.",
-        "rateLimit": "Demasiadas solicitudes. Inténtalo de nuevo en una hora.",
-        "network": "Error de red. Comprueba tu conexión.",
-        "generic": "Se produjo un error. Inténtalo de nuevo."
+        "validation": "La solicitud no se ha enviado. Corrige los campos señalados y vuelve a enviarla.",
+        "turnstile": "La verificación antispam no ha terminado. Espera unos segundos y vuelve a enviar la solicitud.",
+        "spam": "Este envío se ha tomado por un envío automático. Espera unos segundos y vuelve a enviar la solicitud.",
+        "rateLimit": "Se han enviado demasiadas solicitudes desde esta conexión. Inténtalo dentro de una hora o escríbenos.",
+        "network": "La solicitud no se ha enviado. Comprueba tu conexión a internet y vuelve a enviarla.",
+        "unavailable": "No hemos podido registrar la solicitud. Inténtalo de nuevo en un momento o escríbenos."
       }
     },
     "faq": {

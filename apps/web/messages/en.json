@@ -209,15 +209,17 @@
     },
     "demoForm": {
       "title": "Request a demo",
-      "subtitle": "A member of our team will contact you within 24 business hours.",
+      "subtitle": "Leave us your contact details. A member of our team will get back to you to arrange a time and show you Klasso.",
+      "requiredHint": "Fields marked with * are required.",
       "fields": {
         "firstName": "First name",
         "lastName": "Last name",
-        "email": "Work email",
+        "email": "Email address",
         "phone": "Phone (optional)",
         "schoolName": "School name",
         "studentsCount": "Approximate number of students",
-        "message": "Message (optional)"
+        "message": "Message (optional)",
+        "website": "Leave this field empty"
       },
       "studentsCountOptions": {
         "lt50": "Fewer than 50",
@@ -225,18 +227,29 @@
         "200to500": "Between 200 and 500",
         "gt500": "More than 500"
       },
+      "fieldErrors": {
+        "required": "This field is required.",
+        "email": "This email address looks incomplete. Please check it.",
+        "phone": "This number is not recognised: enter at least 8 digits, with or without the country code.",
+        "tooLong": "This text is too long."
+      },
       "submit": "Send request",
       "submitting": "Sending…",
+      "privacy": "We use this information to answer your request. <link>Privacy policy</link>",
+      "contact": "You can also write to us at <email></email>.",
       "success": {
-        "title": "Request received ✓",
-        "description": "You will receive a confirmation email. A member of our team will contact you within 24 business hours."
+        "title": "Request sent",
+        "description": "A member of our team will contact you by email or phone to arrange a time and show you Klasso. There is nothing you need to prepare.",
+        "confirmation": "A confirmation email is on its way to you. If it does not arrive, check your spam folder.",
+        "reference": "Request reference:"
       },
       "errors": {
-        "validation": "Please check the fields in red.",
-        "turnstile": "Anti-spam verification failed. Please try again.",
-        "rateLimit": "Too many requests. Try again in an hour.",
-        "network": "Network error. Check your connection.",
-        "generic": "An error occurred. Please try again."
+        "validation": "The request was not sent. Correct the highlighted fields, then send it again.",
+        "turnstile": "The anti-spam check has not finished. Wait a few seconds, then send the request again.",
+        "spam": "This looked like an automated submission. Wait a few seconds, then send the request again.",
+        "rateLimit": "Too many requests have been sent from this connection. Try again in an hour, or write to us.",
+        "network": "The request was not sent. Check your internet connection, then send it again.",
+        "unavailable": "The request could not be saved. Try again in a moment, or write to us."
       }
     },
     "faq": {

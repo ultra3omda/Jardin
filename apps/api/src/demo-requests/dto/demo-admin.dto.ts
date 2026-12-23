@@ -4,9 +4,13 @@ import { DEMO_STATUSES, type DemoStatus } from '../demo-status.util';
 
 export class DemoRequestAdminDto {
   @ApiProperty() requestId!: string;
+  @ApiPropertyOptional({ nullable: true }) firstName!: string | null;
+  @ApiPropertyOptional({ nullable: true }) lastName!: string | null;
   @ApiProperty() email!: string;
+  @ApiPropertyOptional({ nullable: true }) phone!: string | null;
   @ApiProperty() schoolName!: string;
-  @ApiPropertyOptional({ nullable: true }) studentsCount!: number | null;
+  @ApiPropertyOptional({ nullable: true, example: '50-200' }) studentsCount!: string | null;
+  @ApiPropertyOptional({ nullable: true }) message!: string | null;
   @ApiPropertyOptional({ nullable: true }) locale!: string | null;
   @ApiProperty() receivedAt!: string;
   @ApiProperty({ enum: DEMO_STATUSES }) status!: DemoStatus;

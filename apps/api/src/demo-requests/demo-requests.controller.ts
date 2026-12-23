@@ -5,8 +5,8 @@ import type { Request } from 'express';
 
 import { Public } from '../auth/decorators/public.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
-import { DemoRequestDto } from './dto/demo-request.dto';
-import { DemoRequestsService } from './demo-requests.service';
+import { CreateDemoRequestDto } from './dto/demo-request.dto';
+import { DemoRequestsService, type DemoRequestReceipt } from './demo-requests.service';
 
 @ApiTags('public')
 @Controller('public/demo-request')
@@ -18,11 +18,13 @@ export class DemoRequestsController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
   @ApiOperation({ summary: 'Submit a demo request (public landing form)' })
-  @ApiResponse({ status: 200, description: '{ success, requestId }' })
+  @ApiResponse({ status: 200, description: '{ success, requestId, confirmationSent }' })
+  @ApiResponse({ status: 400, description: 'Invalid field, SPAM_SUSPECTED or TURNSTILE_FAILED' })
+  @ApiResponse({ status: 503, description: 'DEMO_REQUEST_NOT_SAVED' })
   async submit(
-    @Body() dto: DemoRequestDto,
+    @Body() dto: CreateDemoRequestDto,
     @Req() req: Request,
-  ): Promise<{ success: true; requestId: string }> {
+  ): Promise<DemoRequestReceipt> {
     return this.service.submit(dto, getRequestMeta(req));
   }
 }
