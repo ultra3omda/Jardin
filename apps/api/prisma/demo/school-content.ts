@@ -5,12 +5,14 @@ import { DEMO_TENANT_MAP } from '../../src/demo-login/demo-login.tenants';
 import type { DemoSchool, SchoolPlan } from './demo-school';
 import { nurseryLifeRows } from './nursery/nursery-life';
 import { NURSERY_PLAN } from './nursery/nursery-plan';
+import { nurseryServiceRows } from './nursery/nursery-services';
 import { routineRows } from './nursery/routine';
 import { disciplineRows } from './primary/discipline';
 import { homeworkRows } from './primary/homework';
 import { markRows } from './primary/marks';
 import { primaryLifeRows } from './primary/primary-life';
 import { PRIMARY_PLAN } from './primary/primary-plan';
+import { primaryServiceRows } from './primary/primary-services';
 import { subjectRows } from './primary/subjects';
 import { mergeRows, type SchoolRows } from './school-rows';
 import { peopleRows } from './shared/people';
@@ -42,7 +44,7 @@ export function schoolRows(school: DemoSchool, settings: ContentSettings): Schoo
 
 /** A kindergarten has no marks, no homework and no sanctions. */
 function nurseryRows(school: DemoSchool): SchoolRows[] {
-  return [routineRows(school), nurseryLifeRows(school)];
+  return [routineRows(school), nurseryLifeRows(school), nurseryServiceRows(school)];
 }
 
 function primaryRows(school: DemoSchool): SchoolRows[] {
@@ -52,5 +54,6 @@ function primaryRows(school: DemoSchool): SchoolRows[] {
     homeworkRows(school),
     primaryLifeRows(school),
     disciplineRows(school),
+    primaryServiceRows(school),
   ];
 }

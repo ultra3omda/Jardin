@@ -22,6 +22,18 @@ const FIRST_TEAM_LINE = 10;
 const FIRST_MOTHER_LINE = 100;
 const FIRST_FATHER_LINE = 200;
 
+/** Who to call in an emergency: the father if there is one, the school calls the mother first. */
+export function emergencyContactOf(
+  { plan }: DemoSchool,
+  { lastName }: DemoPupil,
+): { name: string; phone: string } {
+  const position = plan.families.findIndex((family) => family.lastName === lastName);
+  const { mother, father } = plan.families[position];
+  return father
+    ? { name: `${father} ${lastName}, son père`, phone: phoneNumber(FIRST_FATHER_LINE + position) }
+    : { name: `${mother} ${lastName}, sa mère`, phone: phoneNumber(FIRST_MOTHER_LINE + position) };
+}
+
 /** Everybody but the eight accounts of the demo buttons, which are never deleted. */
 export function peopleRows(school: DemoSchool, passwordHash: string): SchoolRows {
   return {
