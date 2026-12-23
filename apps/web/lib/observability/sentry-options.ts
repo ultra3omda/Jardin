@@ -23,5 +23,8 @@ export function sentryOptions() {
     sendDefaultPii: false,
     beforeSend: withoutPersonalData,
     beforeSendTransaction: withoutPersonalData,
+    // How long a click took leaves apart from the rest, named after what was
+    // clicked: the field of a pupil, for one.
+    beforeSendSpan: withoutPersonalData,
   };
 }
