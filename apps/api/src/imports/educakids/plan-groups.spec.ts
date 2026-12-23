@@ -128,6 +128,29 @@ describe('planGroups', () => {
     expect(groups.classOf('710')).toEqual({ id: 'c1', name: 'Les Essais' });
   });
 
+  it('recognises it by one pupil when it is a class of the same level', () => {
+    const groupsAt = (level: string) =>
+      plan(
+        [
+          ...['1', '3', '4'].map((ekId) => pupil(ekId, '710', `${level}: Les Papillons`)),
+          ...['2', '5', '6'].map((ekId) => pupil(ekId, '711', 'Jardin 4 ans: Les Tests')),
+        ],
+        {
+          classes: [
+            schoolClass('c1', 'Les Essais', { level: 'Jardin 3 ans' }),
+            schoolClass('c2', 'Les Tests', { level: 'Jardin 4 ans' }),
+          ],
+          pupils: [
+            ...['1', '2'].map((ekId) => inClass(ekId, 'c1')),
+            ...['3', '4', '5', '6'].map((ekId) => inClass(ekId, 'c2')),
+          ],
+        },
+      );
+
+    expect(groupsAt('Jardin 3 ans').classOf('710')).toEqual({ id: 'c1', name: 'Les Essais' });
+    expect(groupsAt('Jardin 5 ans').create.map(({ name }) => name)).toEqual(['Les Papillons']);
+  });
+
   it('gives a class cut in two to the group that has most of its pupils', () => {
     const groups = plan(
       [

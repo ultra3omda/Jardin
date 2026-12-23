@@ -103,27 +103,28 @@ function pupilsIn(rows: readonly ExportedPupil[], known: School['pupils']): Scho
 }
 
 /**
- * The classes whose group has another name now, changed in Klasso or in EducaKids: most
- * pupils of the group are in there, or most of its pupils are in the group. Without this
- * the group would come back beside it, and take its pupils out of it. A class goes to
- * the group that has the most of them.
+ * The classes whose group has another name now, changed in Klasso or in EducaKids. Pupils
+ * tell: most of one are in the other, or some of them are and the level is the same.
+ * Without this the group would come back beside its class, and take the pupils out of it.
+ * A class goes to the group that has the most of them.
  */
 function renamedClasses(
   groups: readonly Group[],
   free: readonly KnownClass[],
   pupils: School['pupils'],
 ): ReadonlyMap<string, KnownClass> {
-  const pairs = groups.flatMap(({ id, pupilIds }) => {
+  const pairs = groups.flatMap(({ id, level, pupilIds }) => {
     const members = pupils.filter(({ ekId }) => ekId !== null && pupilIds.has(ekId));
     return free.map((schoolClass) => {
       const isInside = ({ classId }: School['pupils'][number]) => classId === schoolClass.id;
       const common = members.filter(isInside).length;
       const isMost = common > members.length / 2 || common > pupils.filter(isInside).length / 2;
-      return { id, schoolClass, common, isMost };
+      const isSameLevel = foldName(schoolClass.level) === foldName(level);
+      return { id, schoolClass, common, isLikely: isMost || (common > 0 && isSameLevel) };
     });
   });
   return pairs
-    .filter(({ isMost }) => isMost)
+    .filter(({ isLikely }) => isLikely)
     .sort((one, other) => other.common - one.common)
     .reduce<ReadonlyMap<string, KnownClass>>(
       (found, { id, schoolClass }) =>
