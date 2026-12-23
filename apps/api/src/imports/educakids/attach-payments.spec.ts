@@ -26,13 +26,14 @@ const SAMI = {
   name: 'Testfam Sami',
   level: '3 ans',
   className: 'Les Essais',
+  isSpare: false,
 };
 /** Left out of the import. */
 const LINA = { ...SAMI, ref: 'élève#102', pupilId: null, name: 'Autrefam Lina' };
 const twin = (ref: string) => ({ ...SAMI, ref, pupilId: ref, name: 'Doublefam Adam' });
 
 const attach = (rows: PaymentRow[]) =>
-  attachPayments(rows, [SAMI, LINA, twin('élève#201'), twin('élève#202')]);
+  attachPayments(rows, [SAMI, LINA, twin('élève#201'), twin('élève#202')], []);
 
 describe('attachPayments', () => {
   it('ties each payment to the file of its pupil', () => {

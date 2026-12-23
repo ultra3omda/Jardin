@@ -337,6 +337,33 @@ describe('Import of an EducaKids export (e2e)', () => {
       expect(text).toMatch(/closed-parents : 1[^]*élève#102/);
     });
 
+    it('leaves to a child who left what they paid, when a namesake takes their place', async () => {
+      const before = await rowsOf(school);
+      const newcomer: PupilRow = { ...ADAM, id: '140', birthDate: '2022-01-02' };
+      await writeExport(dir, { ...FIRST_EXPORT, pupils: [SAMI, LINA, newcomer] });
+
+      const { isAccepted } = await run({ accepted: new Map([['absent-pupils', 1]]) });
+
+      const after = await rowsOf(school);
+      expect(isAccepted).toBe(true);
+      expect(after.pupils).toHaveLength(before.pupils.length + 1);
+      expect(after.invoices).toEqual(before.invoices);
+    });
+
+    it('recognises the payments of a child whose name the school has corrected', async () => {
+      const director = await harness.account(school, UserRole.SCHOOL_ADMIN);
+      const adam = await pupilNamed('Adam');
+      const correction = { firstName: 'Adem' };
+      await harness.as(director).patch(`/api/students/${adam.id}`).send(correction).expect(200);
+      await harness.as(director).delete(`/api/students/${adam.id}`).expect(204);
+      const before = await rowsOf(school);
+      await writeExport(dir, { ...FIRST_EXPORT, pupils: [SAMI, LINA] });
+
+      expect((await run()).isAccepted).toBe(true);
+
+      expect(await rowsOf(school)).toEqual(before);
+    });
+
     it('refuses to start while another import of the school is running', async () => {
       const before = await rowsOf(school);
 

@@ -1,16 +1,11 @@
 import { amountRef, type AttachedPayment } from './attach-payments';
 import { feeTitle } from './fee-title';
 import { groupBy } from './group-by';
-import {
-  legacyPaymentMethod,
-  paymentPrint,
-  paymentRef,
-  type PaymentRef,
-  readPaymentRef,
-} from './payment-key';
+import { paymentRef } from './payment-key';
 import type { PaymentFile, PaymentMethod, PaymentRow } from './payment-rows';
 import { type Remark, remarksOn } from './remarks';
 import type { KnownPayment } from './school-snapshot';
+import { identify, inOrder, leftOver, printOf, type StoredPayment } from './stored-payments';
 
 /** What the family handed over. */
 export interface Settlement {
@@ -58,9 +53,6 @@ export interface PaymentsInput {
   newId: () => string;
 }
 
-/** An imported invoice, and what tells which payment it is. The first import gave no rank. */
-type Stored = { payment: KnownPayment } & Omit<PaymentRef, 'rank'> & { rank: number | null };
-
 type Verdict = { payment: AttachedPayment } & (
   | { kind: 'known' }
   | { kind: 'new'; create: NewPayment; isAlike: boolean }
@@ -74,14 +66,16 @@ type Verdict = { payment: AttachedPayment } & (
  */
 export function planPayments(input: PaymentsInput): PaymentsPlan {
   const { attached, files, known, today, newId } = input;
-  const inKlasso = groupBy(known.map(identify), ({ print }) => print);
-  const inExport = groupBy(attached, printOf);
+  const stored = known.map(identify);
+  const inKlasso = groupBy(stored, ({ print }) => print);
+  const inExport = groupBy(attached, ({ row, pupilId }) => printOf(row, pupilId));
 
   const verdicts = [...inExport].flatMap(([print, payments]) =>
     judge(print, payments, inOrder(inKlasso.get(print) ?? []), newId),
   );
-  const missing = [...inKlasso].flatMap(([print, stored]) =>
-    inOrder(stored).slice(inExport.get(print)?.length ?? 0),
+  const missing = leftOver(
+    stored,
+    attached.map(({ row, pupilId }) => printOf(row, pupilId)),
   );
   const gone = missing.filter(({ payment }) => payment.status !== 'CANCELLED');
   const written = verdicts.filter(({ kind }) => kind !== 'known').map(({ payment }) => payment);
@@ -100,39 +94,17 @@ export function planPayments(input: PaymentsInput): PaymentsPlan {
       ...remarksOn('post-dated-cheques', refsOf(written.filter(({ row }) => row.dueOn > today))),
       ...remarksOn(
         'earlier-payments',
-        gone.filter((stored) => !isWithin(files)(stored)).map(invoiceRef),
+        gone.filter((payment) => !isWithin(files)(payment)).map(invoiceRef),
       ),
     ],
   };
-}
-
-function printOf({ row, pupilId }: AttachedPayment): string {
-  const { method, day, millimes } = row;
-  return paymentPrint({ method, pupilId, label: `${row.fee} ${row.month}`, day, millimes });
-}
-
-function identify(payment: KnownPayment): Stored {
-  const ref = readPaymentRef(payment.ref);
-  if (ref) return { payment, ...ref };
-  const method = legacyPaymentMethod(payment.ref) ?? 'cash';
-  const { pupilId, title: label, millimes } = payment;
-  const day = payment.paidOn ?? payment.dueOn;
-  const print = paymentPrint({ method, pupilId: pupilId ?? '', label, day, millimes });
-  return { payment, method, print, rank: null };
-}
-
-/** The cancelled ones last: a double the school cancelled is not the payment that was made. */
-function inOrder(stored: readonly Stored[]): Stored[] {
-  const weight = ({ payment, rank }: Stored) =>
-    (payment.status === 'CANCELLED' ? 2 : 0) + (rank === null ? 1 : 0);
-  return [...stored].sort((a, b) => weight(a) - weight(b));
 }
 
 /** The payments of one print, against the invoices of the same print. */
 function judge(
   print: string,
   payments: readonly AttachedPayment[],
-  stored: readonly Stored[],
+  stored: readonly StoredPayment[],
   newId: () => string,
 ): Verdict[] {
   const taken = stored.flatMap(({ rank }) => rank ?? []);
@@ -220,7 +192,7 @@ function settlementRepair(
 }
 
 /** Whether a payment falls between the first and the last day of its file. */
-function isWithin(files: readonly PaymentFile[]): (stored: Stored) => boolean {
+function isWithin(files: readonly PaymentFile[]): (stored: StoredPayment) => boolean {
   const periods = new Map(
     files.map(({ method, rows }) => [method, rows.map(({ day }) => day).sort()]),
   );
@@ -232,6 +204,6 @@ function isWithin(files: readonly PaymentFile[]): (stored: Stored) => boolean {
   };
 }
 
-function invoiceRef({ payment: { invoiceId, millimes } }: Stored): string {
+function invoiceRef({ payment: { invoiceId, millimes } }: StoredPayment): string {
   return amountRef({ ref: `facture ${invoiceId}`, millimes });
 }

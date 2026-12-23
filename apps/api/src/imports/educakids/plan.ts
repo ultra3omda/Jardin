@@ -83,7 +83,7 @@ export function buildPlan(
   const teachers = planTeachers(content.teachers, school, newId);
 
   const candidates = candidatesOf(content.pupils, pupils, school.pupils);
-  const { attached, unmatched, remarks } = attachPayments(rows, candidates);
+  const { attached, unmatched, remarks } = attachPayments(rows, candidates, school.payments);
   const payments = planPayments({ attached, files, known: school.payments, today, newId });
 
   return {
@@ -126,16 +126,18 @@ function candidatesOf(
       if (ekId === null || !first) return [];
       const { level, name: className } = parseGroupLabel(first.groupLabel);
       const pupilId = files.get(ekId) ?? null;
-      return [{ ref: pupilRef(ekId), pupilId, name: first.name, level, className }];
+      const ref = pupilRef(ekId);
+      return [{ ref, pupilId, name: first.name, level, className, isSpare: false }];
     }),
     ...known
       .filter(({ id }) => !planned.has(id))
-      .map(({ id, ekId, firstName, lastName }) => ({
+      .map(({ id, ekId, firstName, lastName, hasLeft }) => ({
         ref: fileRef({ ekId, id }),
         pupilId: id,
         name: `${lastName} ${firstName}`,
         level: '',
         className: '',
+        isSpare: ekId === null && hasLeft,
       })),
   ];
 }

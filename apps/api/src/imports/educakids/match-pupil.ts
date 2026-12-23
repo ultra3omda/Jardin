@@ -8,8 +8,11 @@ export interface PupilCandidate {
   /** Their file in Klasso; null when the import leaves them out. */
   pupilId: string | null;
   name: string;
+  /** Empty when nobody knows it: that of a child EducaKids no longer lists. */
   level: string;
   className: string;
+  /** A file the school entered by hand, then closed: a double, unless nobody else has the name. */
+  isSpare: boolean;
 }
 
 export type PupilMatch =
@@ -29,17 +32,20 @@ export function pupilMatcher(
   const byName = groupBy(pupils, ({ name }) => nameKey(name));
 
   return (payment) => {
-    const sameName = byName.get(nameKey(payment.name)) ?? [];
-    if (sameName.length === 0 || nameKey(payment.name) === '') return { kind: 'unknown' };
+    const everybody = byName.get(nameKey(payment.name)) ?? [];
+    if (everybody.length === 0 || nameKey(payment.name) === '') return { kind: 'unknown' };
 
+    const inUse = everybody.filter(({ isSpare }) => !isSpare);
+    const sameName = inUse.length > 0 ? inUse : everybody;
     const sameClass = sameName.filter((pupil) => isSame(pupil.className, payment.className));
     const sameLevel = sameClass.filter((pupil) => isSame(pupil.level, payment.level));
     const found = onlyOne(sameLevel) ?? onlyOne(sameClass) ?? onlyOne(sameName);
     if (!found) return { kind: 'several', pupils: sameName };
+    const isClassKnown = payment.className !== '' && found.className !== '';
     return {
       kind: 'found',
       pupil: found,
-      isOtherClass: payment.className !== '' && !sameClass.includes(found),
+      isOtherClass: isClassKnown && !isSame(found.className, payment.className),
     };
   };
 }

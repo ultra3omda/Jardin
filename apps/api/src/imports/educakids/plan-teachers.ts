@@ -6,7 +6,7 @@ import { isUndeliverableEmail } from '../../common/email/undeliverable-address';
 import { normalizeEmail } from '../../users/accounts/new-account';
 import type { ExportedTeacher } from './export-files';
 import { groupBy } from './group-by';
-import { foldWords, nameKey } from './names';
+import { haveCommonWord, nameKey } from './names';
 import { internationalPhone, isFiller, tunisianPhone } from './phone';
 import { type Remark, remarksOn } from './remarks';
 import type { KnownAccount, SchoolSnapshot } from './school-snapshot';
@@ -218,11 +218,6 @@ function hasTheirRef({ refs, cin, phone, name }: Person, account: KnownAccount):
 
 function nameOf({ firstName, lastName }: KnownAccount): string {
   return nameKey(`${firstName} ${lastName}`);
-}
-
-function haveCommonWord(one: string, other: string): boolean {
-  const words = foldWords(other);
-  return foldWords(one).some((word) => words.includes(word));
 }
 
 function isAccount(match: KnownAccount | 'several' | undefined): match is KnownAccount {

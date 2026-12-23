@@ -123,6 +123,7 @@ describe('buildPlan', () => {
       ...former,
       id: 'by-hand',
       ekId: null,
+      hasLeft: false,
       firstName: 'Sami',
       lastName: 'Testfam',
     };
