@@ -52,7 +52,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -84,7 +84,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="occurredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -97,7 +97,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="description"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Description</FormLabel>
               <FormControl>
                 <Input placeholder="Bavardage répété en cours." {...field} />

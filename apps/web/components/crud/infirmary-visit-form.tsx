@@ -57,7 +57,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -70,7 +70,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="visitedAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date & heure</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
@@ -83,7 +83,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="reason"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Motif</FormLabel>
               <FormControl>
                 <Input placeholder="Maux de tête" {...field} />

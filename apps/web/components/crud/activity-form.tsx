@@ -61,7 +61,7 @@ export function ActivityForm({
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom</FormLabel>
               <FormControl>
                 <Input placeholder="Chorale" {...field} />

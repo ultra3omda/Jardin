@@ -67,7 +67,7 @@ export function EmploymentContractForm({
           control={form.control}
           name="userId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required={!employeeLocked}>
               <FormLabel>Employé</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} disabled={employeeLocked} {...field}>
@@ -136,7 +136,7 @@ export function EmploymentContractForm({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Début</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />

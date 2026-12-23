@@ -37,7 +37,7 @@ export function PayslipGenerateForm({
           control={form.control}
           name="userId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Employé</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field}>
@@ -59,7 +59,7 @@ export function PayslipGenerateForm({
           control={form.control}
           name="period"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Période</FormLabel>
               <FormControl>
                 <Input type="month" {...field} value={field.value ?? ''} />

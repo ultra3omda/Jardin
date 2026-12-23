@@ -42,7 +42,7 @@ export function VisitorLogForm({
           control={form.control}
           name="visitorName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Visiteur</FormLabel>
               <FormControl>
                 <Input placeholder="M. Gharbi" {...field} />
@@ -69,7 +69,7 @@ export function VisitorLogForm({
             control={form.control}
             name="checkInAt"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Entrée</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} value={field.value ?? ''} />

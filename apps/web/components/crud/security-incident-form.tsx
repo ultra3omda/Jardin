@@ -114,7 +114,7 @@ export function SecurityIncidentForm({
           control={form.control}
           name="occurredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date & heure</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
@@ -127,7 +127,7 @@ export function SecurityIncidentForm({
           control={form.control}
           name="description"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Description</FormLabel>
               <FormControl>
                 <Input placeholder="Individu non identifié observé près de la clôture." {...field} />

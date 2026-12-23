@@ -65,7 +65,7 @@ export function LeaveRequestForm({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Début</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />
@@ -78,7 +78,7 @@ export function LeaveRequestForm({
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Fin</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />

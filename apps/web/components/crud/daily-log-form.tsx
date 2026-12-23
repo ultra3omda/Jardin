@@ -64,7 +64,7 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker
@@ -81,7 +81,7 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
           control={form.control}
           name="date"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -169,8 +169,16 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
               <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={handlePhoto} />
             </FormControl>
           )}
-          {uploading && <p className="text-xs text-muted-foreground">Envoi de la photo…</p>}
-          {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+          {uploading && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Envoi de la photo…
+            </p>
+          )}
+          {uploadError && (
+            <p role="alert" className="text-xs text-destructive">
+              {uploadError}
+            </p>
+          )}
         </FormItem>
 
         <ModalActions>

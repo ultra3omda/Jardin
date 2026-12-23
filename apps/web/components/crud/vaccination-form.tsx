@@ -43,7 +43,7 @@ export function VaccinationForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -56,7 +56,7 @@ export function VaccinationForm({
           control={form.control}
           name="vaccineName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Vaccin</FormLabel>
               <FormControl>
                 <Input placeholder="DTP" {...field} />
@@ -69,7 +69,7 @@ export function VaccinationForm({
           control={form.control}
           name="administeredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date d&apos;administration</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />

@@ -33,7 +33,7 @@ export function PayslipComponentForm({ pending, onSubmit }: PayslipComponentForm
           control={form.control}
           name="label"
           render={({ field }) => (
-            <FormItem className="flex-1">
+            <FormItem required className="flex-1">
               <FormLabel>Libellé</FormLabel>
               <FormControl>
                 <Input placeholder="Prime de rentrée" {...field} />

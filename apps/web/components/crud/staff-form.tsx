@@ -33,7 +33,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Prénom</FormLabel>
               <FormControl>
                 <Input placeholder="Amine" {...field} />
@@ -46,7 +46,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom</FormLabel>
               <FormControl>
                 <Input placeholder="Ben Salah" {...field} />
@@ -59,7 +59,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>E-mail</FormLabel>
               <FormControl>
                 <Input type="email" placeholder="amine@ecole.tn" {...field} />
@@ -101,7 +101,7 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Prénom</FormLabel>
               <FormControl>
                 <Input {...field} />
@@ -114,7 +114,7 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom</FormLabel>
               <FormControl>
                 <Input {...field} />

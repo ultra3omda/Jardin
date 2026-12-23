@@ -68,7 +68,7 @@ export function SafetyDrillForm({
           control={form.control}
           name="conductedAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date & heure</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />

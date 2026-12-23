@@ -50,7 +50,7 @@ export function MealPlanForm({
             control={form.control}
             name="studentId"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />

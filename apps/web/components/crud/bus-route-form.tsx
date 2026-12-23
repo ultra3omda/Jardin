@@ -52,7 +52,7 @@ export function BusRouteForm({
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom de la ligne</FormLabel>
               <FormControl>
                 <Input placeholder="Ligne A — Nord" {...field} />
@@ -105,7 +105,7 @@ export function BusRouteForm({
             control={form.control}
             name="departureTime"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Départ</FormLabel>
                 <FormControl>
                   <Input type="time" {...field} />

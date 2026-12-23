@@ -46,7 +46,7 @@ export function CanteenMenuForm({
             control={form.control}
             name="date"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Date</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />

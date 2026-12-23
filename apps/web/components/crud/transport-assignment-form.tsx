@@ -53,7 +53,7 @@ export function TransportAssignmentForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -66,7 +66,7 @@ export function TransportAssignmentForm({
           control={form.control}
           name="routeId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Ligne</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? ''}>
