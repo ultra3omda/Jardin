@@ -1,247 +1,177 @@
 'use client';
 
-/**
- * G6 — Rendez-vous parents API + TanStack Query hooks.
- *
- * Mirrors `lib/api/observations.ts` for the data layer (requests through
- * `http.ts`, formatting) and the project hook conventions (`useResource` for reads,
- * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
- *
- * All requests go through the Next.js passthrough proxy `/api/appointments/*`
- * → NestJS `/api/appointments/*`.
- */
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
-
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import type { UserRole } from '@/lib/auth/types';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
 
-import { apiFetch } from './http';
+import { apiDelete, apiGet, apiPatch, apiPost } from './http';
+import { pagePath, type PageRequest } from './list-page';
+import { formatDay, type SchoolClock } from './school-clock';
 
+/** Appointments between the families and the people of the school. */
 const BASE = '/api/appointments';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+/** First part of the query keys of this file. */
+export const APPOINTMENTS = 'appointments';
 
-export type AppointmentStatus =
-  | 'REQUESTED'
-  | 'CONFIRMED'
-  | 'CANCELLED'
-  | 'COMPLETED'
-  | 'NO_SHOW';
-
-export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
-  REQUESTED: 'Demandé',
-  CONFIRMED: 'Confirmé',
-  CANCELLED: 'Annulé',
-  COMPLETED: 'Terminé',
-  NO_SHOW: 'Absent',
-};
+export type AppointmentStatus = 'REQUESTED' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW';
+export type Period = 'upcoming' | 'past';
 
 export interface AppointmentType {
   id: string;
   name: string;
   durationMin: number;
-  active: boolean;
+}
+
+/** Somebody that families may meet. */
+export interface AppointmentHost {
+  id: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
 }
 
 export interface AppointmentSlot {
   id: string;
   staffUserId: string;
+  /** Like every name here, null once the account does not exist any more. */
+  staffName: string | null;
+  staffRole: UserRole | null;
   startsAt: string;
   endsAt: string;
   isBooked: boolean;
 }
 
-export interface AppointmentSlotRef {
-  startsAt: string;
-  endsAt: string;
-  staffUserId: string;
-}
-
 export interface Appointment {
   id: string;
-  slotId: string;
-  typeId: string;
-  parentUserId: string;
-  studentId: string;
   status: AppointmentStatus;
+  slotId: string;
+  slot: AppointmentSlot;
+  typeId: string;
+  typeName: string | null;
+  parentUserId: string;
+  parentName: string | null;
+  studentId: string | null;
+  studentName: string | null;
+  /** Null for those it is not written to. */
   note: string | null;
-  slot: AppointmentSlotRef;
+  createdAt: string;
 }
 
-// ─── Input types ─────────────────────────────────────────────────────────────
-
-export interface CreateTypeInput {
-  name: string;
-  durationMin: number;
-}
-
-export interface CreateSlotInput {
+export interface SlotInput {
   staffUserId: string;
   startsAt: string;
   endsAt: string;
 }
 
-export interface SetAppointmentStatusInput {
-  id: string;
-  status: AppointmentStatus;
-}
-
-export interface BookAppointmentInput {
+export interface BookingInput {
   slotId: string;
   typeId: string;
   studentId?: string;
   note?: string;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
-
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as AppointmentsApiError } from './http';
-
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function listAppointmentTypes(token: string): Promise<AppointmentType[]> {
-  return apiFetch(`${BASE}/types`, token, { method: 'GET' });
-}
-
-export async function createAppointmentType(
+/** Those of the agendas that the person signed in keeps: the next one first. */
+export function listAgenda(
   token: string,
-  data: CreateTypeInput,
-): Promise<AppointmentType> {
-  return apiFetch(`${BASE}/types`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+  period: Period,
+  request: PageRequest,
+): Promise<{ items: Appointment[]; total: number }> {
+  return apiGet(`${pagePath(BASE, request)}&period=${period}`, token);
 }
 
-export async function listAvailableSlots(token: string): Promise<AppointmentSlot[]> {
-  return apiFetch(`${BASE}/slots`, token, { method: 'GET' });
+export function deleteSlot(token: string, id: string): Promise<void> {
+  return apiDelete(`${BASE}/slots/${id}`, token);
 }
 
-export async function createAppointmentSlot(
+export function setAppointmentStatus(
   token: string,
-  data: CreateSlotInput,
-): Promise<AppointmentSlot> {
-  return apiFetch(`${BASE}/slots`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function listStaffAppointments(token: string): Promise<Appointment[]> {
-  return apiFetch(`${BASE}`, token, { method: 'GET' });
-}
-
-export async function listMyAppointments(token: string): Promise<Appointment[]> {
-  return apiFetch(`${BASE}/mine`, token, { method: 'GET' });
-}
-
-export async function bookAppointment(
-  token: string,
-  data: BookAppointmentInput,
+  { id, status }: { id: string; status: AppointmentStatus },
 ): Promise<Appointment> {
-  return apiFetch(`${BASE}`, token, { method: 'POST', body: JSON.stringify(data) });
+  return apiPatch(`${BASE}/${id}`, token, { status });
 }
 
-export async function setAppointmentStatus(
-  token: string,
-  id: string,
-  status: AppointmentStatus,
-): Promise<Appointment> {
-  return apiFetch(`${BASE}/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
+/** By the parent who asked for it. */
+export function cancelOwnAppointment(token: string, id: string): Promise<Appointment> {
+  return apiPost(`${BASE}/${id}/cancel`, token);
 }
 
-// ─── Query keys ──────────────────────────────────────────────────────────────
+export const useAppointmentTypes = () =>
+  useResource<AppointmentType[]>([APPOINTMENTS, 'types'], (token) =>
+    apiGet(`${BASE}/types`, token),
+  );
 
-export const appointmentTypesKey = (): QueryKey => ['appointments', 'types'];
-export const availableSlotsKey = (): QueryKey => ['appointments', 'slots'];
-export const staffAppointmentsKey = (): QueryKey => ['appointments', 'list'];
-export const myAppointmentsKey = (): QueryKey => ['appointments', 'mine'];
+/** For whom the person signed in may open a slot. */
+export const useAppointmentHosts = (options?: { enabled?: boolean }) =>
+  useResource<AppointmentHost[]>(
+    [APPOINTMENTS, 'staff'],
+    (token) => apiGet(`${BASE}/staff`, token),
+    options,
+  );
 
-// ─── Read hooks ──────────────────────────────────────────────────────────────
+/** The slots that can still be booked, the next one first. */
+export const useFreeSlots = () =>
+  useResource<AppointmentSlot[]>([APPOINTMENTS, 'slots'], (token) =>
+    apiGet(`${BASE}/slots`, token),
+  );
 
-export function useAppointmentTypes(): UseResourceResult<AppointmentType[]> {
-  return useResource(appointmentTypesKey(), (token) => listAppointmentTypes(token));
-}
+/** Those of a parent: the next one first, then the past ones from the latest. */
+export const useMyAppointments = () =>
+  useResource<Appointment[]>([APPOINTMENTS, 'mine'], (token) => apiGet(`${BASE}/mine`, token));
 
-export function useAvailableSlots(): UseResourceResult<AppointmentSlot[]> {
-  return useResource(availableSlotsKey(), (token) => listAvailableSlots(token));
-}
-
-export function useStaffAppointments(): UseResourceResult<Appointment[]> {
-  return useResource(staffAppointmentsKey(), (token) => listStaffAppointments(token));
-}
-
-export function useMyAppointments(): UseResourceResult<Appointment[]> {
-  return useResource(myAppointmentsKey(), (token) => listMyAppointments(token));
-}
-
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function useCreateType() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
+/** Done or refused, everything is read again: a refusal often means that it had changed. */
+function useAppointmentChange<Input, Answer>(
+  change: (token: string, input: Input) => Promise<Answer>,
+) {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateTypeInput) => createAppointmentType(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: appointmentTypesKey() });
+    mutationFn: (input: Input) => change(requireToken(accessToken), input),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: [APPOINTMENTS] });
     },
   });
 }
 
-export function useCreateSlot() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateSlotInput) => createAppointmentSlot(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: availableSlotsKey() });
-    },
-  });
+export const useCreateType = () =>
+  useAppointmentChange(
+    (token, input: Omit<AppointmentType, 'id'>): Promise<AppointmentType> =>
+      apiPost(`${BASE}/types`, token, input),
+  );
+
+export const useCreateSlot = () =>
+  useAppointmentChange(
+    (token, input: SlotInput): Promise<AppointmentSlot> => apiPost(`${BASE}/slots`, token, input),
+  );
+
+export const useBookAppointment = () =>
+  useAppointmentChange(
+    (token, input: BookingInput): Promise<Appointment> => apiPost(BASE, token, input),
+  );
+
+export const useSetAppointmentStatus = () => useAppointmentChange(setAppointmentStatus);
+
+const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+
+/** When a slot is, by the clock of the school. */
+export function slotTime(
+  { startsAt, endsAt }: Pick<AppointmentSlot, 'startsAt' | 'endsAt'>,
+  clock: SchoolClock,
+): { day: string; hours: string } {
+  const [day, start] = clock.toField(startsAt).split('T');
+  const [, end] = clock.toField(endsAt).split('T');
+  return { day: formatDay(day, LONG_DAY), hours: `${start} – ${end}` };
 }
 
-export function useBookAppointment() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: BookAppointmentInput) => bookAppointment(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: myAppointmentsKey() });
-      void qc.invalidateQueries({ queryKey: availableSlotsKey() });
-    },
-  });
+/** Whether its time has come. */
+export function hasStarted({ startsAt }: Pick<AppointmentSlot, 'startsAt'>): boolean {
+  return Date.parse(startsAt) <= Date.now();
 }
 
-export function useSetAppointmentStatus() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, status }: SetAppointmentStatusInput) =>
-      setAppointmentStatus(requireToken(token), id, status),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['appointments'] });
-    },
-  });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format an ISO date string as DD/MM/YYYY HH:mm. */
-export function formatSlot(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
+/** Whether somebody still expects somebody. */
+export function isOpen({ status }: Pick<Appointment, 'status'>): boolean {
+  return status === 'REQUESTED' || status === 'CONFIRMED';
 }
