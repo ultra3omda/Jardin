@@ -32,8 +32,10 @@ function renderPicker(initial = '') {
     const [value, setValue] = useState(initial);
     return (
       <>
-        <StudentPicker value={value} onChange={setValue} />
-        <output>{value}</output>
+        <label htmlFor="student">Élève</label>
+        <StudentPicker id="student" value={value} onChange={setValue} aria-describedby="help" />
+        <p id="help">L&apos;enfant concerné.</p>
+        <output data-testid="chosen">{value}</output>
       </>
     );
   }
@@ -41,25 +43,39 @@ function renderPicker(initial = '') {
   return userEvent.setup();
 }
 
+const field = () => screen.getByRole('combobox', { name: 'Élève' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Rechercher un élève' });
+
 async function type(user: ReturnType<typeof userEvent.setup>, text: string) {
-  await user.click(screen.getByText('Rechercher un élève…'));
-  await user.type(screen.getByPlaceholderText("Nom de l'élève…"), text);
+  await user.click(field());
+  await user.type(searchBox(), text);
 }
 
 beforeEach(() => signIn('TEACHER'));
 afterEach(closeSchool);
 
 describe('StudentPicker', () => {
+  it('is a labelled combobox that asks for two letters before it searches', async () => {
+    fakeSchoolApi(schoolWith());
+    const user = renderPicker();
+    expect(field()).toHaveAccessibleDescription("L'enfant concerné.");
+    expect(field()).toHaveTextContent('Rechercher un élève…');
+
+    await user.click(field());
+
+    expect(searchBox()).toHaveFocus();
+    expect(screen.getByText('Saisissez au moins 2 caractères.')).toBeInTheDocument();
+  });
+
   it('finds a pupil by first and last name, in any order and without accents', async () => {
     fakeSchoolApi(schoolWith());
     const user = renderPicker();
 
     await type(user, 'zouari elyes');
-    expect(await screen.findByText('Classe c2')).toBeInTheDocument();
-    await user.click(screen.getByText('Élyes Zouari'));
+    await user.click(await screen.findByRole('option', { name: 'Élyes Zouari Classe c2' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('s2');
-    expect(screen.getByText('Élyes Zouari')).toBeInTheDocument();
+    expect(screen.getByTestId('chosen')).toHaveTextContent('s2');
+    expect(field()).toHaveTextContent('Élyes Zouari');
   });
 
   it('does not ask the server for every letter typed', async () => {
@@ -67,7 +83,7 @@ describe('StudentPicker', () => {
     const user = renderPicker();
 
     await type(user, 'lina ben');
-    await screen.findByText('Lina Ben Ali');
+    await screen.findByRole('option', { name: /Lina Ben Ali/ });
 
     expect(requested).toEqual(['/api/students/directory']);
   });
@@ -86,12 +102,13 @@ describe('StudentPicker', () => {
     fakeSchoolApi(schoolWith(() => (isDown ? refuse(503) : { items: [LINA], total: 1 })));
     const user = renderPicker();
     await type(user, 'lina');
-    expect(await screen.findByText(/Impossible de charger les élèves/)).toBeInTheDocument();
+    expect(await screen.findByText('Impossible de charger les élèves.')).toBeInTheDocument();
 
     isDown = false;
-    await user.click(screen.getByText('Réessayer'));
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByText('Lina Ben Ali')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /Lina Ben Ali/ })).toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
   });
 
   it('still names the selected pupil once they have left the school', async () => {

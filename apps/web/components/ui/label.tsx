@@ -17,4 +17,16 @@ const Label = React.forwardRef<
 ));
 Label.displayName = LabelPrimitive.Root.displayName;
 
-export { Label };
+/**
+ * Goes beside the label of a required field, not inside it, so that the name of the field stays
+ * the label alone. Screen readers get the information from `required` or `aria-required`.
+ */
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ms-1 text-xs font-normal text-muted-foreground">
+      (obligatoire)
+    </span>
+  );
+}
+
+export { Label, RequiredMark };
