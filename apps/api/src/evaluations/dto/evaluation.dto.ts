@@ -98,20 +98,6 @@ export class GradeResponseDto {
   @ApiProperty() updatedAt!: Date;
 }
 
-export class ListEvaluationsResponseDto {
-  @ApiProperty({ type: [EvaluationResponseDto] })
-  items!: EvaluationResponseDto[];
-  @ApiProperty()
-  total!: number;
-}
-
-export class EvaluationWithGradesResponseDto {
-  @ApiProperty({ type: EvaluationResponseDto })
-  evaluation!: EvaluationResponseDto;
-  @ApiProperty({ type: [GradeResponseDto] })
-  grades!: GradeResponseDto[];
-}
-
 // ─── Mobile aggregation DTOs ───────────────────────────────────────────────
 
 export class MyGradesQueryDto {

@@ -26,15 +26,21 @@ import {
   ClassEvalStatsDto,
   CreateEvaluationDto,
   EvaluationResponseDto,
-  EvaluationWithGradesResponseDto,
   GradeResponseDto,
-  ListEvaluationsResponseDto,
   MyGradesQueryDto,
   UpdateEvaluationDto,
   UpsertGradeDto,
 } from './dto/evaluation.dto';
+import {
+  EvaluationWithGradesResponseDto,
+  GradeSheetDto,
+  GradeSheetQueryDto,
+  ListEvaluationsQueryDto,
+  ListEvaluationsResponseDto,
+} from './dto/gradebook.dto';
 import { EvaluationsService } from './evaluations.service';
 import { GradeStatisticsService } from './grade-statistics.service';
+import { GradebookReaderService } from './gradebook-reader.service';
 import { GradesService } from './grades.service';
 
 /** V6 — Evaluations + Grades (TEACHER & SCHOOL_ADMIN). */
@@ -44,21 +50,35 @@ import { GradesService } from './grades.service';
 export class EvaluationsController {
   constructor(
     private readonly service: EvaluationsService,
+    private readonly reader: GradebookReaderService,
     private readonly grades: GradesService,
     private readonly statistics: GradeStatisticsService,
   ) {}
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
-  @ApiOperation({ summary: 'List evaluations (filters: classId, gradePeriodId, subjectId)' })
+  @ApiOperation({
+    summary: 'List evaluations page by page: the current school year by default',
+    description: 'A TEACHER gets those of the classes in their charge.',
+  })
   @ApiResponse({ status: 200, type: ListEvaluationsResponseDto })
   list(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('classId') classId?: string,
-    @Query('gradePeriodId') gradePeriodId?: string,
-    @Query('subjectId') subjectId?: string,
+    @Query() query: ListEvaluationsQueryDto,
   ): Promise<ListEvaluationsResponseDto> {
-    return this.service.listEvaluations(user, { classId, gradePeriodId, subjectId });
+    return this.reader.list(user, query);
+  }
+
+  // Before `:id`, which would take "grid" for the id of a test.
+  @Get('grid')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
+  @ApiOperation({ summary: 'Grade sheet of a class for one term: pupils, tests and grades' })
+  @ApiResponse({ status: 200, type: GradeSheetDto })
+  grid(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: GradeSheetQueryDto,
+  ): Promise<GradeSheetDto> {
+    return this.reader.sheet(user, query.classId, query.gradePeriodId);
   }
 
   @Post()
@@ -106,13 +126,13 @@ export class EvaluationsController {
 
   @Get(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
-  @ApiOperation({ summary: 'Get evaluation with all grades' })
+  @ApiOperation({ summary: 'Get evaluation with its pupils and all grades' })
   @ApiResponse({ status: 200, type: EvaluationWithGradesResponseDto })
   detail(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<EvaluationWithGradesResponseDto> {
-    return this.service.getEvaluationWithGrades(id, user);
+    return this.reader.detail(user, id);
   }
 
   @Patch(':id')

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import type { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
@@ -9,11 +8,9 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import type {
   CreateEvaluationDto,
   EvaluationResponseDto,
-  EvaluationWithGradesResponseDto,
-  ListEvaluationsResponseDto,
   UpdateEvaluationDto,
 } from './dto/evaluation.dto';
-import { toEvaluationResponse, toGradeResponse } from './evaluation-responses';
+import { toEvaluationResponse } from './evaluation-responses';
 import { editableEvaluation, isInCharge, schoolOf } from './gradebook-access';
 import { refuse } from './gradebook-refusals';
 
@@ -69,41 +66,6 @@ export class EvaluationsService {
       },
     });
     return toEvaluationResponse(created);
-  }
-
-  async listEvaluations(
-    user: AuthenticatedUser,
-    filters: { classId?: string; gradePeriodId?: string; subjectId?: string },
-  ): Promise<ListEvaluationsResponseDto> {
-    const where: Prisma.EvaluationWhereInput = {
-      tenantId: schoolOf(user),
-      ...(filters.classId ? { classId: filters.classId } : {}),
-      ...(filters.gradePeriodId ? { gradePeriodId: filters.gradePeriodId } : {}),
-      ...(filters.subjectId ? { subjectId: filters.subjectId } : {}),
-    };
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.evaluation.findMany({
-        where,
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      }),
-      this.prisma.evaluation.count({ where }),
-    ]);
-    return { items: items.map(toEvaluationResponse), total };
-  }
-
-  async getEvaluationWithGrades(
-    id: string,
-    user: AuthenticatedUser,
-  ): Promise<EvaluationWithGradesResponseDto> {
-    const evaluation = await this.prisma.evaluation.findFirst({
-      where: { id, tenantId: schoolOf(user) },
-      include: { grades: true },
-    });
-    if (!evaluation) throw refuse.evaluationNotFound();
-    return {
-      evaluation: toEvaluationResponse(evaluation),
-      grades: evaluation.grades.map(toGradeResponse),
-    };
   }
 
   /**

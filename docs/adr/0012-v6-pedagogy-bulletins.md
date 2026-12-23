@@ -73,9 +73,13 @@ POST   /api/grade-periods                         create (SCHOOL_ADMIN)
 PATCH  /api/grade-periods/:id                     update
 POST   /api/grade-periods/:id/close               close period
 
-GET    /api/evaluations                           list (?classId, ?gradePeriodId, ?subjectId)
+GET    /api/evaluations                           page of tests, année en cours par défaut (?classId, ?gradePeriodId, ?subjectId, ?schoolYear, ?page, ?pageSize) ; un TEACHER ne reçoit que ses classes
+GET    /api/evaluations/grid                      feuille de notes d'une classe (?classId, ?gradePeriodId) : élèves, évaluations, notes, droit d'écriture
+GET    /api/evaluations/my-grades                 PARENT : moyennes de ses enfants (?gradePeriodId, période en cours par défaut)
+GET    /api/evaluations/my-classes                TEACHER : avancement de ses classes, période en cours
+GET    /api/evaluations/admin-perf                SCHOOL_ADMIN : moyennes par classe, période en cours
 POST   /api/evaluations                           create (SCHOOL_ADMIN, TEACHER on own classes)
-GET    /api/evaluations/:id                       detail + grades
+GET    /api/evaluations/:id                       detail + élèves + grades
 PATCH  /api/evaluations/:id                       update
 DELETE /api/evaluations/:id                       delete
 PUT    /api/evaluations/:id/grades                upsert grade for one student
