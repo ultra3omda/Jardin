@@ -4,6 +4,7 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import ManageAppointmentsScreen from '@/app/(app)/manage/appointments';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Appointment } from '@/lib/api/appointments';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { UserRole } from '@/lib/auth/types';
@@ -48,7 +49,8 @@ it('says who asks, about whom, why, when and with whom', async () => {
   expect(screen.shows('Nadia Ben Ali')).toBe(true);
   expect(screen.shows('pour Lina Ben Ali')).toBe(true);
   expect(screen.shows('Suivi scolaire')).toBe(true);
-  expect(screen.shows('Elle a peur des contrôles.')).toBe(true);
+  // The one place for what people write: each paragraph runs in the direction of its language.
+  expect(screen.root.findByType(WrittenText).props.children).toBe('Elle a peur des contrôles.');
   expect(screen.shows('jeudi 24 décembre 2026, 15:00 – 15:20')).toBe(true);
   expect(screen.shows('avec Sami Gharbi')).toBe(true);
   expect(screen.shows('Demandé')).toBe(true);

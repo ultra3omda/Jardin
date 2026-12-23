@@ -8,6 +8,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { Linking } from 'react-native';
 import AnnouncementsScreen from '@/app/(app)/messages/announcements';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Announcement } from '@/lib/api/announcements';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { UserRole } from '@/lib/auth/types';
@@ -69,6 +70,16 @@ it('shows in full what the API lets this person read', async () => {
   ]);
   expect(screen.shows('Texte complet : Sortie annulée demain')).toBe(true);
   expect(screen.shows('11 mars 2026 · Nadia Ben Salah')).toBe(true);
+});
+
+it('lets a text in two languages run both ways', async () => {
+  const body = 'Départ à 8 h.\nالانطلاق على الساعة 8.';
+  const items = [announcement('Sortie', { body })];
+  installFakeApi({ [LIST]: () => json(200, { items, total: 1 }) });
+
+  const screen = await openAs('PARENT');
+
+  expect(screen.root.findByType(WrittenText).props.children).toBe(body);
 });
 
 it('says to the direction what is not published yet, when it will be and for whom', async () => {

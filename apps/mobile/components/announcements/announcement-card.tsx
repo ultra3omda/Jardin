@@ -4,6 +4,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import { isoDateIn } from '@ecole-saas/shared';
+import { WrittenText } from '@/components/ui/written-text';
 import { AUDIENCE_LABELS, isPlanned, type Announcement } from '@/lib/api/announcements';
 import { formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 
@@ -56,9 +57,9 @@ export function AnnouncementCard({
           {`Programmée pour le ${formatMoment(publishAt, timeZone)}`}
         </Text>
       ) : null}
-      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 4 }}>
+      <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 4 }}>
         {body}
-      </Text>
+      </WrittenText>
       {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) ? (
         <DocumentLink url={attachmentUrl} of={title} />
       ) : null}

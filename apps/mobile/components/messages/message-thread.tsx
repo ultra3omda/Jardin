@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Text, View } from 'react-native';
 import { isoDateIn } from '@ecole-saas/shared';
 import { colors, useTheme } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Message } from '@/lib/api/messaging';
 import { clockTimeIn, dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
@@ -76,22 +77,22 @@ function MessageBubble({
         borderWidth: isMine ? 0 : 1,
         borderColor: colors.line,
         borderRadius: 16,
-        borderBottomRightRadius: isMine ? 4 : 16,
-        borderBottomLeftRadius: isMine ? 16 : 4,
+        borderBottomEndRadius: isMine ? 4 : 16,
+        borderBottomStartRadius: isMine ? 16 : 4,
         paddingVertical: 9,
         paddingHorizontal: 13,
         marginBottom: 8,
       }}
     >
-      <Text style={{ fontSize: 14, color: isMine ? theme.onPrimary : colors.ink[900] }}>
+      <WrittenText style={{ fontSize: 14, color: isMine ? theme.onPrimary : colors.ink[900] }}>
         {message.body}
-      </Text>
+      </WrittenText>
       <Text
         style={{
           fontSize: 11,
           color: isMine ? theme.onPrimary : colors.ink[500],
           marginTop: 4,
-          textAlign: 'right',
+          alignSelf: 'flex-end',
         }}
       >
         {time}

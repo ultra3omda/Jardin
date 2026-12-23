@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import {
   EVENT_TYPE_LABELS,
   eventDays,
@@ -132,9 +133,9 @@ function EventCard({ event }: { event: CalendarEvent }) {
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{eventDays(event)}</Text>
       {event.notes ? (
-        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 6 }}>
+        <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700], marginTop: 6 }}>
           {event.notes}
-        </Text>
+        </WrittenText>
       ) : null}
     </View>
   );

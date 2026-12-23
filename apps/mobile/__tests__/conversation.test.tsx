@@ -12,6 +12,7 @@ import { act } from 'react';
 import { ScrollView } from 'react-native';
 import ConversationScreen from '@/app/(app)/messages/[id]';
 import MessagesScreen from '@/app/(app)/messages/index';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Message, MessagesResponse } from '@/lib/api/messaging';
 import { endSession, openSession } from '@/lib/auth/session';
 import { leaveScreen, returnToScreen, router, visit } from '@/lib/test-utils/expo-router-mock';
@@ -129,9 +130,9 @@ describe('reading a conversation', () => {
     const screen = await openThread();
     await screen.wait(0);
 
-    const shown = screen.texts();
-    expect(shown.indexOf(QUESTION.body)).toBeGreaterThan(-1);
-    expect(shown.indexOf(ANSWER.body)).toBeGreaterThan(shown.indexOf(QUESTION.body));
+    // The one place for what people write: each paragraph runs in the direction of its language.
+    const shown = screen.root.findAll(({ type }) => type === WrittenText);
+    expect(shown.map(({ props }) => props.children)).toEqual([QUESTION.body, ANSWER.body]);
   });
 
   it('says who the conversation is with, even when it was opened from a notification', async () => {

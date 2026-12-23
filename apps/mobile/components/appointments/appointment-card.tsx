@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import { slotTime, type Appointment } from '@/lib/api/appointments';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { StatusBadge } from './status-badge';
@@ -48,7 +49,9 @@ export function AppointmentCard({ appointment, other, host, children }: Appointm
       </Text>
       {about ? <Text style={{ fontSize: 13, color: colors.ink[500] }}>{about}</Text> : null}
       {note ? (
-        <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>{note}</Text>
+        <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>
+          {note}
+        </WrittenText>
       ) : null}
       {children}
     </View>
