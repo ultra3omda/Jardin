@@ -28,3 +28,15 @@ export const createTenantSchema = z.object({
 });
 
 export type CreateTenantFormValues = z.infer<typeof createTenantSchema>;
+
+/** A school and the person who will direct it: all that a sales agent fills in. */
+export const newSchoolSchema = createTenantSchema.pick({
+  name: true,
+  slug: true,
+  type: true,
+  adminEmail: true,
+  adminFirstName: true,
+  adminLastName: true,
+});
+
+export type NewSchoolValues = z.infer<typeof newSchoolSchema>;

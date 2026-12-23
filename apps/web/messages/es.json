@@ -124,7 +124,11 @@
       "TENANT_ALREADY_ONBOARDED": "Alguien ya dirige este centro: no queda ninguna invitación que reenviar.",
       "TENANT_HAS_NO_ADMIN": "No se conoce ninguna dirección para este centro. Indica la del director.",
       "TENANT_NOT_FOUND": "Este centro no existe o ya no existe.",
-      "DOMAIN_AUTOMATION_DISABLED": "La creación automática de direcciones de centros no está activada."
+      "DOMAIN_AUTOMATION_DISABLED": "La creación automática de direcciones de centros no está activada.",
+      "ORGANIZATION_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "ORGANIZATION_NOT_OWNED": "Otra persona se ocupa de este centro.",
+      "CONTRACT_FILE_UNKNOWN": "El archivo del contrato no ha llegado. Elígelo y envíalo de nuevo.",
+      "CONTRACT_NOT_FOUND": "No se encuentra este contrato."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

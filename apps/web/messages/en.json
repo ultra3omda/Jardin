@@ -124,7 +124,11 @@
       "TENANT_ALREADY_ONBOARDED": "Someone already runs this school: there is no invitation left to send again.",
       "TENANT_HAS_NO_ADMIN": "No address is known for this school. Enter the head teacher's.",
       "TENANT_NOT_FOUND": "This school does not exist, or no longer does.",
-      "DOMAIN_AUTOMATION_DISABLED": "Creating school addresses automatically is not turned on."
+      "DOMAIN_AUTOMATION_DISABLED": "Creating school addresses automatically is not turned on.",
+      "ORGANIZATION_NOT_FOUND": "This school does not exist, or no longer does.",
+      "ORGANIZATION_NOT_OWNED": "Someone else looks after this school.",
+      "CONTRACT_FILE_UNKNOWN": "The contract file did not arrive. Choose it and send it again.",
+      "CONTRACT_NOT_FOUND": "This contract cannot be found."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
