@@ -73,7 +73,11 @@ export function groupClasses(
   return [
     { label: 'Mes classes', classes: ofYear(thisYear).filter((c) => mine.has(c.id)) },
     { label: `Année ${thisYear}`, classes: ofYear(thisYear).filter((c) => !mine.has(c.id)) },
-    ...[...past, ...toCome].map((year) => ({ label: `Année ${year}`, classes: ofYear(year) })),
+    ...[...past, ...toCome].map((year) => ({
+      label: `Année ${year}`,
+      // A closed list shows the name alone, which is the same from one year to the next.
+      classes: ofYear(year).map(({ id, name }) => ({ id, name: `${name} (${year})` })),
+    })),
   ].filter((group) => group.classes.length > 0);
 }
 

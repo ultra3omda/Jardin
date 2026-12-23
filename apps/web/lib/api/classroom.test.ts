@@ -38,6 +38,19 @@ describe('groupClasses', () => {
   });
 });
 
+describe('the name of a class in a list', () => {
+  it('says the year of a class that is not of this one: once closed, a list shows only that', () => {
+    const thisYear = { ...schoolClass('c1', '2026-2027'), name: 'CP-A' };
+    const lastYear = { ...schoolClass('c0', '2025-2026'), name: 'CP-A' };
+
+    const names = groupClasses([lastYear, thisYear], new Set(), '2026-2027').flatMap((group) =>
+      group.classes.map((c) => c.name),
+    );
+
+    expect(names).toEqual(['CP-A', 'CP-A (2025-2026)']);
+  });
+});
+
 describe('formatDay', () => {
   it('writes the day it is given, wherever the browser is', () => {
     expect(formatDay('2026-10-01')).toBe('01/10/2026');
