@@ -7,12 +7,13 @@
 import { currentSchoolYear, schoolYearFrom } from '@ecole-saas/shared';
 import { type Class, type Student, StudentStatus, type Tenant, UserRole } from '@prisma/client';
 import ExcelJS from 'exceljs';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const THIS_YEAR = currentSchoolYear();
 const NEXT_YEAR = schoolYearFrom(THIS_YEAR, 1);
+const FILES_A_MINUTE = 20;
 const HEADER = ['firstName', 'lastName', 'dateOfBirth', 'sex', 'classroom', 'parentEmail'];
 
 interface Report {
@@ -259,6 +260,21 @@ describe('Pupil import (e2e)', () => {
     const { body } = await harness.as(direction).post('/api/students/bulk-import').expect(400);
 
     expect(body.code).toBe('FILE_REQUIRED');
+  });
+
+  it('takes so many files a minute from one place, and no more', async () => {
+    const file = csv([['Lina', 'Ben Ali', '2018-09-15', 'F', 'CP-A', parent.user.email]]);
+    vi.stubEnv('NODE_ENV', 'production');
+    const statuses: number[] = [];
+    try {
+      for (let sent = 0; sent <= FILES_A_MINUTE; sent += 1) {
+        statuses.push((await send(file, 'eleves.csv', true)).status);
+      }
+    } finally {
+      vi.stubEnv('NODE_ENV', 'test');
+    }
+
+    expect(statuses).toEqual([...Array<number>(FILES_A_MINUTE).fill(200), 429]);
   });
 
   it('keeps to its own school', async () => {

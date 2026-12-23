@@ -22,6 +22,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 
@@ -40,6 +41,9 @@ import { StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsExportService } from './students-export.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
+
+/** Reading a whole file and comparing it with the school keeps the server busy for seconds. */
+const FILES = { default: { limit: 20, ttl: 60_000 } };
 
 /**
  * V2 — Module Élèves : Controller REST.
@@ -66,6 +70,7 @@ export class StudentsController {
   ) {}
 
   @Post('bulk-import')
+  @Throttle(FILES)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
