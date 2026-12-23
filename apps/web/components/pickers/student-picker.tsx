@@ -4,10 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { listStudents, getStudent } from '@/lib/api/students';
+import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
+import { getStudent } from '@/lib/api/students';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { cn } from '@/lib/utils';
+
+/** A longer list means the search is too vague: better to type one more letter than to scroll. */
+const MAX_RESULTS = 50;
 
 interface Props {
   /** Selected student id (controlled). */
@@ -28,18 +32,17 @@ export function StudentPicker({ value, onChange, placeholder, disabled, id }: Pr
   const [search, setSearch] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const resultsQuery = useStudentDirectory({ enabled: open || !!value });
+  const results = searchStudents(resultsQuery.data ?? [], search.trim()).slice(0, MAX_RESULTS);
+
   // Resolve the label of the currently selected student (so the closed control
-  // shows a name, not an opaque id).
-  const selectedQuery = useQuery({
+  // shows a name, not an opaque id). The directory only holds current pupils:
+  // someone who has left since is read on their own.
+  const inDirectory = resultsQuery.data?.find((s) => s.id === value);
+  const formerQuery = useQuery({
     queryKey: ['student', value],
     queryFn: () => getStudent(requireToken(accessToken), value),
-    enabled: !!accessToken && !!value,
-  });
-
-  const resultsQuery = useQuery({
-    queryKey: ['students', 'picker', search.trim()],
-    queryFn: () => listStudents(requireToken(accessToken), { search: search.trim(), pageSize: 8 }),
-    enabled: !!accessToken && open && search.trim().length >= 2,
+    enabled: !!accessToken && !!value && !resultsQuery.isLoading && !inDirectory,
   });
 
   // Close on outside click.
@@ -52,10 +55,8 @@ export function StudentPicker({ value, onChange, placeholder, disabled, id }: Pr
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
-  const selectedLabel = selectedQuery.data
-    ? `${selectedQuery.data.firstName} ${selectedQuery.data.lastName}`
-    : '';
-  const results = resultsQuery.data?.items ?? [];
+  const selected = inDirectory ?? formerQuery.data;
+  const selectedLabel = selected ? `${selected.firstName} ${selected.lastName}` : '';
 
   return (
     <div ref={rootRef} className="relative">
@@ -105,6 +106,17 @@ export function StudentPicker({ value, onChange, placeholder, disabled, id }: Pr
               <li className="px-3 py-2 text-xs text-muted-foreground">Saisissez au moins 2 caractères.</li>
             ) : resultsQuery.isLoading ? (
               <li className="px-3 py-2 text-sm text-muted-foreground">Recherche…</li>
+            ) : resultsQuery.isError ? (
+              <li className="px-3 py-2 text-sm text-rose-700">
+                Impossible de charger les élèves.{' '}
+                <button
+                  type="button"
+                  onClick={resultsQuery.refetch}
+                  className="font-medium underline"
+                >
+                  Réessayer
+                </button>
+              </li>
             ) : results.length === 0 ? (
               <li className="px-3 py-2 text-sm text-muted-foreground">Aucun élève pour « {search} ».</li>
             ) : (
@@ -123,8 +135,8 @@ export function StudentPicker({ value, onChange, placeholder, disabled, id }: Pr
                       <span className="font-medium text-navy-900">
                         {s.firstName} {s.lastName}
                       </span>
-                      {s.classroom && (
-                        <span className="ml-2 text-xs text-muted-foreground">{s.classroom}</span>
+                      {s.className && (
+                        <span className="ml-2 text-xs text-muted-foreground">{s.className}</span>
                       )}
                     </span>
                     {value === s.id && <Check className="h-4 w-4 text-primary" aria-hidden />}
