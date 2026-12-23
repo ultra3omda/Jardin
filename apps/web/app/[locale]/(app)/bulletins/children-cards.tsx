@@ -41,7 +41,6 @@ export function ChildrenCards({ studentId }: { studentId?: string }): JSX.Elemen
 function ChildSection({ child }: { child: ChildCards }): JSX.Element {
   const download = useDownloadPdf();
   const errorMessage = useErrorMessage();
-  const dayOf = useDayOf();
   const titleId = `cards-${child.studentId}`;
 
   return (
@@ -57,34 +56,9 @@ function ChildSection({ child }: { child: ChildCards }): JSX.Element {
         </p>
       )}
       <ul className="mt-2 divide-y divide-slate-100">
-        {child.bulletins.map(({ gradePeriodId, gradePeriodName, schoolYear, generatedAt }) => {
-          const termName = `${gradePeriodName} ${schoolYear}`;
-          return (
-            <li
-              key={gradePeriodId}
-              className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-            >
-              <span>
-                <span className="block font-medium text-ink-900">{termName}</span>
-                <span className="text-muted-foreground">Généré le {dayOf(generatedAt)}</span>
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={download.isPending}
-                aria-label={`Télécharger le bulletin de ${child.studentName}, ${termName}`}
-                onClick={() =>
-                  download.mutate({
-                    path: cardPath(child.studentId, gradePeriodId),
-                    name: `Bulletin ${child.studentName} - ${termName}`,
-                  })
-                }
-              >
-                Télécharger
-              </Button>
-            </li>
-          );
-        })}
+        {child.bulletins.map((card) => (
+          <CardLine key={card.gradePeriodId} child={child} card={card} download={download} />
+        ))}
       </ul>
       {download.isError && (
         <p role="alert" className="mt-2 text-sm text-destructive">
@@ -92,5 +66,39 @@ function ChildSection({ child }: { child: ChildCards }): JSX.Element {
         </p>
       )}
     </section>
+  );
+}
+
+interface CardLineProps {
+  child: ChildCards;
+  card: ChildCards['bulletins'][number];
+  download: ReturnType<typeof useDownloadPdf>;
+}
+
+function CardLine({ child, card, download }: CardLineProps): JSX.Element {
+  const dayOf = useDayOf();
+  const termName = `${card.gradePeriodName} ${card.schoolYear}`;
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+      <span>
+        <span className="block font-medium text-ink-900">{termName}</span>
+        <span className="text-muted-foreground">Généré le {dayOf(card.generatedAt)}</span>
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={download.isPending}
+        aria-label={`Télécharger le bulletin de ${child.studentName}, ${termName}`}
+        onClick={() =>
+          download.mutate({
+            path: cardPath(child.studentId, card.gradePeriodId),
+            name: `Bulletin ${child.studentName} - ${termName}`,
+          })
+        }
+      >
+        Télécharger
+      </Button>
+    </li>
   );
 }

@@ -15,6 +15,8 @@ import { useGradedClasses } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolToday } from '@/lib/grades/school-terms';
 
+const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+
 /** For the school: the classes a person enters marks for, one year at a time. */
 export function ClassesToMark(): JSX.Element {
   const { data, isError, refetch } = useGradedClasses();
@@ -45,19 +47,9 @@ export function ClassesToMark(): JSX.Element {
       {!data && isError && (
         <ErrorRetry message="Impossible de charger les classes." onRetry={refetch} />
       )}
-      {!data && !isError && (
-        <div
-          role="status"
-          aria-busy="true"
-          aria-label="Chargement des classes"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <Skeleton className="h-28 w-full rounded-xl" />
-          <Skeleton className="h-28 w-full rounded-xl" />
-        </div>
-      )}
+      {!data && !isError && <Loading />}
       {data && years.length === 0 && <NoClass />}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={GRID}>
         {classes
           .filter(({ schoolYear }) => schoolYear === year)
           .map(({ id, name, level, schoolYear }) => (
@@ -72,6 +64,15 @@ export function ClassesToMark(): JSX.Element {
             </Link>
           ))}
       </div>
+    </div>
+  );
+}
+
+function Loading(): JSX.Element {
+  return (
+    <div role="status" aria-busy="true" aria-label="Chargement des classes" className={GRID}>
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-28 w-full rounded-xl" />
     </div>
   );
 }

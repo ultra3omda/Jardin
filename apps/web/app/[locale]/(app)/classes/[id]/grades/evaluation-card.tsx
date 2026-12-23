@@ -64,7 +64,8 @@ export function EvaluationCard(props: EvaluationCardProps): JSX.Element {
   );
 }
 
-function MarksTable({ classId, evaluation, pupils, canEdit, onState }: EvaluationCardProps) {
+function MarksTable(props: EvaluationCardProps): JSX.Element {
+  const { evaluation, pupils } = props;
   const scores = new Map(evaluation.grades.map(({ studentId, score }) => [studentId, score]));
   const listed = pupils.filter(({ id, leftClass }) => !leftClass || scores.has(id));
   // In a class of a past year, everybody has left: saying so on each line tells nothing.
@@ -85,35 +86,54 @@ function MarksTable({ classId, evaluation, pupils, canEdit, onState }: Evaluatio
         </tr>
       </thead>
       <tbody onKeyDown={goToNextMark}>
-        {listed.map((pupil) => {
-          const score = scores.get(pupil.id) ?? null;
-          return (
-            <tr key={pupil.id} className="border-t">
-              <th scope="row" className="py-2 pe-3 text-start font-normal text-ink-900">
-                {pupilName(pupil)}
-                {tellsWhoLeft && pupil.leftClass && (
-                  <span className="ms-2 text-xs text-muted-foreground">a quitté la classe</span>
-                )}
-              </th>
-              <td className="py-2">
-                {canEdit ? (
-                  <ScoreCell
-                    classId={classId}
-                    evaluationId={evaluation.id}
-                    pupil={pupil}
-                    score={score}
-                    maxScore={evaluation.maxScore}
-                    onState={onState}
-                  />
-                ) : (
-                  <span>{score === null ? '—' : scoreText(score)}</span>
-                )}
-              </td>
-            </tr>
-          );
-        })}
+        {listed.map((pupil) => (
+          <MarkRow
+            key={pupil.id}
+            {...props}
+            pupil={pupil}
+            score={scores.get(pupil.id) ?? null}
+            tellsLeft={tellsWhoLeft && pupil.leftClass}
+          />
+        ))}
       </tbody>
     </table>
+  );
+}
+
+interface MarkRowProps extends Pick<
+  EvaluationCardProps,
+  'classId' | 'evaluation' | 'canEdit' | 'onState'
+> {
+  pupil: SheetPupil;
+  score: number | null;
+  tellsLeft: boolean;
+}
+
+function MarkRow(props: MarkRowProps): JSX.Element {
+  const { classId, evaluation, canEdit, onState, pupil, score, tellsLeft } = props;
+  return (
+    <tr className="border-t">
+      <th scope="row" className="py-2 pe-3 text-start font-normal text-ink-900">
+        {pupilName(pupil)}
+        {tellsLeft && (
+          <span className="ms-2 text-xs text-muted-foreground">a quitté la classe</span>
+        )}
+      </th>
+      <td className="py-2">
+        {canEdit ? (
+          <ScoreCell
+            classId={classId}
+            evaluationId={evaluation.id}
+            pupil={pupil}
+            score={score}
+            maxScore={evaluation.maxScore}
+            onState={onState}
+          />
+        ) : (
+          <span>{score === null ? '—' : scoreText(score)}</span>
+        )}
+      </td>
+    </tr>
   );
 }
 

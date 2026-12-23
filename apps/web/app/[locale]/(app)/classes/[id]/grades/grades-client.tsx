@@ -143,24 +143,10 @@ function TermChoice({
   hasUnsavedMarks,
   onChoose,
 }: TermChoiceProps): JSX.Element {
-  const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   /** The term asked for while marks are not saved: leaving would lose them. */
   const [asked, setAsked] = useState<string | null>(null);
 
-  if (!period) {
-    return (
-      <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
-        Aucune période n&apos;existe pour {schoolYear}, et chaque évaluation en a besoin d&apos;une.{' '}
-        {isDirection ? (
-          <Link href="/settings/grade-periods" className="font-medium underline">
-            Créer les périodes
-          </Link>
-        ) : (
-          'La direction les crée dans Paramètres, Périodes.'
-        )}
-      </p>
-    );
-  }
+  if (!period) return <NoTerm schoolYear={schoolYear} />;
   return (
     <div className="max-w-xs">
       <FormField label="Période">
@@ -187,6 +173,22 @@ function TermChoice({
         onCancel={() => setAsked(null)}
       />
     </div>
+  );
+}
+
+function NoTerm({ schoolYear }: { schoolYear: string }): JSX.Element {
+  const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
+  return (
+    <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
+      Aucune période n&apos;existe pour {schoolYear}, et chaque évaluation en a besoin d&apos;une.{' '}
+      {isDirection ? (
+        <Link href="/settings/grade-periods" className="font-medium underline">
+          Créer les périodes
+        </Link>
+      ) : (
+        'La direction les crée dans Paramètres, Périodes.'
+      )}
+    </p>
   );
 }
 

@@ -87,7 +87,9 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
   const [isRefused, setIsRefused] = useState(false);
   const [asksRemoval, setAsksRemoval] = useState(false);
   const save = useSaveMark({ classId, evaluationId, studentId: pupil.id });
-  const errorMessage = useErrorMessage();
+  const trouble = useProblem(save, isRefused ? draft : null, maxScore);
+  const state = trouble.problem ? 'problem' : draft === null ? null : 'waiting';
+  useReport(`${evaluationId}:${pupil.id}`, state, onState);
 
   function type(text: string) {
     setDraft(text);
@@ -100,6 +102,7 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
     if (!save.isPending) save.reset();
   }
   function send(next: number | null) {
+    setAsksRemoval(false);
     save.mutate(next, {
       // Typed again meanwhile: the new text has its own save to wait for.
       onSuccess: () => setDraft((current) => (current === draft ? null : current)),
@@ -110,52 +113,47 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
     const typed = readScore(draft, maxScore);
     if (typed.kind === 'refused') return setIsRefused(true);
     const next = typed.kind === 'score' ? typed.score : null;
-    if (save.isPending ? next === save.variables : next === score) {
-      return save.isPending ? undefined : restore();
-    }
+    if (save.isPending && next === save.variables) return;
+    if (!save.isPending && next === score) return restore();
     if (next === null) return setAsksRemoval(true);
     send(next);
   }
 
-  const read = readScore(draft ?? '', maxScore);
-  const refusal = isRefused && read.kind === 'refused' ? REASONS[read.problem](maxScore) : null;
-  const failure = save.isError ? errorMessage(save.error) : null;
-  const problem = problemText(refusal, failure, save.variables === null);
-
-  const state: CellState | null = problem ? 'problem' : draft === null ? null : 'waiting';
-  const cell = `${evaluationId}:${pupil.id}`;
-  useEffect(() => {
-    onState(cell, state);
-    return () => onState(cell, null);
-  }, [cell, state, onState]);
-
   return {
+    ...trouble,
     text: draft ?? (score === null ? '' : scoreText(score)),
-    problem,
     progress: progressText(save),
-    hasFailed: failure !== null && refusal === null,
     asksRemoval,
     type,
     commit,
     restore,
-    remove: () => {
-      setAsksRemoval(false);
-      send(null);
-    },
+    remove: () => send(null),
   };
 }
 
-function problemText(
-  refusal: string | null,
-  failure: string | null,
-  isRemoval: boolean,
-): string | null {
-  if (refusal) return `Non enregistrée : ${refusal}`;
-  if (failure) return `${isRemoval ? 'Non supprimée.' : 'Non enregistrée.'} ${failure}`;
-  return null;
+type SaveMark = ReturnType<typeof useSaveMark>;
+
+/** Why what is typed is not on record: it is not a mark, or saving it failed. */
+function useProblem(save: SaveMark, refusedText: string | null, maxScore: number) {
+  const errorMessage = useErrorMessage();
+  const read = readScore(refusedText ?? '', maxScore);
+  if (read.kind === 'refused') {
+    return { problem: `Non enregistrée : ${REASONS[read.problem](maxScore)}`, hasFailed: false };
+  }
+  if (!save.isError) return { problem: null, hasFailed: false };
+  const what = save.variables === null ? 'Non supprimée.' : 'Non enregistrée.';
+  return { problem: `${what} ${errorMessage(save.error)}`, hasFailed: true };
 }
 
-function progressText(save: ReturnType<typeof useSaveMark>): string | null {
+/** Keeps the sheet informed of a cell, for as long as it is there. */
+function useReport(cell: string, state: CellState | null, onState: ScoreCellProps['onState']) {
+  useEffect(() => {
+    onState(cell, state);
+    return () => onState(cell, null);
+  }, [cell, state, onState]);
+}
+
+function progressText(save: SaveMark): string | null {
   if (save.isPending) {
     // Also paused while it waits for the previous change of the same mark.
     const isOffline = save.isPaused && !onlineManager.isOnline();

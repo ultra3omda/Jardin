@@ -26,15 +26,11 @@ interface EditEvaluationDialogProps {
   onClose: () => void;
 }
 
-/** Corrects the title, the date and the scale of a test. */
-export function EditEvaluationDialog({
-  evaluation,
-  onClose,
-}: EditEvaluationDialogProps): JSX.Element {
+function useEditEvaluation({ evaluation, onClose }: EditEvaluationDialogProps) {
   const update = useUpdateEvaluation();
   const errorMessage = useErrorMessage();
   const toast = useToast();
-  const { register, handleSubmit, formState } = useForm<EvaluationDetailsValues>({
+  const form = useForm<EvaluationDetailsValues>({
     resolver: zodResolver(evaluationDetailsSchema),
     defaultValues: {
       title: evaluation.title,
@@ -42,7 +38,7 @@ export function EditEvaluationDialog({
       maxScore: evaluation.maxScore,
     },
   });
-  const save = handleSubmit((details) =>
+  const save = form.handleSubmit((details) =>
     update.mutate(
       { id: evaluation.id, ...details },
       {
@@ -53,6 +49,19 @@ export function EditEvaluationDialog({
       },
     ),
   );
+  return {
+    form,
+    save,
+    isSaving: update.isPending,
+    error: update.isError ? errorMessage(update.error) : null,
+  };
+}
+
+/** Corrects the title, the date and the scale of a test. */
+export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Element {
+  const { evaluation, onClose } = props;
+  const { form, save, isSaving, error } = useEditEvaluation(props);
+  const { register, formState } = form;
 
   return (
     <Modal
@@ -72,17 +81,17 @@ export function EditEvaluationDialog({
           errors={formState.errors}
           scaleLock={scaleLock(evaluation.gradeCount)}
         />
-        {update.isError && (
+        {error && (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage(update.error)}
+            {error}
           </p>
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" disabled={update.isPending}>
-            {update.isPending ? 'Enregistrement…' : 'Enregistrer'}
+          <Button type="submit" disabled={isSaving}>
+            {isSaving ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         </ModalActions>
       </form>

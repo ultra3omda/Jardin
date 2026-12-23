@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
@@ -18,14 +18,13 @@ interface SubjectModalProps {
   onClose: () => void;
 }
 
-/** Adds or corrects a subject. Mounted only while it is open: it starts from this subject. */
-export function SubjectModal({ subject, onClose }: SubjectModalProps): JSX.Element {
+function useSubjectForm({ subject, onClose }: SubjectModalProps) {
   const create = useCreateSubject();
   const update = useUpdateSubject();
   const { isPending, error } = subject ? update : create;
   const errorMessage = useErrorMessage();
   const toast = useToast();
-  const { register, handleSubmit, formState } = useForm<SubjectValues>({
+  const form = useForm<SubjectValues>({
     resolver: zodResolver(subjectSchema),
     defaultValues: {
       name: subject?.name ?? '',
@@ -34,68 +33,84 @@ export function SubjectModal({ subject, onClose }: SubjectModalProps): JSX.Eleme
       levels: subject?.levels.join(', ') ?? '',
     },
   });
-  const { errors, isDirty } = formState;
   const then = (done: string) => ({
     onSuccess: () => {
       toast.success(done);
       onClose();
     },
   });
-  const save = handleSubmit((values) => {
+  const save = form.handleSubmit((values) => {
     const input = { ...values, levels: levelsOf(values.levels) };
     if (subject) update.mutate({ id: subject.id, ...input }, then('Matière modifiée.'));
     else create.mutate(input, then('Matière ajoutée.'));
   });
+  return { form, save, isSaving: isPending, error: error && errorMessage(error) };
+}
+
+/** Adds or corrects a subject. Mounted only while it is open: it starts from this subject. */
+export function SubjectModal(props: SubjectModalProps): JSX.Element {
+  const { subject, onClose } = props;
+  const { form, save, isSaving, error } = useSubjectForm(props);
 
   return (
     <Modal
       open
       title={subject ? `Modifier « ${subject.name} »` : 'Nouvelle matière'}
       onClose={onClose}
-      dismissible={!isDirty}
+      dismissible={!form.formState.isDirty}
     >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
-        <FormField label="Nom" error={errors.name?.message}>
-          <Input required placeholder="Mathématiques" {...register('name')} />
-        </FormField>
-        <FormField label="Emoji" hint="Facultatif." error={errors.emoji?.message}>
-          <Input placeholder="📐" {...register('emoji')} />
-        </FormField>
-        <FormField
-          label="Coefficient"
-          hint="De 1 à 10. Il s'applique aux moyennes et aux prochains bulletins."
-          error={errors.coefficient?.message}
-        >
-          <Input
-            required
-            type="number"
-            min={1}
-            max={10}
-            step="any"
-            {...register('coefficient', { valueAsNumber: true })}
-          />
-        </FormField>
-        <FormField
-          label="Niveaux concernés"
-          hint="Séparés par des virgules. Laissez vide pour tous les niveaux."
-          error={errors.levels?.message}
-        >
-          <Input placeholder="CP, CE1, CE2" {...register('levels')} />
-        </FormField>
+        <SubjectFields form={form} />
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
+            {error}
           </p>
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? 'Enregistrement…' : subject ? 'Enregistrer' : 'Ajouter'}
+          <Button type="submit" disabled={isSaving}>
+            {isSaving ? 'Enregistrement…' : subject ? 'Enregistrer' : 'Ajouter'}
           </Button>
         </ModalActions>
       </form>
     </Modal>
+  );
+}
+
+function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.Element {
+  const { register } = form;
+  const { errors } = form.formState;
+  return (
+    <>
+      <FormField label="Nom" error={errors.name?.message}>
+        <Input required placeholder="Mathématiques" {...register('name')} />
+      </FormField>
+      <FormField label="Emoji" hint="Facultatif." error={errors.emoji?.message}>
+        <Input placeholder="📐" {...register('emoji')} />
+      </FormField>
+      <FormField
+        label="Coefficient"
+        hint="De 1 à 10. Il s'applique aux moyennes et aux prochains bulletins."
+        error={errors.coefficient?.message}
+      >
+        <Input
+          required
+          type="number"
+          min={1}
+          max={10}
+          step="any"
+          {...register('coefficient', { valueAsNumber: true })}
+        />
+      </FormField>
+      <FormField
+        label="Niveaux concernés"
+        hint="Séparés par des virgules. Laissez vide pour tous les niveaux."
+        error={errors.levels?.message}
+      >
+        <Input placeholder="CP, CE1, CE2" {...register('levels')} />
+      </FormField>
+    </>
   );
 }

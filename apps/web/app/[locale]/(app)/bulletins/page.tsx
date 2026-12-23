@@ -25,8 +25,8 @@ export default function BulletinsPage() {
   return isParent ? <ChildrenCards /> : <SchoolCards />;
 }
 
-/** The report cards of one class, for one term. */
-function SchoolCards() {
+/** The class and the term whose report cards are shown, among those that can be. */
+function useChosenCards() {
   const [chosen, setChosen] = useState<{ classId?: string; periodId?: string }>({});
   const classList = useGradedClasses();
   const classes = classList.data?.items ?? [];
@@ -37,13 +37,27 @@ function SchoolCards() {
   // The list of terms stays in place while the cards of another one are read.
   const known = useLastKnown(cards.data);
   const yearOf = (id?: string) => classes.find((schoolClass) => schoolClass.id === id)?.schoolYear;
-  const terms = known && known.schoolYear === yearOf(classId) ? known.periods : [];
-  const chooseClass = (next: string) =>
-    setChosen({
-      classId: next || undefined,
-      // The same term, unless the other class is of another year.
-      periodId: yearOf(next) === yearOf(classId) ? chosen.periodId : undefined,
-    });
+  return {
+    classList,
+    classes,
+    classId,
+    cards,
+    terms: known && known.schoolYear === yearOf(classId) ? known.periods : [],
+    periodId: chosen.periodId ?? cards.data?.period?.id,
+    chooseClass: (next: string) =>
+      setChosen({
+        classId: next || undefined,
+        // The same term, unless the other class is of another year.
+        periodId: yearOf(next) === yearOf(classId) ? chosen.periodId : undefined,
+      }),
+    chooseTerm: (periodId: string) => setChosen({ classId, periodId }),
+  };
+}
+
+/** The report cards of one class, for one term. */
+function SchoolCards() {
+  const { classList, classes, classId, cards, terms, periodId, chooseClass, chooseTerm } =
+    useChosenCards();
 
   return (
     <div className="space-y-6">
@@ -61,8 +75,8 @@ function SchoolCards() {
         <FormField label="Période">
           <SelectBox
             disabled={!classId}
-            value={chosen.periodId ?? cards.data?.period?.id ?? ''}
-            onChange={(e) => setChosen({ classId, periodId: e.target.value })}
+            value={periodId ?? ''}
+            onChange={(e) => chooseTerm(e.target.value)}
           >
             <OptionsByYear items={terms} />
           </SelectBox>

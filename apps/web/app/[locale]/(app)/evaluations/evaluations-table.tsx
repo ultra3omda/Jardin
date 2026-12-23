@@ -39,17 +39,14 @@ export function EvaluationsTable({ evaluations, ...row }: EvaluationsTableProps)
   );
 }
 
-function EvaluationRow({
-  evaluation,
-  canWrite,
-  onEdit,
-  onDelete,
-}: Omit<EvaluationsTableProps, 'evaluations'> & { evaluation: Evaluation }): JSX.Element {
-  const { id, title, classId, gradePeriodId, subjectEmoji, subjectName, isPeriodClosed } =
-    evaluation;
+type EvaluationRowProps = Omit<EvaluationsTableProps, 'evaluations'> & { evaluation: Evaluation };
+
+function EvaluationRow(props: EvaluationRowProps): JSX.Element {
+  const { evaluation } = props;
+  const { subjectEmoji, subjectName, isPeriodClosed } = evaluation;
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className="px-4 py-3 font-medium">{title}</td>
+      <td className="px-4 py-3 font-medium">{evaluation.title}</td>
       <td className="px-4 py-3 text-muted-foreground">{evaluation.className}</td>
       <td className="px-4 py-3 text-muted-foreground">
         {subjectEmoji ? `${subjectEmoji} ${subjectName}` : subjectName}
@@ -68,38 +65,45 @@ function EvaluationRow({
       <td className="px-4 py-3">{scoreText(evaluation.maxScore)}</td>
       <td className="px-4 py-3">{evaluation.gradeCount}</td>
       <td className="px-4 py-2">
-        <div className="flex gap-1">
-          <Button asChild variant="ghost" size="sm">
-            <Link
-              href={`/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}` as never}
-              aria-label={`Notes de ${title}`}
-            >
-              Notes
-            </Link>
-          </Button>
-          {canWrite && !isPeriodClosed && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Modifier ${title}`}
-                onClick={() => onEdit(evaluation)}
-              >
-                Modifier
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                aria-label={`Supprimer ${title}`}
-                onClick={() => onDelete(evaluation)}
-              >
-                Supprimer
-              </Button>
-            </>
-          )}
-        </div>
+        <RowActions {...props} />
       </td>
     </tr>
+  );
+}
+
+function RowActions({ evaluation, canWrite, onEdit, onDelete }: EvaluationRowProps): JSX.Element {
+  const { id, title, classId, gradePeriodId, isPeriodClosed } = evaluation;
+  return (
+    <div className="flex gap-1">
+      <Button asChild variant="ghost" size="sm">
+        <Link
+          href={`/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}` as never}
+          aria-label={`Notes de ${title}`}
+        >
+          Notes
+        </Link>
+      </Button>
+      {canWrite && !isPeriodClosed && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Modifier ${title}`}
+            onClick={() => onEdit(evaluation)}
+          >
+            Modifier
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            aria-label={`Supprimer ${title}`}
+            onClick={() => onDelete(evaluation)}
+          >
+            Supprimer
+          </Button>
+        </>
+      )}
+    </div>
   );
 }

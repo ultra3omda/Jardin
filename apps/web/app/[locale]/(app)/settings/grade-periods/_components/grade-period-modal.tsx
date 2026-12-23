@@ -24,8 +24,7 @@ interface GradePeriodModalProps {
   onClose: () => void;
 }
 
-/** Adds or corrects a term. Mounted only while it is open: it starts from this term. */
-export function GradePeriodModal({ term, onClose }: GradePeriodModalProps): JSX.Element {
+function useTermForm({ term, onClose }: GradePeriodModalProps) {
   const create = useCreateGradePeriod();
   const update = useUpdateGradePeriod();
   const { isPending, error } = term ? update : create;
@@ -36,24 +35,37 @@ export function GradePeriodModal({ term, onClose }: GradePeriodModalProps): JSX.
     startDate: term?.startDate.slice(0, ISO_DAY_LENGTH) ?? '',
     endDate: term?.endDate.slice(0, ISO_DAY_LENGTH) ?? '',
   };
-  const { register, handleSubmit, watch, formState } = useForm<TermValues>({
+  const form = useForm<TermValues>({
     resolver: zodResolver(
       termSchema(term && { schoolYear: term.schoolYear, startDate: initial.startDate }),
     ),
     defaultValues: initial,
   });
-  const { errors, isDirty } = formState;
-  const schoolYear = term?.schoolYear ?? schoolYearOfDay(watch('startDate'));
   const then = (done: string) => ({
     onSuccess: () => {
       toast.success(done);
       onClose();
     },
   });
-  const save = handleSubmit((values) => {
+  const save = form.handleSubmit((values) => {
     if (term) update.mutate({ id: term.id, ...values }, then('Période modifiée.'));
     else create.mutate(values, then('Période ajoutée.'));
   });
+  return {
+    form,
+    schoolYear: term?.schoolYear ?? schoolYearOfDay(form.watch('startDate')),
+    save,
+    isSaving: isPending,
+    error: error && errorMessage(error),
+  };
+}
+
+/** Adds or corrects a term. Mounted only while it is open: it starts from this term. */
+export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
+  const { term, onClose } = props;
+  const { form, schoolYear, save, isSaving, error } = useTermForm(props);
+  const { register } = form;
+  const { errors, isDirty } = form.formState;
 
   return (
     <Modal
@@ -80,15 +92,15 @@ export function GradePeriodModal({ term, onClose }: GradePeriodModalProps): JSX.
         </div>
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
+            {error}
           </p>
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? 'Enregistrement…' : term ? 'Enregistrer' : 'Ajouter'}
+          <Button type="submit" disabled={isSaving}>
+            {isSaving ? 'Enregistrement…' : term ? 'Enregistrer' : 'Ajouter'}
           </Button>
         </ModalActions>
       </form>

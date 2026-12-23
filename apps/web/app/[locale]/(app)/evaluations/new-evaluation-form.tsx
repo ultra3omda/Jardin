@@ -41,13 +41,53 @@ function dateHint(date: string, term: GradePeriod | undefined): string | undefin
 }
 
 export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
-  const { classes, isClassKnown, subjects, onClose } = props;
-  const { form, terms, term, schoolYear, save, isSaving, error } = useNewEvaluation(props);
+  const evaluation = useNewEvaluation(props);
+  const { form, term, save, isSaving, error } = evaluation;
   const { register, formState } = form;
-  const { errors } = formState;
 
   return (
     <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
+      <ClassSubjectAndTerm {...props} {...evaluation} />
+      <EvaluationDetailsFields
+        fields={{
+          title: register('title'),
+          date: register('date'),
+          maxScore: register('maxScore', { valueAsNumber: true }),
+        }}
+        errors={formState.errors}
+        dateHint={dateHint(form.watch('date'), term)}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <ModalActions>
+        <Button type="button" variant="outline" onClick={props.onClose}>
+          Annuler
+        </Button>
+        <Button type="submit" disabled={isSaving}>
+          {isSaving ? 'Création…' : 'Créer'}
+        </Button>
+      </ModalActions>
+    </form>
+  );
+}
+
+type ClassSubjectAndTermProps = Pick<
+  NewEvaluationFormProps,
+  'classes' | 'isClassKnown' | 'subjects'
+> &
+  Pick<ReturnType<typeof useNewEvaluation>, 'form' | 'terms' | 'term' | 'schoolYear'>;
+
+/** What the test belongs to; the class decides which terms there are. */
+function ClassSubjectAndTerm(props: ClassSubjectAndTermProps): JSX.Element {
+  const { classes, isClassKnown, subjects, form, terms, term, schoolYear } = props;
+  const { errors } = form.formState;
+  const { register } = form;
+
+  return (
+    <>
       {!isClassKnown && (
         <FormField label="Classe" error={errors.classId?.message}>
           <SelectBox required {...register('classId')}>
@@ -80,29 +120,7 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
           <OptionsByYear items={terms} openOnly />
         </SelectBox>
       </FormField>
-      <EvaluationDetailsFields
-        fields={{
-          title: register('title'),
-          date: register('date'),
-          maxScore: register('maxScore', { valueAsNumber: true }),
-        }}
-        errors={errors}
-        dateHint={dateHint(form.watch('date'), term)}
-      />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <ModalActions>
-        <Button type="button" variant="outline" onClick={onClose}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={isSaving}>
-          {isSaving ? 'Création…' : 'Créer'}
-        </Button>
-      </ModalActions>
-    </form>
+    </>
   );
 }
 
