@@ -17,11 +17,22 @@ const child = (id: string, firstName: string) => ({
   classLevel: 'CP',
   photoUrl: null,
 });
-const gradesOf = (firstName: string, subjectName: string) => ({
+const gradesOf = (studentId: string, firstName: string, subjectName: string) => ({
+  studentId,
   childName: `${firstName} Gharbi`,
   className: 'CP-A',
-  subjects: [{ subjectName, grade: 14, outOf: 20 }],
-  average: 14,
+  period: { id: 't1', name: 'Trimestre 1', schoolYear: '2026-2027' },
+  subjects: [
+    {
+      subjectId: subjectName,
+      subjectName,
+      subjectEmoji: null,
+      grade: 14.5,
+      outOf: 20,
+      coefficient: 1,
+    },
+  ],
+  average: 14.5,
 });
 const attendanceOf = (studentId: string, date: string) => ({
   studentId,
@@ -34,8 +45,8 @@ const attendanceOf = (studentId: string, date: string) => ({
 const FAMILY = {
   'GET /api/students/my-children': () => [child('lina', 'Lina'), child('adam', 'Adam')],
   'GET /api/evaluations/my-grades': () => [
-    gradesOf('Adam', 'Musique'),
-    gradesOf('Lina', 'Français'),
+    gradesOf('adam', 'Adam', 'Musique'),
+    gradesOf('lina', 'Lina', 'Français'),
   ],
   'GET /api/attendance/my-children': () => ({
     items: [attendanceOf('adam', '2026-12-08'), attendanceOf('lina', '2026-12-07')],
@@ -65,6 +76,25 @@ describe('The page of a child, for their parents', () => {
     await user.click(screen.getByRole('tab', { name: 'Présences' }));
     expect(await screen.findByText('07/12/2026')).toBeInTheDocument();
     expect(screen.queryByText('08/12/2026')).not.toBeInTheDocument();
+  });
+
+  it('tells two children of the same name apart, and names the term of the marks', async () => {
+    fakeSchoolRoutes({
+      ...FAMILY,
+      'GET /api/students/my-children': () => [child('lina', 'Lina'), child('other', 'Lina')],
+      'GET /api/evaluations/my-grades': () => [
+        gradesOf('other', 'Lina', 'Musique'),
+        gradesOf('lina', 'Lina', 'Français'),
+      ],
+    });
+    const user = await openChild();
+
+    await user.click(screen.getByRole('tab', { name: 'Notes' }));
+
+    expect(await screen.findByText('Français')).toBeInTheDocument();
+    expect(screen.queryByText('Musique')).not.toBeInTheDocument();
+    expect(screen.getByText('Trimestre 1 2026-2027')).toBeInTheDocument();
+    expect(screen.getAllByText('14,50/20')).toHaveLength(2);
   });
 
   it('does not say that the child is unknown when the children could not be read', async () => {

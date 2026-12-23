@@ -3,16 +3,17 @@
 import type { ReactNode } from 'react';
 
 import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
+import { GradeBadge } from '@/components/grades/grade-badge';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
-import { getMyChildrenAttendance, getMyChildrenGrades } from '@/lib/api/my-children';
+import { useMyGrades } from '@/lib/api/evaluations';
+import { getMyChildrenAttendance } from '@/lib/api/my-children';
 import type { MyChild } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
 import { formatDay } from '@/lib/ui/format-day';
 
 const LATEST_DAYS = 10;
-const MARK_DECIMALS = 2;
 
 const LINKS = [
   { href: '/bulletins', title: 'Bulletins', text: 'Télécharger le bulletin de notes' },
@@ -57,23 +58,26 @@ function Panel({
 }
 
 export function GradesPanel({ child }: { child: MyChild }) {
-  const { data, isError, refetch } = useResource(['my-children', 'grades'], getMyChildrenGrades);
-  // The answer names the children, without their id.
-  const name = `${child.firstName} ${child.lastName}`.trim();
-  const grades = data?.find(({ childName }) => childName.trim() === name);
-  const average = grades?.average;
+  const { data, isError, refetch } = useMyGrades();
+  const grades = data?.find(({ studentId }) => studentId === child.id);
+  const period = grades?.period;
 
   return (
     <Panel
-      title="Notes (période en cours)"
+      title="Notes"
       aside={
-        average != null && (
-          <span className="rounded-full bg-ambre-100 px-3 py-1 text-sm font-semibold text-ambre-700">
-            Moy. {average.toFixed(MARK_DECIMALS)}/20
-          </span>
+        grades?.average != null && (
+          <p className="text-sm text-muted-foreground">
+            Moyenne générale <GradeBadge value={grades.average} />
+          </p>
         )
       }
     >
+      {period && (
+        <p className="-mt-2 mb-3 text-sm text-muted-foreground">
+          {`${period.name} ${period.schoolYear}`}
+        </p>
+      )}
       {isError ? (
         <ErrorRetry message="Impossible de charger les notes." onRetry={refetch} />
       ) : !data ? (
@@ -82,14 +86,13 @@ export function GradesPanel({ child }: { child: MyChild }) {
         <p className="text-sm text-muted-foreground">Aucune note saisie.</p>
       ) : (
         <ul className="divide-y divide-slate-100">
-          {grades.subjects.map(({ subjectName, subjectEmoji, grade, outOf }) => (
-            <li key={subjectName} className="flex items-center justify-between py-2 text-sm">
+          {grades.subjects.map(({ subjectId, subjectName, subjectEmoji, grade, outOf }) => (
+            <li key={subjectId} className="flex items-center justify-between py-2 text-sm">
               <span className="text-ink-900">
-                {subjectEmoji ? `${subjectEmoji} ${subjectName}` : subjectName}
+                {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
+                {subjectName}
               </span>
-              <span className="font-medium text-ink-700">
-                {grade === null ? '—' : `${grade.toFixed(MARK_DECIMALS)}/${outOf}`}
-              </span>
+              <GradeBadge value={grade} outOf={outOf} />
             </li>
           ))}
         </ul>

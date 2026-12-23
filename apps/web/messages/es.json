@@ -115,7 +115,9 @@
       "NO_GRADES_IN_PERIOD": "Este alumno no tiene ninguna nota en este periodo: no hay boletín que generar.",
       "BULLETIN_NOT_ISSUED": "Este boletín todavía no está disponible: el centro aún no lo ha emitido.",
       "BULLETIN_UNREADABLE": "Este boletín ya no se puede mostrar. El centro debe emitirlo de nuevo.",
-      "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta."
+      "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta.",
+      "CLASS_NOT_FOUND": "Esta clase no existe o se ha eliminado.",
+      "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

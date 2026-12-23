@@ -115,7 +115,9 @@
       "NO_GRADES_IN_PERIOD": "Cet élève n'a aucune note dans cette période : il n'y a pas de bulletin à générer.",
       "BULLETIN_NOT_ISSUED": "Ce bulletin n'est pas encore disponible : l'établissement ne l'a pas encore émis.",
       "BULLETIN_UNREADABLE": "Ce bulletin ne peut plus être affiché. L'établissement doit l'émettre à nouveau.",
-      "NOT_YOUR_CHILD": "Cet élève n'est pas rattaché à votre compte."
+      "NOT_YOUR_CHILD": "Cet élève n'est pas rattaché à votre compte.",
+      "CLASS_NOT_FOUND": "Cette classe n'existe pas ou a été supprimée.",
+      "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

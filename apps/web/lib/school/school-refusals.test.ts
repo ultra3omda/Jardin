@@ -9,6 +9,7 @@ import fr from '@/messages/fr.json';
 
 /** What the server refuses on the screens of pupils and classes, always in the same words. */
 const REFUSALS: [status: number, code: string][] = [
+  [404, 'CLASS_NOT_FOUND'],
   [409, 'CLASS_YEAR_LOCKED'],
   [403, 'STUDENT_ARCHIVE_FORBIDDEN'],
   [400, 'FILE_REQUIRED'],

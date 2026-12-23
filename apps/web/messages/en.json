@@ -115,7 +115,9 @@
       "NO_GRADES_IN_PERIOD": "This student has no mark in this term: there is no report card to generate.",
       "BULLETIN_NOT_ISSUED": "This report card is not available yet: the school has not issued it.",
       "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
-      "NOT_YOUR_CHILD": "This student is not linked to your account."
+      "NOT_YOUR_CHILD": "This student is not linked to your account.",
+      "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
+      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
