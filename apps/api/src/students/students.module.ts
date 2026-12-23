@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { StudentDirectoryService } from './student-directory.service';
 import { StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsController } from './students.controller';
@@ -12,7 +13,12 @@ import { StudentsService } from './students.service';
  */
 @Module({
   controllers: [StudentsController],
-  providers: [StudentsService, StudentsBulkImportService, StudentsPhotoService],
+  providers: [
+    StudentsService,
+    StudentDirectoryService,
+    StudentsBulkImportService,
+    StudentsPhotoService,
+  ],
   exports: [StudentsService],
 })
 export class StudentsModule {}

@@ -19,6 +19,7 @@ import type {
   StudentResponseDto,
   UpdateStudentDto,
 } from './dto/student.dto';
+import { visibleStudentsWhere } from './student-visibility';
 
 /** Lot 3 — résumé de la classe rattachée joint à chaque réponse élève. */
 const STUDENT_CLASS_INCLUDE = {
@@ -166,19 +167,12 @@ export class StudentsService {
   ): Promise<ListStudentsResponseDto> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 25;
-    const isParent = currentUser.role === UserRole.PARENT;
     const search = query.search?.trim();
     const classroom = query.classroom?.trim();
     const classId = query.classId?.trim();
 
-    if (!currentUser.tenantId) {
-      throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    }
-
     const where: Prisma.StudentWhereInput = {
-      tenantId: currentUser.tenantId,
-      deletedAt: null,
-      ...(isParent ? { parentEmail: currentUser.email.toLowerCase() } : {}),
+      ...visibleStudentsWhere(currentUser),
       ...(classId ? { classId } : {}),
       ...(classroom ? { classroom } : {}),
       ...(search
