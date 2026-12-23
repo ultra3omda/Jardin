@@ -19,8 +19,6 @@ export interface Formats {
   day(day: Date): string;
   /** An instant, by the clock of the school. */
   moment(at: Date): string;
-  /** What somebody wrote, in one language or the other. */
-  quote(words: string): string;
 }
 
 export type NoticeCatalogue = {

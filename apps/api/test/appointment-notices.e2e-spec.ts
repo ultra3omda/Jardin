@@ -127,6 +127,21 @@ describe('What people learn about their appointments (e2e)', () => {
     expect(sms!.body).toMatch(/^Your appointment with Amel Trabelsi is confirmed: .*14:00/);
   });
 
+  it('writes an SMS that any phone can show, with a name in the other script', async () => {
+    const colleague = await harness.account(school, TEACHER, person('أمل', 'الطرابلسي'));
+    const appointment = await desk.booked(parent, await desk.slotOf(colleague, TWO_PM));
+
+    await desk.setStatus(colleague, appointment, 'CONFIRMED');
+
+    const [sms] = await textsAbout(appointment, 1);
+    // The marks of direction would be squares on an old phone.
+    expect(sms!.body).toBe(
+      `Votre rendez-vous avec أمل الطرابلسي est confirmé : ${spokenAt('14:00')}.`,
+    );
+    const [told] = await toldTo(parent, 1);
+    expect(told!.body).toContain('\u2068أمل الطرابلسي\u2069');
+  });
+
   it('says it once, however many times the button is pressed', async () => {
     const appointment = await desk.booked(parent, await desk.slotOf(teacher));
 

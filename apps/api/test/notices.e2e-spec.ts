@@ -81,7 +81,8 @@ describe('What people are told (e2e)', () => {
       const mail = await mailTo(parent);
       const html = await render(mail.template);
       expect(mail.from).toMatch(/^École Les Jasmins <[^<>]+@[^<>]+>$/);
-      expect(mail.subject).toBe(`تسجيل غياب: ${CHILD}`);
+      // Between two marks: a name in the other script does not disturb the sentence.
+      expect(mail.subject).toBe(`تسجيل غياب: \u2068${CHILD}\u2069`);
       expect(html).toMatch(/<html[^>]*dir="rtl"[^>]*lang="ar"/);
       expect(html).toContain('مرحبًا سلمى');
       expect(html).toContain('École Les Jasmins');

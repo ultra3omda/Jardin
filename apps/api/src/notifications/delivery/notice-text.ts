@@ -42,19 +42,47 @@ export function noticeText(notice: Notice, { locale, timeZone }: ReaderSettings)
     // Days are stored at midnight UTC.
     day: (day) => formatDateTimeIn('UTC', day, locale, DAY),
     moment: (at) => formatDateTimeIn(timeZone, at, locale, MOMENT),
-    quote: (words) => quoted(words, locale),
   };
-  const words = write(CATALOGUES[locale], notice, formats);
+  const words = write(CATALOGUES[locale], isolated(notice, locale), formats);
   return { discreet: { title: words.title, body: words.body }, ...words };
 }
 
+/** The facts that people typed: names, titles, reasons. The others are codes, days and amounts. */
+const TYPED_BY_PEOPLE: ReadonlySet<string> = new Set([
+  'sender',
+  'other',
+  'student',
+  'title',
+  'activity',
+  'course',
+  'period',
+  'fee',
+  'instalment',
+  'reason',
+]);
+
 /** The marks that make a screen lay out what is between them on its own; nobody sees them. */
 const ISOLATE = { start: '\u2068', end: '\u2069' };
+const MARKS = /[\u2068\u2069]/g;
 
-/** Words in the other script keep their order: in the middle of a sentence, they change places. */
-function quoted(words: string, locale: Locale): string {
+/**
+ * What people typed in the other script keeps its order. Left bare, it changes
+ * places with the numbers next to it, and a sentence that begins with a name
+ * runs the way of the name.
+ */
+function isolated(notice: Notice, locale: Locale): Notice {
   const otherScript = locale === 'ar' ? /\p{Script=Latin}/u : /\p{Script=Arabic}/u;
-  return otherScript.test(words) ? `${ISOLATE.start}${words}${ISOLATE.end}` : words;
+  const facts = Object.entries(notice).map(([name, fact]: [string, unknown]) =>
+    TYPED_BY_PEOPLE.has(name) && typeof fact === 'string' && otherScript.test(fact)
+      ? [name, `${ISOLATE.start}${fact}${ISOLATE.end}`]
+      : [name, fact],
+  );
+  return Object.fromEntries(facts) as Notice;
+}
+
+/** For an SMS: a phone that does not know these marks shows a square in their place. */
+export function withoutMarks(text: string): string {
+  return text.replace(MARKS, '');
 }
 
 function writtenAmount(amount: number, currency: string, locale: Locale): string {

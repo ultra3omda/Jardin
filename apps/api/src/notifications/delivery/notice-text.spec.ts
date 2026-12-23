@@ -36,6 +36,8 @@ const NOTICES: Notice[] = [
       subject: 'appointment',
       event,
       other: 'Mourad Ben Ali',
+      student: 'Lina Ayari',
+      reason: 'Inscription',
       at: AT,
       appointmentId: 'r1',
     }),
@@ -169,36 +171,48 @@ describe('the text of a notice', () => {
     expect(read({ ...correction, was, is })).toMatchObject({ title, body });
   });
 
-  describe('when it quotes what somebody wrote', () => {
-    const quoting = (words: string): Notice[] => [
-      { subject: 'announcement', title: words, announcementId: 'n1' },
-      { subject: 'observation', title: words, studentId: 's1' },
-      { subject: 'activity-report', activity: words, title: words, activityId: 'a1' },
-      { ...noticeOf('appointment'), reason: words },
-    ];
+  describe('with the names and the words people typed', () => {
+    const TYPED = /^(sender|other|student|title|activity|course|period|fee|instalment|reason)$/;
+    const LATIN = /\p{Script=Latin}/u;
+    const ARABIC = /\p{Script=Arabic}/u;
+
+    /** Every notice, with these words wherever people type theirs. */
+    const typedAs = (words: string): Notice[] =>
+      NOTICES.map((notice) => {
+        const facts = Object.entries(notice).map(([name, fact]) => [
+          name,
+          TYPED.test(name) ? words : fact,
+        ]);
+        return Object.fromEntries(facts) as Notice;
+      });
+    const allOf = (notice: Notice, locale: Locale): string => {
+      const { title, body, push } = read(notice, locale);
+      return [title, body, push].join(' ');
+    };
 
     it.each([
-      ['fr', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
-      ['en', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
-      ['es', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
-      ['ar', 'Réunion de la classe CE1 !'],
-    ] as const)('keeps in order, in %s, the words of the other script', (locale, words) => {
-      for (const notice of quoting(words)) {
-        // The marks that isolate a quotation; without them its words change places on screen.
-        expect(read(notice, locale).body, notice.subject).toContain(`\u2068${words}\u2069`);
+      ['fr', 'أحمد (القسم CE1)، يوم 5 جانفي.', ARABIC],
+      ['en', 'أحمد (القسم CE1)، يوم 5 جانفي.', ARABIC],
+      ['es', 'أحمد (القسم CE1)، يوم 5 جانفي.', ARABIC],
+      ['ar', 'Ahmed (classe CE1), le 5 !', LATIN],
+    ] as const)('keeps both in order, in %s, in two scripts', (locale, words, otherScript) => {
+      for (const notice of typedAs(words)) {
+        const text = allOf(notice, locale);
+        // The marks that isolate those words. Without them they change places on screen, and
+        // a sentence that begins with a name runs the way of the name.
+        const isolated = `\u2068${words}\u2069`;
+        expect(text, notice.subject).toContain(isolated);
+        expect(text.replaceAll(isolated, ''), notice.subject).not.toMatch(otherScript);
       }
-      const [announcement, , report] = quoting(words) as [Notice, Notice, Notice];
-      expect(read(announcement, locale).subjectLine).toContain(`\u2068${words}\u2069`);
-      expect(read(report, locale).subjectLine).toContain(`\u2068${words}\u2069`);
     });
 
     it.each([
       ['fr', 'Réunion de la classe CE1 !'],
       ['ar', 'اجتماع الأولياء يوم 5 جانفي.'],
     ] as const)('adds nothing, in %s, to words that run the same way', (locale, words) => {
-      for (const notice of quoting(words)) {
-        expect(read(notice, locale).body).toContain(words);
-        expect(JSON.stringify(read(notice, locale))).not.toMatch(/[\u2068\u2069]/);
+      for (const notice of typedAs(words)) {
+        expect(allOf(notice, locale), notice.subject).toContain(words);
+        expect(allOf(notice, locale), notice.subject).not.toMatch(/[\u2068\u2069]/);
       }
     });
   });

@@ -8,9 +8,9 @@ export const en: NoticeCatalogue = {
     body: `${sender} sent you a new message.`,
     action: 'Read the message',
   }),
-  announcement: ({ title }, { quote }) => ({
-    title: `Announcement: ${quote(title)}`,
-    body: `A new announcement has been published: “${quote(title)}”.`,
+  announcement: ({ title }) => ({
+    title: `Announcement: ${title}`,
+    body: `A new announcement has been published: “${title}”.`,
     action: 'Read the announcement',
   }),
   grade: ({ student, course, period }) => ({
@@ -53,15 +53,15 @@ export const en: NoticeCatalogue = {
     body: `${due.fee} (${due.instalment}) for ${due.student}: ${format.money(due.amount, due.currency)}, due on ${format.day(due.dueDay)}.`,
     action: 'See my invoices',
   }),
-  observation: ({ title }, { quote }) => ({
+  observation: ({ title }) => ({
     title: 'New observation',
-    body: quote(title),
+    body: title,
     action: 'Read the observation',
     discreet: { title: 'New observation', body: 'Open Klasso to read it.' },
   }),
-  'activity-report': ({ activity, title }, { quote }) => ({
-    title: `Report: ${quote(activity)}`,
-    body: quote(title),
+  'activity-report': ({ activity, title }) => ({
+    title: `Report: ${activity}`,
+    body: title,
     action: 'Read the report',
   }),
   appointment: ({ event, other, student, reason, at }, format) => {
@@ -82,7 +82,7 @@ export const en: NoticeCatalogue = {
     }
     return {
       title: 'New appointment request',
-      body: `${other} asks for an appointment${student ? ` about ${student}` : ''}: ${format.moment(at)}.${reason ? ` Reason: ${format.quote(reason)}.` : ''}`,
+      body: `${other} asks for an appointment${student ? ` about ${student}` : ''}: ${format.moment(at)}.${reason ? ` Reason: ${reason}.` : ''}`,
       action,
     };
   },

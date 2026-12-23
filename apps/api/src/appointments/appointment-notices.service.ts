@@ -8,7 +8,7 @@ import { SmsLogService } from '../common/sms/sms-log.service';
 import { type SmsResult, SmsService } from '../common/sms/sms.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NoticeOf } from '../notifications/delivery/notice';
-import { noticeText } from '../notifications/delivery/notice-text';
+import { noticeText, withoutMarks } from '../notifications/delivery/notice-text';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import type { AppointmentDto } from './dto/appointments.dto';
 
@@ -94,10 +94,11 @@ export class AppointmentNotices {
       select: { phone: true, locale: true, tenant: { select: { timezone: true } } },
     });
     if (!parent?.tenant) return;
-    const { body } = noticeText(
+    const words = noticeText(
       { subject: 'appointment', ...notice },
       { locale: parent.locale, timeZone: parent.tenant.timezone },
     );
+    const body = withoutMarks(words.body);
     const sent = await this.sms.send(parent.phone, body);
     await this.smsLog.record({
       tenantId,
