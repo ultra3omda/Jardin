@@ -77,7 +77,7 @@ export class AttendanceRecorderService {
       };
     });
 
-    this.notices.schedule(tenantId, day, changes);
+    this.notices.schedule(sheet, changes);
     const lineOf = new Map(lines.map((line) => [line.studentId, line]));
     return entries.flatMap(({ studentId }) => {
       const line = lineOf.get(studentId);
@@ -106,7 +106,8 @@ export class AttendanceRecorderService {
       return { day, line: await this.findLine(tx, tenantId, id), change: correction.trace };
     });
 
-    this.notices.schedule(tenantId, day, change ? [change] : []);
+    const sheet = { tenantId, classId: line.classId, day };
+    this.notices.schedule(sheet, change ? [change] : []);
     return toAttendanceDto(line);
   }
 

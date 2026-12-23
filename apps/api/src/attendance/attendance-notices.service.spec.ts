@@ -14,8 +14,15 @@ interface Asked {
   where: { studentId: { in: string[] } };
 }
 
+const DAY = '2026-10-14';
+const PETITS = { tenantId: 't1', classId: 'petits', day: DAY };
+const GRANDS = { tenantId: 't1', classId: 'grands', day: DAY };
+
+/** The mail of this parent never leaves. */
+const UNREACHABLE = 'parent of s1';
+
 /** A school where each pupil `s1` has one parent, `parent of s1`. */
-function setUp() {
+function setUp({ unreachable }: { unreachable?: string } = {}) {
   const findMany = async ({ where }: Asked) =>
     where.studentId.in.map((studentId) => ({
       studentId,
@@ -31,7 +38,10 @@ function setUp() {
       } as unknown as TenantContextService,
     ),
     {
-      fanoutAbsence: async (_: string, parent: string) => void told.push(`${parent}: absent`),
+      fanoutAbsence: async (_: string, parent: string) => {
+        if (parent === unreachable) await new Promise(() => undefined);
+        told.push(`${parent}: absent`);
+      },
     } as unknown as NotificationFanoutService,
     {
       create: async (_: string, { userId }: { userId: string }) =>
@@ -54,11 +64,10 @@ describe('AttendanceNoticesService', () => {
     const { service, told } = setUp();
 
     service.schedule(
-      't1',
-      '2026-10-14',
+      PETITS,
       ['s1', 's2', 's3'].map((studentId) => ({ studentId, from: null, to: ABSENT })),
     );
-    service.schedule('t1', '2026-10-14', [{ studentId: 's3', from: ABSENT, to: PRESENT }]);
+    service.schedule(PETITS, [{ studentId: 's3', from: ABSENT, to: PRESENT }]);
     await vi.runAllTimersAsync();
 
     expect(told).toEqual([
@@ -67,5 +76,15 @@ describe('AttendanceNoticesService', () => {
       'parent of s3: absent',
       'parent of s3: finally there',
     ]);
+  });
+
+  it('does not keep another class waiting for a mail that does not leave', async () => {
+    const { service, told } = setUp({ unreachable: UNREACHABLE });
+
+    service.schedule(PETITS, [{ studentId: 's1', from: null, to: ABSENT }]);
+    service.schedule(GRANDS, [{ studentId: 's2', from: null, to: ABSENT }]);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(told).toEqual(['parent of s2: absent']);
   });
 });

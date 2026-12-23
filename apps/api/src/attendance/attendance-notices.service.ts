@@ -14,6 +14,14 @@ export interface StatusChange {
   to: AttendanceStatus;
 }
 
+/** What a class recorded for a day. */
+export interface SheetKey {
+  tenantId: string;
+  /** Null for a line recorded without a class. */
+  classId: string | null;
+  day: string;
+}
+
 interface Notice extends StatusChange {
   kind: AttendanceNotice;
 }
@@ -56,7 +64,7 @@ export class AttendanceNoticesService {
   ) {}
 
   /** To call once the sheet is written. Returns at once. */
-  schedule(tenantId: string, day: string, changes: readonly StatusChange[]): void {
+  schedule({ tenantId, classId, day }: SheetKey, changes: readonly StatusChange[]): void {
     const notices = new Map<string, Notice>();
     for (const change of changes) {
       const kind = noticeFor(change.from, change.to);
@@ -66,7 +74,8 @@ export class AttendanceNoticesService {
       const notice = notices.get(family.studentId);
       if (notice) await this.tell(tenantId, day, family, notice);
     };
-    this.families.schedule(tenantId, [...notices.keys()], tell, 'attendance');
+    // The parents of a class hear of a correction last; the other classes do not wait for them.
+    this.families.schedule(tenantId, [...notices.keys()], tell, `attendance:${classId}:${day}`);
   }
 
   private async tell(
