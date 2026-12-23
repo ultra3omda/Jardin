@@ -5,16 +5,8 @@
  */
 import * as Sentry from '@sentry/nextjs';
 
-import { sentryEnvironment } from '@/lib/observability/sentry-environment';
+import { sentryOptions } from '@/lib/observability/sentry-options';
 
-const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN_WEB;
-const nodeEnv = process.env.NODE_ENV ?? 'development';
+const options = sentryOptions();
 
-if (dsn && dsn.startsWith('https://')) {
-  Sentry.init({
-    dsn,
-    environment: sentryEnvironment(nodeEnv, process.env.NEXT_PUBLIC_WEB_URL),
-    tracesSampleRate: nodeEnv === 'production' ? 0.1 : 0,
-    sendDefaultPii: false,
-  });
-}
+if (options) Sentry.init(options);

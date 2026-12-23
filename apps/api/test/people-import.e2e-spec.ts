@@ -18,6 +18,8 @@ const FAST_BCRYPT_ROUNDS = 4;
 /** Hashed one after the other, these need more than the 5 s a transaction lasts by default. */
 const MORE_THAN_A_TRANSACTION = 60;
 const WHOLE_SCHOOL = 1_000;
+const FILES_A_MINUTE = 20;
+const PEOPLE_IN_A_DEMO_FILE = 20;
 const PACE_MS = 200;
 const TIMER_TOLERANCE_MS = 100;
 const SLOW_TEST_MS = 60_000;
@@ -107,6 +109,32 @@ describe('Importing people (e2e)', () => {
     },
     SLOW_TEST_MS,
   );
+
+  it('lets the visitor of a demonstration school try with a few people only', async () => {
+    school = await harness.createSchool({ slug: `demo-${harness.scope}` });
+    const visitor = await harness.createAccount(school.id, UserRole.SCHOOL_ADMIN);
+    adminToken = (await harness.login(visitor)).accessToken;
+
+    await importFile('parents', rows(PEOPLE_IN_A_DEMO_FILE)).expect(201);
+    const refused = await importFile('parents', rows(PEOPLE_IN_A_DEMO_FILE + 1)).expect(403);
+
+    expect(refused.body.code).toBe('DEMO_SCHOOL_LIMIT');
+    expect(await countPeople(UserRole.PARENT)).toBe(PEOPLE_IN_A_DEMO_FILE);
+  });
+
+  it('takes so many files a minute from one place, and no more', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const statuses: number[] = [];
+    try {
+      for (let file = 0; file <= FILES_A_MINUTE; file += 1) {
+        statuses.push((await importFile('parents', rows(1), { dryRun: true })).status);
+      }
+    } finally {
+      vi.stubEnv('NODE_ENV', 'test');
+    }
+
+    expect(statuses).toEqual([...Array<number>(FILES_A_MINUTE).fill(201), 429]);
+  });
 
   it.each([
     { entity: 'parents', role: UserRole.PARENT },

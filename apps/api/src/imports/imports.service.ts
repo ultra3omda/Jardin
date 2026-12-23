@@ -9,6 +9,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import {
   BulkAccountsService,
@@ -22,6 +23,8 @@ import { isPeopleEntity, type PeopleEntityDef } from './registry/people.entities
 
 /** A file holds up to 2000 rows, and each may take several queries. */
 const IMPORT_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
+/** Anybody can sign in to a demonstration school: enough to see how it works. */
+const MAX_PEOPLE_IN_A_DEMO_FILE = 20;
 /** Every error class of the Prisma client is named that way. */
 const DATABASE_ERROR_PREFIX = 'PrismaClient';
 
@@ -46,6 +49,7 @@ export class ImportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly bulkAccounts: BulkAccountsService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {}
 
   /** Entities the current user is allowed to import (for the UI menu). */
@@ -79,6 +83,7 @@ export class ImportsService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const entity = this.getEntityOrThrow(entityId, user);
     const records = await parseImportFile(buffer, filename);
+    if (isPeopleEntity(entity)) await this.assertDemoSize(user.tenantId, records.length);
 
     try {
       return isPeopleEntity(entity)
@@ -87,6 +92,14 @@ export class ImportsService {
     } catch (e) {
       throw this.toImportFailure(entityId, e);
     }
+  }
+
+  private async assertDemoSize(tenantId: string, people: number): Promise<void> {
+    if (people <= MAX_PEOPLE_IN_A_DEMO_FILE || !(await this.demoSchools.isDemo(tenantId))) return;
+    throw new ForbiddenException({
+      code: 'DEMO_SCHOOL_LIMIT',
+      message: `L'école de démonstration accepte ${MAX_PEOPLE_IN_A_DEMO_FILE} personnes par fichier. Gardez-en quelques-unes, puis réessayez.`,
+    });
   }
 
   /** Inserts atomically. A thrown row (e.g. missing parent/class) rolls back all. */
