@@ -19,7 +19,13 @@ export class JournalNoticesService {
 
   /** To call once the entries are written. Returns at once. */
   schedule(tenantId: string, day: string, studentIds: readonly string[]): void {
-    this.families.schedule(tenantId, studentIds, (family) => this.tell(tenantId, day, family));
+    // One call after the other: two people who write at the same moment must not tell twice.
+    this.families.schedule(
+      tenantId,
+      studentIds,
+      (family) => this.tell(tenantId, day, family),
+      KIND,
+    );
   }
 
   /** In the application only: the fan-out service has no e-mail or push for the journal yet. */
@@ -46,7 +52,7 @@ export class JournalNoticesService {
     await this.notifications.create(tenantId, {
       userId: parentUserId,
       type: NotificationType.SYSTEM,
-      title: `Journal de ${studentName}`,
+      title: `Journal du jour : ${studentName}`,
       body: `Le journal du ${writtenDay(day)} est disponible.`,
       data: { kind: KIND, studentId, date: day, href: '/journal' },
     });
