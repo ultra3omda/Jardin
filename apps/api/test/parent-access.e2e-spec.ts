@@ -154,14 +154,22 @@ describe('Parent access (e2e)', () => {
     const child = await createPupil(father);
     const elsewhere = await harness.openSchool();
     const address = harness.accounts.email('two-schools');
-    await harness.account(elsewhere, UserRole.PARENT, { email: address });
+    const stranger = await harness.account(elsewhere, UserRole.PARENT, { email: address });
+    const write = (parentEmail: string) =>
+      as(direction).patch(`/api/students/${child.id}`).send({ parentEmail });
 
-    await as(direction)
-      .patch(`/api/students/${child.id}`)
-      .send({ parentEmail: address })
-      .expect(200);
+    const unused = await write(harness.accounts.email('nobody'));
+    const usedElsewhere = await write(address);
 
     expect(await linkedParents(child.id)).toEqual([father.user.id]);
+    expect(await reach(stranger, child.id)).toEqual({ file: 404, list: 0, directory: 0 });
+    // Nor may the answer tell a school that the address is known to another one.
+    expect(usedElsewhere.status).toBe(unused.status);
+    expect(usedElsewhere.body).toEqual({
+      ...unused.body,
+      parentEmail: address,
+      updatedAt: expect.any(String),
+    });
   });
 
   it('refuses to link the same parent twice, with a sentence', async () => {

@@ -314,18 +314,36 @@ describe('Class promotion (e2e)', () => {
     await history(teacher).expect(403);
   });
 
-  it('never touches another school', async () => {
+  it('refuses the classes and the pupils of another school, wherever they are named', async () => {
+    const elsewhere = await harness.openSchool();
+    const theirCp = await harness.addClass(elsewhere, { name: 'CP-A' });
+    const theirCe1 = await harness.addClass(elsewhere, { name: 'CE1-A', schoolYear: TO_YEAR });
+    const theirPupil = await harness.addPupil(elsewhere, theirCp);
+    const ourPupil = await harness.addPupil(school, cpA);
+    // The rest of each request is right, and the class of the second one is empty: it must not
+    // go through with a part that did nothing.
+    const right = { [cpA.id]: ce1.id };
+    const requests: [string, Targets, Targets?][] = [
+      ['CLASS_NOT_FOUND', { ...right, [theirCp.id]: ce1.id }],
+      ['CLASS_NOT_FOUND', { ...right, [cpB.id]: theirCe1.id }],
+      ['CLASS_NOT_FOUND', right, { [ourPupil.id]: theirCe1.id }],
+      ['STUDENT_NOT_FOUND', right, { [theirPupil.id]: ce1.id }],
+    ];
+
+    for (const [code, mapping, exceptions] of requests) {
+      expect((await preview(mapping, exceptions).expect(404)).body.code).toBe(code);
+      expect((await commit(mapping, exceptions).expect(404)).body.code).toBe(code);
+    }
+
+    expect(await reload(ourPupil)).toEqual(ourPupil);
+    expect(await reload(theirPupil)).toEqual(theirPupil);
+    expect((await history(direction).expect(200)).body.items).toEqual([]);
+  });
+
+  it('cannot be undone, nor read, from another school', async () => {
     const elsewhere = await harness.openSchool();
     const stranger = await harness.account(elsewhere, UserRole.SCHOOL_ADMIN);
     const pupil = await harness.addPupil(school, cpA);
-    const theirs = await harness.addClass(elsewhere, { name: 'CE1-A', schoolYear: TO_YEAR });
-    const body = { ...YEARS, mapping: { [cpA.id]: GRADUATED } };
-
-    const seen = await harness.as(stranger).post('/api/classes/promote/preview').send(body);
-    expect(seen.body).toMatchObject({ plan: [], total: 0, leftBehind: [] });
-    await harness.as(stranger).post('/api/classes/promote/commit').send(body).expect(400);
-    await commit({ [cpA.id]: theirs.id }).expect(400);
-    expect((await reload(pupil)).classId).toBe(cpA.id);
 
     const { logId } = (await commit({ [cpA.id]: ce1.id }).expect(201)).body;
     await harness.as(stranger).post(`/api/classes/promote/${logId}/undo`).expect(404);

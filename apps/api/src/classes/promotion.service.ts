@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { type Prisma, StudentStatus } from '@prisma/client';
 
@@ -106,17 +106,16 @@ export class PromotionService {
   }
 }
 
-async function loadPromotion(
-  db: Pick<Prisma.TransactionClient, 'class' | 'student'>,
-  tenantId: string,
-  dto: PromoteDto,
-): Promise<Promotion> {
+type Db = Pick<Prisma.TransactionClient, 'class' | 'student'>;
+
+async function loadPromotion(db: Db, tenantId: string, dto: PromoteDto): Promise<Promotion> {
   if (dto.fromYear === dto.toYear) {
     throw new BadRequestException({
       code: 'SAME_SCHOOL_YEAR',
       message: "L'année de départ et l'année d'arrivée doivent être différentes.",
     });
   }
+  await refuseStrangers(db, tenantId, dto);
   const classes = await db.class.findMany({
     where: { tenantId, schoolYear: { in: [dto.fromYear, dto.toYear] }, deletedAt: null },
     select: PLAN_CLASS_SELECT,
@@ -128,6 +127,35 @@ async function loadPromotion(
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
   });
   return { dto, classes, pupils };
+}
+
+/** Every class and every pupil a request names is of this school: none is passed over in silence. */
+async function refuseStrangers(
+  db: Db,
+  tenantId: string,
+  { mapping, exceptions = {} }: PromoteDto,
+): Promise<void> {
+  const targets = [...Object.values(mapping), ...Object.values(exceptions)];
+  const classIds = new Set([
+    ...Object.keys(mapping),
+    ...targets.filter((to) => to && to !== GRADUATED),
+  ]);
+  const ours = await db.class.count({ where: { tenantId, id: { in: [...classIds] } } });
+  if (ours < classIds.size) {
+    throw new NotFoundException({
+      code: 'CLASS_NOT_FOUND',
+      message: "Une des classes choisies n'existe pas dans cet établissement.",
+    });
+  }
+
+  const studentIds = Object.keys(exceptions);
+  const pupils = await db.student.count({ where: { tenantId, id: { in: studentIds } } });
+  if (pupils < studentIds.length) {
+    throw new NotFoundException({
+      code: 'STUDENT_NOT_FOUND',
+      message: "Un des élèves choisis n'existe pas dans cet établissement.",
+    });
+  }
 }
 
 function refuseUnlessReady(promotion: Promotion, moves: readonly PromotionMove[]): void {
