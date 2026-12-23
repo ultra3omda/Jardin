@@ -63,3 +63,18 @@ export class InviteTokenListItemDto {
   @ApiProperty({ enum: ['pending', 'consumed', 'expired'] })
   status!: InviteTokenStatus;
 }
+
+/** What an invitation opens, told to whoever holds its link. */
+export class InviteLookupDto {
+  @ApiProperty({ description: 'True when the link opens a school that already exists.' })
+  bound!: boolean;
+
+  @ApiProperty({ nullable: true, type: String, example: 'École des Oliviers' })
+  organizationName!: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'direction@ecole.tn' })
+  invitedEmail!: string | null;
+
+  @ApiProperty({ enum: UserRole, example: UserRole.SCHOOL_ADMIN })
+  intendedRole!: UserRole;
+}

@@ -9,14 +9,22 @@ import { InviteTokensController } from './invite-tokens.controller';
 import { InviteTokensService } from './invite-tokens.service';
 import { PlatformAnalyticsController } from './platform-analytics.controller';
 import { PlatformAnalyticsService } from './platform-analytics.service';
+import { SchoolInvitationsService } from './school-invitations.service';
 import { TenantsController } from './tenants.controller';
 import { TenantsService } from './tenants.service';
 
 @Module({
   imports: [EmailModule, DnsModule],
   controllers: [InviteTokensController, TenantsController, AuditController, PlatformAnalyticsController],
-  providers: [InviteTokensService, TenantsService, AuditService, PlatformAnalyticsService, DomainProvisioningService],
-  exports: [InviteTokensService, TenantsService],
+  providers: [
+    InviteTokensService,
+    SchoolInvitationsService,
+    TenantsService,
+    AuditService,
+    PlatformAnalyticsService,
+    DomainProvisioningService,
+  ],
+  exports: [InviteTokensService, SchoolInvitationsService, TenantsService],
 })
 export class AdminModule implements OnApplicationBootstrap {
   constructor(private readonly domains: DomainProvisioningService) {}

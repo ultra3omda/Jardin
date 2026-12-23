@@ -215,7 +215,7 @@ describe('Admin Tenants (e2e)', () => {
     expect(res.body.tenant.brand?.logoUrl).toBe('https://pub-demo.r2.dev/logo.png');
   });
 
-  it('SUPER_ADMIN seeds initial personas (teacher/parent/staff) + invites', async () => {
+  it('SUPER_ADMIN seeds initial personas (teacher/parent/staff)', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/admin/tenants')
       .set('Authorization', `Bearer ${superAdminAccessToken}`)
@@ -248,7 +248,7 @@ describe('Admin Tenants (e2e)', () => {
     expect(res.body.skipped).toContain(`padmin@${TEST_EMAIL_DOMAIN}`); // already the admin
     const roles = (res.body.created as Array<{ role: string }>).map((c) => c.role).sort();
     expect(roles).toEqual(['PARENT', 'STAFF', 'TEACHER']);
-    expect(res.body.created[0].inviteUrl).toMatch(/\/register\?token=/);
+    expect(res.body.created).toContainEqual({ email: `t1@${TEST_EMAIL_DOMAIN}`, role: 'TEACHER' });
 
     const users = await prisma.user.findMany({ where: { tenantId } });
     expect(users.map((u) => u.role).sort()).toEqual([

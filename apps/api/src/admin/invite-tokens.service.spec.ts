@@ -1,11 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { UserRole } from '@prisma/client';
+import { UserRole, type Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PrismaService } from '../common/prisma/prisma.service';
 import { hashRefreshToken } from '../auth/utils/token.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { PrismaService } from '../common/prisma/prisma.service';
 import { InviteTokensService } from './invite-tokens.service';
 
 type PrismaMock = {
@@ -13,21 +14,24 @@ type PrismaMock = {
     create: ReturnType<typeof vi.fn>;
     findUnique: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
-    update: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
   };
   auditLog: { create: ReturnType<typeof vi.fn> };
+  $transaction: ReturnType<typeof vi.fn>;
 };
 
 function buildPrismaMock(): PrismaMock {
-  return {
+  const mock: PrismaMock = {
     inviteToken: {
       create: vi.fn().mockResolvedValue({}),
       findUnique: vi.fn(),
       findMany: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     auditLog: { create: vi.fn().mockResolvedValue({}) },
+    $transaction: vi.fn((work: (tx: PrismaMock) => unknown) => work(mock)),
   };
+  return mock;
 }
 
 const baseToken = {
@@ -40,6 +44,8 @@ const baseToken = {
   expiresAt: new Date(Date.now() + 86_400_000),
   consumedAt: null as Date | null,
   createdAt: new Date(),
+  tenantId: null as string | null,
+  tenant: null as { name: string; deletedAt: Date | null } | null,
 };
 
 describe('InviteTokensService', () => {
@@ -51,6 +57,7 @@ describe('InviteTokensService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         InviteTokensService,
+        AuditTrailService,
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,
@@ -109,71 +116,23 @@ describe('InviteTokensService', () => {
     });
   });
 
-  describe('validateAndConsume', () => {
-    it('throws INVITE_TOKEN_UNKNOWN when no row matches the hash', async () => {
-      prisma.inviteToken.findUnique.mockResolvedValueOnce(null);
-      const err = await service
-        .validateAndConsume('plaintext-xyz', 'user-1', 'a@b.test')
-        .catch((e) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_TOKEN_UNKNOWN',
-      });
-    });
+  describe('validate', () => {
+    const refusalOf = (plaintext: string, email: string): Promise<unknown> =>
+      service.validate(plaintext, email).catch((err: BadRequestException) => err.getResponse());
 
-    it('throws INVITE_TOKEN_CONSUMED when consumedAt is already set', async () => {
-      prisma.inviteToken.findUnique.mockResolvedValueOnce({
-        ...baseToken,
-        consumedAt: new Date(),
-      });
-      const err = await service
-        .validateAndConsume('p', 'user-1', 'a@b.test')
-        .catch((e) => e);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_TOKEN_CONSUMED',
-      });
-    });
+    it.each([
+      ['INVITE_TOKEN_UNKNOWN', null],
+      ['INVITE_TOKEN_CONSUMED', { ...baseToken, consumedAt: new Date() }],
+      ['INVITE_TOKEN_EXPIRED', { ...baseToken, expiresAt: new Date(Date.now() - 1_000) }],
+      [
+        'INVITE_TOKEN_EXPIRED',
+        { ...baseToken, tenantId: 't1', tenant: { name: 'Fermée', deletedAt: new Date() } },
+      ],
+      ['INVITE_EMAIL_MISMATCH', { ...baseToken, invitedEmail: 'expected@test.example' }],
+    ])('refuses with %s', async (code, row) => {
+      prisma.inviteToken.findUnique.mockResolvedValueOnce(row);
 
-    it('throws INVITE_TOKEN_EXPIRED when expiresAt is in the past', async () => {
-      prisma.inviteToken.findUnique.mockResolvedValueOnce({
-        ...baseToken,
-        expiresAt: new Date(Date.now() - 1_000),
-      });
-      const err = await service
-        .validateAndConsume('p', 'user-1', 'a@b.test')
-        .catch((e) => e);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_TOKEN_EXPIRED',
-      });
-    });
-
-    it('throws INVITE_EMAIL_MISMATCH when invitedEmail is pinned and differs', async () => {
-      prisma.inviteToken.findUnique.mockResolvedValueOnce({
-        ...baseToken,
-        invitedEmail: 'expected@test.example',
-      });
-      const err = await service
-        .validateAndConsume('p', 'user-1', 'other@test.example')
-        .catch((e) => e);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_EMAIL_MISMATCH',
-      });
-    });
-
-    it('succeeds and marks consumedAt + consumedByUserId on valid token', async () => {
-      prisma.inviteToken.findUnique.mockResolvedValueOnce({ ...baseToken });
-      prisma.inviteToken.update.mockResolvedValueOnce({
-        ...baseToken,
-        consumedAt: new Date(),
-        consumedByUserId: 'user-1',
-      });
-
-      const result = await service.validateAndConsume('p', 'user-1', 'a@b.test');
-      expect(result.consumedByUserId).toBe('user-1');
-      expect(prisma.inviteToken.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: expect.objectContaining({ consumedByUserId: 'user-1', consumedAt: expect.any(Date) }),
-      });
+      expect(await refusalOf('p', 'other@test.example')).toMatchObject({ code });
     });
 
     it('accepts case-insensitive email match', async () => {
@@ -181,10 +140,33 @@ describe('InviteTokensService', () => {
         ...baseToken,
         invitedEmail: 'pinned@test.example',
       });
-      prisma.inviteToken.update.mockResolvedValueOnce({ ...baseToken });
-      await expect(
-        service.validateAndConsume('p', 'user-1', 'PINNED@test.example'),
-      ).resolves.toBeTruthy();
+
+      await expect(service.validate('p', 'PINNED@test.example')).resolves.toMatchObject({
+        id: 'inv-1',
+      });
+      expect(prisma.inviteToken.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('consume', () => {
+    const consume = (): Promise<void> =>
+      service.consume(prisma as unknown as Prisma.TransactionClient, 'inv-1', 'user-1');
+
+    it('uses up a link that nobody has used', async () => {
+      await consume();
+
+      expect(prisma.inviteToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', consumedAt: null, expiresAt: { gt: expect.any(Date) } },
+        data: { consumedAt: expect.any(Date), consumedByUserId: 'user-1' },
+      });
+    });
+
+    it('refuses the second of two answers to the same link', async () => {
+      prisma.inviteToken.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(consume()).rejects.toMatchObject({
+        response: { code: 'INVITE_TOKEN_CONSUMED' },
+      });
     });
   });
 
@@ -199,6 +181,7 @@ describe('InviteTokensService', () => {
         ...baseToken,
         consumedAt: new Date(),
       });
+      prisma.inviteToken.updateMany.mockResolvedValueOnce({ count: 0 });
       const err = await service.revoke('inv-1', 'super-1').catch((e) => e);
       expect((err as BadRequestException).getResponse()).toMatchObject({
         code: 'INVITE_TOKEN_ALREADY_CONSUMED',
@@ -207,10 +190,9 @@ describe('InviteTokensService', () => {
 
     it('sets expiresAt to now and writes audit', async () => {
       prisma.inviteToken.findUnique.mockResolvedValueOnce({ ...baseToken });
-      prisma.inviteToken.update.mockResolvedValueOnce({ ...baseToken });
       await service.revoke('inv-1', 'super-1');
-      const updateCall = prisma.inviteToken.update.mock.calls[0]?.[0];
-      expect(updateCall?.where).toEqual({ id: 'inv-1' });
+      const updateCall = prisma.inviteToken.updateMany.mock.calls[0]?.[0];
+      expect(updateCall?.where).toEqual({ id: 'inv-1', consumedAt: null });
       expect(updateCall?.data?.expiresAt).toBeInstanceOf(Date);
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -248,16 +230,21 @@ describe('InviteTokensService', () => {
     });
   });
 
-  describe('create — baseUrlOverride', () => {
-    it('builds the register URL from the override host when provided', async () => {
+  describe('create, for a school that exists', () => {
+    it('names the school in the invitation and in its trace, and leads to its own address', async () => {
       const result = await service.create(
         'super-1',
         { invitedEmail: 'a@b.tn' },
         {},
-        null,
-        'https://ecole.klasso.tn',
+        { tenantId: 't1', baseUrl: 'https://ecole.klasso.tn' },
       );
+
       expect(result.url.startsWith('https://ecole.klasso.tn/register?token=')).toBe(true);
+      expect(prisma.inviteToken.create.mock.calls[0]?.[0].data.tenantId).toBe('t1');
+      expect(prisma.auditLog.create.mock.calls[0]?.[0].data.metadata).toMatchObject({
+        inviteTokenId: result.id,
+        tenantId: 't1',
+      });
     });
   });
 });

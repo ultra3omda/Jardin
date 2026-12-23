@@ -91,8 +91,6 @@ export interface PersonaInput {
 export interface SeededPersona {
   email: string;
   role: PersonaRole;
-  inviteUrl: string;
-  inviteExpiresAt: string;
 }
 
 export interface SeedPersonasResponse {
@@ -100,7 +98,7 @@ export interface SeedPersonasResponse {
   skipped: string[];
 }
 
-/** Seed initial teacher/parent/staff accounts (+ invites) for a freshly created tenant. */
+/** Opens the first accounts of a school. Each person receives a link to choose a password. */
 export async function seedTenantPersonas(
   token: string,
   tenantId: string,

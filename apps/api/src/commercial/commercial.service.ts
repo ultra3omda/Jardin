@@ -14,10 +14,9 @@ import * as bcrypt from 'bcrypt';
 
 import { DEMO_TENANT_SLUG_PREFIX } from '../admin/constants/demo-tenants';
 import { InviteSummaryDto } from '../admin/dto/tenant-response.dto';
-import { InviteTokensService } from '../admin/invite-tokens.service';
+import { SchoolInvitationsService } from '../admin/school-invitations.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
-import { ResendService } from '../common/email/resend.service';
-import { InviteEmail } from '../common/email/templates/invite';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { R2Service } from '../common/r2/r2.service';
 import {
@@ -29,7 +28,6 @@ import {
 import { CreateCommercialAgentDto } from './dto/create-commercial-agent.dto';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 
-const INVITE_EXPIRES_IN_DAYS = 14;
 const CONTRACT_UPLOAD_TTL_S = 300;
 const CONTRACT_DOWNLOAD_TTL_S = 600;
 
@@ -49,8 +47,8 @@ export class CommercialService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly inviteTokens: InviteTokensService,
-    private readonly resend: ResendService,
+    private readonly invitations: SchoolInvitationsService,
+    private readonly auditTrail: AuditTrailService,
     private readonly r2: R2Service,
     private readonly config: ConfigService,
   ) {}
@@ -68,8 +66,9 @@ export class CommercialService {
 
   /**
    * Create the signed organization: tenant (PENDING_ONBOARDING) + contract +
-   * an invite bound to that tenant, then email the admin. No placeholder user
-   * is created — the SCHOOL_ADMIN account is provisioned at /register time.
+   * an invite bound to that tenant, all or nothing, then email the admin. No
+   * placeholder user is created — the SCHOOL_ADMIN account is provisioned at
+   * /register time.
    */
   async createOrganization(
     actorId: string,
@@ -87,7 +86,7 @@ export class CommercialService {
       throw new ConflictException({ code: 'SLUG_TAKEN', message: `Le slug "${slug}" est déjà utilisé.` });
     }
 
-    const { tenant, contract } = await this.prisma.$transaction(async (tx) => {
+    const { tenant, contract, invite } = await this.prisma.$transaction(async (tx) => {
       const newTenant = await tx.tenant.create({
         data: {
           id: createId(),
@@ -119,50 +118,19 @@ export class CommercialService {
             },
           })
         : null;
-      return { tenant: newTenant, contract: newContract };
+      const link = await this.invitations.issue(tx, newTenant, adminEmail, { id: actorId, meta });
+      await this.trace(tx, 'commercial.organization.created', actorId, meta, {
+        tenantId: newTenant.id,
+        slug,
+        adminEmail,
+        contractId: newContract?.id ?? null,
+        inviteTokenId: link.id,
+      });
+      return { tenant: newTenant, contract: newContract, invite: link };
     });
 
-    // Invite bound to the freshly created tenant → /register attaches the admin
-    // to it instead of creating a brand-new organization.
-    const invite = await this.inviteTokens.create(
-      actorId,
-      {
-        invitedEmail: adminEmail,
-        intendedRole: UserRole.SCHOOL_ADMIN,
-        expiresInDays: INVITE_EXPIRES_IN_DAYS,
-      },
-      meta,
-      tenant.id,
-    );
-
-    await this.writeAudit(
-      'commercial.organization.created',
-      actorId,
-      { tenantId: tenant.id, slug, adminEmail, contractId: contract?.id ?? null, inviteTokenId: invite.id },
-      meta,
-    );
-
-    let inviteEmailSent = false;
-    if (dto.sendInviteEmail !== false) {
-      const actor = await this.prisma.user.findUnique({
-        where: { id: actorId },
-        select: { firstName: true, lastName: true },
-      });
-      const inviterName = actor ? `${actor.firstName} ${actor.lastName}`.trim() : 'Klasso';
-      const result = await this.resend.send({
-        tenantId: null,
-        kind: 'school-invite',
-        to: adminEmail,
-        subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
-        template: InviteEmail({
-          inviterName,
-          registerUrl: invite.url,
-          expiresInDays: INVITE_EXPIRES_IN_DAYS,
-          tenantName: tenant.name,
-        }),
-      });
-      inviteEmailSent = result.success;
-    }
+    const inviteEmailSent =
+      dto.sendInviteEmail !== false && (await this.invitations.send(tenant, invite, actorId));
 
     return {
       organization: await this.buildSummary(tenant.id),
@@ -249,21 +217,27 @@ export class CommercialService {
     }
     const rounds = this.config.get<number>('bcryptRounds', 12);
     const passwordHash = await bcrypt.hash(dto.password, rounds);
-    const user = await this.prisma.user.create({
-      data: {
-        id: createId(),
-        tenantId: null,
+    const agent = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          id: createId(),
+          tenantId: null,
+          email,
+          passwordHash,
+          firstName: dto.firstName.trim(),
+          lastName: dto.lastName.trim(),
+          role: UserRole.COMMERCIAL,
+          locale: dto.locale ?? Locale.fr,
+          emailVerifiedAt: new Date(), // vetted by the super-admin → no email round-trip
+        },
+      });
+      await this.trace(tx, 'commercial.agent.created', superAdminId, meta, {
+        commercialId: user.id,
         email,
-        passwordHash,
-        firstName: dto.firstName.trim(),
-        lastName: dto.lastName.trim(),
-        role: UserRole.COMMERCIAL,
-        locale: dto.locale ?? Locale.fr,
-        emailVerifiedAt: new Date(), // vetted by the super-admin → no email round-trip
-      },
+      });
+      return user;
     });
-    await this.writeAudit('commercial.agent.created', superAdminId, { commercialId: user.id, email }, meta);
-    return this.agentToDto(user);
+    return this.agentToDto(agent);
   }
 
   async listAgents(): Promise<CommercialAgentDto[]> {
@@ -350,27 +324,18 @@ export class CommercialService {
     };
   }
 
-  private async writeAudit(
+  private trace(
+    tx: Prisma.TransactionClient,
     action: string,
     userId: string,
-    metadata: object,
-    meta: RequestMeta = {},
+    meta: RequestMeta,
+    metadata: Prisma.InputJsonObject,
   ): Promise<void> {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'commercial',
-          tenantId: null,
-          userId,
-          metadata: metadata as object,
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-      });
-    } catch (err) {
-      this.logger.error(`audit ${action} failed: ${String(err)}`);
-    }
+    return this.auditTrail.record(
+      { action, resource: 'commercial', metadata },
+      { id: userId, tenantId: null },
+      meta,
+      tx,
+    );
   }
 }

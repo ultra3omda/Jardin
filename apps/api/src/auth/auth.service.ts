@@ -8,14 +8,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { DEFAULT_TIME_ZONE, RESERVED_SLUGS } from '@ecole-saas/shared';
-import { createId } from '@paralleldrive/cuid2';
-import { Tenant, TenantStatus, User, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { Tenant, User } from '@prisma/client';
 
-import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { normalizeEmail } from '../users/accounts/new-account';
 import { isSchoolAccountRole } from '../users/accounts/school-account.roles';
 import { AccountSessionsService, type OpenedSession } from './core/account-sessions.service';
 import { AuthTrailService } from './core/auth-trail.service';
@@ -28,6 +23,7 @@ import { AuthResponseDto, MeResponseDto, TenantDto, UserDto } from './dto/auth-r
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from './email-verification.service';
+import { InviteRegistrationService } from './invite-registration.service';
 import { CredentialsService } from './login/credentials.service';
 import type { JwtPayload } from './strategies/jwt.strategy';
 import type { RequestMeta } from './utils/request-meta.utils';
@@ -48,7 +44,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
-    private readonly inviteTokens: InviteTokensService,
+    private readonly inviteRegistration: InviteRegistrationService,
     private readonly emailVerification: EmailVerificationService,
     private readonly credentials: CredentialsService,
     private readonly accountSessions: AccountSessionsService,
@@ -58,131 +54,11 @@ export class AuthService {
 
   // ===== Public API =====
 
+  /** Opens the account an invitation gives right to, and signs its owner in. */
   async register(dto: RegisterDto, meta: RequestMeta): Promise<AuthResponseDto> {
-    const email = normalizeEmail(dto.admin.email);
-    const slug = dto.tenant?.slug.toLowerCase();
-
-    // When the registrant brings new-tenant details, reject a taken slug up
-    // front — a cheap check before we even validate (and later consume) the
-    // invite. Tenant-bound invites (commercial flow) carry no slug here.
-    if (slug) {
-      if (RESERVED_SLUGS.has(slug)) {
-        throw new BadRequestException({
-          code: 'SLUG_RESERVED',
-          message: `Le slug "${slug}" est réservé.`,
-        });
-      }
-      const existing = await this.prisma.tenant.findUnique({ where: { slug } });
-      if (existing) {
-        throw new BadRequestException({
-          code: 'TENANT_SLUG_TAKEN',
-          message: `Tenant slug "${slug}" is already taken`,
-        });
-      }
-    }
-
-    // V1.5: /register is invite-only (Q4=B). Validate the token BEFORE
-    // touching the DB. The actual consume happens inside the tx below so
-    // tenant + user creation + token consume are atomic.
-    const invite = await this.inviteTokens.validate(dto.inviteToken, email);
-
-    // Only SCHOOL_ADMIN can be created via /register (creating/joining a tenant).
-    // Other roles (TEACHER, PARENT, STAFF) are provisioned by a SCHOOL_ADMIN
-    // inside their tenant; SUPER_ADMIN/COMMERCIAL never via /register.
-    if (invite.intendedRole !== UserRole.SCHOOL_ADMIN) {
-      throw new BadRequestException({
-        code: 'INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER',
-        message: `Invites with role ${invite.intendedRole} cannot be consumed via /register — only SCHOOL_ADMIN.`,
-      });
-    }
-
-    // GTM — two registration shapes depending on the invite:
-    //  • invite bound to a tenant → the commercial already created the org;
-    //    attach the new admin to it (no new tenant, no slug needed). The org
-    //    stays PENDING_ONBOARDING so the admin is forced through the wizard.
-    //  • unbound invite → legacy self-serve: the admin creates a brand-new
-    //    tenant from dto.tenant (still PENDING_ONBOARDING).
-    //  NB: use Boolean() — a mock/DB row may carry `undefined` vs `null`.
-    const boundToExistingTenant = Boolean(invite.tenantId);
-    if (!boundToExistingTenant && !dto.tenant) {
-      throw new BadRequestException({
-        code: 'TENANT_DETAILS_REQUIRED',
-        message: 'Cette invitation nécessite les informations de l’organisation.',
-      });
-    }
-
-    const rounds = this.config.get<number>('bcryptRounds', 12);
-    const passwordHash = await bcrypt.hash(dto.admin.password, rounds);
-
-    // V1.6: when the invite is bound to a specific email, the inviter has
-    // already vetted that exact address (and validate() above just confirmed
-    // admin.email matches it). We therefore trust it and mark the email as
-    // verified at registration, so the invitee can re-login immediately without
-    // the email round-trip. Open (email-less) invites keep the verification
-    // gate, since no one has vetted the address the invitee typed in.
-    const autoVerified = invite.invitedEmail !== null;
-
-    const userId = createId();
-    const { tenant, user } = await this.prisma.$transaction(async (tx) => {
-      // Consume the invite token in the same tx — atomic with tenant+user
-      // creation. If anything below throws, the consume is rolled back. The
-      // condition stops a second registration sent at the same moment.
-      const now = new Date();
-      const { count } = await tx.inviteToken.updateMany({
-        where: { id: invite.id, consumedAt: null, expiresAt: { gt: now } },
-        data: { consumedAt: now, consumedByUserId: userId },
-      });
-      if (count === 0) {
-        throw new BadRequestException({
-          code: 'INVITE_TOKEN_CONSUMED',
-          message: 'This invite token has already been used.',
-        });
-      }
-      const targetTenant = boundToExistingTenant
-        ? await tx.tenant.findUniqueOrThrow({ where: { id: invite.tenantId! } })
-        : await tx.tenant.create({
-            data: {
-              id: createId(),
-              name: dto.tenant!.name.trim(),
-              slug: slug!,
-              type: dto.tenant!.type,
-              locale: dto.tenant!.locale ?? 'fr',
-              timezone: dto.tenant!.timezone ?? DEFAULT_TIME_ZONE,
-              // A self-service org must complete the blocking onboarding wizard.
-              // Set explicitly: the column default is ACTIVE (ADR 0016 §9).
-              status: TenantStatus.PENDING_ONBOARDING,
-            },
-          });
-      const newUser = await tx.user.create({
-        data: {
-          id: userId,
-          tenantId: targetTenant.id,
-          email,
-          passwordHash,
-          firstName: dto.admin.firstName.trim(),
-          lastName: dto.admin.lastName.trim(),
-          role: UserRole.SCHOOL_ADMIN,
-          locale: dto.admin.locale ?? 'fr',
-          emailVerifiedAt: autoVerified ? new Date() : null,
-        },
-      });
-      return { tenant: targetTenant, user: newUser };
-    });
-
-    await this.trail.record('auth.register', {
-      userId: user.id,
-      tenantId: tenant.id,
-      metadata: { inviteTokenId: invite.id },
-      ...meta,
-    });
-
-    // V1.5/V1.6: only open invites need the verification email — email-bound
-    // invites are auto-verified above. Best-effort either way: failure is logged
-    // inside the service and does NOT block registration.
-    if (!autoVerified) {
-      await this.emailVerification.mintAndSend(user, meta);
-    }
-
+    const { user, tenant, isAddressUnverified } = await this.inviteRegistration.register(dto, meta);
+    // Best-effort: failure is logged inside the service and does NOT block registration.
+    if (isAddressUnverified) await this.emailVerification.mintAndSend(user, meta);
     return this.issueTokensAndBuildResponse(user, tenant, meta);
   }
 

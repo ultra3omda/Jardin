@@ -36,13 +36,13 @@ function deps(overrides: Record<string, unknown> = {}) {
     isReady: vi.fn().mockResolvedValue(true),
     removeDomain: vi.fn(),
   };
-  const resend = { send: vi.fn().mockResolvedValue({ success: true }) };
-  const invites = {
-    create: vi.fn().mockResolvedValue({
+  const invitations = {
+    issue: vi.fn().mockResolvedValue({
       id: 'i1',
       url: 'https://ecole.klasso.tn/register?token=x',
       expiresAt: '2030-01-01',
     }),
+    send: vi.fn().mockResolvedValue(true),
   };
   const config = {
     get: (k: string) =>
@@ -59,7 +59,7 @@ function deps(overrides: Record<string, unknown> = {}) {
     get: vi.fn().mockReturnValue(undefined),
     run: vi.fn().mockImplementation((_ctx: unknown, work: () => Promise<unknown>) => work()),
   };
-  return { prisma, dns, vercel, resend, invites, config, tenantContext, ...overrides };
+  return { prisma, dns, vercel, invitations, config, tenantContext, ...overrides };
 }
 
 function make(d: ReturnType<typeof deps>) {
@@ -68,8 +68,7 @@ function make(d: ReturnType<typeof deps>) {
     d.vercel as any,
     d.prisma as any,
     d.config as any,
-    d.resend as any,
-    d.invites as any,
+    d.invitations as any,
     d.tenantContext as any,
   );
 }
@@ -83,14 +82,14 @@ describe('DomainProvisioningService', () => {
 
     expect(d.dns.upsertCname).toHaveBeenCalledWith('ecole', 'cname.vercel-dns.com.');
     expect(d.vercel.addDomain).toHaveBeenCalledWith('ecole.klasso.tn');
-    expect(d.invites.create).toHaveBeenCalledWith(
-      'super1',
+    expect(d.invitations.issue).toHaveBeenCalledWith(
       expect.anything(),
-      expect.anything(),
-      't1',
+      expect.objectContaining({ id: 't1' }),
+      'admin@ecole.tn',
+      { id: 'super1' },
       'https://ecole.klasso.tn',
     );
-    expect(d.resend.send).toHaveBeenCalled();
+    expect(d.invitations.send).toHaveBeenCalled();
 
     const last = (d.prisma.tenant.update.mock.calls as any[][]).at(-1)![0] as any;
     expect(last.data.domainStatus).toBe(DomainStatus.ACTIVE);
@@ -103,15 +102,15 @@ describe('DomainProvisioningService', () => {
 
     const last = (d.prisma.tenant.update.mock.calls as any[][]).at(-1)![0] as any;
     expect(last.data.domainStatus).toBe(DomainStatus.FAILED);
-    // fallback invite uses no baseUrlOverride (5th arg undefined)
-    expect(d.invites.create).toHaveBeenCalledWith(
-      'super1',
+    // The fallback link leads to the site of Klasso, not to an address that does not work.
+    expect(d.invitations.issue).toHaveBeenCalledWith(
       expect.anything(),
-      expect.anything(),
-      't1',
+      expect.objectContaining({ id: 't1' }),
+      'admin@ecole.tn',
+      { id: 'super1' },
       undefined,
     );
-    expect(d.resend.send).toHaveBeenCalled();
+    expect(d.invitations.send).toHaveBeenCalled();
   });
 
   it('marks FAILED when OVH throws', async () => {
@@ -139,7 +138,7 @@ describe('DomainProvisioningService', () => {
     // vercel is ready → success path
     d.vercel.isReady = vi.fn().mockResolvedValue(true);
     // invite creation throws after ACTIVE is written
-    d.invites.create = vi.fn().mockRejectedValue(new Error('smtp timeout'));
+    d.invitations.issue = vi.fn().mockRejectedValue(new Error('smtp timeout'));
 
     await expect(make(d).provision('t1', 'super1')).resolves.toBeUndefined();
 
