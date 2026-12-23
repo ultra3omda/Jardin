@@ -30,6 +30,13 @@ if (typeof HTMLDialogElement !== 'undefined' && !('showModal' in HTMLDialogEleme
   });
 }
 
+/** jsdom has no screen: no media query ever applies. */
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  Object.assign(window, {
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  });
+}
+
 /** jsdom has no layout, so nothing to scroll: lists call this on their highlighted option. */
 if (typeof Element !== 'undefined' && !('scrollIntoView' in Element.prototype)) {
   Object.assign(Element.prototype, { scrollIntoView() {} });

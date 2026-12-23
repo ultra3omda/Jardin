@@ -1,21 +1,27 @@
 'use client';
 
-import { QueryClientProvider } from '@tanstack/react-query';
-import { useRouter } from '@/i18n/routing';
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { Toaster } from '@/components/ui/toaster';
+import { useRouter } from '@/i18n/routing';
 import { coverDirectRequests } from '@/lib/api/http';
 import { queryClient } from '@/lib/api/query-client';
 import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { pageTitle } from '@/lib/nav/current-page';
+import { getNavForUser } from '@/lib/nav/menu';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
+import { usePageTitle } from '@/lib/ui/use-page-title';
+
+const CONTENT_ID = 'contenu';
 
 /** The back-office: its pages, once the session is open, inside their frame. */
 export function AppShellClient({ children }: { children: ReactNode }) {
@@ -40,7 +46,9 @@ function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
+  const pathname = usePathname() ?? '';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  usePageTitle(user ? pageTitle(getNavForUser(user, tenant), pathname) : undefined);
 
   // V1.7-A — Subdomain<->JWT slug consistency (UX guard; isolation stays on the
   // JWT, D3). If the branded host disagrees with the session tenant, log out and
@@ -96,6 +104,12 @@ function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <a
+        href={`#${CONTENT_ID}`}
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-navy-900 focus:shadow-lg"
+      >
+        Aller au contenu
+      </a>
       <div className="flex min-h-screen bg-paper-50">
         <Sidebar
           onLogout={() => void endSession()}
@@ -103,8 +117,10 @@ function AppShell({ children }: { children: ReactNode }) {
           onClose={() => setMobileNavOpen(false)}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onMenuClick={() => setMobileNavOpen(true)} />
-          <main className="flex-1 px-4 pb-6 sm:px-6">{children}</main>
+          <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
+          <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
+            {children}
+          </main>
         </div>
       </div>
       <Toaster />

@@ -15,6 +15,7 @@ import { AppShellClient } from './app-shell-client';
 const replace = vi.fn();
 
 vi.mock('@/lib/auth/navigation', () => ({ hardNavigate: vi.fn() }));
+vi.mock('next/navigation', () => ({ usePathname: () => window.location.pathname }));
 vi.mock('@/i18n/routing', () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
   usePathname: () => '/absences',
@@ -118,6 +119,32 @@ describe('a page of the back-office that loads', () => {
 
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login?next=%2Fabsences'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('the frame of a page', () => {
+  it('names the browser tab after the page', async () => {
+    fakeApi();
+    openBackOffice();
+    await screen.findByLabelText('Remarque');
+    expect(document.title).toBe('Présences/Absences — Klasso');
+  });
+
+  it('lets the keyboard jump over the menu, right to the page', async () => {
+    fakeApi();
+    openBackOffice();
+    const field = await screen.findByLabelText('Remarque');
+    document.body.focus();
+
+    await userEvent.tab();
+
+    const skipLink = screen.getByRole('link', { name: 'Aller au contenu' });
+    expect(skipLink).toHaveFocus();
+    const page = document.querySelector(skipLink.getAttribute('href')!);
+    expect(page).toBe(screen.getByRole('main'));
+    expect(page).toContainElement(field);
+    // Without it, the browser scrolls to the page but Tab goes on from the menu.
+    expect(page).toHaveAttribute('tabindex', '-1');
   });
 });
 
