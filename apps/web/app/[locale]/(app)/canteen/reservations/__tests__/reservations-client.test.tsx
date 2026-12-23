@@ -1,15 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   browserTab,
+  closeSchool,
   fakeSchoolApi,
   paginatedStudents,
   pupil,
   refuse,
   signIn,
-  signOut,
 } from '@/lib/api/__tests__/fake-school-api';
 import { ReservationsClient } from '../reservations-client';
 
@@ -39,10 +39,7 @@ async function openClass() {
 }
 
 beforeEach(() => signIn('STAFF'));
-afterEach(() => {
-  signOut();
-  vi.unstubAllGlobals();
-});
+afterEach(closeSchool);
 
 describe('Réservations cantine', () => {
   it('lists the pupils of the chosen class with their reservation', async () => {

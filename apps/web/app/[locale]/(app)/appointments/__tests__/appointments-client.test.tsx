@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   browserTab,
+  closeSchool,
   fakeSchoolApi,
   paginatedStudents,
   pupil,
   signIn,
-  signOut,
 } from '@/lib/api/__tests__/fake-school-api';
 import { AppointmentsClient } from '../appointments-client';
 
@@ -31,10 +31,7 @@ function appointment(id: string, studentId: string) {
 }
 
 beforeEach(() => signIn('SCHOOL_ADMIN'));
-afterEach(() => {
-  signOut();
-  vi.unstubAllGlobals();
-});
+afterEach(closeSchool);
 
 describe('Rendez-vous', () => {
   it('names the pupil of each appointment, never a technical id', async () => {

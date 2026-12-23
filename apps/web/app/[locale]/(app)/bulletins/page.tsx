@@ -1,8 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { FileText } from 'lucide-react';
+import { listClasses } from '@/lib/api/classes';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -31,7 +34,8 @@ async function apiFetch<T>(path: string, token: string, opts?: RequestInit): Pro
 export default function BulletinsPage() {
   const token = useAuthStore((s) => s.accessToken);
   const isParent = useAuthStore((s) => s.user?.role) === 'PARENT';
-  const [students, setStudents] = useState<StudentOption[]>([]);
+  const [children, setChildren] = useState<StudentOption[]>([]);
+  const [classId, setClassId] = useState('');
   const [periods, setPeriods] = useState<PeriodOption[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState('');
   const [bulletinsMap, setBulletinsMap] = useState<Map<string, BulletinInfo | null>>(new Map());
@@ -41,28 +45,38 @@ export default function BulletinsPage() {
   const [progressCount, setProgressCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const isGenerating = generating.size > 0 || totalCount > 0;
+
+  // One class at a time: the page asks for one status per pupil.
+  const classesQuery = useResource(['bulletins', 'classes'], (t) => listClasses(t), {
+    enabled: !isParent,
+  });
+  const rosterQuery = useStudentDirectory({ classId, enabled: !isParent && !!classId });
+  const students = useMemo<StudentOption[]>(
+    () =>
+      isParent
+        ? children
+        : (rosterQuery.data ?? []).map((s) => ({ ...s, classroom: s.className ?? '' })),
+    [isParent, children, rosterQuery.data],
+  );
 
   const loadBase = useCallback(async () => {
     if (!token) return;
     setLoadState('loading');
     try {
-      const studentsReq = isParent
-        ? apiFetch<MyChild[]>('/api/students/my-children', token).then((rows) => ({
-            items: (rows ?? []).map((c) => ({
-              id: c.id,
-              firstName: c.firstName,
-              lastName: c.lastName,
-              classroom: c.className ?? '',
-            })),
-          }))
-        : apiFetch<{ items: StudentOption[] }>('/api/students?limit=200', token);
-      const [sData, pData] = await Promise.all([
-        studentsReq,
+      const [myChildren, pData] = await Promise.all([
+        isParent ? apiFetch<MyChild[]>('/api/students/my-children', token) : [],
         apiFetch<{ items: PeriodOption[] }>('/api/grade-periods', token),
       ]);
-      const sItems = sData?.items ?? [];
       const pItems = pData?.items ?? [];
-      setStudents(sItems);
+      setChildren(
+        (myChildren ?? []).map((c) => ({
+          id: c.id,
+          firstName: c.firstName,
+          lastName: c.lastName,
+          classroom: c.className ?? '',
+        })),
+      );
       setPeriods(pItems);
       if (pItems.length > 0) setSelectedPeriodId(pItems[pItems.length - 1].id);
       setLoadState('ready');
@@ -75,8 +89,10 @@ export default function BulletinsPage() {
     void loadBase();
   }, [loadBase]);
 
+  const statusRequest = useRef(0);
   const loadBulletins = useCallback(async () => {
     if (!token || !selectedPeriodId || students.length === 0) return;
+    const request = ++statusRequest.current;
     setLoadingBulletins(true);
     const results = await Promise.allSettled(
       students.map((s) =>
@@ -85,6 +101,8 @@ export default function BulletinsPage() {
           .catch(() => ({ studentId: s.id, bulletin: null })),
       ),
     );
+    // Another class or period was chosen meanwhile: its own answer is on the way.
+    if (request !== statusRequest.current) return;
     const map = new Map<string, BulletinInfo | null>();
     for (const r of results) {
       if (r.status === 'fulfilled') map.set(r.value.studentId, r.value.bulletin);
@@ -96,6 +114,12 @@ export default function BulletinsPage() {
   useEffect(() => {
     void loadBulletins();
   }, [loadBulletins]);
+
+  function retry() {
+    if (loadState === 'error') void loadBase();
+    if (classesQuery.isError) classesQuery.refetch();
+    if (rosterQuery.isError) rosterQuery.refetch();
+  }
 
   function clearGenerating(studentId: string) {
     setGenerating((prev) => {
@@ -172,7 +196,28 @@ export default function BulletinsPage() {
           isParent ? 'Téléchargez les bulletins de vos enfants.' : 'Générez et téléchargez les bulletins de notes.'
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {!isParent && (
+              <>
+                <label htmlFor="bulletin-class" className="sr-only">
+                  Classe
+                </label>
+                <select
+                  id="bulletin-class"
+                  className="rounded-md border px-3 py-2 text-sm"
+                  value={classId}
+                  disabled={isGenerating}
+                  onChange={(e) => setClassId(e.target.value)}
+                >
+                  <option value="">Sélectionner une classe…</option>
+                  {classesQuery.data?.items.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {c.schoolYear}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             <label htmlFor="bulletin-period" className="sr-only">
               Période
             </label>
@@ -180,6 +225,7 @@ export default function BulletinsPage() {
               id="bulletin-period"
               className="rounded-md border px-3 py-2 text-sm"
               value={selectedPeriodId}
+              disabled={isGenerating}
               onChange={(e) => setSelectedPeriodId(e.target.value)}
             >
               {periods.map((p) => (
@@ -196,7 +242,8 @@ export default function BulletinsPage() {
               ) : (
                 <button
                   onClick={() => void handleGenerateAll()}
-                  className="rounded-md bg-ambre-500 px-4 py-2 text-sm font-medium text-white hover:bg-ambre-600"
+                  disabled={students.length === 0}
+                  className="rounded-md bg-ambre-500 px-4 py-2 text-sm font-medium text-white hover:bg-ambre-600 disabled:opacity-50"
                 >
                   Générer tous
                 </button>
@@ -211,10 +258,16 @@ export default function BulletinsPage() {
         </div>
       )}
 
-      {loadState === 'loading' || loadingBulletins ? (
+      {loadState === 'loading' || loadingBulletins || rosterQuery.isLoading ? (
         <TableSkeleton rows={5} cols={5} />
-      ) : loadState === 'error' ? (
-        <ErrorRetry message="Impossible de charger les bulletins." onRetry={() => void loadBase()} />
+      ) : loadState === 'error' || classesQuery.isError || rosterQuery.isError ? (
+        <ErrorRetry message="Impossible de charger les bulletins." onRetry={retry} />
+      ) : !isParent && !classId ? (
+        <EmptyState
+          icon={<FileText className="h-8 w-8" aria-hidden="true" />}
+          title="Choisissez une classe"
+          description="Ses élèves et l'état de leurs bulletins s'afficheront ici."
+        />
       ) : students.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-8 w-8" aria-hidden="true" />}

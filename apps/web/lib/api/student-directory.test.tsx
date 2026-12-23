@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   browserTab,
+  closeSchool,
   fakeSchoolApi,
   pupil,
   refuse,
@@ -15,10 +16,7 @@ const LINA = pupil('s1', 'Lina', 'Ben Ali', 'c1');
 const ELYES = pupil('s2', 'Élyes', 'Zouari', 'c2');
 
 beforeEach(() => signIn('SCHOOL_ADMIN'));
-afterEach(() => {
-  signOut();
-  vi.unstubAllGlobals();
-});
+afterEach(closeSchool);
 
 function directoryOf(...items: unknown[]) {
   return { '/api/students/directory': () => ({ items, total: items.length }) };

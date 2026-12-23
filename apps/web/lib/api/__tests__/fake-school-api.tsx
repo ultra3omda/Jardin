@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
@@ -20,7 +21,8 @@ export function refuse(status: number): Refusal {
 /**
  * Replaces the network with a fake school API, so that a test follows a screen
  * from the request to what is displayed. Keys are paths without query string; an
- * unknown path answers 404, like the real API. Returns the requested URLs.
+ * unknown path answers 404 and `null` an empty body, like the real API. Returns
+ * the requested URLs.
  */
 export function fakeSchoolApi(routes: Record<string, Answer>): string[] {
   const requested: string[] = [];
@@ -29,10 +31,10 @@ export function fakeSchoolApi(routes: Record<string, Answer>): string[] {
     vi.fn(async (input: string, init?: RequestInit) => {
       requested.push(input);
       const url = new URL(input, 'http://school.test');
-      const answer = routes[url.pathname]?.(url, init) ?? refuse(404);
-      return answer instanceof Refusal
-        ? new Response('{}', { status: answer.status })
-        : new Response(JSON.stringify(answer), { status: 200 });
+      const route = routes[url.pathname];
+      const answer = route ? await route(url, init) : refuse(404);
+      if (answer instanceof Refusal) return new Response('{}', { status: answer.status });
+      return new Response(answer === null ? '' : JSON.stringify(answer), { status: 200 });
     }),
   );
   return requested;
@@ -72,6 +74,13 @@ export function signIn(role: UserRole, id = `user-${role}`): void {
 
 export function signOut(): void {
   useAuthStore.getState().clear();
+}
+
+/** Ends a test: unmounts the screen first, so that it does not react to the session closing. */
+export function closeSchool(): void {
+  cleanup();
+  signOut();
+  vi.unstubAllGlobals();
 }
 
 /** Provider for one browser tab: everything rendered with it shares the same cache. */

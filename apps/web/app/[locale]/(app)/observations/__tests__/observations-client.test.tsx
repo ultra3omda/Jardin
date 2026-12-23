@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   browserTab,
+  closeSchool,
   fakeSchoolApi,
   paginatedStudents,
   pupil,
   refuse,
   signIn,
-  signOut,
 } from '@/lib/api/__tests__/fake-school-api';
 import { ObservationsClient } from '../observations-client';
 
@@ -49,10 +49,7 @@ function schoolWith(pupils: () => unknown, observations: unknown[] = []) {
 const wholeSchool = () => ({ items: [LINA, ELYES], total: 2 });
 
 beforeEach(() => signIn('TEACHER'));
-afterEach(() => {
-  signOut();
-  vi.unstubAllGlobals();
-});
+afterEach(closeSchool);
 
 describe('Observations', () => {
   it('lets a teacher record an observation for any pupil of the school', async () => {
