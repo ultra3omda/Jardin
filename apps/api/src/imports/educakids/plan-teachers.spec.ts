@@ -185,6 +185,23 @@ describe('planTeachers, for teachers who are already there', () => {
     expect(plan([row(2, { cin: '', phone: '' })], [known]).create).toEqual([]);
   });
 
+  it('finds by their number the ones whose name was misspelt', () => {
+    const data = { ...nameOnly, phone: '20 123 456' };
+    const first = written(plan([row(2, { ...data, firstName: 'Muna' })]));
+
+    expect(plan([row(2, data)], first)).toEqual(nothing);
+  });
+
+  it('does not take for them a sister who gives the same number', () => {
+    const data = { ...nameOnly, phone: '20 123 456' };
+    const first = written(plan([row(2, data)]));
+
+    const { create, remarks } = plan([row(2, { ...data, firstName: 'Salma' })], first);
+
+    expect(create).toMatchObject([{ firstName: 'Salma' }]);
+    expect(remarks).toContainEqual({ code: 'absent-teachers', item: 'compte teacher-1' });
+  });
+
   it('finds by name the ones entered by hand, when there is only one', () => {
     expect(plan([row(2, nameOnly)], [account('mouna')]).create).toEqual([]);
 

@@ -10,6 +10,7 @@ import { haveCommonWord, nameKey } from './names';
 import { internationalPhone, isFiller, tunisianPhone } from './phone';
 import { type Remark, remarksOn } from './remarks';
 import type { KnownAccount, SchoolSnapshot } from './school-snapshot';
+import { isMisspelling } from './spelling';
 
 export interface NewTeacher {
   id: string;
@@ -178,6 +179,11 @@ const SIGNS: readonly ((person: Person, account: KnownAccount) => boolean)[] = [
   hasTheirRef,
   ({ email, name }, account) =>
     email === normalizeEmail(account.email) && haveCommonWord(name, nameOf(account)),
+  // A number can be the school's, or a sister's: less than an address says who somebody is.
+  ({ phone, name }, account) =>
+    phone !== null &&
+    phone === tunisianPhone(account.phone) &&
+    isMisspelling(name, nameOf(account)),
   ({ name }, account) => name !== '' && name === nameOf(account),
 ];
 
