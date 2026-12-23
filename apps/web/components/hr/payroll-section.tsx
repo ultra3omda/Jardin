@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { HR_KEY, listPayslips, type Payslip } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { formatMoney } from '@/lib/ui/format-money';
+import { ofPerson } from '@/lib/ui/of-person';
 
 import { EmployeeName } from './employee-name';
 import { GeneratePayslip } from './generate-payslip';
@@ -80,7 +81,7 @@ function PayslipRow({ payslip, onOpen }: { payslip: Payslip; onOpen: (id: string
           type="button"
           variant="outline"
           size="sm"
-          aria-label={`Ouvrir la fiche de ${employeeName}, ${monthText(period)}`}
+          aria-label={`Ouvrir la fiche ${ofPerson(employeeName)}, ${monthText(period)}`}
           onClick={() => onOpen(id)}
         >
           Ouvrir

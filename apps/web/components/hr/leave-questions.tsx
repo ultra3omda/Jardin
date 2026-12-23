@@ -3,6 +3,7 @@
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { answerLeave, cancelLeave, HR_KEY, type LeaveRequest } from '@/lib/api/hr';
+import { ofPerson } from '@/lib/ui/of-person';
 
 import { LEAVE_TYPE_LABELS } from './labels';
 import { useLeaveBalance } from './leave-balance';
@@ -40,7 +41,7 @@ function Approval({ leave, onClose }: Props) {
   ];
   return (
     <ConfirmedAction
-      title={`Approuver le congé de ${employeeName} ?`}
+      title={`Approuver le congé ${ofPerson(employeeName)} ?`}
       description={sentences.filter(Boolean).join(' ')}
       confirmLabel="Approuver"
       act={(token) => answerLeave(token, id, { status: 'APPROVED' })}
@@ -57,7 +58,7 @@ function Refusal({ leave, onClose }: Props) {
   const { id, employeeName, type } = leave;
   return (
     <ReasonDialog
-      title={`Refuser le congé de ${employeeName} ?`}
+      title={`Refuser le congé ${ofPerson(employeeName)} ?`}
       description={`${LEAVE_TYPE_LABELS[type]} ${whenOff(leave)}. ${employeeName} lira le motif du refus.`}
       label="Motif du refus"
       confirmLabel="Refuser"
@@ -79,7 +80,7 @@ function CancelLeave({ leave, onClose }: Props) {
     : 'Elle disparaît de la liste.';
   return (
     <ConfirmAction
-      title={`Annuler ${what} de ${employeeName} ?`}
+      title={`Annuler ${what} ${ofPerson(employeeName)} ?`}
       description={`Congé ${whenOff(leave)}. ${consequence} ${employeeName} reçoit une notification.`}
       confirmLabel={`Annuler ${what}`}
       cancelLabel="Retour"

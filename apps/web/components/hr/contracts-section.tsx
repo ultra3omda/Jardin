@@ -8,6 +8,7 @@ import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { formatDay } from '@/lib/ui/format-day';
 import { formatMoney } from '@/lib/ui/format-money';
+import { ofPerson } from '@/lib/ui/of-person';
 
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
 import { EmployeeName } from './employee-name';
@@ -84,7 +85,7 @@ function ContractRow({ contract, onAsk }: RowProps) {
               type="button"
               variant="outline"
               size="sm"
-              aria-label={`${label} le contrat de ${employeeName}`}
+              aria-label={`${label} le contrat ${ofPerson(employeeName)}`}
               onClick={() => onAsk({ kind, contract })}
             >
               {label}

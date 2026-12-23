@@ -3,6 +3,7 @@
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { cancelPayslip, deletePayslip, HR_KEY, issuePayslip, type Payslip } from '@/lib/api/hr';
 import { formatMoney } from '@/lib/ui/format-money';
+import { ofPerson } from '@/lib/ui/of-person';
 
 import { monthText, monthTitle } from './payslip-text';
 import { ReasonDialog } from './reason-dialog';
@@ -23,7 +24,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   if (question === 'issue') {
     return (
       <ConfirmedAction
-        title={`Émettre la fiche de paie de ${employeeName} ?`}
+        title={`Émettre la fiche de paie ${ofPerson(employeeName)} ?`}
         description={`${monthTitle(period)}, net à payer : ${formatMoney(netSalary, currency)}. ${employeeName} pourra la lire et la télécharger. Une fiche émise ne se modifie plus.`}
         confirmLabel="Émettre"
         act={(token) => issuePayslip(token, id)}
@@ -38,7 +39,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   if (question === 'delete') {
     return (
       <ConfirmedAction
-        title={`Supprimer le brouillon de ${employeeName} ?`}
+        title={`Supprimer le brouillon ${ofPerson(employeeName)} ?`}
         description={`La fiche de ${monthText(period)} et ses lignes sont effacées. Vous pourrez la générer de nouveau.`}
         confirmLabel="Supprimer"
         destructive
@@ -53,7 +54,7 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   }
   return (
     <ReasonDialog
-      title={`Annuler la fiche de paie de ${employeeName} ?`}
+      title={`Annuler la fiche de paie ${ofPerson(employeeName)} ?`}
       description={`${monthTitle(period)}. ${employeeName} lira le motif. Vous pourrez ensuite générer une nouvelle fiche pour ce mois.`}
       label="Motif de l’annulation"
       confirmLabel="Annuler la fiche"

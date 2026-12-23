@@ -14,6 +14,7 @@ import { addPayslipLine, getPayslip, HR_KEY, removePayslipLine, type Payslip } f
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { ofPerson } from '@/lib/ui/of-person';
 import type { PayslipLineValues } from '@/lib/validation/hr.schemas';
 
 import { useDownloadPayslip } from './download-payslip';
@@ -36,7 +37,7 @@ export function PayslipWindow({ id, onClose }: Props) {
     <Modal
       open
       size="xl"
-      title={data ? `Fiche de paie de ${data.employeeName}` : 'Fiche de paie'}
+      title={data ? `Fiche de paie ${ofPerson(data.employeeName)}` : 'Fiche de paie'}
       description={data && monthTitle(data.period)}
       onClose={onClose}
       // A line may have been typed.

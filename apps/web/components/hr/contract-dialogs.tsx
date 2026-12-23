@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/hr';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { ofPerson } from '@/lib/ui/of-person';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   contractChanges,
@@ -47,7 +48,7 @@ export function ContractDialogs({ question, onClose }: Props) {
   if (kind === 'end') {
     return (
       <ConfirmedAction
-        title={`Clôturer le contrat de ${employeeName} ?`}
+        title={`Clôturer le contrat ${ofPerson(employeeName)} ?`}
         description="Il s’arrête aujourd’hui. Le mois en cours reste payé à partir de ce contrat, les mois suivants ne le seront plus."
         confirmLabel="Clôturer"
         act={(token) => endContract(token, id)}
@@ -61,7 +62,7 @@ export function ContractDialogs({ question, onClose }: Props) {
   }
   return (
     <ConfirmedAction
-      title={`Supprimer le contrat de ${employeeName} ?`}
+      title={`Supprimer le contrat ${ofPerson(employeeName)} ?`}
       description="À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste."
       confirmLabel="Supprimer"
       destructive

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { HR_KEY, listLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
+import { ofPerson } from '@/lib/ui/of-person';
 
 import { EmployeeName } from './employee-name';
 import { LEAVE_STATUSES, LEAVE_TYPE_LABELS } from './labels';
@@ -135,7 +136,7 @@ function LeaveActions({ leave, onAsk }: RowProps) {
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`${ACTIONS[kind]} le congé de ${leave.employeeName}`}
+            aria-label={`${ACTIONS[kind]} le congé ${ofPerson(leave.employeeName)}`}
             onClick={() => onAsk({ kind, leave })}
           >
             {ACTIONS[kind]}
