@@ -71,6 +71,7 @@ COPY --from=build /repo/packages/shared/dist ./packages/shared/dist
 # api build output + prisma (schema + migrations, read by migrate deploy).
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/api/prisma ./apps/api/prisma
+COPY apps/api/assets ./apps/api/assets
 COPY --from=build /repo/apps/api/dist ./apps/api/dist
 # Compared by deploy.sh with what is installed on the server.
 COPY deploy ./deploy
