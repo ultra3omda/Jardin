@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 
 import { Sex } from '@prisma/client';
 
-import { type GapCode, isGapCode } from './import-gaps';
+import { type GapCode, isGapCode } from './remarks';
 import { ImportRefusal } from './import-refusal';
 
 export interface ImportOptions {
