@@ -7,35 +7,66 @@
 # Certificates are issued per host name (HTTP-01), so a name must already
 # point at the server before its block can obtain one.
 
-(klasso_static_headers) {
+# A container of Klasso, on a port of this machine. While a deployment replaces
+# it, visitors wait a few seconds for the new one instead of getting an error.
+(klasso_app) {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{args.0} {
+		lb_try_duration 30s
+		lb_try_interval 500ms
+	}
+}
+
+# The mobile app exported for the web: a folder, and the API it talks to.
+(klasso_mobile_web) {
+	encode zstd gzip
+	root * {args.0}
 	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.r2.dev https://klasso.tn https://*.klasso.tn; font-src 'self' data:; connect-src 'self' https://{args.1} wss://{args.1} https://*.r2.cloudflarestorage.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 		X-Frame-Options "SAMEORIGIN"
 		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+	}
+
+	# Named after their content: once downloaded, they never change.
+	@hashed path /_expo/static/* /assets/*
+	handle @hashed {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Client-side routes: anything else that is not a file is the app itself.
+	# The browser checks it at every visit, so a new version is seen at once.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	# A missing asset is an error, not the app, and nobody should remember it.
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}"
 	}
 }
 
 # ----------------------------------------------------------------- preprod --
 
 preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:3400
+	import klasso_app 3400
 }
 
 api-preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:4200
+	import klasso_app 4200
 }
 
 app-preprod.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	import klasso_static_headers
-	root * /mnt/klasso/preprod/mobile/courant
-	# Client-side routes: anything that is not a file falls back to the app.
-	try_files {path} /index.html
-	file_server
+	import klasso_mobile_web /mnt/klasso/preprod/mobile/courant api-preprod.klasso.tn
 }
 
 # -------------------------------------------------------------- production --
@@ -43,19 +74,16 @@ app-preprod.klasso.tn {
 # site was checked under before klasso.tn moved; it goes away with plan D.
 
 api.klasso.tn {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:4100
+	import klasso_app 4100
 }
 
 next.klasso.tn {
-	encode zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:3300
+	import klasso_app 3300
 }
 
 klasso.tn {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3300
+	import klasso_app 3300
 }
 
 www.klasso.tn {
@@ -63,9 +91,5 @@ www.klasso.tn {
 }
 
 app.klasso.tn {
-	encode zstd gzip
-	import klasso_static_headers
-	root * /mnt/klasso/prod/mobile/courant
-	try_files {path} /index.html
-	file_server
+	import klasso_mobile_web /mnt/klasso/prod/mobile/courant api.klasso.tn
 }
