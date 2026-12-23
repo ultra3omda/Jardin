@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * V3-B — Passthrough proxy `/api/messaging*` → NestJS `/api/messaging*`.
@@ -7,13 +8,6 @@ import { NextRequest, NextResponse } from 'next/server';
  * Note: Socket.IO traffic does NOT go through this route — clients connect
  * directly to NEXT_PUBLIC_API_URL (Railway) on the `/messaging` namespace.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(
-    `NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`,
-  );
-}
 
 interface Context {
   params: { action?: string[] };
@@ -54,7 +48,7 @@ async function passthrough(
     body = await request.text();
   }
 
-  const upstream = await fetch(targetUrl, { method, headers, body });
+  const upstream = await upstreamFetch(targetUrl, { method, headers, body });
   const text = await upstream.text();
   return new NextResponse(text || null, {
     status: upstream.status,

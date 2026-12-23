@@ -2,11 +2,9 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 import { REFRESH_COOKIE_NAME } from '@/lib/auth/cookies';
 import type { AuthUser, AuthTenant } from '@/lib/auth/types';
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? process.env.API_URL ?? 'http://localhost:4000';
 
 /** Tenant shape returned by getMeFromCookies — brand fully merged over DEFAULT_BRAND. */
 export interface ServerTenant extends Omit<AuthTenant, 'brand'> {
@@ -46,7 +44,7 @@ export const getMeFromCookies = cache(async function getMeFromCookiesImpl(): Pro
   // 1) Exchange refresh → access
   let accessToken: string;
   try {
-    const r = await fetch(`${API_URL}/api/auth/refresh`, {
+    const r = await upstreamFetch(`${API_URL}/api/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: refresh.value }),
@@ -62,7 +60,7 @@ export const getMeFromCookies = cache(async function getMeFromCookiesImpl(): Pro
 
   // 2) /me
   try {
-    const me = await fetch(`${API_URL}/api/auth/me`, {
+    const me = await upstreamFetch(`${API_URL}/api/auth/me`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     });

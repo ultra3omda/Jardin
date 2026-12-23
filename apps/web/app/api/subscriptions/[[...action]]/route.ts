@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /** GTM — Passthrough proxy /api/subscriptions* → NestJS API. */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`);
-}
 
 interface Context {
   params: { action?: string[] };
@@ -23,7 +19,7 @@ export async function GET(req: NextRequest, ctx: Context): Promise<NextResponse>
   const url = new URL(req.url);
   const suffix = action ? `/${action}` : '';
   const target = `${API_URL}/api/subscriptions${suffix}${url.search}`;
-  const upstream = await fetch(target, { method: 'GET', headers: { Authorization: auth } });
+  const upstream = await upstreamFetch(target, { method: 'GET', headers: { Authorization: auth } });
   const text = await upstream.text();
   return new NextResponse(text || null, {
     status: upstream.status,

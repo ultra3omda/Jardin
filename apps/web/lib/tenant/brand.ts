@@ -1,7 +1,6 @@
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? process.env.API_URL ?? 'http://localhost:4000';
+import { API_URL } from '@/lib/api/upstream';
 
 export interface PublicBrandResponse {
   name: string;
@@ -17,6 +16,8 @@ export interface PublicBrandResponse {
  * - Tagged with `tenant-brand:<slug>` for Next.js cache revalidation
  *   (the API PATCH endpoint can later trigger revalidateTag here).
  * - Cache TTL: 5 min (matches the API Cache-Control header).
+ * - Plain `fetch` on purpose, not `upstreamFetch`: the response is cached and
+ *   shared between visitors, so it must not depend on who asked first.
  */
 export async function getTenantBrand(
   slug: string,

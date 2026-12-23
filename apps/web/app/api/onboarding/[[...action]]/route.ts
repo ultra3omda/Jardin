@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 // GTM — passthrough proxy for /api/onboarding/* (blocking onboarding wizard).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`);
-}
 
 interface Context {
   params: { action?: string[] };
@@ -44,7 +40,7 @@ async function passthrough(
     init.body = await request.text();
   }
 
-  const upstream = await fetch(
+  const upstream = await upstreamFetch(
     `${API_URL}/api/onboarding${action ? `/${action}` : ''}${new URL(request.url).search}`,
     init,
   );

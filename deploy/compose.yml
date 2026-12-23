@@ -70,6 +70,11 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      # Server-side calls go straight to the api container and carry the
+      # visitor's address; through the public proxy every visitor would look
+      # like the web server and share one rate-limit counter.
+      API_INTERNAL_URL: http://api:4000
     ports:
       - '127.0.0.1:${WEB_HOST_PORT:?}:3000'
     mem_limit: 512m

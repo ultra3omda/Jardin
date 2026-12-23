@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * Passthrough proxy `/api/imports*` → NestJS API. Handles:
@@ -6,11 +7,6 @@ import { NextRequest, NextResponse } from 'next/server';
  *  - GET  /imports/:entity/template?format=xlsx|csv  (binary download)
  *  - POST /imports/:entity?dryRun=…                   (multipart upload)
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(`NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`);
-}
 
 interface Context {
   params: { action?: string[] };
@@ -26,7 +22,7 @@ export async function GET(request: NextRequest, ctx: Context): Promise<NextRespo
     return NextResponse.json({ message: 'Missing Authorization header' }, { status: 401 });
   }
   const url = new URL(request.url);
-  const upstream = await fetch(`${API_URL}/api/imports/${action}${url.search}`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/imports/${action}${url.search}`, {
     method: 'GET',
     headers: { Authorization: auth },
   });
@@ -49,7 +45,7 @@ export async function POST(request: NextRequest, ctx: Context): Promise<NextResp
   const url = new URL(request.url);
   // Forward the multipart body untouched (preserve the boundary content-type).
   const body = await request.arrayBuffer();
-  const upstream = await fetch(`${API_URL}/api/imports/${action}${url.search}`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/imports/${action}${url.search}`, {
     method: 'POST',
     headers: {
       Authorization: auth,
