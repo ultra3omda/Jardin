@@ -1,17 +1,18 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '@klasso/ui-mobile';
 import { ApiError } from '@/lib/api/client';
 
-/** What the button says, and what is said when it did not work. */
-const WORDS = {
-  delete: { label: 'Supprimer', failure: "Rien n'est supprimé." },
-  archive: { label: 'Archiver', failure: "Rien n'est archivé." },
+/** What is said when it did not work. */
+const FAILURE = {
+  delete: 'common.nothingDeleted',
+  archive: 'common.nothingArchived',
 } as const;
 
 interface DeleteDialogProps {
   /** `archive` puts the entry aside: it can come back. */
-  action?: keyof typeof WORDS;
+  action?: keyof typeof FAILURE;
   /** The question, with the name of what goes: "Supprimer « Ligne Nord » ?". */
   title: string;
   /** What will no longer be there, and for whom. */
@@ -36,7 +37,7 @@ export function DeleteDialog({
   refresh,
   onClose,
 }: DeleteDialogProps) {
-  const { label, failure } = WORDS[action];
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const removal = useMutation({
     mutationFn: async () => {
@@ -57,8 +58,8 @@ export function DeleteDialog({
       visible
       destructive={action === 'delete'}
       title={title}
-      message={removal.error ? `${failure} ${removal.error.message}` : consequence}
-      confirmLabel={label}
+      message={removal.error ? `${t(FAILURE[action])} ${removal.error.message}` : consequence}
+      confirmLabel={t(`common.${action}`)}
       loading={removal.isPending}
       onConfirm={() => removal.mutate()}
       onCancel={() => onClose(false)}

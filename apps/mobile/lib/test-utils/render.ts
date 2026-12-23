@@ -35,6 +35,8 @@ export interface Screen {
   field: (label: string) => HostNode;
   type: (label: string, value: string) => Promise<void>;
   press: (name: string, role?: string) => Promise<void>;
+  /** Presses the button of a dialog, when the one that opened it has the same name. */
+  pressInDialog: (name: string) => Promise<void>;
   /** Runs something that changes what is displayed, then lets it finish. */
   run: (action: () => void | Promise<void>) => Promise<void>;
   /** Lets time pass; needs `useFakeClock()`. */
@@ -113,6 +115,10 @@ export async function render(element: ReactElement): Promise<Screen> {
     await act(async () => action());
     await settle();
   };
+  const click = (target: HostNode) => {
+    const event = { currentTarget: target, target, stopPropagation: () => undefined };
+    return run(() => (target.props.onClick as (event: unknown) => void)(event));
+  };
 
   return {
     get root() {
@@ -128,12 +134,8 @@ export async function render(element: ReactElement): Promise<Screen> {
       await act(async () => (onChangeText as (text: string) => void)(value));
       await settle();
     },
-    press: async (name, role = 'button') => {
-      const target = only(allByRole(role, name), `${role} "${name}"`);
-      const event = { currentTarget: target, target, stopPropagation: () => undefined };
-      await act(async () => (target.props.onClick as (event: unknown) => void)(event));
-      await settle();
-    },
+    press: (name, role = 'button') => click(only(allByRole(role, name), `${role} "${name}"`)),
+    pressInDialog: (name) => click(only(allByRole('button', name).slice(-1), `button "${name}"`)),
     run,
     wait: (ms) =>
       run(async () => {

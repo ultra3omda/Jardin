@@ -3,13 +3,12 @@ import { View } from 'react-native';
 import { Button, FormField, Picker } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { useAuthStore } from '@/lib/auth/store';
-import { WEEK_DAYS } from '@/lib/school/week-days';
+import { WEEK_DAYS, dayName } from '@/lib/school/week-days';
 import { SubjectPicker, TeacherPicker } from './class-choices';
 import type { useNewLesson } from './use-new-lesson';
 
 const MAX_SUBJECT_LENGTH = 80;
 const MAX_ROOM_LENGTH = 50;
-const DAY_OPTIONS = WEEK_DAYS.map((label, index) => ({ value: String(index + 1), label }));
 
 /** The fields of a new lesson. A room that is taken can be shared, once somebody says so. */
 export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesson> }) {
@@ -24,7 +23,7 @@ export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesso
         required
         value={values.day}
         onChange={(day) => set('day', day)}
-        options={DAY_OPTIONS}
+        options={WEEK_DAYS.map((day) => ({ value: String(day), label: dayName(day) }))}
       />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TimeField

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { fonts } from '../tokens/fonts';
+import { useUiTexts } from '../texts';
 import { Button } from './Button';
 
 interface ErrorStateProps {
@@ -15,7 +16,8 @@ interface ErrorStateProps {
  * Error state with an optional retry action — the mobile counterpart of the web
  * `ErrorRetry`. Announced as an alert to assistive tech.
  */
-export function ErrorState({ message, retryLabel = 'Réessayer', onRetry }: ErrorStateProps) {
+export function ErrorState({ message, retryLabel, onRetry }: ErrorStateProps) {
+  const texts = useUiTexts();
   return (
     <View
       accessibilityRole="alert"
@@ -43,11 +45,11 @@ export function ErrorState({ message, retryLabel = 'Réessayer', onRetry }: Erro
           textAlign: 'center',
         }}
       >
-        {message ?? 'Une erreur est survenue.'}
+        {message ?? texts.somethingWentWrong}
       </Text>
       {onRetry ? (
         <View style={{ marginTop: 16, alignSelf: 'stretch' }}>
-          <Button label={retryLabel} variant="secondary" onPress={onRetry} />
+          <Button label={retryLabel ?? texts.retry} variant="secondary" onPress={onRetry} />
         </View>
       ) : null}
     </View>

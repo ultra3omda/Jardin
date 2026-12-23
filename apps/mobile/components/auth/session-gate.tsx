@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Redirect, usePathname } from 'expo-router';
 import { colors, fonts } from '@klasso/ui-mobile';
@@ -69,6 +70,7 @@ function RedirectToLogin() {
 }
 
 function StartUpSpinner() {
+  const { t } = useTranslation();
   const [isSlow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
@@ -89,14 +91,14 @@ function StartUpSpinner() {
       <ActivityIndicator
         size="large"
         color={colors.ambre[500]}
-        accessibilityLabel="Ouverture de Klasso"
+        accessibilityLabel={t('shell.opening')}
       />
       {isSlow ? (
         <Text
           accessibilityLiveRegion="polite"
           style={{ color: colors.white, fontFamily: fonts.body, textAlign: 'center' }}
         >
-          Connexion au serveur… Votre réseau semble lent.
+          {t('shell.slowOpening')}
         </Text>
       ) : null}
     </View>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -16,6 +17,7 @@ import {
 import { useShownMoment } from './moment-fields';
 
 export function VisitorsTab() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const list = useVisitorLogs();
   const shown = useShownMoment();
@@ -57,7 +59,7 @@ export function VisitorsTab() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['visite', 'visites']}
+        counted={(count) => t('security.visitCount', { count })}
         searchLabel="Rechercher un visiteur"
         empty={{ icon: 'person-outline', title: 'Aucun visiteur', description: 'Enregistrez une entrée avec +.' }}
         loadError="Impossible de charger les visiteurs."

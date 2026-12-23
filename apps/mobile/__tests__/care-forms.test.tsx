@@ -96,12 +96,6 @@ const FORMS: Form[] = [
   },
 ];
 
-/** The last button of that name: the form covers the one that opened it. */
-async function send(screen: Screen, name: string): Promise<void> {
-  const click = screen.allByRole('button', name).at(-1)?.props.onClick as (event: object) => void;
-  await screen.run(() => click({ stopPropagation: () => undefined }));
-}
-
 beforeEach(() => openSession(sessionOf({ ...TEACHER, role: 'SCHOOL_ADMIN' }, 'current')));
 afterEach(() => endSession(null));
 
@@ -120,13 +114,13 @@ it.each(FORMS)('announces why $name is not saved, and keeps what was typed', asy
   const screen = await render(<WithQueries>{form.screen}</WithQueries>);
   await screen.press(form.opener);
   await screen.type(field, text);
-  await send(screen, form.send);
+  await screen.pressInDialog(form.send);
 
   expect(screen.allByRole('alert', `Erreur : ${REASON}`)).toHaveLength(1);
   expect(screen.field(field).props.value).toBe(text);
 
   isBusy = false;
-  await send(screen, form.send);
+  await screen.pressInDialog(form.send);
 
   expect(api.callsTo(form.route).map(({ body }) => Object.values(body as object))).toEqual([
     expect.arrayContaining([text]),

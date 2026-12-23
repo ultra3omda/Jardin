@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
 import { I18nManager, Platform } from 'react-native';
+import { intlLocaleOf } from '@ecole-saas/shared';
 
 import fr from './locales/fr';
 import en from './locales/en';
@@ -22,6 +23,11 @@ export type AppLanguage = (typeof LANGUAGES)[number]['code'];
 
 const isSupported = (code: string | null | undefined): code is AppLanguage =>
   LANGUAGES.some((l) => l.code === code);
+
+/** The language the app is in, with its region: how dates and numbers are written in it. */
+export function currentIntlLocale(): string {
+  return intlLocaleOf(isSupported(i18n.language) ? i18n.language : 'fr');
+}
 
 /** True for right-to-left locales (Arabic). */
 export function isRtlLocale(code: string): boolean {

@@ -1,19 +1,31 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
+import {
+  Button,
+  FormField,
+  ZelligePattern,
+  buildTheme,
+  colors,
+  fonts,
+  useTheme,
+} from '@klasso/ui-mobile';
 import { SessionGate } from '@/components/auth/session-gate';
-import { Button, FormField, ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { ColourChoice } from '@/components/onboarding/colour-choice';
+import { Notice } from '@/components/ui/notice';
 import { completeOnboarding } from '@/lib/api/onboarding';
 import { useAuthStore } from '@/lib/auth/store';
 
-const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const SHORTEST_NAME = 2;
 
-/**
- * Onboarding bloquant (SCHOOL_ADMIN) — version mobile (cf. ADR 0016 amendé).
- * Confirme le nom de l'établissement + une couleur principale optionnelle, puis
- * bascule le tenant en ACTIVE et débloque l'app.
- */
+interface SchoolIdentity {
+  name: string;
+  brand?: { primaryColor: string };
+}
+
+/** What a director settles before anything else (ADR 0016): the name of the school, and its colour. */
 export default function OnboardingSetupScreen() {
   return (
     <SessionGate allow="onboarding">
@@ -23,37 +35,25 @@ export default function OnboardingSetupScreen() {
 }
 
 function SetupForm() {
-  const theme = useTheme();
-  const tenant = useAuthStore((s) => s.tenant);
+  const { t } = useTranslation();
+  const [name, setName] = useState(useAuthStore((s) => s.tenant?.name) ?? '');
+  const [colour, setColour] = useState<string | null>(null);
+  const [isNameMissing, setNameMissing] = useState(false);
   const patchTenant = useAuthStore((s) => s.patchTenant);
 
-  const [name, setName] = useState(tenant?.name ?? '');
-  const [primaryColor, setPrimaryColor] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const m = useMutation({
-    mutationFn: () => {
-      const brand = HEX_RE.test(primaryColor) ? { primaryColor } : undefined;
-      return completeOnboarding({ name: name.trim(), brand });
-    },
-    onSuccess: () => {
-      patchTenant({
-        onboardingCompleted: true,
-        status: 'ACTIVE',
-        name: name.trim(),
-        ...(HEX_RE.test(primaryColor) ? { brand: { primaryColor } } : {}),
-      });
-      // The gate opens the app as soon as the school is set up.
-    },
+  const opening = useMutation({
+    mutationFn: (school: SchoolIdentity) => completeOnboarding(school),
+    // SessionGate opens the app as soon as the school is set up.
+    onSuccess: (_, school) =>
+      patchTenant({ ...school, onboardingCompleted: true, status: 'ACTIVE' }),
   });
 
   function submit() {
-    const e: Record<string, string> = {};
-    if (name.trim().length < 2) e.name = 'Nom requis (2 caractères min.)';
-    if (primaryColor && !HEX_RE.test(primaryColor)) e.primaryColor = 'Format #RRGGBB';
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    m.mutate();
+    const typed = name.trim();
+    const isTooShort = typed.length < SHORTEST_NAME;
+    setNameMissing(isTooShort);
+    if (isTooShort) return;
+    opening.mutate({ name: typed, ...(colour ? { brand: { primaryColor: colour } } : {}) });
   }
 
   return (
@@ -62,77 +62,58 @@ function SetupForm() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <View
-          style={{
-            backgroundColor: theme.primaryDark,
-            padding: 24,
-            paddingTop: 64,
-            paddingBottom: 40,
-            overflow: 'hidden',
-            borderBottomLeftRadius: 28,
-            borderBottomRightRadius: 28,
-          }}
-        >
-          <ZelligePattern color={colors.gold[100]} opacity={0.12} />
-          <Text style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}>
-            Bienvenue 👋
-          </Text>
+        <SetupHeader colour={colour} />
+        <View style={{ padding: 24, gap: 16 }}>
           <Text
             style={{
-              color: colors.white,
-              fontSize: 22,
-              fontFamily: fonts.display,
-              lineHeight: 30,
-              marginTop: 12,
+              fontSize: 15,
+              lineHeight: 22,
+              fontFamily: fonts.body,
+              color: colors.ink[700],
             }}
           >
-            Configurons votre{' '}
-            <Text style={{ color: colors.gold[100], fontFamily: fonts.displayBold }}>
-              établissement
-            </Text>
-            .
+            {t('setup.intro')}
           </Text>
-        </View>
-
-        <View style={{ padding: 24, gap: 4 }}>
-          <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 8 }}>
-            Quelques informations pour personnaliser votre espace. Vous pourrez tout modifier plus
-            tard dans les réglages.
-          </Text>
-
           <FormField
-            label="Nom de l'établissement"
+            label={t('setup.name')}
             required
             value={name}
             onChangeText={setName}
-            error={errors.name}
-            placeholder="École Saint-Pierre"
+            error={isNameMissing ? t('setup.nameTooShort') : undefined}
           />
-          <FormField
-            label="Couleur principale (optionnel)"
-            value={primaryColor}
-            onChangeText={setPrimaryColor}
-            error={errors.primaryColor}
-            placeholder="#4f46e5"
-            autoCapitalize="none"
-            hint="Code couleur #RRGGBB — sert au thème de l'app."
-          />
-
-          {m.error ? (
-            <Text style={{ fontSize: 13, color: colors.danger, marginBottom: 4 }}>
-              Erreur : {(m.error as Error).message}
-            </Text>
-          ) : null}
-
-          <View style={{ marginTop: 12 }}>
-            <Button
-              label="Terminer la configuration"
-              onPress={submit}
-              loading={m.isPending}
-            />
-          </View>
+          <ColourChoice value={colour} onChange={setColour} />
+          {opening.error ? <Notice tone="error" text={opening.error.message} /> : null}
+          <Button label={t('setup.submit')} onPress={submit} loading={opening.isPending} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Wears the colour being chosen, as every screen of the school will. */
+function SetupHeader({ colour }: { colour: string | null }) {
+  const { t } = useTranslation();
+  const current = useTheme();
+  const { primaryDark } = colour ? buildTheme(colour) : current;
+  return (
+    <View
+      style={{
+        backgroundColor: primaryDark,
+        padding: 24,
+        paddingTop: 64,
+        paddingBottom: 40,
+        overflow: 'hidden',
+        borderBottomLeftRadius: 28,
+        borderBottomRightRadius: 28,
+      }}
+    >
+      <ZelligePattern color={colors.gold[100]} opacity={0.12} />
+      <Text
+        accessibilityRole="header"
+        style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}
+      >
+        {t('setup.title')}
+      </Text>
+    </View>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -20,6 +21,7 @@ import { IncidentSheet } from './incident-sheet';
 import { useShownMoment } from './moment-fields';
 
 export function IncidentsTab() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const list = useSecurityIncidents();
   const shown = useShownMoment();
@@ -39,7 +41,7 @@ export function IncidentsTab() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['incident', 'incidents']}
+        counted={(count) => t('security.incidentCount', { count })}
         searchLabel="Rechercher un incident"
         empty={{ icon: 'shield-outline', title: 'Aucun incident', description: 'Signalez-en un avec +.' }}
         loadError="Impossible de charger les incidents."

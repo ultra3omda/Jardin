@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { Fab, colors, radius } from '@klasso/ui-mobile';
@@ -15,6 +16,7 @@ import { DrillSheet } from './drill-sheet';
 import { useShownMoment } from './moment-fields';
 
 export function DrillsTab() {
+  const { t } = useTranslation();
   const list = useSafetyDrills();
   const shown = useShownMoment();
   const [open, setOpen] = useState(false);
@@ -24,7 +26,7 @@ export function DrillsTab() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['exercice', 'exercices']}
+        counted={(count) => t('security.drillCount', { count })}
         empty={{ icon: 'alarm-outline', title: 'Aucun exercice', description: 'Enregistrez un exercice avec +.' }}
         loadError="Impossible de charger les exercices."
         renderItem={(drill) => <DrillCard drill={drill} onRemove={() => setToDelete(drill)} />}

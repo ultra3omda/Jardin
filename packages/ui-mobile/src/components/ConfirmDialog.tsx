@@ -1,6 +1,7 @@
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { useUiTexts } from '../texts';
 import { useTheme } from '../theme';
 
 interface ConfirmDialogProps {
@@ -24,14 +25,17 @@ export function ConfirmDialog({
   visible,
   title,
   message,
-  confirmLabel = 'Confirmer',
-  cancelLabel = 'Annuler',
+  confirmLabel,
+  cancelLabel,
   destructive,
   loading,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const theme = useTheme();
+  const texts = useUiTexts();
+  const cancel = cancelLabel ?? texts.cancel;
+  const confirm = confirmLabel ?? texts.confirm;
   const confirmBg = destructive ? colors.danger : theme.primary;
   const confirmText = destructive ? colors.white : theme.onPrimary;
   return (
@@ -65,7 +69,7 @@ export function ConfirmDialog({
               onPress={onCancel}
               disabled={loading}
               accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
+              accessibilityLabel={cancel}
               style={{
                 flex: 1,
                 paddingVertical: 12,
@@ -76,14 +80,14 @@ export function ConfirmDialog({
               }}
             >
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[700] }}>
-                {cancelLabel}
+                {cancel}
               </Text>
             </Pressable>
             <Pressable
               onPress={onConfirm}
               disabled={loading}
               accessibilityRole="button"
-              accessibilityLabel={confirmLabel}
+              accessibilityLabel={confirm}
               style={{
                 flex: 1,
                 paddingVertical: 12,
@@ -97,7 +101,7 @@ export function ConfirmDialog({
             >
               {loading ? <ActivityIndicator color={confirmText} style={{ marginEnd: 8 }} /> : null}
               <Text style={{ fontSize: 15, fontWeight: '700', color: confirmText }}>
-                {confirmLabel}
+                {confirm}
               </Text>
             </Pressable>
           </View>

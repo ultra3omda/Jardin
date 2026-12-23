@@ -71,12 +71,6 @@ function fakeRegister(path: string, entries: object[] = []): FakeApi {
   });
 }
 
-/** The last button of that name: the form covers the one that opened it. */
-async function send(screen: Screen, name: string): Promise<void> {
-  const click = screen.allByRole('button', name).at(-1)?.props.onClick as (event: object) => void;
-  await screen.run(() => click({ stopPropagation: () => undefined }));
-}
-
 beforeEach(async () => {
   useFakeClock(NOW);
   await openSession({
@@ -100,7 +94,7 @@ describe.each(REGISTERS)('When $name happened', ({ path, screen: tab, ...registe
     await screen.press(register.add);
     await register.fill(screen);
     await screen.type('Heure', '14:00');
-    await send(screen, register.send);
+    await screen.pressInDialog(register.send);
 
     expect(api.callsTo(`POST ${path}`)[0]?.body).toMatchObject({ [register.when]: TWO_PM });
   });
@@ -111,7 +105,7 @@ describe.each(REGISTERS)('When $name happened', ({ path, screen: tab, ...registe
     await screen.press(register.add);
     await register.fill(screen);
     await screen.type('Heure', hour);
-    await send(screen, register.send);
+    await screen.pressInDialog(register.send);
 
     expect(api.callsTo(`POST ${path}`)[0]?.body).toMatchObject({ [register.when]: TWO_PM });
   });
@@ -133,7 +127,7 @@ describe.each(REGISTERS)('When $name happened', ({ path, screen: tab, ...registe
     await register.fill(screen);
     await screen.type('Date', '2026-02-31');
     await screen.type('Heure', '25:00');
-    await send(screen, register.send);
+    await screen.pressInDialog(register.send);
 
     expect(screen.texts()).toEqual(expect.arrayContaining(['Format AAAA-MM-JJ', 'Format HH:MM']));
     expect(api.callsTo(`POST ${path}`)).toEqual([]);

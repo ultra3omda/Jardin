@@ -1,0 +1,20 @@
+{
+  "drillCount_0": "لا توجد تمارين",
+  "drillCount_1": "تمرين واحد",
+  "drillCount_2": "تمرينان",
+  "drillCount_3": "{{count}} تمارين",
+  "drillCount_4": "{{count}} تمرينًا",
+  "drillCount_5": "{{count}} تمرين",
+  "incidentCount_0": "لا توجد حوادث",
+  "incidentCount_1": "حادثة واحدة",
+  "incidentCount_2": "حادثتان",
+  "incidentCount_3": "{{count}} حوادث",
+  "incidentCount_4": "{{count}} حادثة",
+  "incidentCount_5": "{{count}} حادثة",
+  "visitCount_0": "لا توجد زيارات",
+  "visitCount_1": "زيارة واحدة",
+  "visitCount_2": "زيارتان",
+  "visitCount_3": "{{count}} زيارات",
+  "visitCount_4": "{{count}} زيارة",
+  "visitCount_5": "{{count}} زيارة"
+}

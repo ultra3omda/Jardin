@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
@@ -12,11 +13,17 @@ interface CardActionsProps {
 }
 
 /** What can be done with the entry of a card. */
-export function CardActions({ of, onEdit, onRemove, removeLabel = 'Supprimer' }: CardActionsProps) {
+export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsProps) {
+  const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
-      <Action label="Modifier" of={of} color={colors.teal[700]} onPress={onEdit} />
-      <Action label={removeLabel} of={of} color={colors.danger} onPress={onRemove} />
+      <Action label={t('common.edit')} of={of} color={colors.teal[700]} onPress={onEdit} />
+      <Action
+        label={removeLabel ?? t('common.delete')}
+        of={of}
+        color={colors.danger}
+        onPress={onRemove}
+      />
     </View>
   );
 }

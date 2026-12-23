@@ -120,9 +120,9 @@ it.each(REGISTERS)(
     const [, many] = register.counted;
     await openRegister(register, 60);
 
-    expect(texts()).toContain(`25 ${many} sur 60`);
+    expect(texts()).toContain(`25 sur 60 ${many}`);
     await press('Afficher la suite');
-    expect(texts()).toContain(`50 ${many} sur 60`);
+    expect(texts()).toContain(`50 sur 60 ${many}`);
     await press('Afficher la suite');
     expect(texts()).toContain(`60 ${many}`);
     expect(texts()).not.toContain('Afficher la suite');
@@ -154,11 +154,11 @@ it('keeps the entries on screen when the next ones do not load', async () => {
   isDown = true;
   await press('Afficher la suite');
   expect(texts()).toContain("La suite n'a pas pu être chargée.");
-  expect(texts()).toContain('25 dossiers sur 60');
+  expect(texts()).toContain('25 sur 60 dossiers');
 
   isDown = false;
   await press('Afficher la suite');
-  expect(texts()).toContain('50 dossiers sur 60');
+  expect(texts()).toContain('50 sur 60 dossiers');
 });
 
 it.each(REMOVABLE)(

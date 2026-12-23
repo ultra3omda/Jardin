@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Fab, colors } from '@klasso/ui-mobile';
@@ -15,6 +16,7 @@ import {
 } from '@/lib/api/health';
 
 export default function ManageHealthScreen() {
+  const { t } = useTranslation();
   const list = useHealthRecords();
   const [isAdding, setAdding] = useState(false);
   const [editing, setEditing] = useState<HealthRecord | null>(null);
@@ -24,7 +26,7 @@ export default function ManageHealthScreen() {
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
       <SearchableList
         list={list}
-        counted={['dossier', 'dossiers']}
+        counted={(count) => t('health.recordCount', { count })}
         searchLabel="Rechercher un élève"
         empty={{
           icon: 'medkit-outline',

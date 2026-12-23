@@ -1,0 +1,8 @@
+{
+  "drillCount": "{{count}} simulacro",
+  "drillCount_plural": "{{count}} simulacros",
+  "incidentCount": "{{count}} incidente",
+  "incidentCount_plural": "{{count}} incidentes",
+  "visitCount": "{{count}} visita",
+  "visitCount_plural": "{{count}} visitas"
+}

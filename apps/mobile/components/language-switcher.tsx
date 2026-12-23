@@ -11,7 +11,7 @@ import { LANGUAGES, setAppLanguage, type AppLanguage } from '@/lib/i18n';
  * so we prompt the user when the direction changes.
  */
 export function LanguageSwitcher() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [current, setCurrent] = useState<string>(i18n.language);
 
@@ -20,10 +20,7 @@ export function LanguageSwitcher() {
     setCurrent(code);
     const { rtlChanged } = await setAppLanguage(code);
     if (rtlChanged) {
-      Alert.alert(
-        'Redémarrage requis',
-        "Fermez puis rouvrez l'application pour appliquer la nouvelle orientation (RTL / LTR).",
-      );
+      Alert.alert(t('profile.restart.title'), t('profile.restart.text'));
     }
   }
 
@@ -54,7 +51,7 @@ export function LanguageSwitcher() {
               style={{
                 fontSize: 15,
                 fontFamily: fonts.bodySemibold,
-                color: active ? theme.primary : colors.ink[900],
+                color: active ? theme.primaryText : colors.ink[900],
               }}
             >
               {lang.label}

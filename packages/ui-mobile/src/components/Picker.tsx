@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { useUiTexts } from '../texts';
 
 export interface PickerOption {
   value: string;
@@ -40,14 +41,16 @@ export function Picker({
   options,
   required,
   error,
-  placeholder = 'Sélectionner…',
-  emptyText = 'Aucun résultat.',
+  placeholder,
+  emptyText,
   disabled,
 }: PickerProps) {
+  const texts = useUiTexts();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   const selected = options.find((o) => o.value === value) ?? null;
+  const shown = selected?.label ?? placeholder ?? texts.choose;
 
   const filtered = useMemo(
     () => options.filter((o) => matchesSearch(`${o.label} ${o.hint ?? ''}`, query)),
@@ -72,7 +75,7 @@ export function Picker({
       <Pressable
         onPress={() => !disabled && setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}. ${selected ? selected.label : placeholder}`}
+        accessibilityLabel={`${label}. ${shown}`}
         style={{
           minHeight: 46,
           borderWidth: 1,
@@ -94,7 +97,7 @@ export function Picker({
             color: selected ? colors.ink[900] : colors.muted,
           }}
         >
-          {selected ? selected.label : placeholder}
+          {shown}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
@@ -132,7 +135,7 @@ export function Picker({
               <Pressable
                 onPress={() => setOpen(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Fermer"
+                accessibilityLabel={texts.close}
                 hitSlop={8}
               >
                 <Ionicons name="close" size={24} color={colors.ink[500]} />
@@ -155,11 +158,11 @@ export function Picker({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Rechercher…"
+                  placeholder={texts.search}
                   placeholderTextColor={colors.muted}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  accessibilityLabel="Rechercher dans la liste"
+                  accessibilityLabel={texts.searchInList}
                   style={{ flex: 1, height: 44, marginStart: 8, fontSize: 15, color: colors.ink[900] }}
                 />
               </View>
@@ -172,7 +175,7 @@ export function Picker({
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
               ListEmptyComponent={
                 <Text style={{ padding: 16, color: colors.muted, textAlign: 'center' }}>
-                  {emptyText}
+                  {emptyText ?? texts.noResult}
                 </Text>
               }
               renderItem={({ item }) => {

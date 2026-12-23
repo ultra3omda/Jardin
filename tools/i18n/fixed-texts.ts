@@ -1,0 +1,120 @@
+import ts from 'typescript';
+
+/**
+ * Finds the texts a person reads that are written in the code instead of the
+ * files of texts, hence shown in French whatever the language chosen.
+ */
+export interface FixedText {
+  line: number;
+  text: string;
+}
+
+/** Same in every language, or never shown: names, units, headers of requests. */
+const SAME_EVERYWHERE = new Set([
+  'Klasso',
+  'TND',
+  'PDF',
+  'CSV',
+  'Excel',
+  'Accept',
+  'Authorization',
+  'Bearer',
+  'Content-Type',
+]);
+
+/** What these are given is shown, or read aloud, even when it is a single word. */
+const SHOWN =
+  /^(label|title|subtitle|message|description|placeholder|hint|alt|failure|text|caption|aria-label|aria-description|accessibilityLabel|accessibilityHint)$|(Label|Title|Text|Message|Placeholder|Hint|Description)$/;
+
+/** What these are given is for developers. */
+const FOR_DEVELOPERS =
+  /^(Error|TypeError|reportError|logError|require|describe|it|test)$|^console\./;
+
+const LETTERS = /\p{L}{2}/u;
+const ACCENTED = /[àâçéèêëîïôùûüœæÀÂÇÉÈÊËÎÏÔÙÛÜŒÆ’«»…]/;
+const CAPITALISED_WORD = /^\p{Lu}\p{Ll}{2,}$/u;
+const SENTENCE = /^\p{Lu}[\p{Ll}']* \p{L}/u;
+const SMALL_WORDS =
+  /(^|[\s'])(le|la|les|un|une|des|du|de|et|ou|pour|par|avec|sans|votre|vos|aucun|aucune|est|sont|pas|dans|sur|qui|que|ce|cette|ces|au|aux|en)([\s'.,;:!?]|$)/i;
+
+const nameOf = (node: ts.Node | undefined): string =>
+  node && (ts.isIdentifier(node) || ts.isStringLiteral(node)) ? node.text : (node?.getText() ?? '');
+
+/** The attribute, the property or the constant that receives this text. */
+function receiverOf(node: ts.Node): string {
+  let current: ts.Node = node;
+  while (
+    current.parent &&
+    (ts.isConditionalExpression(current.parent) ||
+      ts.isBinaryExpression(current.parent) ||
+      ts.isParenthesizedExpression(current.parent) ||
+      ts.isTemplateExpression(current.parent) ||
+      ts.isTemplateSpan(current.parent) ||
+      ts.isJsxExpression(current.parent))
+  ) {
+    current = current.parent;
+  }
+  const { parent } = current;
+  if (ts.isJsxAttribute(parent) || ts.isPropertyAssignment(parent)) return nameOf(parent.name);
+  if (ts.isVariableDeclaration(parent) || ts.isParameter(parent)) return nameOf(parent.name);
+  return '';
+}
+
+/** A name that finds something (`{ 'Éveil scientifique': orange }`) is compared, not shown. */
+function isNameOfProperty(node: ts.Node): boolean {
+  const { parent } = node;
+  return ts.isPropertyAssignment(parent) && parent.name === node;
+}
+
+function isForDevelopers(node: ts.Node): boolean {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isImportDeclaration(current) || ts.isExportDeclaration(current)) return true;
+    if (ts.isTypeNode(current)) return true;
+    if (
+      (ts.isCallExpression(current) || ts.isNewExpression(current)) &&
+      FOR_DEVELOPERS.test(current.expression.getText())
+    ) {
+      return true;
+    }
+    if (ts.isStatement(current)) return false;
+  }
+  return false;
+}
+
+function isRead(node: ts.Node, text: string): boolean {
+  const words = text.trim();
+  if (!LETTERS.test(words) || SAME_EVERYWHERE.has(words)) return false;
+  if (ts.isJsxText(node)) return true;
+  if (isForDevelopers(node) || isNameOfProperty(node)) return false;
+  if (SHOWN.test(receiverOf(node))) return !/^[a-z][\w.-]*$/.test(words);
+  return (
+    ACCENTED.test(words) ||
+    CAPITALISED_WORD.test(words) ||
+    SENTENCE.test(words) ||
+    (words.includes(' ') && SMALL_WORDS.test(words))
+  );
+}
+
+/** The texts of a source file (`.ts`, `.tsx`) that no translation can reach. */
+export function fixedTextsOf(fileName: string, source: string): FixedText[] {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
+  const found: FixedText[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isJsxText(node) ||
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      if (isRead(node, node.text)) {
+        const { line } = file.getLineAndCharacterOfPosition(node.getStart(file));
+        found.push({ line: line + 1, text: node.text.trim().replace(/\s+/g, ' ') });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}

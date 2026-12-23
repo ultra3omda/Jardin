@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Fab } from '@klasso/ui-mobile';
@@ -18,6 +19,7 @@ import { MenuSheet } from './menu-sheet';
 
 /** The menus of the canteen, as the staff writes them. */
 export function MenusSection() {
+  const { t } = useTranslation();
   const list = useCanteenMenus();
   const [isAdding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CanteenMenu | null>(null);
@@ -27,7 +29,7 @@ export function MenusSection() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['menu', 'menus']}
+        counted={(count) => t('canteen.menuCount', { count })}
         empty={{
           icon: 'restaurant-outline',
           title: 'Aucun menu',
