@@ -68,6 +68,13 @@ describe('The schools of an agent', () => {
     await waitFor(() => expect(sent.filter(({ path }) => path === LIST)).toHaveLength(2));
   });
 
+  it('keeps the hidden words of its buttons inside the frame that scrolls', async () => {
+    await openPage([anOrganization()]);
+
+    // Out of the flow, they widen the whole page of a phone unless their frame is positioned.
+    expect(screen.getByRole('table').parentElement).toHaveClass('relative');
+  });
+
   it('receives the contract signed after the school was registered', async () => {
     const { sent, user } = await openPage([anOrganization()], {
       'POST /api/commercial/contracts/upload-url': uploadIssued,

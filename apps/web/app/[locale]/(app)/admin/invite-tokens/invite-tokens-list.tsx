@@ -84,7 +84,7 @@ interface InvitesTableProps {
 
 function InvitesTable({ invites, onRevoke }: InvitesTableProps) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-lg border bg-card">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-muted/50">
           <tr>

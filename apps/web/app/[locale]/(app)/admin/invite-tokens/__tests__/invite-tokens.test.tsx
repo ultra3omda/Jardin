@@ -59,6 +59,13 @@ afterEach(() => {
 });
 
 describe('The invitations of the platform', () => {
+  it('keep the hidden words of their buttons inside the frame that scrolls', async () => {
+    openPage();
+
+    // Out of the flow, they widen the whole page of a phone unless their frame is positioned.
+    expect((await screen.findByRole('table')).parentElement).toHaveClass('relative');
+  });
+
   it('name the school each one opens, or say that it is still to be created', async () => {
     openPage();
 
