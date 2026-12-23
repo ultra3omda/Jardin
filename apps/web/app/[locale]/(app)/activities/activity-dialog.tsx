@@ -6,7 +6,7 @@ import { ActivityForm } from '@/components/crud/activity-form';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
 import { createActivity, updateActivity, type Activity } from '@/lib/api/activities';
-import { useClassChoices, useSchoolTimeZone, type ClassGroup } from '@/lib/api/classroom';
+import { useClassChoices, useSchoolTimeZone, withClass } from '@/lib/api/classroom';
 import { listTeachers } from '@/lib/api/staff';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -34,17 +34,6 @@ function useResponsibleOptions(activity?: Activity): { id: string; name: string 
   return [{ id, name }, ...options];
 }
 
-/** The classes to choose from, with the one of the activity even before the list arrives. */
-function useClassGroups(activity?: Activity): ClassGroup[] {
-  const { groups } = useClassChoices();
-  const { classId: id, className: name } = activity ?? {};
-  if (!id || !name) return groups;
-  if (groups.some(({ classes }) => classes.some((schoolClass) => schoolClass.id === id))) {
-    return groups;
-  }
-  return [{ label: 'Classe actuelle', classes: [{ id, name }] }, ...groups];
-}
-
 /** A new activity needs a name only: what is not known yet is left out. */
 function onlyKnown<T extends object>(input: T): T {
   return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== null)) as T;
@@ -62,7 +51,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const responsibleOptions = useResponsibleOptions(activity);
-  const classGroups = useClassGroups(activity);
+  const { groups } = useClassChoices();
 
   const saving = useMutation({
     mutationFn: (values: ActivityValues) => {
@@ -91,7 +80,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
         pending={saving.isPending}
         notSaved={<NotSaved what="L'activité n'est pas enregistrée." error={saving.error} />}
         responsibleOptions={responsibleOptions}
-        classGroups={classGroups}
+        classGroups={withClass(groups, activity?.classId, activity?.className)}
         onSubmit={(values) => saving.mutate(values)}
         onCancel={onClose}
       />

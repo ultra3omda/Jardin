@@ -25,6 +25,13 @@ export function formatDay(day: string, dateStyle?: 'full'): string {
   return midnight.toLocaleDateString('fr-FR', { timeZone: 'UTC', dateStyle });
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The day (`YYYY-MM-DD`) that comes `count` days after another one. */
+export function dayAfter(day: string, count: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** An instant as the value of a `datetime-local` field, on the clock of the school. */
 export function localDateTimeIn(timeZone: string, at: string): string {
   const instant = new Date(at);
@@ -70,6 +77,19 @@ export function groupClasses(
   ].filter((group) => group.classes.length > 0);
 }
 
+/** The groups, with the class something already belongs to even when it is not one of them. */
+export function withClass(
+  groups: ClassGroup[],
+  id: string | null | undefined,
+  name: string | null | undefined,
+): ClassGroup[] {
+  if (!id || !name) return groups;
+  if (groups.some(({ classes }) => classes.some((schoolClass) => schoolClass.id === id))) {
+    return groups;
+  }
+  return [{ label: 'Classe actuelle', classes: [{ id, name }] }, ...groups];
+}
+
 export interface ClassChoices {
   groups: ClassGroup[];
   /** The class to open on: one of the teacher's own, else the first of this year. */
@@ -80,21 +100,48 @@ export interface ClassChoices {
   refetch: () => void;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
+/** The classes someone gives homework to: their own for a teacher, all for the direction. */
+export function useTaughtClasses(): ClassChoices {
+  const userId = useAuthStore((s) => s.user?.id);
+  const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
+  const thisYear = currentSchoolYear(useSchoolTimeZone());
+  const all = useAllClasses(userId, !isTeacher);
+  const mine = useOwnClasses(userId, isTeacher);
+
+  const { data, isLoading, isError, error, refetch } = isTeacher ? mine : all;
+  const groups = useMemo(() => groupClasses(data?.items ?? [], NONE, thisYear), [data, thisYear]);
+  return {
+    groups,
+    defaultClassId: groups[0]?.classes[0]?.id,
+    isLoading,
+    isError: isError && !data,
+    error,
+    refetch,
+  };
+}
+
+function useAllClasses(userId: string | undefined, enabled = true) {
+  return useResource(['classes', 'choices', userId], (token) => listClasses(token), { enabled });
+}
+
+function useOwnClasses(userId: string | undefined, enabled: boolean) {
+  return useResource(
+    ['classes', 'choices', userId, 'mine'],
+    (token) => apiGet<ListClassesResponse>('/api/classes?mine=true', token),
+    { enabled },
+  );
+}
+
 /** The classes to choose from in a classroom screen. */
 export function useClassChoices(): ClassChoices {
   const userId = useAuthStore((s) => s.user?.id);
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   const timeZone = useSchoolTimeZone();
-  const { data, isLoading, isError, error, refetch } = useResource(
-    ['classes', 'choices', userId],
-    (token) => listClasses(token),
-  );
+  const { data, isLoading, isError, error, refetch } = useAllClasses(userId);
   // Only puts them first: when it fails, the teacher finds them among the others.
-  const mine = useResource(
-    ['classes', 'choices', userId, 'mine'],
-    (token) => apiGet<ListClassesResponse>('/api/classes?mine=true', token),
-    { enabled: isTeacher },
-  );
+  const mine = useOwnClasses(userId, isTeacher);
 
   const thisYear = currentSchoolYear(timeZone);
   const groups = useMemo(

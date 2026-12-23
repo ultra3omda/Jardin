@@ -1,0 +1,95 @@
+'use client';
+
+import { isoDateIn } from '@ecole-saas/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { CrudModal } from '@/components/crud/crud-modal';
+import { NotSaved } from '@/components/crud/not-saved';
+import { dayAfter, useSchoolTimeZone, useTaughtClasses, withClass } from '@/lib/api/classroom';
+import { createHomework, HOMEWORK_KEY, updateHomework, type Homework } from '@/lib/api/homework';
+import { listSubjects } from '@/lib/api/subjects';
+import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
+import { useToast } from '@/lib/ui/use-toast';
+import {
+  homeworkChanges,
+  homeworkInput,
+  homeworkValues,
+  type HomeworkValues,
+} from '@/lib/validation/homework.schemas';
+import { HomeworkForm } from './homework-form';
+
+/** Homework is most often given from one lesson to the same one the week after. */
+const USUAL_DELAY_DAYS = 7;
+
+/** The subjects to choose from, with the one of the homework even before the list arrives. */
+function useSubjectChoices(homework?: Homework) {
+  const { data, isError, refetch } = useResource(['subjects'], listSubjects);
+  const options = (data?.items ?? []).map(({ id, name, emoji }) => ({
+    id,
+    name: [emoji, name].filter(Boolean).join(' '),
+  }));
+  const { subjectId: id, subjectName: name } = homework ?? {};
+  const isMissing = id && name && !options.some((option) => option.id === id);
+  return {
+    options: isMissing ? [{ id, name }, ...options] : options,
+    isError: isError && !data,
+    refetch,
+  };
+}
+
+export interface HomeworkDialogProps {
+  /** The homework to correct. Left out, a new one is given. */
+  homework?: Homework;
+  onClose: () => void;
+}
+
+export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
+  const token = useAuthStore((s) => s.accessToken);
+  const timeZone = useSchoolTimeZone();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const classes = useTaughtClasses();
+  const subjects = useSubjectChoices(homework);
+
+  const saving = useMutation({
+    mutationFn: (values: HomeworkValues) =>
+      homework
+        ? updateHomework(requireToken(token), homework.id, homeworkChanges(homework, values))
+        : createHomework(requireToken(token), homeworkInput(values)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: HOMEWORK_KEY });
+      toast.success(homework ? 'Devoir enregistré.' : 'Devoir créé.');
+      onClose();
+    },
+  });
+
+  return (
+    <CrudModal
+      open
+      title={homework ? 'Modifier le devoir' : 'Nouveau devoir'}
+      onClose={onClose}
+      dismissible={false}
+    >
+      <HomeworkForm
+        defaultValues={
+          homework
+            ? homeworkValues(homework)
+            : { dueDate: dayAfter(isoDateIn(timeZone), USUAL_DELAY_DAYS) }
+        }
+        submitLabel={homework ? 'Enregistrer' : 'Créer'}
+        pending={saving.isPending}
+        notSaved={<NotSaved what="Le devoir n'est pas enregistré." error={saving.error} />}
+        classes={{
+          ...classes,
+          groups: withClass(classes.groups, homework?.classId, homework?.className),
+        }}
+        subjects={subjects}
+        isFollowed={(homework?.submissionCount ?? 0) > 0}
+        onSubmit={(values) => saving.mutate(values)}
+        onCancel={onClose}
+      />
+    </CrudModal>
+  );
+}

@@ -1,17 +1,10 @@
-/** Devoirs (TAF) — liste & gestion enseignant/admin. Server Component shell. */
-export const dynamic = 'force-dynamic';
+'use client';
 
-import { PageHeader } from '@/components/ui/page-header';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { FamilyHomework } from './family-homework';
 import { HomeworkClient } from './homework-client';
 
 export default function HomeworkPage() {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Devoirs"
-        description="Travail à faire par classe : création, échéances et suivi des rendus."
-      />
-      <HomeworkClient />
-    </div>
-  );
+  const isParent = useAuthStore((s) => s.user?.role) === 'PARENT';
+  return isParent ? <FamilyHomework /> : <HomeworkClient />;
 }
