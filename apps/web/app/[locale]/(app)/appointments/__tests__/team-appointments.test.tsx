@@ -82,6 +82,24 @@ describe('Appointments, for the team', () => {
       expect(row.getByText('Demandé')).toBeInTheDocument();
     });
 
+    it('scrolls in its own frame, with the names of its buttons only read aloud', async () => {
+      schoolWith({ upcoming: [appointment()] });
+      openPage();
+
+      const button = await screen.findByRole('button', { name: /^Confirmer : rendez-vous de/ });
+
+      // They are taken out of the flow: without a positioned frame they widen the page.
+      expect(within(button).getByText(/rendez-vous de/)).toHaveClass('sr-only');
+      expect(button.closest('table')!.parentElement).toHaveClass('relative', 'overflow-x-auto');
+    });
+
+    it('counts them', async () => {
+      schoolWith({ upcoming: [appointment(), appointment({ id: 'a2' })] });
+      openPage();
+
+      expect(await screen.findByText('2 rendez-vous')).toBeInTheDocument();
+    });
+
     it('confirms a request', async () => {
       const user = userEvent.setup();
       const sent = schoolWith(

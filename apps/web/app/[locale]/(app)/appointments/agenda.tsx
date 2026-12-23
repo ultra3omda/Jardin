@@ -79,7 +79,8 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
   }
   return (
     <div className="space-y-4">
-      <div aria-busy={list.isStale} className="overflow-x-auto rounded-xl border bg-card">
+      {/* Positioned: the `sr-only` words of the buttons would otherwise widen the page. */}
+      <div aria-busy={list.isStale} className="relative overflow-x-auto rounded-xl border bg-card">
         <table className="min-w-full divide-y divide-border text-start text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
@@ -126,7 +127,7 @@ function AgendaRow({ appointment, onCancel }: RowProps): JSX.Element {
   const parent = appointment.parentName ?? 'Compte supprimé';
   return (
     <tr className="align-top">
-      <td className="px-4 py-3">
+      <td className="min-w-40 px-4 py-3">
         <p className="font-medium">{parent}</p>
         {studentName && <p className="text-ink-500">pour {studentName}</p>}
       </td>
