@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { tunisianPhone } from './phone';
+import { internationalPhone, tunisianPhone } from './phone';
 
 const NUMBER = '20123456';
 
@@ -51,6 +51,11 @@ describe('tunisianPhone', () => {
     'aucun',
   ])('takes « %s » for no number at all', (raw) => {
     expect(tunisianPhone(raw)).toBeNull();
+  });
+
+  it('reads back what it writes, a number that starts like the country included', () => {
+    expect(internationalPhone('20123456')).toBe('+216 20 123 456');
+    expect(tunisianPhone(internationalPhone('21620123'))).toBe('21620123');
   });
 
   it('takes a missing cell for no number at all', () => {

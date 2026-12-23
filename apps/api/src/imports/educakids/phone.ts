@@ -20,6 +20,11 @@ export function tunisianPhone(raw: string | null | undefined): string | null {
   return numbers.find((number) => FIRST_DIGIT.test(number) && !isFiller(number)) ?? null;
 }
 
+/** The way the screens show it, which leaves no doubt about the code of the country. */
+export function internationalPhone(local: string): string {
+  return `+216 ${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5)}`;
+}
+
 function localNumbers(text: string): string[] {
   const digits = text.replace(/\D/g, '').replace(COUNTRY_CODE, '');
   return LOCAL_NUMBERS.test(digits) ? (digits.match(/\d{8}/g) ?? []) : [];

@@ -32,10 +32,12 @@ export const NOTES = {
   'no-phone': 'élèves sans numéro de téléphone utilisable : sans compte parent',
   'shared-phones':
     'élèves dont le numéro sert aussi à une famille d’un autre nom : un compte parent pour chacune',
-  'other-phones': 'élèves dont le téléphone a changé dans EducaKids : à corriger chez le parent',
+  'other-phones':
+    'élèves dont le téléphone n’est plus le même dans EducaKids et chez leur parent : à vérifier',
   'closed-parents': 'élèves dont l’accès parent a été fermé dans Klasso : laissé fermé',
+  'contact-only': 'élèves qui ont une adresse de contact mais pas de compte parent : à ouvrir',
   'parents-to-review':
-    'comptes parents d’un import précédent, sans numéro utilisable ou liés à des familles de noms différents : à vérifier',
+    'comptes parents d’un import précédent qui réunissent peut-être plusieurs familles : à vérifier',
   'renamed-classes': 'groupes reconnus dans une classe d’un autre nom',
   'groups-without-educator': 'groupes sans éducatrice : à affecter dans Klasso',
   'teachers-without-address':

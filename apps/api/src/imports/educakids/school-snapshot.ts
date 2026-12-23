@@ -72,16 +72,12 @@ export interface SchoolSnapshot {
   teachers: KnownAccount[];
   /** The addresses taken by accounts that are not teachers': an address serves once in a school. */
   otherAddresses: ReadonlySet<string>;
-  /** The accesses the school took away, as `parentId|pupilId`. */
-  closedLinks: ReadonlySet<string>;
+  /** The ids of the pupils somebody lost access to: the school took a link away. */
+  closedAccess: ReadonlySet<string>;
   payments: KnownPayment[];
 }
 
 type Tx = Prisma.TransactionClient;
-
-export function pairOf(parentId: string, pupilId: string): string {
-  return `${parentId}|${pupilId}`;
-}
 
 export function dayOf(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -109,7 +105,7 @@ export async function loadSnapshot(
         .filter(({ role }) => role !== UserRole.TEACHER)
         .map(({ email }) => normalizeEmail(email)),
     ),
-    closedLinks: await loadClosedLinks(tx, tenantId),
+    closedAccess: await loadClosedAccess(tx, tenantId),
     payments: await loadPayments(tx, tenantId),
   };
 }
@@ -237,9 +233,9 @@ async function loadEdits(
     ]);
 }
 
-const closedLinkSchema = z.object({ parentUserId: z.string(), studentId: z.string() });
+const closedLinkSchema = z.object({ studentId: z.string() });
 
-async function loadClosedLinks(tx: Tx, tenantId: string): Promise<Set<string>> {
+async function loadClosedAccess(tx: Tx, tenantId: string): Promise<Set<string>> {
   const closed = await tx.auditLog.findMany({
     where: { tenantId, action: 'parent_link.deleted' },
     select: { metadata: true },
@@ -247,7 +243,7 @@ async function loadClosedLinks(tx: Tx, tenantId: string): Promise<Set<string>> {
   return new Set(
     closed.flatMap(({ metadata }) => {
       const link = closedLinkSchema.safeParse(metadata);
-      return link.success ? [pairOf(link.data.parentUserId, link.data.studentId)] : [];
+      return link.success ? [link.data.studentId] : [];
     }),
   );
 }
