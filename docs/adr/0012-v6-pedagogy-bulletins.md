@@ -1,6 +1,6 @@
 # 0012 — V6 Pédagogie + Bulletins PDF
 
-**Date:** 2026-05-26 · révisé le 2026-12-23 (moyennes pondérées, règles de saisie)
+**Date:** 2026-05-26 · révisé le 2026-12-23 (moyennes pondérées, règles de saisie, bulletins émis)
 **Status:** Accepted (D32)
 **Deciders:** User
 
@@ -25,7 +25,7 @@ Rejected — modèles plus granulaires (TermAverage, SubjectAverage tables maté
 ### Rendu PDF — @react-pdf/renderer (D32 lock)
 
 - Bibliothèque retenue : `@react-pdf/renderer` ^4.x. Server-side, JSX-like, ~200KB, fonctionne sur Railway et Vercel runtime Node.
-- `BulletinPdfService.render(props)` enveloppe `renderToBuffer()`. Template React dans `bulletins/templates/bulletin-document.tsx`.
+- `BulletinPdfService.render(cards)` enveloppe `renderToBuffer()`, une page par bulletin. Template React dans `bulletins/templates/bulletin-document.tsx`.
 - Le PDF est retourné directement (`Content-Type: application/pdf`) dans la réponse `POST /bulletins/generate` — pas de stockage R2 obligatoire en V6 (V6-B).
 
 Rejected — `puppeteer` / `playwright` (lourd Chromium, problématique serverless), `pdfkit` (bas niveau, mauvais layout), wkhtmltopdf (binaire système).
@@ -60,6 +60,18 @@ Un seul module calcule les moyennes, `apps/api/src/evaluations/averages.ts`. Le 
 - **Une note est pour un élève de la classe** (`STUDENT_NOT_IN_CLASS`) ; une note existante reste corrigeable après un changement de classe.
 - **Tout laisse une trace** dans `audit_logs`, dans la même transaction que l'action : `grade.created`, `grade.updated`, `grade.deleted` (note avant et après), `evaluation.updated`, `evaluation.deleted` (avec toutes les notes supprimées, pour pouvoir les ressaisir). Enregistrer deux fois la même note n'écrit rien et ne notifie personne.
 
+### Bulletins émis
+
+*Ajouté le 2026-12-23 : le PDF était recalculé à chaque téléchargement, le bulletin remis à une famille changeait donc après coup.*
+
+- **Émettre, c'est enregistrer.** `POST /bulletins/generate` écrit le contenu du bulletin dans `Bulletin.data`. Le PDF d'un bulletin émis est imprimé à partir de ce contenu, pour tout le monde : une note corrigée, un changement de classe ou de nom, le départ de l'élève n'y changent rien. La date imprimée est celle de l'émission, dans le fuseau de l'école.
+- **Une famille ne voit que des bulletins émis** (`BULLETIN_NOT_ISSUED` sinon), le personnel aussi. La direction et les enseignants gardent un aperçu calculé sur les notes du jour, marqué « Aperçu, non émis ».
+- **Émettre à nouveau** remplace le bulletin et trace `bulletin.reissued` avec ce que disait le précédent (date, auteur, moyennes). Si rien n'a changé, la date et l'auteur restent les premiers et rien n'est tracé.
+- **Pas de bulletin vide** (`NO_GRADES_IN_PERIOD`).
+- La classe imprimée est celle où l'élève a été noté pendant la période, pas sa classe d'aujourd'hui.
+- Un bulletin émis dont les notes ont changé depuis est signalé « à émettre à nouveau » (`OUTDATED`) à l'école ; il n'est remplacé que si la direction le demande nommément.
+- Le contenu enregistré est validé à la lecture (Zod) : une ligne illisible donne `BULLETIN_UNREADABLE`, jamais un PDF faux.
+
 ### API surface
 
 ```
@@ -85,8 +97,13 @@ DELETE /api/evaluations/:id                       delete
 PUT    /api/evaluations/:id/grades                upsert grade for one student
 DELETE /api/evaluations/:id/grades/:studentId     delete grade
 
-POST   /api/bulletins/generate                    generate PDF (returns application/pdf)
-GET    /api/bulletins/:studentId/:periodId/latest latest bulletin metadata
+GET    /api/bulletins                             une classe et une période (?classId, ?gradePeriodId) : élèves et état de leur bulletin
+GET    /api/bulletins/my-children                 PARENT : bulletins émis de ses enfants
+GET    /api/bulletins/class-pdf                   tous les bulletins émis d'une classe, en un fichier (?classId, ?gradePeriodId)
+POST   /api/bulletins/generate                    émet le bulletin d'un élève (SCHOOL_ADMIN), renvoie le PDF
+POST   /api/bulletins/generate-class              émet les bulletins manquants d'une classe, ou ceux des élèves nommés (SCHOOL_ADMIN)
+GET    /api/bulletins/:studentId/:periodId/pdf    le bulletin émis, sinon un aperçu (SCHOOL_ADMIN, TEACHER)
+GET    /api/bulletins/:studentId/:periodId/latest date et auteur de l'émission, ou null
 ```
 
 ### Tenant isolation
@@ -103,13 +120,12 @@ par matière sera V6-B).
 
 **Positive :**
 - Stack PDF minimal, déployable partout où Node tourne.
-- Snapshot Json côté `Bulletin.data` permet la regénération identique post-publication.
+- Le contenu enregistré dans `Bulletin.data` est réimprimé à l'identique après l'émission.
 - Modèles isolés des modèles V1–V4 — pas de migration risquée des données existantes.
 
 **Negative :**
 - Pas de commentaires textuels enseignant (V6-B).
 - Pas de notifications parents quand un bulletin est publié (V9 multi-canal).
-- Pas d'accès parent à la lecture des notes / bulletin (V6-B).
 
 
 ## V6 explicit out-of-scope (V6-B / V9)
@@ -117,7 +133,6 @@ par matière sera V6-B).
 - Coefficient par évaluation (V6-B)
 - Commentaire enseignant sur bulletin (V6-B)
 - Notifications push/email parents (V9)
-- Accès lecture parent aux notes + téléchargement bulletin (V6-B)
 - Persona TEACHER : page "Mes classes" + raccourci saisie (V6-B / V4-B)
 - Upload R2 du PDF + URL persistée (V6-B)
 

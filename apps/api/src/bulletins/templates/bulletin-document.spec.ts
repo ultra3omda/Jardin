@@ -22,22 +22,24 @@ const primitives: ReactPdfPrimitives = {
   StyleSheet: { create: (styles) => styles },
 };
 
+const card = (props: Partial<BulletinDocumentProps>): BulletinDocumentProps => ({
+  schoolName: 'École Demo',
+  studentFirstName: 'Lina',
+  studentLastName: 'Bouaziz',
+  studentClassroom: 'CP-A',
+  periodName: 'Trimestre 1',
+  schoolYear: '2026-2027',
+  subjects: [],
+  overallAverage: null,
+  generatedAt: '2026-12-12T23:30:00.000Z',
+  timeZone: 'Africa/Tunis',
+  isPreview: false,
+  ...props,
+});
+
 /** Every line of text of the document, in reading order. */
-async function linesOf(props: Partial<BulletinDocumentProps>): Promise<string[]> {
-  const markup = await render(
-    buildBulletinDocument(primitives, {
-      schoolName: 'École Demo',
-      studentFirstName: 'Lina',
-      studentLastName: 'Bouaziz',
-      studentClassroom: 'CP-A',
-      periodName: 'Trimestre 1',
-      schoolYear: '2026-2027',
-      subjects: [],
-      overallAverage: null,
-      generatedAt: '2026-12-12T09:30:00.000Z',
-      ...props,
-    }),
-  );
+async function linesOf(...cards: Partial<BulletinDocumentProps>[]): Promise<string[]> {
+  const markup = await render(buildBulletinDocument(primitives, cards.map(card)));
   return [...markup.matchAll(/<p>(.*?)<\/p>/g)].map(([, text]) => text ?? '');
 }
 
@@ -77,5 +79,24 @@ describe('the report card document', () => {
 
     expect(lines).not.toContain('Coef.');
     expect(lines.slice(lines.indexOf('Dessin')).slice(0, 2)).toEqual(['Dessin', '6.00']);
+  });
+
+  it('is dated with the day and hour of the school', async () => {
+    expect((await linesOf({})).at(-1)).toBe('Émis le 13/12/2026 00:30 — Klasso');
+  });
+
+  it('cannot be taken for the official one before it is issued', async () => {
+    const preview = await linesOf({ isPreview: true });
+
+    expect(preview[0]).toBe('Aperçu, non émis');
+    expect(preview.at(-1)).toContain('Aperçu, non émis');
+    expect((await linesOf({})).join()).not.toContain('Aperçu');
+  });
+
+  it('gives each pupil of a class a page of their own', async () => {
+    const lines = await linesOf({ studentLastName: 'Aloui' }, { studentLastName: 'Chebbi' });
+
+    expect(lines.filter((line) => line.endsWith(' Lina'))).toEqual(['ALOUI Lina', 'CHEBBI Lina']);
+    expect(lines.filter((line) => line === 'Bulletin scolaire')).toHaveLength(2);
   });
 });

@@ -1,19 +1,17 @@
-import { currentPeriod } from '@ecole-saas/shared';
 import { Injectable } from '@nestjs/common';
-import { type GradePeriod, type Prisma, StudentStatus, UserRole } from '@prisma/client';
+import { type Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { findCurrentTerm, schoolDay } from '../grade-periods/current-term';
+import { findCurrentTerm } from '../grade-periods/current-term';
+import { classInTerm, pupilsOfClass } from './class-in-term';
 import {
   DEFAULT_PAGE_SIZE,
   type EvaluationWithGradesResponseDto,
-  type GradebookPupilDto,
   type GradeSheetDto,
   type ListEvaluationsQueryDto,
   type ListEvaluationsResponseDto,
   type NamedEvaluationDto,
-  type SheetTermDto,
 } from './dto/gradebook.dto';
 import { toEvaluationResponse, toGradeResponse } from './evaluation-responses';
 import { isInCharge, schoolOf } from './gradebook-access';
@@ -43,15 +41,6 @@ function toNamed(
     gradeCount: evaluation._count.grades,
   };
 }
-
-const toSheetTerm = (term: GradePeriod): SheetTermDto => ({
-  id: term.id,
-  name: term.name,
-  schoolYear: term.schoolYear,
-  startDate: term.startDate,
-  endDate: term.endDate,
-  isClosed: term.isClosed,
-});
 
 /** What the school reads from the gradebook: the list of tests, a grade sheet, one test. */
 @Injectable()
@@ -102,11 +91,7 @@ export class GradebookReaderService {
     if (!evaluation) throw refuse.evaluationNotFound();
     const { classId, grades, gradePeriod } = evaluation;
     const [pupils, canEdit] = await Promise.all([
-      this.roster(
-        tenantId,
-        classId,
-        grades.map(({ studentId }) => studentId),
-      ),
+      pupilsOfClass(this.prisma, tenantId, classId, { id }),
       this.canWrite(user, classId, gradePeriod),
     ]);
     return {
@@ -124,40 +109,24 @@ export class GradebookReaderService {
     gradePeriodId?: string,
   ): Promise<GradeSheetDto> {
     const tenantId = schoolOf(user);
-    const klass = await this.prisma.class.findFirst({
-      where: { id: classId, tenantId },
-      select: { name: true, schoolYear: true },
-    });
-    if (!klass) throw refuse.classNotFound();
-    const [periods, today] = await Promise.all([
-      // Tests were once accepted in a term of another year: they must stay within reach.
-      this.prisma.gradePeriod.findMany({
-        where: {
-          tenantId,
-          OR: [{ schoolYear: klass.schoolYear }, { evaluations: { some: { classId } } }],
-        },
-        orderBy: { startDate: 'asc' },
-      }),
-      schoolDay(this.prisma, tenantId),
-    ]);
-    const ofTheYear = periods.filter(({ schoolYear }) => schoolYear === klass.schoolYear);
-    const period = gradePeriodId
-      ? periods.find(({ id }) => id === gradePeriodId)
-      : (currentPeriod(ofTheYear, today) ?? periods.at(-1) ?? null);
-    if (period === undefined) throw refuse.periodNotFound();
-
-    const evaluations = period ? await this.testsOf(tenantId, classId, period.id) : [];
-    const graded = evaluations.flatMap(({ grades }) => grades.map(({ studentId }) => studentId));
-    const [pupils, canEdit] = await Promise.all([
-      this.roster(tenantId, classId, graded),
+    const { klass, periods, period } = await classInTerm(
+      this.prisma,
+      tenantId,
+      classId,
+      gradePeriodId,
+    );
+    const inTerm = { gradePeriodId: period?.id };
+    const [evaluations, pupils, canEdit] = await Promise.all([
+      period ? this.testsOf(tenantId, classId, period.id) : [],
+      pupilsOfClass(this.prisma, tenantId, classId, inTerm),
       period ? this.canWrite(user, classId, period) : false,
     ]);
     return {
       classId,
       className: klass.name,
       schoolYear: klass.schoolYear,
-      periods: periods.map(toSheetTerm),
-      period: period && toSheetTerm(period),
+      periods,
+      period,
       canEdit,
       pupils,
       evaluations: evaluations.map(({ subject, ...test }) => ({
@@ -182,27 +151,6 @@ export class GradebookReaderService {
       },
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     });
-  }
-
-  /** The pupils of the class today, and those who left it with a grade: their marks stay readable. */
-  private async roster(
-    tenantId: string,
-    classId: string,
-    gradedIds: string[],
-  ): Promise<GradebookPupilDto[]> {
-    const pupils = await this.prisma.student.findMany({
-      where: {
-        tenantId,
-        deletedAt: null,
-        OR: [{ classId, status: StudentStatus.ACTIVE }, { id: { in: gradedIds } }],
-      },
-      select: { id: true, firstName: true, lastName: true, classId: true },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
-    });
-    return pupils.map(({ classId: currentClassId, ...pupil }) => ({
-      ...pupil,
-      leftClass: currentClassId !== classId,
-    }));
   }
 
   private async canWrite(
