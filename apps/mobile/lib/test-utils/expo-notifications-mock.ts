@@ -1,7 +1,11 @@
 /**
- * Stand-in for expo-notifications: a phone whose owner accepts push alerts.
+ * Stand-in for expo-notifications: a phone whose owner accepts push alerts,
+ * unless `answerPermission('denied')` says otherwise.
  * `jest.mock('expo-notifications', () => jest.requireActual('@/lib/test-utils/expo-notifications-mock'))`
  */
+import { Platform } from 'react-native';
+
+type Permission = 'undetermined' | 'granted' | 'denied';
 type PushData = Record<string, unknown>;
 
 interface PushNotification {
@@ -19,9 +23,27 @@ export const PUSH_TOKEN = 'ExponentPushToken[test]';
 export const AndroidImportance = { MAX: 5 };
 export const setNotificationHandler = jest.fn();
 export const setNotificationChannelAsync = jest.fn(async () => null);
-export const getPermissionsAsync = jest.fn(async () => ({ status: 'undetermined' }));
-export const requestPermissionsAsync = jest.fn(async () => ({ status: 'granted' }));
 export const getExpoPushTokenAsync = jest.fn(async () => ({ data: PUSH_TOKEN }));
+
+let permission: Permission = 'undetermined';
+let answer: Permission = 'granted';
+
+export const getPermissionsAsync = jest.fn(async () => ({ status: permission }));
+export const requestPermissionsAsync = jest.fn(async () => {
+  permission = answer;
+  return { status: permission };
+});
+
+/** What the person answers when the app asks for the permission. */
+export function answerPermission(status: Permission): void {
+  permission = 'undetermined';
+  answer = status;
+}
+
+/** The person allows or blocks the alerts in the settings of the phone. */
+export function changePermissionInSettings(status: Permission): void {
+  permission = status;
+}
 
 const receivedListeners = new Set<Listener<PushNotification>>();
 const responseListeners = new Set<Listener<PushResponse>>();
@@ -37,7 +59,10 @@ export const addNotificationReceivedListener = (listener: Listener<PushNotificat
   subscribe(receivedListeners, listener);
 export const addNotificationResponseReceivedListener = (listener: Listener<PushResponse>) =>
   subscribe(responseListeners, listener);
-export const getLastNotificationResponse = jest.fn(() => lastResponse);
+export const getLastNotificationResponse = jest.fn(() => {
+  if (Platform.OS === 'web') throw new Error('getLastNotificationResponse: not available on web');
+  return lastResponse;
+});
 export const clearLastNotificationResponse = jest.fn(() => {
   lastResponse = null;
 });
