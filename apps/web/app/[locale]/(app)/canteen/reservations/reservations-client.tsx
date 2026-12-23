@@ -14,7 +14,7 @@ import {
 } from '@/lib/api/canteen-reservation';
 import { useResource } from '@/lib/hooks/use-resource';
 import { listClasses, type SchoolClass } from '@/lib/api/classes';
-import { listStudents, type StudentSummary } from '@/lib/api/students';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 
@@ -37,9 +37,7 @@ export function ReservationsClient() {
   const [date, setDate] = useState(todayInput());
 
   const classesQuery = useResource(['canteen', 'classes'], (token) => listClasses(token));
-  const studentsQuery = useResource(['canteen', 'students', classId], (token) =>
-    listStudents(token, { pageSize: 500, classId: classId || undefined }),
-  );
+  const studentsQuery = useStudentDirectory({ classId, enabled: canManage && !!classId });
 
   const reservationsQuery = useReservations(
     { classId: classId || undefined, date: date || undefined },
@@ -51,10 +49,7 @@ export function ReservationsClient() {
   const statusMutation = useSetReservationStatus();
 
   const classes: SchoolClass[] = classesQuery.data?.items ?? [];
-  const students: StudentSummary[] = useMemo(
-    () => studentsQuery.data?.items ?? [],
-    [studentsQuery.data],
-  );
+  const students = studentsQuery.data ?? [];
 
   const reservationByStudent = useMemo(() => {
     const map = new Map<string, Reservation>();
