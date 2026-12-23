@@ -23,6 +23,8 @@ const LIST = 'GET /api/journal';
 const ADD = 'POST /api/journal';
 const GROUP = 'POST /api/journal/bulk';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 /** Half past midnight in Tunis, still the day before in UTC. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
 const TODAY = '2026-10-15';
@@ -222,8 +224,7 @@ describe('the journal of the staff', () => {
   it('says that an entry is not saved, why, and keeps what was typed', async () => {
     let isDown = true;
     openSchool([], {
-      [ADD]: () =>
-        isDown ? json(503, { message: 'Service indisponible.' }) : json(201, { ...AZIZ }),
+      [ADD]: () => (isDown ? json(503, UNAVAILABLE) : json(201, { ...AZIZ })),
     });
     const screen = await openJournal();
     await screen.press('Ajouter une entrée');
@@ -298,7 +299,7 @@ describe('the journal of a whole class', () => {
   });
 
   it('keeps everything when saving fails, and asks before closing', async () => {
-    openSchool([], { [GROUP]: () => json(503, { message: 'Service indisponible.' }) });
+    openSchool([], { [GROUP]: () => json(503, UNAVAILABLE) });
     const screen = await openJournal();
     await screen.press('Remplir pour la classe');
     await screen.press('Chedi Chaouch. Rien de noté');

@@ -29,6 +29,8 @@ const FOLLOW = 'GET /api/homework/h1';
 const RECORD = 'PUT /api/homework/h1/submissions';
 const FAMILY = 'GET /api/homework/my-children';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 /** Half past midnight on Thursday 15 October in Tunis; still Wednesday in London. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
 
@@ -176,7 +178,7 @@ describe('giving homework', () => {
     const chooser = { files: [file], oncancel: jest.fn(), onchange: jest.fn(), click: jest.fn() };
     Object.assign(globalThis, { document: { createElement: () => chooser } });
     openForm({
-      'POST /api/homework/attachment-upload-url': () => json(503, { message: 'Réessayez.' }),
+      'POST /api/homework/attachment-upload-url': () => json(503, UNAVAILABLE),
     });
     const screen = await open(<NewHomeworkScreen />);
     const isWaiting = () => screen.shows('Envoi…');
@@ -189,11 +191,11 @@ describe('giving homework', () => {
     await screen.press('Joindre un fichier');
     await screen.run(() => chooser.onchange());
     expect(isWaiting()).toBe(false);
-    expect(screen.shows('Réessayez.')).toBe(true);
+    expect(screen.shows('Service indisponible.')).toBe(true);
   });
 
   it('keeps what was typed when it is not saved, and says why', async () => {
-    const api = openForm({ [GIVE]: () => json(503, { message: 'Service indisponible.' }) });
+    const api = openForm({ [GIVE]: () => json(503, UNAVAILABLE) });
     const screen = await open(<NewHomeworkScreen />);
     await screen.type('Titre', 'Lecture');
     await screen.type('Consigne', 'Lire la page 12.');
@@ -265,7 +267,7 @@ describe('following what is handed in', () => {
   });
 
   it('says when a status is not saved, and shows the one that is', async () => {
-    follow({ [RECORD]: () => json(503, { message: 'Service indisponible.' }) });
+    follow({ [RECORD]: () => json(503, UNAVAILABLE) });
     const screen = await open(<HomeworkDetailScreen />);
 
     await screen.press('Aya Ben Ali : Rendu', 'radio');

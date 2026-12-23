@@ -28,6 +28,8 @@ const LIST = 'GET /api/activities';
 const ADD = 'POST /api/activities';
 const FILL = 'POST /api/activities/new/participations/fill-from-attendance';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 /** Twenty to eleven in the morning in Tunis. */
 const NOW = Date.parse('2026-10-15T09:40:00.000Z');
 
@@ -224,7 +226,7 @@ describe('recording an activity', () => {
   });
 
   it('keeps what was typed when it is not saved, and says why', async () => {
-    openSchool([], { [ADD]: () => json(503, { message: 'Service indisponible.' }) });
+    openSchool([], { [ADD]: () => json(503, UNAVAILABLE) });
     const screen = await openActivities();
     await screen.press('Nouvelle activité');
     await screen.type('Nom', 'Cirque');

@@ -24,6 +24,8 @@ const REPORT = 'POST /api/discipline';
 const RESOLVE = 'POST /api/discipline/i1/resolve';
 const REMOVE = 'DELETE /api/discipline/i1';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 const DIRECTION: AuthUser = { ...TEACHER, id: 'admin', role: 'SCHOOL_ADMIN' };
 
 const incident = (id: string, studentName: string, rest: object = {}) => ({
@@ -142,7 +144,7 @@ describe('reporting an incident', () => {
   });
 
   it('keeps what was typed when it is not saved, and says why', async () => {
-    openSchool([], { [REPORT]: () => json(503, { message: 'Service indisponible.' }) });
+    openSchool([], { [REPORT]: () => json(503, UNAVAILABLE) });
     const screen = await open();
     await fill(screen);
 
@@ -181,10 +183,7 @@ describe('the incidents of the school', () => {
   it('disappear once it is confirmed, and stay when that failed', async () => {
     let isDown = true;
     openSchool([DISPUTE], {
-      [REMOVE]: () =>
-        isDown
-          ? json(503, { message: 'Service indisponible.' })
-          : new Response(null, { status: 204 }),
+      [REMOVE]: () => (isDown ? json(503, UNAVAILABLE) : new Response(null, { status: 204 })),
     });
     const screen = await open();
 

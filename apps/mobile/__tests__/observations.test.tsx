@@ -25,6 +25,8 @@ const WRITE = 'POST /api/observations';
 const CHANGE = 'PATCH /api/observations/o1';
 const REMOVE = 'DELETE /api/observations/o1';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 /** Half past midnight on Thursday 15 October in Tunis; still Wednesday in London. */
 const NOW = '2026-10-14T23:30:00.000Z';
 
@@ -213,8 +215,7 @@ describe('writing an observation', () => {
   it('keeps what was typed when it is not saved, and sends the same one again', async () => {
     let isDown = true;
     const api = openSchool([], {
-      [WRITE]: ({ body }) =>
-        isDown ? json(503, { message: 'Service indisponible.' }) : json(201, body as object),
+      [WRITE]: ({ body }) => (isDown ? json(503, UNAVAILABLE) : json(201, body as object)),
     });
     const screen = await open(<ManageObservationsScreen />, TEACHER);
     await fill(screen);
@@ -234,7 +235,7 @@ describe('writing an observation', () => {
   });
 
   it('keeps the moment of the first of two presses, for when it is sent again', async () => {
-    const api = openSchool([], { [WRITE]: () => json(503, { message: 'Service indisponible.' }) });
+    const api = openSchool([], { [WRITE]: () => json(503, UNAVAILABLE) });
     const screen = await open(<ManageObservationsScreen />, TEACHER);
     await fill(screen);
     // Each press reads the clock: the second one is a little later.
@@ -296,8 +297,7 @@ describe('the observations the staff reads', () => {
   it('disappear once it is confirmed, and stay when that failed', async () => {
     let isDown = true;
     const api = openSchool([MINE], {
-      [REMOVE]: () =>
-        isDown ? json(503, { message: 'Service indisponible.' }) : json(200, COLOURS),
+      [REMOVE]: () => (isDown ? json(503, UNAVAILABLE) : json(200, COLOURS)),
     });
     const screen = await open(<ManageObservationsScreen />, TEACHER);
 

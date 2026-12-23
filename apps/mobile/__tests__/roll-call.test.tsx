@@ -18,6 +18,8 @@ jest.setTimeout(60_000);
 const SHEET = 'GET /api/attendance/sheet';
 const SAVE = 'POST /api/attendance/bulk';
 
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+
 /** Half past midnight in Tunis, still the day before in UTC. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
 
@@ -149,7 +151,7 @@ it.each([403, 429, 503])(
 it('says the roll call is not saved when saving fails, and loses nothing', async () => {
   let isDown = true;
   openClass([AMINE, BAYA], {
-    save: () => (isDown ? json(503, { message: 'Service indisponible.' }) : undefined),
+    save: () => (isDown ? json(503, UNAVAILABLE) : undefined),
   });
   const screen = await openScreen();
   await screen.press('Ayari Amine : Absent', 'radio');
