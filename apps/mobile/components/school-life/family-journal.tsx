@@ -1,9 +1,10 @@
 import { Text, View } from 'react-native';
 
-import { Button, colors } from '@klasso/ui-mobile';
+import { colors } from '@klasso/ui-mobile';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { EmptyView } from '@/components/ui/empty-view';
 import { ErrorView } from '@/components/ui/error-view';
+import { NextPage } from '@/components/ui/next-page';
 import { useJournalEntries, type DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
 import { JournalCard } from './journal-card';
@@ -27,9 +28,9 @@ export function DayTitle({ day }: { day: string }) {
 
 /** Read only: the last days of the children of a parent. */
 export function FamilyJournal() {
-  const { data: entries, isLoading, refetch, ...older } = useJournalEntries({});
+  const list = useJournalEntries({});
 
-  if (isLoading) {
+  if (list.isLoading) {
     return (
       <View style={{ gap: 10 }}>
         <CardSkeleton height={120} />
@@ -37,10 +38,12 @@ export function FamilyJournal() {
       </View>
     );
   }
-  if (!entries) {
-    return <ErrorView message="Impossible de charger le journal." onRetry={() => void refetch()} />;
+  if (!list.data) {
+    return (
+      <ErrorView message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
+    );
   }
-  if (entries.length === 0) {
+  if (list.data.items.length === 0) {
     return (
       <EmptyView
         icon="📓"
@@ -52,7 +55,7 @@ export function FamilyJournal() {
 
   return (
     <View>
-      {byDay(entries).map(([day, ofDay]) => (
+      {byDay(list.data.items).map(([day, ofDay]) => (
         <View key={day}>
           <DayTitle day={day} />
           {ofDay.map((entry) => (
@@ -60,14 +63,7 @@ export function FamilyJournal() {
           ))}
         </View>
       ))}
-      {older.hasNextPage ? (
-        <Button
-          label="Voir les jours précédents"
-          variant="secondary"
-          loading={older.isFetchingNextPage}
-          onPress={() => void older.fetchNextPage()}
-        />
-      ) : null}
+      <NextPage label="Voir les jours précédents" list={list} />
     </View>
   );
 }

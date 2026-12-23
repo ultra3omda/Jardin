@@ -1,8 +1,9 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
 import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
+import { fetchPage, usePagedList, type Page } from './paged-list';
 
 /**
  * Daily journal of the children: written by the staff, read by their parents.
@@ -28,10 +29,7 @@ export interface DailyLogEntry {
   updatedAt: string;
 }
 
-export interface JournalPage {
-  items: DailyLogEntry[];
-  total: number;
-}
+export type JournalPage = Page<DailyLogEntry>;
 
 /** The fields of an entry as a form holds them: empty when nothing is said. */
 export type JournalTexts = Record<
@@ -45,40 +43,21 @@ export type JournalChanges = Partial<Record<keyof JournalTexts, string | null>>;
 /** Everything about the journal is stored in the cache under this key. */
 export const JOURNAL_KEY = ['school-life', 'journal'] as const;
 
-interface JournalFilters {
-  date?: string;
-  classId?: string;
-  studentId?: string;
-}
+type JournalFilters = Partial<Record<'date' | 'classId' | 'studentId', string>>;
+
+const PATH = '/api/journal';
 
 export function fetchJournal(
-  { date, classId, studentId }: JournalFilters,
+  filters: JournalFilters,
   page: number,
   pageSize: number,
 ): Promise<JournalPage> {
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
-  if (date) query.set('date', date);
-  if (classId) query.set('classId', classId);
-  if (studentId) query.set('studentId', studentId);
-  return fetchApi(`/api/journal?${query}`);
+  return fetchPage(PATH, filters, page, pageSize);
 }
 
-const PAGE_SIZE = 20;
-
-/** The entries, latest day first; `fetchNextPage` adds the next ones. */
+/** The entries, latest day first. */
 export function useJournalEntries(filters: JournalFilters) {
-  return useInfiniteQuery({
-    queryKey: [...JOURNAL_KEY, 'entries', filters],
-    queryFn: ({ pageParam }) => fetchJournal(filters, pageParam, PAGE_SIZE),
-    initialPageParam: 1,
-    getNextPageParam: ({ total }, pages) =>
-      pages.length * PAGE_SIZE < total ? pages.length + 1 : null,
-    // An entry added between two pages pushes the last one of a page onto the next.
-    select: ({ pages }) => [
-      ...new Map(pages.flatMap(({ items }) => items).map((entry) => [entry.id, entry])).values(),
-    ],
-    staleTime: LIVE_DATA_STALE_MS,
-  });
+  return usePagedList<DailyLogEntry>(JOURNAL_KEY, PATH, { filters });
 }
 
 /** The first entry that matches: the one of a child for a day, or the latest of a class. */

@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_ZONE } from '@ecole-saas/shared';
+import { DEFAULT_TIME_ZONE, isoDateIn } from '@ecole-saas/shared';
 
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -36,4 +36,24 @@ export function formatDay(
 /** A day as a title says it: "jeudi 15 octobre 2026". */
 export function formatLongDay(day: string): string {
   return formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** A moment as people at the school say it: "jeudi 15 octobre 2026 à 14:30". */
+export function formatMoment(iso: string, timeZone: string): string {
+  const at = new Date(iso);
+  return `${formatLongDay(isoDateIn(timeZone, at))} à ${clockTimeIn(timeZone, at)}`;
+}
+
+/** What the clock of the school shows, as `HH:mm`. */
+export function clockTimeIn(timeZone: string, at: Date = new Date()): string {
+  return at.toLocaleTimeString('fr-FR', { timeZone, hour: '2-digit', minute: '2-digit' });
+}
+
+const CLOCK_TIME = /^(\d{1,2})\s*(?:h|:)\s*(\d{2})?$/i;
+
+/** The hour someone typed ("14:30", "9h05", "9 h") as `HH:mm`; null when it is not one. */
+export function readClockTime(text: string): string | null {
+  const [, hours, minutes = '00'] = CLOCK_TIME.exec(text.trim()) ?? [];
+  if (!hours || Number(hours) > 23 || Number(minutes) > 59) return null;
+  return `${hours.padStart(2, '0')}:${minutes}`;
 }

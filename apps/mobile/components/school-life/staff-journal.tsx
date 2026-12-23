@@ -7,6 +7,7 @@ import { Button, ConfirmDialog, Picker, colors, type PickerOption } from '@klass
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { EmptyView } from '@/components/ui/empty-view';
 import { ErrorView } from '@/components/ui/error-view';
+import { NextPage } from '@/components/ui/next-page';
 import { useClassChoices } from '@/lib/api/class-choices';
 import {
   JOURNAL_KEY,
@@ -101,25 +102,22 @@ interface DayEntriesProps {
 /** What is written about the children for one day. */
 function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
   const [removing, setRemoving] = useState<DailyLogEntry | null>(null);
-  const {
-    data: entries,
-    isLoading,
-    refetch,
-    ...others
-  } = useJournalEntries({ classId, date: day });
+  const list = useJournalEntries({ classId, date: day });
 
-  if (isLoading) return <CardSkeleton height={120} />;
-  if (!entries) {
-    return <ErrorView message="Impossible de charger le journal." onRetry={() => void refetch()} />;
+  if (list.isLoading) return <CardSkeleton height={120} />;
+  if (!list.data) {
+    return (
+      <ErrorView message="Impossible de charger le journal." onRetry={() => void list.refetch()} />
+    );
   }
-  if (entries.length === 0) {
+  if (list.data.items.length === 0) {
     return <NothingThatDay classId={classId} day={day} onSeeDay={onSeeDay} />;
   }
 
   return (
     <View>
       <DayTitle day={day} />
-      {entries.map((entry) => (
+      {list.data.items.map((entry) => (
         <JournalCard
           key={entry.id}
           entry={entry}
@@ -141,14 +139,7 @@ function DayEntries({ classId, day, onEdit, onSeeDay }: DayEntriesProps) {
           }
         />
       ))}
-      {others.hasNextPage ? (
-        <Button
-          label="Voir les entrées suivantes"
-          variant="secondary"
-          loading={others.isFetchingNextPage}
-          onPress={() => void others.fetchNextPage()}
-        />
-      ) : null}
+      <NextPage label="Voir les entrées suivantes" list={list} />
       {removing ? <RemoveEntry entry={removing} onClose={() => setRemoving(null)} /> : null}
     </View>
   );
