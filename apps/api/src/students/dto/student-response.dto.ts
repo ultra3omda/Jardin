@@ -13,6 +13,7 @@ export class ClassSummaryDto {
  */
 export class StudentListItemDto {
   @ApiProperty() id!: string;
+  @ApiProperty() tenantId!: string;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;
   @ApiProperty({ format: 'date' }) dateOfBirth!: string;
@@ -49,7 +50,6 @@ export class StudentListItemDto {
 
 /** The file of a pupil. The optional keys are left out for whoever may not read them. */
 export class StudentResponseDto extends StudentListItemDto {
-  @ApiProperty() tenantId!: string;
   @ApiProperty({ type: String, nullable: true }) nationality!: string | null;
   @ApiProperty() siblingsCount!: number;
   @ApiProperty({ type: String, nullable: true }) motherTongue!: string | null;

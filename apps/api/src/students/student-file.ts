@@ -8,6 +8,7 @@ const CLASS_SUMMARY = { select: { id: true, name: true, level: true } } as const
 /** Everything a list may show. What is private is not even read from the database. */
 export const STUDENT_LIST_SELECT = {
   id: true,
+  tenantId: true,
   firstName: true,
   lastName: true,
   dateOfBirth: true,
@@ -68,7 +69,6 @@ export function toFile(row: StudentFileRow, access: FileAccess): StudentResponse
   const { parentEmail, ...summary } = toSummary(row);
   return {
     ...summary,
-    tenantId: row.tenantId,
     nationality: row.nationality,
     siblingsCount: row.siblingsCount,
     motherTongue: row.motherTongue,
@@ -89,6 +89,7 @@ export function toFile(row: StudentFileRow, access: FileAccess): StudentResponse
 function toSummary(row: StudentListRow): StudentListItemDto {
   return {
     id: row.id,
+    tenantId: row.tenantId,
     firstName: row.firstName,
     lastName: row.lastName,
     dateOfBirth: row.dateOfBirth.toISOString().slice(0, 10),
