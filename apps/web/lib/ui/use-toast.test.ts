@@ -1,37 +1,47 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useToastStore, AUTO_DISMISS_MS } from './use-toast';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { MAX_TOASTS, useToastStore } from './use-toast';
+
+const push = useToastStore.getState().push;
+const shown = () => useToastStore.getState().toasts;
+const messages = () => shown().map((toast) => toast.message);
 
 describe('useToastStore', () => {
-  beforeEach(() => {
-    useToastStore.setState({ toasts: [] });
-    vi.useFakeTimers();
-  });
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => useToastStore.getState().clear());
 
-  it('pushes a toast with message and variant', () => {
-    useToastStore.getState().push('Saved', 'success');
-    const { toasts } = useToastStore.getState();
-    expect(toasts).toHaveLength(1);
-    expect(toasts[0]).toMatchObject({ message: 'Saved', variant: 'success' });
+  it('keeps the message and what kind it is', () => {
+    push('Classe créée', 'success');
+    expect(shown()).toEqual([
+      { id: expect.any(String), message: 'Classe créée', variant: 'success' },
+    ]);
   });
 
-  it('auto-dismisses after AUTO_DISMISS_MS', () => {
-    useToastStore.getState().push('Saved', 'success');
-    vi.advanceTimersByTime(AUTO_DISMISS_MS);
-    expect(useToastStore.getState().toasts).toHaveLength(0);
+  it('dismisses one message and leaves the others', () => {
+    push('Première', 'info');
+    push('Deuxième', 'info');
+    useToastStore.getState().dismiss(shown()[0].id);
+    expect(messages()).toEqual(['Deuxième']);
   });
 
-  it('dismisses a toast by id', () => {
-    useToastStore.getState().push('A', 'info');
-    const id = useToastStore.getState().toasts[0].id;
-    useToastStore.getState().dismiss(id);
-    expect(useToastStore.getState().toasts).toHaveLength(0);
+  it('shows a repeated message once, as a new one', () => {
+    push('Enregistrement impossible', 'error');
+    push('Autre chose', 'info');
+    const first = shown()[0].id;
+    push('Enregistrement impossible', 'error');
+    expect(messages()).toEqual(['Autre chose', 'Enregistrement impossible']);
+    expect(shown()[1].id).not.toBe(first);
   });
 
-  it('assigns unique ids to consecutive toasts', () => {
-    useToastStore.getState().push('A', 'info');
-    useToastStore.getState().push('B', 'info');
-    const ids = useToastStore.getState().toasts.map((t) => t.id);
-    expect(new Set(ids).size).toBe(2);
+  it('takes the failure away once the action succeeded', () => {
+    push('Enregistrement impossible', 'error');
+    push('À savoir', 'info');
+    push('Visite enregistrée', 'success');
+    expect(messages()).toEqual(['À savoir', 'Visite enregistrée']);
+  });
+
+  it('keeps the most recent ones when they pile up', () => {
+    const all = Array.from({ length: MAX_TOASTS + 2 }, (_, index) => `Erreur ${index}`);
+    all.forEach((message) => push(message, 'error'));
+    expect(messages()).toEqual(all.slice(-MAX_TOASTS));
   });
 });
