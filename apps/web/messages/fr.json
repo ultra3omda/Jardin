@@ -117,7 +117,10 @@
       "BULLETIN_UNREADABLE": "Ce bulletin ne peut plus être affiché. L'établissement doit l'émettre à nouveau.",
       "NOT_YOUR_CHILD": "Cet élève n'est pas rattaché à votre compte.",
       "CLASS_NOT_FOUND": "Cette classe n'existe pas ou a été supprimée.",
-      "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre."
+      "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre.",
+      "ANNOUNCEMENT_NOT_FOUND": "Cette annonce n'existe pas ou a été supprimée.",
+      "ANNOUNCEMENT_NOT_YOURS": "Seuls l'auteur de cette annonce et la direction peuvent la modifier ou la supprimer.",
+      "CIRCULAR_NEEDS_DOCUMENT": "Joignez le document PDF de la circulaire."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

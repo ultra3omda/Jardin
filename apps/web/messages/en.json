@@ -117,7 +117,10 @@
       "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
       "NOT_YOUR_CHILD": "This student is not linked to your account.",
       "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
-      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one."
+      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
+      "ANNOUNCEMENT_NOT_FOUND": "This announcement does not exist or has been deleted.",
+      "ANNOUNCEMENT_NOT_YOURS": "Only the author of this announcement and the school management can edit or delete it.",
+      "CIRCULAR_NEEDS_DOCUMENT": "Attach the PDF document of the circular."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

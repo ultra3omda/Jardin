@@ -1,17 +1,30 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { AnnouncementAudience, UserRole } from '@prisma/client';
+import { type Announcement, AnnouncementKind, type Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
-import {
+import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
+import { announcementsReadableBy, audienceWhere, isDirection } from './announcement-audience';
+import type {
   AnnouncementResponseDto,
   CreateAnnouncementDto,
   ListAnnouncementsResponseDto,
   UpdateAnnouncementDto,
 } from './dto/announcement.dto';
+
+const WITH_AUTHOR = {
+  author: { select: { firstName: true, lastName: true } },
+} satisfies Prisma.AnnouncementInclude;
+
+type Row = Prisma.AnnouncementGetPayload<{ include: typeof WITH_AUTHOR }>;
 
 @Injectable()
 export class AnnouncementsService {
@@ -21,129 +34,151 @@ export class AnnouncementsService {
     private readonly tenantContext: TenantContextService,
   ) {}
 
-  private toDto(a: {
-    id: string; title: string; body: string; audience: string;
-    kind: string; attachmentUrl: string | null;
-    authorId: string; publishAt: Date; createdAt: Date; updatedAt: Date;
-    author: { firstName: string; lastName: string };
-  }): AnnouncementResponseDto {
-    return {
-      id: a.id, title: a.title, body: a.body,
-      audience: a.audience as AnnouncementResponseDto['audience'],
-      kind: a.kind as AnnouncementResponseDto['kind'],
-      attachmentUrl: a.attachmentUrl,
-      authorId: a.authorId, authorName: `${a.author.firstName} ${a.author.lastName}`,
-      publishAt: a.publishAt, createdAt: a.createdAt, updatedAt: a.updatedAt,
+  async list(query: PageQueryDto, user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
+    const where: Prisma.AnnouncementWhereInput = {
+      tenantId: schoolOf(user),
+      deletedAt: null,
+      ...announcementsReadableBy(user),
     };
+    const { page, pageSize, skip } = pageOf(query);
+    const [rows, total] = await Promise.all([
+      this.prisma.announcement.findMany({
+        where,
+        include: WITH_AUTHOR,
+        orderBy: [{ publishAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: pageSize,
+      }),
+      this.prisma.announcement.count({ where }),
+    ]);
+    return { items: rows.map(toResponse), total, page, pageSize };
   }
 
-  async list(user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const rows = await this.prisma.announcement.findMany({
-      where: { tenantId: user.tenantId, deletedAt: null },
-      include: { author: { select: { firstName: true, lastName: true } } },
-      orderBy: { publishAt: 'desc' },
-    });
-    const items = rows.map((a) => this.toDto(a));
-    return { items, total: items.length };
-  }
-
-  async create(dto: CreateAnnouncementDto, user: AuthenticatedUser): Promise<AnnouncementResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
+  async create(
+    dto: CreateAnnouncementDto,
+    user: AuthenticatedUser,
+  ): Promise<AnnouncementResponseDto> {
+    const tenantId = schoolOf(user);
+    const kind = dto.kind ?? AnnouncementKind.NEWS;
     const row = await this.prisma.announcement.create({
       data: {
         id: createId(),
-        tenantId: user.tenantId,
+        tenantId,
         authorId: user.id,
         title: dto.title,
         body: dto.body,
-        audience: dto.audience ?? 'ALL',
-        kind: dto.kind ?? 'NEWS',
-        attachmentUrl: dto.attachmentUrl ?? null,
+        audience: dto.audience,
+        kind,
+        attachmentUrl: documentOf(kind, dto.attachmentUrl),
         publishAt: dto.publishAt ? new Date(dto.publishAt) : new Date(),
       },
-      include: { author: { select: { firstName: true, lastName: true } } },
+      include: WITH_AUTHOR,
     });
-    // V10 — fan-out the announcement to its audience. Fire-and-forget.
-    const notifyTenantId = user.tenantId;
-    this.tenantContext.runDetached(() =>
-      this.fanoutAnnouncementNotification(notifyTenantId, row.audience, row.title, user.id),
-    );
-    return this.toDto(row);
+    this.tenantContext.runDetached(() => this.notifyAudience(row));
+    return toResponse(row);
   }
 
-  async update(id: string, dto: UpdateAnnouncementDto, user: AuthenticatedUser): Promise<AnnouncementResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.announcement.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException('Announcement not found');
-    if (existing.authorId !== user.id && user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.SUPER_ADMIN) {
-      throw new ForbiddenException('Only the author or an admin can edit this announcement');
-    }
+  async update(
+    id: string,
+    dto: UpdateAnnouncementDto,
+    user: AuthenticatedUser,
+  ): Promise<AnnouncementResponseDto> {
+    const existing = await this.findToChange(id, user);
+    const { publishAt, kind, attachmentUrl, ...text } = dto;
+    const changesDocument = kind !== undefined || attachmentUrl !== undefined;
+    const newKind = kind ?? existing.kind;
+
     const row = await this.prisma.announcement.update({
       where: { id },
       data: {
-        ...(dto.title !== undefined && { title: dto.title }),
-        ...(dto.body !== undefined && { body: dto.body }),
-        ...(dto.audience !== undefined && { audience: dto.audience }),
-        ...(dto.publishAt !== undefined && { publishAt: new Date(dto.publishAt) }),
+        ...text,
+        ...(publishAt !== undefined && { publishAt: new Date(publishAt) }),
+        ...(changesDocument && {
+          kind: newKind,
+          attachmentUrl: documentOf(
+            newKind,
+            attachmentUrl === undefined ? existing.attachmentUrl : attachmentUrl,
+          ),
+        }),
       },
-      include: { author: { select: { firstName: true, lastName: true } } },
+      include: WITH_AUTHOR,
     });
-    return this.toDto(row);
+    return toResponse(row);
   }
 
   async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.announcement.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException('Announcement not found');
-    if (existing.authorId !== user.id && user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.SUPER_ADMIN) {
-      throw new ForbiddenException('Only the author or an admin can delete this announcement');
-    }
+    await this.findToChange(id, user);
     await this.prisma.announcement.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 
-  /**
-   * V10 — Fan-out a published announcement to every user in its audience
-   * (excluding the author). Fire-and-forget; never blocks the create call.
-   */
-  private async fanoutAnnouncementNotification(
-    tenantId: string,
-    audience: AnnouncementAudience,
-    title: string,
-    authorId: string,
-  ): Promise<void> {
-    const roles = this.audienceToRoles(audience);
+  /** The announcement, when the caller wrote it or belongs to the direction. */
+  private async findToChange(id: string, user: AuthenticatedUser): Promise<Announcement> {
+    const announcement = await this.prisma.announcement.findFirst({
+      where: { id, tenantId: schoolOf(user), deletedAt: null },
+    });
+    if (!announcement) {
+      throw new NotFoundException({
+        code: 'ANNOUNCEMENT_NOT_FOUND',
+        message: "Cette annonce n'existe pas ou a été supprimée.",
+      });
+    }
+    if (announcement.authorId !== user.id && !isDirection(user.role)) {
+      throw new ForbiddenException({
+        code: 'ANNOUNCEMENT_NOT_YOURS',
+        message:
+          "Seuls l'auteur de cette annonce et la direction peuvent la modifier ou la supprimer.",
+      });
+    }
+    return announcement;
+  }
+
+  private async notifyAudience({ tenantId, audience, title, authorId }: Row): Promise<void> {
     const recipients = await this.prisma.user.findMany({
-      where: {
-        tenantId,
-        deletedAt: null,
-        id: { not: authorId },
-        ...(roles ? { role: { in: roles } } : {}),
-      },
+      where: { tenantId, deletedAt: null, id: { not: authorId }, ...audienceWhere(audience) },
       select: { id: true },
     });
-    if (recipients.length === 0) return;
     await this.fanout.fanoutAnnouncement(
       tenantId,
-      recipients.map((u) => u.id),
+      recipients.map(({ id }) => id),
       title,
     );
   }
+}
 
-  private audienceToRoles(audience: AnnouncementAudience): UserRole[] | null {
-    switch (audience) {
-      case AnnouncementAudience.PARENTS:
-        return [UserRole.PARENT];
-      case AnnouncementAudience.TEACHERS:
-        return [UserRole.TEACHER];
-      case AnnouncementAudience.STAFF:
-        return [UserRole.STAFF];
-      default:
-        return null;
-    }
+function schoolOf(user: AuthenticatedUser): string {
+  if (!user.tenantId) {
+    throw new ForbiddenException({
+      code: 'TENANT_REQUIRED',
+      message: "Ce compte n'est rattaché à aucun établissement.",
+    });
   }
+  return user.tenantId;
+}
+
+/** A circular is a document with a few words around it; a piece of news has none. */
+function documentOf(kind: AnnouncementKind, attachmentUrl: string | null = null): string | null {
+  if (kind === AnnouncementKind.NEWS) return null;
+  if (!attachmentUrl) {
+    throw new BadRequestException({
+      code: 'CIRCULAR_NEEDS_DOCUMENT',
+      message: 'Joignez le document PDF de la circulaire.',
+    });
+  }
+  return attachmentUrl;
+}
+
+function toResponse(row: Row): AnnouncementResponseDto {
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    audience: row.audience,
+    kind: row.kind,
+    attachmentUrl: row.attachmentUrl,
+    authorId: row.authorId,
+    authorName: `${row.author.firstName} ${row.author.lastName}`,
+    publishAt: row.publishAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }

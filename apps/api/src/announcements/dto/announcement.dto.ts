@@ -1,48 +1,86 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AnnouncementAudience, AnnouncementKind } from '@prisma/client';
+import { IsEnum, IsOptional, IsString, IsUrl, MaxLength, MinLength } from 'class-validator';
+
+import { PageDto } from '../../student-health/shared/list-page';
+import { IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
+
+const MAX_TITLE_LENGTH = 200;
+const MAX_BODY_LENGTH = 10_000;
+
+/** The readers click on it: a link to a script, or one that travels in clear, is refused. */
+const DOCUMENT_LINK = { protocols: ['https'], require_protocol: true };
 
 export class CreateAnnouncementDto {
-  @ApiProperty({ maxLength: 200 })
-  @IsString() @MinLength(1) @MaxLength(200)
+  @ApiProperty({ maxLength: MAX_TITLE_LENGTH })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(MAX_TITLE_LENGTH)
   title!: string;
 
-  @ApiProperty()
-  @IsString() @MinLength(1)
+  @ApiProperty({ maxLength: MAX_BODY_LENGTH })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(MAX_BODY_LENGTH)
   body!: string;
 
   @ApiPropertyOptional({ enum: AnnouncementAudience, default: 'ALL' })
-  @IsOptional() @IsEnum(AnnouncementAudience)
+  @IsOptional()
+  @IsEnum(AnnouncementAudience)
   audience?: AnnouncementAudience;
 
   @ApiPropertyOptional({ enum: AnnouncementKind, default: 'NEWS' })
-  @IsOptional() @IsEnum(AnnouncementKind)
+  @IsOptional()
+  @IsEnum(AnnouncementKind)
   kind?: AnnouncementKind;
 
-  @ApiPropertyOptional({ description: 'PDF joint (R2) pour une circulaire' })
-  @IsOptional() @IsString()
-  attachmentUrl?: string;
+  @ApiPropertyOptional({ nullable: true, description: 'The PDF of a circular (https)' })
+  @IsOptional()
+  @IsUrl(DOCUMENT_LINK)
+  attachmentUrl?: string | null;
 
-  @ApiPropertyOptional({ description: 'ISO date string, defaults to now' })
-  @IsOptional() @IsDateString()
+  @ApiPropertyOptional({
+    description: 'ISO 8601 with its zone, now by default. Nobody reads it or is told before.',
+  })
+  @IsOptional()
+  @IsInstant()
   publishAt?: string;
 }
 
+/** Only what changes. */
 export class UpdateAnnouncementDto {
-  @ApiPropertyOptional()
-  @IsOptional() @IsString() @MinLength(1) @MaxLength(200)
+  @ApiPropertyOptional({ maxLength: MAX_TITLE_LENGTH })
+  @MayBeLeftOut()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(MAX_TITLE_LENGTH)
   title?: string;
 
-  @ApiPropertyOptional()
-  @IsOptional() @IsString() @MinLength(1)
+  @ApiPropertyOptional({ maxLength: MAX_BODY_LENGTH })
+  @MayBeLeftOut()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(MAX_BODY_LENGTH)
   body?: string;
 
   @ApiPropertyOptional({ enum: AnnouncementAudience })
-  @IsOptional() @IsEnum(AnnouncementAudience)
+  @MayBeLeftOut()
+  @IsEnum(AnnouncementAudience)
   audience?: AnnouncementAudience;
 
-  @ApiPropertyOptional()
-  @IsOptional() @IsDateString()
+  @ApiPropertyOptional({ enum: AnnouncementKind })
+  @MayBeLeftOut()
+  @IsEnum(AnnouncementKind)
+  kind?: AnnouncementKind;
+
+  @ApiPropertyOptional({ nullable: true, description: 'The PDF of a circular (https)' })
+  @IsOptional()
+  @IsUrl(DOCUMENT_LINK)
+  attachmentUrl?: string | null;
+
+  @ApiPropertyOptional({ description: 'ISO 8601 with its zone' })
+  @MayBeLeftOut()
+  @IsInstant()
   publishAt?: string;
 }
 
@@ -60,7 +98,6 @@ export class AnnouncementResponseDto {
   @ApiProperty() updatedAt!: Date;
 }
 
-export class ListAnnouncementsResponseDto {
+export class ListAnnouncementsResponseDto extends PageDto {
   @ApiProperty({ type: [AnnouncementResponseDto] }) items!: AnnouncementResponseDto[];
-  @ApiProperty() total!: number;
 }

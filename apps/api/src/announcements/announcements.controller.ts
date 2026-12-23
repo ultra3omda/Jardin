@@ -1,10 +1,22 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PageQueryDto } from '../student-health/shared/list-page';
 import { AnnouncementsService } from './announcements.service';
 import {
   AnnouncementResponseDto,
@@ -20,9 +32,16 @@ export class AnnouncementsController {
   constructor(private readonly service: AnnouncementsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List announcements for the tenant (V9)' })
-  list(@CurrentUser() user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
-    return this.service.list(user);
+  @ApiOperation({
+    summary: 'The announcements the caller may read, the latest first',
+    description:
+      'Those meant for their role, once published, and their own. The direction reads all of them.',
+  })
+  list(
+    @Query() query: PageQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ListAnnouncementsResponseDto> {
+    return this.service.list(query, user);
   }
 
   @Post()
