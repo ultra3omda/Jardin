@@ -1,4 +1,4 @@
-import type { DashboardOverview } from '@/lib/api/dashboard';
+import type { DashboardOverview, DashboardRegister } from '@/lib/api/dashboard';
 import { averageText } from '@/lib/grades/marks';
 import { formatAmount } from '@/lib/school/money';
 
@@ -32,6 +32,27 @@ function outOfAll({ totalStudents }: DashboardOverview, isNursery: boolean): str
   return `sur ${countOf(totalStudents, one, several)}`;
 }
 
+const REGISTER: [keyof DashboardRegister, string][] = [
+  ['present', 'Présent'],
+  ['late', 'Retard'],
+  ['absent', 'Absent'],
+  ['excused', 'Excusé'],
+];
+
+/** For the parent of one child a word says more than a number. */
+function childAttendance({
+  presentToday,
+  todayAttendance,
+  totalStudents,
+}: DashboardOverview): Figure {
+  if (presentToday === null) return NOT_CALLED;
+  if (totalStudents > 1) {
+    return { value: `${presentToday} sur ${totalStudents}`, note: 'enfants présents' };
+  }
+  const marked = REGISTER.find(([column]) => todayAttendance[column]);
+  return marked ? { value: marked[1] } : NOT_CALLED;
+}
+
 function average({ averageGrade, averageTerm }: DashboardOverview): Figure {
   if (averageGrade !== null) {
     return { value: averageText(averageGrade), note: averageTerm ?? undefined };
@@ -58,6 +79,7 @@ export const FIGURES = {
     overview.presentToday === null
       ? NOT_CALLED
       : counted(overview.presentToday, outOfAll(overview, isNursery)),
+  childAttendance,
 
   average,
   testsToGrade: ({ evalsToGrade }) =>

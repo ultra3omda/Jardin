@@ -32,11 +32,25 @@ export async function close(): Promise<void> {
 
 /** Lets the requests in flight be answered and the screen redraw. */
 async function settle(): Promise<void> {
-  await act(async () => {
-    do {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    } while (client?.isFetching() || client?.isMutating());
-  });
+  let before: number;
+  do {
+    before = answered();
+    await act(async () => {
+      do {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      } while (client?.isFetching() || client?.isMutating());
+    });
+    // What is drawn from an answer may ask for something in turn.
+  } while (answered() > before);
+}
+
+/** How many answers the queries of the screen have received. */
+function answered(): number {
+  const queries = client?.getQueryCache().getAll() ?? [];
+  return queries.reduce(
+    (sum, { state }) => sum + state.dataUpdateCount + state.errorUpdateCount,
+    0,
+  );
 }
 
 function root(): ReactTestInstance {

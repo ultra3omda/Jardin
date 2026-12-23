@@ -36,7 +36,7 @@ export default function DashboardScreen() {
 function DashboardOf({ role, school }: { role: UserRole; school: TenantType }) {
   switch (role) {
     case 'PARENT':
-      return <ParentDashboard />;
+      return <ParentDashboard school={school} />;
     case 'SUPER_ADMIN':
       return <SuperAdminDashboard />;
     case 'COMMERCIAL':

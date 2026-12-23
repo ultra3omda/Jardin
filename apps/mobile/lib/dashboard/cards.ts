@@ -139,10 +139,28 @@ const STAFF: FigureCard[] = [
   },
 ];
 
-/** The figures that someone of the team reads first. */
+/** Before the journal of the day, which tells the rest. */
+const PARENT_OF_A_NURSERY: FigureCard[] = [
+  {
+    figure: 'childAttendance',
+    label: 'Présence',
+    variant: 'green',
+    icon: 'checkmark-done-outline',
+  },
+  {
+    figure: 'activities',
+    label: 'Activités du jour',
+    variant: 'purple',
+    icon: 'color-palette-outline',
+    route: '/(app)/parent/activities',
+  },
+];
+
+/** The figures that someone of a school reads first. */
 export function figureCards(role: UserRole, school: TenantType): FigureCard[] {
-  if (role === 'STAFF') return STAFF;
   const isNursery = school === 'KINDERGARTEN';
+  if (role === 'STAFF') return STAFF;
+  if (role === 'PARENT') return isNursery ? PARENT_OF_A_NURSERY : [];
   const cards =
     role === 'SCHOOL_ADMIN'
       ? isNursery

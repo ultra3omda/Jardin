@@ -29,7 +29,7 @@ export function SectionCard({ title, children, link }: SectionCardProps) {
           hitSlop={8}
           style={{ alignSelf: 'flex-start', paddingTop: 12 }}
         >
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ambre[600] }}>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ambre[700] }}>
             {link.label}
           </Text>
         </Pressable>
