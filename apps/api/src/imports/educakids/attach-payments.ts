@@ -1,10 +1,11 @@
 import { inDinars } from './cells';
 import { beyond } from './group-by';
 import { type PupilCandidate, type PupilMatch, pupilMatcher } from './match-pupil';
-import { haveCommonWord, nameKey } from './names';
+import { nameKey } from './names';
 import type { PaymentRow } from './payment-rows';
 import { type Remark, remarksOn } from './remarks';
 import type { KnownPayment } from './school-snapshot';
+import { isMisspelling } from './spelling';
 import { identify, leftOver, printOf, type StoredPayment } from './stored-payments';
 
 /** A payment of the export, and the file of the pupil it was made for. */
@@ -47,9 +48,13 @@ export function attachPayments(
 ): AttachedPayments {
   const match = pupilMatcher(candidates);
   const lines = rows.map((row) => toLine(row, match(row)));
-  const holders = holdersOf(lines, known.map(identify), candidates);
+  const { namesakes, misspelt } = holdersOf(lines, known.map(identify), candidates);
+  const refs = new Map(candidates.map(({ pupilId, ref }) => [pupilId, ref]));
 
-  const settled = lines.map((line) => ({ ...line, holderId: holders.get(line) ?? null }));
+  const settled = lines.map((line) => ({
+    ...line,
+    holderId: namesakes.get(line) ?? misspelt.get(line) ?? null,
+  }));
   const lost = settled.filter(({ pupilId, holderId }) => pupilId === null && holderId === null);
   return {
     attached: settled.flatMap(({ row, match: found, pupilId, holderId }) => {
@@ -58,10 +63,16 @@ export function attachPayments(
       return pupilId === null ? [] : [{ row, pupilId, isOtherClass }];
     }),
     unmatched: lost.map(({ row }) => row),
-    remarks: remarksOn(
-      'unmatched-payments',
-      lost.map(({ row, match: found }) => `${amountRef(row)} (${reasonOf(found)})`),
-    ),
+    remarks: [
+      ...remarksOn(
+        'unmatched-payments',
+        lost.map(({ row, match: found }) => `${amountRef(row)} (${reasonOf(found)})`),
+      ),
+      ...remarksOn(
+        'other-name-payments',
+        [...new Set(misspelt.values())].flatMap((pupilId) => refs.get(pupilId) ?? []),
+      ),
+    ],
   };
 }
 
@@ -70,17 +81,24 @@ function toLine(row: PaymentRow, match: PupilMatch): Line {
   return { row, match, pupilId, print: pupilId === null ? null : printOf(row, pupilId) };
 }
 
+/** The pupils who have, in Klasso, the payment of a line that seemed new. */
+interface Holders {
+  namesakes: ReadonlyMap<Line, string>;
+  misspelt: ReadonlyMap<Line, string>;
+}
+
 /**
  * For the lines Klasso does not seem to have, the pupil of a stored payment that is the
- * same and that no line accounts for: a namesake's, or, for a line without a pupil, one
- * whose name has a word in common. One that the school cancelled holds nothing back.
+ * same and that no line accounts for: a namesake's first, then, for a name nobody has,
+ * one a few letters apart. A payment that the school cancelled holds nothing back.
  */
 function holdersOf(
   lines: readonly Line[],
   stored: readonly StoredPayment[],
   candidates: readonly PupilCandidate[],
-): ReadonlyMap<Line, string> {
+): Holders {
   const names = new Map(candidates.map(({ pupilId, name }) => [pupilId, name]));
+  const nameOf = ({ payment }: StoredPayment) => names.get(payment.pupilId) ?? '';
   const free = leftOver(
     stored,
     lines.map(({ print }) => print),
@@ -91,17 +109,39 @@ function holdersOf(
     stored.map(({ print }) => print),
   );
 
-  const found = new Map<StoredPayment, Line>();
-  for (const line of unknown) {
-    const { row } = line;
-    const same = free.filter((payment) => !found.has(payment) && isSamePayment(row, payment));
-    const nameOf = ({ payment }: StoredPayment) => names.get(payment.pupilId) ?? '';
-    const namesake = same.find((payment) => nameKey(nameOf(payment)) === nameKey(row.name));
-    const misspelt = same.find((payment) => haveCommonWord(nameOf(payment), row.name));
-    const holder = namesake ?? (line.pupilId === null ? misspelt : undefined);
-    if (holder) found.set(holder, line);
+  const namesakes = pairUp(
+    unknown,
+    free,
+    ({ row }, payment) => nameKey(nameOf(payment)) === nameKey(row.name),
+  );
+  const taken = new Set(namesakes.values());
+  const misspelt = pairUp(
+    unknown.filter((line) => line.match.kind === 'unknown' && !namesakes.has(line)),
+    free.filter((payment) => !taken.has(payment)),
+    ({ row }, payment) => isMisspelling(nameOf(payment), row.name),
+  );
+  return { namesakes: pupilsOf(namesakes), misspelt: pupilsOf(misspelt) };
+}
+
+/** Gives a line the first stored payment that is the same and its own; each serves once. */
+function pairUp(
+  lines: readonly Line[],
+  stored: readonly StoredPayment[],
+  isItsOwn: (line: Line, payment: StoredPayment) => boolean,
+): Map<Line, StoredPayment> {
+  const lineOf = new Map<StoredPayment, Line>();
+  for (const line of lines) {
+    const own = stored.find(
+      (payment) =>
+        !lineOf.has(payment) && isSamePayment(line.row, payment) && isItsOwn(line, payment),
+    );
+    if (own) lineOf.set(own, line);
   }
-  return new Map([...found].map(([{ payment }, line]) => [line, payment.pupilId ?? '']));
+  return new Map([...lineOf].map(([payment, line]) => [line, payment]));
+}
+
+function pupilsOf(pairs: ReadonlyMap<Line, StoredPayment>): Map<Line, string> {
+  return new Map([...pairs].map(([line, { payment }]) => [line, payment.pupilId ?? '']));
 }
 
 /** Whether a line says of a stored payment all that Klasso knows, but for the name. */

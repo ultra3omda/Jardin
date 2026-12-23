@@ -57,7 +57,7 @@ identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `unmatched-payments`  | Corriger le nom dans EducaKids. Pour un élève parti, créer sa fiche dans Klasso (même nom) et l'archiver. Puis importer de nouveau : saisi à la main, le paiement serait compté deux fois |
 | `unreadable-payments` | Corriger le montant ou la date dans EducaKids                                                                                                                                             |
-| `vanished-payments`   | Corrigé ou supprimé dans EducaKids depuis : annuler l'ancien paiement dans Klasso, puis sa facture                                                                                        |
+| `vanished-payments`   | Vérifier dans EducaKids. Corrigé ou supprimé depuis : annuler l'ancien paiement dans Klasso, puis sa facture                                                                              |
 | `cheque-dates`        | Vérifier le sens des deux dates avant tout import                                                                                                                                         |
 | `unusable-pupils`     | Compléter le nom ou la date de naissance ; un élève dans deux groupes n'est créé qu'une fois                                                                                              |
 | `absent-pupils`       | L'élève n'est plus dans EducaKids : l'archiver dans Klasso s'il est parti                                                                                                                 |
@@ -84,6 +84,7 @@ identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
 | `teachers-without-address`                                 | Pas d'adresse à eux dans EducaKids : ils ne peuvent pas se connecter                                                          |
 | `duplicate-teachers`, `closed-teachers`, `absent-teachers` | Lignes en double, comptes fermés, enseignants disparus de l'export                                                            |
 | `other-class-payments`                                     | Payé dans un autre groupe : changement de classe, ou homonyme                                                                 |
+| `other-name-payments`                                      | Paiement déjà importé, au nom écrit un peu autrement : nom corrigé depuis, ou frère ou sœur (Sami, Samia)                     |
 | `identical-payments`                                       | Même élève, même jour, même montant, même mois : tous importés, à vérifier                                                    |
 | `post-dated-cheques`                                       | Chèque à encaisser plus tard, enregistré comme payé                                                                           |
 | `earlier-payments`                                         | Déjà importés, hors de la période de cet export                                                                               |

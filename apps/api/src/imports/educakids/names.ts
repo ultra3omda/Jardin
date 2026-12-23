@@ -68,10 +68,14 @@ export function areSameFamily(one: string, other: string): boolean {
   );
 }
 
-/** Whether two names can be one person's, one of them misspelt: they share a word. */
+/** The words that tell a person from another: « Ben » and « El » are everybody's. */
+export function properWords(name: string): string[] {
+  return foldWords(name).filter((word) => !PARTICLES.has(word));
+}
+
 export function haveCommonWord(one: string, other: string): boolean {
-  const words = foldWords(other).filter((word) => !PARTICLES.has(word));
-  return foldWords(one).some((word) => words.includes(word));
+  const words = properWords(other);
+  return properWords(one).some((word) => words.includes(word));
 }
 
 function wordsOf(name: string): string[] {

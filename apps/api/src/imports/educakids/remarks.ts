@@ -47,6 +47,8 @@ export const NOTES = {
   'absent-teachers':
     'enseignants d’un import précédent que l’export ne contient plus : à fermer s’ils sont partis',
   'other-class-payments': 'paiements rattachés à un élève qui a changé de groupe',
+  'other-name-payments':
+    'élèves dont un paiement déjà importé porte dans l’export un nom très proche : laissé ainsi',
   'identical-payments': 'paiements identiques en tout point : tous importés, à vérifier',
   'post-dated-cheques': 'chèques à encaisser après cet export, enregistrés comme payés',
   'earlier-payments': 'paiements déjà importés, hors de la période de cet export : laissés ainsi',
