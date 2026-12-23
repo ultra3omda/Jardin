@@ -309,6 +309,26 @@ describe('Refresh-token rotation (e2e)', () => {
       expect(await liveSessions()).toBe(0);
     });
 
+    it.each([
+      ['the alarm closed everything', (intercepted: string) => harness.refresh(intercepted)],
+      ['a new password did', () => harness.login(user).then((laptop) => changePassword(laptop))],
+    ])('no longer signs its owner out once %s', async (_when, closeEverything) => {
+      const phone = await harness.login(user);
+      const intercepted = await renew(phone.refreshToken);
+      await letTimePass();
+      await renew(phone.refreshToken);
+      await closeEverything(intercepted);
+      expect(await liveSessions()).toBe(0);
+      const { passwordChangedAt } = await harness.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+      });
+      const newSession = await harness.login(user, passwordChangedAt ? NEW_PASSWORD : undefined);
+
+      await harness.refresh(intercepted).expect(401);
+
+      await harness.refresh(newSession.refreshToken).expect(200);
+    });
+
     it('serves every page that comes back at the same moment', async () => {
       const browser = await harness.login(user);
       await renew(browser.refreshToken);
