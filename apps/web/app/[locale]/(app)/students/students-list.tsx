@@ -11,20 +11,18 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
-import { ClassOptions } from '@/components/students/class-options';
 import { PagesNav } from '@/components/students/pages-nav';
-import { MAX_SEARCH_LENGTH, useStudentPages } from '@/components/students/use-student-pages';
+import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
+import { useStudentPages } from '@/components/students/use-student-pages';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
-import { useClasses } from '@/lib/api/classes';
 import {
   deleteStudent,
   exportStudents,
   restoreStudent,
-  WITHOUT_CLASS,
   type ExportedStudent,
   type StudentListStatus,
   type StudentSummary,
@@ -32,6 +30,7 @@ import {
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { countStudents } from '@/lib/school/count-students';
 import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
 import { downloadCsv, toCsv, type CsvColumn } from '@/lib/ui/export-csv';
 import { useToast } from '@/lib/ui/use-toast';
@@ -48,7 +47,6 @@ const EXPORT_COLUMNS: CsvColumn<ExportedStudent>[] = [
 ];
 
 const NOBODY = initSelection([], 'none');
-const FIELD = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
 
 export function StudentsList() {
   const role = useAuthStore((s) => s.user?.role);
@@ -58,7 +56,6 @@ export function StudentsList() {
   const { students, filter, page } = pages;
   const isArchive = filter.status === 'ARCHIVED';
 
-  const { data: classes = [] } = useClasses({ enabled: canWrite });
   const [selection, setSelection] = useState<StudentSelection>(NOBODY);
   const [isArchiving, setIsArchiving] = useState(false);
 
@@ -68,7 +65,7 @@ export function StudentsList() {
 
   const archive = useForEachStudent({
     send: deleteStudent,
-    done: ({ length }) => `${countOf(length, terms)} archivé${length > 1 ? 's' : ''}.`,
+    done: ({ length }) => `${countStudents(length, terms)} archivé${length > 1 ? 's' : ''}.`,
   });
   const restore = useForEachStudent({
     send: restoreStudent,
@@ -81,32 +78,15 @@ export function StudentsList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
-        <input
-          type="search"
-          value={pages.typed}
-          onChange={(e) => pages.setTyped(e.target.value)}
-          maxLength={MAX_SEARCH_LENGTH}
-          placeholder="Rechercher par nom ou prénom…"
-          className={`${FIELD} w-full max-w-md`}
-          aria-label={`Rechercher un ${terms.student.toLowerCase()}`}
-        />
+        <StudentSearch {...pages} />
         {canWrite && (
           <>
-            <select
-              value={filter.classId}
-              onChange={(e) => pages.narrow({ classId: e.target.value })}
-              aria-label="Filtrer par classe"
-              className={FIELD}
-            >
-              <option value="">Toutes les {terms.classes.toLowerCase()}</option>
-              <option value={WITHOUT_CLASS}>Sans {terms.class.toLowerCase()}</option>
-              <ClassOptions classes={classes} />
-            </select>
+            <ClassFilter {...pages} />
             <select
               value={filter.status}
               onChange={(e) => pages.narrow({ status: e.target.value as StudentListStatus })}
               aria-label="Afficher"
-              className={FIELD}
+              className={FILTER}
             >
               <option value="ACTIVE">{terms.students} présents</option>
               <option value="ALUMNI">{leaversLabel(terms)}</option>
@@ -170,14 +150,14 @@ export function StudentsList() {
             onRestore={isArchive ? (student) => restore.run([student], keepSelected) : undefined}
           />
           <PagesNav page={page} totalPages={pages.totalPages} onChange={pages.setPage}>
-            {countOf(pages.total, terms)}
+            {countStudents(pages.total, terms)}
           </PagesNav>
         </>
       )}
 
       <ConfirmDialog
         open={isArchiving}
-        title={`Archiver ${countOf(selected.length, terms)} ?`}
+        title={`Archiver ${countStudents(selected.length, terms)} ?`}
         description={`La sélection quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
         confirmLabel="Archiver"
         destructive
@@ -208,10 +188,6 @@ function useStudentExport() {
     onSuccess: (rows) => downloadCsv('eleves.csv', toCsv(rows, EXPORT_COLUMNS)),
     onError: (error) => toast.error(errorText(error)),
   });
-}
-
-function countOf(count: number, terms: SchoolTerms): string {
-  return `${count} ${(count > 1 ? terms.students : terms.student).toLowerCase()}`;
 }
 
 function leaversLabel(terms: SchoolTerms): string {

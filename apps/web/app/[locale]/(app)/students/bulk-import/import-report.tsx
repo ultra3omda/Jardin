@@ -3,6 +3,7 @@ import type { Route } from 'next';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 import type { BulkImportResponse, ImportedRow, ImportVerdict } from '@/lib/api/students';
+import { countStudents } from '@/lib/school/count-students';
 import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
 import { cn } from '@/lib/utils';
 
@@ -42,7 +43,7 @@ export function ImportReport({ report, isImporting, onImport }: Props) {
       )}
       {canImport && (
         <Button type="button" disabled={isImporting} onClick={onImport}>
-          {isImporting ? 'Import en cours…' : `Importer ${countOf(report.valid, terms)}`}
+          {isImporting ? 'Import en cours…' : `Importer ${countStudents(report.valid, terms)}`}
         </Button>
       )}
       {report.rows.length > 0 && <Verdicts rows={report.rows} />}
@@ -52,16 +53,13 @@ export function ImportReport({ report, isImporting, onImport }: Props) {
 
 const plural = (count: number, word: string) => (count > 1 ? `${word}s` : word);
 
-const countOf = (count: number, { student, students }: SchoolTerms) =>
-  `${count} ${(count > 1 ? students : student).toLowerCase()}`;
-
 function summaryOf(report: BulkImportResponse, isDone: boolean, terms: SchoolTerms): string {
   const { imported, valid, known, errors } = report;
-  if (isDone) return `${countOf(imported, terms)} ${plural(imported, 'importé')}`;
+  if (isDone) return `${countStudents(imported, terms)} ${plural(imported, 'importé')}`;
   const parts = [
     errors.length > 0 && `${errors.length} ${plural(errors.length, 'ligne')} à corriger`,
-    valid > 0 && `${countOf(valid, terms)} à inscrire`,
-    known > 0 && `${countOf(known, terms)} déjà ${plural(known, 'inscrit')}`,
+    valid > 0 && `${countStudents(valid, terms)} à inscrire`,
+    known > 0 && `${countStudents(known, terms)} déjà ${plural(known, 'inscrit')}`,
   ];
   return parts.filter(Boolean).join(', ');
 }
