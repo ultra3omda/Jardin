@@ -2,13 +2,14 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { SubmissionStatus, type HomeworkSubmission, type Prisma } from '@prisma/client';
 
-import { currentPupilsOf, schoolOf } from '../attendance/classroom/school-checks';
+import { schoolOf } from '../attendance/classroom/school-checks';
 import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { compareByName } from '../students/student-name-search';
+import { rosterOf } from '../students/student-roster';
 import type { HomeworkWithSubmissionsDto, UpsertSubmissionDto } from './dto/homework.dto';
 import { findHomework, turnOf } from './homework-access';
 import { countSubmissions, toHomeworkDto, WITH_NAMES } from './homework.mapper';
@@ -44,7 +45,7 @@ export class HomeworkTrackingService {
       this.prisma.student.findMany({
         where: {
           OR: [
-            currentPupilsOf(tenantId, classId),
+            rosterOf(tenantId, classId),
             { tenantId, deletedAt: null, homeworkSubmissions: { some: { homeworkId: id } } },
           ],
         },
@@ -107,7 +108,7 @@ export class HomeworkTrackingService {
     studentId: string,
   ): Promise<void> {
     const known = await tx.student.count({
-      where: { ...currentPupilsOf(tenantId, classId), id: studentId },
+      where: { ...rosterOf(tenantId, classId), id: studentId },
     });
     if (known === 0) {
       throw new BadRequestException({

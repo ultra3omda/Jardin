@@ -6,11 +6,12 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { rosterOf } from '../students/student-roster';
 import { cleanNote, compareWithStored, type Correction } from './attendance-changes';
 import { AttendanceNoticesService, type StatusChange } from './attendance-notices.service';
 import { toAttendanceDto } from './attendance.mapper';
 import { fromDateColumn, toDateColumn } from './classroom/calendar-day';
-import { currentPupilsOf, findClassOfSchool, schoolOf } from './classroom/school-checks';
+import { findClassOfSchool, schoolOf } from './classroom/school-checks';
 import { waitForTurn } from './classroom/turn';
 import type {
   AttendanceEntryDto,
@@ -139,7 +140,7 @@ export class AttendanceRecorderService {
     );
     const others = entries.map((e) => e.studentId).filter((id) => !alreadyOnSheet.has(id));
     const known = await tx.student.count({
-      where: { ...currentPupilsOf(tenantId, classId), id: { in: others } },
+      where: { ...rosterOf(tenantId, classId), id: { in: others } },
     });
     if (known !== others.length) {
       throw new BadRequestException({

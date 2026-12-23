@@ -3,17 +3,14 @@ import { createId } from '@paralleldrive/cuid2';
 import type { DailyLogEntry, Prisma } from '@prisma/client';
 
 import { fromDateColumn, toDateColumn } from '../attendance/classroom/calendar-day';
-import {
-  currentPupilsOf,
-  findClassOfSchool,
-  schoolOf,
-} from '../attendance/classroom/school-checks';
+import { findClassOfSchool, schoolOf } from '../attendance/classroom/school-checks';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { rosterOf } from '../students/student-roster';
 import type {
   CreateDailyLogDto,
   DailyLogResponseDto,
@@ -194,7 +191,7 @@ export class JournalWriterService {
     studentIds: string[],
   ): Promise<void> {
     const known = await tx.student.count({
-      where: { ...currentPupilsOf(tenantId, classId), id: { in: studentIds } },
+      where: { ...rosterOf(tenantId, classId), id: { in: studentIds } },
     });
     if (known !== studentIds.length) {
       throw new BadRequestException({

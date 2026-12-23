@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { StudentStatus, type Class, type Prisma, type Student } from '@prisma/client';
+import type { Class, Prisma, Student } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 
@@ -10,11 +10,6 @@ type FamilyDb = Pick<Prisma.TransactionClient, 'parentStudent'>;
 export function schoolOf(user: AuthenticatedUser): string {
   if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
   return user.tenantId;
-}
-
-/** The pupils a class has today: neither those removed from the school nor its graduates. */
-export function currentPupilsOf(tenantId: string, classId: string): Prisma.StudentWhereInput {
-  return { tenantId, classId, status: StudentStatus.ACTIVE, deletedAt: null };
 }
 
 export type Child = Pick<Student, 'id' | 'classId' | 'firstName' | 'lastName'>;

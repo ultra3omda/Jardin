@@ -4,9 +4,10 @@ import type { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { compareByName } from '../students/student-name-search';
+import { rosterOf } from '../students/student-roster';
 import { toAttendanceDto } from './attendance.mapper';
 import { fromDateColumn, toDateColumn } from './classroom/calendar-day';
-import { currentPupilsOf, findClassOfSchool, schoolOf } from './classroom/school-checks';
+import { findClassOfSchool, schoolOf } from './classroom/school-checks';
 import {
   AttendanceDayQueryDto,
   AttendanceHistoryQueryDto,
@@ -51,7 +52,7 @@ export class AttendanceService {
     const tenantId = schoolOf(user);
     const { name } = await findClassOfSchool(this.prisma, tenantId, classId);
     const pupils = await this.prisma.student.findMany({
-      where: currentPupilsOf(tenantId, classId),
+      where: rosterOf(tenantId, classId),
       select: PUPIL_NAME,
     });
     const lines = await this.prisma.attendance.findMany({
@@ -118,7 +119,7 @@ export class AttendanceService {
     return {
       tenantId,
       date: toDateColumn(day),
-      OR: [{ classId }, { student: currentPupilsOf(tenantId, classId) }],
+      OR: [{ classId }, { student: rosterOf(tenantId, classId) }],
     };
   }
 
