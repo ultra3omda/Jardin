@@ -20,6 +20,7 @@ import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
 import { usePageTitle } from '@/lib/ui/use-page-title';
+import { useTabIcon } from '@/lib/ui/use-tab-icon';
 
 const CONTENT_ID = 'contenu';
 
@@ -88,17 +89,8 @@ function AppShell({ children }: { children: ReactNode }) {
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = buildBrandStyleTag(brand);
-
-    if (brand.faviconUrl) {
-      let iconEl = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!iconEl) {
-        iconEl = document.createElement('link');
-        iconEl.rel = 'icon';
-        document.head.appendChild(iconEl);
-      }
-      iconEl.href = brand.faviconUrl;
-    }
   }, [brand, user]);
+  useTabIcon(brand.faviconUrl);
 
   if (needsOnboarding) return <PageLoader />;
 
