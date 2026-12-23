@@ -10,6 +10,15 @@ import { createId } from '@paralleldrive/cuid2';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
+import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import {
+  assertMayRead,
+  fullName,
+  inOrder,
+  pageByName,
+  PUPIL_NAME,
+  pupilFilter,
+} from '../student-health/shared/pupil-entries';
 import type {
   CreateTransportAssignmentDto,
   ListTransportAssignmentsQueryDto,
@@ -18,9 +27,16 @@ import type {
   UpdateTransportAssignmentDto,
 } from './dto/transport-assignment.dto';
 
-type Row = Prisma.TransportAssignmentGetPayload<{
-  include: { student: true; route: true; stop: true };
-}>;
+const WITH_NAMES = {
+  student: { select: PUPIL_NAME },
+  route: { select: { name: true } },
+  stop: { select: { name: true } },
+} as const;
+
+type Row = Prisma.TransportAssignmentGetPayload<{ include: typeof WITH_NAMES }>;
+
+/** An assignment in force: not removed, on a line the school still runs. */
+const LIVE = { deletedAt: null, route: { deletedAt: null } } as const;
 
 const DUPLICATE_CODE = 'ASSIGNMENT_ALREADY_EXISTS';
 
@@ -28,55 +44,37 @@ const DUPLICATE_CODE = 'ASSIGNMENT_ALREADY_EXISTS';
 export class TransportAssignmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
-
   async list(
     query: ListTransportAssignmentsQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListTransportAssignmentsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.TransportAssignmentWhereInput = {
-      tenantId: user.tenantId,
-      deletedAt: null,
-    };
-    if (query.routeId) where.routeId = query.routeId;
-    if (query.studentId) where.studentId = query.studentId;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
-    const [rows, total] = await Promise.all([
-      this.prisma.transportAssignment.findMany({
-        where,
-        include: { student: true, route: true, stop: true },
-        orderBy: { createdAt: 'desc' },
-        take: 500,
-      }),
-      this.prisma.transportAssignment.count({ where }),
-    ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    const { tenantId } = user;
+    const keys = await this.prisma.transportAssignment.findMany({
+      where: {
+        tenantId,
+        ...LIVE,
+        ...(query.routeId ? { routeId: query.routeId } : {}),
+        ...(await pupilFilter(this.prisma, user, query)),
+      },
+      select: { id: true, student: WITH_NAMES.student },
+    });
+    const { ids, ...page } = pageByName(keys, query);
+    const rows = await this.prisma.transportAssignment.findMany({
+      where: { tenantId, id: { in: ids } },
+      include: WITH_NAMES,
+    });
+    return { items: inOrder(ids, rows).map((r) => this.toResponse(r)), ...page };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<TransportAssignmentResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.transportAssignment.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true, route: true, stop: true },
+      where: { id, tenantId: user.tenantId, ...LIVE },
+      include: WITH_NAMES,
     });
     if (!row) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
-    }
+    await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
 
@@ -86,17 +84,11 @@ export class TransportAssignmentsService {
   ): Promise<TransportAssignmentResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
-    const [student, route] = await Promise.all([
-      this.prisma.student.findFirst({
-        where: { id: dto.studentId, tenantId, deletedAt: null },
-        select: { id: true },
-      }),
-      this.prisma.busRoute.findFirst({
-        where: { id: dto.routeId, tenantId, deletedAt: null },
-        select: { id: true },
-      }),
-    ]);
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await currentPupilOrThrow(this.prisma, tenantId, dto.studentId);
+    const route = await this.prisma.busRoute.findFirst({
+      where: { id: dto.routeId, tenantId, deletedAt: null },
+      select: { id: true },
+    });
     if (!route) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
     if (dto.stopId) {
       const stop = await this.prisma.busStop.findFirst({
@@ -119,7 +111,7 @@ export class TransportAssignmentsService {
         create: () =>
           tx.transportAssignment.create({
             data: { id: createId(), ...seat, stopId },
-            include: { student: true, route: true, stop: true },
+            include: WITH_NAMES,
           }),
         revive: (id) =>
           tx.transportAssignment.updateMany({
@@ -129,7 +121,7 @@ export class TransportAssignmentsService {
         read: (id) =>
           tx.transportAssignment.findFirstOrThrow({
             where: { id, tenantId },
-            include: { student: true, route: true, stop: true },
+            include: WITH_NAMES,
           }),
       }),
     );
@@ -143,7 +135,7 @@ export class TransportAssignmentsService {
   ): Promise<TransportAssignmentResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.transportAssignment.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
+      where: { id, tenantId: user.tenantId, ...LIVE },
     });
     if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
     if (dto.stopId !== undefined && dto.stopId !== null) {
@@ -164,7 +156,7 @@ export class TransportAssignmentsService {
           ...(dto.stopId !== undefined ? { stopId: dto.stopId } : {}),
           ...(direction !== undefined ? { direction } : {}),
         },
-        include: { student: true, route: true, stop: true },
+        include: WITH_NAMES,
       });
     });
     return this.toResponse(row);
@@ -193,7 +185,7 @@ export class TransportAssignmentsService {
   async remove(id: string, user: AuthenticatedUser): Promise<void> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.transportAssignment.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
+      where: { id, tenantId: user.tenantId, ...LIVE },
     });
     if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
     await this.prisma.transportAssignment.update({
@@ -206,7 +198,7 @@ export class TransportAssignmentsService {
     return {
       id: r.id,
       studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
+      studentName: fullName(r.student),
       routeId: r.routeId,
       routeName: r.route.name,
       stopId: r.stopId,

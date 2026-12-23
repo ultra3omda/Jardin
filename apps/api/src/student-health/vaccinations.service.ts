@@ -12,67 +12,57 @@ import type {
   VaccinationResponseDto,
 } from './dto/vaccination.dto';
 
-type Row = Prisma.VaccinationGetPayload<{ include: { student: true } }>;
+import { currentPupilOrThrow } from './shared/current-pupil';
+import { pageOf } from './shared/list-page';
+import { assertMayRead, fullName, PUPIL_NAME, pupilFilter } from './shared/pupil-entries';
+
+const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
+
+type Row = Prisma.VaccinationGetPayload<{ include: typeof WITH_PUPIL }>;
 
 @Injectable()
 export class VaccinationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
 
   async list(
     query: ListVaccinationsQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListVaccinationsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.VaccinationWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    if (query.studentId) where.studentId = query.studentId;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
+    const where: Prisma.VaccinationWhereInput = {
+      tenantId: user.tenantId,
+      deletedAt: null,
+      ...(await pupilFilter(this.prisma, user, query)),
+    };
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
       this.prisma.vaccination.findMany({
         where,
-        include: { student: true },
-        orderBy: [{ administeredAt: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
+        include: WITH_PUPIL,
+        orderBy: [{ administeredAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: pageSize,
       }),
       this.prisma.vaccination.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<VaccinationResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.vaccination.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (!row) throw new NotFoundException({ code: 'VACCINATION_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
-    }
+    await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
 
   async create(dto: CreateVaccinationDto, user: AuthenticatedUser): Promise<VaccinationResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await currentPupilOrThrow(this.prisma, user.tenantId, dto.studentId);
     const row = await this.prisma.vaccination.create({
       data: {
         id: createId(),
@@ -84,7 +74,7 @@ export class VaccinationsService {
         notes: dto.notes ?? null,
         recordedById: user.id,
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     return this.toResponse(row);
   }
@@ -111,7 +101,7 @@ export class VaccinationsService {
           : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     return this.toResponse(row);
   }
@@ -129,7 +119,7 @@ export class VaccinationsService {
     return {
       id: r.id,
       studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
+      studentName: fullName(r.student),
       vaccineName: r.vaccineName,
       administeredAt: r.administeredAt.toISOString().slice(0, 10),
       nextDueAt: r.nextDueAt ? r.nextDueAt.toISOString().slice(0, 10) : null,

@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TransportDirection } from '@prisma/client';
 import { IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 
+import { PageDto, PupilListQueryDto } from '../../student-health/shared/list-page';
 import { BlankToNull } from '../../student-health/shared/request-fields';
 
 export class CreateTransportAssignmentDto {
@@ -32,8 +33,7 @@ export class UpdateTransportAssignmentDto {
   direction?: TransportDirection;
 }
 
-export class ListTransportAssignmentsQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
+export class ListTransportAssignmentsQueryDto extends PupilListQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() routeId?: string;
 }
 
@@ -49,7 +49,6 @@ export class TransportAssignmentResponseDto {
   @ApiProperty() createdAt!: string;
 }
 
-export class ListTransportAssignmentsResponseDto {
+export class ListTransportAssignmentsResponseDto extends PageDto {
   @ApiProperty({ type: [TransportAssignmentResponseDto] }) items!: TransportAssignmentResponseDto[];
-  @ApiProperty() total!: number;
 }

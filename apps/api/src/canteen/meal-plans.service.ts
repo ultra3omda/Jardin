@@ -5,6 +5,15 @@ import { createId } from '@paralleldrive/cuid2';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
+import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import {
+  assertMayRead,
+  fullName,
+  inOrder,
+  pageByName,
+  PUPIL_NAME,
+  pupilFilter,
+} from '../student-health/shared/pupil-entries';
 import type {
   CreateMealPlanDto,
   ListMealPlansQueryDto,
@@ -13,57 +22,40 @@ import type {
   UpdateMealPlanDto,
 } from './dto/meal-plan.dto';
 
-type Row = Prisma.MealPlanGetPayload<{ include: { student: true } }>;
+const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
+
+type Row = Prisma.MealPlanGetPayload<{ include: typeof WITH_PUPIL }>;
 
 @Injectable()
 export class MealPlansService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
 
   async list(
     query: ListMealPlansQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListMealPlansResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.MealPlanWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    if (query.studentId) where.studentId = query.studentId;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
-    const [rows, total] = await Promise.all([
-      this.prisma.mealPlan.findMany({
-        where,
-        include: { student: true },
-        orderBy: { updatedAt: 'desc' },
-        take: 500,
-      }),
-      this.prisma.mealPlan.count({ where }),
-    ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    const { tenantId } = user;
+    const keys = await this.prisma.mealPlan.findMany({
+      where: { tenantId, deletedAt: null, ...(await pupilFilter(this.prisma, user, query)) },
+      select: { id: true, ...WITH_PUPIL },
+    });
+    const { ids, ...page } = pageByName(keys, query);
+    const rows = await this.prisma.mealPlan.findMany({
+      where: { tenantId, id: { in: ids } },
+      include: WITH_PUPIL,
+    });
+    return { items: inOrder(ids, rows).map((r) => this.toResponse(r)), ...page };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<MealPlanResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.mealPlan.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (!row) throw new NotFoundException({ code: 'MEAL_PLAN_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
-    }
+    await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
 
@@ -71,11 +63,7 @@ export class MealPlansService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
     const { studentId } = dto;
-    const student = await this.prisma.student.findFirst({
-      where: { id: studentId, tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await currentPupilOrThrow(this.prisma, tenantId, studentId);
     const content = {
       regime: dto.regime ?? MealRegime.STANDARD,
       allergies: dto.allergies ?? null,
@@ -89,7 +77,7 @@ export class MealPlansService {
         create: () =>
           tx.mealPlan.create({
             data: { id: createId(), tenantId, studentId, ...content },
-            include: { student: true },
+            include: WITH_PUPIL,
           }),
         revive: (id) =>
           tx.mealPlan.updateMany({
@@ -97,7 +85,7 @@ export class MealPlansService {
             data: { ...content, createdAt: new Date(), deletedAt: null },
           }),
         read: (id) =>
-          tx.mealPlan.findFirstOrThrow({ where: { id, tenantId }, include: { student: true } }),
+          tx.mealPlan.findFirstOrThrow({ where: { id, tenantId }, include: WITH_PUPIL }),
       }),
     );
     return this.toResponse(row);
@@ -121,7 +109,7 @@ export class MealPlansService {
         ...(dto.active !== undefined ? { active: dto.active } : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     return this.toResponse(row);
   }
@@ -139,7 +127,7 @@ export class MealPlansService {
     return {
       id: r.id,
       studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
+      studentName: fullName(r.student),
       regime: r.regime,
       allergies: r.allergies,
       active: r.active,

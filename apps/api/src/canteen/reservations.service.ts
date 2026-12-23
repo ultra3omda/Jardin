@@ -1,16 +1,20 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { ReservationStatus, UserRole, type CanteenReservation, type Prisma } from '@prisma/client';
+import { ReservationStatus, UserRole, type CanteenReservation } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CURRENT_PUPIL, currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import { pupilFilter } from '../student-health/shared/pupil-entries';
 import type {
   ListReservationsQueryDto,
   ReserveClassDto,
   ReserveClassResponseDto,
   ReserveDto,
 } from './dto/canteen-extra.dto';
+
+/** Meals given to a caller who names no day: the most recent ones. */
+const MEALS_WITHOUT_A_DAY = 500;
 
 /**
  * G4 — Réservation de repas (reservationcantine). Idempotente par [élève, jour].
@@ -115,30 +119,23 @@ export class ReservationsService {
     return this.prisma.canteenReservation.update({ where: { id }, data: { status } });
   }
 
+  /** The meals of a day are all given, whatever their number: the kitchen counts them. */
   async list(
     user: AuthenticatedUser,
     query: ListReservationsQueryDto,
   ): Promise<CanteenReservation[]> {
-    const tenantId = user.tenantId!;
-    const { date, classId, studentId } = query;
-    const scope: Prisma.CanteenReservationWhereInput[] = [];
-    if (user.role === UserRole.PARENT) {
-      const links = await this.prisma.parentStudent.findMany({
-        where: { tenantId, parentUserId: user.id },
-        select: { studentId: true },
-      });
-      scope.push({ studentId: { in: links.map((link) => link.studentId) } });
-    }
+    const { date, classId } = query;
     return this.prisma.canteenReservation.findMany({
       where: {
-        tenantId,
+        tenantId: user.tenantId!,
         ...(date ? { date: new Date(date) } : {}),
-        ...(studentId ? { studentId } : {}),
-        ...(classId ? { student: { classId } } : {}),
-        AND: scope,
+        AND: [
+          await pupilFilter(this.prisma, user, query),
+          ...(classId ? [{ student: { classId } }] : []),
+        ],
       },
-      orderBy: { date: 'desc' },
-      take: 500,
+      orderBy: [{ date: 'desc' }, { id: 'asc' }],
+      ...(date ? {} : { take: MEALS_WITHOUT_A_DAY }),
     });
   }
 

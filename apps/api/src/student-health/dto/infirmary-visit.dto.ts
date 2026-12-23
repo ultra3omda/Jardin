@@ -11,6 +11,7 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { PageDto, PupilListQueryDto } from '../shared/list-page';
 import { IsInstant, MayBeLeftOut } from '../shared/request-fields';
 
 export class CreateInfirmaryVisitDto {
@@ -52,9 +53,7 @@ export class UpdateInfirmaryVisitDto {
   outcome?: InfirmaryOutcome;
 }
 
-export class ListInfirmaryVisitsQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
-}
+export class ListInfirmaryVisitsQueryDto extends PupilListQueryDto {}
 
 export class InfirmaryVisitResponseDto {
   @ApiProperty() id!: string;
@@ -70,7 +69,6 @@ export class InfirmaryVisitResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListInfirmaryVisitsResponseDto {
+export class ListInfirmaryVisitsResponseDto extends PageDto {
   @ApiProperty({ type: [InfirmaryVisitResponseDto] }) items!: InfirmaryVisitResponseDto[];
-  @ApiProperty() total!: number;
 }

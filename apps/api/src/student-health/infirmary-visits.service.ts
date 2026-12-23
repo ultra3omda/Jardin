@@ -14,7 +14,13 @@ import type {
   UpdateInfirmaryVisitDto,
 } from './dto/infirmary-visit.dto';
 
-type Row = Prisma.InfirmaryVisitGetPayload<{ include: { student: true } }>;
+import { currentPupilOrThrow } from './shared/current-pupil';
+import { pageOf } from './shared/list-page';
+import { assertMayRead, fullName, PUPIL_NAME, pupilFilter } from './shared/pupil-entries';
+
+const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
+
+type Row = Prisma.InfirmaryVisitGetPayload<{ include: typeof WITH_PUPIL }>;
 
 /** Outcomes that trigger a parent notification. */
 const NOTIFY_OUTCOMES: ReadonlySet<InfirmaryOutcome> = new Set([
@@ -30,51 +36,38 @@ export class InfirmaryVisitsService {
     private readonly tenantContext: TenantContextService,
   ) {}
 
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
-
   async list(
     query: ListInfirmaryVisitsQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListInfirmaryVisitsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.InfirmaryVisitWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    if (query.studentId) where.studentId = query.studentId;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
+    const where: Prisma.InfirmaryVisitWhereInput = {
+      tenantId: user.tenantId,
+      deletedAt: null,
+      ...(await pupilFilter(this.prisma, user, query)),
+    };
+    const { page, pageSize, skip } = pageOf(query);
     const [rows, total] = await Promise.all([
       this.prisma.infirmaryVisit.findMany({
         where,
-        include: { student: true },
-        orderBy: [{ visitedAt: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
+        include: WITH_PUPIL,
+        orderBy: [{ visitedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: pageSize,
       }),
       this.prisma.infirmaryVisit.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r)), total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<InfirmaryVisitResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.infirmaryVisit.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (!row) throw new NotFoundException({ code: 'INFIRMARY_VISIT_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
-    }
+    await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
 
@@ -83,11 +76,7 @@ export class InfirmaryVisitsService {
     user: AuthenticatedUser,
   ): Promise<InfirmaryVisitResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true, firstName: true, lastName: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    const pupil = await currentPupilOrThrow(this.prisma, user.tenantId, dto.studentId);
     const outcome = dto.outcome ?? InfirmaryOutcome.RETURNED_TO_CLASS;
     const row = await this.prisma.infirmaryVisit.create({
       data: {
@@ -101,7 +90,7 @@ export class InfirmaryVisitsService {
         outcome,
         recordedById: user.id,
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (NOTIFY_OUTCOMES.has(outcome)) {
       const notifyTenantId = user.tenantId;
@@ -109,7 +98,7 @@ export class InfirmaryVisitsService {
         this.fanoutVisit(
           notifyTenantId,
           dto.studentId,
-          `${student.firstName} ${student.lastName}`.trim(),
+          fullName(pupil).trim(),
           outcome as 'SENT_HOME' | 'EMERGENCY',
         ),
       );
@@ -125,7 +114,7 @@ export class InfirmaryVisitsService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.infirmaryVisit.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (!existing) throw new NotFoundException({ code: 'INFIRMARY_VISIT_NOT_FOUND' });
     const row = await this.prisma.infirmaryVisit.update({
@@ -137,7 +126,7 @@ export class InfirmaryVisitsService {
         ...(dto.temperature !== undefined ? { temperature: dto.temperature } : {}),
         ...(dto.outcome !== undefined ? { outcome: dto.outcome } : {}),
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     // The form always sends the outcome: only a different one is news. An
     // emergency is, even for parents who already know the child is sent home.
@@ -151,7 +140,7 @@ export class InfirmaryVisitsService {
         this.fanoutVisit(
           notifyTenantId,
           existing.studentId,
-          `${existing.student.firstName} ${existing.student.lastName}`.trim(),
+          fullName(existing.student).trim(),
           dto.outcome as 'SENT_HOME' | 'EMERGENCY',
         ),
       );
@@ -189,7 +178,7 @@ export class InfirmaryVisitsService {
     return {
       id: r.id,
       studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
+      studentName: fullName(r.student),
       visitedAt: r.visitedAt.toISOString(),
       reason: r.reason,
       treatment: r.treatment,

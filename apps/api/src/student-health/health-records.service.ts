@@ -12,58 +12,50 @@ import type {
   UpdateHealthRecordDto,
 } from './dto/health-record.dto';
 import { createOrRevive, TWIN_SELECT } from './shared/create-or-revive';
+import { currentPupilOrThrow } from './shared/current-pupil';
+import {
+  assertMayRead,
+  fullName,
+  inOrder,
+  pageByName,
+  PUPIL_NAME,
+  pupilFilter,
+} from './shared/pupil-entries';
 
-type Row = Prisma.HealthRecordGetPayload<{ include: { student: true } }>;
+const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
+
+type Row = Prisma.HealthRecordGetPayload<{ include: typeof WITH_PUPIL }>;
 
 @Injectable()
 export class HealthRecordsService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
 
   async list(
     query: ListHealthRecordsQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListHealthRecordsResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.HealthRecordWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    if (query.studentId) where.studentId = query.studentId;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
-    const [rows, total] = await Promise.all([
-      this.prisma.healthRecord.findMany({
-        where,
-        include: { student: true },
-        orderBy: { updatedAt: 'desc' },
-        take: 500,
-      }),
-      this.prisma.healthRecord.count({ where }),
-    ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    const { tenantId } = user;
+    const keys = await this.prisma.healthRecord.findMany({
+      where: { tenantId, deletedAt: null, ...(await pupilFilter(this.prisma, user, query)) },
+      select: { id: true, ...WITH_PUPIL },
+    });
+    const { ids, ...page } = pageByName(keys, query);
+    const rows = await this.prisma.healthRecord.findMany({
+      where: { tenantId, id: { in: ids } },
+      include: WITH_PUPIL,
+    });
+    return { items: inOrder(ids, rows).map((r) => this.toResponse(r)), ...page };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<HealthRecordResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.healthRecord.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     if (!row) throw new NotFoundException({ code: 'HEALTH_RECORD_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
-    }
+    await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
 
@@ -74,11 +66,7 @@ export class HealthRecordsService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
     const { studentId } = dto;
-    const student = await this.prisma.student.findFirst({
-      where: { id: studentId, tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+    await currentPupilOrThrow(this.prisma, tenantId, studentId);
     const content = {
       bloodType: dto.bloodType ?? null,
       allergies: dto.allergies ?? null,
@@ -102,7 +90,7 @@ export class HealthRecordsService {
         create: () =>
           tx.healthRecord.create({
             data: { id: createId(), tenantId, studentId, ...content },
-            include: { student: true },
+            include: WITH_PUPIL,
           }),
         revive: (id) =>
           tx.healthRecord.updateMany({
@@ -110,10 +98,7 @@ export class HealthRecordsService {
             data: { ...content, createdAt: new Date(), deletedAt: null },
           }),
         read: (id) =>
-          tx.healthRecord.findFirstOrThrow({
-            where: { id, tenantId },
-            include: { student: true },
-          }),
+          tx.healthRecord.findFirstOrThrow({ where: { id, tenantId }, include: WITH_PUPIL }),
       }),
     );
     return this.toResponse(row);
@@ -152,7 +137,7 @@ export class HealthRecordsService {
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
         updatedById: user.id,
       },
-      include: { student: true },
+      include: WITH_PUPIL,
     });
     return this.toResponse(row);
   }
@@ -170,7 +155,7 @@ export class HealthRecordsService {
     return {
       id: r.id,
       studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
+      studentName: fullName(r.student),
       bloodType: r.bloodType,
       allergies: r.allergies,
       chronicConditions: r.chronicConditions,
