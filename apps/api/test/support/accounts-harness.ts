@@ -78,20 +78,25 @@ export class AccountsHarness {
 
   /** Removes everything this harness created, then closes the application. */
   async stop(): Promise<void> {
+    const schools = await this.prisma.tenant.findMany({
+      where: { OR: [{ id: { in: this.tenantIds } }, { slug: { startsWith: this.scope } }] },
+      select: { id: true },
+    });
+    const tenantIds = schools.map(({ id }) => id);
     const owned: Prisma.UserWhereInput = {
-      OR: [{ tenantId: { in: this.tenantIds } }, { email: { endsWith: this.emailDomain } }],
+      OR: [{ tenantId: { in: tenantIds } }, { email: { endsWith: this.emailDomain } }],
     };
     await this.prisma.auditLog.deleteMany({
       where: {
         OR: [
-          { tenantId: { in: this.tenantIds } },
+          { tenantId: { in: tenantIds } },
           { user: owned },
           { metadata: { path: ['email'], string_ends_with: this.emailDomain } },
         ],
       },
     });
     await this.prisma.user.deleteMany({ where: owned });
-    await this.prisma.tenant.deleteMany({ where: { id: { in: this.tenantIds } } });
+    await this.prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
     await this.app.close();
   }
 

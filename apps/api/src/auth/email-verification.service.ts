@@ -99,12 +99,7 @@ export class EmailVerificationService {
         message: 'Ce lien de vérification est invalide.',
       });
     }
-    if (stored.consumedAt) {
-      throw new BadRequestException({
-        code: 'EMAIL_VERIFICATION_TOKEN_CONSUMED',
-        message: 'Ce lien de vérification a déjà été utilisé.',
-      });
-    }
+    if (stored.consumedAt) throw this.linkConsumed();
     if (stored.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException({
         code: 'EMAIL_VERIFICATION_TOKEN_EXPIRED',
@@ -113,10 +108,11 @@ export class EmailVerificationService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.emailVerificationToken.update({
-        where: { id: stored.id },
+      const { count } = await tx.emailVerificationToken.updateMany({
+        where: { id: stored.id, consumedAt: null },
         data: { consumedAt: new Date() },
       });
+      if (count === 0) throw this.linkConsumed();
       if (!stored.user.emailVerifiedAt) {
         await tx.user.update({
           where: { id: stored.userId },
@@ -135,6 +131,13 @@ export class EmailVerificationService {
   }
 
   // ===== Private =====
+
+  private linkConsumed(): BadRequestException {
+    return new BadRequestException({
+      code: 'EMAIL_VERIFICATION_TOKEN_CONSUMED',
+      message: 'Ce lien de vérification a déjà été utilisé.',
+    });
+  }
 
   private async isAlreadyVerified(userId: string): Promise<boolean> {
     const u = await this.prisma.user.findUnique({

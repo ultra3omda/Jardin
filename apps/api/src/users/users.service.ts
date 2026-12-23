@@ -11,6 +11,7 @@ import { Tenant, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
+import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -28,6 +29,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly accountSessions: AccountSessionsService,
+    private readonly passwordLinks: PasswordLinksService,
   ) {}
 
   /** Reads the authenticated user's profile (with tenant). */
@@ -73,7 +75,8 @@ export class UsersService {
   /**
    * Changes the user's password after re-authenticating via currentPassword.
    * On success, revokes ALL active refresh tokens for the user — every
-   * existing session (including the current one) must log in again.
+   * existing session (including the current one) must log in again — and
+   * ends the reset links that were sent before.
    */
   async changePassword(userId: string, dto: ChangePasswordDto, meta: RequestMeta): Promise<void> {
     const user = await this.prisma.user.findFirst({
@@ -107,12 +110,13 @@ export class UsersService {
     const rounds = this.config.get<number>('bcryptRounds', 12);
     const passwordHash = await bcrypt.hash(dto.newPassword, rounds);
 
-    await this.accountSessions.closeAllWith(userId, (tx, closedAt) =>
-      tx.user.update({
+    await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
+      await tx.user.update({
         where: { id: userId },
         data: { passwordHash, passwordChangedAt: closedAt },
-      }),
-    );
+      });
+      await this.passwordLinks.endAll(tx, userId, closedAt);
+    });
 
     await this.writeAudit('users.password_changed', {
       userId,

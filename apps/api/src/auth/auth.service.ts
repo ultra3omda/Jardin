@@ -115,7 +115,22 @@ export class AuthService {
     // gate, since no one has vetted the address the invitee typed in.
     const autoVerified = invite.invitedEmail !== null;
 
+    const userId = createId();
     const { tenant, user } = await this.prisma.$transaction(async (tx) => {
+      // Consume the invite token in the same tx — atomic with tenant+user
+      // creation. If anything below throws, the consume is rolled back. The
+      // condition stops a second registration sent at the same moment.
+      const now = new Date();
+      const { count } = await tx.inviteToken.updateMany({
+        where: { id: invite.id, consumedAt: null, expiresAt: { gt: now } },
+        data: { consumedAt: now, consumedByUserId: userId },
+      });
+      if (count === 0) {
+        throw new BadRequestException({
+          code: 'INVITE_TOKEN_CONSUMED',
+          message: 'This invite token has already been used.',
+        });
+      }
       const targetTenant = boundToExistingTenant
         ? await tx.tenant.findUniqueOrThrow({ where: { id: invite.tenantId! } })
         : await tx.tenant.create({
@@ -133,7 +148,7 @@ export class AuthService {
           });
       const newUser = await tx.user.create({
         data: {
-          id: createId(),
+          id: userId,
           tenantId: targetTenant.id,
           email,
           passwordHash,
@@ -143,12 +158,6 @@ export class AuthService {
           locale: dto.admin.locale ?? 'fr',
           emailVerifiedAt: autoVerified ? new Date() : null,
         },
-      });
-      // Consume the invite token in the same tx — atomic with tenant+user
-      // creation. If anything below throws, the consume is rolled back.
-      await tx.inviteToken.update({
-        where: { id: invite.id },
-        data: { consumedAt: new Date(), consumedByUserId: newUser.id },
       });
       return { tenant: targetTenant, user: newUser };
     });

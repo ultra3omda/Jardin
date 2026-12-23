@@ -422,7 +422,7 @@ describe('AuthService', () => {
 
     it('creates tenant + admin + consumes invite in a single tx and issues tokens (open invite → unverified + email sent)', async () => {
       prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      const txInviteUpdate = vi.fn().mockResolvedValue({ ...INVITE_ROW });
+      const consumeInvite = vi.fn().mockResolvedValue({ count: 1 });
       const txUserCreate = vi
         .fn()
         .mockResolvedValue({ ...baseUser, id: 'user-2', tenantId: 'tenant-2', emailVerifiedAt: null });
@@ -430,7 +430,7 @@ describe('AuthService', () => {
         const tx = {
           tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'new', id: 'tenant-2' }) },
           user: { create: txUserCreate },
-          inviteToken: { update: txInviteUpdate },
+          inviteToken: { updateMany: consumeInvite },
         };
         return cb(tx);
       });
@@ -454,12 +454,12 @@ describe('AuthService', () => {
       expect(result.user.id).toBe('user-2');
       expect(result.accessToken).toBe('signed-access-token');
       expect(inviteTokens.validate).toHaveBeenCalledWith(VALID_INVITE_TOKEN, 'founder@new.school');
-      expect(txInviteUpdate).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: expect.objectContaining({
-          consumedByUserId: 'user-2',
+      expect(consumeInvite).toHaveBeenCalledWith({
+        where: { id: 'inv-1', consumedAt: null, expiresAt: { gt: expect.any(Date) } },
+        data: {
+          consumedByUserId: txUserCreate.mock.calls[0]![0].data.id,
           consumedAt: expect.any(Date),
-        }),
+        },
       });
       // Open invite (no invitedEmail) → email stays UNVERIFIED and the
       // verification email IS sent so the invitee can later confirm.
@@ -487,7 +487,7 @@ describe('AuthService', () => {
         const tx = {
           tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'bound', id: 'tenant-3' }) },
           user: { create: txUserCreate },
-          inviteToken: { update: vi.fn().mockResolvedValue({ ...INVITE_ROW }) },
+          inviteToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         };
         return cb(tx);
       });

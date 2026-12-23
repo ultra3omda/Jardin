@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createId } from '@paralleldrive/cuid2';
+import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createElement } from 'react';
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
@@ -8,12 +8,25 @@ import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { ResendService } from '../common/email/resend.service';
 import { ResetPasswordEmail } from '../common/email/templates/reset-password';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
+import { normalizeEmail } from '../users/accounts/new-account';
 import { AccountSessionsService } from './core/account-sessions.service';
+import { AuthTrailService } from './core/auth-trail.service';
 import { PasswordLinksService } from './core/password-links.service';
+import { openAccountsWhere } from './utils/open-accounts.utils';
 import type { RequestMeta } from './utils/request-meta.utils';
 import { hashRefreshToken } from './utils/token.utils';
 
 const RESET_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+const RECIPIENT_SELECT = {
+  id: true,
+  email: true,
+  firstName: true,
+  tenant: { select: { name: true, slug: true, brand: true } },
+} satisfies Prisma.UserSelect;
+
+type Recipient = Prisma.UserGetPayload<{ select: typeof RECIPIENT_SELECT }>;
 
 @Injectable()
 export class PasswordRecoveryService {
@@ -25,12 +38,15 @@ export class PasswordRecoveryService {
     private readonly resend: ResendService,
     private readonly passwordLinks: PasswordLinksService,
     private readonly accountSessions: AccountSessionsService,
+    private readonly trail: AuthTrailService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   /**
    * Best-effort password-reset email. ALWAYS resolves successfully (no
    * exceptions thrown) — anti-enumeration: an attacker probing emails
-   * cannot distinguish "user exists" from "user does not exist".
+   * cannot distinguish "user exists" from "user does not exist". The mails
+   * leave after the answer, which would otherwise take longer for an account.
    *
    * If the same email exists under multiple tenants, sends one mail per
    * matched account (each with its own scoped token). Caller can pass
@@ -41,59 +57,17 @@ export class PasswordRecoveryService {
     tenantSlug: string | undefined,
     meta: RequestMeta = {},
   ): Promise<void> {
-    const normalizedEmail = email.trim().toLowerCase();
-    const users = await this.prisma.user.findMany({
-      where: {
-        email: normalizedEmail,
-        deletedAt: null,
-        ...(tenantSlug ? { tenant: { slug: tenantSlug.toLowerCase() } } : {}),
-      },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        tenantId: true,
-        tenant: { select: { name: true, slug: true, brand: true } },
-      },
+    const recipients = await this.prisma.user.findMany({
+      where: openAccountsWhere(email, tenantSlug),
+      select: RECIPIENT_SELECT,
     });
 
-    await this.writeAudit('auth.password.forgot', {
-      metadata: { email: normalizedEmail, matchCount: users.length, tenantSlug },
+    await this.trail.record('auth.password.forgot', {
+      metadata: { email: normalizeEmail(email), matchCount: recipients.length, tenantSlug },
       ...meta,
     });
-
-    if (users.length === 0) {
-      this.logger.log(`Password-forgot: no user matched email=${normalizedEmail}`);
-      return;
-    }
-
-    await Promise.all(
-      users.map(async (u) => {
-        const resetUrl = await this.passwordLinks.mint(
-          { id: u.id, tenantSlug: u.tenant?.slug ?? null },
-          RESET_TOKEN_TTL_MS,
-          meta,
-        );
-        const storedBrand = (u.tenant?.brand ?? {}) as Partial<TenantBrand>;
-        const brand: TenantBrand = { ...DEFAULT_BRAND, ...storedBrand };
-        const tenantName = u.tenant?.name;
-        const result = await this.resend.send({
-          to: u.email,
-          subject: `Réinitialisation de votre mot de passe — ${tenantName ?? 'École SaaS'}`,
-          template: createElement(ResetPasswordEmail, {
-            firstName: u.firstName,
-            resetUrl,
-            brand,
-            tenantName,
-          }),
-        });
-
-        if (!result.success) {
-          this.logger.warn(
-            `Reset email could not be sent to userId=${u.id}: ${result.error ?? 'unknown'}`,
-          );
-        }
-      }),
+    this.tenantContext.runDetached(() =>
+      Promise.all(recipients.map((recipient) => this.sendLink(recipient, meta))),
     );
   }
 
@@ -101,7 +75,8 @@ export class PasswordRecoveryService {
    * Validate the token, then atomically: mark the token consumed, set the
    * new bcrypt-hashed password + passwordChangedAt timestamp, and revoke
    * ALL active refresh tokens for that user. The change-of-password forces
-   * every existing session to require a fresh login.
+   * every existing session to require a fresh login, and ends the links sent
+   * before it.
    *
    * The link was read in the mailbox, so using it also proves the address.
    */
@@ -116,18 +91,13 @@ export class PasswordRecoveryService {
       include: { user: true },
     });
 
-    if (!stored) {
+    if (!stored || stored.user.deletedAt) {
       throw new BadRequestException({
         code: 'PASSWORD_RESET_TOKEN_UNKNOWN',
         message: 'Ce lien de réinitialisation est invalide.',
       });
     }
-    if (stored.consumedAt) {
-      throw new BadRequestException({
-        code: 'PASSWORD_RESET_TOKEN_CONSUMED',
-        message: 'Ce lien de réinitialisation a déjà été utilisé.',
-      });
-    }
+    if (stored.consumedAt) throw this.linkConsumed();
     if (stored.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException({
         code: 'PASSWORD_RESET_TOKEN_EXPIRED',
@@ -139,10 +109,8 @@ export class PasswordRecoveryService {
     const passwordHash = await bcrypt.hash(newPassword, rounds);
 
     await this.accountSessions.closeAllWith(stored.userId, async (tx, now) => {
-      await tx.passwordResetToken.update({
-        where: { id: stored.id },
-        data: { consumedAt: now },
-      });
+      if (!(await this.passwordLinks.consume(tx, stored.id, now))) throw this.linkConsumed();
+      await this.passwordLinks.endAll(tx, stored.userId, now);
       await tx.user.update({
         where: { id: stored.userId },
         data: {
@@ -153,7 +121,7 @@ export class PasswordRecoveryService {
       });
     });
 
-    await this.writeAudit('auth.password.reset', {
+    await this.trail.record('auth.password.reset', {
       userId: stored.userId,
       tenantId: stored.user.tenantId,
       ...meta,
@@ -167,25 +135,41 @@ export class PasswordRecoveryService {
 
   // ===== Private =====
 
-  private async writeAudit(
-    action: string,
-    opts: { userId?: string; tenantId?: string | null; metadata?: object } & RequestMeta,
-  ): Promise<void> {
+  private async sendLink(recipient: Recipient, meta: RequestMeta): Promise<void> {
+    const { id, email, firstName, tenant } = recipient;
     try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'auth',
-          tenantId: opts.tenantId ?? null,
-          userId: opts.userId ?? null,
-          metadata: (opts.metadata ?? undefined) as object | undefined,
-          ip: opts.ip,
-          userAgent: opts.userAgent,
-        },
+      const resetUrl = await this.passwordLinks.mint(
+        { id, tenantSlug: tenant?.slug ?? null },
+        RESET_TOKEN_TTL_MS,
+        meta,
+      );
+      const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
+      const result = await this.resend.send({
+        to: email,
+        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'École SaaS'}`,
+        template: createElement(ResetPasswordEmail, {
+          firstName,
+          resetUrl,
+          brand: { ...DEFAULT_BRAND, ...storedBrand },
+          tenantName: tenant?.name,
+        }),
       });
+      if (!result.success) {
+        this.logger.warn(
+          `Reset email could not be sent to userId=${id}: ${result.error ?? 'unknown'}`,
+        );
+      }
     } catch (err) {
-      this.logger.error(`Failed to write audit log for action=${action}: ${String(err)}`);
+      const reason = err instanceof Error ? err.name : 'unknown error';
+      this.logger.error(`Reset email could not be sent to userId=${id}: ${reason}`);
     }
+  }
+
+  private linkConsumed(): BadRequestException {
+    return new BadRequestException({
+      code: 'PASSWORD_RESET_TOKEN_CONSUMED',
+      message:
+        'Ce lien de réinitialisation a déjà été utilisé, ou votre mot de passe a changé depuis.',
+    });
   }
 }

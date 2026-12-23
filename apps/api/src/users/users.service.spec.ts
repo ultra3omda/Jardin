@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
+import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -97,6 +98,7 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         AccountSessionsService,
+        PasswordLinksService,
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,
@@ -243,15 +245,21 @@ describe('UsersService', () => {
   // changePassword
   // -------------------------------------------------------------------------
   describe('changePassword', () => {
-    it('hashes the new password and revokes all sessions in a single transaction', async () => {
+    it('hashes the new password, revokes all sessions and ends the reset links in a single transaction', async () => {
       const passwordHash = await bcrypt.hash('OldPass#1234', 4);
       prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
 
       const txUserUpdate = vi.fn().mockResolvedValue({});
       const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 2 });
+      const txLinksUpdate = vi.fn().mockResolvedValue({ count: 1 });
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
-          cb({ $queryRaw: vi.fn(), user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
+          cb({
+            $queryRaw: vi.fn(),
+            user: { update: txUserUpdate },
+            refreshToken: { updateMany: txRefreshUpdate },
+            passwordResetToken: { updateMany: txLinksUpdate },
+          }),
       );
 
       await service.changePassword(
@@ -271,6 +279,10 @@ describe('UsersService', () => {
         where: { userId: 'user-1', revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+      expect(txLinksUpdate).toHaveBeenCalledWith({
+        where: { userId: 'user-1', consumedAt: null },
+        data: { consumedAt: expect.any(Date) },
+      });
     });
 
     it('stores a valid bcrypt hash — not the plaintext — for the new password', async () => {
@@ -289,6 +301,7 @@ describe('UsersService', () => {
               }),
             },
             refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+            passwordResetToken: { updateMany: vi.fn() },
           }),
       );
 
@@ -378,6 +391,7 @@ describe('UsersService', () => {
             $queryRaw: vi.fn(),
             user: { update: vi.fn().mockResolvedValue({}) },
             refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+            passwordResetToken: { updateMany: vi.fn() },
           }),
       );
 

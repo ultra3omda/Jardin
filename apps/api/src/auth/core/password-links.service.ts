@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
+import type { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { RequestMeta } from '../utils/request-meta.utils';
@@ -13,7 +14,7 @@ export interface PasswordLinkOwner {
 }
 
 /**
- * Mints the single-use links through which somebody chooses a password: after
+ * The single-use links through which somebody chooses a password: after
  * "forgot password", and when a school opens an account for them. Only the
  * hash of the token is stored.
  */
@@ -37,6 +38,23 @@ export class PasswordLinksService {
       },
     });
     return `${this.pageUrl(owner.tenantSlug, 'reset-password')}?token=${token}`;
+  }
+
+  /** Uses a link up. False when it was used, or ended, in the meantime. */
+  async consume(tx: Prisma.TransactionClient, linkId: string, at: Date): Promise<boolean> {
+    const { count } = await tx.passwordResetToken.updateMany({
+      where: { id: linkId, consumedAt: null },
+      data: { consumedAt: at },
+    });
+    return count > 0;
+  }
+
+  /** Ends every link of an account: a new password outdates those sent before. */
+  async endAll(tx: Prisma.TransactionClient, userId: string, at: Date): Promise<void> {
+    await tx.passwordResetToken.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: at },
+    });
   }
 
   /** The sign-in page of a school. */
