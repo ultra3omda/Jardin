@@ -117,7 +117,9 @@
       "BULLETIN_UNREADABLE": "Este boletín ya no se puede mostrar. El centro debe emitirlo de nuevo.",
       "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta.",
       "CLASS_NOT_FOUND": "Esta clase no existe o se ha eliminado.",
-      "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro."
+      "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro.",
+      "INVITE_NOT_USABLE": "Este enlace de invitación ya no es válido. Si ya se ha utilizado, inicia sesión; si no, solicita uno nuevo.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Inicia sesión o usa «Contraseña olvidada». Si esa cuenta se cerró, solicita una invitación para otra dirección."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

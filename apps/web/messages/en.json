@@ -117,7 +117,9 @@
       "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
       "NOT_YOUR_CHILD": "This student is not linked to your account.",
       "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
-      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one."
+      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
+      "INVITE_NOT_USABLE": "This invitation link no longer works. If it has already been used, sign in; otherwise, ask for a new one.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "This address already has an account in this school. Sign in, or use “Forgot password”. If that account was closed, ask for an invitation to another address."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

@@ -117,7 +117,9 @@
       "BULLETIN_UNREADABLE": "Ce bulletin ne peut plus être affiché. L'établissement doit l'émettre à nouveau.",
       "NOT_YOUR_CHILD": "Cet élève n'est pas rattaché à votre compte.",
       "CLASS_NOT_FOUND": "Cette classe n'existe pas ou a été supprimée.",
-      "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre."
+      "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre.",
+      "INVITE_NOT_USABLE": "Ce lien d'invitation n'est plus valable. S'il a déjà servi, connectez-vous ; sinon, demandez-en un nouveau.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Connectez-vous, ou passez par « Mot de passe oublié ». Si ce compte a été fermé, demandez une invitation à une autre adresse."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",
