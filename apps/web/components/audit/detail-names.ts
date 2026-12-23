@@ -20,6 +20,7 @@ export const TECHNICAL_DETAILS = ['archiveBytes', 'emailDelivered', 'objectKey',
 
 const DETAIL_NAMES: Record<string, string> = {
   // Who and what
+  resource: 'Ressource',
   accountId: 'Compte',
   accountIds: 'Comptes',
   parentUserId: 'Parent',

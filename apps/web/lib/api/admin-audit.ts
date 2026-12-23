@@ -1,16 +1,24 @@
 import { adminRequest } from './admin-client';
+import { withQuery } from './query-string';
+
+const PAGE_SIZE = 25;
 
 export interface AuditEntry {
   id: string;
   action: string;
   resource: string;
+  /** The school it was about, whoever did it. */
   tenantId: string | null;
   tenantSlug: string | null;
   tenantName: string | null;
+  /** Done in a school of demonstration, open to the public. */
+  isDemo: boolean;
   userId: string | null;
   userEmail: string | null;
   ip: string | null;
-  metadata: unknown;
+  metadata: Record<string, unknown>;
+  /** How long the lists that the API shortened were, by the way to them. */
+  listLengths: Record<string, number>;
   createdAt: string;
 }
 
@@ -21,23 +29,28 @@ export interface AuditListResponse {
   pageSize: number;
 }
 
-export interface AuditQuery {
-  action?: string;
-  tenantId?: string;
-  from?: string;
-  to?: string;
-  page?: number;
-  pageSize?: number;
+/** Empty for what is not asked. */
+export interface AuditFilters {
+  action: string;
+  /** Words of the name or of the address of whoever did it. */
+  actor: string;
+  tenantId: string;
+  /** `YYYY-MM-DD`; the last day is included. */
+  from: string;
+  to: string;
+  includeDemo: '' | 'true';
 }
 
-export function listAudit(token: string, query: AuditQuery): Promise<AuditListResponse> {
-  const params = new URLSearchParams();
-  if (query.action) params.set('action', query.action);
-  if (query.tenantId) params.set('tenantId', query.tenantId);
-  if (query.from) params.set('from', query.from);
-  if (query.to) params.set('to', query.to);
-  if (query.page) params.set('page', String(query.page));
-  if (query.pageSize) params.set('pageSize', String(query.pageSize));
-  const qs = params.toString();
-  return adminRequest<AuditListResponse>(`/audit${qs ? `?${qs}` : ''}`, token);
-}
+export const listAudit = (
+  token: string,
+  { actor, action, ...query }: AuditFilters & { page: number },
+) =>
+  adminRequest<AuditListResponse>(
+    withQuery('/audit', {
+      ...query,
+      actor: actor.trim(),
+      action: action.trim(),
+      pageSize: PAGE_SIZE,
+    }),
+    token,
+  );
