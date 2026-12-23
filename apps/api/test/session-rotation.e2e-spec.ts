@@ -73,6 +73,19 @@ describe('Refresh-token rotation (e2e)', () => {
     return harness.prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } });
   }
 
+  async function listedSessions(by: TestSession): Promise<string[]> {
+    const { body } = await harness.http
+      .get('/api/users/me/sessions')
+      .set('Authorization', `Bearer ${by.accessToken}`)
+      .expect(200);
+    return body.map(({ id }: { id: string }) => id);
+  }
+
+  /** Two pages of one browser refresh together: it keeps one answer, nobody knows which. */
+  async function renewFromTwoTabs(refreshToken: string): Promise<[string, string]> {
+    return [await renew(refreshToken), await renew(refreshToken)];
+  }
+
   function auditCount(action: string): Promise<number> {
     return harness.prisma.auditLog.count({ where: { userId: user.id, action } });
   }
@@ -211,6 +224,47 @@ describe('Refresh-token rotation (e2e)', () => {
     });
   });
 
+  describe('a browser whose two tabs refreshed together', () => {
+    it.each([
+      ['first', 0],
+      ['second', 1],
+    ])('is one session, closed for good when it kept the %s answer', async (_which, kept) => {
+      const laptop = await harness.login(user);
+      const browser = await harness.login(user);
+      const answers = await renewFromTwoTabs(browser.refreshToken);
+
+      const laptopId = await sessionId(laptop.refreshToken);
+      const others = (await listedSessions(laptop)).filter((id) => id !== laptopId);
+      expect(others).toHaveLength(1);
+      await revokeSession(laptop, others[0]!).expect(204);
+
+      await harness.refresh(answers[kept]!).expect(401);
+      await harness.refresh(laptop.refreshToken).expect(200);
+    });
+
+    it('signs out whichever answer it kept', async () => {
+      const browser = await harness.login(user);
+      const [, kept] = await renewFromTwoTabs(browser.refreshToken);
+
+      await harness.http.post('/api/auth/logout').send({ refreshToken: kept }).expect(204);
+
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('is not signed out when neither answer reached it', async () => {
+      const browser = await harness.login(user);
+      const [first, second] = await renewFromTwoTabs(browser.refreshToken);
+      await ageRotation(browser.refreshToken);
+
+      await renew(await renew(browser.refreshToken));
+
+      expect(await liveSessions()).toBe(1);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+      await harness.refresh(first).expect(401);
+      await harness.refresh(second).expect(401);
+    });
+  });
+
   describe('an answer that never reached the device', () => {
     it('does not sign its owner out, however long after it asks again', async () => {
       const phone = await harness.login(user);
@@ -288,6 +342,19 @@ describe('Refresh-token rotation (e2e)', () => {
 
       await harness.refresh(theirs.body.refreshToken).expect(401);
       expect(await liveSessions()).toBe(0);
+    });
+
+    it('is recognised after two tabs had it replaced together', async () => {
+      const browser = await harness.login(user);
+      const [, kept] = await renewFromTwoTabs(browser.refreshToken);
+      const current = await renew(kept);
+      await ageRotation(browser.refreshToken);
+
+      await harness.refresh(browser.refreshToken).expect(401);
+
+      await harness.refresh(current).expect(401);
+      expect(await liveSessions()).toBe(0);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(1);
     });
 
     it('is recognised however far behind it is', async () => {
