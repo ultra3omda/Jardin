@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { type Prisma, StudentStatus } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -17,6 +17,8 @@ import type {
   ClassEvalStatsDto,
   TermDto,
 } from './dto/evaluation.dto';
+import { schoolOf } from './gradebook-access';
+import { refuse } from './gradebook-refusals';
 
 interface SubjectRef {
   id: string;
@@ -36,11 +38,6 @@ function gradesBySubject<R extends { subject: SubjectRef }>(
     subjects.set(row.subject.id, { ...known, grades: [...known.grades, ...gradesOf(row)] });
   }
   return [...subjects.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-}
-
-function schoolOf(user: AuthenticatedUser): string {
-  if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-  return user.tenantId;
 }
 
 const toTerm = ({ id, name, schoolYear }: TermDto): TermDto => ({ id, name, schoolYear });
@@ -241,7 +238,7 @@ export class GradeStatisticsService {
 
   private async termOfSchool(tenantId: string, id: string): Promise<TermDto> {
     const term = await this.prisma.gradePeriod.findFirst({ where: { id, tenantId } });
-    if (!term) throw new NotFoundException({ code: 'PERIOD_NOT_FOUND' });
+    if (!term) throw refuse.periodNotFound();
     return term;
   }
 }

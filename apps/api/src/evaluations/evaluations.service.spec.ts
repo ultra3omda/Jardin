@@ -1,134 +1,74 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
-import type { TenantContextService } from '../common/tenant/tenant-context.service';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
+import type { PrismaService } from '../common/prisma/prisma.service';
 import { EvaluationsService } from './evaluations.service';
 
-const adminUser = {
-  id: 'u_admin', tenantId: 't_demo', role: 'SCHOOL_ADMIN', email: 'admin@demo.tn',
-} as AuthenticatedUser;
-const teacherUser = {
-  id: 'u_teacher', tenantId: 't_demo', role: 'TEACHER', email: 'teacher@demo.tn',
-} as AuthenticatedUser;
+const director = { id: 'director', tenantId: 'school', role: 'SCHOOL_ADMIN' } as AuthenticatedUser;
+const teacher = { id: 'teacher', tenantId: 'school', role: 'TEACHER' } as AuthenticatedUser;
 
-function buildPrismaMock() {
-  return {
-    class: { findFirst: vi.fn() },
-    subject: { findFirst: vi.fn() },
-    gradePeriod: { findFirst: vi.fn() },
-    classTeacher: { findFirst: vi.fn() },
-    evaluation: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      count: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    grade: {
-      upsert: vi.fn(),
-      findFirst: vi.fn(),
-      delete: vi.fn(),
-    },
-    student: { findFirst: vi.fn() },
-    parentStudent: { findMany: vi.fn().mockResolvedValue([]) },
-    $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
-  };
-}
+const newTest = {
+  classId: 'cp-a',
+  subjectId: 'maths',
+  gradePeriodId: 't1',
+  title: 'Contrôle chap. 3',
+  date: '2026-10-15',
+  maxScore: 20,
+};
 
-describe('EvaluationsService', () => {
-  let prisma: ReturnType<typeof buildPrismaMock>;
+describe('EvaluationsService.createEvaluation', () => {
+  const create = vi.fn();
+  let assignment: { id: string } | null;
+  let term: { schoolYear: string; isClosed: boolean };
   let service: EvaluationsService;
 
   beforeEach(() => {
-    prisma = buildPrismaMock();
-    const fanout = { fanoutGrade: vi.fn() };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    service = new EvaluationsService(prisma as any, fanout as any, {
-      runDetached: (fn: () => unknown) => {
-        void Promise.resolve().then(fn).catch(() => undefined);
-      },
-    } as unknown as TenantContextService);
+    vi.clearAllMocks();
+    assignment = null;
+    term = { schoolYear: '2026-2027', isClosed: false };
+    create.mockImplementation(({ data }: { data: object }) => Promise.resolve(data));
+    service = new EvaluationsService(
+      {
+        class: { findFirst: () => Promise.resolve({ schoolYear: '2026-2027' }) },
+        subject: { findFirst: () => Promise.resolve({ id: 'maths' }) },
+        gradePeriod: { findFirst: () => Promise.resolve(term) },
+        classTeacher: { findFirst: () => Promise.resolve(assignment) },
+        evaluation: { create },
+      } as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
-  const baseCreateDto = {
-    classId: 'c1',
-    subjectId: 's1',
-    gradePeriodId: 'p1',
-    title: 'Contrôle chap 3',
-    date: '2025-10-15',
-    maxScore: 20,
-  };
+  const refusal = (code: string) => ({ response: { code } });
 
-  it('rejects when maxScore <= 0', async () => {
-    await expect(service.createEvaluation({ ...baseCreateDto, maxScore: 0 }, adminUser))
-      .rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('rejects TEACHER who is not assigned to the class', async () => {
-    prisma.class.findFirst.mockResolvedValue({ id: 'c1' });
-    prisma.subject.findFirst.mockResolvedValue({ id: 's1' });
-    prisma.gradePeriod.findFirst.mockResolvedValue({ id: 'p1', isClosed: false });
-    prisma.classTeacher.findFirst.mockResolvedValue(null);
-    await expect(service.createEvaluation(baseCreateDto, teacherUser))
-      .rejects.toBeInstanceOf(ForbiddenException);
-  });
-
-  it('allows SCHOOL_ADMIN to create eval without classTeacher row', async () => {
-    prisma.class.findFirst.mockResolvedValue({ id: 'c1' });
-    prisma.subject.findFirst.mockResolvedValue({ id: 's1' });
-    prisma.gradePeriod.findFirst.mockResolvedValue({ id: 'p1', isClosed: false });
-    prisma.evaluation.create.mockResolvedValue({
-      id: 'e1', tenantId: 't_demo', classId: 'c1', subjectId: 's1', gradePeriodId: 'p1',
-      title: 'Contrôle', date: new Date('2025-10-15'), maxScore: 20, createdById: 'u_admin',
-      createdAt: new Date(), updatedAt: new Date(),
+  it('lets the direction create a test in any class', async () => {
+    await expect(service.createEvaluation(newTest, director)).resolves.toMatchObject({
+      title: 'Contrôle chap. 3',
+      createdById: 'director',
     });
-    const res = await service.createEvaluation(baseCreateDto, adminUser);
-    expect(res.id).toBe('e1');
-    expect(prisma.classTeacher.findFirst).not.toHaveBeenCalled();
   });
 
-  it('refuses grade entry on a closed period', async () => {
-    prisma.evaluation.findFirst.mockResolvedValue({
-      id: 'e1', tenantId: 't_demo', classId: 'c1', subjectId: 's1', gradePeriodId: 'p1',
-      maxScore: 20, gradePeriod: { isClosed: true },
+  it('lets a teacher create one only in a class they are assigned to', async () => {
+    await expect(service.createEvaluation(newTest, teacher)).rejects.toMatchObject(
+      refusal('NOT_ASSIGNED_TO_CLASS'),
+    );
+    assignment = { id: 'assignment' };
+    await expect(service.createEvaluation(newTest, teacher)).resolves.toMatchObject({
+      createdById: 'teacher',
     });
-    await expect(service.upsertGrade('e1', { studentId: 'st1', score: 12 }, adminUser))
-      .rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('refuses grade with score > maxScore', async () => {
-    prisma.evaluation.findFirst.mockResolvedValue({
-      id: 'e1', tenantId: 't_demo', classId: 'c1', subjectId: 's1', gradePeriodId: 'p1',
-      maxScore: 20, gradePeriod: { isClosed: false },
-    });
-    prisma.student.findFirst.mockResolvedValue({ id: 'st1', tenantId: 't_demo' });
-    await expect(service.upsertGrade('e1', { studentId: 'st1', score: 25 }, adminUser))
-      .rejects.toBeInstanceOf(BadRequestException);
-  });
+  it.each([
+    ['a scale of 0', { maxScore: 0 }, {}, 'INVALID_MAX_SCORE'],
+    ['a closed term', {}, { isClosed: true }, 'PERIOD_CLOSED'],
+    ['a term of another year', {}, { schoolYear: '2025-2026' }, 'PERIOD_YEAR_MISMATCH'],
+  ])('refuses %s', async (_case, test, change, code) => {
+    term = { ...term, ...change };
 
-  it('refuses grade with score < 0', async () => {
-    prisma.evaluation.findFirst.mockResolvedValue({
-      id: 'e1', tenantId: 't_demo', classId: 'c1', subjectId: 's1', gradePeriodId: 'p1',
-      maxScore: 20, gradePeriod: { isClosed: false },
-    });
-    prisma.student.findFirst.mockResolvedValue({ id: 'st1', tenantId: 't_demo' });
-    await expect(service.upsertGrade('e1', { studentId: 'st1', score: -1 }, adminUser))
-      .rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('upserts grade successfully when score valid and period open', async () => {
-    prisma.evaluation.findFirst.mockResolvedValue({
-      id: 'e1', tenantId: 't_demo', classId: 'c1', subjectId: 's1', gradePeriodId: 'p1',
-      maxScore: 20, gradePeriod: { isClosed: false },
-    });
-    prisma.student.findFirst.mockResolvedValue({ id: 'st1', tenantId: 't_demo' });
-    prisma.grade.upsert.mockResolvedValue({
-      id: 'g1', tenantId: 't_demo', evaluationId: 'e1', studentId: 'st1', score: 15,
-      createdAt: new Date(), updatedAt: new Date(),
-    });
-    const res = await service.upsertGrade('e1', { studentId: 'st1', score: 15 }, adminUser);
-    expect(res.score).toBe(15);
+    await expect(service.createEvaluation({ ...newTest, ...test }, director)).rejects.toMatchObject(
+      refusal(code),
+    );
+    expect(create).not.toHaveBeenCalled();
   });
 });

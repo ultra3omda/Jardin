@@ -10,13 +10,16 @@ import {
   Post,
   Put,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   AdminClassPerfDto,
   ChildGradesDto,
@@ -32,6 +35,7 @@ import {
 } from './dto/evaluation.dto';
 import { EvaluationsService } from './evaluations.service';
 import { GradeStatisticsService } from './grade-statistics.service';
+import { GradesService } from './grades.service';
 
 /** V6 — Evaluations + Grades (TEACHER & SCHOOL_ADMIN). */
 @ApiTags('evaluations')
@@ -40,6 +44,7 @@ import { GradeStatisticsService } from './grade-statistics.service';
 export class EvaluationsController {
   constructor(
     private readonly service: EvaluationsService,
+    private readonly grades: GradesService,
     private readonly statistics: GradeStatisticsService,
   ) {}
 
@@ -117,16 +122,21 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateEvaluationDto,
+    @Req() req: Request,
   ): Promise<EvaluationResponseDto> {
-    return this.service.updateEvaluation(id, dto, user);
+    return this.service.updateEvaluation(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Delete an evaluation (SCHOOL_ADMIN, TEACHER on assigned class)' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.deleteEvaluation(id, user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.deleteEvaluation(id, user, getRequestMeta(req));
   }
 
   @Put(':id/grades')
@@ -137,8 +147,9 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') evaluationId: string,
     @Body() dto: UpsertGradeDto,
+    @Req() req: Request,
   ): Promise<GradeResponseDto> {
-    return this.service.upsertGrade(evaluationId, dto, user);
+    return this.grades.save(evaluationId, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id/grades/:studentId')
@@ -149,7 +160,8 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') evaluationId: string,
     @Param('studentId') studentId: string,
+    @Req() req: Request,
   ): Promise<void> {
-    return this.service.deleteGrade(evaluationId, studentId, user);
+    return this.grades.remove(evaluationId, studentId, user, getRequestMeta(req));
   }
 }

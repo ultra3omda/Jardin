@@ -1,6 +1,6 @@
 # 0012 — V6 Pédagogie + Bulletins PDF
 
-**Date:** 2026-05-26 · révisé le 2026-12-23 (moyennes pondérées)
+**Date:** 2026-05-26 · révisé le 2026-12-23 (moyennes pondérées, règles de saisie)
 **Status:** Accepted (D32)
 **Deciders:** User
 
@@ -15,7 +15,7 @@ génération de bulletins PDF par élève + période.
 ### Models V6 (D32 lock — server-side PDF via @react-pdf/renderer)
 
 - **`Subject`** — matière référencée par tenant. Unique `(tenantId, name)`. Soft-delete via `deletedAt`.
-- **`GradePeriod`** — période de notation (T1/T2/T3 ou S1/S2). Unique `(tenantId, schoolYear, name)`. `isClosed=true` interdit la création/modification de Grade mais n'empêche pas la regénération du bulletin.
+- **`GradePeriod`** — période de notation (T1/T2/T3 ou S1/S2). Unique `(tenantId, schoolYear, name)`. `isClosed=true` fige les évaluations et les notes de la période (voir « Règles de saisie ») ; un bulletin peut encore être émis.
 - **`Evaluation`** — un contrôle / devoir d'une classe + matière dans une période. `maxScore` libre (échelle quelconque). **Pas de coefficient en V6** (V6-B pour pondération).
 - **`Grade`** — note d'un élève à une évaluation. Unique `(evaluationId, studentId)`. `0 ≤ score ≤ evaluation.maxScore`.
 - **`Bulletin`** — snapshot Json + métadonnées de génération pour un (élève, période). Unique `(studentId, gradePeriodId)`.
@@ -43,11 +43,22 @@ Un seul module calcule les moyennes, `apps/api/src/evaluations/averages.ts`. Le 
 - Le coefficient est enregistré dans `Bulletin.data` et imprimé. Les bulletins émis avant cette révision n'en ont pas : ils sont réimprimés tels qu'ils étaient, sans colonne « Coef. » ni nouveau calcul.
 - Le coefficient appartient à la matière, pas au niveau : une matière enseignée en CP et en CM2 a le même poids dans les deux.
 
-### Students ↔ Class (V6 only)
+### Période en cours et élèves d'une classe
 
-Pas encore de FK `Student.classId` (V4-B). En attendant, on matche
-`student.classroom == class.name && student.tenantId == class.tenantId`.
-Trade-off : si la `classroom` string n'a pas été migrée, le bulletin est vide.
+*Révisé le 2026-12-23.*
+
+- La période en cours est celle qui contient aujourd'hui dans le fuseau de l'école, sinon la dernière commencée, sinon la première à venir (`grade-periods/current-term.ts`, règle partagée `currentPeriod`). « Ouverte » ne veut rien dire : une école crée ses trois trimestres en septembre. Tout chiffre est affiché avec le nom de sa période.
+- L'appartenance à une classe se lit sur `Student.classId`, jamais sur le texte `classroom` : les noms de classe reviennent chaque année. Les notes suivent l'élève, pas la classe : un changement de classe n'efface rien.
+
+### Règles de saisie
+
+*Ajouté le 2026-12-23.*
+
+- **Période clôturée = figée, pour tous.** Créer, modifier, déplacer ou supprimer une évaluation, et saisir, corriger ou effacer une note, est refusé (`PERIOD_CLOSED`). Pour corriger, la direction rouvre la période.
+- **Barème définitif dès la première note** (`EVALUATION_HAS_GRADES`), à la hausse comme à la baisse : 14/20 deviendrait 14/40 sans que personne ne le voie.
+- **Évaluation et classe de la même année** (`PERIOD_YEAR_MISMATCH`) : la feuille de notes d'une classe ne propose que les périodes de son année.
+- **Une note est pour un élève de la classe** (`STUDENT_NOT_IN_CLASS`) ; une note existante reste corrigeable après un changement de classe.
+- **Tout laisse une trace** dans `audit_logs`, dans la même transaction que l'action : `grade.created`, `grade.updated`, `grade.deleted` (note avant et après), `evaluation.updated`, `evaluation.deleted` (avec toutes les notes supprimées, pour pouvoir les ressaisir). Enregistrer deux fois la même note n'écrit rien et ne notifie personne.
 
 ### API surface
 
@@ -95,7 +106,7 @@ par matière sera V6-B).
 - Pas de commentaires textuels enseignant (V6-B).
 - Pas de notifications parents quand un bulletin est publié (V9 multi-canal).
 - Pas d'accès parent à la lecture des notes / bulletin (V6-B).
-- Le matching student ↔ class par string `classroom` peut donner un bulletin vide si les classrooms n'ont pas été migrées.
+
 
 ## V6 explicit out-of-scope (V6-B / V9)
 
@@ -105,7 +116,7 @@ par matière sera V6-B).
 - Accès lecture parent aux notes + téléchargement bulletin (V6-B)
 - Persona TEACHER : page "Mes classes" + raccourci saisie (V6-B / V4-B)
 - Upload R2 du PDF + URL persistée (V6-B)
-- Migration `Student.classId` (V4-B)
+
 
 ## References
 

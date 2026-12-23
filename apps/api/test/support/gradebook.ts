@@ -15,6 +15,7 @@ import type {
   User,
 } from '@prisma/client';
 import { schoolYearFrom, schoolYearOf } from '@ecole-saas/shared';
+import type request from 'supertest';
 
 import type { AccountsHarness } from './accounts-harness';
 
@@ -31,7 +32,14 @@ export const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 export const THIS_YEAR = schoolYearOf(isoDay(dayFromToday(0)));
 export const LAST_YEAR = schoolYearFrom(THIS_YEAR, -1);
 
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
+
+/** Sends a request as one person and gives the answer back, whatever its status. */
+export type Caller = (method: Method, path: string, body?: object) => request.Test;
+
 export class Gradebook {
+  private readonly callers = new Map<string, Caller>();
+
   private constructor(
     private readonly harness: AccountsHarness,
     readonly tenantId: string,
@@ -76,6 +84,34 @@ export class Gradebook {
 
   private get prisma() {
     return this.harness.prisma;
+  }
+
+  /** Calls the API as this person, signed in once for the whole spec. */
+  async as(user: User): Promise<Caller> {
+    const known = this.callers.get(user.id);
+    if (known) return known;
+    const { accessToken } = await this.harness.login(user);
+    const caller: Caller = (method, path, body) =>
+      this.harness.http[method](`/api/${path}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(body);
+    this.callers.set(user.id, caller);
+    return caller;
+  }
+
+  /** What was recorded about one kind of thing, oldest first. */
+  async trail(
+    resource: string,
+  ): Promise<{ action: string; userId: string | null; metadata: unknown }[]> {
+    return this.prisma.auditLog.findMany({
+      where: { tenantId: this.tenantId, resource },
+      select: { action: true, userId: true, metadata: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  close(term: Pick<GradePeriod, 'id'>): Promise<GradePeriod> {
+    return this.prisma.gradePeriod.update({ where: { id: term.id }, data: { isClosed: true } });
   }
 
   addTerm(data: Partial<Prisma.GradePeriodUncheckedCreateInput> = {}): Promise<GradePeriod> {
