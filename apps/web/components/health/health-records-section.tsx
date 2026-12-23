@@ -119,6 +119,12 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                   <span className="font-medium text-navy-700">Allergies :</span> {r.allergies}
                 </p>
               )}
+              {r.dietaryRestrictions && (
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium text-navy-700">Régime alimentaire :</span>{' '}
+                  {r.dietaryRestrictions}
+                </p>
+              )}
               {r.chronicConditions && (
                 <p className="text-xs text-muted-foreground">
                   <span className="font-medium text-navy-700">Affections :</span>{' '}

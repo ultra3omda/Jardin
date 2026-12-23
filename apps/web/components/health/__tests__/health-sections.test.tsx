@@ -157,4 +157,18 @@ describe('Dossiers médicaux', () => {
     );
     expect(screen.getByLabelText('Traitements')).toHaveAccessibleDescription('');
   });
+
+  it('shows the diet the kitchen reads without opening the record', async () => {
+    const record = {
+      id: 'h1',
+      studentId: 's1',
+      studentName: 'Lina Ben Ali',
+      dietaryRestrictions: 'Sans porc',
+    };
+    fakeSchoolApi(fakeRegister('/api/health-records', [record]).routes);
+    renderScreen(<HealthRecordsSection canManage={false} />);
+
+    const diet = await screen.findByText('Sans porc');
+    expect(diet).toHaveTextContent('Régime alimentaire : Sans porc');
+  });
 });
