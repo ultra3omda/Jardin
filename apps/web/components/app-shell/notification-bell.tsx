@@ -216,7 +216,7 @@ export function NotificationBell() {
 
             {!loading && items.length === 0 && (
               <div className="flex flex-col items-center justify-center py-10 text-center px-4">
-                <Bell className="h-8 w-8 text-ink-200 mb-2" aria-hidden="true" />
+                <Bell className="h-8 w-8 text-navy-300 mb-2" aria-hidden="true" />
                 <p className="text-[13px] font-medium text-ink-700 mb-1">Aucune notification</p>
                 <p className="text-[12px] text-ink-400">Vous êtes à jour !</p>
               </div>
