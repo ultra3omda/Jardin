@@ -1,10 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
-import { Prisma, UserRole } from '@prisma/client';
+import { Prisma, UserRole, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
+import { AccountSessionsService } from '../../auth/core/account-sessions.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { isSchoolAccountRole, type SchoolAccountRole } from './school-account.roles';
 import { generateTemporaryPassword } from './temporary-password';
 import { WelcomeMailService } from './welcome-mail.service';
@@ -42,6 +44,8 @@ export interface SchoolAccountChanges {
   isActive?: boolean;
 }
 
+type AccountRef = Pick<User, 'id' | 'tenantId' | 'role' | 'deletedAt'>;
+
 /** `tempPassword` leaves the server here and nowhere else. */
 export type CreatedSchoolAccount = SchoolAccount & { tempPassword: string };
 
@@ -64,6 +68,8 @@ export class SchoolAccountsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly welcomeMail: WelcomeMailService,
+    private readonly accountSessions: AccountSessionsService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   list(
@@ -110,32 +116,74 @@ export class SchoolAccountsService {
     id: string,
     changes: SchoolAccountChanges,
   ): Promise<SchoolAccount> {
-    await this.assertExists(tenantId, role, id);
-    return this.prisma.user.update({
+    const account = await this.findOrThrow(tenantId, role, id);
+    const details = {
+      firstName: changes.firstName?.trim(),
+      lastName: changes.lastName?.trim(),
+      phone: changes.phone === undefined ? undefined : changes.phone?.trim() || null,
+    };
+    if (changes.isActive === false && !account.deletedAt) return this.close(account, details);
+
+    const isReopening = changes.isActive === true && account.deletedAt !== null;
+    const updated = await this.prisma.user.update({
       where: { id },
-      data: {
-        firstName: changes.firstName?.trim(),
-        lastName: changes.lastName?.trim(),
-        phone: changes.phone === undefined ? undefined : changes.phone?.trim() || null,
-        ...(changes.isActive === false && { deletedAt: new Date() }),
-        ...(changes.isActive === true && { deletedAt: null }),
-      },
+      data: { ...details, ...(isReopening && { deletedAt: null }) },
       select: ACCOUNT_SELECT,
     });
+    if (isReopening) await this.trace(this.prisma, 'users.account_reopened', account);
+    return updated;
   }
 
   async deactivate(tenantId: string, role: SchoolAccountRole, id: string): Promise<void> {
     await this.update(tenantId, role, id, { isActive: false });
   }
 
-  private async assertExists(tenantId: string, role: SchoolAccountRole, id: string): Promise<void> {
+  /**
+   * Every session ends with the account — an access token already handed out runs
+   * out within minutes — and the phone stops receiving news about the children.
+   */
+  private close(account: AccountRef, details: Prisma.UserUpdateInput): Promise<SchoolAccount> {
+    return this.accountSessions.closeAllWith(account.id, async (tx, closedAt) => {
+      await this.trace(tx, 'users.account_closed', account);
+      return tx.user.update({
+        where: { id: account.id },
+        data: { ...details, deletedAt: closedAt, expoPushToken: null },
+        select: ACCOUNT_SELECT,
+      });
+    });
+  }
+
+  /** Who gave or took away an access. The author is whoever makes the request. */
+  private async trace(
+    db: Prisma.TransactionClient,
+    action: string,
+    account: AccountRef,
+  ): Promise<void> {
+    await db.auditLog.create({
+      data: {
+        id: createId(),
+        action,
+        resource: 'user',
+        tenantId: account.tenantId,
+        userId: this.tenantContext.get()?.userId ?? null,
+        metadata: { accountId: account.id, role: account.role },
+      },
+    });
+  }
+
+  private async findOrThrow(
+    tenantId: string,
+    role: SchoolAccountRole,
+    id: string,
+  ): Promise<AccountRef> {
     const account = await this.prisma.user.findFirst({
       where: { id, tenantId, role },
-      select: { id: true },
+      select: { id: true, tenantId: true, role: true, deletedAt: true },
     });
     if (!account) {
       throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Compte introuvable.' });
     }
+    return account;
   }
 
   private async assertEmailAvailable(tenantId: string, email: string): Promise<void> {
