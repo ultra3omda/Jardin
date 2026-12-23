@@ -22,7 +22,7 @@ export function JournalTable({ label, columns, children }: JournalTableProps) {
               <th
                 key={column}
                 scope="col"
-                className="px-4 py-3 text-start font-medium text-muted-foreground"
+                className="px-3 py-3 text-start font-medium text-muted-foreground sm:px-4"
               >
                 {column}
               </th>
@@ -32,6 +32,13 @@ export function JournalTable({ label, columns, children }: JournalTableProps) {
         <tbody>{children}</tbody>
       </table>
     </div>
+  );
+}
+
+/** On a phone, the day and the time take a line each: the other columns need the room. */
+export function JournalDate({ children }: { children: string }) {
+  return (
+    <span className="block min-w-24 text-muted-foreground sm:whitespace-nowrap">{children}</span>
   );
 }
 
@@ -50,7 +57,7 @@ export function JournalRow({ title, cells, details }: JournalRowProps) {
     <>
       <tr className="border-b last:border-0">
         {cells.map((cell, index) => (
-          <td key={index} className="px-4 py-3 align-top">
+          <td key={index} className="px-3 py-3 align-top sm:px-4">
             {cell}
           </td>
         ))}

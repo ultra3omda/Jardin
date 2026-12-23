@@ -79,6 +79,20 @@ describe('The audit log of the platform', () => {
     );
   });
 
+  it('names what the platform and the sales agents did too', async () => {
+    openPage(() =>
+      aPage([
+        anEntry({ action: 'admin.tenant.created', resource: 'tenant' }),
+        anEntry({ id: 'e2', action: 'commercial.contract.attached', resource: 'contract' }),
+      ]),
+    );
+
+    const log = await table();
+
+    expect(log.getByText('École créée')).toBeInTheDocument();
+    expect(log.getByText('Contrat ajouté')).toBeInTheDocument();
+  });
+
   it('says what an event was about once its details are open', async () => {
     const { user } = openPage(() =>
       aPage([
@@ -95,6 +109,32 @@ describe('The audit log of the platform', () => {
     expect(details.getByText(PUPIL)).toBeInTheDocument();
     expect(details.getByText('<i>x</i>')).toBeInTheDocument();
     expect(details.getByText('student')).toBeInTheDocument();
+  });
+
+  it('says in words what the platform did, and names the school', async () => {
+    const { user } = openPage(() =>
+      aPage([
+        anEntry({
+          action: 'admin.invite_token.mint',
+          resource: 'invite_token',
+          metadata: {
+            tenantId: SCHOOL,
+            invitedEmail: 'lina@ecole.test',
+            intendedRole: 'SCHOOL_ADMIN',
+            expiresAt: '2026-10-19T07:30:00.000Z',
+          },
+        }),
+      ]),
+    );
+
+    await user.click((await table()).getByRole('button', { name: /^Détails/ }));
+
+    const details = within(screen.getByRole('region', { name: /^Détails/ }));
+    for (const name of ['École', 'Adresse invitée', 'Rôle proposé', "Valable jusqu'au"]) {
+      expect(details.getByText(name)).toBeInTheDocument();
+    }
+    expect(details.getByText('Les Oliviers')).toBeInTheDocument();
+    expect(details.queryByText(SCHOOL)).not.toBeInTheDocument();
   });
 
   it('marks what comes from a school of demonstration', async () => {

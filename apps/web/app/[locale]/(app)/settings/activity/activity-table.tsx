@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 
 import { actionNames } from '@/components/audit/action-names';
 import type { Words } from '@/components/audit/describe-trace';
-import { JournalRow, JournalTable } from '@/components/audit/journal-table';
+import { JournalDate, JournalRow, JournalTable } from '@/components/audit/journal-table';
 import { TraceDetails } from '@/components/audit/trace-details';
 import { subjectOf } from '@/components/audit/trace-subject';
 import { Link } from '@/i18n/routing';
@@ -32,9 +32,7 @@ export function ActivityTable({ activity }: { activity: SchoolActivityPage }) {
             key={entry.id}
             title={`${name}, ${date}`}
             cells={[
-              <span key="date" className="whitespace-nowrap text-muted-foreground">
-                {date}
-              </span>,
+              <JournalDate key="date">{date}</JournalDate>,
               <Person key="person" actor={entry.actor} />,
               name,
               <Subject key="subject" entry={entry} words={words} />,
