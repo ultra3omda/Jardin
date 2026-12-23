@@ -14,13 +14,16 @@ import { ExpoPushService } from '../../common/push/expo-push.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { destinationOf } from '../notification-destinations';
 import { MailPacer, type MailLane } from './mail-pacer';
-import type { Notice } from './notice';
+import type { Notice, NoticeSubject } from './notice';
 import { recordOf } from './notice-record';
 import { noticeText, type NoticeText } from './notice-text';
 import { schoolSender } from './school-sender';
 import { MAIL_WORDS } from './texts/mail';
 
 const PUSHES_AT_ONCE = 5;
+
+/** What comes back every day: by mail, it would soon be read as noise. */
+const NEVER_MAILED: readonly NoticeSubject[] = ['journal'];
 
 const READER = {
   id: true,
@@ -113,6 +116,32 @@ export class NoticeDeliveryService {
     return isFirstTime;
   }
 
+  /**
+   * Several people, a single time each for the same `event`: the line in their
+   * list is the proof that they know, and whoever joins later is still told.
+   */
+  async tellEachOnce(
+    tenantId: string,
+    userIds: readonly string[],
+    notice: Notice,
+    event: string,
+  ): Promise<void> {
+    const lineOf = ({ id }: Reader) => `${event}-${id}`;
+    const readers = await this.openAccounts(tenantId, userIds);
+    const lines = await this.prisma.notification.findMany({
+      where: { tenantId, id: { in: readers.map(lineOf) } },
+      select: { id: true },
+    });
+    const told = new Set(lines.map(({ id }) => id));
+    const others = readers.filter((reader) => !told.has(lineOf(reader)));
+    const { count } = await this.prisma.notification.createMany({
+      data: others.map((reader) => ({ ...rowFor(reader, notice), id: lineOf(reader) })),
+      skipDuplicates: true,
+    });
+    // None when the same thing, saved at the same moment, was told first.
+    if (count > 0) this.reach(others, notice, 'mass');
+  }
+
   private async openAccounts(tenantId: string, userIds: readonly string[]): Promise<Reader[]> {
     const accounts = await this.prisma.user.findMany({
       where: { id: { in: [...userIds] }, tenantId, deletedAt: null },
@@ -139,7 +168,7 @@ export class NoticeDeliveryService {
         void this.pushes
           .run(() => this.sendPush(reader, notice))
           .catch((err) => this.logger.error(`Push not written: ${errorKind(err)}`));
-        if (reader.emailNotificationsEnabled) {
+        if (reader.emailNotificationsEnabled && !NEVER_MAILED.includes(notice.subject)) {
           this.pacer.add(lane, () => this.sendMail(reader, notice));
         }
       }

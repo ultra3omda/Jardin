@@ -1,7 +1,9 @@
+import { isoDateIn } from '@ecole-saas/shared';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { fullName, PUPIL_NAME } from '../student-health/shared/pupil-entries';
 import type { NoticeOf } from './delivery/notice';
 import { NoticeDeliveryService } from './delivery/notice-delivery.service';
 
@@ -165,6 +167,29 @@ export class NotificationFanoutService {
     });
   }
 
+  /**
+   * The journal of a child can be read. Told to the parents of the child once
+   * for each day, however often it is saved, in their list and on their phone.
+   */
+  async fanoutJournal(tenantId: string, studentId: string, date: Date | string): Promise<void> {
+    try {
+      const pupil = await this.prisma.student.findFirst({
+        where: { id: studentId, tenantId, deletedAt: null },
+        select: { ...PUPIL_NAME, parentRelations: { select: { parentUserId: true } } },
+      });
+      if (!pupil) return;
+      const day = new Date(date);
+      await this.delivery.tellEachOnce(
+        tenantId,
+        pupil.parentRelations.map(({ parentUserId }) => parentUserId),
+        { subject: 'journal', student: fullName(pupil), day, studentId },
+        `journal-${studentId}-${isoDateIn('UTC', day)}`,
+      );
+    } catch (err) {
+      this.logger.error(`journal not told: ${errorKind(err)}`);
+    }
+  }
+
   private async instalmentDue(
     tenantId: string,
     installmentId: string,
@@ -179,7 +204,7 @@ export class NotificationFanoutService {
           assignment: {
             select: {
               feeType: { select: { name: true } },
-              student: { select: { firstName: true, lastName: true } },
+              student: { select: PUPIL_NAME },
             },
           },
         },
@@ -190,7 +215,7 @@ export class NotificationFanoutService {
         subject: 'payment-reminder',
         fee: feeType.name,
         instalment: due.label,
-        student: `${student.firstName} ${student.lastName}`.trim(),
+        student: fullName(student),
         amount: Number(due.amount),
         currency: SCHOOL_CURRENCY,
         dueDay: due.dueDate,
