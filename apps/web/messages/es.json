@@ -131,7 +131,19 @@
       "HOMEWORK_ALREADY_TRACKED": "Ya hay entregas registradas para esta tarea. Crea otra para la otra clase.",
       "OBSERVATION_NOT_FOUND": "No se encuentra esta observación. Es posible que se haya eliminado.",
       "NOT_OBSERVATION_AUTHOR": "Solo la persona que escribió esta observación y la dirección pueden modificarla.",
-      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado."
+      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado.",
+      "INVITE_NOT_USABLE": "Este enlace de invitación ya no es válido. Si ya se ha utilizado, inicia sesión; si no, solicita uno nuevo.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Inicia sesión o usa «Contraseña olvidada». Si esa cuenta se cerró, solicita una invitación para otra dirección.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Invita a otra.",
+      "TENANT_ALREADY_ONBOARDED": "Alguien ya dirige este centro: no queda ninguna invitación que reenviar.",
+      "TENANT_HAS_NO_ADMIN": "No se conoce ninguna dirección para este centro. Indica la del director.",
+      "TENANT_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "DOMAIN_AUTOMATION_DISABLED": "La creación automática de direcciones de centros no está activada.",
+      "ORGANIZATION_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "ORGANIZATION_NOT_OWNED": "Otra persona se ocupa de este centro.",
+      "CONTRACT_FILE_UNKNOWN": "El archivo del contrato no ha llegado. Elígelo y envíalo de nuevo.",
+      "CONTRACT_NOT_FOUND": "No se encuentra este contrato.",
+      "IMPORT_BUSY": "Se está leyendo otro archivo. Vuelve a intentarlo dentro de un minuto."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

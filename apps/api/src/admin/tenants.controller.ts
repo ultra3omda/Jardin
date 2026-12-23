@@ -22,12 +22,11 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { CreateTenantDto } from './dto/create-tenant.dto';
-import {
-  CreateTenantResponseDto,
-  InviteSummaryDto,
-  TenantSummaryDto,
-} from './dto/tenant-response.dto';
+import { InviteDirectorDto, ResendInviteDto, SentInviteDto } from './dto/director-invitation.dto';
+import { CreateTenantResponseDto, TenantSummaryDto } from './dto/tenant-response.dto';
 import { SeedPersonasDto, SeedPersonasResponseDto } from './dto/seed-personas.dto';
+import { SchoolDirectorsService } from './school-directors.service';
+import { TenantSummariesService } from './tenant-summaries.service';
 import { TenantsService } from './tenants.service';
 
 @ApiTags('admin')
@@ -35,7 +34,11 @@ import { TenantsService } from './tenants.service';
 @Roles(UserRole.SUPER_ADMIN)
 @Controller('admin/tenants')
 export class TenantsController {
-  constructor(private readonly tenants: TenantsService) {}
+  constructor(
+    private readonly tenants: TenantsService,
+    private readonly summaries: TenantSummariesService,
+    private readonly directors: SchoolDirectorsService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -53,19 +56,19 @@ export class TenantsController {
   @ApiOperation({ summary: 'List all tenants (SUPER_ADMIN only)' })
   @ApiResponse({ status: 200, type: [TenantSummaryDto] })
   async list(): Promise<TenantSummaryDto[]> {
-    return this.tenants.list();
+    return this.summaries.list();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get tenant by id (SUPER_ADMIN only)' })
   @ApiResponse({ status: 200, type: TenantSummaryDto })
   async getById(@Param('id') id: string): Promise<TenantSummaryDto> {
-    return this.tenants.getById(id);
+    return this.summaries.getById(id);
   }
 
   @Post(':id/personas')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Seed initial teacher/parent/staff accounts + invites (SUPER_ADMIN only)' })
+  @ApiOperation({ summary: 'Open the first teacher/parent/staff accounts (SUPER_ADMIN only)' })
   @ApiResponse({ status: 201, type: SeedPersonasResponseDto })
   async seedPersonas(
     @CurrentUser() user: AuthenticatedUser,
@@ -78,14 +81,34 @@ export class TenantsController {
 
   @Post(':id/resend-invite')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Resend SCHOOL_ADMIN invite for an existing tenant (SUPER_ADMIN only)' })
-  @ApiResponse({ status: 201, type: InviteSummaryDto })
+  @ApiOperation({
+    summary: 'Invite the director of a school nobody has joined yet again (SUPER_ADMIN only)',
+    description: 'At another address if one is given. The previous links stop working.',
+  })
+  @ApiResponse({ status: 201, type: SentInviteDto })
   async resendInvite(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Body() { email }: ResendInviteDto,
     @Req() req: Request,
-  ): Promise<InviteSummaryDto> {
-    return this.tenants.resendInvite(id, user.id, getRequestMeta(req));
+  ): Promise<SentInviteDto> {
+    return this.directors.resendInvite(id, { id: user.id, meta: getRequestMeta(req) }, email);
+  }
+
+  @Post(':id/director-invitations')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Invite one more person to direct a school (SUPER_ADMIN only)',
+    description: 'Creates nothing but the invitation: the account comes with the answer.',
+  })
+  @ApiResponse({ status: 201, type: SentInviteDto })
+  async inviteDirector(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() { email }: InviteDirectorDto,
+    @Req() req: Request,
+  ): Promise<SentInviteDto> {
+    return this.directors.inviteDirector(id, { id: user.id, meta: getRequestMeta(req) }, email);
   }
 
   @Post(':id/domain/retry')
@@ -95,7 +118,8 @@ export class TenantsController {
   async retryDomain(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<{ domainStatus: string }> {
-    return this.tenants.retryDomain(id, user.id);
+    return this.tenants.retryDomain(id, { id: user.id, meta: getRequestMeta(req) });
   }
 }

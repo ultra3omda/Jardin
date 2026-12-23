@@ -1,121 +1,111 @@
 'use client';
-import type * as React from 'react';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-
+import { useQuery } from '@tanstack/react-query';
 import { Users } from 'lucide-react';
+import { useId, useState } from 'react';
 
+import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
+import { ReopenButton } from '@/components/accounts/reopen-button';
+import { ConfirmAction } from '@/components/crud/confirm-action';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
-import { ApiError } from '@/lib/api/http';
-import { createAgent, listAgents, type CommercialAgent } from '@/lib/api/commercial';
+import { Skeleton } from '@/components/ui/skeleton';
+import { listAgents, setAgentActive, type CommercialAgent } from '@/lib/api/commercial';
+import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-interface AgentForm {
-  email: string;
-  firstName: string;
-  lastName: string;
-  password: string;
-}
+import { NewAgentForm } from './new-agent-form';
 
-const EMPTY: AgentForm = { email: '', firstName: '', lastName: '', password: '' };
+const REFRESH = ['commercial'];
+
+const nameOf = ({ firstName, lastName }: CommercialAgent) => `${firstName} ${lastName}`;
 
 export function AgentsClient() {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState<AgentForm>(EMPTY);
-  const [error, setError] = useState<string | null>(null);
-
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['commercial', 'agents'],
-    queryFn: () => listAgents(accessToken!),
-    enabled: !!accessToken,
-  });
-
-  const mutation = useMutation({
-    mutationFn: (values: AgentForm) => createAgent(accessToken!, values),
-    onSuccess: () => {
-      setForm(EMPTY);
-      setError(null);
-      void queryClient.invalidateQueries({ queryKey: ['commercial', 'agents'] });
-    },
-    onError: (e: unknown) => setError(e instanceof ApiError ? e.message : 'Erreur'),
-  });
-
-  const agents: CommercialAgent[] = data ?? [];
-
+  const titleId = useId();
   return (
     <div className="space-y-8">
-      <form
-        className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-6 sm:grid-cols-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          mutation.mutate(form);
-        }}
-      >
-        <Field label="Prénom">
-          <input className={inputClass} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
-        </Field>
-        <Field label="Nom">
-          <input className={inputClass} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
-        </Field>
-        <Field label="Email">
-          <input type="email" className={inputClass} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-        </Field>
-        <Field label="Mot de passe initial (≥ 12)">
-          <input type="password" className={inputClass} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={12} />
-        </Field>
-        {error && <p className="text-sm text-rose-600 sm:col-span-2">{error}</p>}
-        <div className="flex justify-end sm:col-span-2">
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Création…' : 'Créer le commercial'}
-          </Button>
-        </div>
-      </form>
-
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-navy-900">Commerciaux existants</h2>
-        {isLoading ? (
-          <div className="space-y-2" role="status" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-12 w-full rounded-lg" />
-            ))}
-          </div>
-        ) : isError ? (
-          <ErrorRetry message="Impossible de charger les commerciaux." onRetry={() => void refetch()} />
-        ) : agents.length === 0 ? (
-          <EmptyState
-            icon={<Users className="h-8 w-8" aria-hidden="true" />}
-            title="Aucun commercial"
-            description="Créez un commercial avec le formulaire ci-dessus."
-          />
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border bg-card">
-            {agents.map((a) => (
-              <li key={a.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                <span className="font-medium">
-                  {a.firstName} {a.lastName}
-                </span>
-                <span className="text-muted-foreground">{a.email}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <NewAgentForm />
+      <section aria-labelledby={titleId} className="space-y-2">
+        <h2 id={titleId} className="text-lg font-semibold text-navy-900">
+          Comptes existants
+        </h2>
+        <AgentsList />
       </section>
     </div>
   );
 }
 
-const inputClass = 'block w-full rounded-md border bg-background px-3 py-2 text-sm';
+function AgentsList() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const [leaving, setLeaving] = useState<CommercialAgent | null>(null);
+  const { data, isError, refetch } = useQuery({
+    queryKey: ['commercial', 'agents'],
+    queryFn: () => listAgents(requireToken(accessToken)),
+    enabled: !!accessToken,
+  });
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  if (isError) {
+    return (
+      <ErrorRetry message="Impossible de charger les commerciaux." onRetry={() => void refetch()} />
+    );
+  }
+  if (!data) return <Skeleton className="h-32 w-full rounded-lg" />;
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={<Users className="h-8 w-8" aria-hidden="true" />}
+        title="Aucun commercial"
+        description="Créez le premier compte avec le formulaire ci-dessus."
+      />
+    );
+  }
+
+  const agents = [...data.filter((a) => a.isActive), ...data.filter((a) => !a.isActive)];
   return (
-    <div>
-      <label className="mb-1 block text-sm font-medium">{label}</label>
-      {children}
-    </div>
+    <>
+      <ul className="divide-y divide-border rounded-lg border bg-card">
+        {agents.map((agent) => (
+          <li key={agent.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-2 font-medium">
+                {nameOf(agent)}
+                {!agent.isActive && <ClosedAccountBadge />}
+              </p>
+              <p className="break-all text-muted-foreground">{agent.email}</p>
+            </div>
+            {agent.isActive ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={`Désactiver ${nameOf(agent)}`}
+                onClick={() => setLeaving(agent)}
+              >
+                Désactiver
+              </Button>
+            ) : (
+              <ReopenButton
+                name={nameOf(agent)}
+                reopen={(token) => setAgentActive(token, agent.id, true)}
+                refresh={REFRESH}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      {leaving && (
+        <ConfirmAction
+          title={`Désactiver le compte de ${nameOf(leaving)} ?`}
+          description="Cette personne sera déconnectée et ne pourra plus se connecter. Les écoles qu'elle a inscrites et leurs contrats sont conservés."
+          confirmLabel="Désactiver"
+          destructive
+          action={(token) => setAgentActive(token, leaving.id, false)}
+          refresh={REFRESH}
+          done={`${nameOf(leaving)} ne peut plus se connecter.`}
+          onClose={() => setLeaving(null)}
+        />
+      )}
+    </>
   );
 }

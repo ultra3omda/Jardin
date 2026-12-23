@@ -131,7 +131,19 @@
       "HOMEWORK_ALREADY_TRACKED": "Des rendus sont déjà notés pour ce devoir. Créez-en un nouveau pour l'autre classe.",
       "OBSERVATION_NOT_FOUND": "Cette observation est introuvable. Elle a peut-être été supprimée.",
       "NOT_OBSERVATION_AUTHOR": "Seuls la personne qui a écrit cette observation et la direction peuvent la changer.",
-      "INCIDENT_NOT_FOUND": "Cet incident est introuvable. Il a peut-être été supprimé."
+      "INCIDENT_NOT_FOUND": "Cet incident est introuvable. Il a peut-être été supprimé.",
+      "INVITE_NOT_USABLE": "Ce lien d'invitation n'est plus valable. S'il a déjà servi, connectez-vous ; sinon, demandez-en un nouveau.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Connectez-vous, ou passez par « Mot de passe oublié ». Si ce compte a été fermé, demandez une invitation à une autre adresse.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Invitez-en une autre.",
+      "TENANT_ALREADY_ONBOARDED": "Quelqu'un dirige déjà cet établissement : il n'y a plus d'invitation à renvoyer.",
+      "TENANT_HAS_NO_ADMIN": "Aucune adresse n'est connue pour cet établissement. Indiquez celle du directeur.",
+      "TENANT_NOT_FOUND": "Cet établissement n'existe pas ou n'existe plus.",
+      "DOMAIN_AUTOMATION_DISABLED": "La création automatique des adresses d'école n'est pas activée.",
+      "ORGANIZATION_NOT_FOUND": "Cet établissement n'existe pas ou n'existe plus.",
+      "ORGANIZATION_NOT_OWNED": "Cet établissement est suivi par quelqu'un d'autre.",
+      "CONTRACT_FILE_UNKNOWN": "Le fichier du contrat n'a pas été reçu. Choisissez-le et envoyez-le à nouveau.",
+      "CONTRACT_NOT_FOUND": "Ce contrat est introuvable.",
+      "IMPORT_BUSY": "Un autre fichier est en cours de lecture. Réessayez dans une minute."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

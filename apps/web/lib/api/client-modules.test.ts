@@ -21,7 +21,6 @@ const DOORS = new Set([
  */
 const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/announcements/page.tsx',
-  'app/[locale]/(app)/commercial/new/create-organization-form.tsx',
   'app/[locale]/(app)/payments/[id]/page.tsx',
   'app/[locale]/(app)/payments/page.tsx',
   'app/[locale]/(app)/settings/branding/logo-uploader.tsx',

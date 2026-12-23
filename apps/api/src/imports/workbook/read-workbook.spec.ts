@@ -12,7 +12,7 @@ vi.mock('node:child_process', async (original) => {
   return { ...real, fork };
 });
 
-const LINES = [{ Nom: 'Amira' }];
+const SHEET = { headers: ['Nom'], lines: [{ line: 2, cells: ['Amira'] }] };
 /** Each reading starts a process, which takes seconds on a busy computer. */
 const WITH_PROCESSES = { timeout: 60_000 };
 
@@ -31,9 +31,9 @@ describe('readWorkbook', WITH_PROCESSES, () => {
     const fromAnother = readWorkbook(file, 10, 'jasmins');
 
     await expect(second).rejects.toMatchObject({ response: { code: 'IMPORT_BUSY' } });
-    expect(await first).toEqual(LINES);
-    expect(await fromAnother).toEqual(LINES);
-    expect(await readWorkbook(file, 10, 'oliviers')).toEqual(LINES);
+    expect(await first).toEqual(SHEET);
+    expect(await fromAnother).toEqual(SHEET);
+    expect(await readWorkbook(file, 10, 'oliviers')).toEqual(SHEET);
   });
 
   it('fails that import alone when the machine cannot start one more process', async () => {
@@ -46,6 +46,6 @@ describe('readWorkbook', WITH_PROCESSES, () => {
     await expect(reading).rejects.toThrow('spawn EAGAIN');
     // Node reports the question that could not be sent as well.
     expect(() => reader.emit('error', new Error('write EPIPE'))).not.toThrow();
-    expect(await readWorkbook(file, 10, 'oliviers')).toEqual(LINES);
+    expect(await readWorkbook(file, 10, 'oliviers')).toEqual(SHEET);
   });
 });

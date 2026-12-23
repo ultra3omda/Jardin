@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -13,13 +14,14 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { MAX_IMPORT_BYTES } from './file-parse.util';
-import type { ImportResult } from './import-types';
+import type { ImportList, ImportResult } from './import-types';
 import { ImportsService } from './imports.service';
 import { buildCsvTemplate, buildXlsxTemplate } from './template.util';
 
@@ -35,7 +37,7 @@ export class ImportsController {
 
   @Get('entities')
   @ApiOperation({ summary: 'List importable entities for the current user' })
-  listEntities(@CurrentUser() user: AuthenticatedUser): { id: string; label: string }[] {
+  listEntities(@CurrentUser() user: AuthenticatedUser): ImportList[] {
     return this.imports.listEntities(user);
   }
 
@@ -72,11 +74,12 @@ export class ImportsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('entity') entityId: string,
     @Query('dryRun') dryRun: string | undefined,
+    @Req() req: Request,
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<ImportResult> {
     if (!file) throw new BadRequestException({ code: 'FILE_REQUIRED', message: 'Fichier manquant.' });
     // Default to dry-run unless explicitly "false".
     const isDryRun = dryRun !== 'false';
-    return this.imports.run(entityId, file.buffer, file.originalname, isDryRun, user);
+    return this.imports.run(entityId, file, isDryRun, user, getRequestMeta(req));
   }
 }

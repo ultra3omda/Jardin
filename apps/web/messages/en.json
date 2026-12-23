@@ -131,7 +131,19 @@
       "HOMEWORK_ALREADY_TRACKED": "Work has already been recorded for this homework. Create another one for the other class.",
       "OBSERVATION_NOT_FOUND": "This observation cannot be found. It may have been deleted.",
       "NOT_OBSERVATION_AUTHOR": "Only the person who wrote this observation and the school administrators can change it.",
-      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted."
+      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted.",
+      "INVITE_NOT_USABLE": "This invitation link no longer works. If it has already been used, sign in; otherwise, ask for a new one.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "This address already has an account in this school. Sign in, or use “Forgot password”. If that account was closed, ask for an invitation to another address.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "This address already has an account in this school. Invite another one.",
+      "TENANT_ALREADY_ONBOARDED": "Someone already runs this school: there is no invitation left to send again.",
+      "TENANT_HAS_NO_ADMIN": "No address is known for this school. Enter the head teacher's.",
+      "TENANT_NOT_FOUND": "This school does not exist, or no longer does.",
+      "DOMAIN_AUTOMATION_DISABLED": "Creating school addresses automatically is not turned on.",
+      "ORGANIZATION_NOT_FOUND": "This school does not exist, or no longer does.",
+      "ORGANIZATION_NOT_OWNED": "Someone else looks after this school.",
+      "CONTRACT_FILE_UNKNOWN": "The contract file did not arrive. Choose it and send it again.",
+      "CONTRACT_NOT_FOUND": "This contract cannot be found.",
+      "IMPORT_BUSY": "Another file is being read. Try again in a minute."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

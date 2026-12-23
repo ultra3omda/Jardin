@@ -52,12 +52,14 @@ export class SeedPersonasDto {
 export class SeededPersonaDto {
   @ApiProperty() email!: string;
   @ApiProperty({ enum: UserRole }) role!: UserRole;
-  @ApiProperty() inviteUrl!: string;
-  @ApiProperty() inviteExpiresAt!: string;
 }
 
 export class SeedPersonasResponseDto {
-  @ApiProperty({ type: [SeededPersonaDto] }) created!: SeededPersonaDto[];
+  @ApiProperty({
+    type: [SeededPersonaDto],
+    description: 'Accounts opened. Each person receives a link to choose a password.',
+  })
+  created!: SeededPersonaDto[];
   @ApiProperty({ description: 'Emails skipped because already present in the tenant' })
   skipped!: string[];
 }

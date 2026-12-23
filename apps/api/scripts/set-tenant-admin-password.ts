@@ -1,70 +1,29 @@
 /**
- * Définit (ou crée) un SCHOOL_ADMIN avec un mot de passe connu, pour un tenant
- * donné. Utile après un import (l'admin créé a un mot de passe aléatoire).
+ * Ops helper — gives the director of a school a new password, for instance after
+ * an import, which opens accounts with a password nobody knows. Every device is
+ * signed out and the change is written in the journal of the school.
  *
- * Usage : tsx scripts/set-tenant-admin-password.ts --slug smiley --email <mail> --password <pw>
+ * It only touches an open account that is already a director's. To appoint
+ * somebody else, invite them from the page of the school in the admin console.
+ *
+ * On the server it is run by `deploy/bin/maintenance.sh`, whose output ends in a
+ * public log: it prints the id of the account, never the address nor the password.
+ *
+ * Usage (from apps/api, DATABASE_URL set; 12 characters at least):
+ *   ADMIN_PASSWORD=… pnpm exec tsx scripts/set-tenant-admin-password.ts --slug <slug> --email <email>
  */
-import { createId } from '@paralleldrive/cuid2';
-import { PrismaClient } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { setDirectorPassword } from '../src/admin/maintenance/passwords';
+import { runMaintenance } from '../src/admin/maintenance/tools';
 
-const prisma = new PrismaClient();
 const args = process.argv.slice(2);
-const arg = (n: string): string | undefined => {
-  const i = args.indexOf(n);
-  return i >= 0 ? args[i + 1] : undefined;
-};
+const argument = (name: string): string =>
+  args.includes(name) ? (args[args.indexOf(name) + 1] ?? '') : '';
 
-async function main(): Promise<void> {
-  const slug = (arg('--slug') ?? '').toLowerCase();
-  const email = (arg('--email') ?? '').toLowerCase();
-  // Mot de passe via env (ADMIN_PASSWORD) pour ne pas l'exposer dans les logs CI.
-  const password = process.env.ADMIN_PASSWORD ?? arg('--password') ?? '';
-  if (!slug || !email || !password) {
-    console.error('Usage: --slug <slug> --email <email> --password <password>');
-    process.exit(1);
-  }
-  if (password.length < 8) {
-    console.error('Le mot de passe doit faire au moins 8 caractères.');
-    process.exit(1);
-  }
-
-  const tenant = await prisma.tenant.findFirst({ where: { slug } });
-  if (!tenant) {
-    console.error(`Tenant introuvable (slug=${slug}).`);
-    process.exit(1);
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-  const existing = await prisma.user.findFirst({ where: { tenantId: tenant.id, email } });
-
-  if (existing) {
-    await prisma.user.update({
-      where: { id: existing.id },
-      data: { passwordHash, role: 'SCHOOL_ADMIN', emailVerifiedAt: new Date(), deletedAt: null },
-    });
-    console.log(`OK — mot de passe mis à jour pour ${email} (tenant ${tenant.name}).`);
-  } else {
-    await prisma.user.create({
-      data: {
-        id: createId(),
-        tenantId: tenant.id,
-        role: 'SCHOOL_ADMIN',
-        email,
-        firstName: 'Admin',
-        lastName: tenant.name,
-        passwordHash,
-        emailVerifiedAt: new Date(),
-      },
-    });
-    console.log(`OK — SCHOOL_ADMIN ${email} créé (tenant ${tenant.name}).`);
-  }
-  console.log(`Connexion : email=${email} sur l'app web.`);
-  await prisma.$disconnect();
-}
-
-main().catch(async (e) => {
-  console.error(e);
-  await prisma.$disconnect();
-  process.exit(1);
+void runMaintenance(async (tools) => {
+  const { accountId } = await setDirectorPassword(tools, {
+    slug: argument('--slug'),
+    email: argument('--email'),
+    password: process.env.ADMIN_PASSWORD ?? '',
+  });
+  return [`Mot de passe changé pour le compte ${accountId}. Tous ses appareils sont déconnectés.`];
 });

@@ -1,5 +1,6 @@
 import old from '../ar.json';
 import activities from './activities.json';
+import activityJournal from './activityJournal.json';
 import canteen from './canteen.json';
 import common from './common.json';
 import cookies from './cookies.json';
@@ -19,6 +20,7 @@ import transport from './transport.json';
 const messages = {
   ...old,
   activities,
+  activityJournal,
   canteen,
   common,
   cookies,
