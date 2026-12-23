@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-22** (migration de l'hébergement vers le VPS en cours — voir « Hébergement & déploiement »).
+> **Dernière mise à jour : 2026-12-23** (migration de l'hébergement vers le VPS en cours — voir « Hébergement & déploiement »).
 
 ---
 
@@ -49,7 +49,7 @@
 - **Cible : tout sur le VPS** (web, API, PostgreSQL 17, mobile web), en conteneurs Docker derrière le Caddy de l'hôte. Conception : `docs/superpowers/specs/2026-12-22-vps-self-hosting-design.md` · exploitation : `docs/deploy/vps.md`.
 - **Déploiement** : `.github/workflows/deploy-vps.yml` — `fatma` → préprod, `main` → production. Les images sont compilées par GitHub Actions et publiées sur GHCR ; le serveur ne fait que les lancer. La CI n'a pas de shell sur le serveur : sa clé SSH est verrouillée sur `deploy/bin/klasso-ci`.
 - **Préprod** : `preprod.klasso.tn` · `api-preprod.klasso.tn` · `app-preprod.klasso.tn`, base séparée alimentée par les données de démonstration — voir `docs/deploy/preprod.md`.
-- **Migration en cours (état au 2026-12-22)** — plan A (socle + préprod) : `docs/superpowers/plans/2026-12-22-vps-self-hosting-a-socle-preprod.md`. Tant que les plans B à D ne sont pas faits : le site de production est encore servi par **Vercel** (dernier déploiement connu), l'API de production est **arrêtée** (essai Railway terminé), et la base de production est toujours sur **Neon** (PostgreSQL 17, archivée, à copier vers le VPS).
+- **Migration en cours (état au 2026-12-23)** — plans A (socle + préprod) et B (base + API de production) **faits** : `docs/superpowers/plans/2026-12-22-vps-self-hosting-a-socle-preprod.md`, `…-b-base-api-production.md`. **Sur le VPS** : l'API de production (`api.klasso.tn`) et sa base PostgreSQL 17, sauvegardée chaque jour par `klasso-backup@prod.timer`. **Encore chez Vercel** jusqu'au plan C : le site `klasso.tn` et le mobile web (`klasso-mobile.vercel.app` — le nom `app.klasso.tn` n'existe pas encore dans le DNS) ; l'intégration Git de Vercel les redéploie à chaque `push` sur `main`. **Neon** : copie figée de la base au 2026-12-23, conservée 30 jours comme repli, plus jamais écrite. **Railway** : arrêté, à retirer au plan D. Prérequis du plan C : les routes mandataires du site (`apps/web/app/api/*`) doivent transmettre l'adresse du visiteur à l'API, sinon tous les visiteurs partagent un compteur de limitation de débit.
 - **Stores** : EAS Build/Submit (profils dans `eas.json`, API URL = `api.klasso.tn`, inchangée par la migration).
 - Tâches de maintenance (workflows manuels, exécutés **sur le serveur**) : `seed-demo.yml`, `reset-super-admin.yml`, `purge-demo-fixtures.yml`, `set-tenant-admin.yml`, `import-educakids.yml`. La base n'est joignable ni depuis Internet ni depuis les runners GitHub.
 - **Règle cloud-first (D22)** : toute fonctionnalité doit être visible via une URL cloud sans setup local. Avant d'ajouter une config de déploiement, vérifier l'existant (`deploy/`, `docs/deploy/vps.md`, `curl https://api.klasso.tn/health`).
@@ -206,7 +206,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Repo GitHub** : `https://github.com/ultra3omda/Jardin` (`gh` CLI authentifié)
 - **VPS** : accès et valeurs propres au serveur hors dépôt (secrets GitHub `VPS_*`, fichiers `.env` sur le serveur) — le dépôt est public.
 - **Vercel** (en cours de retrait) : team `ultra3omda-6664s-projects` — projets `ecole-saas` (web) et `klasso-mobile` (id `prj_rS0q3PqBBh90fJYTdMvxsv6rmOwM`)
-- **Railway** (essai terminé, service arrêté) : projet `ecole-saasapi-production` · **Neon** : projet `Klasso` (base de production à migrer)
+- **Railway** (essai terminé, service arrêté) : projet `ecole-saasapi-production` · **Neon** : projet `Klasso` (ancienne base de production, copiée sur le VPS le 2026-12-23, repli jusqu'à fin janvier 2027)
 - **Expo/EAS** : owner `ultra3omda`, project id `c9e16698-8fa5-4369-b445-3ebb2c1fe111`
 - **Domaine** : `klasso.tn` (OVH) · **Email démo** : `ultra3omda@gmail.com` · support : `support@klasso.tn`
 - **Préférence** : code complet généré, pas d'apprentissage step-by-step · **Communication en français**, code en anglais

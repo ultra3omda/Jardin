@@ -39,13 +39,14 @@ app-preprod.klasso.tn {
 }
 
 # -------------------------------------------------------------- production --
-# Enabled by the later plans, one name at a time, once its DNS record points at
-# the server (plan B: api — plan C: next, then klasso.tn, www and app).
+# Enabled one name at a time, once its DNS record points at the server.
+# In service: api (plan B). Still to come with plan C: next, then klasso.tn,
+# www and app.
 
-# api.klasso.tn {
-# 	encode zstd gzip
-# 	reverse_proxy 127.0.0.1:4100
-# }
+api.klasso.tn {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4100
+}
 
 # next.klasso.tn {
 # 	encode zstd gzip
