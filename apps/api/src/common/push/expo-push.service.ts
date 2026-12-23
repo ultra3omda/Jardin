@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
+import { outsideServiceLimit } from '../http/time-limit';
 import { errorKind } from '../logger/error-kind';
 import { EXPO_PUSH_TOKEN_RE, PushTokensService } from './push-tokens.service';
 
@@ -106,6 +107,7 @@ export class ExpoPushService {
         method: 'POST',
         headers,
         body: JSON.stringify([{ to: token, sound: 'default', title, body, data: data ?? {} }]),
+        signal: outsideServiceLimit(),
       });
 
       if (!response.ok) {

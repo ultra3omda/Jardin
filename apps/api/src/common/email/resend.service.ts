@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { render } from '@react-email/render';
-import { Resend } from 'resend';
+import { Resend, type CreateEmailRequestOptions } from 'resend';
 import type { ReactElement } from 'react';
 
 import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
+import { outsideServiceLimit } from '../http/time-limit';
 import { errorKind } from '../logger/error-kind';
 
 export interface SendEmailOptions {
@@ -67,13 +68,14 @@ export class ResendService {
         render(opts.template, { pretty: false }),
         render(opts.template, { plainText: true }),
       ]);
-      const result = await this.client.emails.send({
-        from,
-        to: opts.to,
-        subject: opts.subject,
-        html,
-        text,
-      });
+      // The SDK sets no time limit, and hands its options to `fetch` as they are.
+      const options: CreateEmailRequestOptions & { signal: AbortSignal } = {
+        signal: outsideServiceLimit(),
+      };
+      const result = await this.client.emails.send(
+        { from, to: opts.to, subject: opts.subject, html, text },
+        options,
+      );
       if (result.error) {
         this.logger.warn(`E-mail refused: kind=${opts.kind} error=${result.error.name}`);
         return { success: false, error: result.error.name };

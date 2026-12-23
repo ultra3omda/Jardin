@@ -5,6 +5,15 @@ import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import type { TenantContextService } from '../tenant/tenant-context.service';
 import { SmsService } from './sms.service';
 
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
+
+/** A service that never answers: only the time limit ends the wait. */
+function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+}
+
 function configWith(values: Record<string, string | undefined>): ConfigService {
   return {
     get: (k: string, d?: unknown) => values[k] ?? d,
@@ -111,6 +120,12 @@ describe('SmsService (Orange)', () => {
     const res = await build(ENABLED).send('20123456', 'x');
     expect(res.success).toBe(false);
     expect(res.error).toContain('boom');
+  });
+
+  it('gives up on a service that does not answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(neverAnswers));
+
+    expect(await build(ENABLED).send('20123456', 'x')).toMatchObject({ success: false });
   });
 
   it('keeps an already-international number unchanged', async () => {

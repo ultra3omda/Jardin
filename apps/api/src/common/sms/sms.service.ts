@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
+import { outsideServiceLimit } from '../http/time-limit';
 import { errorKind } from '../logger/error-kind';
 import { TenantContextService } from '../tenant/tenant-context.service';
 
@@ -86,6 +87,7 @@ export class SmsService {
         method: 'POST',
         headers,
         body: JSON.stringify({ language: 'FR', sms_content: body, contacts: [contact] }),
+        signal: outsideServiceLimit(),
       });
       if (res.status !== 200) {
         this.logger.error(`SMS failed to=${this.mask(contact)} HTTP ${res.status}`);

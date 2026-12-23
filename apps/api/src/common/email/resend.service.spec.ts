@@ -6,6 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import { ResendService, type SendEmailOptions } from './resend.service';
 
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
+
+/** A service that never answers: only the time limit ends the wait. */
+function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+}
+
 const MAIL: SendEmailOptions = {
   tenantId: 'school-1',
   kind: 'notification',
@@ -61,6 +70,12 @@ describe('ResendService', () => {
     const sent = JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body));
     expect(sent).toMatchObject({ to: MAIL.to, subject: MAIL.subject });
     expect(sent.text).toContain('Bonjour Leila');
+  });
+
+  it('gives up on a provider that does not answer', async () => {
+    fetchMock.mockImplementation(neverAnswers);
+
+    expect(await service.send(MAIL)).toMatchObject({ success: false });
   });
 
   it('sends nothing for a demo school', async () => {
