@@ -280,14 +280,14 @@ describe('Journal of a whole class', () => {
     return user;
   }
 
-  it('names the columns above the children, and says how many have an entry', async () => {
+  it('names the columns above the children, and says how many lines are filled in', async () => {
     openSchool();
     await openGrid();
 
     expect(screen.getByText('Enfant').parentElement).toHaveTextContent(
       'EnfantRepasSiesteHumeurActivités',
     );
-    expect(screen.getByText('0 enfant sur 3 a une entrée.', { exact: false })).toBeVisible();
+    expect(screen.getByText('0 ligne sur 3 est remplie.', { exact: false })).toBeVisible();
   });
 
   it('fills what is empty for the children who are there, then saves with the exceptions', async () => {
@@ -305,7 +305,7 @@ describe('Journal of a whole class', () => {
 
     expect(field('Repas : Aziz Ayari')).toHaveValue('Rien');
     expect(field('Repas : Sami Cherif')).toHaveValue('');
-    expect(screen.getByText('2 enfants sur 3 ont une entrée.', { exact: false })).toBeVisible();
+    expect(screen.getByText('2 lignes sur 3 sont remplies.', { exact: false })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Enregistrer le journal' }));
 
     await waitFor(() =>

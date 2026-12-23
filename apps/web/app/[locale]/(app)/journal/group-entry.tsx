@@ -58,7 +58,7 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
     );
   }
 
-  const written = children.filter((child) => child.hasEntry).length;
+  const filled = children.filter((child) => child.isFilled).length;
   return (
     <div className="rounded-xl border bg-white shadow-sm">
       <ColumnNames />
@@ -74,8 +74,9 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
         <NotSaved what="Le journal n'est pas enregistré." error={saveError} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-sm text-muted-foreground">
-            {written > 1 ? `${written} enfants` : `${written} enfant`} sur {children.length}{' '}
-            {written > 1 ? 'ont' : 'a'} une entrée.{' '}
+            {filled > 1
+              ? `${filled} lignes sur ${children.length} sont remplies.`
+              : `${filled} ligne sur ${children.length} est remplie.`}{' '}
             {unsavedCount > 0 ? `${unsavedText(unsavedCount)}.` : 'Tout est enregistré.'}
           </p>
           <Button

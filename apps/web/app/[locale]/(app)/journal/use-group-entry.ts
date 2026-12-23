@@ -27,7 +27,7 @@ export interface GroupChild {
   isAbsent: boolean;
   /** What the screen shows for this child: stored, or typed since. */
   answers: Record<GroupField, string>;
-  hasEntry: boolean;
+  isFilled: boolean;
 }
 
 /** Those who are at school come first: they are the ones to write about. */
@@ -73,7 +73,7 @@ export function useGroupEntry(classId: string, date: string, isOpen: boolean) {
         name: `${firstName} ${lastName}`,
         isAbsent,
         answers,
-        hasEntry: storedOf.has(studentId) || Object.values(answers).some((text) => text.trim()),
+        isFilled: storedOf.has(studentId) || Object.values(answers).some((text) => text.trim()),
       };
     },
   );
