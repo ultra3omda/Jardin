@@ -29,8 +29,8 @@ export function leaveRequested(leave: Leave, employeeName: string): HrNotice {
 export function leaveAnswered(leave: Leave, refusal: string | null): HrNotice {
   return refusal === null
     ? {
-        title: 'Congé accepté',
-        body: `Votre congé ${days(leave)} est accepté.`,
+        title: 'Congé approuvé',
+        body: `Votre congé ${days(leave)} est approuvé.`,
         data: about(leave),
       }
     : {

@@ -129,9 +129,9 @@ describe('Leave requests (e2e)', () => {
       await answer(refused, { status: 'REJECTED', reviewNote: 'Examens' }).expect(201);
 
       const notices = await noticesOf(teacher, 2);
-      expect(notices.map(({ title }) => title)).toEqual(['Congé accepté', 'Congé refusé']);
+      expect(notices.map(({ title }) => title)).toEqual(['Congé approuvé', 'Congé refusé']);
       expect(notices.map(({ body }) => body)).toEqual([
-        'Votre congé du 1 juillet 2026 au 10 juillet 2026 est accepté.',
+        'Votre congé du 1 juillet 2026 au 10 juillet 2026 est approuvé.',
         'Votre congé du 10 juillet 2026 est refusé. Motif : Examens',
       ]);
     });

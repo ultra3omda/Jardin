@@ -30,7 +30,11 @@ describe('what people are told', () => {
     expect(leaveRequested(leave, 'Olfa Ben Ali').body).toBe(
       'Olfa Ben Ali, du 1 juillet 2026 au 10 juillet 2026.',
     );
-    expect(leaveAnswered(oneDay, null).body).toBe('Votre congé du 1 juillet 2026 est accepté.');
+    // The word of the button and of the status, on the web and on the phone.
+    expect(leaveAnswered(oneDay, null)).toMatchObject({
+      title: 'Congé approuvé',
+      body: 'Votre congé du 1 juillet 2026 est approuvé.',
+    });
   });
 
   it('gives the reason of a refusal', () => {
@@ -41,7 +45,7 @@ describe('what people are told', () => {
     });
   });
 
-  it('tells a request from a leave already accepted', () => {
+  it('tells a request from a leave already approved', () => {
     expect(leaveCancelled(leave, 'PENDING').body).toContain('annulé votre demande de congé du');
     expect(leaveCancelled(leave, 'APPROVED').body).toContain('annulé votre congé du');
   });
