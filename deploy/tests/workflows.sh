@@ -34,6 +34,30 @@ file_has() { # file pattern
   grep -qE -- "$2" "$1"
 }
 
+# An action named by a tag can change without a commit here, and it runs beside
+# the key of the server. `uses: owner/action@<40 hex digits> # v1.2.3`.
+unpinned_actions() {
+  grep -rhoE 'uses: *[^ ./][^ ]*' "$REPO_ROOT/.github" | grep -vE '@[0-9a-f]{40}$'
+}
+
+# Prints each PostgreSQL version named where tests, developers and the server run.
+postgres_versions() {
+  grep -hoE 'postgres:[0-9][0-9a-z.-]*' "$WORKFLOWS_DIR"/*.yml "$REPO_ROOT/docker-compose.yml" "$REPO_ROOT/deploy/compose.yml" | sort -u
+}
+
+one_line() { # command...
+  [[ "$("$@" | wc -l)" -eq 1 ]]
+}
+
+nothing() { # command... -> true when it prints nothing
+  [[ -z "$("$@")" ]]
+}
+
+check 'every action of a third party is pinned to a commit' nothing unpinned_actions
+check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
+check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
+check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
+check 'the Caddy configuration is tested' file_has "$WORKFLOWS_DIR/ci.yml" 'deploy/tests/caddy\.sh'
 check 'no password is read through a ${{ inputs.* }} expression' absent '\$\{\{ *inputs\.(password|[a-z_]*password[a-z_]*) *\}\}'
 check 'no workflow reads a database connection secret' absent 'secrets\.(DATABASE_URL|IMPORT_DATABASE_URL)'
 check 'no workflow reads a Vercel or Railway token' absent 'secrets\.(VERCEL_TOKEN|RAILWAY_TOKEN[A-Z_]*)'

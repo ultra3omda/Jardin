@@ -40,7 +40,7 @@ jobs:
           echo "::error::La remise à zéro n'est autorisée que sur preprod."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run on the server
         uses: ./.github/actions/klasso-remote

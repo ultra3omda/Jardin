@@ -24,7 +24,7 @@
 ## 🏗️ Architecture & Stack technique (état réel)
 
 ### Monorepo
-- **Turborepo 2** + **pnpm 9.12.0** (Node ≥ 20)
+- **Turborepo 2** + **pnpm 9.12.0** (Node 24)
 - Structure réelle :
   ```
   apps/web      → Next.js 14.2 (App Router) · React 18 — back-office + landing
@@ -39,7 +39,7 @@
 ### Stack
 - **Web** : Next.js 14 App Router · TS strict · Tailwind · shadcn/Radix · TanStack Query · Zustand · react-hook-form + Zod · next-intl v4 (`[locale]` sub-paths, fr/en/ar/es + RTL)
 - **Mobile** : Expo SDK 54 · Expo Router 6 · NativeWind 4 · Zustand + TanStack Query · expo-secure-store · i18next · New Architecture + Hermes (worklets/reanimated 4 — ne PAS repasser en JSC)
-- **API** : NestJS 10 · Prisma 5 · PostgreSQL 16 · class-validator · Pino (redaction PII) · Helmet + Throttler · Swagger `/api/docs` · Socket.IO (`/messaging`, handshake JWT)
+- **API** : NestJS 10 · Prisma 5 · PostgreSQL 17 · class-validator · Pino (redaction PII) · Helmet + Throttler · Swagger `/api/docs` · Socket.IO (`/messaging`, handshake JWT)
 - **Auth** : JWT HS256 access 15min + refresh 30j (rotation en DB, détection de réutilisation) · bcrypt 12 · Rôles : `SUPER_ADMIN, COMMERCIAL, SCHOOL_ADMIN, TEACHER, PARENT, STAFF`
 - **Multi-tenant** : `tenantId` sur tous les modèles scoped + `TenantContextService` (AsyncLocalStorage) + extension Prisma qui injecte le filtre automatiquement. **L'extension est câblée globalement dans `PrismaService` (proxy constructeur)** — le client injecté par tous les services EST le client gardé, y compris dans `$transaction`. La liste `TENANT_SCOPED_MODELS` est vérifiée par un test garde-fou (`tenant-scoped-models.spec.ts`) qui échoue en CI si un modèle avec `tenantId` n'y figure pas (ou dans `TENANT_SCOPED_EXCEPTIONS` documenté). Test d'isolation e2e obligatoire pour CHAQUE nouvelle table tenant-scoped (risque R10).
 - **White-label** : `Tenant.brand` JSON (logo R2, couleurs) injecté en CSS vars post-auth + routes pré-auth `/t/[slug]/*`. Middleware subdomain `*.klasso.tn` écrit mais gated (`ENABLE_SUBDOMAIN_RESOLVER`).
