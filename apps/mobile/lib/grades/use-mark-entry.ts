@@ -1,4 +1,5 @@
-import { useSaveMarks, type EvaluationWithGrades } from '@/lib/api/evaluations';
+import type { EvaluationWithGrades } from '@/lib/api/evaluations';
+import { useSaveMarks } from '@/lib/api/save-marks';
 import { useMarkDrafts } from './mark-drafts';
 import { markRows, type MarkDraft, type MarkRow } from './marks';
 

@@ -1,10 +1,16 @@
 import { parseDecimal, sanitizeDecimal } from '@klasso/ui-mobile';
 
-import type { EvaluationWithGrades, MarkChange, SheetPupil } from '@/lib/api/evaluations';
+import type { EvaluationWithGrades, SheetPupil } from '@/lib/api/evaluations';
+import type { MarkChange } from '@/lib/api/save-marks';
 
 /** A mark, a scale or a coefficient as a French reader writes it: 12,5. */
 export function scoreText(score: number): string {
   return String(score).replace('.', ',');
+}
+
+/** An average, always with two decimals as on the report card: 12,50. */
+export function averageText(average: number): string {
+  return average.toFixed(2).replace('.', ',');
 }
 
 /** What a field of marks keeps of what is typed in it. */
