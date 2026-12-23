@@ -1,5 +1,7 @@
 'use client';
 
+import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+
 import { apiDelete, apiGet, apiPatch, apiPost } from './http';
 
 /** V4 — Classes / EDT API client (REST). */
@@ -7,9 +9,12 @@ const BASE = '/api/classes';
 
 export interface TeacherSummary {
   id: string;
-  email: string;
   firstName: string;
   lastName: string;
+  /** `false` once the account is closed. Only the direction is told, to hand the lessons over. */
+  isActive: boolean;
+  /** Left out for a parent. */
+  email?: string;
 }
 
 export interface ClassTeacher {
@@ -43,6 +48,8 @@ export interface SchoolClass {
   schoolYear: string;
   createdAt: string;
   updatedAt: string;
+  /** Current pupils of the class. Left out of the file of a single class. */
+  studentCount?: number;
   teachers?: ClassTeacher[];
   timeSlots?: TimeSlot[];
 }
@@ -55,6 +62,15 @@ export interface ListClassesResponse {
 export async function listClasses(token: string, schoolYear?: string): Promise<ListClassesResponse> {
   const qs = schoolYear ? `?schoolYear=${encodeURIComponent(schoolYear)}` : '';
   return apiGet(`${BASE}${qs}`, token);
+}
+
+/** Every class the account may see, all school years together: see `lib/school/class-years.ts`. */
+export function useClasses(options?: { enabled?: boolean }): UseResourceResult<SchoolClass[]> {
+  return useResource(
+    ['classes', 'all-years'],
+    async (token) => (await listClasses(token)).items,
+    options,
+  );
 }
 
 export async function getClass(token: string, id: string): Promise<SchoolClass> {

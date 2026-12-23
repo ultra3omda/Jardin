@@ -1,3 +1,5 @@
+import { DirectionOnly } from '@/components/students/direction-only';
+
 import { BulkImportForm } from './bulk-import-form';
 
 /**
@@ -15,7 +17,9 @@ export default function BulkImportPage() {
           Jusqu&apos;à 1000 élèves par fichier. Header obligatoire en première ligne.
         </p>
       </header>
-      <BulkImportForm />
+      <DirectionOnly refusal="l’import des élèves est réservé à la direction de l’établissement.">
+        <BulkImportForm />
+      </DirectionOnly>
     </div>
   );
 }

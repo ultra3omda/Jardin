@@ -13,7 +13,7 @@ import {
   deleteStudent,
   getStudent,
   updateStudent,
-  type StudentSummary,
+  type StudentFile,
 } from '@/lib/api/students';
 import { listClasses } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -69,8 +69,11 @@ export function StudentDetail({ id }: Props) {
   });
 
   const updateMut = useMutation({
-    mutationFn: (values: UpdateStudentFormValues) =>
-      updateStudent(accessToken!, id, values),
+    mutationFn: ({ classroom: _copy, ...values }: UpdateStudentFormValues) =>
+      updateStudent(accessToken!, id, {
+        ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
+        classId: values.classId || null,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['student', id] });
       qc.invalidateQueries({ queryKey: ['students'] });
@@ -193,7 +196,7 @@ export function StudentDetail({ id }: Props) {
   );
 }
 
-function asFormValues(s: StudentSummary): UpdateStudentFormValues {
+function asFormValues(s: StudentFile): UpdateStudentFormValues {
   return {
     firstName: s.firstName,
     lastName: s.lastName,
@@ -216,7 +219,7 @@ function asFormValues(s: StudentSummary): UpdateStudentFormValues {
   };
 }
 
-function ReadOnlyPanel({ student }: { student: StudentSummary }) {
+function ReadOnlyPanel({ student }: { student: StudentFile }) {
   return (
     <div className="space-y-6">
       <section className="rounded-lg border bg-card p-6">

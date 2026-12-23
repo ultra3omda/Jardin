@@ -8,11 +8,7 @@ import { useRouter } from '@/i18n/routing';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import {
-  createStudent,
-  StudentsApiError,
-  type StudentSummary,
-} from '@/lib/api/students';
+import { createStudent, type StudentSummary } from '@/lib/api/students';
 import { listClasses } from '@/lib/api/classes';
 import { listParents } from '@/lib/api/staff';
 import { ComboPicker } from '@/components/pickers/combo-picker';
@@ -434,7 +430,7 @@ export function CreateStudentForm() {
 
       {mutation.error && (
         <p className="text-sm text-rose-600" role="alert">
-          Erreur : {(mutation.error as StudentsApiError).message}
+          Erreur : {mutation.error.message}
         </p>
       )}
 
