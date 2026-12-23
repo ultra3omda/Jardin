@@ -131,7 +131,8 @@
       "APPOINTMENT_TYPE_NOT_FOUND": "This reason is no longer offered. Choose another one.",
       "APPOINTMENT_NOT_FOUND": "This appointment no longer exists.",
       "APPOINTMENT_PAST": "This appointment is in the past: it can no longer be cancelled.",
-      "APPOINTMENT_CLOSED": "This appointment is already over or cancelled. Refresh the page."
+      "APPOINTMENT_CLOSED": "This appointment is already over or cancelled. Refresh the page.",
+      "EVENT_NOT_FOUND": "This event no longer exists: it may already have been deleted."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

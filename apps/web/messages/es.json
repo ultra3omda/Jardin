@@ -131,7 +131,8 @@
       "APPOINTMENT_TYPE_NOT_FOUND": "Este motivo de cita ya no está disponible. Elige otro.",
       "APPOINTMENT_NOT_FOUND": "Esta cita ya no existe.",
       "APPOINTMENT_PAST": "Esta cita ya ha pasado: no se puede cancelar.",
-      "APPOINTMENT_CLOSED": "Esta cita ya ha terminado o se ha cancelado. Actualiza la página."
+      "APPOINTMENT_CLOSED": "Esta cita ya ha terminado o se ha cancelado. Actualiza la página.",
+      "EVENT_NOT_FOUND": "Este evento ya no existe: puede que ya se haya eliminado."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

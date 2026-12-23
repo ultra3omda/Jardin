@@ -131,7 +131,8 @@
       "APPOINTMENT_TYPE_NOT_FOUND": "Ce motif de rendez-vous n'est plus proposé. Choisissez-en un autre.",
       "APPOINTMENT_NOT_FOUND": "Ce rendez-vous n'existe plus.",
       "APPOINTMENT_PAST": "Ce rendez-vous est passé : il ne peut plus être annulé.",
-      "APPOINTMENT_CLOSED": "Ce rendez-vous est déjà terminé ou annulé. Actualisez la page."
+      "APPOINTMENT_CLOSED": "Ce rendez-vous est déjà terminé ou annulé. Actualisez la page.",
+      "EVENT_NOT_FOUND": "Cet événement n'existe plus : il a peut-être déjà été supprimé."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

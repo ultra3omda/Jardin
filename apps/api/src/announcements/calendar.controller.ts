@@ -6,7 +6,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CalendarService } from './calendar.service';
-import { AttachmentUrlDto, CreateEventDto } from './dto/calendar.dto';
+import { AttachmentUrlDto, CreateEventDto, EventsQueryDto } from './dto/calendar.dto';
 
 /** G8 — Calendrier scolaire + pièces jointes circulaires. */
 @ApiTags('calendar')
@@ -17,7 +17,8 @@ export class CalendarController {
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER, UserRole.PARENT)
-  list(@CurrentUser() u: AuthenticatedUser, @Query('schoolYear') schoolYear?: string) {
+  @ApiOperation({ summary: "Les événements d'une année scolaire, dans l'ordre de leurs dates" })
+  list(@CurrentUser() u: AuthenticatedUser, @Query() { schoolYear }: EventsQueryDto) {
     return this.service.list(u.tenantId!, schoolYear);
   }
 

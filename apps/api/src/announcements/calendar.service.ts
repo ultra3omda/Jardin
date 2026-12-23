@@ -1,12 +1,34 @@
+import { isoDateIn, schoolYearFrom, schoolYearOf } from '@ecole-saas/shared';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 
+import { schoolYearToday } from '../classes/class-lookup';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { R2Service } from '../common/r2/r2.service';
 import { CreateEventDto } from './dto/calendar.dto';
 
 const ATTACHMENT_TTL_S = 300;
+
+const END_BEFORE_START = {
+  code: 'END_BEFORE_START',
+  message: 'La date de fin ne peut pas être avant la date de début.',
+};
+const EVENT_NOT_FOUND = {
+  code: 'EVENT_NOT_FOUND',
+  message: "Cet événement n'existe plus : il a peut-être déjà été supprimé.",
+};
+
+/** Days are stored without an hour: they read the same in universal time. */
+const dayOf = (date: Date): string => isoDateIn('UTC', date);
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+
+/** The day a school year begins, asked to the shared calendar rather than written again here. */
+function firstDayOf(schoolYear: string): Date {
+  const monthsIn = MONTHS.map((month) => `${schoolYear.slice(0, 4)}-${month}-01`);
+  return new Date(monthsIn.find((day) => schoolYearOf(day) === schoolYear)!);
+}
 
 /**
  * G8 — Calendrier scolaire (vacances, jours fériés, événements) + pièces
@@ -20,26 +42,33 @@ export class CalendarService {
     private readonly config: ConfigService,
   ) {}
 
-  list(tenantId: string, schoolYear?: string) {
-    return this.prisma.schoolCalendarEvent.findMany({
-      where: { tenantId, deletedAt: null, ...(schoolYear ? { schoolYear } : {}) },
-      orderBy: { startDate: 'asc' },
+  /** The events of a school year, the one in progress unless another is asked for. */
+  async list(tenantId: string, schoolYear?: string) {
+    const year = schoolYear ?? (await schoolYearToday(this.prisma, tenantId));
+    const events = await this.prisma.schoolCalendarEvent.findMany({
+      // By their days: some were stored under the year that was on the screen.
+      where: {
+        tenantId,
+        deletedAt: null,
+        startDate: { lt: firstDayOf(schoolYearFrom(year, 1)) },
+        endDate: { gte: firstDayOf(year) },
+      },
+      orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
     });
+    return events.map((event) => ({ ...event, schoolYear: schoolYearOf(dayOf(event.startDate)) }));
   }
 
   create(tenantId: string, dto: CreateEventDto) {
-    const start = new Date(dto.startDate);
-    const end = new Date(dto.endDate);
-    if (end < start) throw new BadRequestException({ code: 'END_BEFORE_START' });
+    if (dto.endDate < dto.startDate) throw new BadRequestException(END_BEFORE_START);
     return this.prisma.schoolCalendarEvent.create({
       data: {
         id: createId(),
         tenantId,
         title: dto.title,
         type: dto.type,
-        startDate: start,
-        endDate: end,
-        schoolYear: dto.schoolYear,
+        startDate: new Date(dto.startDate),
+        endDate: new Date(dto.endDate),
+        schoolYear: schoolYearOf(dto.startDate),
         notes: dto.notes ?? null,
       },
     });
@@ -49,7 +78,7 @@ export class CalendarService {
     const e = await this.prisma.schoolCalendarEvent.findFirst({
       where: { id, tenantId, deletedAt: null },
     });
-    if (!e) throw new NotFoundException('Event not found');
+    if (!e) throw new NotFoundException(EVENT_NOT_FOUND);
     await this.prisma.schoolCalendarEvent.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 
