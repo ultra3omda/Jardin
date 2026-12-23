@@ -141,7 +141,7 @@ describe('A school that is in use', () => {
 
     const school = screen.getByRole('region', { name: 'Établissement' });
     expect(school).toHaveTextContent("Jardin d'enfants");
-    expect(school).toHaveTextContent('arabe');
+    expect(school).toHaveTextContent('Arabe');
     expect(school).toHaveTextContent('14');
     expect(document.body).not.toHaveTextContent(/KINDERGARTEN|[✓⏳⚠↗←]/);
   });

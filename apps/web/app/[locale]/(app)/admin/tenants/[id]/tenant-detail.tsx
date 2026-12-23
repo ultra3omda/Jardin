@@ -5,7 +5,7 @@ import { ArrowLeft, Building2 } from 'lucide-react';
 
 import { SchoolAddresses } from '@/components/admin/school-addresses';
 import { SchoolSection } from '@/components/admin/school-section';
-import { SCHOOL_TYPE_LABELS } from '@/components/admin/school-types';
+import { SCHOOL_LANGUAGE_LABELS, SCHOOL_TYPE_LABELS } from '@/components/admin/school-types';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -15,7 +15,6 @@ import { AdminApiError, getTenant, type TenantSummary } from '@/lib/api/admin-te
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { languageName } from '@/lib/ui/code-names';
 import { formatEventDay } from '@/lib/ui/format-day';
 
 import { DirectionSection } from './direction-section';
@@ -69,7 +68,7 @@ function SchoolPage({ school }: { school: TenantSummary }) {
       <SchoolSection title="Établissement">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Fact label="Type" value={SCHOOL_TYPE_LABELS[school.type]} />
-          <Fact label="Langue" value={languageName(school.locale)} />
+          <Fact label="Langue" value={SCHOOL_LANGUAGE_LABELS[school.locale]} />
           <Fact label="Comptes" value={String(school.usersCount)} />
           <Fact label="Créé le" value={formatEventDay(school.createdAt)} />
         </dl>
@@ -84,7 +83,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium first-letter:uppercase">{value}</dd>
+      <dd className="mt-0.5 text-sm font-medium">{value}</dd>
     </div>
   );
 }
