@@ -174,7 +174,7 @@ export default function DashboardPage() {
                       {c.firstName} {c.lastName}
                     </span>
                     <span className="block text-xs text-ink-400">
-                      {c.className ?? 'Classe non assignée'}
+                      {c.className ?? 'Sans classe'}
                     </span>
                   </span>
                 </Link>

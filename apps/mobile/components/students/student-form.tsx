@@ -180,7 +180,7 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
         value={form.medicalNotes}
         onChangeText={(v) => set('medicalNotes', v)}
         multiline
-        hint="Allergies, traitements légers. Accès tracé (RGPD)."
+        hint="Allergies, traitements légers. Chaque modification est enregistrée."
       />
 
       {mutation.error ? (

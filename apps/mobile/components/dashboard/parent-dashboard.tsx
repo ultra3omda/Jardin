@@ -103,7 +103,7 @@ export function ParentDashboard() {
                   {c.firstName} {c.lastName}
                 </Text>
                 <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-                  {c.className ?? 'Classe non assignée'}
+                  {c.className ?? 'Sans classe'}
                   {g?.average != null ? ` · Moyenne ${g.average}/20` : ''}
                 </Text>
               </View>

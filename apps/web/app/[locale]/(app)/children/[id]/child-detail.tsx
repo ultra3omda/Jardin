@@ -38,7 +38,7 @@ export function ChildDetail({ id }: { id: string }) {
       backHref="/dashboard"
       backLabel="Mes enfants"
       title={`${child.firstName} ${child.lastName}`}
-      subtitle={child.className ?? 'Classe non assignée'}
+      subtitle={child.className ?? 'Sans classe'}
       avatar={{ initials, className: 'bg-pink-100 text-pink-700' }}
       tabs={[
         { id: 'overview', label: 'Infos' },

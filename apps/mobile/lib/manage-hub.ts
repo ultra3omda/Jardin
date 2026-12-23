@@ -77,7 +77,7 @@ export const MANAGE_ENTRIES: ManageEntry[] = [
   {
     route: '/(app)/manage/canteen',
     title: 'Cantine',
-    subtitle: 'Menus de la semaine',
+    subtitle: 'Repas du jour, menus et régimes',
     icon: 'restaurant-outline',
     color: '#f59e0b',
     domain: 'vieEcole',

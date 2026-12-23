@@ -45,7 +45,7 @@ function ChildSchedule({ child }: { child: MyChild }) {
         {child.firstName} {child.lastName}
       </Text>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginBottom: 10 }}>
-        {child.className ?? 'Classe non assignée'}
+        {child.className ?? 'Sans classe'}
       </Text>
 
       {!child.classId ? (
