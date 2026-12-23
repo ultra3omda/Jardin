@@ -14,6 +14,7 @@ import {
   type CreateTenantResponse,
 } from '@/lib/api/admin-tenants';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { getAppUrl, getMobileWebUrl } from '@/lib/config/public-urls';
 import {
   createTenantSchema,
   type CreateTenantFormValues,
@@ -163,9 +164,9 @@ function SuccessPanel({
   response,
   onCreateAnother,
 }: { response: CreateTenantResponse; onCreateAnother: () => void }) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ecole-saas-weld.vercel.app';
+  const appUrl = getAppUrl();
   const webUrl = `${appUrl}/t/${response.tenant.slug}/login`;
-  const mobileUrl = 'https://klasso-mobile.vercel.app';
+  const mobileUrl = getMobileWebUrl();
   const customDomainUrl = response.tenant.customDomain
     ? `https://${response.tenant.customDomain}/login`
     : null;

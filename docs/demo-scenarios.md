@@ -35,7 +35,7 @@ Messagerie + notifications (périmètre support).
 `admin-kindergarten`, `teacher-kindergarten` (animatrice Leila Marzouki), `parent-kindergarten` (2 enfants en Petite Section) — cahier de liaison riche (humeur, repas, sieste), activités d'éveil, cantine.
 
 ### 🔴 Super-admin — **réel, hors démo** (`support@klasso.tn`)
-Le super-admin **n'est PAS un compte de démo** : aucun bouton « Super-admin » sur l'écran de connexion (web + mobile), et le persona `super-admin` n'existe plus dans le 1-clic démo. Le compte réel `support@klasso.tn` (`SUPER_ADMIN`, **sans tenant**) est créé par le seed ; son mot de passe se définit via le **workflow GitHub Actions « Reset super-admin password »** (déclenchement manuel) : email pré-rempli à `support@klasso.tn`, et **mot de passe en input** (laisser vide pour en générer un, affiché dans les logs). Seul le secret `DATABASE_URL` est requis.
+Le super-admin **n'est PAS un compte de démo** : aucun bouton « Super-admin » sur l'écran de connexion (web + mobile), et le persona `super-admin` n'existe plus dans le 1-clic démo. Le compte réel `support@klasso.tn` (`SUPER_ADMIN`, **sans tenant**) est créé par le seed **avec un mot de passe aléatoire inutilisable** — jamais le mot de passe de démo — et un compte déjà présent n'est pas modifié par un nouveau seed ; son mot de passe se définit via le **workflow GitHub Actions « Reset super-admin password »** (déclenchement manuel) : email pré-rempli à `support@klasso.tn`, et **mot de passe obligatoire en input** (12 caractères minimum, masqué dans les logs). La tâche s'exécute sur le serveur ; elle ne demande aucun secret de base de données.
 
 Niveau plateforme : pas d'accès aux données d'un établissement (403 attendu sur les endpoints tenant).
 
@@ -44,7 +44,7 @@ Pipeline commercial (création de sous-admins / organisations), côté web.
 
 ## Réinitialiser les seeds (production)
 
-Workflow GitHub Actions **« Seed production database »** (`.github/workflows/seed-prod.yml`, déclenchement manuel) :
+Workflow GitHub Actions **« Seed demo data »** (`.github/workflows/seed-demo.yml`, déclenchement manuel, exécuté sur le serveur — la remise à zéro `reset` n'existe que pour la préprod) :
 
 - **Non destructif** (défaut, `reset = false`) : applique les migrations puis (re)sème de façon **idempotente** — ajoute/MAJ les données démo **sans rien supprimer**. À lancer après chaque évolution du seed.
 - **Destructif** (`reset = true`) : `prisma migrate reset` (⚠️ **DROP de toutes les données**) puis reseed à neuf. À n'utiliser que pour repartir d'une base propre.

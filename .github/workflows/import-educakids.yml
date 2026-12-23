@@ -1,19 +1,17 @@
 name: Import EducaKids → Klasso (manuel)
 
-# Import des données EducaKids (socle élèves/profs + paiements) dans un tenant
-# Klasso. Déclenchement MANUEL uniquement. Données de MINEURS : extraites en
-# direct depuis EducaKids (credentials en secrets), jamais persistées hors du run.
-#
-# Secrets requis (Settings → Secrets and variables → Actions) :
-#   EDUCAKIDS_IDENTIFIANT  — identifiant admin EducaKids
-#   EDUCAKIDS_PASSWORD     — mot de passe admin EducaKids
-#   IMPORT_DATABASE_URL    — DATABASE_URL de la base cible (prod Neon)
-#
-# Sécurités : dry-run par défaut + texte de confirmation pour un import réel.
-
+# The export (Python scraper) runs on this runner; the import itself runs ON
+# THE SERVER through the restricted deploy key (see deploy/bin/maintenance.sh),
+# because the database is not reachable from the Internet. The export is sent
+# on the command's standard input and deleted on both sides afterwards.
 on:
   workflow_dispatch:
     inputs:
+      environment:
+        description: 'Environnement cible'
+        type: choice
+        options: [preprod, prod]
+        default: preprod
       tenant_name:
         description: "Établissement cible (créé s'il n'existe pas)"
         required: true
@@ -23,18 +21,24 @@ on:
         type: boolean
         default: true
       confirm:
-        description: "Pour un import RÉEL, taper exactement : IMPORT"
+        description: 'Pour un import RÉEL, taper exactement : IMPORT'
         required: false
         default: ''
 
+permissions:
+  contents: read
+
 concurrency:
-  group: import-educakids
+  group: klasso-maintenance-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
   import:
+    name: Import EducaKids (${{ inputs.environment }}, ${{ inputs.dry_run && 'dry-run' || 'RÉEL' }})
     runs-on: ubuntu-latest
-    environment: production
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ inputs.environment == 'prod' && 'production' || 'preprod' }}
+    timeout-minutes: 45
     steps:
       - name: Garde-fou confirmation (import réel)
         if: ${{ inputs.dry_run == false && inputs.confirm != 'IMPORT' }}
@@ -61,30 +65,27 @@ jobs:
           python run.py --phase socle
           python genre_rescrape.py --col 7
 
-      - uses: pnpm/action-setup@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'pnpm'
-
-      - name: Install API deps
-        run: pnpm install --frozen-lockfile --filter @ecole-saas/api...
-
-      - name: Prisma generate
-        run: pnpm --filter @ecole-saas/api exec prisma generate
-
-      - name: Import (${{ inputs.dry_run && 'DRY-RUN' || 'RÉEL' }}) → ${{ inputs.tenant_name }}
-        working-directory: apps/api
+      # Parameters first, one empty line, then the export as a gzip tarball.
+      - name: Prepare parameters and export payload
         env:
-          DATABASE_URL: ${{ secrets.IMPORT_DATABASE_URL }}
+          TENANT_NAME: ${{ inputs.tenant_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          pnpm exec tsx scripts/import-educakids.ts \
-            --ensure-tenant "${{ inputs.tenant_name }}" \
-            --phase all \
-            ${{ inputs.dry_run && '--dry-run' || '' }}
+          umask 077
+          {
+            printf 'TENANT_NAME=%s\nDRY_RUN=%s\n\n' "$TENANT_NAME" "$DRY_RUN"
+            tar -czf - -C tools/educakids-export/output .
+          } > "$RUNNER_TEMP/import-input"
+
+      - name: Run on the server
+        uses: ./.github/actions/klasso-remote
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          ssh-key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          command: maintenance ${{ inputs.environment }} import-educakids
+          stdin-file: ${{ runner.temp }}/import-input
 
       - name: Nettoyage des données extraites (PII)
         if: always()
-        run: rm -rf tools/educakids-export/output || true
+        run: rm -rf tools/educakids-export/output "$RUNNER_TEMP/import-input" || true

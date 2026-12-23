@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-06-10** (synchronisé avec l'état réel du repo, PR #138 mergée).
+> **Dernière mise à jour : 2026-12-22** (migration de l'hébergement vers le VPS en cours — voir « Hébergement & déploiement »).
 
 ---
 
@@ -15,9 +15,9 @@
 - **Branding** : le produit s'appelle **Klasso** (locked 2026-05-24). Le code et les packages gardent le naming historique `ecole-saas` (`@ecole-saas/*`) — pas de rebranding code prévu. Exceptions : `@klasso/mobile`, `@klasso/ui-mobile`, bundle IDs `tn.klasso.app`.
 
 **Produits livrés** :
-1. **Web** (back-office tous rôles + landing publique FR/AR) — Next.js 14 — `https://ecole-saas.vercel.app` + `klasso.tn`
-2. **Mobile** iOS/Android (1 app Expo, personas parent/enseignant/admin) — `klasso-mobile.vercel.app` (build web) + EAS pour les stores
-3. **API** multi-tenant — NestJS — `https://api.klasso.tn` (Railway)
+1. **Web** (back-office tous rôles + landing publique FR/AR) — Next.js 14 — `klasso.tn`
+2. **Mobile** iOS/Android (1 app Expo, personas parent/enseignant/admin) — `app.klasso.tn` (build web) + EAS pour les stores
+3. **API** multi-tenant — NestJS — `https://api.klasso.tn`
 
 ---
 
@@ -46,12 +46,13 @@
 - **Services** : Resend (email) · Cloudflare R2 (photos, exports, assets tenants) · Expo Push · **Orange Tunisie SMS** (pas Twilio) · **ClicToPay** (paiements TND — Stripe/Konnect non intégrés à ce jour) · Cloudflare Turnstile (anti-bot landing) · Sentry
 
 ### Hébergement & déploiement
-- **Web** : Vercel projet `ecole-saas` → déployé par `.github/workflows/deploy-web.yml` (Vercel CLI **pinné 54.6.1**, deploy `--archive=tgz` pour la limite Hobby)
-- **Mobile web** : Vercel projet `klasso-mobile` (`expo export --platform web`) → `deploy-mobile.yml`
-- **API** : Railway (auto-deploy sur push main, `prisma migrate deploy` au boot) → `api.klasso.tn`
-- **DB** : Neon PostgreSQL · **Stores** : EAS Build/Submit (profils dans `eas.json`, API URL = `api.klasso.tn`)
-- Workflows annexes : `seed-prod.yml` (re-seed démo manuel), `reset-super-admin.yml`, `purge-demo-fixtures.yml`
-- **Règle cloud-first (D22)** : toute fonctionnalité doit être visible via une URL cloud sans setup local. Avant d'ajouter un Dockerfile/config deploy, vérifier l'existant (`curl https://api.klasso.tn/health` + roadmap).
+- **Cible : tout sur le VPS** (web, API, PostgreSQL 17, mobile web), en conteneurs Docker derrière le Caddy de l'hôte. Conception : `docs/superpowers/specs/2026-12-22-vps-self-hosting-design.md` · exploitation : `docs/deploy/vps.md`.
+- **Déploiement** : `.github/workflows/deploy-vps.yml` — `fatma` → préprod, `main` → production. Les images sont compilées par GitHub Actions et publiées sur GHCR ; le serveur ne fait que les lancer. La CI n'a pas de shell sur le serveur : sa clé SSH est verrouillée sur `deploy/bin/klasso-ci`.
+- **Préprod** : `preprod.klasso.tn` · `api-preprod.klasso.tn` · `app-preprod.klasso.tn`, base séparée alimentée par les données de démonstration — voir `docs/deploy/preprod.md`.
+- **Migration en cours (état au 2026-12-22)** — plan A (socle + préprod) : `docs/superpowers/plans/2026-12-22-vps-self-hosting-a-socle-preprod.md`. Tant que les plans B à D ne sont pas faits : le site de production est encore servi par **Vercel** (dernier déploiement connu), l'API de production est **arrêtée** (essai Railway terminé), et la base de production est toujours sur **Neon** (PostgreSQL 17, archivée, à copier vers le VPS).
+- **Stores** : EAS Build/Submit (profils dans `eas.json`, API URL = `api.klasso.tn`, inchangée par la migration).
+- Tâches de maintenance (workflows manuels, exécutés **sur le serveur**) : `seed-demo.yml`, `reset-super-admin.yml`, `purge-demo-fixtures.yml`, `set-tenant-admin.yml`, `import-educakids.yml`. La base n'est joignable ni depuis Internet ni depuis les runners GitHub.
+- **Règle cloud-first (D22)** : toute fonctionnalité doit être visible via une URL cloud sans setup local. Avant d'ajouter une config de déploiement, vérifier l'existant (`deploy/`, `docs/deploy/vps.md`, `curl https://api.klasso.tn/health`).
 
 ---
 
@@ -127,7 +128,7 @@ Le code livré doit être **production-ready**, pas un prototype.
 
 ### Principes
 1. **Vagues incrémentales** — chaque vague = livrable 1-3j, testable et déployable, avec spec/plan dans `docs/superpowers/`
-2. **Trunk-based light** — `main` (prod, auto-deploy) + feature branches courtes + PRs
+2. **Préprod d'abord** (locked 2026-12-22) — `main` = prod (auto-deploy) · `fatma` = préprod permanente (auto-deploy préprod) · feature branches courtes + PRs **vers `fatma`**. Rien n'arrive sur `main` sans être passé par `fatma`. Détails : `docs/deploy/preprod.md`
 3. **TDD quand pertinent** (auth, multi-tenant, paie) · **YAGNI** · pas de spéculation
 
 ### Workflow par vague
@@ -137,12 +138,15 @@ Le code livré doit être **production-ready**, pas un prototype.
 3. Proposer un plan détaillé (fichiers, ordre, tests)
 4. Attendre validation explicite avant de coder
 5. Coder par sous-tâche avec commits atomiques
-6. Tester localement (pnpm test, pnpm build) — push = deploy prod après merge !
-7. Récap + ouvrir une PR vers main
+6. Tester localement (pnpm test, pnpm build)
+7. Récap + ouvrir une PR vers `fatma` (préprod) — JAMAIS directement vers main
 8. Attendre la CI verte (lint + type + build + tests + e2e)
-9. CI verte → MERGE AUTOMATIQUE (`gh pr merge <N> --merge`)
+9. CI verte → MERGE AUTOMATIQUE dans `fatma` (`gh pr merge <N> --merge`) → déploiement préprod
    — ne PAS attendre d'OK explicite tant que la CI est verte (politique locked 2026-05-22).
-10. STOP — ne JAMAIS commencer la vague suivante sans validation utilisateur
+10. L'utilisateur teste en préprod. Mise en prod = PR `fatma → main`, ouverte et mergée
+    UNIQUEMENT sur validation explicite de l'utilisateur (merge commit, jamais squash ;
+    ne jamais supprimer `fatma`).
+11. STOP — ne JAMAIS commencer la vague suivante sans validation utilisateur
 ```
 
 > Exceptions à la règle 9 (validation explicite TOUJOURS requise) : `git push --force` /
@@ -167,7 +171,7 @@ pnpm build / lint / type-check / test / format
 pnpm --filter=@ecole-saas/api test          # tests API
 docker compose up -d                        # Postgres local
 pnpm --filter=@ecole-saas/api prisma migrate dev
-gh workflow run seed-prod.yml               # re-seed démo prod (manuel)
+gh workflow run seed-demo.yml               # (re)seed des données démo, exécuté sur le serveur (manuel)
 ```
 
 ### Skills
@@ -182,14 +186,17 @@ gh workflow run seed-prod.yml               # re-seed démo prod (manuel)
 ## ⚠️ Gotchas connus (acquis à la dure — ne pas re-découvrir)
 
 - **Git sous Cursor (Windows)** : l'env injecte un `GIT_ASKPASS` cassé → les push/pull échouent (« unable to read askpass response »). Contournement : `Remove-Item Env:GIT_ASKPASS` dans le même appel shell, et si besoin auth via token `gh` en header (`git -c http.extraheader="AUTHORIZATION: basic <b64(x-access-token:TOKEN)>"`). `gh` est authentifié (compte `ultra3omda`).
-- **Vercel CLI pinné 54.6.1** dans `deploy-web.yml` (54.7.0 casse le build) + deploy `--archive=tgz` (limite upload Hobby).
-- **Vercel et les dot-directories** : Vercel ne sert pas les dossiers `.pnpm`/dot-dirs — les assets du build Expo web sont « de-dottés » (cf. commits `0a8b197`, `033f861`).
+- **Caddy du VPS partagé avec d'autres projets** : jamais de `restart`. Copie datée du `Caddyfile`, `caddy validate`, `reload`, puis contrôle qu'un autre site répond (`docs/deploy/vps.md`).
+- **Disque de données du VPS** : tout Klasso vit sur `/mnt/klasso`. Sans le fichier témoin `.klasso-disk`, les scripts et les conteneurs refusent de démarrer — c'est voulu, ne pas contourner.
+- **Docker contourne `ufw`** pour les ports publiés sur toutes les interfaces : toute publication de port est préfixée `127.0.0.1:` (vérifié par `deploy/tests/compose.sh`).
+- **Type-check local sous Windows** : `tsc`/`next build` peuvent échouer sur un conflit `@types/react` 18/19 propre au poste (« bigint is not assignable to ReactNode »). La CI et les builds Docker n'ont pas ce problème et font foi.
+- **Build mobile web** : `flatten-vercel-assets.mjs` « de-dotte » les assets de l'export Expo (héritage Vercel, inoffensif hors Vercel ; cf. commits `0a8b197`, `033f861`).
 - **Mobile = Hermes + New Architecture obligatoires** (reanimated 4/worklets ont besoin de SharedArrayBuffer). `react-native-reanimated` et `react-native-worklets` doivent rester en deps directes (autolinking iOS).
 - **pnpm + Metro** : `node-linker` + `public-hoist-pattern` réglés dans `.npmrc` pour que Metro résolve en monorepo. Ne pas toucher sans tester `expo export`.
 - **React 18 (web/api) vs React 19 (mobile)** : isolation volontaire depuis le passage SDK 54 (PR #137).
 - **Next 14 + refresh rotation** : le layout `(app)` est volontairement Client Component (la rotation V1.5 est incompatible RSC — fix boucle infinie, PR #13). Ne pas « optimiser » en Server Component.
 - **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md` ; le demo-login backend est self-healing (re-seed auto au premier appel). `DEMO_PASSWORD` stable via env.
-- **Wildcard `*.klasso.tn`** : non activable tant que le DNS reste chez OVH (validation wildcard Vercel + mail OVH) — voir D25. Path-based `/t/<slug>/` reste l'URL tenant effective.
+- **Wildcard `*.klasso.tn`** : bloqué historiquement par la validation wildcard de Vercel (D25). Sur le VPS le sujet se simplifie (DNS générique + certificats Caddy) mais reste **hors périmètre** de la migration ; path-based `/t/<slug>/` reste l'URL tenant effective.
 
 ---
 
@@ -197,8 +204,9 @@ gh workflow run seed-prod.yml               # re-seed démo prod (manuel)
 
 - **OS local** : Windows 11 (PowerShell) · **Chemin** : `C:\Users\ultra\Desktop\Projets\ecole-saas`
 - **Repo GitHub** : `https://github.com/ultra3omda/Jardin` (`gh` CLI authentifié)
-- **Vercel** : team `ultra3omda-6664s-projects` — projets `ecole-saas` (web) et `klasso-mobile` (id `prj_rS0q3PqBBh90fJYTdMvxsv6rmOwM`)
-- **Railway** : projet `ecole-saasapi-production` → `api.klasso.tn`
+- **VPS** : accès et valeurs propres au serveur hors dépôt (secrets GitHub `VPS_*`, fichiers `.env` sur le serveur) — le dépôt est public.
+- **Vercel** (en cours de retrait) : team `ultra3omda-6664s-projects` — projets `ecole-saas` (web) et `klasso-mobile` (id `prj_rS0q3PqBBh90fJYTdMvxsv6rmOwM`)
+- **Railway** (essai terminé, service arrêté) : projet `ecole-saasapi-production` · **Neon** : projet `Klasso` (base de production à migrer)
 - **Expo/EAS** : owner `ultra3omda`, project id `c9e16698-8fa5-4369-b445-3ebb2c1fe111`
 - **Domaine** : `klasso.tn` (OVH) · **Email démo** : `ultra3omda@gmail.com` · support : `support@klasso.tn`
 - **Préférence** : code complet généré, pas d'apprentissage step-by-step · **Communication en français**, code en anglais

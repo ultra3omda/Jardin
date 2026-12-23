@@ -1,4 +1,5 @@
 import type { NodeEnv } from './env.validation';
+import { parseTrustProxy } from './trust-proxy';
 
 export const DEFAULT_DOMAIN_POLL_INTERVAL_MS = 10_000;
 export const DEFAULT_DOMAIN_POLL_MAX_ATTEMPTS = 180; // ~30 min @ 10s
@@ -44,6 +45,8 @@ export interface AppConfig {
   };
   bcryptRounds: number;
   corsOrigin: string[];
+  /** Reverse proxies whose `X-Forwarded-For` is believed; `false` = none. */
+  trustProxy: false | string[];
   webAppUrl: string;
   email: {
     resendApiKey: string;
@@ -106,6 +109,7 @@ export function configuration(): AppConfig {
     },
     bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS ?? '12', 10),
     corsOrigin: buildCorsOrigins(),
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     webAppUrl: process.env.WEB_APP_URL ?? 'https://klasso.tn',
     email: {
       resendApiKey: process.env.RESEND_API_KEY ?? '',

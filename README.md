@@ -101,7 +101,7 @@ docker compose down -v           # arrête + supprime le volume (RAZ totale)
 Deux workflows automatiques :
 
 - **`ci.yml`** — Lint + Type-check + Build à chaque PR et push sur `main`/`develop`
-- **`deploy-web.yml`** — Déploiement production sur Vercel à chaque push sur `main`
+- **`deploy-vps.yml`** — Images Docker compilées puis déployées sur le VPS : `fatma` → préprod, `main` → production (voir `docs/deploy/vps.md`)
 
 ### Secrets GitHub à configurer
 

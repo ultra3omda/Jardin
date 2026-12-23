@@ -1,0 +1,306 @@
+name: Deploy (VPS)
+
+# fatma → preprod · main → prod. Any other ref can never target prod.
+#
+# Images are built here and published to GHCR; the server only pulls and runs
+# them. The CI reaches the server through one SSH key locked to the
+# `klasso-ci` forced command (deploy/bin/klasso-ci): it has no shell.
+#
+# On pull requests the workflow stops after `build`: images are built and
+# smoke-tested, nothing is published or deployed, and no secret is read.
+on:
+  push:
+    branches: [main, fatma]
+  pull_request:
+    branches: [main, fatma]
+    paths:
+      - 'apps/web/**'
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - 'deploy/**'
+      - 'pnpm-lock.yaml'
+      - '.dockerignore'
+      - '.github/workflows/deploy-vps.yml'
+  workflow_dispatch:
+
+# One deployment per branch at a time, and never interrupted half-way.
+concurrency:
+  group: deploy-vps-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/ultra3omda/klasso
+  TARGET_ENV: ${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }}
+  IS_PROD: ${{ github.ref == 'refs/heads/main' }}
+  # Compressed size reported by `docker image inspect` on the runner; the image
+  # takes roughly four times that once unpacked on the server.
+  API_IMAGE_MAX_MB: 200
+
+jobs:
+  checks:
+    name: Deploy scripts — tests & lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: ShellCheck
+        run: shellcheck --severity=warning --external-sources deploy/bin/* deploy/tests/*.sh deploy/tests/stubs/*
+
+      - name: Script tests
+        run: bash deploy/tests/run.sh
+
+      - name: Compose safety checks
+        run: bash deploy/tests/compose.sh
+
+      - name: Workflow hygiene checks
+        run: bash deploy/tests/workflows.sh
+
+  build:
+    name: Build images (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Public URLs are not secrets: they are fixed per environment.
+      - name: Resolve build settings
+        run: |
+          if [ "$IS_PROD" = "true" ]; then
+            {
+              echo "WEB_URL=https://klasso.tn"
+              echo "API_URL=https://api.klasso.tn"
+              echo "MOBILE_WEB_URL=https://app.klasso.tn"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "WEB_URL=https://preprod.klasso.tn"
+              echo "API_URL=https://api-preprod.klasso.tn"
+              echo "MOBILE_WEB_URL=https://app-preprod.klasso.tn"
+            } >> "$GITHUB_ENV"
+          fi
+          {
+            echo "API_IMAGE=$IMAGE_PREFIX-api:$GITHUB_SHA"
+            echo "TOOLS_IMAGE=$IMAGE_PREFIX-tools:$GITHUB_SHA"
+            echo "WEB_IMAGE=$IMAGE_PREFIX-web:$TARGET_ENV-$GITHUB_SHA"
+          } >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: runner
+          load: true
+          tags: ${{ env.API_IMAGE }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build tools image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: tools
+          load: true
+          tags: ${{ env.TOOLS_IMAGE }}
+          cache-from: type=gha,scope=api
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          load: true
+          tags: ${{ env.WEB_IMAGE }}
+          cache-from: type=gha,scope=web-${{ env.TARGET_ENV }}
+          cache-to: type=gha,scope=web-${{ env.TARGET_ENV }},mode=max
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ env.API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ env.WEB_URL }}
+            NEXT_PUBLIC_WEB_URL=${{ env.WEB_URL }}
+            NEXT_PUBLIC_MOBILE_WEB_URL=${{ env.MOBILE_WEB_URL }}
+            NEXT_PUBLIC_BASE_DOMAIN=klasso.tn
+            NEXT_PUBLIC_SENTRY_DSN_WEB=${{ vars.NEXT_PUBLIC_SENTRY_DSN_WEB }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+            HTTPS_DEPLOYMENT=1
+
+      - name: API image stays under the size budget
+        run: |
+          size_mb=$(( $(docker image inspect "$API_IMAGE" --format '{{.Size}}') / 1024 / 1024 ))
+          echo "API image: ${size_mb} MB (budget: ${API_IMAGE_MAX_MB} MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$size_mb" -le "$API_IMAGE_MAX_MB" ]
+
+      # Boots the API image against an empty PostgreSQL 17: a 200 on /health
+      # proves `prisma migrate deploy` runs inside the slimmed image.
+      - name: Smoke test — API
+        run: |
+          docker network create smoke
+          docker run -d --name smoke-db --network smoke \
+            -e POSTGRES_USER=klasso -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=klasso \
+            postgres:17-alpine
+          for attempt in $(seq 1 30); do
+            docker exec smoke-db pg_isready --username klasso --dbname klasso && break
+            sleep 1
+          done
+          docker run -d --name smoke-api --network smoke -p 127.0.0.1:4000:4000 \
+            -e NODE_ENV=production \
+            -e DATABASE_URL='postgresql://klasso:smoke@smoke-db:5432/klasso?schema=public' \
+            -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
+            -e JWT_REFRESH_SECRET="$(openssl rand -hex 32)" \
+            -e RESEND_API_KEY=re_smoke_test_placeholder \
+            -e WEB_APP_URL="$WEB_URL" \
+            "$API_IMAGE"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:4000/health; then
+              echo "API healthy after ${attempt} attempt(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs --tail 80 smoke-api
+          exit 1
+
+      - name: Smoke test — tools image runs the Prisma CLI and tsx
+        run: |
+          docker run --rm --network smoke \
+            -e DATABASE_URL='postgresql://klasso:smoke@smoke-db:5432/klasso?schema=public' \
+            "$TOOLS_IMAGE" sh -c 'pnpm exec prisma migrate status && pnpm exec tsx --version'
+
+      - name: Smoke test — web
+        run: |
+          docker run -d --name smoke-web -p 127.0.0.1:3000:3000 "$WEB_IMAGE"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:3000/fr; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent --show-error --output /dev/null --dump-header headers.txt http://127.0.0.1:3000/fr \
+            || { docker logs --tail 80 smoke-web; exit 1; }
+          grep -i '^strict-transport-security: max-age=63072000' headers.txt
+          grep -i '^content-security-policy:.*upgrade-insecure-requests' headers.txt
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish images
+        if: github.event_name != 'pull_request'
+        run: |
+          docker push "$API_IMAGE"
+          docker push "$TOOLS_IMAGE"
+          docker push "$WEB_IMAGE"
+
+  mobile:
+    name: Mobile web bundle (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})
+    needs: checks
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter=@ecole-saas/shared build
+
+      - name: Build mobile web bundle (Expo export)
+        # EXPO_PUBLIC_* values are inlined at build time.
+        env:
+          EXPO_PUBLIC_API_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.klasso.tn' || 'https://api-preprod.klasso.tn' }}
+          EXPO_PUBLIC_PERSONA: ${{ vars.EXPO_PUBLIC_PERSONA || 'dev' }}
+        run: pnpm --filter=@klasso/mobile build:web
+
+      - name: Package the bundle
+        run: tar -czf mobile-web.tar.gz -C apps/mobile/dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-web
+          path: mobile-web.tar.gz
+          retention-days: 3
+
+  deploy:
+    name: Deploy to ${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }}
+    needs: [build, mobile]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # `production` can carry required reviewers; `preprod` is unrestricted.
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preprod' }}
+    timeout-minutes: 20
+    steps:
+      # Without the server secrets (repository not wired to a server yet) the
+      # job is skipped instead of failing.
+      - name: Check server secrets
+        id: gate
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -n "$VPS_HOST" ] && [ -n "$VPS_SSH_KEY" ] && [ -n "$VPS_KNOWN_HOSTS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VPS_HOST / VPS_SSH_KEY / VPS_KNOWN_HOSTS are not all set — skipping the deployment."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
+
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          name: mobile-web
+
+      - name: Install the mobile web bundle
+        if: steps.gate.outputs.enabled == 'true'
+        uses: ./.github/actions/klasso-remote
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          ssh-key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          command: mobile ${{ env.TARGET_ENV }} ${{ github.sha }}
+          stdin-file: mobile-web.tar.gz
+
+      - name: Deploy the stack
+        if: steps.gate.outputs.enabled == 'true'
+        uses: ./.github/actions/klasso-remote
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          ssh-key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          command: deploy ${{ env.TARGET_ENV }} ${{ github.sha }}
+
+      - name: Summary
+        if: steps.gate.outputs.enabled == 'true'
+        run: echo "Deployed \`$GITHUB_SHA\` to **$TARGET_ENV**." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Single entry point of the CI deploy key.
+#
+# The key is installed with `command="/mnt/klasso/bin/klasso-ci"` in
+# authorized_keys, so whatever the client asks for arrives here as plain text
+# in SSH_ORIGINAL_COMMAND and is never handed to a shell. Accepted forms:
+#
+#   deploy <env> <sha>            deploy the images built for <sha>
+#   mobile <env> <sha>            install the mobile-web bundle sent on stdin
+#   maintenance <env> <task>      run one task of the closed list
+#
+# Anything else exits 64 and runs nothing.
+set -euo pipefail
+
+BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=deploy/bin/lib.sh
+. "$BIN_DIR/lib.sh"
+
+command_line="${SSH_ORIGINAL_COMMAND:-}"
+
+# Lowercase letters, digits, hyphens, and exactly one space between the three
+# words: no quoting, no separators, no shell metacharacter can get through.
+[[ "$command_line" =~ ^[a-z]+\ [a-z]+\ [a-z0-9-]+$ ]] || die "$EXIT_USAGE" 'command not allowed'
+
+read -r verb env argument <<< "$command_line"
+
+require_env "$env"
+
+case "$verb" in
+  deploy)
+    require_sha "$argument"
+    exec "$BIN_DIR/deploy.sh" "$env" "$argument"
+    ;;
+  mobile)
+    require_sha "$argument"
+    exec "$BIN_DIR/mobile.sh" "$env" "$argument"
+    ;;
+  maintenance)
+    require_task "$argument"
+    require_task_allowed "$env" "$argument"
+    exec "$BIN_DIR/maintenance.sh" "$env" "$argument"
+    ;;
+  *)
+    die "$EXIT_USAGE" 'command not allowed'
+    ;;
+esac
