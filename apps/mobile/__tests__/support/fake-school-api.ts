@@ -47,7 +47,10 @@ export function paginatedStudents(students: { firstName: string; lastName: strin
   return ({ searchParams }) => {
     const pageSize = Number(searchParams.get('pageSize') ?? 20);
     if (pageSize > LARGEST_PAGE) return refuse(400);
-    const rows = students.map((s) => ({ ...s, classroom: 'CP-A', class: null, parentEmail: '' }));
+    const words = (searchParams.get('search') ?? '').toLowerCase().split(' ');
+    const rows = students
+      .filter((s) => words.every((w) => `${s.firstName} ${s.lastName}`.toLowerCase().includes(w)))
+      .map((s) => ({ ...s, classroom: 'CP-A', class: null, parentEmail: '' }));
     return { items: rows.slice(0, pageSize), total: rows.length, page: 1, pageSize };
   };
 }
