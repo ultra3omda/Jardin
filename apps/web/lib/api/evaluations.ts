@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -107,24 +107,15 @@ export interface GradeSheet {
   evaluations: SheetEvaluation[];
 }
 
-const sheetKey = (classId: string, gradePeriodId?: string): QueryKey => [
-  'evaluations',
-  'sheet',
-  classId,
-  gradePeriodId ?? 'current',
-];
-
 /** The pupils of a class, its tests of a term (the one that runs by default) and every mark. */
-export function useGradeSheet(classId: string, gradePeriodId?: string) {
-  const key = sheetKey(classId, gradePeriodId);
-  const sheet = useResource<GradeSheet>(key, (token) =>
+export const useGradeSheet = (classId: string, gradePeriodId?: string) =>
+  useResource<GradeSheet>(['evaluations', 'sheet', classId, gradePeriodId ?? 'current'], (token) =>
     apiGet(withQuery(`${BASE}/grid`, { classId, gradePeriodId }), token),
   );
-  return { ...sheet, key };
-}
 
-/** The mark of one pupil in one test. */
+/** The mark of one pupil in one test of a class. */
 interface Mark {
+  classId: string;
   evaluationId: string;
   studentId: string;
 }
@@ -174,7 +165,7 @@ function isTemporary(error: unknown): boolean {
  * Saves one mark of a sheet on screen, and removes it for `null`. The sheet is corrected in
  * place: reading it again after each mark of a class would be thirty more requests.
  */
-export function useSaveMark(sheet: QueryKey, mark: Mark) {
+export function useSaveMark(mark: Mark) {
   const token = useAuthStore((s) => s.accessToken);
   const client = useQueryClient();
   return useMutation({
@@ -182,13 +173,14 @@ export function useSaveMark(sheet: QueryKey, mark: Mark) {
     scope: { id: `mark:${mark.evaluationId}:${mark.studentId}` },
     mutationFn: (score: number | null) => sendMark(requireToken(token), mark, score),
     retry: (failures, error) => failures < RETRIES && isTemporary(error),
-    onSuccess: async (score) => {
-      // A sheet being read right now may still hold the previous mark.
-      await client.cancelQueries({ queryKey: sheet });
-      client.setQueryData<GradeSheet>(
-        sheet,
-        (current) => current && withMark(current, mark, score),
-      );
+    onSuccess: (score) => {
+      const sheets = { queryKey: ['evaluations', 'sheet', mark.classId] };
+      client.setQueriesData<GradeSheet>(sheets, (sheet) => sheet && withMark(sheet, mark, score));
+      // A sheet being read at this moment may come back with the previous mark.
+      void client.invalidateQueries({
+        ...sheets,
+        predicate: ({ state }) => state.fetchStatus === 'fetching',
+      });
       void client.invalidateQueries({ queryKey: ['evaluations', 'list'] });
       void client.invalidateQueries({ queryKey: ['bulletins'] });
     },
