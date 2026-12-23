@@ -15,6 +15,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
 import { useGradeSheet, type GradeSheet } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useLastKnown } from '@/lib/grades/use-last-known';
 
 import { NewEvaluationDialog } from '../../../evaluations/new-evaluation-dialog';
 import { EvaluationCard } from './evaluation-card';
@@ -29,64 +30,40 @@ interface Choice {
 /** The marks of a class, one term at a time. */
 export function GradesClient({ classId, ...asked }: Choice & { classId: string }): JSX.Element {
   const [chosen, setChosen] = useState<Choice>(asked);
-  const sheet = useGradeSheet(classId, chosen.periodId);
-
-  if (!sheet.data) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Notes" />
-        {sheet.isError ? (
-          <ErrorRetry
-            message="Impossible de charger les notes de cette classe."
-            onRetry={() => {
-              // The term of an old link may no longer exist.
-              setChosen({});
-              sheet.refetch();
-            }}
-          />
-        ) : (
-          <TableSkeleton rows={6} cols={2} />
-        )}
-      </div>
-    );
-  }
-  return (
-    <Sheet
-      key={sheet.data.period?.id}
-      sheet={sheet.data}
-      evaluationId={chosen.evaluationId}
-      onChoose={(choice) => setChosen({ ...chosen, ...choice })}
-    />
-  );
-}
-
-interface SheetProps {
-  sheet: GradeSheet;
-  evaluationId?: string;
-  onChoose: (choice: Choice) => void;
-}
-
-function Sheet({ sheet, evaluationId, onChoose }: SheetProps): JSX.Element {
-  const { classId, className, schoolYear, period, canEdit } = sheet;
-  const [isCreating, setIsCreating] = useState(false);
+  const { data: sheet, isError, refetch } = useGradeSheet(classId, chosen.periodId);
+  // The heading and the list of terms stay in place while another term is read.
+  const heading = useLastKnown(sheet);
   const unsaved = useUnsavedMarks();
+  const choose = (choice: Choice) => setChosen({ ...chosen, ...choice });
+  const retry = () => {
+    // The term of an old link may no longer exist.
+    if (!heading) setChosen({});
+    refetch();
+  };
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={`Notes — ${className}`}
-        description={`Année ${schoolYear}`}
-        actions={
-          canEdit && (
-            <Button variant="accent" onClick={() => setIsCreating(true)}>
-              + Nouvelle évaluation
-            </Button>
-          )
-        }
-      />
-      <TermChoice sheet={sheet} hasUnsavedMarks={unsaved.hasAny} onChoose={onChoose} />
-      {period && !canEdit && <ReadOnlyNotice isClosed={period.isClosed} />}
-      {period && <Evaluations sheet={sheet} evaluationId={evaluationId} unsaved={unsaved} />}
+      <SheetHeading sheet={heading} canCreate={Boolean(sheet?.canEdit)} {...{ unsaved, choose }} />
+      {heading && (
+        <TermChoice
+          sheet={heading}
+          chosenId={chosen.periodId}
+          hasUnsavedMarks={unsaved.hasAny}
+          onChoose={choose}
+        />
+      )}
+      {sheet?.period ? (
+        <Evaluations
+          key={sheet.period.id}
+          sheet={sheet}
+          evaluationId={chosen.evaluationId}
+          unsaved={unsaved}
+        />
+      ) : isError ? (
+        <ErrorRetry message="Impossible de charger les notes de cette classe." onRetry={retry} />
+      ) : (
+        !sheet && <TableSkeleton rows={6} cols={2} />
+      )}
       {unsaved.problemCount > 0 && (
         <p
           role="status"
@@ -95,23 +72,54 @@ function Sheet({ sheet, evaluationId, onChoose }: SheetProps): JSX.Element {
           {notSaved(unsaved.problemCount)}
         </p>
       )}
-      {isCreating && period && (
-        <NewEvaluationDialog
-          schoolClass={{ id: classId, name: className, schoolYear }}
-          preset={{ gradePeriodId: period.id }}
-          onCreated={({ id, gradePeriodId }) => {
-            // Going to another term would lose the marks being typed in this one.
-            if (gradePeriodId === period.id) onChoose({ evaluationId: id });
-            else if (!unsaved.hasAny) onChoose({ periodId: gradePeriodId, evaluationId: id });
-          }}
-          onClose={() => setIsCreating(false)}
-        />
-      )}
     </div>
   );
 }
 
-function ReadOnlyNotice({ isClosed }: { isClosed: boolean }): JSX.Element {
+type UnsavedMarks = ReturnType<typeof useUnsavedMarks>;
+
+interface SheetHeadingProps {
+  sheet?: GradeSheet;
+  canCreate: boolean;
+  unsaved: UnsavedMarks;
+  choose: (choice: Choice) => void;
+}
+
+function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps): JSX.Element {
+  const [isCreating, setIsCreating] = useState(false);
+  if (!sheet) return <PageHeader title="Notes" />;
+  const { classId, className, schoolYear, period } = sheet;
+
+  return (
+    <>
+      <PageHeader
+        title={`Notes — ${className}`}
+        description={`Année ${schoolYear}`}
+        actions={
+          canCreate && (
+            <Button variant="accent" onClick={() => setIsCreating(true)}>
+              + Nouvelle évaluation
+            </Button>
+          )
+        }
+      />
+      {isCreating && (
+        <NewEvaluationDialog
+          schoolClass={{ id: classId, name: className, schoolYear }}
+          preset={{ gradePeriodId: period?.id }}
+          onCreated={({ id, gradePeriodId }) => {
+            // Going to another term would lose the marks being typed in this one.
+            if (gradePeriodId === period?.id) choose({ evaluationId: id });
+            else if (!unsaved.hasAny) choose({ periodId: gradePeriodId, evaluationId: id });
+          }}
+          onClose={() => setIsCreating(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function ReadOnlyNotice({ isClosed }: { isClosed?: boolean }): JSX.Element {
   return (
     <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
       {isClosed
@@ -121,11 +129,20 @@ function ReadOnlyNotice({ isClosed }: { isClosed: boolean }): JSX.Element {
   );
 }
 
+interface TermChoiceProps {
+  sheet: GradeSheet;
+  /** The term asked for, which may still be on its way. */
+  chosenId?: string;
+  hasUnsavedMarks: boolean;
+  onChoose: (choice: Choice) => void;
+}
+
 function TermChoice({
   sheet: { periods, period, schoolYear },
+  chosenId,
   hasUnsavedMarks,
   onChoose,
-}: Pick<SheetProps, 'sheet' | 'onChoose'> & { hasUnsavedMarks: boolean }): JSX.Element {
+}: TermChoiceProps): JSX.Element {
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   /** The term asked for while marks are not saved: leaving would lose them. */
   const [asked, setAsked] = useState<string | null>(null);
@@ -148,7 +165,7 @@ function TermChoice({
     <div className="max-w-xs">
       <FormField label="Période">
         <SelectBox
-          value={period.id}
+          value={chosenId ?? period.id}
           onChange={({ target }) =>
             hasUnsavedMarks ? setAsked(target.value) : onChoose({ periodId: target.value })
           }
@@ -163,20 +180,28 @@ function TermChoice({
         confirmLabel="Changer de période"
         cancelLabel="Rester ici"
         destructive
-        onConfirm={() => asked && onChoose({ periodId: asked })}
+        onConfirm={() => {
+          if (asked) onChoose({ periodId: asked });
+          setAsked(null);
+        }}
         onCancel={() => setAsked(null)}
       />
     </div>
   );
 }
 
+interface EvaluationsProps {
+  sheet: GradeSheet;
+  /** The one to open, besides the latest. */
+  evaluationId?: string;
+  unsaved: UnsavedMarks;
+}
+
 function Evaluations({
-  sheet: { classId, pupils, evaluations, canEdit },
+  sheet: { classId, period, pupils, evaluations, canEdit },
   evaluationId,
   unsaved,
-}: Pick<SheetProps, 'sheet' | 'evaluationId'> & {
-  unsaved: ReturnType<typeof useUnsavedMarks>;
-}): JSX.Element {
+}: EvaluationsProps): JSX.Element {
   const latestFirst = [...evaluations].reverse();
   // Chosen once: an evaluation added by a colleague must not fold the one being filled in.
   const [firstOpen] = useState(
@@ -196,6 +221,7 @@ function Evaluations({
   }
   return (
     <div className="space-y-4">
+      {!canEdit && <ReadOnlyNotice isClosed={period?.isClosed} />}
       {latestFirst.map((evaluation) => (
         <EvaluationCard
           key={evaluation.id}

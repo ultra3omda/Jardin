@@ -8,9 +8,10 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { useSaveMark, type SheetPupil } from '@/lib/api/evaluations';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { pupilName } from '@/lib/grades/pupil-name';
 import { readScore, scoreText, type ScoreProblem } from '@/lib/grades/score-input';
 
-import { pupilName, type CellState } from './unsaved-marks';
+import type { CellState } from './unsaved-marks';
 
 interface ScoreCellProps {
   classId: string;

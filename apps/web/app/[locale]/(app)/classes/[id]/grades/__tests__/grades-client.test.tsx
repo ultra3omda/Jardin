@@ -362,6 +362,26 @@ describe('a mark that is cleared', () => {
 });
 
 describe('changing the term', () => {
+  it('leaves the list of terms in place, with the focus, while the marks are read', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const slow = new Promise((resolve) => (answer = resolve));
+    fakeGradebook({
+      [GRID]: ({ searchParams }) => (searchParams.get('gradePeriodId') === 't3' ? slow : sheet()),
+    });
+    const user = open();
+    await cell('Lina BEN ALI');
+    const terms = screen.getByLabelText('Période');
+
+    await user.selectOptions(terms, 't3');
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(terms).toHaveFocus();
+    expect(terms).toHaveValue('t3');
+    await act(async () => answer(sheet({ period: T3, evaluations: [] })));
+    expect(await screen.findByText('Aucune évaluation dans cette période')).toBeInTheDocument();
+    expect(terms).toHaveFocus();
+  });
+
   it('asks first while a mark is not saved', async () => {
     const { requested } = fakeGradebook({ [GRID]: () => sheet() });
     const user = open();

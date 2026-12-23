@@ -4,12 +4,13 @@ import { ChevronDown } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
 
 import type { SheetEvaluation, SheetPupil } from '@/lib/api/evaluations';
+import { pupilName } from '@/lib/grades/pupil-name';
 import { dayText } from '@/lib/grades/school-terms';
 import { scoreText } from '@/lib/grades/score-input';
 import { cn } from '@/lib/utils';
 
 import { ScoreCell } from './score-cell';
-import { notSaved, pupilName, type CellState } from './unsaved-marks';
+import { notSaved, type CellState } from './unsaved-marks';
 
 interface EvaluationCardProps {
   classId: string;

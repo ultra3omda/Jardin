@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from 'react';
 
-import type { SheetPupil } from '@/lib/api/evaluations';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
 /** A mark not on record yet: `waiting` to leave or on its way, or stopped by a `problem`. */
@@ -34,8 +33,4 @@ export function notSaved(count: number): string {
   return count > 1
     ? `${count} notes ne sont pas enregistrées.`
     : `${count} note n'est pas enregistrée.`;
-}
-
-export function pupilName({ firstName, lastName }: SheetPupil): string {
-  return `${lastName.toUpperCase()} ${firstName}`;
 }
