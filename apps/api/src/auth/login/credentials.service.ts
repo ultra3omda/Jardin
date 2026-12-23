@@ -13,7 +13,7 @@ import { normalizeEmail } from '../../users/accounts/new-account';
 import type { LoginDto } from '../dto/login.dto';
 import { openAccountsWhere } from '../utils/open-accounts.utils';
 import type { RequestMeta } from '../utils/request-meta.utils';
-import { LoginAttemptsService } from './login-attempts.service';
+import { LoginAttemptsService, type LoginTarget } from './login-attempts.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
 /**
@@ -49,21 +49,31 @@ export class CredentialsService {
   async authenticate(dto: LoginDto, meta: RequestMeta): Promise<AccountWithSchool> {
     const accounts = await this.findAccounts(dto);
     const target = { email: normalizeEmail(dto.email), accounts };
-    const open = await this.attempts.findOpen(target, meta.ip);
-    if (!open) {
-      await this.attempts.recordRefusal(target, meta);
-      throw new ForbiddenException({
-        code: 'ACCOUNT_TEMPORARILY_LOCKED',
-        message:
-          'Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.',
-      });
-    }
+    const open = await this.findOpen(target, meta);
+    const right = await this.findMatches(open, dto.password);
+    // Passwords sent all together were let through before any of them had failed.
+    const stillOpen = await this.findOpen(target, meta);
 
-    const matches = await this.findMatches(open, dto.password);
+    const matches = right.filter((account) => stillOpen.includes(account));
     if (matches.length > 0) return this.pickOne(matches);
 
     await this.attempts.recordFailure(target, meta);
     throw new UnauthorizedException('Invalid credentials');
+  }
+
+  /** The accounts a password may be tried on. @throws when the place it comes from has to wait. */
+  private async findOpen(
+    target: LoginTarget<AccountWithSchool>,
+    meta: RequestMeta,
+  ): Promise<readonly AccountWithSchool[]> {
+    const open = await this.attempts.findOpen(target, meta.ip);
+    if (open) return open;
+    await this.attempts.recordRefusal(target, meta);
+    throw new ForbiddenException({
+      code: 'ACCOUNT_TEMPORARILY_LOCKED',
+      message:
+        'Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.',
+    });
   }
 
   private async findAccounts({ email, tenantSlug }: LoginDto): Promise<AccountWithSchool[]> {
