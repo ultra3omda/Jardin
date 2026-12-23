@@ -41,7 +41,7 @@ export function FormSheet({ visible, title, onClose, children, footer }: FormShe
                 paddingHorizontal: 16,
                 paddingBottom: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: colors.paper[100],
+                borderBottomColor: colors.line,
               }}
             >
               <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
@@ -63,7 +63,7 @@ export function FormSheet({ visible, title, onClose, children, footer }: FormShe
                   padding: 16,
                   paddingBottom: Platform.OS === 'ios' ? 28 : 16,
                   borderTopWidth: 1,
-                  borderTopColor: colors.paper[100],
+                  borderTopColor: colors.line,
                 }}
               >
                 {footer}

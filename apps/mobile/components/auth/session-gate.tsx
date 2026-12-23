@@ -88,7 +88,7 @@ function StartUpSpinner() {
     >
       <ActivityIndicator
         size="large"
-        color={colors.ambre[500]}
+        color={colors.action}
         accessibilityLabel="Ouverture de Klasso"
       />
       {isSlow ? (

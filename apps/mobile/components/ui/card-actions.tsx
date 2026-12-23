@@ -16,7 +16,7 @@ export function CardActions({ of, onEdit, onRemove, removeLabel = 'Supprimer' }:
   return (
     <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
       <Action label="Modifier" of={of} color={colors.teal[700]} onPress={onEdit} />
-      <Action label={removeLabel} of={of} color={colors.status.danger500} onPress={onRemove} />
+      <Action label={removeLabel} of={of} color={colors.danger} onPress={onRemove} />
     </View>
   );
 }

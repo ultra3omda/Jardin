@@ -15,7 +15,7 @@ export function MenuCard({ menu, children }: { menu: CanteenMenu; children?: Rea
         borderRadius: radius.lg,
         padding: 14,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         marginBottom: 10,
       }}
     >

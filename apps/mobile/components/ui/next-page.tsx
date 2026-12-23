@@ -21,7 +21,7 @@ export function NextPage({ label, list }: NextPageProps) {
       {list.isFetchNextPageError ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, textAlign: 'center' }}
+          style={{ fontSize: 13, color: colors.danger, textAlign: 'center' }}
         >
           La suite n&apos;a pas pu être chargée.
         </Text>

@@ -1,6 +1,7 @@
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { useTheme } from '../theme';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -30,7 +31,9 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const confirmBg = destructive ? colors.status.danger500 : colors.ambre[500];
+  const theme = useTheme();
+  const confirmBg = destructive ? colors.danger : theme.primary;
+  const confirmText = destructive ? colors.white : theme.onPrimary;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View
@@ -68,7 +71,7 @@ export function ConfirmDialog({
                 paddingVertical: 12,
                 borderRadius: radius.md,
                 borderWidth: 1,
-                borderColor: colors.paper[100],
+                borderColor: colors.line,
                 alignItems: 'center',
               }}
             >
@@ -92,8 +95,8 @@ export function ConfirmDialog({
                 opacity: loading ? 0.7 : 1,
               }}
             >
-              {loading ? <ActivityIndicator color={colors.white} style={{ marginEnd: 8 }} /> : null}
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.white }}>
+              {loading ? <ActivityIndicator color={confirmText} style={{ marginEnd: 8 }} /> : null}
+              <Text style={{ fontSize: 15, fontWeight: '700', color: confirmText }}>
                 {confirmLabel}
               </Text>
             </Pressable>

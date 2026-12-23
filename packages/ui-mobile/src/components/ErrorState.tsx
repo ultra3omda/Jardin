@@ -33,7 +33,7 @@ export function ErrorState({ message, retryLabel = 'Réessayer', onRetry }: Erro
           marginBottom: 16,
         }}
       >
-        <Ionicons name="alert-circle-outline" size={32} color={colors.status.danger500} />
+        <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
       </View>
       <Text
         style={{

@@ -59,9 +59,7 @@ function LessonRow({ lesson }: { lesson: TimeSlot }) {
   const when = `${dayName(lesson.dayOfWeek)} · ${lesson.periodStart}–${lesson.periodEnd}`;
 
   return (
-    <View
-      style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.paper[100] }}
-    >
+    <View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900] }}>{when}</Text>
@@ -73,9 +71,7 @@ function LessonRow({ lesson }: { lesson: TimeSlot }) {
           accessibilityLabel={`Supprimer le créneau ${lesson.subject}, ${when}`}
           hitSlop={8}
         >
-          <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
-            Suppr.
-          </Text>
+          <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>Suppr.</Text>
         </Pressable>
       </View>
       <Refusal error={remove.error} />

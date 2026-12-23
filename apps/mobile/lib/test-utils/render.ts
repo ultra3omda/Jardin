@@ -1,10 +1,12 @@
 /**
  * Renders a component for a test and finds things the way a user or a screen
- * reader does: by visible text, by role and by accessible name. What a test
- * renders is unmounted when it ends.
+ * reader does: by visible text, by role and by accessible name. When a test ends,
+ * what it leaves on the screen has to be readable, then it is unmounted.
  */
 import { act, type ReactElement } from 'react';
 import { create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+import { assertReadable } from './unreadable-texts';
 
 type HostNode = ReactTestInstance & { type: string };
 
@@ -47,8 +49,12 @@ export interface Screen {
 const mountedScreens = new Set<ReactTestRenderer>();
 
 afterEach(() => {
-  act(() => mountedScreens.forEach((mounted) => mounted.unmount()));
-  mountedScreens.clear();
+  try {
+    mountedScreens.forEach(({ root }) => assertReadable(root));
+  } finally {
+    act(() => mountedScreens.forEach((mounted) => mounted.unmount()));
+    mountedScreens.clear();
+  }
 });
 
 /** Kept aside because a test may install fake timers. */
@@ -140,6 +146,7 @@ export async function render(element: ReactElement): Promise<Screen> {
     },
     unmount: () => {
       act(() => mounted.unmount());
+      mountedScreens.delete(mounted);
     },
   };
 }

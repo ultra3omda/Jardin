@@ -11,8 +11,8 @@ import { StatusChoice } from './status-choice';
 
 const STATUSES: { value: SubmissionStatus; color: string }[] = [
   { value: 'PENDING', color: colors.ink[500] },
-  { value: 'SUBMITTED', color: colors.status.success500 },
-  { value: 'LATE', color: colors.ambre[600] },
+  { value: 'SUBMITTED', color: colors.success },
+  { value: 'LATE', color: colors.action },
 ];
 
 interface SubmissionCardProps {
@@ -33,7 +33,7 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 12,
         marginBottom: 8,
       }}
@@ -56,7 +56,7 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
       {recording.isError ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}
+          style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
         >
           « {submissionLabel(recording.variables)} » n&apos;est pas enregistré.{' '}
           {recording.error.message}

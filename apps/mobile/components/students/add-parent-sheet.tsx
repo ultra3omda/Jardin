@@ -121,7 +121,7 @@ export function AddParentSheet({ visible, onClose, onCreated }: AddParentSheetPr
                   fontFamily: fonts.bodyBold,
                   letterSpacing: 1,
                   textTransform: 'uppercase',
-                  color: colors.gold[700],
+                  color: colors.warning,
                 }}
               >
                 Mot de passe provisoire — affiché une seule fois
@@ -189,7 +189,7 @@ export function AddParentSheet({ visible, onClose, onCreated }: AddParentSheetPr
             autoCorrect={false}
           />
           {mutation.error ? (
-            <Text style={{ fontSize: 12, color: colors.status.danger500, fontFamily: fonts.body }}>
+            <Text style={{ fontSize: 12, color: colors.danger, fontFamily: fonts.body }}>
               {(mutation.error as Error).message}
             </Text>
           ) : null}

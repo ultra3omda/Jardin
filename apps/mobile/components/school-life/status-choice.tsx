@@ -36,7 +36,7 @@ export function StatusChoice({
         justifyContent: 'center',
         backgroundColor: isChosen ? color : colors.paper[50],
         borderWidth: 1,
-        borderColor: isChosen ? color : colors.paper[100],
+        borderColor: isChosen ? color : colors.line,
       }}
     >
       <Text

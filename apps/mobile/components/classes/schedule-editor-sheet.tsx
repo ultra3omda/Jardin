@@ -34,7 +34,7 @@ export function ScheduleEditorSheet({ schoolClass, onClose }: ScheduleEditorShee
       <View
         style={{
           borderTopWidth: 1,
-          borderTopColor: colors.paper[100],
+          borderTopColor: colors.line,
           paddingTop: 12,
           marginTop: 4,
         }}

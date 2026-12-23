@@ -50,7 +50,7 @@ export function CardSkeleton({ height = 80 }: CardSkeletonProps) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         justifyContent: 'space-between',
       }}

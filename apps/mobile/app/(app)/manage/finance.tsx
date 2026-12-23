@@ -138,7 +138,7 @@ export default function ManageFinanceScreen() {
         {isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
         ) : isError ? (
-          <Text style={{ color: colors.status.danger500 }}>Erreur de chargement.</Text>
+          <Text style={{ color: colors.danger }}>Erreur de chargement.</Text>
         ) : invoices.length === 0 ? (
           <EmptyState icon="card-outline" title="Aucune facture" description="Créez-en une avec le bouton +." />
         ) : (
@@ -252,7 +252,7 @@ export default function ManageFinanceScreen() {
           keyboardType="numbers-and-punctuation"
         />
         {createM.error ? (
-          <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
+          <Text style={{ fontSize: 13, color: colors.danger }}>
             Erreur : {(createM.error as Error).message}
           </Text>
         ) : null}
@@ -287,7 +287,7 @@ export default function ManageFinanceScreen() {
         />
         <Picker label="Moyen de paiement" value={method} onChange={setMethod} options={METHOD_OPTIONS} />
         {payM.error ? (
-          <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
+          <Text style={{ fontSize: 13, color: colors.danger }}>
             Erreur : {(payM.error as Error).message}
           </Text>
         ) : null}

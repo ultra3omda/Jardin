@@ -24,7 +24,7 @@ const CARD = {
   padding: 14,
   borderRadius: radius.lg,
   borderWidth: 1,
-  borderColor: colors.paper[100],
+  borderColor: colors.line,
   backgroundColor: colors.white,
 } as const;
 

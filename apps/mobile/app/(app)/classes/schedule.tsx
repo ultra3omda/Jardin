@@ -20,7 +20,7 @@ export default function TeacherScheduleScreen() {
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
       ) : isError ? (
         <Pressable onPress={() => void refetch()} style={{ marginTop: 24 }}>
-          <Text style={{ color: colors.status.danger500, textAlign: 'center' }}>
+          <Text style={{ color: colors.danger, textAlign: 'center' }}>
             Erreur de chargement. Toucher pour réessayer.
           </Text>
         </Pressable>

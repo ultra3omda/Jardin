@@ -35,8 +35,8 @@ export function CheckField({ label, hint, isChecked, onChange }: CheckFieldProps
           height: BOX_SIZE,
           borderRadius: 6,
           borderWidth: 2,
-          borderColor: isChecked ? colors.ambre[600] : colors.ink[300],
-          backgroundColor: isChecked ? colors.ambre[600] : colors.surface,
+          borderColor: isChecked ? colors.action : colors.outline,
+          backgroundColor: isChecked ? colors.action : colors.surface,
           alignItems: 'center',
           justifyContent: 'center',
         }}

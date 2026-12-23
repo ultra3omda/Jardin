@@ -49,11 +49,11 @@ function ChildSchedule({ child }: { child: MyChild }) {
       </Text>
 
       {!child.classId ? (
-        <Text style={{ fontSize: 13, color: colors.ink[300] }}>Pas de classe rattachée.</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>Pas de classe rattachée.</Text>
       ) : isLoading ? (
         <Skeleton height={96} radius={radius.lg} />
       ) : slots.length === 0 ? (
-        <Text style={{ fontSize: 13, color: colors.ink[300] }}>Emploi du temps non encore renseigné.</Text>
+        <Text style={{ fontSize: 13, color: colors.muted }}>Emploi du temps non encore renseigné.</Text>
       ) : (
         <ScheduleGrid slots={slots} secondary="room" />
       )}

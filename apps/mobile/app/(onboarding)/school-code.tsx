@@ -81,7 +81,7 @@ export default function SchoolCodeScreen() {
           </Text>
           <Text
             style={{
-              color: colors.gold[100],
+              color: colors.gold[50],
               fontSize: 12,
               marginTop: 2,
               textTransform: 'uppercase',
@@ -137,7 +137,7 @@ export default function SchoolCodeScreen() {
             value={code}
             onChangeText={setCode}
             placeholder="ex : mon-ecole"
-            placeholderTextColor={colors.ink[300]}
+            placeholderTextColor={colors.muted}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="done"
@@ -150,7 +150,7 @@ export default function SchoolCodeScreen() {
               fontSize: 14,
               color: colors.ink[900],
               borderWidth: 1,
-              borderColor: colors.paper[100],
+              borderColor: colors.outline,
             }}
           />
 
@@ -169,7 +169,7 @@ export default function SchoolCodeScreen() {
               backgroundColor: colors.paper[100],
               borderRadius: radius.lg,
               borderWidth: 1,
-              borderColor: colors.paper[100],
+              borderColor: colors.line,
             }}
           >
             <Text

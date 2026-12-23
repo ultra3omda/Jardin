@@ -55,7 +55,7 @@ export function ObservationForm() {
       {saveError ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 10 }}
+          style={{ fontSize: 13, color: colors.danger, marginBottom: 10 }}
         >
           L&apos;observation n&apos;est pas enregistrée. {saveError.message}
         </Text>
@@ -66,7 +66,7 @@ export function ObservationForm() {
           style={{
             fontSize: 13,
             fontWeight: '700',
-            color: colors.status.success500,
+            color: colors.success,
             marginBottom: 10,
           }}
         >

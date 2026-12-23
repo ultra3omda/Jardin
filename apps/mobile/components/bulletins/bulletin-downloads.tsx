@@ -23,7 +23,7 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
       }}
     >
@@ -88,7 +88,7 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
         accessibilityState={{ busy: download.isPending, disabled: download.isPending }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
       >
-        <Ionicons name="download-outline" size={18} color={colors.ambre[600]} />
+        <Ionicons name="download-outline" size={18} color={colors.action} />
         <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>{title}</Text>
         {download.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
       </Pressable>

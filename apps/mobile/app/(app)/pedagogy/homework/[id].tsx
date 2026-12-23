@@ -89,7 +89,7 @@ function Assignment({ homework }: { homework: Homework }) {
           backgroundColor: colors.white,
           borderRadius: radius.lg,
           borderWidth: 1,
-          borderColor: colors.paper[100],
+          borderColor: colors.line,
           padding: 14,
           marginTop: 12,
         }}

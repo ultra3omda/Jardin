@@ -18,7 +18,7 @@ export function SheetFooter({ submitLabel, onSubmit, onCancel, saving }: SheetFo
   return (
     <View style={{ gap: 12 }}>
       {saving.error ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
           Erreur : {saving.error.message}
         </Text>
       ) : null}

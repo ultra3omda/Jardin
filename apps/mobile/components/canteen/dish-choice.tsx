@@ -73,9 +73,7 @@ function ChosenDish({ dish, onRemove }: { dish: MenuDish; onRemove: () => void }
         accessibilityLabel={`Retirer ${dish.name}`}
         hitSlop={8}
       >
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.status.danger500 }}>
-          Retirer
-        </Text>
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Retirer</Text>
       </Pressable>
     </View>
   );

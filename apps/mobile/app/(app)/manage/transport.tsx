@@ -107,7 +107,7 @@ export default function ManageTransportScreen() {
                 backgroundColor: colors.white,
                 borderRadius: radius.lg,
                 borderWidth: 1,
-                borderColor: colors.paper[100],
+                borderColor: colors.line,
                 padding: 14,
                 marginBottom: 10,
               }}
@@ -120,7 +120,7 @@ export default function ManageTransportScreen() {
                   accessibilityLabel={`Supprimer ${r.name}`}
                   hitSlop={8}
                 >
-                  <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>Suppr.</Text>
+                  <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>Suppr.</Text>
                 </Pressable>
               </View>
               <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>
@@ -140,7 +140,7 @@ export default function ManageTransportScreen() {
                   marginTop: 10,
                   alignSelf: 'flex-start',
                   borderWidth: 1,
-                  borderColor: colors.ambre[500],
+                  borderColor: colors.action,
                   borderRadius: 8,
                   paddingHorizontal: 12,
                   paddingVertical: 6,
@@ -193,7 +193,7 @@ export default function ManageTransportScreen() {
         <FormField label="Chauffeur" value={driverName} onChangeText={setDriverName} />
         <FormField label="Téléphone chauffeur" value={driverPhone} onChangeText={setDriverPhone} keyboardType="phone-pad" />
         {createM.error ? (
-          <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
+          <Text style={{ fontSize: 13, color: colors.danger }}>
             Erreur : {(createM.error as Error).message}
           </Text>
         ) : null}

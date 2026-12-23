@@ -11,7 +11,7 @@ interface ChoicesNotLoadedProps {
 export function ChoicesNotLoaded({ message, onRetry }: ChoicesNotLoadedProps) {
   return (
     <View style={{ marginBottom: 14, gap: 8 }}>
-      <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+      <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
         {message}
       </Text>
       <Button label="Réessayer" variant="secondary" onPress={onRetry} />

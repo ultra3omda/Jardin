@@ -38,7 +38,7 @@ export function Composer({
       {send.isError ? (
         <Text
           accessibilityRole="alert"
-          style={{ color: colors.status.danger500, fontSize: 13, marginBottom: 8 }}
+          style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
         >
           Message non envoyé. Vérifiez votre réseau, puis réessayez.
         </Text>

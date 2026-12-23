@@ -184,7 +184,7 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       />
 
       {mutation.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 12 }}>
+        <Text style={{ fontSize: 13, color: colors.danger, marginBottom: 12 }}>
           Erreur : {(mutation.error as Error).message}
         </Text>
       ) : null}
@@ -213,7 +213,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
         fontWeight: '700',
         textTransform: 'uppercase',
         letterSpacing: 1,
-        color: colors.ink[300],
+        color: colors.muted,
         marginTop: 12,
         marginBottom: 10,
       }}

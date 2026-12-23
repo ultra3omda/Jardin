@@ -31,7 +31,7 @@ export function MealDayCard({ day, isToday, meal, isBusy, onToggle, children }: 
         marginBottom: 10,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: isBooked ? colors.teal[100] : colors.paper[100],
+        borderColor: isBooked ? colors.teal[100] : colors.line,
         backgroundColor: colors.white,
       }}
     >

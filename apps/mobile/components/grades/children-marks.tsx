@@ -123,7 +123,7 @@ function SubjectLine({ subject }: { subject: SubjectGrade }) {
         alignItems: 'center',
         gap: 8,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <View style={{ flex: 1 }}>

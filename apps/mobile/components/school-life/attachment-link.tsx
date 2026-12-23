@@ -13,7 +13,7 @@ export function AttachmentLink({ address }: { address: string | null | undefined
       accessibilityLabel="Ouvrir la pièce jointe"
       style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
     >
-      <Text style={{ fontSize: 13, color: colors.ambre[600], fontWeight: '600' }}>
+      <Text style={{ fontSize: 13, color: colors.action, fontWeight: '600' }}>
         📎 Ouvrir la pièce jointe
       </Text>
     </Pressable>

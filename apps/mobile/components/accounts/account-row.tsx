@@ -29,7 +29,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -45,7 +45,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
         <RowButton
           label={isClosed ? 'Réactiver' : 'Désactiver'}
           name={name}
-          color={isClosed ? colors.ink[900] : colors.status.danger500}
+          color={isClosed ? colors.ink[900] : colors.danger}
           disabled={change.isPending}
           onPress={() => (isClosed ? change.mutate(true) : setIsAsking(true))}
         />

@@ -117,7 +117,7 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
       {saveM.error ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}
+          style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
         >
           {saveM.error.message}
         </Text>

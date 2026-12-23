@@ -15,7 +15,7 @@ module.exports = {
           primary: 'rgb(var(--brand-primary) / <alpha-value>)',
           secondary: 'rgb(var(--brand-secondary) / <alpha-value>)',
         },
-        // V7 design tokens (web-aligned)
+        // The tokens of @klasso/ui-mobile, checked by lib/__tests__/design-tokens.test.ts.
         navy: {
           500: '#94a3b8',
           600: '#6b7280',
@@ -24,14 +24,14 @@ module.exports = {
           900: '#0f1419',
         },
         ambre: {
-          50: '#fff7e0',
-          100: '#fef3c7',
-          500: '#fbb13c',
-          600: '#e89218',
-          700: '#b45309',
+          50: '#ffece4',
+          100: '#ffceba',
+          500: '#ff4318',
+          600: '#f2330a',
+          700: '#cc2606',
         },
         paper: {
-          50: '#f4f4ef',
+          50: '#f7f2e9',
           100: '#fafbfc',
         },
         surface: '#ffffff',

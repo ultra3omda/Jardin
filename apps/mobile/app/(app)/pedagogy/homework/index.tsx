@@ -48,7 +48,7 @@ function HomeworkCard({ homework }: { homework: Homework }) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -60,7 +60,7 @@ function HomeworkCard({ homework }: { homework: Homework }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <StatusChip
           label={`${submittedCount} rendu${submittedCount > 1 ? 's' : ''}`}
-          color={isDone ? colors.status.success500 : colors.ambre[600]}
+          color={isDone ? colors.success : colors.action}
         />
         {homework.attachmentUrl ? (
           <Text style={{ fontSize: 12, color: colors.ink[500] }}>📎 pièce jointe</Text>

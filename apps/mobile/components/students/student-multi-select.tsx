@@ -51,7 +51,7 @@ export function StudentMultiSelect({
           disabled={allChecked}
           style={{
             borderWidth: 1,
-            borderColor: colors.paper[100],
+            borderColor: colors.line,
             borderRadius: 8,
             paddingHorizontal: 10,
             paddingVertical: 5,
@@ -65,7 +65,7 @@ export function StudentMultiSelect({
           disabled={value.length === 0}
           style={{
             borderWidth: 1,
-            borderColor: colors.paper[100],
+            borderColor: colors.line,
             borderRadius: 8,
             paddingHorizontal: 10,
             paddingVertical: 5,
@@ -97,8 +97,8 @@ export function StudentMultiSelect({
                   height: 22,
                   borderRadius: 6,
                   borderWidth: 2,
-                  borderColor: checked ? colors.ambre[500] : colors.paper[100],
-                  backgroundColor: checked ? colors.ambre[500] : colors.white,
+                  borderColor: checked ? colors.action : colors.line,
+                  backgroundColor: checked ? colors.action : colors.white,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}

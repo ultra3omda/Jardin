@@ -43,7 +43,7 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
       {failure ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginTop: 6 }}
+          style={{ fontSize: 13, color: colors.danger, marginTop: 6 }}
         >
           {failure}
         </Text>
@@ -55,18 +55,14 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
 function Attached({ onRemove }: { onRemove: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ flex: 1, fontSize: 13, color: colors.status.success500 }}>
-        📎 Fichier joint
-      </Text>
+      <Text style={{ flex: 1, fontSize: 13, color: colors.success }}>📎 Fichier joint</Text>
       <Pressable
         onPress={onRemove}
         accessibilityRole="button"
         accessibilityLabel="Retirer la pièce jointe"
         style={{ minHeight: 44, justifyContent: 'center' }}
       >
-        <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
-          Retirer
-        </Text>
+        <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>Retirer</Text>
       </Pressable>
     </View>
   );
@@ -87,7 +83,7 @@ function AttachButton({ isSending, onPress }: { isSending: boolean; onPress: () 
         borderRadius: radius.md,
         borderWidth: 1,
         borderStyle: 'dashed',
-        borderColor: colors.ink[300],
+        borderColor: colors.outline,
         alignItems: 'center',
         opacity: isPhoneApp ? 0.5 : 1,
       }}

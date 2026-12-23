@@ -149,7 +149,7 @@ export function JournalComposer({
 function ErrorText({ text }: { text?: string | null }) {
   if (!text) return null;
   return (
-    <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+    <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
       {text}
     </Text>
   );
@@ -242,7 +242,7 @@ function PhotoField({
             accessibilityLabel="Retirer la photo"
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
+            <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
               Retirer la photo
             </Text>
           </Pressable>
@@ -259,7 +259,7 @@ function PhotoField({
             borderRadius: radius.md,
             borderWidth: 1,
             borderStyle: 'dashed',
-            borderColor: colors.ink[300],
+            borderColor: colors.outline,
             alignItems: 'center',
             opacity: isPhoneApp ? 0.5 : 1,
           }}

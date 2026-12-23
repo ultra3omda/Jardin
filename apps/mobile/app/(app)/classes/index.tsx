@@ -7,6 +7,7 @@ import { YearPicker } from '@/components/classes/year-picker';
 import { useAuthStore } from '@/lib/auth/store';
 import { useMyClasses as useMyClassesAPI, type ClassSummary } from '@/lib/api/classes';
 import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
+import { StatusChip } from '@/components/school-life/status-chip';
 import { averageText } from '@/lib/grades/marks';
 import { useClassesOfYear } from '@/lib/school/class-years';
 
@@ -42,7 +43,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
         fontWeight: '700',
         textTransform: 'uppercase',
         letterSpacing: 1,
-        color: colors.ink[300],
+        color: colors.muted,
         marginBottom: 10,
         marginTop: 4,
       }}
@@ -101,7 +102,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 function EmptyState({ message }: { message: string }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-      <Text style={{ fontSize: 14, color: colors.ink[300] }}>{message}</Text>
+      <Text style={{ fontSize: 14, color: colors.muted }}>{message}</Text>
     </View>
   );
 }
@@ -121,7 +122,7 @@ function ClassCard({ cls, canRecord }: { cls: ClassSummary; canRecord: boolean }
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         borderLeftWidth: 4,
         borderLeftColor: borderColor,
         padding: 14,
@@ -134,24 +135,13 @@ function ClassCard({ cls, canRecord }: { cls: ClassSummary; canRecord: boolean }
             {cls.name}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 6,
-                backgroundColor: borderColor + '18',
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '600', color: borderColor }}>
-                {cls.level}
-              </Text>
-            </View>
+            <StatusChip label={cls.level} color={borderColor} />
             <Text style={{ fontSize: 12, color: colors.ink[500] }}>
               {cls.studentCount ?? 0} {(cls.studentCount ?? 0) === 1 ? 'élève' : 'élèves'}
             </Text>
           </View>
           {cls.subject ? (
-            <Text style={{ fontSize: 12, color: colors.ink[300], marginTop: 3 }}>{cls.subject}</Text>
+            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 3 }}>{cls.subject}</Text>
           ) : null}
         </View>
       </View>
@@ -219,7 +209,7 @@ function ParentChildCard({ child }: { child: ChildGrades }) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -339,7 +329,7 @@ export default function ClassesScreen() {
             marginBottom: 20,
             borderRadius: radius.lg,
             borderWidth: 1,
-            borderColor: colors.paper[100],
+            borderColor: colors.line,
             backgroundColor: colors.white,
           }}
         >

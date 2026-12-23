@@ -107,7 +107,7 @@ function Choices({ failure, cancelLabel, onCancel, children }: ChoicesProps) {
   return (
     <View style={{ gap: 10 }}>
       {failure ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
           {failure}
         </Text>
       ) : null}

@@ -34,9 +34,9 @@ export default function ManageCanteenScreen() {
                 alignItems: 'center',
                 paddingVertical: 8,
                 borderRadius: radius.md,
-                backgroundColor: isActive ? colors.ambre[500] : colors.white,
+                backgroundColor: isActive ? colors.action : colors.white,
                 borderWidth: 1,
-                borderColor: isActive ? colors.ambre[500] : colors.paper[100],
+                borderColor: isActive ? colors.action : colors.line,
               }}
             >
               <Text

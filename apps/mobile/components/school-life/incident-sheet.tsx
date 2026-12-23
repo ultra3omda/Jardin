@@ -73,10 +73,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       footer={
         <View style={{ gap: 10 }}>
           {saving.error ? (
-            <Text
-              accessibilityRole="alert"
-              style={{ fontSize: 13, color: colors.status.danger500 }}
-            >
+            <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
               L&apos;incident n&apos;est pas enregistré. {saving.error.message}
             </Text>
           ) : null}

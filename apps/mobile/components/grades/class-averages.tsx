@@ -158,7 +158,7 @@ function ClassCard({ name, details, average, children }: ClassCardProps) {
         borderRadius: radius.lg,
         padding: 14,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

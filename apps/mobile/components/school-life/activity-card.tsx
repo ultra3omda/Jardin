@@ -11,6 +11,7 @@ import {
   type ActivityReport,
 } from '@/lib/api/activities';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
+import { StatusChip } from './status-chip';
 
 const THUMB_SIZE = 72;
 
@@ -24,7 +25,6 @@ interface ActivityCardProps {
 export function ActivityCard({ activity, actions }: ActivityCardProps) {
   const timeZone = useSchoolTimeZone();
   const { name, category, scheduledAt, location, description, report } = activity;
-  const accent = activityCategoryColor(category);
   const date = scheduledAt ? formatMoment(scheduledAt, timeZone) : 'Date à définir';
   return (
     <View
@@ -32,24 +32,16 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 12,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View
-          style={{
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            borderRadius: 6,
-            backgroundColor: accent + '18',
-          }}
-        >
-          <Text style={{ fontSize: 11, fontWeight: '700', color: accent }}>
-            {activityCategoryLabel(category)}
-          </Text>
-        </View>
+        <StatusChip
+          label={activityCategoryLabel(category)}
+          color={activityCategoryColor(category)}
+        />
         <Text style={{ flex: 1, fontSize: 12, color: colors.ink[500], textAlign: 'right' }}>
           {date}
         </Text>
@@ -163,18 +155,18 @@ function PdfButton({ activity }: { activity: Activity }) {
         }}
       >
         {isOpening ? (
-          <ActivityIndicator size="small" color={colors.ambre[600]} />
+          <ActivityIndicator size="small" color={colors.action} />
         ) : (
-          <Ionicons name="document-text-outline" size={16} color={colors.ambre[600]} />
+          <Ionicons name="document-text-outline" size={16} color={colors.action} />
         )}
-        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[600] }}>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.action }}>
           Voir le rapport (PDF)
         </Text>
       </Pressable>
       {error ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 12, color: colors.status.danger500, marginTop: 8 }}
+          style={{ fontSize: 12, color: colors.danger, marginTop: 8 }}
         >
           {error}
         </Text>

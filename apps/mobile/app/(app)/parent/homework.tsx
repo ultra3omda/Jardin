@@ -15,9 +15,9 @@ import {
 import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
 const STATUS_COLOR: Record<SubmissionStatus, string> = {
-  PENDING: colors.gold[700],
-  SUBMITTED: colors.status.success500,
-  LATE: colors.status.danger500,
+  PENDING: colors.warning,
+  SUBMITTED: colors.success,
+  LATE: colors.danger,
 };
 
 /** Devoirs des enfants du parent, avec l'échéance et le statut de chacun. */
@@ -65,7 +65,7 @@ function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}

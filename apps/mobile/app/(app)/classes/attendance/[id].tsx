@@ -21,9 +21,9 @@ import { useSchoolTimeZone } from '@/lib/api/school-day';
  * Par défaut tout le monde est « présent » : on ne marque que les autres.
  */
 const STATUSES: { value: AttendanceStatus; label: string; color: string }[] = [
-  { value: 'PRESENT', label: 'Présent', color: colors.status.success500 },
-  { value: 'ABSENT', label: 'Absent', color: colors.status.danger500 },
-  { value: 'LATE', label: 'Retard', color: colors.ambre[600] },
+  { value: 'PRESENT', label: 'Présent', color: colors.success },
+  { value: 'ABSENT', label: 'Absent', color: colors.danger },
+  { value: 'LATE', label: 'Retard', color: colors.action },
   { value: 'EXCUSED', label: 'Excusé', color: colors.ink[500] },
 ];
 
@@ -128,7 +128,7 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
       {saveError ? (
         <Text
           accessibilityRole="alert"
-          style={{ color: colors.status.danger500, fontWeight: '600', marginVertical: 8 }}
+          style={{ color: colors.danger, fontWeight: '600', marginVertical: 8 }}
         >
           L'appel n'est pas enregistré. {saveError.message}
         </Text>
@@ -163,7 +163,7 @@ function PupilCard({
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 12,
         marginBottom: 10,
       }}

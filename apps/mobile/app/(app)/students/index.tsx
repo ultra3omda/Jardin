@@ -208,7 +208,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
               value={search}
               onChangeText={setSearch}
               placeholder="Rechercher…"
-              placeholderTextColor={colors.ink[300]}
+              placeholderTextColor={colors.muted}
               accessibilityLabel="Rechercher un élève"
               autoCapitalize="none"
               autoCorrect={false}

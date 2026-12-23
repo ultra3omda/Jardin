@@ -119,7 +119,7 @@ function SetupForm() {
           />
 
           {m.error ? (
-            <Text style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 4 }}>
+            <Text style={{ fontSize: 13, color: colors.danger, marginBottom: 4 }}>
               Erreur : {(m.error as Error).message}
             </Text>
           ) : null}

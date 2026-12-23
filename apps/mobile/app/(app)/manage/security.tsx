@@ -32,9 +32,9 @@ export default function ManageSecurityScreen() {
                 alignItems: 'center',
                 paddingVertical: 8,
                 borderRadius: radius.md,
-                backgroundColor: active ? colors.ambre[500] : colors.white,
+                backgroundColor: active ? colors.action : colors.white,
                 borderWidth: 1,
-                borderColor: active ? colors.ambre[500] : colors.paper[100],
+                borderColor: active ? colors.action : colors.line,
               }}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: active ? colors.white : colors.ink[900] }}>

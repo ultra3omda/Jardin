@@ -69,7 +69,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
       <View
         style={{
           borderWidth: 1,
-          borderColor: colors.paper[100],
+          borderColor: colors.line,
           borderRadius: radius.lg,
           backgroundColor: colors.white,
           overflow: 'hidden',
@@ -88,7 +88,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                 padding: 8,
                 alignItems: 'center',
                 borderStartWidth: 1,
-                borderStartColor: colors.paper[100],
+                borderStartColor: colors.line,
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.ink[700] }}>
@@ -105,7 +105,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
             style={{
               flexDirection: 'row',
               borderTopWidth: 1,
-              borderTopColor: colors.paper[100],
+              borderTopColor: colors.line,
               minHeight: ROW_MIN_H,
             }}
           >
@@ -124,7 +124,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                     width: DAY_COL,
                     padding: 4,
                     borderLeftWidth: 1,
-                    borderLeftColor: colors.paper[100],
+                    borderLeftColor: colors.line,
                     justifyContent: 'center',
                   }}
                 >
@@ -141,18 +141,18 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                         {slot.subject}
                       </Text>
                       {secondary === 'class' && slot.className ? (
-                        <Text style={{ fontSize: 10, color: tint.fg, opacity: 0.8, marginTop: 1 }}>
+                        <Text style={{ fontSize: 10, color: tint.fg, marginTop: 1 }}>
                           {slot.className}
                         </Text>
                       ) : null}
                       {slot.room ? (
-                        <Text style={{ fontSize: 10, color: tint.fg, opacity: 0.65, marginTop: 1 }}>
+                        <Text style={{ fontSize: 10, color: tint.fg, marginTop: 1 }}>
                           {slot.room}
                         </Text>
                       ) : null}
                     </View>
                   ) : (
-                    <Text style={{ fontSize: 11, color: colors.ink[300], textAlign: 'center' }}>—</Text>
+                    <Text style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>—</Text>
                   )}
                 </View>
               );

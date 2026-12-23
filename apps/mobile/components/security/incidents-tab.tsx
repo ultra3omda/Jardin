@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmDialog, Fab, colors, radius } from '@klasso/ui-mobile';
+import { StatusChip } from '@/components/school-life/status-chip';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
 import {
@@ -100,14 +101,13 @@ function IncidentCard({
   const shown = useShownMoment();
   const type = INCIDENT_TYPE_LABELS[incident.type];
   return (
-    <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.paper[100], padding: 14, marginBottom: 10 }}>
+    <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 14, marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{type}</Text>
-        <View style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: SEVERITY_COLOR[incident.severity] + '22' }}>
-          <Text style={{ fontSize: 11, fontWeight: '700', color: SEVERITY_COLOR[incident.severity] }}>
-            {SEVERITY_LABELS[incident.severity]}
-          </Text>
-        </View>
+        <StatusChip
+          label={SEVERITY_LABELS[incident.severity]}
+          color={SEVERITY_COLOR[incident.severity]}
+        />
       </View>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
         {shown(incident.occurredAt)}{incident.location ? ` · ${incident.location}` : ''} · {incident.status === 'RESOLVED' ? 'Résolu' : 'Ouvert'}
@@ -116,11 +116,11 @@ function IncidentCard({
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
         {incident.status === 'OPEN' ? (
           <Pressable onPress={onResolve} accessibilityRole="button" accessibilityLabel={`Marquer résolu l'incident ${type}`} hitSlop={6}>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: '#16a34a' }}>Marquer résolu</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.success }}>Marquer résolu</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Supprimer l'incident ${type}`} hitSlop={6}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.status.danger500 }}>Supprimer</Text>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Supprimer</Text>
         </Pressable>
       </View>
     </View>

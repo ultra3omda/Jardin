@@ -8,7 +8,7 @@ export function Refusal({ error }: { error: Error | null }) {
   return (
     <Text
       accessibilityRole="alert"
-      style={{ marginTop: 8, fontSize: 13, fontFamily: fonts.body, color: colors.status.danger500 }}
+      style={{ marginTop: 8, fontSize: 13, fontFamily: fonts.body, color: colors.danger }}
     >
       {error.message}
     </Text>

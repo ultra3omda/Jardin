@@ -51,11 +51,11 @@ function DrillCard({ drill, onRemove }: { drill: SafetyDrill; onRemove: () => vo
   const shown = useShownMoment();
   const type = DRILL_TYPE_LABELS[drill.type];
   return (
-    <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.paper[100], padding: 14, marginBottom: 10 }}>
+    <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: 14, marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{type}</Text>
         <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Supprimer l'exercice ${type}`} hitSlop={6}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.status.danger500 }}>Suppr.</Text>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger }}>Suppr.</Text>
         </Pressable>
       </View>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>

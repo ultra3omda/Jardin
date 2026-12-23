@@ -93,7 +93,7 @@ function SaveBar({ group }: { group: GroupJournalState }) {
   return (
     <View style={{ gap: 10 }}>
       {saveError ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
           Le journal n'est pas enregistré. {saveError.message}
         </Text>
       ) : null}

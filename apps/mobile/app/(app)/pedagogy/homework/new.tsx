@@ -64,7 +64,7 @@ export default function NewHomeworkScreen() {
       {saveError ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 6 }}
+          style={{ fontSize: 13, color: colors.danger, marginBottom: 6 }}
         >
           Le devoir n&apos;est pas enregistré. {saveError.message}
         </Text>

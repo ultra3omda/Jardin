@@ -28,7 +28,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
         borderRadius: radius.lg,
         padding: 14,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         marginBottom: 10,
       }}
     >

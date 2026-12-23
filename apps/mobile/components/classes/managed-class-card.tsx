@@ -24,7 +24,7 @@ export function ManagedClassCard({ schoolClass, onAssign, onSchedule }: ManagedC
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -42,9 +42,7 @@ export function ManagedClassCard({ schoolClass, onAssign, onSchedule }: ManagedC
           accessibilityLabel={`Supprimer ${name}`}
           hitSlop={8}
         >
-          <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
-            Supprimer
-          </Text>
+          <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>Supprimer</Text>
         </Pressable>
       </View>
       <Refusal error={remove.error} />
@@ -101,7 +99,7 @@ function CardButton({ label, name, isMain, onPress }: CardButtonProps) {
         borderRadius: radius.md,
         backgroundColor: isMain ? colors.ambre[50] : colors.paper[100],
         borderWidth: 1,
-        borderColor: isMain ? colors.ambre[100] : colors.paper[100],
+        borderColor: isMain ? colors.ambre[100] : colors.line,
         alignItems: 'center',
       }}
     >

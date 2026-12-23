@@ -112,8 +112,8 @@ function RegimeChoice({
               accessibilityState={{ checked: isChosen }}
               style={{
                 borderWidth: 1,
-                borderColor: isChosen ? colors.ambre[500] : colors.paper[100],
-                backgroundColor: isChosen ? colors.ambre[500] : colors.white,
+                borderColor: isChosen ? colors.action : colors.line,
+                backgroundColor: isChosen ? colors.action : colors.white,
                 borderRadius: 999,
                 paddingHorizontal: 14,
                 paddingVertical: 7,
