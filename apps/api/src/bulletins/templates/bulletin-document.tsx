@@ -7,6 +7,8 @@ import React from 'react';
 export interface BulletinSubjectEntry {
   subjectId: string;
   subjectName: string;
+  /** Absent from the cards issued before coefficients were applied: they were not weighted. */
+  coefficient?: number;
   grades: Array<{
     evalTitle: string;
     date: string;
@@ -70,6 +72,8 @@ export function buildBulletinDocument(
     generatedAt,
   } = props;
 
+  const isWeighted = subjects.some((s) => s.coefficient !== undefined);
+
   const styles = StyleSheet.create({
     page: { padding: 36, fontFamily: 'Helvetica', fontSize: 10, color: '#1a1a1a' },
     header: {
@@ -102,7 +106,8 @@ export function buildBulletinDocument(
       padding: 6,
       borderBottom: '1px solid #eee',
     },
-    colSubject: { width: '40%' },
+    colSubject: { width: isWeighted ? '30%' : '40%' },
+    colCoefficient: { width: '10%', textAlign: 'right' },
     colAvg: { width: '20%', textAlign: 'right' },
     colCount: { width: '20%', textAlign: 'right' },
     colDetails: { width: '20%', textAlign: 'right' },
@@ -152,6 +157,9 @@ export function buildBulletinDocument(
             View,
             { style: styles.tableRowHeader },
             e(Text, { style: [styles.colSubject, styles.bold] }, 'Matière'),
+            isWeighted
+              ? e(Text, { style: [styles.colCoefficient, styles.bold] }, 'Coef.')
+              : null,
             e(Text, { style: [styles.colAvg, styles.bold] }, 'Moyenne /20'),
             e(Text, { style: [styles.colCount, styles.bold] }, 'Notes'),
             e(Text, { style: [styles.colDetails, styles.bold] }, 'Détails'),
@@ -161,6 +169,9 @@ export function buildBulletinDocument(
               View,
               { key: s.subjectId, style: styles.tableRow },
               e(Text, { style: styles.colSubject }, s.subjectName),
+              isWeighted
+                ? e(Text, { style: styles.colCoefficient }, String(s.coefficient ?? '—'))
+                : null,
               e(Text, { style: [styles.colAvg, styles.bold] }, formatAverage(s.average)),
               e(Text, { style: styles.colCount }, String(s.grades.length)),
               e(

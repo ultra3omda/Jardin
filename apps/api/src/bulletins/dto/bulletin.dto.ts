@@ -24,6 +24,8 @@ export interface BulletinGradeEntryDto {
 export interface BulletinSubjectEntryDto {
   subjectId: string;
   subjectName: string;
+  /** Absent from the cards issued before coefficients were applied: they were not weighted. */
+  coefficient?: number;
   grades: BulletinGradeEntryDto[];
   average: number | null;
 }

@@ -62,7 +62,28 @@ describe('BulletinsService', () => {
       .rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('computes per-subject and overall averages correctly', async () => {
+  /** One graded test of the pupil, as the evaluations query returns it. */
+  function gradedTest(
+    subject: { id: string; name: string; coefficient: number },
+    score: number,
+    maxScore = 20,
+  ) {
+    return {
+      id: `e_${subject.id}_${score}_${maxScore}`,
+      subjectId: subject.id,
+      maxScore,
+      title: 'Contrôle',
+      date: new Date('2025-10-15'),
+      subject,
+      grades: [{ id: `g_${subject.id}_${score}`, studentId: 'st1', score }],
+    };
+  }
+
+  const maths = { id: 'sub-math', name: 'Mathématiques', coefficient: 4 };
+  const drawing = { id: 'sub-draw', name: 'Dessin', coefficient: 1 };
+
+  /** A pupil of the school with these graded tests in the term. */
+  function pupilWith(evaluations: ReturnType<typeof gradedTest>[]) {
     prisma.student.findFirst.mockResolvedValue({
       id: 'st1', firstName: 'Lina', lastName: 'Bouaziz', classroom: 'CP-A',
     });
@@ -70,37 +91,42 @@ describe('BulletinsService', () => {
       id: 'p1', name: 'T1', schoolYear: '2025-2026',
     });
     prisma.tenant.findUnique.mockResolvedValue({ id: 't_demo', name: 'École Demo' });
-    prisma.evaluation.findMany.mockResolvedValue([
-      {
-        id: 'e1', subjectId: 'sub-math', maxScore: 20, title: 'Contrôle 1', date: new Date('2025-09-15'),
-        subject: { id: 'sub-math', name: 'Mathématiques' },
-        grades: [{ id: 'g1', studentId: 'st1', score: 10 }],
-      },
-      {
-        id: 'e2', subjectId: 'sub-math', maxScore: 20, title: 'Contrôle 2', date: new Date('2025-10-15'),
-        subject: { id: 'sub-math', name: 'Mathématiques' },
-        grades: [{ id: 'g2', studentId: 'st1', score: 16 }],
-      },
-      {
-        id: 'e3', subjectId: 'sub-fr', maxScore: 20, title: 'Dictée', date: new Date('2025-09-20'),
-        subject: { id: 'sub-fr', name: 'Français' },
-        grades: [{ id: 'g3', studentId: 'st1', score: 15 }],
-      },
-    ]);
+    prisma.evaluation.findMany.mockResolvedValue(evaluations);
     prisma.bulletin.upsert.mockImplementation(async ({ create }: { create: Record<string, unknown> }) => ({
       ...create,
       generatedAt: new Date(),
     }));
+  }
 
-    const result = await service.generate({ studentId: 'st1', gradePeriodId: 'p1' }, adminUser);
+  it('weighs the general average by the coefficient the school gave each subject', async () => {
+    pupilWith([gradedTest(maths, 16), gradedTest(drawing, 6)]);
 
-    expect(result.snapshot.overallAverage).toBeCloseTo(14, 5);
-    expect(result.snapshot.subjects).toHaveLength(2);
-    const math = result.snapshot.subjects.find((s) => s.subjectId === 'sub-math');
-    expect(math?.average).toBeCloseTo(13, 5);
-    expect(math?.grades).toHaveLength(2);
-    expect(result.pdf).toBeInstanceOf(Buffer);
+    const { snapshot, pdf: file } = await service.generate(
+      { studentId: 'st1', gradePeriodId: 'p1' },
+      adminUser,
+    );
+
+    expect(snapshot.overallAverage).toBe(14);
+    expect(snapshot.subjects.map((s) => [s.subjectName, s.coefficient, s.average])).toEqual([
+      ['Dessin', 1, 6],
+      ['Mathématiques', 4, 16],
+    ]);
+    expect(file).toBeInstanceOf(Buffer);
     expect(pdf.render).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts every test of a subject the same, whatever it was marked out of', async () => {
+    pupilWith([gradedTest(maths, 10, 10), gradedTest(maths, 10, 20)]);
+
+    const { snapshot } = await service.generate(
+      { studentId: 'st1', gradePeriodId: 'p1' },
+      adminUser,
+    );
+
+    expect(snapshot.subjects).toHaveLength(1);
+    expect(snapshot.subjects[0]?.average).toBe(15);
+    expect(snapshot.subjects[0]?.grades.map((g) => g.scaledScore)).toEqual([20, 10]);
+    expect(snapshot.overallAverage).toBe(15);
   });
 
   it('handles student with zero grades — overallAverage null, empty subjects', async () => {

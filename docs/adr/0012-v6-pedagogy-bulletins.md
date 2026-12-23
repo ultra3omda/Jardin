@@ -1,6 +1,6 @@
 # 0012 — V6 Pédagogie + Bulletins PDF
 
-**Date:** 2026-05-26
+**Date:** 2026-05-26 · révisé le 2026-12-23 (moyennes pondérées)
 **Status:** Accepted (D32)
 **Deciders:** User
 
@@ -32,9 +32,16 @@ Rejected — `puppeteer` / `playwright` (lourd Chromium, problématique serverle
 
 ### Calcul des moyennes
 
-- Moyenne par matière = moyenne arithmétique simple de `(score / maxScore) * 20` sur toutes les notes du student dans cette matière sur la période. **Pas de pondération en V6** — V6-B.
-- Moyenne générale = moyenne des moyennes par matière (matières sans note ignorées).
-- 0 note → `overallAverage = null`, snapshot `subjects = []`. PDF affiche "Aucune note enregistrée".
+*Révisé le 2026-12-23 : les coefficients saisis par l'école étaient ignorés, et deux écrans utilisaient deux formules différentes.*
+
+Un seul module calcule les moyennes, `apps/api/src/evaluations/averages.ts`. Le bulletin, la page Notes des parents et les statistiques de l'enseignant et de la direction passent tous par lui : les mêmes notes donnent partout le même chiffre.
+
+- Moyenne d'une matière = moyenne de `(score / maxScore) * 20` : chaque évaluation compte autant, quel que soit son barème (10/10 et 10/20 → 15).
+- Moyenne générale = `Σ(moyenne × coefficient) / Σ(coefficients)`, sur les seules matières qui ont une note (16 coef. 4 et 6 coef. 1 → 14).
+- Une évaluation sans barème utilisable (`maxScore = 0`) et une matière de coefficient nul sont ignorées. Sans aucune note, la moyenne est `null`, jamais 0.
+- L'arrondi à deux décimales vient en dernier : la moyenne générale part des moyennes exactes, pas des moyennes affichées.
+- Le coefficient est enregistré dans `Bulletin.data` et imprimé. Les bulletins émis avant cette révision n'en ont pas : ils sont réimprimés tels qu'ils étaient, sans colonne « Coef. » ni nouveau calcul.
+- Le coefficient appartient à la matière, pas au niveau : une matière enseignée en CP et en CM2 a le même poids dans les deux.
 
 ### Students ↔ Class (V6 only)
 
@@ -85,7 +92,6 @@ par matière sera V6-B).
 - Modèles isolés des modèles V1–V4 — pas de migration risquée des données existantes.
 
 **Negative :**
-- Pas de pondération matière (V6-B) — incomplet pour les écoles utilisant des coefficients.
 - Pas de commentaires textuels enseignant (V6-B).
 - Pas de notifications parents quand un bulletin est publié (V9 multi-canal).
 - Pas d'accès parent à la lecture des notes / bulletin (V6-B).
@@ -93,7 +99,6 @@ par matière sera V6-B).
 
 ## V6 explicit out-of-scope (V6-B / V9)
 
-- Moyennes pondérées par matière (V6-B)
 - Coefficient par évaluation (V6-B)
 - Commentaire enseignant sur bulletin (V6-B)
 - Notifications push/email parents (V9)

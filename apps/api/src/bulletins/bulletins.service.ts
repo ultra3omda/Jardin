@@ -10,23 +10,13 @@ import { UserRole } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { BulletinPdfService } from './bulletin-pdf.service';
+import { buildSnapshot } from './bulletin-snapshot';
 import type {
   BulletinResponseDto,
   BulletinSnapshotDto,
-  BulletinSubjectEntryDto,
   ChildBulletinsDto,
   GenerateBulletinDto,
 } from './dto/bulletin.dto';
-
-interface EvaluationWithSubjectAndGrade {
-  id: string;
-  subjectId: string;
-  maxScore: number;
-  title: string;
-  date: Date;
-  subject: { id: string; name: string };
-  grades: Array<{ id: string; studentId: string; score: number }>;
-}
 
 @Injectable()
 export class BulletinsService {
@@ -124,19 +114,19 @@ export class BulletinsService {
       select: { name: true },
     });
 
-    const evaluations = (await this.prisma.evaluation.findMany({
+    const evaluations = await this.prisma.evaluation.findMany({
       where: { tenantId, gradePeriodId: period.id },
-      include: {
-        subject: { select: { id: true, name: true } },
-        grades: {
-          where: { studentId: student.id },
-          select: { id: true, studentId: true, score: true },
-        },
+      select: {
+        title: true,
+        date: true,
+        maxScore: true,
+        subject: { select: { id: true, name: true, coefficient: true } },
+        grades: { where: { studentId: student.id }, select: { score: true } },
       },
-      orderBy: [{ subject: { name: 'asc' } }, { date: 'asc' }],
-    })) as unknown as EvaluationWithSubjectAndGrade[];
+      orderBy: { date: 'asc' },
+    });
 
-    return this.buildSnapshot({
+    return buildSnapshot({
       student,
       period,
       schoolName: tenant?.name ?? 'École',
@@ -229,58 +219,5 @@ export class BulletinsService {
           generatedAt: b.generatedAt.toISOString(),
         })),
     }));
-  }
-
-  private buildSnapshot(args: {
-    student: { id: string; firstName: string; lastName: string; classroom: string };
-    period: { id: string; name: string; schoolYear: string };
-    schoolName: string;
-    evaluations: EvaluationWithSubjectAndGrade[];
-  }): BulletinSnapshotDto {
-    const bySubject = new Map<string, BulletinSubjectEntryDto>();
-
-    for (const e of args.evaluations) {
-      if (e.grades.length === 0) continue;
-      const grade = e.grades[0];
-      const scaled = (grade.score / e.maxScore) * 20;
-      const entry = bySubject.get(e.subjectId) ?? {
-        subjectId: e.subjectId,
-        subjectName: e.subject.name,
-        grades: [],
-        average: null,
-      };
-      entry.grades.push({
-        evalTitle: e.title,
-        date: e.date.toISOString(),
-        score: grade.score,
-        maxScore: e.maxScore,
-        scaledScore: scaled,
-      });
-      bySubject.set(e.subjectId, entry);
-    }
-
-    for (const entry of bySubject.values()) {
-      const sum = entry.grades.reduce((acc, g) => acc + g.scaledScore, 0);
-      entry.average = entry.grades.length > 0 ? sum / entry.grades.length : null;
-    }
-
-    const subjects = Array.from(bySubject.values()).sort((a, b) =>
-      a.subjectName.localeCompare(b.subjectName, 'fr'),
-    );
-
-    const validAverages = subjects.map((s) => s.average).filter((a): a is number => a !== null);
-    const overallAverage =
-      validAverages.length > 0
-        ? validAverages.reduce((a, b) => a + b, 0) / validAverages.length
-        : null;
-
-    return {
-      student: args.student,
-      period: args.period,
-      schoolName: args.schoolName,
-      subjects,
-      overallAverage,
-      generatedAt: new Date().toISOString(),
-    };
   }
 }
