@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
+import { hasLostTeacher, LessonTeacher } from '@/components/classes/lesson-teacher';
 import { dayOf, TimetableGrid } from '@/components/classes/timetable-grid';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { deleteTimeSlot, type SchoolClass, type TimeSlot } from '@/lib/api/classes';
@@ -39,7 +40,7 @@ export function ClassTimetable({ schoolClass, canManage }: Props) {
       ) : (
         <TimetableGrid
           lessons={lessons}
-          detailOf={teacherOf}
+          detailOf={(lesson) => lesson.teacher && <LessonTeacher lesson={lesson} />}
           onRemove={canManage ? setRemoving : undefined}
         />
       )}
@@ -57,13 +58,4 @@ export function ClassTimetable({ schoolClass, canManage }: Props) {
       )}
     </Section>
   );
-}
-
-/** Only the direction is told of a closed account; for the others the lesson has nobody yet. */
-const hasLostTeacher = ({ teacher }: TimeSlot) => teacher?.isActive === false;
-
-function teacherOf(lesson: TimeSlot): ReactNode {
-  if (hasLostTeacher(lesson)) return <strong>À réattribuer</strong>;
-  const { teacher } = lesson;
-  return teacher ? `${teacher.firstName.charAt(0)}. ${teacher.lastName}` : null;
 }

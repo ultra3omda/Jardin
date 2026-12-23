@@ -186,8 +186,8 @@ describe('Timetable of a class', () => {
     );
     await openPage();
 
-    expect(within(screen.getByRole('table')).getByText('À réattribuer')).toBeInTheDocument();
-    expect(screen.queryByText(/S\. Gharbi/)).not.toBeInTheDocument();
+    expect(screen.getByRole('table')).toHaveTextContent('À réattribuer');
+    expect(screen.getByRole('table')).not.toHaveTextContent('Gharbi');
     expect(screen.getByText('Compte fermé')).toBeInTheDocument();
   });
 });
