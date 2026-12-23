@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Platform } from 'react-native';
 import { openActivityReportPdf } from '../activities';
-import { fetchAttendance, saveAttendanceBulk } from '../attendance';
+import { fetchAttendanceSheet, saveAttendanceBulk } from '../attendance';
 import { downloadBulletinPdf } from '../bulletins';
 import { openContractPdf } from '../commercial';
 import { runImport } from '../imports';
@@ -51,14 +51,14 @@ afterEach(async () => {
 
 describe('a call made with an expired access token goes through', () => {
   it('for attendance', async () => {
-    const list = { items: [], total: 0 };
+    const sheet = { classId: 'class-1', lines: [] };
     const api = installFakeApi({
       'POST /api/auth/refresh': () => json(200, NEW),
-      'GET /api/attendance': onceRenewed(() => json(200, list)),
+      'GET /api/attendance/sheet': onceRenewed(() => json(200, sheet)),
       'POST /api/attendance/bulk': onceRenewed(() => json(201, [])),
     });
 
-    await expect(fetchAttendance('class-1', '2026-10-01')).resolves.toEqual(list);
+    await expect(fetchAttendanceSheet('class-1', '2026-10-01')).resolves.toEqual(sheet);
     await expect(
       saveAttendanceBulk('class-1', '2026-10-01', [{ studentId: 's1', status: 'ABSENT' }]),
     ).resolves.toEqual([]);
