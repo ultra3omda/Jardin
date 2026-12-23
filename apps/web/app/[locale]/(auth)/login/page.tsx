@@ -44,7 +44,7 @@ function LoginPageContent() {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === 'TENANT_SLUG_REQUIRED') {
-          const details = err.details as { availableTenantSlugs?: string[] } | undefined;
+          const details = err.body as { availableTenantSlugs?: string[] } | undefined;
           setError({
             message: 'Plusieurs comptes correspondent à cet email. Précise ton établissement.',
             availableTenantSlugs: details?.availableTenantSlugs ?? [],

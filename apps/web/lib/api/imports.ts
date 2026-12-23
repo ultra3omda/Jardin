@@ -1,6 +1,6 @@
 'use client';
 
-import { apiGet } from './http';
+import { apiBlob, apiGet, apiUpload } from './http';
 
 const BASE = '/api/imports';
 
@@ -27,11 +27,7 @@ export async function downloadImportTemplate(
   entityId: string,
   format: 'xlsx' | 'csv',
 ): Promise<void> {
-  const res = await fetch(`${BASE}/${entityId}/template?format=${format}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`Téléchargement impossible (HTTP ${res.status})`);
-  const blob = await res.blob();
+  const blob = await apiBlob(`${BASE}/${entityId}/template?format=${format}`, token);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -50,14 +46,5 @@ export async function runImport(
 ): Promise<ImportResult> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(`${BASE}/${entityId}?dryRun=${dryRun}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  const body = (await res.json().catch(() => ({}))) as ImportResult & { message?: string };
-  if (!res.ok) {
-    throw new Error(body.message ?? `Import impossible (HTTP ${res.status})`);
-  }
-  return body;
+  return apiUpload(`${BASE}/${entityId}?dryRun=${dryRun}`, token, form);
 }

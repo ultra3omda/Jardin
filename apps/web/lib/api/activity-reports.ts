@@ -14,7 +14,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { apiGet, apiPost } from '@/lib/api/http';
+import { apiBlob, apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
@@ -123,14 +123,7 @@ export async function uploadReportPhoto(
     activityId,
     file.type || 'application/octet-stream',
   );
-  const put = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    body: file,
-  });
-  if (!put.ok) {
-    throw new Error(`Échec de l'envoi de la photo (${put.status})`);
-  }
+  await uploadToStorage(uploadUrl, file);
   return finalUrl;
 }
 
@@ -145,13 +138,7 @@ export async function downloadActivityReportPdf(
   token: string,
   activityId: string,
 ): Promise<void> {
-  const res = await fetch(`${BASE}/${activityId}/report/pdf`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    throw new Error(`Échec du téléchargement du PDF (${res.status})`);
-  }
-  const blob = await res.blob();
+  const blob = await apiBlob(`${BASE}/${activityId}/report/pdf`, token);
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
   // Revoke after a tick so the new tab has time to read the blob.

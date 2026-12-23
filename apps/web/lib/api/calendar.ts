@@ -3,8 +3,8 @@
 /**
  * G8 — Calendrier scolaire API + TanStack Query hooks.
  *
- * Mirrors `lib/api/observations.ts` for the data layer (fetch helper, error
- * class, formatting) and the project hook conventions (`useResource` for reads,
+ * Mirrors `lib/api/observations.ts` for the data layer (requests through
+ * `http.ts`, formatting) and the project hook conventions (`useResource` for reads,
  * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
  *
  * Calendar events go through the Next.js passthrough proxy `/api/calendar/*`
@@ -18,6 +18,8 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+
+import { apiFetch, uploadToStorage } from './http';
 
 const BASE = '/api/calendar';
 
@@ -70,38 +72,8 @@ export interface CreateEventInput {
 
 // ─── Error ───────────────────────────────────────────────────────────────────
 
-export class CalendarApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'CalendarApiError';
-  }
-}
-
-// ─── Internal fetch helper ───────────────────────────────────────────────────
-
-async function apiFetch<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new CalendarApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as CalendarApiError } from './http';
 
 // ─── Data layer ──────────────────────────────────────────────────────────────
 
@@ -146,14 +118,7 @@ export async function requestAttachmentUploadUrl(
  */
 export async function uploadCircularPdf(token: string, file: File): Promise<string> {
   const signed = await requestAttachmentUploadUrl(token, 'application/pdf');
-  const putRes = await fetch(signed.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/pdf' },
-    body: file,
-  });
-  if (!putRes.ok) {
-    throw new Error(`Échec du téléversement (${putRes.status})`);
-  }
+  await uploadToStorage(signed.uploadUrl, file, 'application/pdf');
   return signed.finalUrl;
 }
 
