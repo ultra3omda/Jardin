@@ -139,11 +139,12 @@ export class InfirmaryVisitsService {
       },
       include: { student: true },
     });
-    // Notify only on a NEW transition into a notify-worthy outcome.
+    // The form always sends the outcome: only a different one is news. An
+    // emergency is, even for parents who already know the child is sent home.
     if (
       dto.outcome !== undefined &&
-      NOTIFY_OUTCOMES.has(dto.outcome) &&
-      !NOTIFY_OUTCOMES.has(existing.outcome)
+      dto.outcome !== existing.outcome &&
+      NOTIFY_OUTCOMES.has(dto.outcome)
     ) {
       const notifyTenantId = user.tenantId;
       this.tenantContext.runDetached(() =>
