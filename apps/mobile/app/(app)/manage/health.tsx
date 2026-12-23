@@ -5,6 +5,7 @@ import { Fab, colors, radius } from '@klasso/ui-mobile';
 import { HealthRecordSheet } from '@/components/health/health-record-sheet';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
+import { MEALS_KEY } from '@/lib/api/canteen';
 import {
   HEALTH_RECORDS_KEY,
   deleteHealthRecord,
@@ -45,7 +46,7 @@ export default function ManageHealthScreen() {
           title={`Supprimer le dossier de ${removing.studentName} ?`}
           consequence="Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver."
           remove={() => deleteHealthRecord(removing.id)}
-          refresh={[HEALTH_RECORDS_KEY]}
+          refresh={[HEALTH_RECORDS_KEY, MEALS_KEY]}
           onClose={() => setRemoving(null)}
         />
       ) : null}

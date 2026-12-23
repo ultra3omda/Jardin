@@ -3,18 +3,20 @@ import { Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import { MealPlansSection } from '@/components/canteen/meal-plans-section';
+import { MealsSection } from '@/components/canteen/meals-section';
 import { MenusSection } from '@/components/canteen/menus-section';
 
-type Tab = 'menus' | 'regimes';
+type Tab = 'meals' | 'menus' | 'regimes';
 
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'meals', label: 'Repas' },
   { key: 'menus', label: 'Menus' },
   { key: 'regimes', label: 'Régimes' },
 ];
 
-/** Cantine : menus et régimes (admin / personnel). */
+/** Cantine : repas du jour, menus et régimes (admin / personnel). */
 export default function ManageCanteenScreen() {
-  const [tab, setTab] = useState<Tab>('menus');
+  const [tab, setTab] = useState<Tab>('meals');
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
@@ -51,7 +53,9 @@ export default function ManageCanteenScreen() {
         })}
       </View>
 
-      {tab === 'menus' ? (
+      {tab === 'meals' ? (
+        <MealsSection />
+      ) : tab === 'menus' ? (
         <MenusSection />
       ) : (
         <View style={{ flex: 1, padding: 16 }}>

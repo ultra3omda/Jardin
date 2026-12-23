@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
+import { MEALS_KEY } from '@/lib/api/canteen';
 import { HEALTH_RECORDS_KEY, createHealthRecord } from '@/lib/api/health';
 
 const NOTHING = {
@@ -25,6 +26,7 @@ export function HealthRecordSheet({ onClose }: { onClose: () => void }) {
     mutationFn: () => createHealthRecord(record),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HEALTH_RECORDS_KEY });
+      void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
       onClose();
     },
   });

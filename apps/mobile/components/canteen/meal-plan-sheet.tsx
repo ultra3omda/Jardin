@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { MEALS_KEY } from '@/lib/api/canteen';
 import {
   MEAL_PLANS_KEY,
   MEAL_REGIMES,
@@ -39,6 +40,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MEAL_PLANS_KEY });
+      void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
       onClose();
     },
   });
@@ -89,7 +91,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
           title={`Supprimer le régime de ${student.firstName} ${student.lastName} ?`}
           consequence="La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées."
           remove={() => deleteMealPlan(plan.id)}
-          refresh={[MEAL_PLANS_KEY]}
+          refresh={[MEAL_PLANS_KEY, MEALS_KEY]}
           onClose={(isRemoved) => (isRemoved ? onClose() : setRemoving(false))}
         />
       ) : null}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
-import { MENUS_KEY, createCanteenMenu } from '@/lib/api/canteen';
+import { MEALS_KEY, MENUS_KEY, createCanteenMenu } from '@/lib/api/canteen';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,6 +24,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
     mutationFn: () => createCanteenMenu({ date, starter, main, dessert }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MENUS_KEY });
+      void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
       onClose();
     },
   });
