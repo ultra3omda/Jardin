@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { Button, EmptyState, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
-import { listStudents } from '@/lib/api/students';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  FormField,
+  FormSheet,
+  colors,
+  radius,
+} from '@klasso/ui-mobile';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
   MEAL_PLANS_KEY,
   MEAL_REGIMES,
@@ -26,14 +34,14 @@ interface StudentLite {
 /** Régimes alimentaires (1/élève) — gestion admin/personnel sur mobile. */
 export function MealPlansSection() {
   const qc = useQueryClient();
-  const studentsQuery = useQuery({
-    queryKey: ['students', 'picker'] as const,
-    queryFn: () => listStudents({ pageSize: 200 }),
-  });
+  const studentsQuery = useStudentDirectory();
   const plansQuery = useQuery({ queryKey: MEAL_PLANS_KEY, queryFn: listMealPlans });
 
-  const students = (studentsQuery.data?.items ?? []) as StudentLite[];
-  const rows = joinStudentsWithPlans(students, plansQuery.data?.items ?? []);
+  // Both or nothing: without the diets, every pupil would read "Régime non défini".
+  const rows =
+    studentsQuery.data && plansQuery.data
+      ? joinStudentsWithPlans(studentsQuery.data, plansQuery.data.items)
+      : null;
 
   const [editing, setEditing] = useState<{ student: StudentLite; plan: MealPlan | null } | null>(null);
   const [regime, setRegime] = useState<MealRegime>('STANDARD');
@@ -71,19 +79,29 @@ export function MealPlansSection() {
     onSuccess: settle,
   });
 
-  const loading = studentsQuery.isLoading || plansQuery.isLoading;
+  const isLoading = !rows && (studentsQuery.isFetching || plansQuery.isFetching);
 
   return (
     <View style={{ flex: 1 }}>
-      {loading ? (
+      {isLoading ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
+      ) : !rows ? (
+        <ErrorState
+          message="Impossible de charger les régimes."
+          onRetry={() => {
+            void studentsQuery.refetch();
+            void plansQuery.refetch();
+          }}
+        />
       ) : rows.length === 0 ? (
         <EmptyState icon="people-outline" title="Aucun élève" description="Ajoutez des élèves d'abord." />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-          {rows.map(({ student, plan }) => (
+        <FlatList
+          data={rows}
+          keyExtractor={({ student }) => student.id}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          renderItem={({ item: { student, plan } }) => (
             <Pressable
-              key={student.id}
               onPress={() => setEditing({ student, plan })}
               style={{
                 backgroundColor: colors.white,
@@ -102,8 +120,8 @@ export function MealPlansSection() {
                 {plan?.allergies ? ` · allergies : ${plan.allergies}` : ''}
               </Text>
             </Pressable>
-          ))}
-        </ScrollView>
+          )}
+        />
       )}
 
       <FormSheet

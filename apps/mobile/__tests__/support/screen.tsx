@@ -10,8 +10,13 @@ let mounted: ReactTestRenderer | null = null;
 
 /** Opens a screen with an empty cache and waits for its first requests to be answered. */
 export async function open(screen: JSX.Element): Promise<void> {
-  // No timer left behind: it would keep the test process alive.
-  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  // Without `Infinity`, the clean-up timers of the cache keep the test process alive.
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { gcTime: Infinity },
+    },
+  });
   const provider = <QueryClientProvider client={client}>{screen}</QueryClientProvider>;
   await act(async () => {
     mounted = create(provider);
