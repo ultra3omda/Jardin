@@ -84,17 +84,22 @@ export async function createClass(
   return apiPost(BASE, token, payload);
 }
 
+export interface NewTimeSlot {
+  dayOfWeek: number;
+  periodStart: string;
+  periodEnd: string;
+  subject: string;
+  teacherUserId?: string;
+  room?: string;
+  /** Goes on although another class is in the room at that time (409 `ROOM_ALREADY_USED`). */
+  allowRoomConflict?: boolean;
+}
+
+/** 409 with the lesson in the way when the class, the teacher or the room is not free. */
 export async function createTimeSlot(
   token: string,
   classId: string,
-  payload: {
-    dayOfWeek: number;
-    periodStart: string;
-    periodEnd: string;
-    subject: string;
-    teacherUserId?: string;
-    room?: string;
-  },
+  payload: NewTimeSlot,
 ): Promise<TimeSlot> {
   return apiPost(`${BASE}/${classId}/timeslots`, token, payload);
 }
@@ -103,11 +108,32 @@ export async function deleteTimeSlot(token: string, slotId: string): Promise<voi
   return apiDelete(`${BASE}/timeslots/${slotId}`, token);
 }
 
-/** Assign a teacher (User role=TEACHER) to a class for a given subject. */
+/** A lesson in the timetable of the person who asks. */
+export type MyTimeSlot = Pick<
+  TimeSlot,
+  'id' | 'classId' | 'dayOfWeek' | 'periodStart' | 'periodEnd' | 'subject' | 'room'
+> & { className: string };
+
+/** The lessons somebody gives in every class of a school year. */
+export async function getMySchedule(
+  token: string,
+  schoolYear: string,
+): Promise<{ schoolYear: string; items: MyTimeSlot[] }> {
+  return apiGet(`${BASE}/my-schedule?schoolYear=${encodeURIComponent(schoolYear)}`, token);
+}
+
+export interface NewClassTeacher {
+  teacherUserId: string;
+  /** Left out when the teacher has the whole class or the whole group. */
+  subject?: string;
+  isMainTeacher?: boolean;
+}
+
+/** Assign a teacher (User role=TEACHER) to a class, for one subject or for everything. */
 export async function assignTeacher(
   token: string,
   classId: string,
-  payload: { teacherUserId: string; subject: string; isMainTeacher?: boolean },
+  payload: NewClassTeacher,
 ): Promise<ClassTeacher> {
   return apiPost(`${BASE}/${classId}/teachers`, token, payload);
 }

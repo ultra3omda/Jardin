@@ -1,17 +1,14 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useState } from 'react';
 
 import { YearSelect } from '@/components/classes/year-select';
+import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Link } from '@/i18n/routing';
 import { deleteClass, useClasses, type SchoolClass } from '@/lib/api/classes';
-import { useErrorMessage } from '@/lib/api/use-error-message';
-import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { yearsOf, yearToShow } from '@/lib/school/class-years';
 import { countStudents } from '@/lib/school/count-students';
@@ -144,33 +141,18 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
 }
 
 function DeleteClass({ schoolClass, onClose }: { schoolClass: SchoolClass; onClose: () => void }) {
-  const errorText = useErrorMessage();
-  const toast = useToast();
   const { isKindergarten } = useSchoolTerms();
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-
-  const remove = useMutation({
-    mutationFn: () => deleteClass(requireToken(accessToken), schoolClass.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['classes'] });
-      toast.success(`${schoolClass.name} : c’est supprimé.`);
-    },
-    onError: (error) => toast.error(errorText(error)),
-    // A toast stays under an open dialog: the reason of a refusal would not be seen.
-    onSettled: onClose,
-  });
-
+  const { id, name } = schoolClass;
   return (
-    <ConfirmDialog
-      open
-      title={`Supprimer ${schoolClass.name} ?`}
+    <ConfirmAction
+      title={`Supprimer ${name} ?`}
       description={`${isKindergarten ? 'Le groupe disparaît' : 'La classe disparaît'} avec son emploi du temps et ses affectations. Son nom redevient disponible.`}
       confirmLabel="Supprimer"
       destructive
-      loading={remove.isPending}
-      onConfirm={() => remove.mutate()}
-      onCancel={onClose}
+      action={(token) => deleteClass(token, id)}
+      refresh={['classes']}
+      done={`${name} : c’est supprimé.`}
+      onClose={onClose}
     />
   );
 }

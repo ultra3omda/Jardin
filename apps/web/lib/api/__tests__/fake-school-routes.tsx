@@ -2,6 +2,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import type { TenantType } from '@/lib/auth/types';
 import fr from '@/messages/fr.json';
 
 import { browserTab } from './fake-school-api';
@@ -59,6 +61,21 @@ function toResponse(answer: unknown): Response {
     return new Response(JSON.stringify(answer.body), { status: answer.status });
   }
   return new Response(answer === null ? '' : JSON.stringify(answer), { status: 200 });
+}
+
+/** Puts the person who is signed in in a nursery, or in a primary school: the words differ. */
+export function inSchoolOf(type: TenantType): void {
+  useAuthStore.setState({
+    tenant: {
+      id: 't1',
+      name: 'École du test',
+      slug: 'ecole-du-test',
+      type,
+      locale: 'fr',
+      timezone: 'Africa/Tunis',
+      brand: {},
+    },
+  });
 }
 
 /** `browserTab`, with the texts of the interface in French. */
