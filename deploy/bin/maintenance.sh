@@ -57,6 +57,13 @@ case "$task" in
     required_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
     container_command='pnpm exec tsx scripts/set-tenant-admin-password.ts --slug "$TENANT_SLUG" --email "$ADMIN_EMAIL"'
     ;;
+  backfill-student-links)
+    # Counts only, unless DRY_RUN is exactly "false". The script's option that
+    # also links the parents to review is not offered: a school decides on those.
+    allowed_parameters='DRY_RUN'
+    required_parameters=''
+    container_command='if [ "${DRY_RUN:-true}" = "false" ]; then set -- --apply; else set --; fi; pnpm exec tsx scripts/backfill-student-links.ts "$@"'
+    ;;
   import-educakids)
     allowed_parameters='TENANT_NAME DRY_RUN'
     required_parameters='TENANT_NAME'

@@ -61,6 +61,18 @@ test_maintenance() {
   run_maintenance preprod seed-demo ''
   assert_not_contains 'seed-demo never resets' "$(cat "$STUB_LOG")" 'migrate reset'
   assert_contains 'seed-demo seeds' "$(cat "$STUB_LOG")" 'prisma db seed'
+
+  # Writes in the files of every school: counting is the default.
+  : > "$STUB_LOG"
+  run_maintenance preprod backfill-student-links ''
+  assert_eq 'backfill-student-links runs without parameters' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script' "$(cat "$STUB_LOG")" 'scripts/backfill-student-links.ts'
+  assert_contains 'it only writes when DRY_RUN is exactly "false"' "$(cat "$STUB_LOG")" '"${DRY_RUN:-true}" = "false" ]; then set -- --apply'
+  run_maintenance preprod backfill-student-links $'DRY_RUN=false\n'
+  assert_eq 'backfill-student-links accepts DRY_RUN' 0 "$MAINT_CODE"
+  assert_contains 'forwards DRY_RUN by name only' "$(cat "$STUB_LOG")" '-e DRY_RUN'
+  run_maintenance preprod backfill-student-links $'SECOND_PARENTS=true\n'
+  assert_eq 'it refuses to link the parents to review (64)' 64 "$MAINT_CODE"
   cleanup_sandbox
 
   new_sandbox

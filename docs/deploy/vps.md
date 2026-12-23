@@ -260,6 +260,24 @@ un conteneur jetable de l'image `klasso-tools`. La liste des tâches est fermée
 
 La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même.
 
+### Rattacher les élèves à leur classe et à leurs parents
+
+À lancer **une fois** par environnement, juste après le premier déploiement où un élève appartient à sa
+classe par son identifiant et un parent voit ses enfants par un lien, et non plus par un nom de classe et
+une adresse recopiés sur la fiche. Sans cela, les anciennes fiches sortent des listes d'appel et leurs
+parents ne les voient plus.
+
+```bash
+# compte seulement, n'écrit rien
+printf 'DRY_RUN=true\n'  | sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> backfill-student-links
+# écrit ; une seconde exécution ne change rien
+printf 'DRY_RUN=false\n' | sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> backfill-student-links
+```
+
+Le résultat ne contient que des nombres et des identifiants d'écoles. Deux lignes demandent une
+décision de l'école : les élèves « à placer à la main » (aucune classe de ce nom cette année) et les
+« parents à vérifier » (l'enfant a déjà un autre parent : l'accès du second a pu être retiré exprès).
+
 ## Sauvegardes
 
 `backup.sh <env>` produit un dump `pg_dump` au format personnalisé dans `backups/daily/` (ceux des 7
