@@ -82,7 +82,8 @@ export class ImportsService {
   ): Promise<ImportResult | PeopleImportResult> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const entity = this.getEntityOrThrow(entityId, user);
-    const records = await parseImportFile(buffer, filename);
+    const school = await this.demoSchools.countedAs(user.tenantId);
+    const records = await parseImportFile(buffer, filename, school);
     if (isPeopleEntity(entity)) await this.assertDemoSize(user.tenantId, records.length);
 
     try {

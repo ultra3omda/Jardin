@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 
+import { assertFewCells } from './csv-cells';
 import type { Line } from './workbook/first-sheet';
 import { readWorkbook } from './workbook/read-workbook';
 
@@ -11,8 +12,14 @@ export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
  * Parse an uploaded CSV or XLSX buffer into an array of string-keyed records,
  * keyed by the header row. Header cells are trimmed. Empty trailing rows are
  * dropped. Throws BadRequestException on malformed input or row-count overflow.
+ *
+ * `school` is who the file is read for: see `DemoSchoolsService.countedAs`.
  */
-export async function parseImportFile(buffer: Buffer, filename: string): Promise<Line[]> {
+export async function parseImportFile(
+  buffer: Buffer,
+  filename: string,
+  school: string,
+): Promise<Line[]> {
   if (buffer.byteLength > MAX_IMPORT_BYTES) {
     throw new BadRequestException({
       code: 'FILE_TOO_LARGE',
@@ -20,7 +27,7 @@ export async function parseImportFile(buffer: Buffer, filename: string): Promise
     });
   }
   const isXlsx = /\.xlsx$/i.test(filename);
-  const rows = isXlsx ? await readWorkbook(buffer, MAX_IMPORT_ROWS) : parseCsv(buffer);
+  const rows = isXlsx ? await readWorkbook(buffer, MAX_IMPORT_ROWS, school) : parseCsv(buffer);
 
   if (rows.length === 0) {
     throw new BadRequestException({ code: 'EMPTY_FILE', message: 'Le fichier ne contient aucune ligne.' });
@@ -35,6 +42,7 @@ export async function parseImportFile(buffer: Buffer, filename: string): Promise
 }
 
 function parseCsv(buffer: Buffer): Line[] {
+  assertFewCells(buffer);
   let records: Line[];
   try {
     records = parse(buffer, {
