@@ -14,7 +14,12 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { findActivity, participantsOf, type ActivityWithReport } from './activity-lookup';
 import { ActivityReportNoticesService } from './activity-report-notices.service';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
-import type { ActivityReportResponseDto, UpsertReportDto } from './dto/activity-report.dto';
+import {
+  MAX_PHOTOS,
+  type ActivityReportResponseDto,
+  type UpsertReportDto,
+} from './dto/activity-report.dto';
+import { ReportPhotosService } from './photos/report-photos.service';
 
 function reportFolder(tenantId: string, activityId: string): string {
   return `activity-reports/${tenantId}/${activityId}`;
@@ -44,6 +49,7 @@ export class ActivityReportService {
     private readonly audit: AuditTrailService,
     private readonly files: SchoolFilesService,
     private readonly notices: ActivityReportNoticesService,
+    private readonly photos: ReportPhotosService,
     private readonly pdf: ActivityReportPdfService,
   ) {}
 
@@ -75,15 +81,13 @@ export class ActivityReportService {
     return toReportDto(report);
   }
 
-  /** Null as long as there is nothing this person can read. */
+  /** Null as long as this activity of the school has nothing this person can read. */
   async get(
     activityId: string,
     user: AuthenticatedUser,
   ): Promise<ActivityReportResponseDto | null> {
     const tenantId = schoolOf(user);
-    const report = await this.prisma.activityReport.findFirst({
-      where: { tenantId, activityId, activity: { deletedAt: null } },
-    });
+    const { report } = await findActivity(this.prisma, tenantId, activityId);
     if (!report) return null;
     if (user.role === UserRole.PARENT) {
       if (!report.visibleToParent) return null;
@@ -115,13 +119,16 @@ export class ActivityReportService {
       where: { id: tenantId },
       select: { name: true, timezone: true },
     });
+    const addresses = report.photoUrls.filter((url) => this.canBeOpened(url, report));
+    const photos = await this.photos.read(addresses.slice(0, MAX_PHOTOS));
     return this.pdf.render({
       schoolName: school.name,
       activityName: name,
       date: scheduledAt ? writtenDay(isoDateIn(school.timezone, scheduledAt)) : '',
       title: report.title,
       summary: report.summary,
-      photoUrls: report.photoUrls.filter((url) => this.canBeOpened(url, tenantId, activityId)),
+      photos,
+      photosLeftOut: addresses.length - photos.length,
       participants: named.map(({ studentName }) => studentName),
       participantCount: participants.length,
     });
@@ -150,9 +157,8 @@ export class ActivityReportService {
       photoUrls: dto.photoUrls ?? stored?.photoUrls ?? [],
       visibleToParent: dto.visibleToParent ?? stored?.visibleToParent ?? true,
     };
-    // Only new addresses are checked: a report from before the rule can still be corrected.
-    const added = content.photoUrls.filter((url) => !stored?.photoUrls.includes(url));
-    this.files.assertUploaded(added, reportFolder(tenantId, activityId));
+    // The stored ones too: some may be from before the rule, and must not outlive a correction.
+    this.files.assertUploaded(content.photoUrls, reportFolder(tenantId, activityId));
 
     const data = { ...content, generatedById: author.id, generatedAt: new Date() };
     if (!stored) {
@@ -198,7 +204,7 @@ export class ActivityReportService {
    * The server itself opens the photos it prints, so never an address from
    * elsewhere. Without a public address (`r2://`) there is nothing to open.
    */
-  private canBeOpened(url: string, tenantId: string, activityId: string): boolean {
+  private canBeOpened(url: string, { tenantId, activityId }: ActivityReport): boolean {
     return url.startsWith('http') && this.files.isUploaded(url, reportFolder(tenantId, activityId));
   }
 }

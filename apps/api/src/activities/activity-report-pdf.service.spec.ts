@@ -4,8 +4,10 @@ import { render } from '@react-email/render';
 import * as library from '@react-pdf/renderer';
 import { describe, expect, it, vi } from 'vitest';
 
+import { cameraNotes, heldSideways, JPEG, jpegWith, PNG } from '../../test/support/pictures';
 import type { ReactPdfPrimitives } from '../common/pdf/react-pdf';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
+import { toPrintable } from './photos/printable-photo';
 import {
   buildActivityReportDocument,
   type ActivityReportProps,
@@ -24,7 +26,8 @@ const REPORT = {
   date: '2026-10-15',
   title: 'Une belle matinée',
   summary: 'Les enfants ont peint avec les doigts.',
-  photoUrls: [],
+  photos: [],
+  photosLeftOut: 0,
   participants: [],
   participantCount: 0,
 };
@@ -63,6 +66,20 @@ function textOf(props: Partial<ActivityReportProps>): Promise<string> {
 
 const fromTheRight = (text: string): string => [...text].reverse().join('');
 
+/** The pictures of a document, and whether one is given a quarter turn to be drawn. */
+function picturesOf(file: Buffer): { count: number; isTurned: boolean } {
+  const objects = file.toString('latin1').split('endobj');
+  const isPicture = (object: string) => object.includes('/Subtype /Image');
+  const drawing = objects
+    .filter((object) => object.includes('/FlateDecode') && !isPicture(object))
+    .map((object) => /stream\n(.*)\nendstream/s.exec(object)?.[1] ?? '')
+    .map((data) => inflateSync(Buffer.from(data, 'latin1')).toString('latin1'));
+  return {
+    count: objects.filter(isPicture).length,
+    isTurned: drawing.some((page) => /^0 1 -1 0 .* cm$/m.test(page)),
+  };
+}
+
 describe('ActivityReportPdfService', () => {
   it('writes the name of a pupil in Arabic', async () => {
     const file = await new ActivityReportPdfService().render({
@@ -72,6 +89,32 @@ describe('ActivityReportPdfService', () => {
     });
 
     expect(arabicShownBy(file)).toContain(fromTheRight('لينا بن علي'));
+  });
+
+  it('prints the photos, those taken sideways too', async () => {
+    const service = new ActivityReportPdfService();
+    const sideways = await toPrintable(jpegWith(cameraNotes(heldSideways(6))), 10_000);
+
+    const upright = await service.render({ ...REPORT, photos: [JPEG, JPEG] });
+    const turned = await service.render({ ...REPORT, photos: [sideways?.file ?? JPEG] });
+    const seeThrough = await service.render({ ...REPORT, photos: [PNG] });
+
+    expect(picturesOf(upright)).toEqual({ count: 2, isTurned: false });
+    expect(picturesOf(turned)).toEqual({ count: 1, isTurned: true });
+    // The second one says how much each pixel lets through.
+    expect(picturesOf(seeThrough).count).toBe(2);
+  });
+
+  it('says how many photos are only to be seen in Klasso', async () => {
+    const [none, one, several] = await Promise.all([
+      textOf({ photos: [JPEG] }),
+      textOf({ photos: [JPEG], photosLeftOut: 1 }),
+      textOf({ photosLeftOut: 3 }),
+    ]);
+
+    expect(none).not.toContain('Klasso :');
+    expect(one).toContain('À voir aussi dans Klasso : 1 photo.');
+    expect(several).toContain('À voir aussi dans Klasso : 3 photos.');
   });
 
   it('says how many took part on the copy of a parent, which names only their child', async () => {

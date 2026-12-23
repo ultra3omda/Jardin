@@ -11,6 +11,7 @@ import { UserRole, type Activity, type Class, type Student, type User } from '@p
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ActivityReportPdfService } from '../src/activities/activity-report-pdf.service';
+import { ReportPhotosService } from '../src/activities/photos/report-photos.service';
 import { R2Service } from '../src/common/r2/r2.service';
 import { NotificationFanoutService } from '../src/notifications/notification-fanout.service';
 import { AccountsHarness } from './support/accounts-harness';
@@ -35,6 +36,7 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
   let omar: Student;
 
   const render = vi.fn();
+  const readPhotos = vi.fn();
 
   beforeAll(async () => {
     harness = await AccountsHarness.start('activity-sharing');
@@ -66,10 +68,13 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
     vi.spyOn(storage, 'signedPutUrl').mockResolvedValue('https://storage.example.test/signed');
     const pdf = harness.moduleRef.get(ActivityReportPdfService);
     vi.spyOn(pdf, 'render').mockImplementation(render);
+    const photos = harness.moduleRef.get(ReportPhotosService);
+    vi.spyOn(photos, 'read').mockImplementation(readPhotos);
   });
 
   beforeEach(() => {
     render.mockReset().mockResolvedValue(Buffer.from('%PDF-1.4'));
+    readPhotos.mockReset().mockResolvedValue([]);
   });
 
   afterEach(async () => {
@@ -115,6 +120,21 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
 
   const photoOf = (activity: Activity, name = 'photo1.jpg') =>
     `${PUBLIC_URL}/activity-reports/${school.tenantId}/${activity.id}/${name}`;
+
+  const foreign = 'http://127.0.0.1:4000/internal.png';
+
+  /** As it may have been written before the addresses were checked. */
+  const storeReport = (activity: Activity, photoUrls: string[]) =>
+    harness.prisma.activityReport.create({
+      data: {
+        id: createId(),
+        tenantId: school.tenantId,
+        activityId: activity.id,
+        ...REPORT,
+        photoUrls,
+        generatedById: mother.id,
+      },
+    });
 
   /** What an account was told about, once every notice scheduled so far has left. */
   let markers = 0;
@@ -220,28 +240,26 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
 
     it('opens no address from elsewhere, even one stored before they were checked', async () => {
       const outing = await createActivity('Sortie piégée', lina);
-      const foreign = 'http://127.0.0.1:4000/internal.png';
-      await harness.prisma.activityReport.create({
-        data: {
-          id: createId(),
-          tenantId: school.tenantId,
-          activityId: outing.id,
-          ...REPORT,
-          photoUrls: [foreign, '/etc/hostname', photoOf(outing)],
-          generatedById: mother.id,
-        },
-      });
+      await storeReport(outing, [foreign, '/etc/hostname', photoOf(outing)]);
 
       await openPdf(outing, teacherToken).expect(200);
-      const corrected = await write(outing, {
-        title: 'Titre corrigé',
-        photoUrls: [foreign, photoOf(outing)],
-      }).expect(201);
 
+      expect(readPhotos.mock.calls).toEqual([[[photoOf(outing)]]]);
+    });
+
+    it('prints twenty photos at most, and says how many it leaves out', async () => {
+      const outing = await createActivity('Sortie mitraillée avant la règle', lina);
+      const addresses = Array.from({ length: 23 }, (_, i) => photoOf(outing, `photo${i}.jpg`));
+      await storeReport(outing, addresses);
+      const readable = Array.from({ length: 18 }, () => Buffer.from('photo'));
+      readPhotos.mockResolvedValue(readable);
+
+      await openPdf(outing, teacherToken).expect(200);
+
+      expect(readPhotos.mock.calls).toEqual([[addresses.slice(0, 20)]]);
       expect(render).toHaveBeenCalledWith(
-        expect.objectContaining({ photoUrls: [photoOf(outing)] }),
+        expect.objectContaining({ photos: readable, photosLeftOut: 5 }),
       );
-      expect(corrected.body).toMatchObject({ title: 'Titre corrigé' });
     });
 
     it('is refused as long as the report is hidden, and to those who did not take part', async () => {
@@ -291,6 +309,20 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
       expect(res.body.code).toBe('PHOTO_URL_FORBIDDEN');
     });
 
+    it.each([
+      ['sent again', { photoUrls: [foreign] }],
+      ['not mentioned', {}],
+    ])('are checked again on every correction, stored ones too (%s)', async (_what, change) => {
+      const outing = await createActivity('Sortie corrigée', lina);
+      await storeReport(outing, [foreign, photoOf(outing)]);
+
+      const res = await write(outing, { title: 'Titre corrigé', ...change }).expect(400);
+      const saved = await write(outing, { photoUrls: [photoOf(outing)] }).expect(201);
+
+      expect(res.body.code).toBe('PHOTO_URL_FORBIDDEN');
+      expect(saved.body.photoUrls).toEqual([photoOf(outing)]);
+    });
+
     it('are twenty at most', async () => {
       const outing = await createActivity('Sortie mitraillée', lina);
       const photoUrls = Array.from({ length: 21 }, (_, i) => photoOf(outing, `photo${i}.jpg`));
@@ -309,6 +341,22 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
         .expect(404);
       await write(outing, {}, strangerToken).expect(404);
     });
+  });
+
+  it('is read only in the activities of the school', async () => {
+    const outing = await createActivity('Sortie sans rapport', lina);
+    const read = (id: string, token: string) =>
+      as(token, harness.http.get(`/api/activities/${id}/report`));
+
+    const none = await read(outing.id, teacherToken).expect(200);
+    const elsewhere = await read(outing.id, strangerToken).expect(404);
+    const unknown = await read('no-such-activity', teacherToken).expect(404);
+
+    expect(none.text).toBe('');
+    expect([elsewhere.body.code, unknown.body.code]).toEqual([
+      'ACTIVITY_NOT_FOUND',
+      'ACTIVITY_NOT_FOUND',
+    ]);
   });
 
   it('keeps the trace of who corrected the report, without its text', async () => {

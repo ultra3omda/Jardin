@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 
 /** Each of them is fetched every time the report is printed. */
-const MAX_PHOTOS = 20;
+export const MAX_PHOTOS = 20;
 
 export class UpsertReportDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) title!: string;

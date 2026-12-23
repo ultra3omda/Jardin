@@ -13,11 +13,18 @@ export interface ActivityReportProps {
   date: string;
   title: string;
   summary: string;
-  photoUrls: string[];
+  /** The files themselves: the library must not fetch, nor open, anything on its own. */
+  photos: Buffer[];
+  /** Those of the report that could not be printed. */
+  photosLeftOut: number;
   /** Those the reader may know the name of. */
   participants: string[];
   /** All those who took part. */
   participantCount: number;
+}
+
+function photosElsewhere(count: number): string {
+  return `À voir aussi dans Klasso : ${count} photo${count > 1 ? 's' : ''}.`;
 }
 
 function participantsTitle(named: number, all: number): string {
@@ -33,8 +40,8 @@ export function buildActivityReportDocument(
   props: ActivityReportProps,
 ): React.ReactElement {
   const { Document, Page, View, Text, Image, StyleSheet } = primitives;
-  const { schoolName, activityName, date, title, summary, photoUrls } = props;
-  const { participants, participantCount } = props;
+  const { schoolName, activityName, date, title, summary } = props;
+  const { photos, photosLeftOut, participants, participantCount } = props;
 
   const styles = StyleSheet.create({
     page: { padding: 36, fontFamily: 'Helvetica', fontSize: 10, color: '#1a1a1a' },
@@ -69,14 +76,17 @@ export function buildActivityReportDocument(
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.summary}>{summary}</Text>
 
-        {photoUrls.length > 0 ? (
+        {photos.length + photosLeftOut > 0 ? (
           <View>
             <Text style={styles.sectionTitle}>Photos</Text>
             <View style={styles.photoGrid}>
-              {photoUrls.map((url, i) => (
-                <Image key={i} src={url} style={styles.photo} />
+              {photos.map((file, i) => (
+                <Image key={i} src={file} style={styles.photo} />
               ))}
             </View>
+            {photosLeftOut > 0 ? (
+              <Text style={styles.participant}>{photosElsewhere(photosLeftOut)}</Text>
+            ) : null}
           </View>
         ) : null}
 
