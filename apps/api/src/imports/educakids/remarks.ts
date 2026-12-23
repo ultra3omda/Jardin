@@ -4,7 +4,7 @@
  */
 export const GAPS = {
   'unmatched-payments':
-    'paiements dont l’élève n’est pas reconnu : non importés. Corrigez le nom dans EducaKids et importez de nouveau : saisis à la main, ils seraient comptés deux fois',
+    'paiements dont l’élève n’est pas reconnu : non importés. Corrigez le nom dans EducaKids, ou créez dans Klasso la fiche de l’élève parti, puis importez de nouveau : saisis à la main, ils seraient comptés deux fois',
   'unreadable-payments': 'paiements illisibles : non importés, à corriger dans EducaKids',
   'vanished-payments':
     'paiements déjà importés que l’export ne contient plus (corrigés ou supprimés dans EducaKids) : ils restent dans Klasso, à annuler à la main',
@@ -74,6 +74,11 @@ export function remarksOn(code: Remark['code'], items: readonly string[]): Remar
 /** How a report names a pupil: the number EducaKids gave them. */
 export function pupilRef(ekId: string): string {
   return `élève#${ekId}`;
+}
+
+/** A pupil the school entered by hand has no such number: their file in Klasso names them. */
+export function fileRef({ ekId, id }: { ekId: string | null; id: string }): string {
+  return ekId ? pupilRef(ekId) : `fiche ${id}`;
 }
 
 export function groupRef(groupId: string): string {

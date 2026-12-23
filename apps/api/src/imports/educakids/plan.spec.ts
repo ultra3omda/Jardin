@@ -110,6 +110,33 @@ describe('buildPlan', () => {
     expect(remarks.map(({ code }) => code)).not.toContain('unmatched-payments');
   });
 
+  it('gives a pupil the school entered by hand the payments EducaKids has for them', () => {
+    const byHand = { ...former, id: 'by-hand', ekId: null, hasLeft: false };
+    const { payments, remarks } = plan({ cash: [cash('Lina Autrefam', 80)] }, { pupils: [byHand] });
+
+    expect(payments.create).toMatchObject([{ pupilId: 'by-hand' }]);
+    expect(remarks.map(({ code }) => code)).not.toContain('unmatched-payments');
+  });
+
+  it('does not choose between a pupil of the export and a namesake entered by hand', () => {
+    const namesake = {
+      ...former,
+      id: 'by-hand',
+      ekId: null,
+      firstName: 'Sami',
+      lastName: 'Testfam',
+    };
+    const content = { pupils: [pupil('101', 'Testfam Sami')], cash: [cash('Sami Testfam', 80)] };
+    const elsewhere = { ...cash('Sami Testfam', 80), col2: 'Les Grands' };
+
+    expect(plan(content, { pupils: [namesake] }).payments.create).toHaveLength(1);
+    const { payments, remarks } = plan({ ...content, cash: [elsewhere] }, { pupils: [namesake] });
+    expect(payments.create).toEqual([]);
+    expect(remarks.map(({ item }) => item)).toContain(
+      'cash#2 80.000 TND (élève#101 ou fiche by-hand)',
+    );
+  });
+
   it('does not take for two pupils the one who is in two groups', () => {
     const { payments } = plan({
       pupils: [pupil('101', 'Testfam Sami'), pupil('101', 'Testfam Sami', { groupId: '711' })],

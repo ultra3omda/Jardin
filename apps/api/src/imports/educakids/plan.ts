@@ -4,6 +4,7 @@ import type { Sex } from '@prisma/client';
 import { attachPayments } from './attach-payments';
 import { checkExport } from './export-checks';
 import type { EducakidsExport, ExportedPupil } from './export-files';
+import { groupBy } from './group-by';
 import type { ImportYear } from './import-year';
 import type { PupilCandidate } from './match-pupil';
 import { checkPaymentFile, sumOf } from './payment-checks';
@@ -13,7 +14,7 @@ import { type GroupsPlan, parseGroupLabel, planGroups } from './plan-groups';
 import { type PaymentsPlan, planPayments } from './plan-payments';
 import { planPupils, type PupilsPlan } from './plan-pupils';
 import { planTeachers, type TeachersPlan } from './plan-teachers';
-import { type Remark, remarksOn } from './remarks';
+import { fileRef, pupilRef, type Remark, remarksOn } from './remarks';
 import type { KnownPupil, SchoolSnapshot } from './school-snapshot';
 
 export interface PlanContext {
@@ -81,13 +82,8 @@ export function buildPlan(
   const families = planFamilies(pupils.pupils, school, newId);
   const teachers = planTeachers(content.teachers, school, newId);
 
-  const formers = formerPupils(school.pupils, pupils);
-  const fileOf = new Map([...pupils.pupils, ...formers].map(({ ekId, id }) => [ekId, id]));
-  const { attached, unmatched, remarks } = attachPayments(
-    rows,
-    candidatesOf(content.pupils, formers),
-    (ekId) => fileOf.get(ekId),
-  );
+  const candidates = candidatesOf(content.pupils, pupils, school.pupils);
+  const { attached, unmatched, remarks } = attachPayments(rows, candidates);
   const payments = planPayments({ attached, files, known: school.payments, today, newId });
 
   return {
@@ -112,36 +108,35 @@ export function buildPlan(
   };
 }
 
-/** The pupils of an earlier import that EducaKids no longer lists. */
-function formerPupils(
-  known: readonly KnownPupil[],
-  { pupils }: PupilsPlan,
-): (KnownPupil & { ekId: string })[] {
-  const listed = new Set(pupils.map(({ id }) => id));
-  return known.filter(
-    (pupil): pupil is KnownPupil & { ekId: string } => pupil.ekId !== null && !listed.has(pupil.id),
-  );
-}
-
-/** Whom a payment can be for. A pupil who is in two groups is one pupil. */
+/**
+ * Whom a payment can be for: the pupils of the export, one who is in two groups
+ * counting once, then those EducaKids no longer lists. A child who left had paid:
+ * the school finds their payments again by opening them a file.
+ */
 function candidatesOf(
   rows: readonly ExportedPupil[],
-  formers: readonly (KnownPupil & { ekId: string })[],
+  { pupils }: PupilsPlan,
+  known: readonly KnownPupil[],
 ): PupilCandidate[] {
-  const listed = rows.filter(
-    ({ ekId }, index) => ekId !== null && rows.findIndex((row) => row.ekId === ekId) === index,
-  );
+  const files = new Map(pupils.map(({ ekId, id }) => [ekId, id]));
+  const planned = new Set(files.values());
+  const byNumber = groupBy(rows, ({ ekId }) => ekId);
   return [
-    ...listed.map(({ ekId, name, groupLabel }) => {
-      const group = parseGroupLabel(groupLabel);
-      return { ekId: ekId ?? '', name, level: group.level, className: group.name };
+    ...[...byNumber].flatMap(([ekId, [first]]) => {
+      if (ekId === null || !first) return [];
+      const { level, name: className } = parseGroupLabel(first.groupLabel);
+      const pupilId = files.get(ekId) ?? null;
+      return [{ ref: pupilRef(ekId), pupilId, name: first.name, level, className }];
     }),
-    ...formers.map(({ ekId, firstName, lastName }) => ({
-      ekId,
-      name: `${lastName} ${firstName}`,
-      level: '',
-      className: '',
-    })),
+    ...known
+      .filter(({ id }) => !planned.has(id))
+      .map(({ id, ekId, firstName, lastName }) => ({
+        ref: fileRef({ ekId, id }),
+        pupilId: id,
+        name: `${lastName} ${firstName}`,
+        level: '',
+        className: '',
+      })),
   ];
 }
 

@@ -20,14 +20,19 @@ const row = (ref: string, data: Partial<PaymentRow> = {}): PaymentRow => ({
   ...data,
 });
 
-const SAMI = { ekId: '101', name: 'Testfam Sami', level: '3 ans', className: 'Les Essais' };
-const LINA = { ekId: '102', name: 'Autrefam Lina', level: '4 ans', className: 'Les Tests' };
-const twin = (ekId: string) => ({ ...SAMI, ekId, name: 'Doublefam Adam' });
+const SAMI = {
+  ref: 'élève#101',
+  pupilId: 'pupil-101',
+  name: 'Testfam Sami',
+  level: '3 ans',
+  className: 'Les Essais',
+};
+/** Left out of the import. */
+const LINA = { ...SAMI, ref: 'élève#102', pupilId: null, name: 'Autrefam Lina' };
+const twin = (ref: string) => ({ ...SAMI, ref, pupilId: ref, name: 'Doublefam Adam' });
 
 const attach = (rows: PaymentRow[]) =>
-  attachPayments(rows, [SAMI, LINA, twin('201'), twin('202')], (ekId) =>
-    ekId === '102' ? undefined : `pupil-${ekId}`,
-  );
+  attachPayments(rows, [SAMI, LINA, twin('élève#201'), twin('élève#202')]);
 
 describe('attachPayments', () => {
   it('ties each payment to the file of its pupil', () => {

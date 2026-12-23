@@ -5,7 +5,7 @@ import { groupBy } from './group-by';
 import { nameKey, type SplitName, splitRosterName } from './names';
 import type { GroupsPlan } from './plan-groups';
 import { changesOf, type PupilChanges } from './pupil-changes';
-import { pupilRef, type Remark, remarksOn } from './remarks';
+import { fileRef, pupilRef, type Remark, remarksOn } from './remarks';
 import type { KnownPupil } from './school-snapshot';
 
 export interface PupilsInput {
@@ -247,14 +247,8 @@ function remarksOnTheOthers(
 ): Remark[] {
   const inExport = new Set(planned.map(({ id }) => id));
   const others = pupils.filter(({ id, hasLeft }) => !hasLeft && !inExport.has(id));
-  return [
-    ...remarksOn(
-      'absent-pupils',
-      others.flatMap(({ ekId }) => (ekId ? [pupilRef(ekId)] : [])),
-    ),
-    ...remarksOn(
-      'other-pupils',
-      others.flatMap(({ ekId, id }) => (ekId ? [] : [`fiche ${id}`])),
-    ),
-  ];
+  return others.map((pupil) => ({
+    code: pupil.ekId ? 'absent-pupils' : 'other-pupils',
+    item: fileRef(pupil),
+  }));
 }

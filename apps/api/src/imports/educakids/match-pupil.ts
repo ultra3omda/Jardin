@@ -1,18 +1,20 @@
 import { groupBy } from './group-by';
 import { foldWords, nameKey } from './names';
 
-/** A pupil a payment may belong to, as EducaKids names them. */
+/** A pupil a payment may belong to. */
 export interface PupilCandidate {
-  /** The id of the pupil in EducaKids. */
-  ekId: string;
+  /** How a report names them: a number, never a name. */
+  ref: string;
+  /** Their file in Klasso; null when the import leaves them out. */
+  pupilId: string | null;
   name: string;
   level: string;
   className: string;
 }
 
 export type PupilMatch =
-  | { kind: 'found'; ekId: string; isOtherClass: boolean }
-  | { kind: 'several'; ekIds: string[] }
+  | { kind: 'found'; pupil: PupilCandidate; isOtherClass: boolean }
+  | { kind: 'several'; pupils: PupilCandidate[] }
   | { kind: 'unknown' };
 
 type PaymentOf = Pick<PupilCandidate, 'name' | 'level' | 'className'>;
@@ -33,10 +35,10 @@ export function pupilMatcher(
     const sameClass = sameName.filter((pupil) => isSame(pupil.className, payment.className));
     const sameLevel = sameClass.filter((pupil) => isSame(pupil.level, payment.level));
     const found = onlyOne(sameLevel) ?? onlyOne(sameClass) ?? onlyOne(sameName);
-    if (!found) return { kind: 'several', ekIds: sameName.map(({ ekId }) => ekId) };
+    if (!found) return { kind: 'several', pupils: sameName };
     return {
       kind: 'found',
-      ekId: found.ekId,
+      pupil: found,
       isOtherClass: payment.className !== '' && !sameClass.includes(found),
     };
   };
