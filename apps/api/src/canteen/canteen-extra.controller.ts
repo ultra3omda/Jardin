@@ -16,6 +16,7 @@ import {
   UpdateDishDto,
   UpdateReservationDto,
 } from './dto/canteen-extra.dto';
+import { CanteenStatsResponseDto, ReservationResponseDto } from './dto/reservation.dto';
 import { ReservationsService } from './reservations.service';
 
 /** G4 — Catalogue de plats + réservation de repas. */
@@ -63,14 +64,21 @@ export class CanteenExtraController {
 
   @Get('reservations')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.PARENT)
-  listReservations(@CurrentUser() u: AuthenticatedUser, @Query() query: ListReservationsQueryDto) {
+  @ApiOperation({ summary: 'Repas avec régime, allergies et plats du jour à vérifier' })
+  listReservations(
+    @CurrentUser() u: AuthenticatedUser,
+    @Query() query: ListReservationsQueryDto,
+  ): Promise<ReservationResponseDto[]> {
     return this.reservations.list(u, query);
   }
 
   @Get('reservations/stats')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
   @ApiOperation({ summary: 'Stats : repas/jour + répartition régimes' })
-  stats(@CurrentUser() u: AuthenticatedUser, @Query() query: CanteenStatsQueryDto) {
+  stats(
+    @CurrentUser() u: AuthenticatedUser,
+    @Query() query: CanteenStatsQueryDto,
+  ): Promise<CanteenStatsResponseDto> {
     return this.reservations.stats(u.tenantId!, query.from, query.to);
   }
 

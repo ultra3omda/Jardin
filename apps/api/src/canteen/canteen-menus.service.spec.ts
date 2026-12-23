@@ -17,6 +17,7 @@ function makePrisma() {
       findFirst: vi.fn(),
       update: vi.fn(),
     },
+    dish: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
   };
   // Services write in a transaction: here it runs on the same fake models.
   return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };

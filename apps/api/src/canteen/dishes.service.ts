@@ -3,8 +3,9 @@ import { createId } from '@paralleldrive/cuid2';
 
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateDishDto, UpdateDishDto } from './dto/canteen-extra.dto';
+import { distinctTexts } from './menu-dishes';
 
-function dishNotFound(): NotFoundException {
+export function dishNotFound(): NotFoundException {
   return new NotFoundException({
     code: 'DISH_NOT_FOUND',
     message: "Ce plat n'existe pas ou a été retiré du catalogue.",
@@ -29,8 +30,8 @@ export class DishesService {
         id: createId(),
         tenantId,
         name: dto.name,
-        ingredients: dto.ingredients ?? [],
-        allergens: dto.allergens ?? [],
+        ingredients: distinctTexts(dto.ingredients ?? []),
+        allergens: distinctTexts(dto.allergens ?? []),
       },
     });
   }
@@ -38,7 +39,15 @@ export class DishesService {
   async update(tenantId: string, id: string, dto: UpdateDishDto) {
     const d = await this.prisma.dish.findFirst({ where: { id, tenantId, deletedAt: null } });
     if (!d) throw dishNotFound();
-    return this.prisma.dish.update({ where: { id }, data: { ...dto } });
+    const { ingredients, allergens, ...rest } = dto;
+    return this.prisma.dish.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(ingredients ? { ingredients: distinctTexts(ingredients) } : {}),
+        ...(allergens ? { allergens: distinctTexts(allergens) } : {}),
+      },
+    });
   }
 
   async remove(tenantId: string, id: string) {

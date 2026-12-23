@@ -1,17 +1,28 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { ReservationStatus, UserRole, type CanteenReservation } from '@prisma/client';
+import {
+  MealRegime,
+  ReservationStatus,
+  UserRole,
+  type CanteenReservation,
+  type Prisma,
+} from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CURRENT_PUPIL, currentPupilOrThrow } from '../student-health/shared/current-pupil';
-import { pupilFilter } from '../student-health/shared/pupil-entries';
+import { fullName, pupilFilter } from '../student-health/shared/pupil-entries';
+import { compareByName } from '../students/student-name-search';
+import { allergenWatch } from './allergens';
 import type {
   ListReservationsQueryDto,
   ReserveClassDto,
   ReserveClassResponseDto,
   ReserveDto,
 } from './dto/canteen-extra.dto';
+import type { CanteenStatsResponseDto, ReservationResponseDto } from './dto/reservation.dto';
+import { dishesServedOn } from './menu-dishes';
+import { dietOf, kitchenView } from './pupil-diet';
 
 /** Meals given to a caller who names no day: the most recent ones. */
 const MEALS_WITHOUT_A_DAY = 500;
@@ -119,45 +130,93 @@ export class ReservationsService {
     return this.prisma.canteenReservation.update({ where: { id }, data: { status } });
   }
 
-  /** The meals of a day are all given, whatever their number: the kitchen counts them. */
+  /**
+   * The meals, each with the diet and allergies of the child and the dishes of
+   * the day to check. Those of a day are all given, whatever their number: the
+   * kitchen counts them.
+   */
   async list(
     user: AuthenticatedUser,
     query: ListReservationsQueryDto,
-  ): Promise<CanteenReservation[]> {
+  ): Promise<ReservationResponseDto[]> {
+    const tenantId = user.tenantId!;
     const { date, classId } = query;
-    return this.prisma.canteenReservation.findMany({
+    const meals = await this.prisma.canteenReservation.findMany({
       where: {
-        tenantId: user.tenantId!,
+        tenantId,
         ...(date ? { date: new Date(date) } : {}),
         AND: [
           await pupilFilter(this.prisma, user, query),
           ...(classId ? [{ student: { classId } }] : []),
         ],
       },
+      include: { student: { select: kitchenView(tenantId) } },
       orderBy: [{ date: 'desc' }, { id: 'asc' }],
       ...(date ? {} : { take: MEALS_WITHOUT_A_DAY }),
     });
+    const watchOf = await this.watchDays(
+      tenantId,
+      meals.map((meal) => meal.date),
+    );
+    return [...meals]
+      .sort((a, b) => b.date.getTime() - a.date.getTime() || compareByName(a.student, b.student))
+      .map(({ student, ...meal }) => {
+        const diet = dietOf(student);
+        return {
+          ...meal,
+          studentName: fullName(student),
+          className: student.class?.name ?? (student.classroom || null),
+          ...diet,
+          warnings: watchOf(meal.date)(diet.allergies.map(({ text }) => text)),
+        };
+      });
   }
 
-  /** Stats : nb repas/jour (RESERVED+SERVED) + répartition des régimes. */
-  async stats(tenantId: string, from: string, to: string) {
-    const reservations = await this.prisma.canteenReservation.groupBy({
-      by: ['date'],
-      where: {
-        tenantId,
-        date: { gte: new Date(from), lte: new Date(to) },
-        status: { in: [ReservationStatus.RESERVED, ReservationStatus.SERVED] },
-      },
-      _count: true,
-    });
-    const regimes = await this.prisma.mealPlan.groupBy({
-      by: ['regime'],
-      where: { tenantId, active: true, deletedAt: null },
-      _count: true,
-    });
+  /** Reads the menus once, then tells which dishes of a day a pupil should not be given. */
+  private async watchDays(
+    tenantId: string,
+    dates: Date[],
+  ): Promise<(date: Date) => ReturnType<typeof allergenWatch>> {
+    const days = [...new Set(dates.map((date) => date.getTime()))].map((time) => new Date(time));
+    const servedOn = await dishesServedOn(this.prisma, tenantId, days);
+    const byDay = new Map(days.map((day) => [day.getTime(), allergenWatch(servedOn(day))]));
+    return (date) => byDay.get(date.getTime()) ?? (() => []);
+  }
+
+  /**
+   * Meals of the period per day and per diet. A diet counts for each meal its
+   * pupil takes, so both add up to the same number; no diet in force is STANDARD.
+   */
+  async stats(tenantId: string, from: string, to: string): Promise<CanteenStatsResponseDto> {
+    const where: Prisma.CanteenReservationWhereInput = {
+      tenantId,
+      date: { gte: new Date(from), lte: new Date(to) },
+      status: { in: [ReservationStatus.RESERVED, ReservationStatus.SERVED] },
+      student: CURRENT_PUPIL,
+    };
+    const [perDay, perPupil, plans] = await Promise.all([
+      this.prisma.canteenReservation.groupBy({
+        by: ['date'],
+        where,
+        _count: true,
+        orderBy: { date: 'asc' },
+      }),
+      this.prisma.canteenReservation.groupBy({ by: ['studentId'], where, _count: true }),
+      this.prisma.mealPlan.findMany({
+        where: { tenantId, active: true, deletedAt: null },
+        select: { studentId: true, regime: true },
+      }),
+    ]);
+    const regimeOf = new Map(plans.map((plan) => [plan.studentId, plan.regime]));
+    const meals = Object.values(MealRegime).map((regime) => ({
+      regime,
+      count: perPupil
+        .filter(({ studentId }) => (regimeOf.get(studentId) ?? MealRegime.STANDARD) === regime)
+        .reduce((sum, { _count }) => sum + _count, 0),
+    }));
     return {
-      perDay: reservations.map((r) => ({ date: r.date, count: r._count })),
-      regimes: regimes.map((r) => ({ regime: r.regime, count: r._count })),
+      perDay: perDay.map(({ date, _count }) => ({ date, count: _count })),
+      regimes: meals.filter(({ count }) => count > 0).sort((a, b) => b.count - a.count),
     };
   }
 
