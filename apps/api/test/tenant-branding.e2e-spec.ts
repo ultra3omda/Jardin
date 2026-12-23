@@ -75,6 +75,16 @@ describe('Tenant branding (e2e)', () => {
     return reg.body.accessToken as string;
   }
 
+  /** The address a school gets for a picture it is about to send. */
+  async function placeFor(token: string, kind: 'logo' | 'favicon'): Promise<string> {
+    const res = await request(app.getHttpServer())
+      .post('/api/admin/tenant/branding/upload-url')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ kind, contentType: 'image/png' })
+      .expect(200);
+    return res.body.finalUrl as string;
+  }
+
   beforeAll(async () => {
     const noopResend = { send: vi.fn().mockResolvedValue({ success: true }) };
     // R2Service mock: returns a deterministic signed URL so we don't need real
@@ -195,17 +205,54 @@ describe('Tenant branding (e2e)', () => {
   });
 
   describe('PATCH /api/admin/tenant/branding', () => {
-    it('accepts valid hex + R2-prefixed logoUrl', async () => {
+    it.each(['logo', 'favicon'] as const)('takes a colour and the %s it was sent', async (kind) => {
+      const picture = await placeFor(adminA_token, kind);
+
       const res = await request(app.getHttpServer())
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({
-          primaryColor: '#ff0000',
-          logoUrl: `${R2_PUBLIC_URL}/tenants/x/logo-abc.png`,
-        })
+        .send({ primaryColor: '#ff0000', [`${kind}Url`]: picture })
         .expect(200);
+
       expect(res.body.primaryColor).toBe('#ff0000');
-      expect(res.body.logoUrl).toBe(`${R2_PUBLIC_URL}/tenants/x/logo-abc.png`);
+      expect(res.body[`${kind}Url`]).toBe(picture);
+    });
+
+    it('keeps a logo sent before the folders had this name, when the form sends it back', async () => {
+      const { id } = await prisma.tenant.findUniqueOrThrow({ where: { slug: tenantSlugA } });
+      const logoUrl = `${R2_PUBLIC_URL}/tenants/${id}/logo-abc123.png`;
+      await prisma.tenant.update({ where: { id }, data: { brand: { logoUrl } } });
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminA_token}`)
+        .send({ primaryColor: '#00ff00', logoUrl })
+        .expect(200);
+
+      expect(res.body).toMatchObject({ primaryColor: '#00ff00', logoUrl });
+    });
+
+    it('changes only what it is sent, and removes a picture', async () => {
+      const change = async (sent: object) =>
+        (
+          await request(app.getHttpServer())
+            .patch('/api/admin/tenant/branding')
+            .set('Authorization', `Bearer ${adminA_token}`)
+            .send(sent)
+            .expect(200)
+        ).body;
+      const logoUrl = await placeFor(adminA_token, 'logo');
+      await change({ logoUrl, primaryColor: '#101010', secondaryColor: '#202020' });
+
+      expect(await change({ primaryColor: '#303030' })).toMatchObject({
+        logoUrl,
+        primaryColor: '#303030',
+        secondaryColor: '#202020',
+      });
+      expect(await change({ logoUrl: null })).toMatchObject({
+        logoUrl: null,
+        primaryColor: '#303030',
+      });
     });
 
     it('rejects non-hex primaryColor', async () => {
@@ -213,6 +260,14 @@ describe('Tenant branding (e2e)', () => {
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
         .send({ primaryColor: 'red' })
+        .expect(400);
+    });
+
+    it('refuses to be left without a colour: every page is painted with it', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminA_token}`)
+        .send({ primaryColor: null })
         .expect(400);
     });
 
@@ -224,11 +279,15 @@ describe('Tenant branding (e2e)', () => {
         .expect(400);
     });
 
-    it('rejects logoUrl outside R2_PUBLIC_URL (anti-SSRF)', async () => {
+    it.each([
+      ['another site', () => 'https://evil.tld/logo.png'],
+      ['a site whose name begins like ours', () => `${R2_PUBLIC_URL}.evil.tld/logo.png`],
+      ['the folder of another school', () => placeFor(adminB_token, 'logo')],
+    ])('refuses a picture from %s', async (_where, address) => {
       const res = await request(app.getHttpServer())
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({ logoUrl: 'https://evil.tld/logo.png' })
+        .send({ logoUrl: await address() })
         .expect(400);
       expect(res.body.code).toBe('BRAND_URL_NOT_IN_R2');
     });

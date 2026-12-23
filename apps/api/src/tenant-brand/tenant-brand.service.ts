@@ -1,23 +1,28 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createId } from '@paralleldrive/cuid2';
 import { DEFAULT_BRAND, TenantBrand } from '@ecole-saas/shared';
 
+import {
+  SchoolFilesService,
+  type UploadSlot,
+} from '../attendance/classroom/school-files.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
 import {
   CreateBrandingUploadUrlDto,
   UpdateBrandingDto,
 } from './dto/update-branding.dto';
 
-const UPLOAD_TTL_S = 300;
-const ALLOWED_IMAGE_MIMES = [
-  'image/png',
-  'image/jpeg',
-  'image/svg+xml',
-  'image/x-icon',
-  'image/vnd.microsoft.icon',
-];
+const EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/svg+xml': 'svg',
+  'image/x-icon': 'ico',
+  'image/vnd.microsoft.icon': 'ico',
+};
+
+const PICTURES = ['logo', 'favicon'] as const;
+type Picture = (typeof PICTURES)[number];
+
+const folderOf = (tenantId: string, picture: Picture) => `tenants/${tenantId}/${picture}`;
 
 @Injectable()
 export class TenantBrandService {
@@ -25,8 +30,7 @@ export class TenantBrandService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2: R2Service,
-    private readonly config: ConfigService,
+    private readonly files: SchoolFilesService,
   ) {}
 
   /**
@@ -61,31 +65,28 @@ export class TenantBrandService {
   }
 
   /**
-   * Update branding for a tenant. Enforces anti-SSRF: any logoUrl/faviconUrl
-   * value (other than null) MUST start with the configured R2_PUBLIC_URL.
-   * This prevents an attacker from setting brand.logoUrl =
-   * 'http://internal-metadata/admin' which would be fetched by our backend
-   * during cache warmup or image proxying.
+   * Update branding for a tenant. A new logo or favicon must be a file this
+   * school sent to our storage: everybody's screen opens the address, and so
+   * may our own server. The one already kept is not looked at again, since the
+   * folders had another name before.
    */
   async update(
     tenantId: string,
     dto: UpdateBrandingDto,
   ): Promise<TenantBrand> {
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    if (publicUrl) {
-      for (const field of ['logoUrl', 'faviconUrl'] as const) {
-        const value = dto[field];
-        if (value && !value.startsWith(publicUrl)) {
-          throw new BadRequestException({
-            code: 'BRAND_URL_NOT_IN_R2',
-            message: `${field} doit pointer vers ${publicUrl}`,
-          });
-        }
-      }
-    }
-
     const current = await this.findByTenant(tenantId);
-    const next: TenantBrand = { ...current, ...dto } as TenantBrand;
+    for (const picture of PICTURES) {
+      const address = dto[`${picture}Url`];
+      if (!address || address === current[`${picture}Url`]) continue;
+      if (this.files.isUploaded(address, folderOf(tenantId, picture))) continue;
+      throw new BadRequestException({
+        code: 'BRAND_URL_NOT_IN_R2',
+        message: "Cette image n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+      });
+    }
+    // A field of the DTO that was not sent is there all the same, undefined.
+    const sent = Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== undefined));
+    const next: TenantBrand = { ...current, ...sent };
 
     await this.prisma.tenant.update({
       where: { id: tenantId },
@@ -93,7 +94,7 @@ export class TenantBrandService {
     });
 
     this.logger.log(
-      `tenant.brand.updated tenantId=${tenantId} fields=${Object.keys(dto).join(',')}`,
+      `tenant.brand.updated tenantId=${tenantId} fields=${Object.keys(sent).join(',')}`,
     );
     return next;
   }
@@ -111,48 +112,20 @@ export class TenantBrandService {
   }
 
   /**
-   * Generate a presigned PUT URL the browser uses to upload a logo/favicon
-   * directly to R2. Returns the final public URL so the client can echo it
-   * back via a subsequent PATCH /branding call (which then passes the
-   * anti-SSRF check because the URL starts with R2_PUBLIC_URL).
-   *
-   * Throws BadRequestException on bad MIME type. Throws ServiceUnavailableException
-   * (via R2Service) if R2 is not configured.
+   * A place for a new logo or favicon: the browser sends the file straight to
+   * the storage, then the address comes back with the PATCH of the branding.
    */
   async createUploadUrl(
     tenantId: string,
     dto: CreateBrandingUploadUrlDto,
-  ): Promise<{ uploadUrl: string; finalUrl: string }> {
-    if (!ALLOWED_IMAGE_MIMES.includes(dto.contentType)) {
+  ): Promise<UploadSlot> {
+    const extension = EXTENSIONS[dto.contentType];
+    if (!extension) {
       throw new BadRequestException({
         code: 'BRAND_CONTENT_TYPE_FORBIDDEN',
-        message: `contentType "${dto.contentType}" interdit (autorisés : ${ALLOWED_IMAGE_MIMES.join(', ')})`,
+        message: 'Choisissez une image au format PNG, JPEG, SVG ou ICO.',
       });
     }
-
-    const bucket = this.config.get<string>(
-      'r2.tenantAssetsBucket',
-      'ecole-saas-tenant-assets',
-    );
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    const ext =
-      dto.contentType === 'image/png'
-        ? 'png'
-        : dto.contentType === 'image/jpeg'
-          ? 'jpg'
-          : dto.contentType === 'image/svg+xml'
-            ? 'svg'
-            : 'ico';
-    const key = `tenants/${tenantId}/${dto.kind}-${createId()}.${ext}`;
-    const uploadUrl = await this.r2.signedPutUrl(
-      key,
-      dto.contentType,
-      UPLOAD_TTL_S,
-      bucket,
-    );
-    const finalUrl = publicUrl
-      ? `${publicUrl}/${key}`
-      : `r2://${bucket}/${key}`;
-    return { uploadUrl, finalUrl };
+    return this.files.openUpload(folderOf(tenantId, dto.kind), dto.contentType, extension);
   }
 }
