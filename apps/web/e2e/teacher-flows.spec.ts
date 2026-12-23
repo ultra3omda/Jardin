@@ -33,8 +33,10 @@ test.describe('Teacher flows', () => {
   });
 
   test('dashboard renders for a teacher', async ({ page }) => {
-    // loginAsTeacher already landed on /dashboard — verify it is not blank.
-    await expect(page.getByRole('button', { name: /Statistiques/i })).toBeVisible({ timeout: 15_000 });
+    // loginAsTeacher already landed on /dashboard — verify that its figures came.
+    await expect(page.getByRole('link', { name: /Évaluations à noter/i })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page).not.toHaveURL(/\/login/);
   });
 

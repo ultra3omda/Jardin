@@ -1,24 +1,37 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
 import { Wallet } from 'lucide-react';
+import { describe, expect, it, vi } from 'vitest';
+
 import { ToDoPanel, type ToDoItem } from '../to-do-panel';
 
-vi.mock('@/i18n/routing', () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
-const items: ToDoItem[] = [
-  { id: 'unpaid', icon: Wallet, label: 'paiements en retard', value: '3', detail: '1250 TND à recouvrer', href: '/frais/impayes', cta: 'Voir', tone: 'danger' },
-];
+const LATE_INVOICES: ToDoItem = {
+  id: 'late-invoices',
+  icon: Wallet,
+  label: 'factures en retard',
+  value: '3',
+  detail: '1 250,000 TND à recouvrer',
+  href: '/billing',
+  cta: 'Voir',
+  tone: 'danger',
+};
 
 describe('ToDoPanel', () => {
-  it('rend chaque item avec sa valeur, son libellé et un lien CTA', () => {
-    render(<ToDoPanel items={items} />);
-    expect(screen.getByText(/paiements en retard/)).toBeInTheDocument();
-    expect(screen.getByText('1250 TND à recouvrer')).toBeInTheDocument();
-    const cta = screen.getByRole('link', { name: 'Voir' });
-    expect(cta).toHaveAttribute('href', '/frais/impayes');
+  it('says how many there are, and leads to them', () => {
+    render(<ToDoPanel items={[LATE_INVOICES]} />);
+
+    expect(screen.getByText('3 factures en retard')).toBeInTheDocument();
+    expect(screen.getByText('1 250,000 TND à recouvrer')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir : factures en retard' })).toHaveAttribute(
+      'href',
+      '/billing',
+    );
   });
-  it('affiche un état vide positif quand rien à traiter', () => {
+
+  it('says that nothing waits', () => {
     render(<ToDoPanel items={[]} />);
-    expect(screen.getByText(/tout est à jour/i)).toBeInTheDocument();
+
+    expect(screen.getByText('Rien à traiter pour le moment.')).toBeInTheDocument();
   });
 });

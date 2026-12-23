@@ -1,0 +1,60 @@
+import type { DashboardOverview } from '@/lib/api/dashboard';
+
+/** What the API says of a school where nothing was recorded today; `known` is what was. */
+export function anOverview(known: Partial<DashboardOverview> = {}): DashboardOverview {
+  return {
+    today: '2026-12-23',
+    totalStudents: 0,
+    classesCount: 0,
+    attendanceTaken: false,
+    classesMarked: 0,
+    presentToday: null,
+    attendanceRate: null,
+    todayAttendance: { present: null, absent: null, late: null, excused: null },
+    absentStudents: [],
+    averageGrade: null,
+    averageTerm: null,
+    newGrades: null,
+    recentGrades: [],
+    pendingPayments: null,
+    amountDue: null,
+    overduePayments: null,
+    overdueAmount: null,
+    journalToday: null,
+    photosToday: null,
+    activitiesToday: null,
+    evalsToGrade: null,
+    todayLessons: null,
+    canteenToday: null,
+    busesActive: null,
+    infirmaryToday: null,
+    announcements: [],
+    ...known,
+  };
+}
+
+/** Every figure is known: no card has a reason to be empty. */
+export const FULL_DAY = anOverview({
+  totalStudents: 14,
+  classesCount: 2,
+  attendanceTaken: true,
+  classesMarked: 1,
+  presentToday: 11,
+  attendanceRate: 92,
+  todayAttendance: { present: 10, absent: 1, late: 1, excused: 0 },
+  averageGrade: 12.5,
+  averageTerm: 'Trimestre 1',
+  newGrades: 3,
+  pendingPayments: 6,
+  amountDue: 1250.5,
+  overduePayments: 1,
+  overdueAmount: 450.125,
+  journalToday: 9,
+  photosToday: 4,
+  activitiesToday: 2,
+  evalsToGrade: 2,
+  todayLessons: 5,
+  canteenToday: 48,
+  busesActive: 3,
+  infirmaryToday: 1,
+});
