@@ -21,7 +21,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { MAX_IMPORT_BYTES } from './file-parse.util';
-import type { ImportResult } from './import-types';
+import type { ImportList, ImportResult } from './import-types';
 import { ImportsService } from './imports.service';
 import { buildCsvTemplate, buildXlsxTemplate } from './template.util';
 
@@ -37,7 +37,7 @@ export class ImportsController {
 
   @Get('entities')
   @ApiOperation({ summary: 'List importable entities for the current user' })
-  listEntities(@CurrentUser() user: AuthenticatedUser): { id: string; label: string }[] {
+  listEntities(@CurrentUser() user: AuthenticatedUser): ImportList[] {
     return this.imports.listEntities(user);
   }
 

@@ -29,6 +29,8 @@ export const STUDENTS_ENTITY: PupilsEntity = {
   id: 'students',
   label: 'Élèves',
   roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN],
+  // Held to by the service itself.
+  maxRows: 1000,
   columns: (Object.keys(IMPORT_COLUMNS) as ImportField[]).map((key) => ({
     key,
     label: IMPORT_COLUMNS[key].label,

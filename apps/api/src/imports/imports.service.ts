@@ -19,9 +19,11 @@ import {
   BulkAccountsService,
   type SkippedPerson,
 } from '../users/accounts/bulk-accounts.service';
+import { MAX_IMPORT_ROWS } from './file-parse.util';
 import type {
   FileExamination,
   ImportEntity,
+  ImportList,
   ImportResult,
   PeopleEntity,
   PupilsEntity,
@@ -67,10 +69,11 @@ export class ImportsService {
   ) {}
 
   /** Entities the current user is allowed to import (for the UI menu). */
-  listEntities(user: AuthenticatedUser): { id: string; label: string }[] {
+  listEntities(user: AuthenticatedUser): ImportList[] {
     return IMPORT_ENTITIES.filter((e) => e.roles.includes(user.role)).map((e) => ({
       id: e.id,
       label: e.label,
+      maxRows: e.maxRows ?? MAX_IMPORT_ROWS,
     }));
   }
 

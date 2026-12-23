@@ -17,8 +17,8 @@ import ImportsPage from '../page';
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const ENTITIES = [
-  { id: 'parents', label: 'Parents' },
-  { id: 'meal-plans', label: 'Cantine (régimes et allergies)' },
+  { id: 'parents', label: 'Parents', maxRows: 2000 },
+  { id: 'meal-plans', label: 'Cantine (régimes et allergies)', maxRows: 1000 },
 ];
 
 /** What the API says of a file with nothing special in it. */
@@ -185,6 +185,17 @@ describe('Importing a list', () => {
 
     expect(await screen.findByRole('button', { name: 'Importer 2 lignes' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says how many lines a file of this list may hold', async () => {
+    const { user } = openPage();
+    const list = await screen.findByLabelText('Liste à importer');
+
+    await user.selectOptions(list, 'parents');
+    expect(screen.getByText(/jusqu’à 2\s000 lignes/)).toBeInTheDocument();
+
+    await user.selectOptions(list, 'meal-plans');
+    expect(screen.getByText(/jusqu’à 1\s000 lignes/)).toBeInTheDocument();
   });
 
   it('says to wait when another file is being read', async () => {

@@ -62,6 +62,15 @@ interface ImportEntityBase {
   roles: UserRole[];
   /** Columns (order = template column order). */
   columns: ImportColumn[];
+  /** The most lines a file may hold, when it is not `MAX_IMPORT_ROWS`. */
+  maxRows?: number;
+}
+
+/** What somebody chooses from before sending a file. */
+export interface ImportList {
+  id: string;
+  label: string;
+  maxRows: number;
 }
 
 /** Records the import writes itself. */

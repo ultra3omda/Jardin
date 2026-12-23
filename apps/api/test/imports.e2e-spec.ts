@@ -82,6 +82,26 @@ describe('Imports engine (e2e)', () => {
     expect(ids).toEqual(expect.arrayContaining(['parents', 'teachers', 'students', 'classes', 'meal-plans']));
   });
 
+  it.each(['students', 'classes'])('takes as many lines of %s as it says', async (id) => {
+    const lists = await request(app.getHttpServer())
+      .get('/api/imports/entities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const { maxRows } = (lists.body as { id: string; maxRows: number }[]).find((l) => l.id === id)!;
+    const send = (lines: number) => {
+      const csv = `Prénom,Nom,Email parent\n${'x,y,z\n'.repeat(lines)}`;
+      return request(app.getHttpServer())
+        .post(`/api/imports/${id}?dryRun=true`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('file', Buffer.from(csv), 'l.csv');
+    };
+
+    const refused = await send(maxRows + 1).expect(400);
+    expect(refused.body.code).toMatch(/TOO_MANY_ROWS$/);
+    const { body } = await send(maxRows);
+    expect(body.code ?? '').not.toMatch(/TOO_MANY_ROWS$/);
+  });
+
   it('downloads an .xlsx template (real Excel signature)', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/imports/teachers/template')

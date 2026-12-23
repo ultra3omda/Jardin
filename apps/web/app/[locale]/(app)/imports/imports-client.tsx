@@ -52,6 +52,7 @@ function ImportForm({ lists }: { lists: ImportEntity[] }) {
   const [listId, setListId] = useState(lists[0]?.id ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportResult | null>(null);
+  const maxRows = lists.find(({ id }) => id === listId)?.maxRows ?? 0;
 
   const send = useMutation({
     mutationFn: ({ sent, dryRun }: { sent: File; dryRun: boolean }) =>
@@ -99,8 +100,8 @@ function ImportForm({ lists }: { lists: ImportEntity[] }) {
           </select>
         </FormField>
         <p className="text-sm text-muted-foreground">
-          Un fichier Excel ou CSV, jusqu’à 2 000 lignes. Le modèle contient les colonnes attendues
-          et une ligne d’exemple, à remplacer par les vôtres.
+          Un fichier Excel ou CSV, jusqu’à {maxRows.toLocaleString('fr-FR')} lignes. Le modèle
+          contient les colonnes attendues et une ligne d’exemple, à remplacer par les vôtres.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <FileButton accept={ACCEPTED} onChoose={chooseFile} disabled={send.isPending}>

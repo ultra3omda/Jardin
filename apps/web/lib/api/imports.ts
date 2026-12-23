@@ -9,6 +9,8 @@ const BASE = '/api/imports';
 export interface ImportEntity {
   id: string;
   label: string;
+  /** The most lines a file may hold. */
+  maxRows: number;
 }
 
 /** Something to say about a line, numbered as in the spreadsheet. */
