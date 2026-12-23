@@ -8,6 +8,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { InfirmaryVisit, Vaccination } from '@/lib/api/health';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { HealthRecordsSection } from '../health-records-section';
 import { InfirmaryVisitsSection } from '../infirmary-visits-section';
 import { VaccinationsSection } from '../vaccinations-section';
 
@@ -139,5 +140,21 @@ describe('Vaccinations', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ method: 'PATCH', body: { nextDueAt: null } });
+  });
+});
+
+describe('Dossiers médicaux', () => {
+  it('tells who writes an allergy or a diet that the kitchen reads it', async () => {
+    fakeSchoolApi(fakeRegister('/api/health-records', []).routes);
+    renderScreen(<HealthRecordsSection canManage />);
+    const [add] = await screen.findAllByRole('button', { name: 'Nouveau dossier' });
+    await userEvent.setup().click(add);
+
+    const readByTheKitchen = 'La cantine le voit avec chaque repas de cet élève.';
+    expect(screen.getByLabelText('Allergies')).toHaveAccessibleDescription(readByTheKitchen);
+    expect(screen.getByLabelText('Régime alimentaire')).toHaveAccessibleDescription(
+      readByTheKitchen,
+    );
+    expect(screen.getByLabelText('Traitements')).toHaveAccessibleDescription('');
   });
 });
