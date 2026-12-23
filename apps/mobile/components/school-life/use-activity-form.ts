@@ -50,7 +50,7 @@ function findErrors({ name, day, time, duration }: ActivityTexts): ActivityError
     time: !day || readClockTime(time) ? undefined : i18n.t('fields.writeTime'),
     duration:
       readDuration(duration) === null
-        ? i18n.t('activities.durationLimits', { max: LONGEST_MIN })
+        ? i18n.t('fields.durationLimits', { max: LONGEST_MIN })
         : undefined,
   };
 }

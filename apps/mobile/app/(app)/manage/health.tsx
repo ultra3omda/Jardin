@@ -27,13 +27,13 @@ export default function ManageHealthScreen() {
       <SearchableList
         list={list}
         counted={(count) => t('health.recordCount', { count })}
-        searchLabel="Rechercher un élève"
+        searchLabel={t('students.search')}
         empty={{
           icon: 'medkit-outline',
-          title: 'Aucun dossier',
-          description: 'Ajoutez un dossier santé avec +.',
+          title: t('health.none'),
+          description: t('health.addFirst'),
         }}
-        loadError="Impossible de charger la santé."
+        loadError={t('health.notLoaded')}
         renderItem={(record) => (
           <HealthRecordCard
             record={record}
@@ -42,18 +42,16 @@ export default function ManageHealthScreen() {
           />
         )}
       >
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>
-          Données sensibles (RGPD) : chaque ajout, modification ou suppression est enregistré.
-        </Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('health.sensitive')}</Text>
       </SearchableList>
 
-      <Fab label="Nouveau dossier" extended onPress={() => setAdding(true)} />
+      <Fab label={t('health.new')} extended onPress={() => setAdding(true)} />
       {isAdding ? <HealthRecordSheet record={null} onClose={() => setAdding(false)} /> : null}
       {editing ? <HealthRecordSheet record={editing} onClose={() => setEditing(null)} /> : null}
       {removing ? (
         <DeleteDialog
-          title={`Supprimer le dossier de ${removing.studentName} ?`}
-          consequence="Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver."
+          title={t('health.removeQuestion', { name: removing.studentName })}
+          consequence={t('health.removeText')}
           remove={() => deleteHealthRecord(removing.id)}
           refresh={[HEALTH_RECORDS_KEY, MEALS_KEY]}
           onClose={() => setRemoving(null)}

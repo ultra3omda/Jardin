@@ -46,5 +46,10 @@
   "description": "Description",
   "chooseStudent": "Choose a student…",
   "noStudentFound": "No student matches.",
-  "studentsNotLoaded": "The students could not be loaded."
+  "studentsNotLoaded": "The students could not be loaded.",
+  "type": "Type",
+  "place": "Place",
+  "notes": "Notes",
+  "duration": "Duration (minutes)",
+  "durationLimits": "A number of minutes, from 1 to {{max}}"
 }

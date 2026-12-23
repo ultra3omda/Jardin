@@ -1,4 +1,28 @@
 {
   "recordCount": "{{count}} record",
-  "recordCount_plural": "{{count}} records"
+  "recordCount_plural": "{{count}} records",
+  "record": "Health record",
+  "recordOf": "Health record of {{name}}",
+  "theRecordOf": "the record of {{name}}",
+  "new": "New record",
+  "none": "No records",
+  "addFirst": "Add a health record with “New record”.",
+  "notLoaded": "The health records could not be loaded.",
+  "sensitive": "Sensitive data: every addition, change or deletion is recorded.",
+  "removeQuestion": "Delete the record of {{name}}?",
+  "removeText": "The allergies, medication and emergency contacts of this child will no longer be visible, either to the infirmary or to the canteen. They will have to be typed again.",
+  "readByKitchen": "The canteen sees it with each meal of this student.",
+  "fields": {
+    "bloodType": "Blood type",
+    "allergies": "Allergies",
+    "dietaryRestrictions": "Dietary restrictions",
+    "chronicConditions": "Long-term conditions",
+    "medications": "Medication",
+    "emergencyContactName": "Emergency contact",
+    "emergencyContactPhone": "Emergency phone",
+    "doctorName": "Family doctor",
+    "doctorPhone": "Doctor's phone",
+    "notes": "Notes"
+  },
+  "emergency": "Emergency"
 }

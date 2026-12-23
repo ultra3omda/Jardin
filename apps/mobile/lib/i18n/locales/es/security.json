@@ -4,5 +4,70 @@
   "incidentCount": "{{count}} incidente",
   "incidentCount_plural": "{{count}} incidentes",
   "visitCount": "{{count}} visita",
-  "visitCount_plural": "{{count}} visitas"
+  "visitCount_plural": "{{count}} visitas",
+  "tabs": {
+    "incidents": "Incidentes",
+    "visitors": "Visitantes",
+    "drills": "Simulacros"
+  },
+  "types": {
+    "INTRUSION": "Intrusión",
+    "THEFT": "Robo",
+    "INJURY": "Herida",
+    "FIRE": "Incendio",
+    "OTHER": "Otro"
+  },
+  "severities": {
+    "LOW": "Baja",
+    "MEDIUM": "Media",
+    "HIGH": "Alta"
+  },
+  "drillTypes": {
+    "FIRE": "Incendio",
+    "EARTHQUAKE": "Terremoto",
+    "LOCKDOWN": "Confinamiento",
+    "OTHER": "Otro"
+  },
+  "status": {
+    "OPEN": "Abierto",
+    "RESOLVED": "Resuelto"
+  },
+  "severity": "Gravedad",
+  "newIncident": "Nuevo incidente",
+  "report": "Notificar",
+  "placeExample": "Patio, entrada…",
+  "whatHappened": "Lo que ha pasado…",
+  "searchIncident": "Buscar un incidente",
+  "noIncident": "No hay incidentes",
+  "reportFirst": "Comunica uno con «Notificar».",
+  "incidentsNotLoaded": "No se han podido cargar los incidentes.",
+  "markResolved": "Marcar como resuelto",
+  "resolveQuestion": "¿Marcar como resuelto?",
+  "stillOpen": "El incidente sigue abierto. {{reason}}",
+  "removeIncident": "¿Eliminar el incidente «{{type}}»?",
+  "incidentLost": "El incidente del {{moment}} desaparecerá del registro de seguridad.",
+  "resolveInstead": "Si ya está tratado, márcalo mejor como resuelto.",
+  "searchVisitor": "Buscar un visitante",
+  "noVisitor": "No hay visitantes",
+  "addVisitor": "Registra una entrada con «Nuevo visitante».",
+  "visitorsNotLoaded": "No se han podido cargar los visitantes.",
+  "newVisitor": "Nuevo visitante",
+  "visitorName": "Nombre del visitante",
+  "visitorExample": "Sra. Ben Salah",
+  "reason": "Motivo",
+  "reasonExample": "Cita con la dirección…",
+  "badge": "N.º de tarjeta",
+  "timeIsNow": "La hora de entrada se registra automáticamente.",
+  "cameIn": "Entrada {{moment}}",
+  "badgeNumber": "tarjeta {{number}}",
+  "wentOut": "salida {{moment}}",
+  "removeVisit": "¿Eliminar la visita de {{name}}?",
+  "visitLost": "La visita del {{moment}} desaparecerá del registro de visitantes.",
+  "newDrill": "Nuevo simulacro",
+  "noDrill": "No hay simulacros",
+  "addDrill": "Registra un simulacro con «Nuevo simulacro».",
+  "drillsNotLoaded": "No se han podido cargar los simulacros.",
+  "minutes": "{{minutes}} min",
+  "removeDrill": "¿Eliminar el simulacro «{{type}}»?",
+  "drillLost": "El simulacro del {{moment}} desaparecerá del registro de seguridad."
 }

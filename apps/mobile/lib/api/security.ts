@@ -1,3 +1,4 @@
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { usePagedList } from './use-paged-list';
 
@@ -10,36 +11,26 @@ export type SecurityIncidentType = 'INTRUSION' | 'THEFT' | 'INJURY' | 'FIRE' | '
 export type SecuritySeverity = 'LOW' | 'MEDIUM' | 'HIGH';
 export type DrillType = 'FIRE' | 'EARTHQUAKE' | 'LOCKDOWN' | 'OTHER';
 
-export const INCIDENT_TYPE_LABELS: Record<SecurityIncidentType, string> = {
-  INTRUSION: 'Intrusion',
-  THEFT: 'Vol',
-  INJURY: 'Blessure',
-  FIRE: 'Incendie',
-  OTHER: 'Autre',
-};
-export const SEVERITY_LABELS: Record<SecuritySeverity, string> = {
-  LOW: 'Faible',
-  MEDIUM: 'Moyen',
-  HIGH: 'Élevé',
-};
+const INCIDENT_TYPES: SecurityIncidentType[] = ['INTRUSION', 'THEFT', 'INJURY', 'FIRE', 'OTHER'];
+const SEVERITIES: SecuritySeverity[] = ['LOW', 'MEDIUM', 'HIGH'];
+const DRILL_TYPES: DrillType[] = ['FIRE', 'EARTHQUAKE', 'LOCKDOWN', 'OTHER'];
+
 export const SEVERITY_COLOR: Record<SecuritySeverity, string> = {
   LOW: '#f59e0b',
   MEDIUM: '#f97316',
   HIGH: '#ef4444',
 };
-export const DRILL_TYPE_LABELS: Record<DrillType, string> = {
-  FIRE: 'Incendie',
-  EARTHQUAKE: 'Séisme',
-  LOCKDOWN: 'Confinement',
-  OTHER: 'Autre',
-};
 
-function options<T extends string>(labels: Record<T, string>) {
-  return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
+/** The choices of the forms, in the language of the reader. */
+export function incidentTypes() {
+  return INCIDENT_TYPES.map((value) => ({ value, label: i18n.t(`security.types.${value}`) }));
 }
-export const INCIDENT_TYPE_OPTIONS = options(INCIDENT_TYPE_LABELS);
-export const SEVERITY_OPTIONS = options(SEVERITY_LABELS);
-export const DRILL_TYPE_OPTIONS = options(DRILL_TYPE_LABELS);
+export function severities() {
+  return SEVERITIES.map((value) => ({ value, label: i18n.t(`security.severities.${value}`) }));
+}
+export function drillTypes() {
+  return DRILL_TYPES.map((value) => ({ value, label: i18n.t(`security.drillTypes.${value}`) }));
+}
 
 // ─── Incidents ────────────────────────────────────────────────────────────────
 export interface SecurityIncident {
@@ -65,10 +56,15 @@ export const SECURITY_INCIDENTS_KEY = ['security', 'incidents'] as const;
 export function useSecurityIncidents() {
   return usePagedList<SecurityIncident>(SECURITY_INCIDENTS_KEY, '/api/security-incidents');
 }
-export function createSecurityIncident(input: CreateSecurityIncidentInput): Promise<SecurityIncident> {
+export function createSecurityIncident(
+  input: CreateSecurityIncidentInput,
+): Promise<SecurityIncident> {
   return fetchApi('/api/security-incidents', { method: 'POST', body: JSON.stringify(input) });
 }
-export function resolveSecurityIncident(id: string, resolutionNote?: string): Promise<SecurityIncident> {
+export function resolveSecurityIncident(
+  id: string,
+  resolutionNote?: string,
+): Promise<SecurityIncident> {
   return fetchApi(`/api/security-incidents/${id}/resolve`, {
     method: 'POST',
     body: JSON.stringify({ resolutionNote }),

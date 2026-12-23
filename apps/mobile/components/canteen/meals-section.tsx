@@ -9,6 +9,7 @@ import { useMealsOfDay, useMenusBetween, type CanteenMenu, type Meal } from '@/l
 import { MEAL_REGIMES } from '@/lib/api/meal-plans';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n from '@/lib/i18n';
+import { listOf } from '@/lib/i18n/punctuation';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { AllergyWatch } from './allergy-watch';
 import { dayName } from './day-name';
@@ -26,6 +27,7 @@ const CARD = {
 
 /** The meals of a day, for whoever cooks and serves them. */
 export function MealsSection() {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   const [day, setDay] = useState(() => isoDateIn(timeZone));
   const meals = useMealsOfDay(day);
@@ -48,7 +50,7 @@ export function MealsSection() {
               accessibilityRole="header"
               style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
             >
-              Menu du {dayName(day)}
+              {t('canteen.menuOn', { day: dayName(day) })}
             </Text>
             <DayMenu menus={menus} />
           </View>
@@ -68,39 +70,44 @@ export function MealsSection() {
 /** "32 repas : 20 Standard, 8 Halal, 4 Végétarien": what to cook, cancelled meals left out. */
 function mealsByDiet(meals: Meal[]): string {
   const toCook = meals.filter(({ status }) => status !== 'CANCELLED');
-  if (toCook.length === 0) return 'Aucun repas à préparer : ils sont tous annulés.';
+  if (toCook.length === 0) return i18n.t('canteen.allCancelled');
   const diets = MEAL_REGIMES.map((regime) => ({
     label: i18n.t(`canteen.regimes.${regime}`),
     count: toCook.filter((meal) => meal.regime === regime).length,
   }))
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count);
-  return `${toCook.length} repas : ${diets.map(({ label, count }) => `${count} ${label}`).join(', ')}`;
+  return i18n.t('canteen.mealsToCook', {
+    count: toCook.length,
+    diets: listOf(diets.map(({ label, count }) => `${count} ${label}`)),
+  });
 }
 
 /** Without a menu, no allergy can be compared with a dish: it says so. */
 function DayMenu({ menus }: { menus: ReturnType<typeof useMenusBetween> }) {
+  const { t } = useTranslation();
   if (menus.isPending) return <Skeleton height={40} />;
   if (!menus.data) {
     return (
       <>
         <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
-          Impossible de charger le menu de ce jour.
+          {t('canteen.menuNotLoaded')}
         </Text>
-        <Button label="Réessayer" variant="secondary" onPress={() => void menus.refetch()} />
+        <Button
+          label={t('common.retry')}
+          variant="secondary"
+          onPress={() => void menus.refetch()}
+        />
       </>
     );
   }
   const [menu]: (CanteenMenu | undefined)[] = menus.data;
   if (menu) return <MenuContents menu={menu} />;
-  return (
-    <Text style={{ fontSize: 13, color: colors.ink[700] }}>
-      Aucun menu pour ce jour : les allergies des enfants ne sont comparées à aucun plat.
-    </Text>
-  );
+  return <Text style={{ fontSize: 13, color: colors.ink[700] }}>{t('canteen.noMenuThatDay')}</Text>;
 }
 
 function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
+  const { t } = useTranslation();
   if (meals.isPending) {
     return (
       <View style={{ gap: 10 }} accessibilityRole="progressbar">
@@ -112,14 +119,14 @@ function NoMeal({ meals }: { meals: ReturnType<typeof useMealsOfDay> }) {
   }
   if (!meals.data) {
     return (
-      <ErrorState message="Impossible de charger les repas." onRetry={() => void meals.refetch()} />
+      <ErrorState message={t('canteen.dayMealsNotLoaded')} onRetry={() => void meals.refetch()} />
     );
   }
   return (
     <EmptyState
       icon="restaurant-outline"
-      title="Aucun repas réservé"
-      description="Les repas réservés pour ce jour apparaîtront ici."
+      title={t('canteen.noMeal')}
+      description={t('canteen.noMealText')}
     />
   );
 }

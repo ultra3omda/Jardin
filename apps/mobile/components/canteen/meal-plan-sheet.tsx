@@ -26,6 +26,7 @@ interface MealPlanSheetProps {
 
 /** Writes the diet and the allergies the kitchen follows for one pupil. */
 export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [regime, setRegime] = useState<MealRegime>(plan?.regime ?? 'STANDARD');
   const [allergies, setAllergies] = useState(plan?.allergies ?? '');
@@ -49,11 +50,11 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
   return (
     <FormSheet
       visible
-      title={`Régime — ${student.firstName}`}
+      title={t('canteen.dietOf', { name: student.firstName })}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel="Enregistrer"
+          submitLabel={t('common.save')}
           onSubmit={() => saving.mutate()}
           onCancel={onClose}
           saving={saving}
@@ -62,24 +63,26 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
     >
       <RegimeChoice value={regime} onChange={setRegime} />
       <FormField
-        label="Allergies"
+        label={t('canteen.allergies')}
         value={allergies}
         onChangeText={setAllergies}
-        placeholder="Arachides, lactose…"
+        placeholder={t('canteen.allergiesExample')}
       />
       <FormField
-        label="Notes"
+        label={t('fields.notes')}
         value={notes}
         onChangeText={setNotes}
-        placeholder="Précisions éventuelles"
+        placeholder={t('canteen.notesExample')}
       />
       {plan ? (
-        <Button label="Supprimer ce régime" variant="ghost" onPress={() => setRemoving(true)} />
+        <Button label={t('canteen.removeDiet')} variant="ghost" onPress={() => setRemoving(true)} />
       ) : null}
       {plan && isRemoving ? (
         <DeleteDialog
-          title={`Supprimer le régime de ${student.firstName} ${student.lastName} ?`}
-          consequence="La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées."
+          title={t('canteen.removeDietQuestion', {
+            name: `${student.firstName} ${student.lastName}`,
+          })}
+          consequence={t('canteen.dietLost')}
           remove={() => deleteMealPlan(plan.id)}
           refresh={[MEAL_PLANS_KEY, MEALS_KEY]}
           onClose={(isRemoved) => (isRemoved ? onClose() : setRemoving(false))}
@@ -98,9 +101,9 @@ function RegimeChoice({
 }) {
   const { t } = useTranslation();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Régime">
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('canteen.diet')}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900], marginBottom: 8 }}>
-        Régime
+        {t('canteen.diet')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
         {MEAL_REGIMES.map((regime) => {

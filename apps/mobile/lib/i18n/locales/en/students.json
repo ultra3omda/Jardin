@@ -2,5 +2,11 @@
   "count": "{{count}} student",
   "count_plural": "{{count}} students",
   "noneInClass": "No students in this class",
-  "none": "No students"
+  "none": "No students",
+  "search": "Search for a student",
+  "addFirst": "Add students first.",
+  "noneInSchool": "There are no students in the school.",
+  "file": "Student file",
+  "new": "New student",
+  "edit": "Edit student"
 }

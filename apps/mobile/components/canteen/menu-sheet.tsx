@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { FormField, FormSheet } from '@klasso/ui-mobile';
@@ -12,18 +13,14 @@ import {
   type CanteenMenu,
 } from '@/lib/api/canteen';
 import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
 import { dayName } from './day-name';
 import { DishChoice } from './dish-choice';
 
 /** The longest text the API takes. */
 const MAX_COURSE_LENGTH = 200;
 
-const COURSES = [
-  { name: 'starter', label: 'Entrée', placeholder: 'Salade…' },
-  { name: 'main', label: 'Plat', placeholder: 'Poulet rôti…' },
-  { name: 'dessert', label: 'Dessert', placeholder: 'Fruit de saison…' },
-  { name: 'vegetarian', label: 'Option végétarienne', placeholder: 'Gratin de légumes…' },
-] as const;
+const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
 
 /** What is typed in the form, and what saving it does. */
 function useMenuForm(menu: CanteenMenu | null, onSaved: () => void) {
@@ -53,7 +50,7 @@ function useMenuForm(menu: CanteenMenu | null, onSaved: () => void) {
 
   function submit() {
     const isDay = Boolean(menu) || isCalendarDay(date);
-    setDateError(isDay ? undefined : 'Format AAAA-MM-JJ');
+    setDateError(isDay ? undefined : i18n.t('fields.writeDate'));
     if (isDay) saving.mutate();
   }
 
@@ -68,15 +65,16 @@ interface MenuSheetProps {
 
 /** Writes what the canteen serves on a day. */
 export function MenuSheet({ menu, onClose }: MenuSheetProps) {
+  const { t } = useTranslation();
   const form = useMenuForm(menu, onClose);
   return (
     <FormSheet
       visible
-      title={menu ? `Menu du ${dayName(menu.date)}` : 'Nouveau menu'}
+      title={menu ? t('canteen.menuOn', { day: dayName(menu.date) }) : t('canteen.newMenu')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel={menu ? 'Enregistrer' : 'Créer'}
+          submitLabel={menu ? t('common.save') : t('common.create')}
           onSubmit={form.submit}
           onCancel={onClose}
           saving={form.saving}
@@ -85,23 +83,26 @@ export function MenuSheet({ menu, onClose }: MenuSheetProps) {
     >
       {menu ? null : (
         <FormField
-          label="Date"
+          label={t('fields.date')}
           required
           value={form.date}
           onChangeText={form.setDate}
           error={form.dateError}
-          placeholder="AAAA-MM-JJ"
+          placeholder={t('fields.dateFormat')}
           autoCapitalize="none"
           keyboardType="numbers-and-punctuation"
         />
       )}
-      {COURSES.map(({ name, ...field }) => (
+      {COURSES.map((course) => (
         <FormField
-          key={name}
-          {...field}
+          key={course}
+          label={
+            course === 'vegetarian' ? t('canteen.vegetarianOption') : t(`canteen.courses.${course}`)
+          }
+          placeholder={t(`canteen.examples.${course}`)}
           maxLength={MAX_COURSE_LENGTH}
-          value={form.courses[name]}
-          onChangeText={(text) => form.setCourses((before) => ({ ...before, [name]: text }))}
+          value={form.courses[course]}
+          onChangeText={(text) => form.setCourses((before) => ({ ...before, [course]: text }))}
         />
       ))}
       <DishChoice chosen={form.dishes} onChange={form.setDishes} />

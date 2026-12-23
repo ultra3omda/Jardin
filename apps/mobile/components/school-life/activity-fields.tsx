@@ -57,7 +57,7 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         />
       ) : null}
       <FormField
-        label={t('activities.duration')}
+        label={t('fields.duration')}
         value={texts.duration}
         onChangeText={change('duration')}
         error={errors.duration}
@@ -78,7 +78,7 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         />
       )}
       <FormField
-        label={t('activities.place')}
+        label={t('fields.place')}
         value={texts.location}
         onChangeText={change('location')}
         maxLength={LOCATION_MAX}

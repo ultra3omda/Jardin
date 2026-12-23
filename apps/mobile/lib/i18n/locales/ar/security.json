@@ -16,5 +16,70 @@
   "visitCount_2": "زيارتان",
   "visitCount_3": "{{count}} زيارات",
   "visitCount_4": "{{count}} زيارة",
-  "visitCount_5": "{{count}} زيارة"
+  "visitCount_5": "{{count}} زيارة",
+  "tabs": {
+    "incidents": "الحوادث",
+    "visitors": "الزوار",
+    "drills": "التمارين"
+  },
+  "types": {
+    "INTRUSION": "تسلّل",
+    "THEFT": "سرقة",
+    "INJURY": "إصابة",
+    "FIRE": "حريق",
+    "OTHER": "غير ذلك"
+  },
+  "severities": {
+    "LOW": "خفيفة",
+    "MEDIUM": "متوسطة",
+    "HIGH": "عالية"
+  },
+  "drillTypes": {
+    "FIRE": "حريق",
+    "EARTHQUAKE": "زلزال",
+    "LOCKDOWN": "احتماء داخل المدرسة",
+    "OTHER": "غير ذلك"
+  },
+  "status": {
+    "OPEN": "مفتوحة",
+    "RESOLVED": "مُعالَجة"
+  },
+  "severity": "الخطورة",
+  "newIncident": "حادثة جديدة",
+  "report": "إبلاغ",
+  "placeExample": "الساحة، المدخل…",
+  "whatHappened": "ما الذي حدث…",
+  "searchIncident": "البحث عن حادثة",
+  "noIncident": "لا توجد حوادث",
+  "reportFirst": "أبلغ عن حادثة عبر «إبلاغ».",
+  "incidentsNotLoaded": "تعذّر تحميل الحوادث.",
+  "markResolved": "تعليم كمُعالَجة",
+  "resolveQuestion": "هل تمت معالجة الحادثة؟",
+  "stillOpen": "تبقى الحادثة مفتوحة. {{reason}}",
+  "removeIncident": "هل تريد حذف الحادثة «{{type}}»؟",
+  "incidentLost": "ستختفي حادثة {{moment}} من سجل السلامة.",
+  "resolveInstead": "إن تمت معالجتها، فالأفضل تعليمها كمُعالَجة.",
+  "searchVisitor": "البحث عن زائر",
+  "noVisitor": "لا يوجد زوار",
+  "addVisitor": "سجّل دخولًا عبر «زائر جديد».",
+  "visitorsNotLoaded": "تعذّر تحميل الزوار.",
+  "newVisitor": "زائر جديد",
+  "visitorName": "اسم الزائر",
+  "visitorExample": "السيدة بن صالح",
+  "reason": "السبب",
+  "reasonExample": "موعد مع الإدارة…",
+  "badge": "رقم الشارة",
+  "timeIsNow": "تُسجَّل ساعة الدخول تلقائيًا.",
+  "cameIn": "الدخول {{moment}}",
+  "badgeNumber": "الشارة {{number}}",
+  "wentOut": "الخروج {{moment}}",
+  "removeVisit": "هل تريد حذف زيارة {{name}}؟",
+  "visitLost": "ستختفي زيارة {{moment}} من سجل الزوار.",
+  "newDrill": "تمرين جديد",
+  "noDrill": "لا توجد تمارين",
+  "addDrill": "سجّل تمرينًا عبر «تمرين جديد».",
+  "drillsNotLoaded": "تعذّر تحميل التمارين.",
+  "minutes": "{{minutes}} د",
+  "removeDrill": "هل تريد حذف التمرين «{{type}}»؟",
+  "drillLost": "سيختفي تمرين {{moment}} من سجل السلامة."
 }

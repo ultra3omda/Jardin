@@ -17,10 +17,12 @@ import {
   useStudentDirectory,
   type StudentDirectoryEntry,
 } from '@/lib/api/student-directory';
+import i18n from '@/lib/i18n';
 import { MealPlanSheet } from './meal-plan-sheet';
 
 /** Régimes alimentaires (1/élève) — gestion admin/personnel sur mobile. */
 export function MealPlansSection() {
+  const { t } = useTranslation();
   const studentsQuery = useStudentDirectory();
   const plansQuery = useQuery({
     queryKey: MEAL_PLANS_KEY,
@@ -37,7 +39,7 @@ export function MealPlansSection() {
   }
   return (
     <ErrorState
-      message="Impossible de charger les régimes."
+      message={t('canteen.dietsNotLoaded')}
       onRetry={() => {
         void studentsQuery.refetch();
         void plansQuery.refetch();
@@ -47,11 +49,12 @@ export function MealPlansSection() {
 }
 
 function countLabel(found: number, total: number): string {
-  const label = `${found} élève${found > 1 ? 's' : ''}`;
-  return found === total ? label : `${label} sur ${total}`;
+  const shown = i18n.t('students.count', { count: found });
+  return found === total ? shown : i18n.t('common.shownOf', { shown, total });
 }
 
 function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: MealPlan[] }) {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState<{
     student: StudentDirectoryEntry;
@@ -66,8 +69,8 @@ function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: 
     return (
       <EmptyState
         icon="people-outline"
-        title="Aucun élève"
-        description="Ajoutez des élèves d'abord."
+        title={t('students.none')}
+        description={t('students.addFirst')}
       />
     );
   }
@@ -80,17 +83,22 @@ function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: 
         contentContainerStyle={{ paddingBottom: 24 }}
         ListHeaderComponent={
           <View style={{ gap: 8, marginBottom: 12 }}>
-            <SearchField label="Rechercher un élève" value={typed} onChange={setTyped} />
-            <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.ink[500] }}>
-              {countLabel(rows.length, students.length)}
-            </Text>
+            <SearchField label={t('students.search')} value={typed} onChange={setTyped} />
+            {rows.length > 0 ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ fontSize: 12, color: colors.ink[500] }}
+              >
+                {countLabel(rows.length, students.length)}
+              </Text>
+            ) : null}
           </View>
         }
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"
-            title={`Aucun résultat pour « ${typed.trim()} »`}
-            description="Vérifiez l'orthographe, ou cherchez seulement une partie du nom."
+            title={t('common.noResultFor', { text: typed.trim() })}
+            description={t('common.checkSpelling')}
           />
         }
         renderItem={({ item }) => <DietRow {...item} onPress={() => setEditing(item)} />}
@@ -110,6 +118,7 @@ function DietRow({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
+  const diet = plan ? t(`canteen.regimes.${plan.regime}`) : t('canteen.dietUnknown');
   return (
     <Pressable
       onPress={onPress}
@@ -127,8 +136,9 @@ function DietRow({
         {student.firstName} {student.lastName}
       </Text>
       <Text style={{ fontSize: 13, color: plan ? colors.ink[700] : colors.ink[500], marginTop: 4 }}>
-        {plan ? t(`canteen.regimes.${plan.regime}`) : 'Régime non défini'}
-        {plan?.allergies ? ` · allergies : ${plan.allergies}` : ''}
+        {plan?.allergies
+          ? t('canteen.dietAndAllergies', { diet, allergies: plan.allergies })
+          : diet}
       </Text>
     </Pressable>
   );

@@ -58,5 +58,9 @@
   "unsaved": "{{count}} change is not saved.",
   "unsaved_plural": "{{count}} changes are not saved.",
   "unsavedLost": "{{count}} change is not saved: it will be lost.",
-  "unsavedLost_plural": "{{count}} changes are not saved: they will be lost."
+  "unsavedLost_plural": "{{count}} changes are not saved: they will be lost.",
+  "quoted": "“{{text}}”",
+  "remove": "Remove",
+  "all": "All",
+  "none": "None"
 }

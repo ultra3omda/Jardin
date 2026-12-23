@@ -13,6 +13,7 @@ import fields from './fields.json';
 import health from './health.json';
 import homework from './homework.json';
 import journal from './journal.json';
+import manage from './manage.json';
 import marks from './marks.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
@@ -26,6 +27,7 @@ import security from './security.json';
 import setup from './setup.json';
 import shell from './shell.json';
 import students from './students.json';
+import transport from './transport.json';
 
 export default {
   activities,
@@ -43,6 +45,7 @@ export default {
   health,
   homework,
   journal,
+  manage,
   marks,
   observations,
   onboarding,
@@ -56,4 +59,5 @@ export default {
   setup,
   shell,
   students,
+  transport,
 };

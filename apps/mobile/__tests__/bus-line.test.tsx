@@ -167,7 +167,7 @@ describe('Removing a bus line', () => {
   ])('says what becomes of its %i pupils before anything is removed', async (count, lost) => {
     const { api, screen } = await openLines(count, () => empty(204));
 
-    await screen.press('Supprimer Ligne Nord');
+    await screen.press('Supprimer : Ligne Nord');
     expect(screen.texts()).toContain('Supprimer « Ligne Nord » ?');
     expect(screen.shows(lost)).toBe(true);
     expect(api.callsTo(REMOVAL)).toEqual([]);
@@ -180,7 +180,7 @@ describe('Removing a bus line', () => {
   it('says that the line is still there when it could not be removed', async () => {
     const { screen } = await openLines(1, () => json(503, {}));
 
-    await screen.press('Supprimer Ligne Nord');
+    await screen.press('Supprimer : Ligne Nord');
     await screen.press('Supprimer');
 
     expect(screen.texts()).toContain(

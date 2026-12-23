@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
@@ -15,11 +16,10 @@ import {
 
 interface TextField {
   name: keyof HealthRecordContent;
-  label: string;
   /** The longest text the API takes. */
   maxLength: number;
   placeholder?: string;
-  hint?: string;
+  isReadByKitchen?: boolean;
   multiline?: boolean;
   keyboardType?: 'phone-pad';
 }
@@ -27,22 +27,19 @@ interface TextField {
 const NAME = { maxLength: 160 };
 const PHONE = { maxLength: 40, keyboardType: 'phone-pad' } as const;
 const TEXT = { maxLength: 2000, multiline: true };
-const READ_BY_THE_KITCHEN = {
-  ...TEXT,
-  hint: 'La cantine le voit avec chaque repas de cet élève.',
-};
+const READ_BY_THE_KITCHEN = { ...TEXT, isReadByKitchen: true };
 
 const FIELDS: TextField[] = [
-  { name: 'bloodType', label: 'Groupe sanguin', placeholder: 'O+', maxLength: 8 },
-  { name: 'allergies', label: 'Allergies', ...READ_BY_THE_KITCHEN },
-  { name: 'dietaryRestrictions', label: 'Régime alimentaire', ...READ_BY_THE_KITCHEN },
-  { name: 'chronicConditions', label: 'Affections chroniques', ...TEXT },
-  { name: 'medications', label: 'Traitements', ...TEXT },
-  { name: 'emergencyContactName', label: "Contact d'urgence", ...NAME },
-  { name: 'emergencyContactPhone', label: "Téléphone d'urgence", ...PHONE },
-  { name: 'doctorName', label: 'Médecin traitant', ...NAME },
-  { name: 'doctorPhone', label: 'Téléphone du médecin', ...PHONE },
-  { name: 'notes', label: 'Notes', ...TEXT },
+  { name: 'bloodType', placeholder: 'O+', maxLength: 8 },
+  { name: 'allergies', ...READ_BY_THE_KITCHEN },
+  { name: 'dietaryRestrictions', ...READ_BY_THE_KITCHEN },
+  { name: 'chronicConditions', ...TEXT },
+  { name: 'medications', ...TEXT },
+  { name: 'emergencyContactName', ...NAME },
+  { name: 'emergencyContactPhone', ...PHONE },
+  { name: 'doctorName', ...NAME },
+  { name: 'doctorPhone', ...PHONE },
+  { name: 'notes', ...TEXT },
 ];
 
 const contentOf = (record: HealthRecord | null): HealthRecordContent =>
@@ -50,6 +47,7 @@ const contentOf = (record: HealthRecord | null): HealthRecordContent =>
 
 /** What is typed in the form, and what saving it does. */
 function useHealthRecordForm(record: HealthRecord | null, onSaved: () => void) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [studentId, setStudentId] = useState('');
   const [content, setContent] = useState(() => contentOf(record));
@@ -73,7 +71,7 @@ function useHealthRecordForm(record: HealthRecord | null, onSaved: () => void) {
     if (!isMissing) saving.mutate();
   }
 
-  const pupilError = isPupilMissing && !studentId ? 'Élève requis' : undefined;
+  const pupilError = isPupilMissing && !studentId ? t('fields.needed.student') : undefined;
   return { studentId, setStudentId, pupilError, content, setContent, saving, submit };
 }
 
@@ -84,15 +82,16 @@ interface HealthRecordSheetProps {
 }
 
 export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
+  const { t } = useTranslation();
   const form = useHealthRecordForm(record, onClose);
   return (
     <FormSheet
       visible
-      title={record ? `Dossier santé de ${record.studentName}` : 'Dossier santé'}
+      title={record ? t('health.recordOf', { name: record.studentName }) : t('health.new')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel="Enregistrer"
+          submitLabel={t('common.save')}
           onSubmit={form.submit}
           onCancel={onClose}
           saving={form.saving}
@@ -107,10 +106,12 @@ export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
           error={form.pupilError}
         />
       )}
-      {FIELDS.map(({ name, ...field }) => (
+      {FIELDS.map(({ name, isReadByKitchen, ...field }) => (
         <FormField
           key={name}
           {...field}
+          label={t(`health.fields.${name}`)}
+          hint={isReadByKitchen ? t('health.readByKitchen') : undefined}
           value={form.content[name]}
           onChangeText={(text) => form.setContent((before) => ({ ...before, [name]: text }))}
         />

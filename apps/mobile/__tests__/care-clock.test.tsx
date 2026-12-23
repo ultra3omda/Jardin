@@ -129,7 +129,12 @@ describe.each(REGISTERS)('When $name happened', ({ path, screen: tab, ...registe
     await screen.type('Heure', '25:00');
     await screen.pressInDialog(register.send);
 
-    expect(screen.texts()).toEqual(expect.arrayContaining(['Format AAAA-MM-JJ', 'Format HH:MM']));
+    expect(screen.texts()).toEqual(
+      expect.arrayContaining([
+        'Écrivez la date ainsi : 2026-10-15',
+        "Écrivez l'heure ainsi : 14:30",
+      ]),
+    );
     expect(api.callsTo(`POST ${path}`)).toEqual([]);
   });
 });
@@ -163,6 +168,6 @@ it('writes a new menu for the day of the school, and refuses a day that does not
 
   await screen.type('Date', '2026-02-31');
   await screen.press('Créer');
-  expect(screen.texts()).toContain('Format AAAA-MM-JJ');
+  expect(screen.texts()).toContain('Écrivez la date ainsi : 2026-10-15');
   expect(api.callsTo('POST /api/canteen-menus')).toEqual([]);
 });

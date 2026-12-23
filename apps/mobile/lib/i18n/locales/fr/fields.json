@@ -46,5 +46,10 @@
   "description": "Description",
   "chooseStudent": "Choisir un élève…",
   "noStudentFound": "Aucun élève ne correspond.",
-  "studentsNotLoaded": "Impossible de charger les élèves."
+  "studentsNotLoaded": "Impossible de charger les élèves.",
+  "type": "Type",
+  "place": "Lieu",
+  "notes": "Notes",
+  "duration": "Durée (minutes)",
+  "durationLimits": "Un nombre de minutes, de 1 à {{max}}"
 }

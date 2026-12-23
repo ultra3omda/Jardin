@@ -46,5 +46,10 @@
   "description": "الوصف",
   "chooseStudent": "اختر تلميذًا…",
   "noStudentFound": "لا يوجد تلميذ مطابق.",
-  "studentsNotLoaded": "تعذّر تحميل قائمة التلاميذ."
+  "studentsNotLoaded": "تعذّر تحميل قائمة التلاميذ.",
+  "type": "النوع",
+  "place": "المكان",
+  "notes": "ملاحظات",
+  "duration": "المدة (بالدقائق)",
+  "durationLimits": "عدد الدقائق، من 1 إلى {{max}}"
 }

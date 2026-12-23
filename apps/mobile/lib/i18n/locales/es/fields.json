@@ -46,5 +46,10 @@
   "description": "Descripción",
   "chooseStudent": "Elegir un alumno…",
   "noStudentFound": "Ningún alumno coincide.",
-  "studentsNotLoaded": "No se ha podido cargar la lista de alumnos."
+  "studentsNotLoaded": "No se ha podido cargar la lista de alumnos.",
+  "type": "Tipo",
+  "place": "Lugar",
+  "notes": "Notas",
+  "duration": "Duración (minutos)",
+  "durationLimits": "Un número de minutos, de 1 a {{max}}"
 }

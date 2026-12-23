@@ -15,12 +15,14 @@ interface CardActionsProps {
 /** What can be done with the entry of a card. */
 export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsProps) {
   const { t } = useTranslation();
+  const edit = t('common.edit');
+  const remove = removeLabel ?? t('common.delete');
   return (
     <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
-      <Action label={t('common.edit')} of={of} color={colors.teal[700]} onPress={onEdit} />
-      <Action
-        label={removeLabel ?? t('common.delete')}
-        of={of}
+      <CardAction label={edit} name={`${edit} ${of}`} color={colors.teal[700]} onPress={onEdit} />
+      <CardAction
+        label={remove}
+        name={`${remove} ${of}`}
         color={colors.danger}
         onPress={onRemove}
       />
@@ -28,21 +30,17 @@ export function CardActions({ of, onEdit, onRemove, removeLabel }: CardActionsPr
   );
 }
 
-interface ActionProps {
+interface CardActionProps {
   label: string;
-  of: string;
+  /** What a screen reader says: the action, and the entry it is about. */
+  name: string;
   color: string;
   onPress: () => void;
 }
 
-function Action({ label, of, color, onPress }: ActionProps) {
+export function CardAction({ label, name, color, onPress }: CardActionProps) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${of}`}
-      hitSlop={8}
-    >
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} hitSlop={8}>
       <Text style={{ color, fontWeight: '600', fontSize: 13 }}>{label}</Text>
     </Pressable>
   );

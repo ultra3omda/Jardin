@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, radius } from '@klasso/ui-mobile';
 
+import { colors, fonts } from '@klasso/ui-mobile';
+import { SegmentedTabs } from '@/components/lists/segmented-tabs';
 import { useAuthStore } from '@/lib/auth/store';
 import { JournalSection } from '@/components/school-life/journal-section';
 import { ActivitiesSection } from '@/components/school-life/activities-section';
@@ -44,43 +45,12 @@ export default function SchoolLifeScreen() {
         {title}
       </Text>
 
-      <View
-        style={{
-          flexDirection: 'row',
-          backgroundColor: colors.paper[100],
-          borderRadius: radius.md,
-          padding: 4,
-          marginBottom: 16,
-        }}
-      >
-        {segments.map((seg) => {
-          const isActive = seg === current;
-          return (
-            <Pressable
-              key={seg}
-              onPress={() => setActive(seg)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              style={{
-                flex: 1,
-                paddingVertical: 8,
-                borderRadius: radius.sm,
-                backgroundColor: isActive ? colors.surface : 'transparent',
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '600',
-                  color: isActive ? colors.ink[900] : colors.ink[500],
-                }}
-              >
-                {t(`${seg}.title`)}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ marginBottom: 16 }}>
+        <SegmentedTabs
+          tabs={segments.map((value) => ({ value, label: t(`${value}.title`) }))}
+          value={current}
+          onChange={setActive}
+        />
       </View>
 
       {current === 'journal' && <JournalSection />}
