@@ -7,12 +7,10 @@ import {
   Download,
   Loader2,
   Mail,
-  Monitor,
   Smartphone,
   Trash2,
-  XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -40,20 +38,18 @@ import {
   ApiError,
   changeMyPassword,
   getNotificationPreferences,
-  listSessions,
   requestDataExport,
-  revokeSession,
   updateNotificationPreferences,
   updateProfile,
   type ExportResultResponse,
   type NotificationPreferences,
-  type SessionListItem,
 } from '@/lib/api/client';
 import { endSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { cn } from '@/lib/utils';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
+import { DevicesCard } from './devices-card';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'Prénom requis').max(100),
@@ -97,14 +93,14 @@ export default function ProfilePage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Mon profil</h1>
         <p className="text-sm text-muted-foreground">
-          Mettez à jour vos informations, votre mot de passe et gérez vos sessions.
+          Mettez à jour vos informations, votre mot de passe et les appareils connectés.
         </p>
       </header>
 
       <ProfileCard accessToken={accessToken} setSession={setSession} />
       <PasswordCard accessToken={accessToken} />
       <NotificationsCard accessToken={accessToken} />
-      <SessionsCard accessToken={accessToken} />
+      <DevicesCard accessToken={accessToken} />
       <RgpdCard accessToken={accessToken} />
     </div>
   );
@@ -155,7 +151,7 @@ function ProfileCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Informations personnelles</CardTitle>
+        <CardTitle as="h2">Informations personnelles</CardTitle>
         <CardDescription>Votre nom et votre langue préférée.</CardDescription>
       </CardHeader>
       <Form {...form}>
@@ -286,7 +282,7 @@ function PasswordCard({ accessToken }: { accessToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mot de passe</CardTitle>
+        <CardTitle as="h2">Mot de passe</CardTitle>
         <CardDescription>
           Choisir un nouveau mot de passe déconnectera toutes vos sessions
           actives, y compris celle-ci.
@@ -392,7 +388,7 @@ function ToggleSwitch({
         aria-hidden="true"
         className={cn(
           'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow ring-0 transition-transform',
-          checked ? 'translate-x-5' : 'translate-x-0',
+          checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0',
         )}
       />
     </button>
@@ -449,7 +445,7 @@ function NotificationsCard({ accessToken }: { accessToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notifications</CardTitle>
+        <CardTitle as="h2">Notifications</CardTitle>
         <CardDescription>
           Choisissez comment être averti(e) des nouveautés (messages, notes,
           absences, factures, annonces). Les notifications dans l&apos;application
@@ -544,105 +540,6 @@ function NotificationsCard({ accessToken }: { accessToken: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Sessions — list with revoke per-row
-// ---------------------------------------------------------------------------
-function SessionsCard({ accessToken }: { accessToken: string }) {
-  const [items, setItems] = useState<SessionListItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      const rows = await listSessions(accessToken);
-      setItems(rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur réseau.');
-    }
-  }, [accessToken]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  async function handleRevoke(id: string) {
-    setRevokingId(id);
-    try {
-      await revokeSession(accessToken, id);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur réseau.');
-    } finally {
-      setRevokingId(null);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sessions actives</CardTitle>
-        <CardDescription>
-          Chaque ligne correspond à un appareil ou navigateur connecté. Vous
-          pouvez en révoquer une à tout moment.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" aria-hidden="true" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {items === null ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Chargement des sessions…
-          </div>
-        ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Aucune session active. Étrange — vous êtes connecté(e) en ce moment !
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 py-3">
-                <div className="flex items-start gap-3">
-                  <Monitor className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <div className="space-y-0.5 text-sm">
-                    <p className="font-medium">{s.userAgent ?? 'User-agent inconnu'}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {s.ip ?? 'IP masquée'} · créée le{' '}
-                      {new Date(s.createdAt).toLocaleString('fr-FR', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRevoke(s.id)}
-                  disabled={revokingId === s.id}
-                  aria-label={`Révoquer la session ${s.id}`}
-                >
-                  {revokingId === s.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span className="ml-2">Révoquer</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // RGPD — export + soft-delete
 // ---------------------------------------------------------------------------
 function RgpdCard({ accessToken }: { accessToken: string }) {
@@ -671,7 +568,7 @@ function RgpdCard({ accessToken }: { accessToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mes données (RGPD)</CardTitle>
+        <CardTitle as="h2">Mes données (RGPD)</CardTitle>
         <CardDescription>
           Téléchargez les données que Klasso garde sur vous, ou supprimez votre compte.
         </CardDescription>
