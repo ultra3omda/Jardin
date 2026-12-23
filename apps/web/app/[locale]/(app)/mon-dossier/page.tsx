@@ -13,13 +13,8 @@ const SECTIONS: Sections = {
   contract: { label: 'Contrat', Section: MyContract },
 };
 
-interface Props {
-  /** `?tab=payslips` opens the page on the payslips. */
-  searchParams?: { tab?: string };
-}
-
-/** What the school keeps about one employee, for that employee. */
-export default function OwnFilePage({ searchParams }: Props) {
+/** What the school keeps about one employee, for them. `?tab=payslips` opens the payslips. */
+export default function OwnFilePage() {
   const role = useAuthStore((s) => s.user?.role);
   if (role !== 'TEACHER' && role !== 'STAFF') {
     return (
@@ -30,5 +25,5 @@ export default function OwnFilePage({ searchParams }: Props) {
       />
     );
   }
-  return <SectionTabs label="Mon dossier" sections={SECTIONS} asked={searchParams?.tab} />;
+  return <SectionTabs label="Mon dossier" sections={SECTIONS} />;
 }

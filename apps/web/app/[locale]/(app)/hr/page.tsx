@@ -15,13 +15,8 @@ const SECTIONS: Sections = {
   payslips: { label: 'Fiches de paie', Section: PayrollSection },
 };
 
-interface Props {
-  /** `?tab=leaves` opens the page on the leave. */
-  searchParams?: { tab?: string };
-}
-
-/** The staff file of the school, kept by the direction. */
-export default function HrPage({ searchParams }: Props) {
+/** The staff file of the school, kept by the direction. `?tab=leaves` opens it on the leave. */
+export default function HrPage() {
   const role = useAuthStore((s) => s.user?.role);
   if (role !== 'SCHOOL_ADMIN' && role !== 'SUPER_ADMIN') {
     return (
@@ -32,5 +27,5 @@ export default function HrPage({ searchParams }: Props) {
       />
     );
   }
-  return <SectionTabs label="Dossier du personnel" sections={SECTIONS} asked={searchParams?.tab} />;
+  return <SectionTabs label="Dossier du personnel" sections={SECTIONS} />;
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
+import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -15,6 +16,7 @@ import HrPage from '../page';
 import { aContract, aLeave, allOf, AMINE } from './staff-file';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
@@ -35,6 +37,7 @@ function school(routes: Routes = {}): SentRequest[] {
 
 async function openStaff() {
   const user = userEvent.setup();
+  goTo('/fr/hr');
   render(<HrPage />, { wrapper: frenchTab() });
   await screen.findByRole('table');
   return user;

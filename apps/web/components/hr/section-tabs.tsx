@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type ComponentType } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, type ComponentType } from 'react';
 
 import { Tabs } from '@/components/ui/tabs';
 
@@ -11,14 +12,25 @@ interface Props {
   /** Name of the group of tabs. */
   label: string;
   sections: Sections;
-  /** From the address: any text. */
-  asked?: string;
+}
+
+/**
+ * The address says which part is shown: a link opens it and reloading keeps it. The page itself
+ * is built once for everybody, so Next.js hands it no parameter: they are read in the browser.
+ */
+export function SectionTabs(props: Props) {
+  return (
+    <Suspense>
+      <SectionOfTheAddress {...props} />
+    </Suspense>
+  );
 }
 
 /** Each part of the page brings its own title. */
-export function SectionTabs({ label, sections, asked }: Props) {
+function SectionOfTheAddress({ label, sections }: Props) {
+  const asked = useSearchParams().get('tab') ?? '';
   const ids = Object.keys(sections);
-  const [active, setActive] = useState(asked && ids.includes(asked) ? asked : ids[0]);
+  const active = ids.includes(asked) ? asked : ids[0];
   const { Section } = sections[active];
   return (
     <div className="space-y-6">
@@ -26,7 +38,7 @@ export function SectionTabs({ label, sections, asked }: Props) {
         label={label}
         tabs={ids.map((id) => ({ id, label: sections[id].label }))}
         active={active}
-        onChange={setActive}
+        onChange={(id) => window.history.replaceState(null, '', `?tab=${id}`)}
       >
         <Section />
       </Tabs>

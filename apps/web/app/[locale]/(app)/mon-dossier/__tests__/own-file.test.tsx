@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -14,6 +15,7 @@ import { aContract, aLeave, allOf, aPayslip } from '../../hr/__tests__/staff-fil
 import OwnFilePage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
@@ -39,7 +41,8 @@ function school(routes: Routes = {}): SentRequest[] {
 
 async function open(tab?: string) {
   const user = userEvent.setup();
-  render(<OwnFilePage searchParams={{ tab }} />, { wrapper: frenchTab() });
+  goTo(tab ? `/fr/mon-dossier?tab=${tab}` : '/fr/mon-dossier');
+  render(<OwnFilePage />, { wrapper: frenchTab() });
   await screen.findByRole('table');
   return user;
 }
@@ -190,7 +193,8 @@ describe('the contract of an employee', () => {
     let answer: unknown = refuseWith(503, 'SERVICE_UNAVAILABLE');
     school({ 'GET /api/hr/contracts': () => answer });
     const user = userEvent.setup();
-    render(<OwnFilePage searchParams={{ tab: 'contract' }} />, { wrapper: frenchTab() });
+    goTo('/fr/mon-dossier?tab=contract');
+    render(<OwnFilePage />, { wrapper: frenchTab() });
 
     expect(await screen.findByText('Impossible de charger votre contrat.')).toBeInTheDocument();
     answer = allOf(aContract());

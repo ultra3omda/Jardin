@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { goTo } from '@/lib/api/__tests__/fake-address';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -15,6 +16,7 @@ import HrPage from '../page';
 import { allOf, aPayslip, ofRim, peopleRoutes } from './staff-file';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
@@ -43,7 +45,8 @@ function school(payslip: Payslip = aPayslip(), routes: Routes = {}): SentRequest
 
 async function openPayslips() {
   const user = userEvent.setup();
-  render(<HrPage searchParams={{ tab: 'payslips' }} />, { wrapper: frenchTab() });
+  goTo('/fr/hr?tab=payslips');
+  render(<HrPage />, { wrapper: frenchTab() });
   await screen.findByRole('table');
   return user;
 }
