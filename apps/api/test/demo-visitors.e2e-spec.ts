@@ -67,6 +67,18 @@ describe('Sessions of a shared account (e2e)', () => {
     expect(listed.map(({ ip, userAgent }) => [ip, userAgent])).toEqual([[MINE.ip, MINE.browser]]);
   });
 
+  it('shows them the one opened with one click as well', async () => {
+    const { body } = await harness.http
+      .post('/api/auth/demo-login')
+      .set({ 'X-Forwarded-For': MINE.ip, 'User-Agent': MINE.browser })
+      .send({ persona: 'admin-primary' })
+      .expect(200);
+
+    const listed = await sessionsOf(body.accessToken, MINE);
+
+    expect(listed[0]).toMatchObject({ ip: MINE.ip, userAgent: MINE.browser });
+  });
+
   it('keeps a visitor of the demo from signing out another', async () => {
     const mine = await signIn(demoAccount, MINE);
     const [theirs] = await sessionsOf(await signIn(demoAccount, THEIRS), THEIRS);

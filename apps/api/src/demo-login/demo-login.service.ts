@@ -11,6 +11,7 @@ import { Locale, Prisma, Tenant, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { AuthService } from '../auth/auth.service';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DEMO_PERSONA_MAP } from './demo-login.constants';
 import {
@@ -32,7 +33,7 @@ export class DemoLoginService {
     private readonly auth: AuthService,
   ) {}
 
-  async demoLogin(persona: DemoPersona, ip: string | null) {
+  async demoLogin(persona: DemoPersona, meta: RequestMeta) {
     if (process.env.DEMO_ACCOUNTS_ENABLED === 'false') {
       throw new ForbiddenException({ code: 'DEMO_ACCOUNTS_DISABLED' });
     }
@@ -88,7 +89,7 @@ export class DemoLoginService {
       }
     }
 
-    const tokens = await this.auth.issueTokens(user, ip ?? undefined);
+    const tokens = await this.auth.issueTokens(user, meta);
 
     await this.prisma.auditLog.create({
       data: {
@@ -97,7 +98,8 @@ export class DemoLoginService {
         userId: user.id,
         action: 'demo.login',
         resource: seeded ? `persona:${persona}:seeded` : `persona:${persona}`,
-        ip,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
       },
     });
 
