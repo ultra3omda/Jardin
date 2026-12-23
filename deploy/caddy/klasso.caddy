@@ -39,34 +39,33 @@ app-preprod.klasso.tn {
 }
 
 # -------------------------------------------------------------- production --
-# Enabled one name at a time, once its DNS record points at the server.
-# In service: api (plan B). Still to come with plan C: next, then klasso.tn,
-# www and app.
+# All in service since plan C. `next` is the temporary name the production
+# site was checked under before klasso.tn moved; it goes away with plan D.
 
 api.klasso.tn {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:4100
 }
 
-# next.klasso.tn {
-# 	encode zstd gzip
-# 	header X-Robots-Tag "noindex, nofollow"
-# 	reverse_proxy 127.0.0.1:3300
-# }
+next.klasso.tn {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:3300
+}
 
-# klasso.tn {
-# 	encode zstd gzip
-# 	reverse_proxy 127.0.0.1:3300
-# }
+klasso.tn {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3300
+}
 
-# www.klasso.tn {
-# 	redir https://klasso.tn{uri} permanent
-# }
+www.klasso.tn {
+	redir https://klasso.tn{uri} permanent
+}
 
-# app.klasso.tn {
-# 	encode zstd gzip
-# 	import klasso_static_headers
-# 	root * /mnt/klasso/prod/mobile/courant
-# 	try_files {path} /index.html
-# 	file_server
-# }
+app.klasso.tn {
+	encode zstd gzip
+	import klasso_static_headers
+	root * /mnt/klasso/prod/mobile/courant
+	try_files {path} /index.html
+	file_server
+}
