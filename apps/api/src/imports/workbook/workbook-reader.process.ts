@@ -6,8 +6,9 @@
  */
 import { existsSync, writeFileSync } from 'node:fs';
 
-import { ArchiveTooBigError, assertArchiveFits } from './archive-size';
+import { assertArchiveFits } from './archive-size';
 import { readFirstSheet, type Line } from './first-sheet';
+import { TooHeavyError } from './too-heavy.error';
 
 /** Many times what the longest list allowed takes, pictures and styles included. */
 const MAX_OPENED_BYTES = 64 * 1024 * 1024;
@@ -28,7 +29,7 @@ async function answerTo({ file, maxLines }: Question): Promise<Answer> {
     assertArchiveFits(file, MAX_OPENED_BYTES);
     return { lines: await readFirstSheet(file, maxLines) };
   } catch (error) {
-    return { refusal: error instanceof ArchiveTooBigError ? 'too-heavy' : 'unreadable' };
+    return { refusal: error instanceof TooHeavyError ? 'too-heavy' : 'unreadable' };
   }
 }
 

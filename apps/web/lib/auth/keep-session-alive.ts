@@ -1,5 +1,5 @@
 import { isSignOutPending, onSignOutElsewhere } from './pending-sign-out';
-import { endSession, isSessionOver, renewSession } from './session';
+import { endSession, isSessionOver, openAgain, renewSession } from './session';
 import { useAuthStore } from './use-auth-store';
 
 /**
@@ -66,7 +66,11 @@ export function keepSessionAlive(onFailure: (error: unknown) => void): () => voi
   document.addEventListener('visibilitychange', check);
   window.addEventListener('online', start);
   window.addEventListener('pageshow', handlePageShow);
-  const stopFollowing = onSignOutElsewhere(() => void endSession());
+  // A tab that was asleep hears of it late, when the work is done: somebody may
+  // have signed in since, and ending the session would end theirs.
+  const stopFollowing = onSignOutElsewhere(() =>
+    isSignOutPending() ? void endSession() : openAgain(),
+  );
   start();
 
   return () => {

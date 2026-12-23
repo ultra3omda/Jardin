@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +12,13 @@ import fr from '@/messages/fr.json';
 import { landingMetadata, siteMetadata } from './public-metadata';
 
 const MESSAGES = { fr, en, es, ar };
+
+interface OGImage {
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+}
 
 vi.mock('next-intl/server', () => ({
   getRequestConfig: vi.fn(),
@@ -29,6 +39,16 @@ describe('what search engines and social networks are told', () => {
       expect(openGraph).toMatchObject({ title, description, locale, url: `/${locale}` });
     },
   );
+
+  it('includes a picture, of the size that is announced', async () => {
+    const [image] = [(await siteMetadata('fr')).openGraph?.images].flat() as OGImage[];
+
+    expect((await landingMetadata('ar')).openGraph?.images).toEqual([image]);
+    const png = readFileSync(path.join(__dirname, '../../public', image!.url));
+    // A PNG file states its width, then its height, from its 17th byte.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([image!.width, image!.height]);
+    expect(image!.alt).toContain('Klasso');
+  });
 
   it('names one address per language, the same as the middleware does', async () => {
     expect((await landingMetadata('ar')).alternates).toEqual({

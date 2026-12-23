@@ -238,12 +238,28 @@ describe('signing out in another tab', () => {
     const api = openPage();
     const [key] = await notedBySigningOut();
 
+    window.localStorage.setItem(key!, 'now');
     window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'now' }));
     await wait(0);
 
     expect(auth().user).toBeNull();
     expect(api.to('/api/auth/refresh')).toHaveLength(0);
     expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
+  });
+
+  it('leaves alone the session opened there since, when a sleeping tab hears of it late', async () => {
+    auth().setSession(sessionOf(tokenLasting(15)));
+    const api = openPage();
+    const [key] = await notedBySigningOut();
+    const signedOutSoFar = api.to('/api/auth/logout').length;
+
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'now' }));
+    await wait(0);
+
+    expect(api.to('/api/auth/logout')).toHaveLength(signedOutSoFar);
+    expect(auth().user).toBeNull();
+    const { pathname, search } = window.location;
+    expect(hardNavigate).toHaveBeenCalledWith(pathname + search);
   });
 
   it('is not mistaken for anything else a page writes down', async () => {

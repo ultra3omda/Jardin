@@ -38,6 +38,9 @@ const nextConfig = {
   images: { unoptimized: true },
   experimental: {
     outputFileTracingRoot: MONOREPO_ROOT,
+    // Pages are built once, with the site: nothing visitors ask for may add
+    // files to the disk of the server.
+    isrFlushToDisk: false,
     // V1.6 — typedRoutes désactivé. Les re-exports thin `/t/[slug]/X` →
     // import de `/X/page` cassent l'inférence du union Route (next-typed-routes
     // n'attend pas qu'un page.tsx en importe un autre). Trade-off accepté :

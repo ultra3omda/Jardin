@@ -18,19 +18,24 @@ export interface OpenedSession {
   refreshToken: string;
 }
 
-interface ChainEnd {
+/** A token that still works. */
+export interface OpenToken {
   id: string;
-  revokedAt: Date | null;
+  replacedByTokenId: string | null;
+  userAgent: string | null;
 }
 
 /**
- * Sessions of an account. A session is a chain of refresh tokens: every refresh
- * replaces the current token by the next one, and only the last is usable.
+ * Sessions of an account. A session is a chain of refresh tokens, in the order
+ * they were given: every refresh uses up the current token and adds the next.
  *
- * The account row is the lock that keeps refreshing and closing apart. A
- * refresh holds it shared ({@link holdAccount}); whatever closes sessions holds
- * it exclusively. Otherwise a refresh running at the same moment could hand out
- * a token that "close every session" never saw.
+ * Usually only the last one works. When several pages refresh together with the
+ * same token, each gets its own, and all of them work until one is used: the
+ * browser keeps only one, and nothing tells which.
+ *
+ * The account row is the lock ({@link lockAccount}) of whatever refreshes or
+ * closes. Otherwise a refresh running at the same moment could hand out a token
+ * that "close every session" never saw.
  */
 @Injectable()
 export class AccountSessionsService {
@@ -68,7 +73,7 @@ export class AccountSessionsService {
 
   /**
    * Closes one session, given any token of its chain: the one we were handed
-   * may have been replaced since.
+   * may have been replaced since, or be only one of those that work.
    *
    * The open pages of every device are hung up on, since nothing tells whose
    * session they belong to. Those still signed in connect again by themselves.
@@ -82,10 +87,10 @@ export class AccountSessionsService {
   ): Promise<boolean> {
     const wasOpen = await this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, token.userId);
-      const current = await this.findChainEnd(tx, token.id);
-      if (!current || current.revokedAt) return false;
-      await tx.refreshToken.update({
-        where: { id: current.id },
+      const open = await this.findOpenTokens(tx, token.id);
+      if (open.length === 0) return false;
+      await tx.refreshToken.updateMany({
+        where: { id: { in: open.map(({ id }) => id) } },
         data: { revokedAt: new Date() },
       });
       await trace(tx);
@@ -127,33 +132,40 @@ export class AccountSessionsService {
     return result;
   }
 
-  /** Keeps the account from being closed until the transaction ends. */
-  async holdAccount(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-    await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId} FOR SHARE`;
+  /** One at a time, until the transaction ends, among those that touch its sessions. */
+  async lockAccount(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
   }
 
-  /** The token a session currently goes on with: the last of its chain. */
-  async findChainEnd(tx: Prisma.TransactionClient, tokenId: string): Promise<ChainEnd | null> {
-    const ends = await tx.$queryRaw<ChainEnd[]>`
-      WITH RECURSIVE "chain" AS (
+  /**
+   * The tokens a session can go on with, given any token of its chain: the last
+   * one, and those just before it that nobody used. None once it is closed.
+   */
+  async findOpenTokens(tx: Prisma.TransactionClient, tokenId: string): Promise<OpenToken[]> {
+    return tx.$queryRaw<OpenToken[]>`
+      WITH RECURSIVE "later" AS (
         SELECT "id", "replacedByTokenId", "revokedAt"
         FROM "refresh_tokens"
         WHERE "id" = ${tokenId}
         UNION
         SELECT "next"."id", "next"."replacedByTokenId", "next"."revokedAt"
         FROM "refresh_tokens" AS "next"
-        JOIN "chain" ON "next"."id" = "chain"."replacedByTokenId"
+        JOIN "later" ON "next"."id" = "later"."replacedByTokenId"
+      ), "open" AS (
+        SELECT "id" FROM "later" WHERE "replacedByTokenId" IS NULL AND "revokedAt" IS NULL
+        UNION
+        SELECT "previous"."id"
+        FROM "refresh_tokens" AS "previous"
+        JOIN "open" ON "previous"."replacedByTokenId" = "open"."id"
+        WHERE "previous"."revokedAt" IS NULL
       )
-      SELECT "id", "revokedAt" FROM "chain" WHERE "replacedByTokenId" IS NULL`;
-    return ends[0] ?? null;
+      SELECT "id", "replacedByTokenId", "userAgent"
+      FROM "refresh_tokens"
+      WHERE "id" IN (SELECT "id" FROM "open")`;
   }
 
   /** Only once the change is committed: a page connecting again must see it. */
   private hangUpOn(userId: string): void {
     this.tenantContext.runDetached(async () => this.liveConnections.hangUpOn(userId));
-  }
-
-  private async lockAccount(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-    await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Prisma, User } from '@prisma/client';
+import type { AuditLog, Prisma, User } from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthTrailService } from '../core/auth-trail.service';
@@ -9,9 +9,11 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** Wrong passwords one place may send in a row before it has to wait. */
-const PLACE_LIMIT = { failures: 10, windowMs: 15 * MINUTE_MS };
-/** Wrong passwords accepted from everywhere before unusual places have to wait. */
-const OVERALL_LIMIT = { failures: 50, windowMs: DAY_MS };
+const IN_A_ROW = { failures: 10, windowMs: 15 * MINUTE_MS };
+/** Wrong passwords accepted in a day before the places the owner does not use have to wait. */
+const IN_A_DAY = { failures: 50, windowMs: DAY_MS };
+/** One place counts for that many of them: alone, it must not shut the owner out elsewhere. */
+const SHARE_OF_ONE_PLACE = 10;
 
 const FAILED_ACTION = 'auth.login.failed';
 const REFUSED_ACTION = 'auth.login.locked';
@@ -20,11 +22,24 @@ const SUCCESS_ACTION = 'auth.login.success';
 const OWNER_ACTIONS = [SUCCESS_ACTION, 'auth.refresh', 'auth.password.reset'];
 const USUAL_PLACE_MS = 90 * DAY_MS;
 
+type TriedAccount = Pick<User, 'id' | 'tenantId' | 'passwordChangedAt'>;
+type Failure = Pick<AuditLog, 'ip' | 'createdAt'>;
+
 /** Who somebody tries to sign in as: the e-mail typed, and the accounts it stands for. */
-export interface LoginTarget {
+export interface LoginTarget<Account extends TriedAccount = TriedAccount> {
   email: string;
-  accounts: readonly Pick<User, 'id' | 'tenantId' | 'passwordChangedAt'>[];
+  accounts: readonly Account[];
 }
+
+/** What the owner of an account did that wrong passwords are weighed against. */
+interface OwnerTrace {
+  newPasswordAt: number;
+  /** From the place that tries now. */
+  signedInHereAt: number;
+  isUsualPlace: boolean;
+}
+
+const NOBODY: OwnerTrace = { newPasswordAt: 0, signedInHereAt: 0, isUsualPlace: false };
 
 /**
  * Limits how many passwords can be tried on an e-mail, without letting anyone
@@ -35,6 +50,8 @@ export interface LoginTarget {
  *
  * Tries are counted by the e-mail that was typed, whether or not it has an
  * account and whichever school was named: having to wait says nothing about it.
+ * They are weighed for each account apart: anybody may open one with somebody
+ * else's e-mail, and what they do there must not make good what they try here.
  * The count is read from the audit log.
  */
 @Injectable()
@@ -46,16 +63,28 @@ export class LoginAttemptsService {
     private readonly trail: AuthTrailService,
   ) {}
 
-  /** Fails open: an unreadable audit log must not lock everybody out. */
-  async mustWait(target: LoginTarget, ip: string | undefined): Promise<boolean> {
+  /**
+   * The accounts a password may be tried on now, or null when the place it
+   * comes from has to wait. An e-mail nobody uses gives none, or null alike.
+   *
+   * Fails open: an unreadable audit log must not lock everybody out.
+   */
+  async findOpen<Account extends TriedAccount>(
+    { email, accounts }: LoginTarget<Account>,
+    ip: string | undefined,
+  ): Promise<readonly Account[] | null> {
+    const place = ip ?? null;
     try {
-      if (await this.hasOnlyFailedFrom(ip, target)) return true;
-      const isUnderAttack = (await this.countFailures(target)) >= OVERALL_LIMIT.failures;
-      return isUnderAttack && !(await this.isUsualPlace(target, ip));
+      const failures = await this.findFailures(email);
+      if (accounts.length === 0) return hasToWait(failures, place, NOBODY) ? null : [];
+
+      const traces = await this.findOwnerTraces(accounts, place);
+      const open = accounts.filter((_, index) => !hasToWait(failures, place, traces[index]!));
+      return open.length > 0 ? open : null;
     } catch (err) {
       const reason = err instanceof Error ? err.name : 'unknown error';
       this.logger.error(`Login attempts could not be counted: ${reason}`);
-      return false;
+      return accounts;
     }
   }
 
@@ -83,56 +112,61 @@ export class LoginAttemptsService {
     });
   }
 
-  private async hasOnlyFailedFrom(ip: string | undefined, target: LoginTarget): Promise<boolean> {
-    const tries = await this.prisma.auditLog.findMany({
+  /** Never many: places have to wait long before they could fill a day with them. */
+  private findFailures(email: string): Promise<Failure[]> {
+    return this.prisma.auditLog.findMany({
       where: {
-        ip,
-        createdAt: { gt: startOfCount(target, PLACE_LIMIT.windowMs) },
-        OR: [
-          failuresOn(target.email),
-          { action: SUCCESS_ACTION, userId: { in: target.accounts.map(({ id }) => id) } },
-        ],
+        action: FAILED_ACTION,
+        metadata: { path: ['email'], equals: email },
+        createdAt: { gt: new Date(Date.now() - IN_A_DAY.windowMs) },
       },
-      orderBy: { createdAt: 'desc' },
-      take: PLACE_LIMIT.failures,
-      select: { action: true },
-    });
-    return (
-      tries.length === PLACE_LIMIT.failures && tries.every(({ action }) => action === FAILED_ACTION)
-    );
-  }
-
-  private countFailures(target: LoginTarget): Promise<number> {
-    return this.prisma.auditLog.count({
-      where: {
-        ...failuresOn(target.email),
-        createdAt: { gt: startOfCount(target, OVERALL_LIMIT.windowMs) },
-      },
+      select: { ip: true, createdAt: true },
     });
   }
 
-  private async isUsualPlace({ accounts }: LoginTarget, ip: string | undefined): Promise<boolean> {
-    if (accounts.length === 0 || !ip) return false;
-    const visit = await this.prisma.auditLog.findFirst({
+  /** In the order of the accounts. */
+  private async findOwnerTraces(
+    accounts: readonly TriedAccount[],
+    place: string | null,
+  ): Promise<OwnerTrace[]> {
+    const visits = await this.prisma.auditLog.groupBy({
+      by: ['userId', 'action'],
       where: {
         userId: { in: accounts.map(({ id }) => id) },
         action: { in: OWNER_ACTIONS },
-        ip,
+        ip: place,
         createdAt: { gt: new Date(Date.now() - USUAL_PLACE_MS) },
       },
-      select: { id: true },
+      _max: { createdAt: true },
     });
-    return visit !== null;
+    return accounts.map(({ id, passwordChangedAt }) => {
+      const own = visits.filter(({ userId }) => userId === id);
+      const signIn = own.find(({ action }) => action === SUCCESS_ACTION);
+      return {
+        newPasswordAt: passwordChangedAt?.getTime() ?? 0,
+        signedInHereAt: signIn?._max.createdAt?.getTime() ?? 0,
+        isUsualPlace: place !== null && own.length > 0,
+      };
+    });
   }
 }
 
-function failuresOn(email: string): Prisma.AuditLogWhereInput {
-  return { action: FAILED_ACTION, metadata: { path: ['email'], equals: email } };
+function hasToWait(failures: readonly Failure[], place: string | null, owner: OwnerTrace): boolean {
+  const counted = after(owner.newPasswordAt, failures);
+  const here = counted.filter(({ ip }) => ip === place);
+
+  const startOfRow = Math.max(Date.now() - IN_A_ROW.windowMs, owner.signedInHereAt);
+  if (after(startOfRow, here).length >= IN_A_ROW.failures) return true;
+  if (owner.isUsualPlace) return false;
+  return here.length >= IN_A_DAY.failures || countEverywhere(counted) >= IN_A_DAY.failures;
 }
 
-function startOfCount({ accounts }: LoginTarget, windowMs: number): Date {
-  const passwordChanges = accounts.map(
-    ({ passwordChangedAt }) => passwordChangedAt?.getTime() ?? 0,
-  );
-  return new Date(Math.max(Date.now() - windowMs, ...passwordChanges));
+function after(time: number, failures: readonly Failure[]): Failure[] {
+  return failures.filter(({ createdAt }) => createdAt.getTime() > time);
+}
+
+function countEverywhere(failures: readonly Failure[]): number {
+  const places = new Map<string | null, number>();
+  for (const { ip } of failures) places.set(ip, (places.get(ip) ?? 0) + 1);
+  return [...places.values()].reduce((sum, own) => sum + Math.min(own, SHARE_OF_ONE_PLACE), 0);
 }
