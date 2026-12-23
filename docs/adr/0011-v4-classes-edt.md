@@ -56,7 +56,7 @@ Every query includes `tenantId: user.tenantId`. SUPER_ADMIN can't yet hit /class
 
 **Negative :**
 - Holiday weeks / derogation can't be modeled in V4-A — V11.
-- Teacher hour-conflict detection not enforced — V4-B.
+- ~~Teacher hour-conflict detection not enforced — V4-B.~~ Enforced since 2026-12-23, see below.
 - No iCal export — V9.
 
 ## V4-A explicit out-of-scope (V4-B / V11)
@@ -69,6 +69,16 @@ Every query includes `tenantId: user.tenantId`. SUPER_ADMIN can't yet hit /class
 - Teacher hour-conflict detection (V4-B or V11)
 - iCal/.ics export (V9)
 - Unit tests (constraints isolés en faveur d'un livrable rapide; CI e2e couvre type-check + lint + build)
+
+## Amendment of 2026-12-23
+
+- **A class, a teacher or a room is in one place at a time.** Creating or moving a lesson over another one of the same school year is refused with 409: `CLASS_ALREADY_HAS_LESSON`, `TEACHER_ALREADY_TEACHING` or `ROOM_ALREADY_USED`. The answer names the other lesson (`conflict`). Only the room can be shared, with `allowRoomConflict: true`. Overlaps typed before the rule stay, and do not prevent a change of subject.
+- **Deleting is for empty classes.** 409 `CLASS_NOT_EMPTY` with `studentCount` otherwise. The deleted row keeps its history under the name `CP-A (supprimée)`, because the unique key also covers deleted rows and would forbid the name for the whole year.
+- **The school year can be corrected** until the class has an evaluation or an attendance, then 409 `CLASS_YEAR_LOCKED`.
+- **Renaming** a class rewrites the copy of its name on its pupils' files (`Student.classroom`), in the same transaction.
+- **The subject of an assignment is optional**: a nursery has none. It defaults to `Éducatrice du groupe` in a kindergarten and `Enseignant principal` elsewhere.
+- **Parents** only see the classes of their children, whatever the query says, and the names of the teachers without their address. A teacher whose account is closed is shown to the direction only (`isActive: false`); to everybody else the lesson has no teacher.
+- `GET /api/classes/my-schedule` answers for the current school year unless another one is asked for, and says which one it is (`schoolYear`).
 
 ## References
 

@@ -36,8 +36,12 @@ export class SchoolHarness {
     return new SchoolHarness(await AccountsHarness.start(name));
   }
 
-  stop(): Promise<void> {
-    return this.accounts.stop();
+  async stop(): Promise<void> {
+    // These rows hold on to the people and the subjects that `accounts` removes.
+    const tenant = { slug: { startsWith: this.accounts.scope } };
+    await this.prisma.evaluation.deleteMany({ where: { tenant } });
+    await this.prisma.attendance.deleteMany({ where: { tenant } });
+    await this.accounts.stop();
   }
 
   get prisma(): PrismaService {

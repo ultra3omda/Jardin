@@ -1,0 +1,184 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { createId } from '@paralleldrive/cuid2';
+import type { TimeSlot } from '@prisma/client';
+
+import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { schoolYearToday } from './class-lookup';
+import { toLesson } from './class-response';
+import {
+  type CreateTimeSlotDto,
+  type MyScheduleResponseDto,
+  type TimeSlotResponseDto,
+  type UpdateTimeSlotDto,
+} from './dto/class.dto';
+import { type Claim, type LessonPlan, refuseConflicts } from './lesson-conflicts';
+import { teacherOrThrow } from './teacher-check';
+
+const EVERYTHING: readonly Claim[] = ['class', 'teacher', 'room'];
+
+/** The weekly lessons of the classes, and the timetable of whoever teaches them. */
+@Injectable()
+export class TimetableService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** The caller's own lessons, all classes together, for one school year: today's by default. */
+  async mySchedule(user: AuthenticatedUser, schoolYear?: string): Promise<MyScheduleResponseDto> {
+    const tenantId = tenantOf(user);
+    const year = schoolYear || (await schoolYearToday(this.prisma, tenantId));
+    const lessons = await this.prisma.timeSlot.findMany({
+      where: { tenantId, teacherUserId: user.id, class: { deletedAt: null, schoolYear: year } },
+      orderBy: [{ dayOfWeek: 'asc' }, { periodStart: 'asc' }],
+      include: { class: { select: { name: true } } },
+    });
+    return {
+      schoolYear: year,
+      items: lessons.map((lesson) => ({
+        id: lesson.id,
+        classId: lesson.classId,
+        className: lesson.class.name,
+        dayOfWeek: lesson.dayOfWeek,
+        periodStart: lesson.periodStart,
+        periodEnd: lesson.periodEnd,
+        subject: lesson.subject,
+        room: lesson.room,
+      })),
+      total: lessons.length,
+    };
+  }
+
+  async addLesson(
+    classId: string,
+    dto: CreateTimeSlotDto,
+    user: AuthenticatedUser,
+  ): Promise<TimeSlotResponseDto> {
+    const tenantId = tenantOf(user);
+    const schoolClass = await this.prisma.class.findFirst({
+      where: { id: classId, tenantId, deletedAt: null },
+      select: { schoolYear: true },
+    });
+    if (!schoolClass) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
+
+    const plan: LessonPlan = {
+      classId,
+      dayOfWeek: dto.dayOfWeek,
+      periodStart: dto.periodStart,
+      periodEnd: dto.periodEnd,
+      teacherUserId: dto.teacherUserId || null,
+      room: dto.room || null,
+    };
+    refuseBackwardHours(plan);
+    if (plan.teacherUserId) await teacherOrThrow(this.prisma, tenantId, plan.teacherUserId);
+
+    const { schoolYear } = schoolClass;
+    const claims = claimsOf(EVERYTHING, dto.allowRoomConflict);
+    const created = await this.prisma.$transaction(async (tx) => {
+      await refuseConflicts(tx, { tenantId, schoolYear }, plan, claims);
+      return tx.timeSlot.create({
+        data: { id: createId(), tenantId, ...plan, subject: dto.subject },
+      });
+    });
+    return toLesson(created);
+  }
+
+  async changeLesson(
+    id: string,
+    dto: UpdateTimeSlotDto,
+    user: AuthenticatedUser,
+  ): Promise<TimeSlotResponseDto> {
+    const tenantId = tenantOf(user);
+    const lesson = await this.prisma.timeSlot.findFirst({
+      where: { id, tenantId },
+      include: { class: { select: { schoolYear: true } } },
+    });
+    if (!lesson) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
+
+    const changes = toChanges(dto);
+    const plan = changedPlan(lesson, changes);
+    refuseBackwardHours(plan);
+    if (plan.teacherUserId && plan.teacherUserId !== lesson.teacherUserId) {
+      await teacherOrThrow(this.prisma, tenantId, plan.teacherUserId);
+    }
+
+    const { schoolYear } = lesson.class;
+    const claims = claimsOf(newClaims(lesson, plan), dto.allowRoomConflict);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await refuseConflicts(tx, { tenantId, schoolYear, lessonId: id }, plan, claims);
+      return tx.timeSlot.update({ where: { id }, data: changes });
+    });
+    return toLesson(updated);
+  }
+
+  async removeLesson(id: string, user: AuthenticatedUser): Promise<void> {
+    const lesson = await this.prisma.timeSlot.findFirst({
+      where: { id, tenantId: tenantOf(user) },
+      select: { id: true },
+    });
+    if (!lesson) throw new NotFoundException({ code: 'SLOT_NOT_FOUND' });
+    await this.prisma.timeSlot.delete({ where: { id } });
+  }
+}
+
+function tenantOf(user: AuthenticatedUser): string {
+  if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+  return user.tenantId;
+}
+
+type LessonChanges = Partial<LessonPlan & Pick<TimeSlot, 'subject'>>;
+
+/** What was sent and nothing else. `null`, or an empty text, takes the teacher or the room away. */
+function toChanges(dto: UpdateTimeSlotDto): LessonChanges {
+  return {
+    dayOfWeek: dto.dayOfWeek,
+    periodStart: dto.periodStart,
+    periodEnd: dto.periodEnd,
+    subject: dto.subject,
+    teacherUserId: dto.teacherUserId === undefined ? undefined : dto.teacherUserId || null,
+    room: dto.room === undefined ? undefined : dto.room || null,
+  };
+}
+
+/** The lesson as it will be. */
+function changedPlan(lesson: TimeSlot, changes: LessonChanges): LessonPlan {
+  const { teacherUserId = lesson.teacherUserId, room = lesson.room } = changes;
+  return {
+    classId: lesson.classId,
+    dayOfWeek: changes.dayOfWeek ?? lesson.dayOfWeek,
+    periodStart: changes.periodStart ?? lesson.periodStart,
+    periodEnd: changes.periodEnd ?? lesson.periodEnd,
+    teacherUserId,
+    room,
+  };
+}
+
+/** An overlap typed before it was refused must not prevent a change that has nothing to do with it. */
+function newClaims(before: TimeSlot, after: LessonPlan): readonly Claim[] {
+  const isMoved =
+    before.dayOfWeek !== after.dayOfWeek ||
+    before.periodStart !== after.periodStart ||
+    before.periodEnd !== after.periodEnd;
+  if (isMoved) return EVERYTHING;
+
+  const claims: Claim[] = [];
+  if (before.teacherUserId !== after.teacherUserId) claims.push('teacher');
+  if (before.room !== after.room) claims.push('room');
+  return claims;
+}
+
+/** A room can be shared, a gymnasium for example, when the direction says so. */
+function claimsOf(claims: readonly Claim[], allowRoomConflict = false): ReadonlySet<Claim> {
+  return new Set(claims.filter((claim) => claim !== 'room' || !allowRoomConflict));
+}
+
+function refuseBackwardHours({ periodStart, periodEnd }: LessonPlan): void {
+  if (periodEnd > periodStart) return;
+  throw new BadRequestException({
+    code: 'INVALID_TIME_RANGE',
+    message: "L'heure de fin doit être après l'heure de début.",
+  });
+}
