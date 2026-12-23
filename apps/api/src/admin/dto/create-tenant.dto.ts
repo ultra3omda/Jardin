@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Locale, TenantType } from '@prisma/client';
 import {
-  IsBoolean,
   IsEmail,
   IsEnum,
   IsHexColor,
@@ -12,6 +11,8 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 export class CreateTenantDto {
   @ApiProperty({ example: 'École Saint Pierre', maxLength: 100 })
@@ -96,6 +97,6 @@ export class CreateTenantDto {
     description: 'Si false, tenant créé sans email Resend (super_admin transmet le lien out-of-band).',
   })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   sendInviteEmail?: boolean;
 }
