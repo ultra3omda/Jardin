@@ -124,6 +124,15 @@ describe('grades', () => {
   });
 });
 
+it('says that the classes of the year are still to be made, rather than counting none', () => {
+  const september = { today: '2026-09-02', totalStudents: 40, classesCount: 0 };
+
+  expect(read('pupils', september)).toEqual({ value: '40', note: 'Pas de classe en 2026-2027' });
+  expect(read('pupils', { ...september, today: '2027-07-31' }).note).toBe(
+    'Pas de classe en 2026-2027',
+  );
+});
+
 it('writes one and many as they are written', () => {
   expect(read('pupils', { totalStudents: 1, classesCount: 1 })).toEqual({
     value: '1',

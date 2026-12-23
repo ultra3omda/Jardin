@@ -49,14 +49,17 @@ function sharesBySubject(
     GROUP BY s."id", s."coefficient"`;
 }
 
-/** The average of the current term, with the weights of the report cards. */
+/**
+ * The average of the current term, with the weights of the report cards. None is given while
+ * the terms of the year are missing: the last term known is then one of the year before.
+ */
 async function termAverage(
   prisma: PrismaService,
   scope: DashboardScope,
 ): Promise<Pick<GradeFigures, 'averageGrade' | 'averageTerm'>> {
   const nobody = scope.children !== null || scope.classIds?.length === 0;
   const term = nobody ? null : await findCurrentTerm(prisma, scope.tenantId);
-  if (!term) return { averageGrade: null, averageTerm: null };
+  if (term?.schoolYear !== scope.schoolYear) return { averageGrade: null, averageTerm: null };
   const subjects = await sharesBySubject(prisma, scope, term.id);
   const average = weightedAverage(
     subjects.map(({ coefficient, share }) => ({ coefficient, average: share * AVERAGE_SCALE })),

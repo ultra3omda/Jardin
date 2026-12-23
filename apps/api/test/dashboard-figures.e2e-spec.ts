@@ -100,6 +100,25 @@ describe('Dashboard of the year (e2e)', () => {
       expect(seen.classesCount).toBe(1);
     });
 
+    it('has no average until the terms of the year are there, whatever the last one was', async () => {
+      const late = await Gradebook.open(harness);
+      await harness.prisma.gradePeriod.deleteMany({ where: { tenantId: late.tenantId } });
+      const lastTerm = await late.addTerm();
+      const oldClass = await late.addClass('CP-A', LAST_YEAR);
+      const test = await late.addTest(oldClass, await late.addSubject('Mathématiques'), {
+        gradePeriodId: lastTerm.id,
+      });
+      await late.grade(test, await late.addPupil(oldClass), 14);
+
+      expect(await overview(late.director)).toMatchObject({
+        totalStudents: 1,
+        classesCount: 0,
+        averageGrade: null,
+        averageTerm: null,
+        recentGrades: [],
+      });
+    });
+
     it('never gives the average of the school to a family', async () => {
       const childless = await harness.createAccount(book.tenantId, UserRole.PARENT);
       const child = await book.addPupil(await book.addClass('CE1-A'), { firstName: 'Sami' });

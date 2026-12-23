@@ -1,3 +1,5 @@
+import { schoolYearOf } from '@ecole-saas/shared';
+
 import type { DashboardOverview, DashboardRegister } from '@/lib/api/dashboard';
 import { averageText } from '@/lib/grades/marks';
 import { formatAmount } from '@/lib/school/money';
@@ -25,6 +27,12 @@ export function countOf(count: number, one: string, several: string): string {
 
 function classes(count: number, isNursery: boolean): string {
   return isNursery ? countOf(count, 'section', 'sections') : countOf(count, 'classe', 'classes');
+}
+
+/** In September the classes of the year are often still to be made: `0 classe` would not say it. */
+function classesOfYear({ classesCount, today }: DashboardOverview, isNursery: boolean): string {
+  if (classesCount > 0 || !today) return classes(classesCount, isNursery);
+  return `Pas de ${isNursery ? 'section' : 'classe'} en ${schoolYearOf(today)}`;
 }
 
 function outOfAll({ totalStudents }: DashboardOverview, isNursery: boolean): string {
@@ -65,8 +73,8 @@ function average({ averageGrade, averageTerm }: DashboardOverview): Figure {
  * compile, so that no card can be added empty.
  */
 export const FIGURES = {
-  pupils: ({ totalStudents, classesCount }, isNursery) =>
-    counted(totalStudents, classes(classesCount, isNursery)),
+  pupils: (overview, isNursery) =>
+    counted(overview.totalStudents, classesOfYear(overview, isNursery)),
 
   attendance: ({ attendanceRate, classesMarked, classesCount }, isNursery) =>
     attendanceRate === null

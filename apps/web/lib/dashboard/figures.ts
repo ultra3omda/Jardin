@@ -1,3 +1,5 @@
+import { schoolYearOf } from '@ecole-saas/shared';
+
 import {
   ATTENDANCE_STATUS_LABELS,
   type AttendanceStatus,
@@ -27,6 +29,12 @@ function counted(count: number | null, note?: string): Figure {
 
 const classes = (count: number, terms: SchoolTerms) =>
   countOf(count, terms.class.toLowerCase(), terms.classes.toLowerCase());
+
+/** In September the classes of the year are often still to be made: `0 classe` would not say it. */
+function classesOfYear({ classesCount, today }: DashboardOverview, terms: SchoolTerms): string {
+  if (classesCount > 0 || !today) return classes(classesCount, terms);
+  return `Pas de ${terms.class.toLowerCase()} en ${schoolYearOf(today)}`;
+}
 
 const REGISTER: [keyof DashboardRegister, AttendanceStatus][] = [
   ['present', 'PRESENT'],
@@ -70,8 +78,7 @@ function average({ averageGrade, averageTerm }: DashboardOverview): Figure {
  * compile, so that no card can be added empty.
  */
 export const FIGURES = {
-  pupils: ({ totalStudents, classesCount }, terms) =>
-    counted(totalStudents, classes(classesCount, terms)),
+  pupils: (overview, terms) => counted(overview.totalStudents, classesOfYear(overview, terms)),
   children: ({ totalStudents }) => counted(totalStudents),
 
   attendance: ({ attendanceRate, classesMarked, classesCount }, terms) =>

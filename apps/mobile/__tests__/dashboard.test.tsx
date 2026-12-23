@@ -72,6 +72,12 @@ describe('the direction of a primary school', () => {
     expect(texts().filter((text) => text.includes('—'))).toEqual([]);
   });
 
+  it('is told that the classes of the year are still to be made', async () => {
+    await openFor('SCHOOL_ADMIN', { today: '2026-09-02', totalStudents: 60, classesCount: 0 });
+
+    expect(cards()).toContain('Élèves : 60, Pas de classe en 2026-2027');
+  });
+
   it.each([
     ['Élèves', '/(app)/students', false],
     ['Présence', '/(app)/classes', false],
