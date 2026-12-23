@@ -40,7 +40,8 @@ test_deploy() {
   assert_contains 'images.env points at the new version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_B"
   assert_contains 'web image is tagged <env>-<sha>' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-web:preprod-$SHA_B"
   assert_contains 'images.prev.env keeps the previous version' "$(cat "$KLASSO_ROOT/preprod/images.prev.env")" "klasso-api:$SHA_A"
-  assert_contains 'pulls the images' "$(cat "$STUB_LOG")" ' pull'
+  assert_contains 'pulls the application images only: PostgreSQL is pinned' "$(cat "$STUB_LOG")" ' pull api web'
+  assert_contains 'records the release for error reports' "$(cat "$KLASSO_ROOT/preprod/images.env")" "KLASSO_RELEASE=$SHA_B"
   assert_contains 'starts the stack' "$(cat "$STUB_LOG")" ' up -d'
   assert_contains 'uses the environment project name' "$(cat "$STUB_LOG")" '--project-name klasso-preprod'
   cleanup_sandbox

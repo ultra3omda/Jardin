@@ -29,6 +29,7 @@ cat > "$project_dir/images.env" << 'IMAGES'
 API_IMAGE=ghcr.io/ultra3omda/klasso-api:test
 WEB_IMAGE=ghcr.io/ultra3omda/klasso-web:preprod-test
 TOOLS_IMAGE=ghcr.io/ultra3omda/klasso-tools:test
+KLASSO_RELEASE=test
 IMAGES
 
 docker compose \

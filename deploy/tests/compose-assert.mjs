@@ -37,15 +37,29 @@ for (const [name, service] of Object.entries(config.services ?? {})) {
   check(`${name}: has a memory limit`, Number(service.mem_limit) > 0);
 }
 
+for (const [name, service] of Object.entries(config.services ?? {})) {
+  // Unlimited logs once filled the disk of a server shared with other projects.
+  const { driver, options } = service.logging ?? {};
+  check(
+    `${name}: container logs are capped`,
+    driver === 'json-file' && Boolean(options?.['max-size']) && Number(options?.['max-file']) > 0,
+  );
+}
+
 for (const name of ALWAYS_ON_SERVICES) {
-  check(`${name}: restarts unless stopped`, config.services[name]?.restart === 'unless-stopped');
+  const service = config.services[name];
+  check(`${name}: restarts unless stopped`, service?.restart === 'unless-stopped');
+  check(`${name}: has a healthcheck`, Boolean(service?.healthcheck?.test));
+  check(`${name}: gets time to finish what it is doing`, Boolean(service?.stop_grace_period));
 }
 
 const { postgres, api, web, tools } = config.services;
 
 check('postgres: publishes no port', (postgres.ports ?? []).length === 0);
-check('postgres: runs PostgreSQL 17', /^postgres:17(\.|-|$)/.test(postgres.image));
-check('postgres: has a healthcheck', Boolean(postgres.healthcheck?.test));
+check(
+  'postgres: runs a pinned minor version of PostgreSQL 17, so no deployment upgrades it',
+  /^postgres:17\.\d+-alpine$/.test(postgres.image),
+);
 check(
   'postgres: data directory is a bind mount',
   (postgres.volumes ?? []).some(
@@ -56,6 +70,28 @@ check(
 check(
   'api: waits for a healthy postgres',
   api.depends_on?.postgres?.condition === 'service_healthy',
+);
+// The deployment migrates the database before replacing anything. An API that
+// also migrated at boot could never be rolled back after a failed migration.
+check(
+  'api: starts the server directly, without migrating the database',
+  JSON.stringify(api.command) === JSON.stringify(['node', 'dist/main']),
+);
+for (const [name, service] of [
+  ['api', api],
+  ['web', web],
+]) {
+  // Node ignores SIGTERM when it is process 1: without an init, every
+  // replacement waits for the grace period and cuts the running requests.
+  check(`${name}: receives stop signals through an init process`, service.init === true);
+}
+check(
+  'web: is replaced only once the api answers',
+  web.depends_on?.api?.condition === 'service_healthy',
+);
+check(
+  'api: labels its error reports with the environment and the release',
+  api.environment?.SENTRY_ENVIRONMENT === 'preprod' && api.environment?.KLASSO_RELEASE === 'test',
 );
 check('api: publishes host port 4200', api.ports?.[0]?.published === '4200');
 check('web: publishes host port 3400', web.ports?.[0]?.published === '3400');

@@ -41,7 +41,8 @@ new_sandbox() {
   export STUB_LOG="$SANDBOX/stub.log"
   export STUB_PROBE='ok'
   export STUB_IMAGES=''
-  unset STUB_FAIL_PULL STUB_FAIL_UP_COUNT
+  unset STUB_FAIL_PULL STUB_FAIL_UP_COUNT STUB_FAIL_MIGRATE
+  unset STUB_RELEASE_FILES STUB_FREE_GB STUB_FREE_GB_AFTER_PRUNE
   export KLASSO_PROBE_ATTEMPTS=2
   export KLASSO_PROBE_DELAY=0
   : > "$STUB_LOG"
@@ -87,4 +88,10 @@ dispatch() { # ssh-original-command -> sets DISPATCH_CODE, DISPATCH_CALLS
   DISPATCH_CODE=$?
   DISPATCH_CALLS="$(cat "$SANDBOX/called.log")"
   : > "$SANDBOX/called.log"
+}
+
+# Line number of the first call matching a pattern, 0 when there is none: lets
+# a test check the order of the operations.
+call_position() { # pattern
+  grep -n -m 1 -- "$1" "$STUB_LOG" | cut -d ':' -f 1 | grep . || echo 0
 }

@@ -18,6 +18,10 @@ done
 
 test_dispatcher
 test_deploy
+test_deploy_migrations
+test_deploy_disk_space
+test_deploy_outdated_files
+test_deploy_survives_the_connection
 test_mobile
 test_maintenance
 test_backup

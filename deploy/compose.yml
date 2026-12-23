@@ -10,12 +10,24 @@
 #   - postgres publishes no port at all;
 #   - bind mounts never create their host path: if the data disk is not
 #     mounted, the container fails to start instead of initialising an empty
-#     database on the system disk.
+#     database on the system disk (deploy/systemd/klasso-stack@.service starts
+#     it once the disk is there);
+#   - logs are capped: the system disk is shared with other projects.
+
+x-logging: &capped-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # Pinned: a routine deployment must never upgrade or restart the database.
+    # To change it, see docs/deploy/vps.md, "Mettre à jour PostgreSQL".
+    image: postgres:17.12-alpine
     restart: unless-stopped
+    stop_grace_period: 1m
+    logging: *capped-logs
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -38,12 +50,21 @@ services:
 
   api:
     image: ${API_IMAGE:?}
+    # deploy.sh migrates the database before it replaces anything. Migrating
+    # here too (the image's default) would keep a rolled-back version from
+    # starting after a failed migration.
+    command: ['node', 'dist/main']
+    init: true
     restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *capped-logs
     env_file:
       - app.env
     environment:
       NODE_ENV: production
       PORT: '4000'
+      SENTRY_ENVIRONMENT: ${KLASSO_ENV:?}
+      KLASSO_RELEASE: ${KLASSO_RELEASE:-}
       # Comes from stack.env, next to the credentials it is derived from.
       DATABASE_URL: ${DATABASE_URL:?}
     depends_on:
@@ -67,16 +88,31 @@ services:
 
   web:
     image: ${WEB_IMAGE:?}
+    init: true
     restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *capped-logs
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     environment:
+      KLASSO_RELEASE: ${KLASSO_RELEASE:-}
       # Server-side calls go straight to the api container and carry the
       # visitor's address; through the public proxy every visitor would look
       # like the web server and share one rate-limit counter.
       API_INTERNAL_URL: http://api:4000
     ports:
       - '127.0.0.1:${WEB_HOST_PORT:?}:3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     mem_limit: 512m
     networks:
       - internal
@@ -87,6 +123,7 @@ services:
     image: ${TOOLS_IMAGE:?}
     profiles:
       - tools
+    logging: *capped-logs
     env_file:
       - app.env
     environment:

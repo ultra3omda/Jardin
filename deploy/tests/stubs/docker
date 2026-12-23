@@ -5,12 +5,32 @@
 # Failure injection:
 #   STUB_FAIL_PULL=1          every `compose … pull` fails
 #   STUB_FAIL_UP_COUNT=<n>    the first n `compose … up` calls fail
+#   STUB_FAIL_MIGRATE=1       `prisma migrate deploy` fails
 #   STUB_DUMP=empty           `exec -T postgres` prints nothing
+#   STUB_RELEASE_FILES=<dir>  what the API image ships in /repo/deploy
+#                             (unset: an image built before it shipped any)
 printf 'docker %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
 # Where each call was made from, for the tests that care about it.
 printf '%s\t%s\n' "$PWD" "$1" >> "${STUB_LOG}.cwd"
 
 case " $* " in
+  *' info '*)
+    printf '/var/lib/docker\n'
+    ;;
+  *' create '*)
+    printf 'stub-container\n'
+    ;;
+  *' cp stub-container:/repo/deploy/. '*)
+    [[ -n "${STUB_RELEASE_FILES:-}" ]] || exit 1
+    cp -R "$STUB_RELEASE_FILES/." "${!#}"
+    ;;
+  *'prisma migrate deploy'*)
+    [[ "${STUB_FAIL_MIGRATE:-}" == '1' ]] && exit 1
+    ;;
+  *' image rm '*)
+    # Removing images frees space: the next `df` sees it.
+    [[ -n "${STUB_FREE_GB_AFTER_PRUNE:-}" ]] && printf '%s' "$STUB_FREE_GB_AFTER_PRUNE" > "${STUB_LOG}.free"
+    ;;
   *' image ls '*)
     printf '%s\n' "${STUB_IMAGES:-}"
     ;;
