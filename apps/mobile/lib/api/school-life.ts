@@ -4,7 +4,7 @@ import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 
 // ---------------------------------------------------------------------------
-// T2b mobile reads — Journal (cahier de liaison), Activités, Cantine.
+// T2b mobile reads — Journal (cahier de liaison), Activités. Cantine : ./canteen.
 // Lecture seule ; le backend scope déjà les données au rôle (parent → ses enfants).
 // ---------------------------------------------------------------------------
 
@@ -43,17 +43,6 @@ export interface Activity {
   updatedAt: string;
 }
 
-export interface CanteenMenu {
-  id: string;
-  date: string;
-  starter?: string | null;
-  main?: string | null;
-  dessert?: string | null;
-  vegetarian?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 interface ListResponse<T> {
   items: T[];
   total: number;
@@ -62,7 +51,6 @@ interface ListResponse<T> {
 export const SCHOOL_LIFE_KEYS = {
   journal: ['school-life', 'journal'] as const,
   activities: ['school-life', 'activities'] as const,
-  canteen: ['school-life', 'canteen'] as const,
 };
 
 export function useJournal() {
@@ -77,13 +65,6 @@ export function useActivities() {
   return useQuery({
     queryKey: SCHOOL_LIFE_KEYS.activities,
     queryFn: () => fetchApi<ListResponse<Activity>>('/api/activities'),
-  });
-}
-
-export function useCanteenMenus() {
-  return useQuery({
-    queryKey: SCHOOL_LIFE_KEYS.canteen,
-    queryFn: () => fetchApi<ListResponse<CanteenMenu>>('/api/canteen-menus'),
   });
 }
 
@@ -109,14 +90,6 @@ export interface CreateActivityInput {
   durationMin?: number;
   location?: string;
   classId?: string;
-}
-
-export interface CreateCanteenMenuInput {
-  date: string;
-  starter?: string;
-  main?: string;
-  dessert?: string;
-  vegetarian?: string;
 }
 
 /** Drop empty strings/undefined so the API doesn't see explicit nulls. */
@@ -145,13 +118,6 @@ export function createActivity(input: CreateActivityInput): Promise<Activity> {
 
 export function deleteActivity(id: string): Promise<void> {
   return fetchApi<void>(`/api/activities/${id}`, { method: 'DELETE' });
-}
-
-export function createCanteenMenu(input: CreateCanteenMenuInput): Promise<CanteenMenu> {
-  return fetchApi<CanteenMenu>('/api/canteen-menus', {
-    method: 'POST',
-    body: JSON.stringify(clean(input)),
-  });
 }
 
 interface JournalPhotoUploadResponse {

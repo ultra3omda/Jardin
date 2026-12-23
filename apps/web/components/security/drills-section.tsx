@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
 import {
   listSafetyDrills,
@@ -18,6 +20,7 @@ import {
   type SafetyDrill,
   type DrillType,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { SafetyDrillValues } from '@/lib/validation/security.schemas';
 
 const DRILLS_KEY = ['safety-drills', 'list'] as const;
@@ -29,10 +32,10 @@ const TYPE_LABELS: Record<DrillType, string> = {
   OTHER: 'Autre',
 };
 
-function toFormValues(d: SafetyDrill): Partial<SafetyDrillValues> {
+function toFormValues(d: SafetyDrill, clock: SchoolClock): Partial<SafetyDrillValues> {
   return {
     type: d.type,
-    conductedAt: d.conductedAt.slice(0, 16),
+    conductedAt: clock.toField(d.conductedAt),
     durationMin: d.durationMin ?? undefined,
     notes: d.notes ?? '',
   };
@@ -42,57 +45,55 @@ export function DrillsSection() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(DRILLS_KEY, listSafetyDrills);
-  const drills = data?.items ?? [];
+  const list = usePagedList(DRILLS_KEY, listSafetyDrills);
+  const drills = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SafetyDrill | null>(null);
+  const [deleting, setDeleting] = useState<SafetyDrill | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: DRILLS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
-    mutationFn: (values: SafetyDrillValues) => createSafetyDrill(requireToken(accessToken), values),
+    mutationFn: (values: SafetyDrillValues) =>
+      createSafetyDrill(requireToken(accessToken), {
+        ...values,
+        conductedAt: clock.toInstant(values.conductedAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
       toast.success('Exercice enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: SafetyDrillValues }) =>
-      updateSafetyDrill(requireToken(accessToken), vars.id, vars.values),
+    mutationFn: ({ drill, values }: { drill: SafetyDrill; values: SafetyDrillValues }) =>
+      updateSafetyDrill(requireToken(accessToken), drill.id, {
+        ...values,
+        conductedAt: clock.toInstant(values.conductedAt, drill.conductedAt),
+        durationMin: values.durationMin ?? null,
+      }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
       toast.success('Exercice mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteSafetyDrill(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Exercice supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Exercices de sécurité"
         description="Exercices d'évacuation et de confinement."
         action={<Button onClick={() => setCreateOpen(true)}>Enregistrer un exercice</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={drills.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['exercice', 'exercices']}
         errorMessage="Impossible de charger les exercices."
         emptyTitle="Aucun exercice"
         emptyDescription="Les exercices de sécurité apparaîtront ici."
@@ -114,14 +115,7 @@ export function DrillsSection() {
               {drills.map((d) => (
                 <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{TYPE_LABELS[d.type]}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(d.conductedAt).toLocaleString('fr-FR', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">{clock.show(d.conductedAt)}</td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {d.durationMin ? `${d.durationMin} min` : '—'}
                   </td>
@@ -131,12 +125,7 @@ export function DrillsSection() {
                       <Button variant="outline" size="sm" onClick={() => setEditing(d)}>
                         Modifier
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => deleteMut.mutate(d.id)}
-                        disabled={deleteMut.isPending}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => setDeleting(d)}>
                         Supprimer
                       </Button>
                     </div>
@@ -146,7 +135,7 @@ export function DrillsSection() {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouvel exercice" onClose={() => setCreateOpen(false)}>
         <SafetyDrillForm
@@ -161,14 +150,26 @@ export function DrillsSection() {
         {editing && (
           <SafetyDrillForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ drill: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(d) => `Supprimer l'exercice « ${TYPE_LABELS[d.type]} » ?`}
+        consequence={(d) =>
+          `L'exercice du ${clock.show(d.conductedAt)} disparaîtra du registre de sécurité.`
+        }
+        remove={(token, d) => deleteSafetyDrill(token, d.id)}
+        done="Exercice supprimé."
+        refresh={[DRILLS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

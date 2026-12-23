@@ -6,10 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { DishPicker } from '@/components/canteen/dish-picker';
+import type { MenuDish } from '@/lib/api/canteen';
 import { canteenMenuSchema, type CanteenMenuValues } from '@/lib/validation/canteen.schemas';
 
 export interface CanteenMenuFormProps {
   defaultValues?: Partial<CanteenMenuValues>;
+  /** The dishes the menu serves before any change. */
+  servedDishes?: MenuDish[];
   /** Hide the date field on edit (date is the natural key, not editable). */
   hideDate?: boolean;
   submitLabel: string;
@@ -18,7 +22,11 @@ export interface CanteenMenuFormProps {
   onCancel: () => void;
 }
 
-const FIELDS: { name: keyof CanteenMenuValues; label: string; placeholder: string }[] = [
+type Course = 'starter' | 'main' | 'dessert' | 'vegetarian';
+
+const NO_DISH: MenuDish[] = [];
+
+const FIELDS: { name: Course; label: string; placeholder: string }[] = [
   { name: 'starter', label: 'Entrée', placeholder: 'Salade de carottes' },
   { name: 'main', label: 'Plat', placeholder: 'Poulet rôti, riz' },
   { name: 'dessert', label: 'Dessert', placeholder: 'Yaourt nature' },
@@ -27,6 +35,7 @@ const FIELDS: { name: keyof CanteenMenuValues; label: string; placeholder: strin
 
 export function CanteenMenuForm({
   defaultValues,
+  servedDishes = NO_DISH,
   hideDate,
   submitLabel,
   pending,
@@ -35,7 +44,15 @@ export function CanteenMenuForm({
 }: CanteenMenuFormProps) {
   const form = useForm<CanteenMenuValues>({
     resolver: zodResolver(canteenMenuSchema),
-    defaultValues: { date: '', starter: '', main: '', dessert: '', vegetarian: '', ...defaultValues },
+    defaultValues: {
+      date: '',
+      starter: '',
+      main: '',
+      dessert: '',
+      vegetarian: '',
+      dishIds: [],
+      ...defaultValues,
+    },
   });
 
   return (
@@ -72,6 +89,18 @@ export function CanteenMenuForm({
             )}
           />
         ))}
+        <FormField
+          control={form.control}
+          name="dishIds"
+          render={({ field, fieldState }) => (
+            <DishPicker
+              served={servedDishes}
+              value={field.value}
+              onChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler

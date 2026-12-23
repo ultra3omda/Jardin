@@ -9,8 +9,8 @@ export default function CanteenReservationsPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Réservations cantine</h1>
         <p className="text-sm text-muted-foreground">
-          Choisissez une classe et une date, puis réservez la cantine élève par élève ou pour toute
-          la classe.
+          Les repas du jour, avec le régime et les allergies de chaque enfant. Choisissez une classe
+          pour réserver, élève par élève ou pour toute la classe.
         </p>
       </header>
 

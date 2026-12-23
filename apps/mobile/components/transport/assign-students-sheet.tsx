@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -7,76 +7,78 @@ import { StudentMultiSelect } from '@/components/students/student-multi-select';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
   BUS_ROUTES_KEY,
-  createTransportAssignment,
-  deleteTransportAssignment,
   diffStudentAssignments,
+  seatStudent,
+  transportAssignmentsKey,
+  unseatStudent,
   useTransportAssignments,
   type BusRoute,
 } from '@/lib/api/transport';
 
 interface AssignStudentsSheetProps {
-  route: BusRoute | null;
-  visible: boolean;
+  route: BusRoute;
   onClose: () => void;
 }
 
+/** How far a save went before it stopped, in pupils. */
+function progress(saved: number, total: number): string {
+  if (saved === 0) return "Rien n'est enregistré.";
+  const [pupils, done] = saved > 1 ? ['élèves', 'enregistrés'] : ['élève', 'enregistré'];
+  return `${saved} ${pupils} sur ${total} ${done}.`;
+}
+
 /**
- * Sheet to assign students to a bus route (élève ↔ ligne). Pre-checks the
- * students already on the route; on save, reconciles the new selection against
- * the current one (single create/delete per student). Direction defaults to
- * BOTH (aller-retour) — fine-grained direction stays on the web for now.
+ * Sheet to assign students to a bus route (élève ↔ ligne), mounted while a line
+ * is chosen. Pre-checks the students already on the route; on save, reconciles
+ * the new selection against them, one student after the other. Direction
+ * defaults to BOTH (aller-retour) — fine-grained direction stays on the web for now.
  */
-export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsSheetProps) {
+export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps) {
   const qc = useQueryClient();
-  const routeId = route?.id ?? null;
+  const studentsQuery = useStudentDirectory();
+  const assignmentsQuery = useTransportAssignments(route.id);
+  const students = studentsQuery.data;
+  const seats = assignmentsQuery.data?.items ?? [];
+  const riders = [...new Set(seats.map((seat) => seat.studentId))];
 
-  const studentsQuery = useStudentDirectory({ enabled: visible });
-  const assignmentsQuery = useTransportAssignments(visible ? routeId : null);
-
-  const currentIds = useMemo(
-    () => (assignmentsQuery.data?.items ?? []).map((a) => a.studentId),
-    [assignmentsQuery.data],
-  );
-  const assignmentIdByStudent = useMemo(
-    () => new Map((assignmentsQuery.data?.items ?? []).map((a) => [a.studentId, a.id])),
-    [assignmentsQuery.data],
-  );
-
-  const [selected, setSelected] = useState<string[]>([]);
-  // Initialise the selection from the current assignments each time the sheet
-  // opens or the assignments load.
-  useEffect(() => {
-    setSelected(currentIds);
-  }, [currentIds, visible]);
+  // Null until somebody ticks: a list that reloads must not undo what they chose.
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const selected = chosen ?? riders;
 
   const saveM = useMutation({
     mutationFn: async () => {
-      if (!routeId) return;
-      const { toAdd, toRemove } = diffStudentAssignments(currentIds, selected);
-      for (const studentId of toAdd) {
-        await createTransportAssignment({ studentId, routeId, direction: 'BOTH' });
-      }
-      for (const studentId of toRemove) {
-        const id = assignmentIdByStudent.get(studentId);
-        if (id) await deleteTransportAssignment(id);
+      const { toAdd, toRemove } = diffStudentAssignments(riders, selected);
+      const changes = [
+        ...toAdd.map((id) => ({ id, save: () => seatStudent(id, route.id) })),
+        ...toRemove.map((id) => ({ id, save: () => unseatStudent(id, seats) })),
+      ];
+      for (const [saved, { id, save }] of changes.entries()) {
+        try {
+          await save();
+        } catch (error) {
+          const pupil = students?.find((student) => student.id === id);
+          const name = pupil ? `${pupil.firstName} ${pupil.lastName} : ` : '';
+          const reason = error instanceof Error ? error.message : '';
+          throw new Error(`${progress(saved, changes.length)} ${name}${reason}`);
+        }
       }
     },
-    onSuccess: () => {
+    onSuccess: onClose,
+    // After a failure too: the pupils saved before it are on the line now.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: BUS_ROUTES_KEY });
-      void qc.invalidateQueries({ queryKey: ['transport-assignments', routeId ?? 'none'] });
-      onClose();
+      void qc.invalidateQueries({ queryKey: transportAssignmentsKey(route.id) });
     },
   });
 
-  const students = studentsQuery.data;
   // Saving compares the selection with the current passengers: it needs both lists.
   const isReady = !!students && !!assignmentsQuery.data;
   const isLoading = !isReady && (studentsQuery.isFetching || assignmentsQuery.isFetching);
 
   return (
     <FormSheet
-      visible={visible}
-      title={`Affecter — ${route?.name ?? ''}`}
+      visible
+      title={`Affecter — ${route.name}`}
       onClose={onClose}
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -108,13 +110,16 @@ export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsS
         <StudentMultiSelect
           students={students}
           value={selected}
-          onChange={setSelected}
+          onChange={setChosen}
           emptyHint="Aucun élève dans l'établissement."
         />
       )}
       {saveM.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}>
-          Erreur : {(saveM.error as Error).message}
+        <Text
+          accessibilityRole="alert"
+          style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}
+        >
+          {saveM.error.message}
         </Text>
       ) : null}
     </FormSheet>

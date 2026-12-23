@@ -9,7 +9,7 @@ import { CanteenMenusService } from './canteen-menus.service';
 const staff: AuthenticatedUser = { id: 'u1', email: 'a@t.test', tenantId: 't1', role: UserRole.STAFF };
 
 function makePrisma() {
-  return {
+  const models = {
     canteenMenu: {
       create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
@@ -17,7 +17,10 @@ function makePrisma() {
       findFirst: vi.fn(),
       update: vi.fn(),
     },
+    dish: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 describe('CanteenMenusService', () => {

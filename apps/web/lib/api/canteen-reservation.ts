@@ -21,6 +21,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
+import { MENUS_KEY, type MealRegime } from './canteen';
 import { apiFetch } from './http';
 
 const BASE = '/api/canteen';
@@ -50,14 +51,43 @@ export interface Reservation {
   status: ReservationStatus;
 }
 
+/** Where an allergy was written: the diet, or one of two fields of the health record. */
+export type AllergySource = 'MEAL_PLAN' | 'HEALTH_RECORD' | 'DIETARY_RESTRICTIONS';
+
+export interface DeclaredAllergy {
+  source: AllergySource;
+  /** As it was typed. */
+  text: string;
+}
+
+/** A dish of the day to check. No warning is no guarantee: all of this is free text. */
+export interface AllergyWarning {
+  dish: string;
+  contains: string;
+  allergy: string;
+}
+
+/** A reservation, with what the kitchen must know of the child who eats it. */
+export interface Meal extends Reservation {
+  studentName: string;
+  className: string | null;
+  regime: MealRegime;
+  dietNotes: string | null;
+  allergies: DeclaredAllergy[];
+  warnings: AllergyWarning[];
+}
+
 export interface ReserveClassResult {
   created: number;
+  alreadyReserved: number;
+  /** Cancelled meals: somebody decided it, so they stay as they are. */
+  cancelled: number;
   total: number;
 }
 
 export interface CanteenStats {
   perDay: { date: string; count: number }[];
-  regimes: { regime: string; count: number }[];
+  regimes: { regime: MealRegime; count: number }[];
 }
 
 // ─── Input types ─────────────────────────────────────────────────────────────
@@ -124,7 +154,7 @@ export async function deleteDish(token: string, id: string): Promise<void> {
 export async function listReservations(
   token: string,
   filters: ReservationFilters = {},
-): Promise<Reservation[]> {
+): Promise<Meal[]> {
   const qs = new URLSearchParams();
   if (filters.date) qs.set('date', filters.date);
   if (filters.classId) qs.set('classId', filters.classId);
@@ -169,9 +199,17 @@ export async function getCanteenStats(token: string, range: CanteenStatsRange): 
 
 export const dishesKey = (): QueryKey => ['canteen', 'dishes'];
 
+/**
+ * Starts the key of every list of meals. They carry the diet, the allergies and the
+ * dishes to check: refresh them after a change to a menu, a dish, a diet or a health record.
+ */
+export const MEALS_KEY = ['canteen', 'reservations'] as const;
+
+/** What shows a dish: the catalogue, the menus that serve it, the meals it must be checked for. */
+export const DISH_READERS: QueryKey[] = [dishesKey(), MENUS_KEY, MEALS_KEY];
+
 export const reservationsKey = (filters: ReservationFilters = {}): QueryKey => [
-  'canteen',
-  'reservations',
+  ...MEALS_KEY,
   filters.date ?? null,
   filters.classId ?? null,
   filters.studentId ?? null,
@@ -193,7 +231,7 @@ export function useDishes(): UseResourceResult<Dish[]> {
 export function useReservations(
   filters: ReservationFilters = {},
   options?: { enabled?: boolean },
-): UseResourceResult<Reservation[]> {
+): UseResourceResult<Meal[]> {
   return useResource(reservationsKey(filters), (token) => listReservations(token, filters), options);
 }
 
@@ -206,6 +244,7 @@ export function useCanteenStats(
 }
 
 // ─── Write hooks ─────────────────────────────────────────────────────────────
+
 
 export function useCreateDish() {
   const token = useAuthStore((s) => s.accessToken);
@@ -225,18 +264,7 @@ export function useUpdateDish() {
     mutationFn: ({ id, data }: { id: string; data: UpdateDishInput }) =>
       updateDish(requireToken(token), id, data),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dishesKey() });
-    },
-  });
-}
-
-export function useDeleteDish() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteDish(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: dishesKey() });
+      for (const queryKey of DISH_READERS) void qc.invalidateQueries({ queryKey });
     },
   });
 }
@@ -247,7 +275,7 @@ export function useReserve() {
   return useMutation({
     mutationFn: (data: ReserveInput) => reserve(requireToken(token), data),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['canteen', 'reservations'] });
+      void qc.invalidateQueries({ queryKey: MEALS_KEY });
     },
   });
 }
@@ -258,7 +286,7 @@ export function useReserveClass() {
   return useMutation({
     mutationFn: (data: ReserveClassInput) => reserveClass(requireToken(token), data),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['canteen', 'reservations'] });
+      void qc.invalidateQueries({ queryKey: MEALS_KEY });
     },
   });
 }
@@ -270,37 +298,7 @@ export function useSetReservationStatus() {
     mutationFn: ({ id, status }: { id: string; status: ReservationStatus }) =>
       setReservationStatus(requireToken(token), id, status),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['canteen', 'reservations'] });
+      void qc.invalidateQueries({ queryKey: MEALS_KEY });
     },
   });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Today as a `YYYY-MM-DD` string (local time). */
-export function todayInput(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** `n` days from today as a `YYYY-MM-DD` string (local time). */
-export function dayOffsetInput(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

@@ -1,10 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DrillType } from '@prisma/client';
-import { IsEnum, IsISO8601, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+import { PageDto, PageQueryDto } from '../../student-health/shared/list-page';
+import { IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateSafetyDrillDto {
   @ApiProperty({ enum: DrillType }) @IsEnum(DrillType) type!: DrillType;
-  @ApiProperty({ example: '2026-05-30T11:00:00.000Z' }) @IsISO8601() conductedAt!: string;
+  @ApiProperty({ example: '2026-05-30T11:00:00.000Z' }) @IsInstant() conductedAt!: string;
   @ApiPropertyOptional({ minimum: 1, maximum: 1440 })
   @IsOptional()
   @IsInt()
@@ -18,8 +21,8 @@ export class CreateSafetyDrillDto {
 export class UpdateSafetyDrillDto {
   @ApiPropertyOptional({ enum: DrillType }) @IsOptional() @IsEnum(DrillType) type?: DrillType;
   @ApiPropertyOptional({ example: '2026-05-30T11:00:00.000Z' })
-  @IsOptional()
-  @IsISO8601()
+  @MayBeLeftOut()
+  @IsInstant()
   conductedAt?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 1440 })
@@ -43,7 +46,8 @@ export class SafetyDrillResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListSafetyDrillsResponseDto {
+export class ListSafetyDrillsQueryDto extends PageQueryDto {}
+
+export class ListSafetyDrillsResponseDto extends PageDto {
   @ApiProperty({ type: [SafetyDrillResponseDto] }) items!: SafetyDrillResponseDto[];
-  @ApiProperty() total!: number;
 }

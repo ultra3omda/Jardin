@@ -25,6 +25,8 @@ const SELECT_CLASS =
 
 export interface InfirmaryVisitFormProps {
   defaultValues?: Partial<InfirmaryVisitValues>;
+  /** When true the pupil cannot be changed (visit already recorded for a pupil). */
+  hideStudentId?: boolean;
   submitLabel: string;
   pending: boolean;
   onSubmit: (values: InfirmaryVisitValues) => void;
@@ -33,6 +35,7 @@ export interface InfirmaryVisitFormProps {
 
 export function InfirmaryVisitForm({
   defaultValues,
+  hideStudentId,
   submitLabel,
   pending,
   onSubmit,
@@ -53,19 +56,21 @@ export function InfirmaryVisitForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="studentId"
-          render={({ field }) => (
-            <FormItem required>
-              <FormLabel>Élève</FormLabel>
-              <FormControl>
-                <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {!hideStudentId && (
+          <FormField
+            control={form.control}
+            name="studentId"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>Élève</FormLabel>
+                <FormControl>
+                  <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="visitedAt"

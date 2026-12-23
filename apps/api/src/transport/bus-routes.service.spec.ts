@@ -21,7 +21,7 @@ const routeRow = {
   createdAt: new Date(),
   updatedAt: new Date(),
   stops: [],
-  _count: { assignments: 0 },
+  assignments: [],
 };
 
 function makePrisma() {

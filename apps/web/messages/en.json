@@ -82,7 +82,15 @@
       "SLOT_IN_PAST": "This time slot has already passed. Choose another one.",
       "SLOT_NOT_AVAILABLE": "This time slot is no longer free. Choose another one.",
       "CANNOT_MESSAGE_SELF": "You cannot write to yourself.",
-      "MESSAGE_TOO_LONG": "This message is too long."
+      "MESSAGE_TOO_LONG": "This message is too long.",
+      "HEALTH_RECORD_ALREADY_EXISTS": "This student already has a health record. Complete it instead of creating another one.",
+      "ASSIGNMENT_ALREADY_EXISTS": "This student already has a seat on this line for this trip.",
+      "BUS_ROUTE_NOT_FOUND": "This bus line does not exist or has been deleted.",
+      "BUS_STOP_NOT_FOUND": "This stop is not on this line or has been deleted.",
+      "STUDENT_NOT_FOUND": "This student does not exist or has left the school.",
+      "DISH_NOT_FOUND": "This dish does not exist or has been removed from the catalogue.",
+      "RESERVATION_NOT_FOUND": "This booking does not exist.",
+      "PARENT_CANCEL_ONLY": "From a parent account, a booked meal can only be cancelled."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

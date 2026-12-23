@@ -82,7 +82,15 @@
       "SLOT_IN_PAST": "Esta franja horaria ya ha pasado. Elige otra.",
       "SLOT_NOT_AVAILABLE": "Esta franja horaria ya no está libre. Elige otra.",
       "CANNOT_MESSAGE_SELF": "No puedes escribirte a ti mismo.",
-      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo."
+      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo.",
+      "HEALTH_RECORD_ALREADY_EXISTS": "Este alumno ya tiene una ficha de salud. Complétala en lugar de crear otra.",
+      "ASSIGNMENT_ALREADY_EXISTS": "Este alumno ya tiene una plaza en esta línea para este trayecto.",
+      "BUS_ROUTE_NOT_FOUND": "Esta línea de autobús no existe o se ha eliminado.",
+      "BUS_STOP_NOT_FOUND": "Esta parada no existe en esta línea o se ha eliminado.",
+      "STUDENT_NOT_FOUND": "Este alumno no existe o ya no está en el centro.",
+      "DISH_NOT_FOUND": "Este plato no existe o se ha retirado del catálogo.",
+      "RESERVATION_NOT_FOUND": "Esta reserva no existe.",
+      "PARENT_CANCEL_ONLY": "Desde una cuenta de padre o madre, una comida reservada solo se puede cancelar."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

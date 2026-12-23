@@ -3,6 +3,7 @@ import { UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { SafetyDrillsService } from './safety-drills.service';
 
@@ -31,7 +32,10 @@ describe('SafetyDrillsService', () => {
 
   beforeEach(() => {
     prisma = makePrisma();
-    service = new SafetyDrillsService(prisma as unknown as PrismaService);
+    service = new SafetyDrillsService(
+      prisma as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
   it('create throws TENANT_REQUIRED without a tenant', async () => {
@@ -44,7 +48,7 @@ describe('SafetyDrillsService', () => {
   });
 
   it('list scopes to the tenant', async () => {
-    await service.list(admin);
+    await service.list({}, admin);
     const arg = prisma.safetyDrill.findMany.mock.calls[0]![0] as { where: { tenantId: string } };
     expect(arg.where.tenantId).toBe('t1');
   });

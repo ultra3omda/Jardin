@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { HealthRecordForm } from '@/components/crud/health-record-form';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
 import {
   listHealthRecords,
   createHealthRecord,
@@ -42,15 +45,19 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(RECORDS_KEY, listHealthRecords);
-  const records = data?.items ?? [];
+  const list = usePagedList(RECORDS_KEY, listHealthRecords);
+  const records = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<HealthRecord | null>(null);
+  const [deleting, setDeleting] = useState<HealthRecord | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: RECORDS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  // The kitchen shows the allergies written here with each meal.
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: RECORDS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: HealthRecordValues) =>
@@ -60,7 +67,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Dossier créé.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -74,30 +81,20 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Dossier mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteHealthRecord(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Dossier supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Dossiers médicaux"
         description="Un dossier de santé par élève (allergies, traitements, contacts)."
         action={
           canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau dossier</Button> : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={records.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['dossier', 'dossiers']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les dossiers."
         emptyTitle="Aucun dossier médical"
         emptyDescription="Les dossiers de santé des élèves apparaîtront ici."
@@ -120,6 +117,12 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
               {r.allergies && (
                 <p className="text-xs text-muted-foreground">
                   <span className="font-medium text-navy-700">Allergies :</span> {r.allergies}
+                </p>
+              )}
+              {r.dietaryRestrictions && (
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium text-navy-700">Régime alimentaire :</span>{' '}
+                  {r.dietaryRestrictions}
                 </p>
               )}
               {r.chronicConditions && (
@@ -145,12 +148,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                   <Button variant="outline" size="sm" onClick={() => setEditing(r)}>
                     Modifier
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteMut.mutate(r.id)}
-                    disabled={deleteMut.isPending}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setDeleting(r)}>
                     Supprimer
                   </Button>
                 </div>
@@ -158,7 +156,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
             </div>
           ))}
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouveau dossier médical" onClose={() => setCreateOpen(false)}>
         <HealthRecordForm
@@ -169,7 +167,11 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le dossier" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier le dossier de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <HealthRecordForm
             key={editing.id}
@@ -182,6 +184,18 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(r) => `Supprimer le dossier médical de ${r.studentName} ?`}
+        consequence={() =>
+          "Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver."
+        }
+        remove={(token, r) => deleteHealthRecord(token, r.id)}
+        done="Dossier supprimé."
+        refresh={[RECORDS_KEY, MEALS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

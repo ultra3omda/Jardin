@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { InfirmaryVisitForm } from '@/components/crud/infirmary-visit-form';
 import {
   listInfirmaryVisits,
@@ -18,6 +20,7 @@ import {
   type InfirmaryVisit,
   type InfirmaryOutcome,
 } from '@/lib/api/health';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { InfirmaryVisitValues } from '@/lib/validation/health.schemas';
 
 const VISITS_KEY = ['infirmary-visits', 'list'] as const;
@@ -29,10 +32,10 @@ const OUTCOME_CONFIG: Record<InfirmaryOutcome, { label: string; color: string }>
   EMERGENCY: { label: 'Urgence', color: 'bg-red-100 text-red-800' },
 };
 
-function toFormValues(visit: InfirmaryVisit): Partial<InfirmaryVisitValues> {
+function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<InfirmaryVisitValues> {
   return {
     studentId: visit.studentId,
-    visitedAt: visit.visitedAt.slice(0, 16),
+    visitedAt: clock.toField(visit.visitedAt),
     reason: visit.reason,
     treatment: visit.treatment ?? '',
     temperature: visit.temperature ?? undefined,
@@ -44,66 +47,60 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(VISITS_KEY, listInfirmaryVisits);
-  const visits = data?.items ?? [];
+  const list = usePagedList(VISITS_KEY, listInfirmaryVisits);
+  const visits = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<InfirmaryVisit | null>(null);
+  const [deleting, setDeleting] = useState<InfirmaryVisit | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VISITS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: InfirmaryVisitValues) =>
-      createInfirmaryVisit(requireToken(accessToken), values),
+      createInfirmaryVisit(requireToken(accessToken), {
+        ...values,
+        visitedAt: clock.toInstant(values.visitedAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
       toast.success('Passage enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: InfirmaryVisitValues }) =>
-      updateInfirmaryVisit(requireToken(accessToken), vars.id, {
-        visitedAt: vars.values.visitedAt,
-        reason: vars.values.reason,
-        treatment: vars.values.treatment,
-        temperature: vars.values.temperature,
-        outcome: vars.values.outcome,
+    mutationFn: ({ visit, values }: { visit: InfirmaryVisit; values: InfirmaryVisitValues }) =>
+      updateInfirmaryVisit(requireToken(accessToken), visit.id, {
+        visitedAt: clock.toInstant(values.visitedAt, visit.visitedAt),
+        reason: values.reason,
+        treatment: values.treatment,
+        temperature: values.temperature ?? null,
+        outcome: values.outcome,
       }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
       toast.success('Passage mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteInfirmaryVisit(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Passage supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Infirmerie"
         description="Journal des passages et soins."
         action={
           canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau passage</Button> : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={visits.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['passage', 'passages']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les passages."
         emptyTitle="Aucun passage à l'infirmerie"
         emptyDescription="Les passages enregistrés apparaîtront ici."
@@ -129,14 +126,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                 return (
                   <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(v.visitedAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{clock.show(v.visitedAt)}</td>
                     <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
                     <td className="px-4 py-3">
                       <span
@@ -151,12 +141,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                           <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
                             Modifier
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => deleteMut.mutate(v.id)}
-                            disabled={deleteMut.isPending}
-                          >
+                          <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
                             Supprimer
                           </Button>
                         </div>
@@ -168,7 +153,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouveau passage" onClose={() => setCreateOpen(false)}>
         <InfirmaryVisitForm
@@ -179,18 +164,35 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le passage" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier le passage de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <InfirmaryVisitForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
+            hideStudentId
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ visit: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) => `Supprimer le passage de ${v.studentName} ?`}
+        consequence={(v) =>
+          `Le passage du ${clock.show(v.visitedAt)} disparaîtra du registre de l'infirmerie, pour l'école et pour les parents.`
+        }
+        remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
+        done="Passage supprimé."
+        refresh={[VISITS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchApi } from './client';
+import { ApiError, fetchApi } from './client';
 
 /**
  * Transport scolaire — lignes de bus (admin / personnel).
@@ -98,12 +98,14 @@ interface ListTransportAssignmentsResponse {
   total: number;
 }
 
+export const TRANSPORT_ASSIGNMENTS_KEY = ['transport-assignments'] as const;
+
 export const transportAssignmentsKey = (routeId: string) =>
-  ['transport-assignments', routeId] as const;
+  [...TRANSPORT_ASSIGNMENTS_KEY, routeId] as const;
 
 export function useTransportAssignments(routeId: string | null) {
   return useQuery({
-    queryKey: ['transport-assignments', routeId ?? 'none'] as const,
+    queryKey: transportAssignmentsKey(routeId ?? 'none'),
     queryFn: () =>
       fetchApi<ListTransportAssignmentsResponse>(
         `/api/transport-assignments?routeId=${encodeURIComponent(routeId as string)}`,
@@ -129,6 +131,31 @@ export function createTransportAssignment(
 
 export function deleteTransportAssignment(id: string): Promise<void> {
   return fetchApi<void>(`/api/transport-assignments/${id}`, { method: 'DELETE' });
+}
+
+/** Passes when a colleague, or a save whose answer was lost, did the same before. */
+async function unlessAlreadyDone(request: Promise<unknown>, codeWhenDone: string): Promise<void> {
+  try {
+    await request;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === codeWhenDone)) throw error;
+  }
+}
+
+/** Puts a pupil on a line, both ways. */
+export function seatStudent(studentId: string, routeId: string): Promise<void> {
+  const request = createTransportAssignment({ studentId, routeId, direction: 'BOTH' });
+  return unlessAlreadyDone(request, 'ASSIGNMENT_ALREADY_EXISTS');
+}
+
+/** Takes a pupil off a line, where they may hold two seats: the morning and the evening one. */
+export async function unseatStudent(
+  studentId: string,
+  seats: readonly TransportAssignment[],
+): Promise<void> {
+  for (const seat of seats.filter((held) => held.studentId === studentId)) {
+    await unlessAlreadyDone(deleteTransportAssignment(seat.id), 'ASSIGNMENT_NOT_FOUND');
+  }
 }
 
 /**

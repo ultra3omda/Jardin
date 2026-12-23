@@ -3,9 +3,11 @@ import { UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import type { UpdateInfirmaryVisitDto } from './dto/infirmary-visit.dto';
 import { InfirmaryVisitsService } from './infirmary-visits.service';
 
 const staff: AuthenticatedUser = { id: 'u1', email: 'a@t.test', tenantId: 't1', role: UserRole.STAFF };
@@ -26,7 +28,7 @@ const visitRow = {
 };
 
 function makePrisma() {
-  return {
+  const models = {
     infirmaryVisit: {
       create: vi.fn().mockResolvedValue(visitRow),
       findMany: vi.fn().mockResolvedValue([]),
@@ -39,6 +41,8 @@ function makePrisma() {
     },
     student: { findFirst: vi.fn().mockResolvedValue({ id: 's1', firstName: 'A', lastName: 'B' }) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 function makeFanout() {
@@ -61,6 +65,7 @@ describe('InfirmaryVisitsService', () => {
           void Promise.resolve().then(fn).catch(() => undefined);
         },
       } as unknown as TenantContextService,
+      { record: vi.fn() } as unknown as AuditTrailService,
     );
   });
 
@@ -95,6 +100,33 @@ describe('InfirmaryVisitsService', () => {
     );
     await new Promise((r) => setImmediate(r));
     expect(fanout.fanoutInfirmaryVisit).not.toHaveBeenCalled();
+  });
+
+  describe('when the outcome of a visit changes', () => {
+    const notices = async (from: string, dto: UpdateInfirmaryVisitDto): Promise<string[]> => {
+      prisma.infirmaryVisit.findFirst.mockResolvedValueOnce({ ...visitRow, outcome: from });
+      prisma.infirmaryVisit.update.mockResolvedValueOnce({ ...visitRow, ...dto });
+      await service.update('v1', dto, staff);
+      await new Promise((r) => setImmediate(r));
+      return fanout.fanoutInfirmaryVisit.mock.calls.map((call) => call[3] as string);
+    };
+
+    it.each([
+      ['SENT_HOME', 'EMERGENCY'],
+      ['RETURNED_TO_CLASS', 'EMERGENCY'],
+      ['REFERRED', 'SENT_HOME'],
+      ['EMERGENCY', 'SENT_HOME'],
+    ] as const)('tells the parents when it goes from %s to %s', async (from, to) => {
+      expect(await notices(from, { outcome: to })).toEqual([to]);
+    });
+
+    it.each([
+      ['EMERGENCY', { outcome: 'EMERGENCY', reason: 'convulsion' }],
+      ['SENT_HOME', { reason: 'fièvre' }],
+      ['EMERGENCY', { outcome: 'RETURNED_TO_CLASS' }],
+    ] as const)('says nothing more when a visit in %s receives %o', async (from, dto) => {
+      expect(await notices(from, dto)).toEqual([]);
+    });
   });
 
   it('list as PARENT restricts studentId to owned children', async () => {

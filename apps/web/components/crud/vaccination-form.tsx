@@ -11,6 +11,8 @@ import { vaccinationSchema, type VaccinationValues } from '@/lib/validation/heal
 
 export interface VaccinationFormProps {
   defaultValues?: Partial<VaccinationValues>;
+  /** When true the pupil cannot be changed (vaccination already recorded for a pupil). */
+  hideStudentId?: boolean;
   submitLabel: string;
   pending: boolean;
   onSubmit: (values: VaccinationValues) => void;
@@ -19,6 +21,7 @@ export interface VaccinationFormProps {
 
 export function VaccinationForm({
   defaultValues,
+  hideStudentId,
   submitLabel,
   pending,
   onSubmit,
@@ -39,19 +42,21 @@ export function VaccinationForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="studentId"
-          render={({ field }) => (
-            <FormItem required>
-              <FormLabel>Élève</FormLabel>
-              <FormControl>
-                <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {!hideStudentId && (
+          <FormField
+            control={form.control}
+            name="studentId"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>Élève</FormLabel>
+                <FormControl>
+                  <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="vaccineName"

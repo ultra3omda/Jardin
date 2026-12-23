@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
 import {
   listVaccinations,
@@ -17,6 +19,7 @@ import {
   deleteVaccination,
   type Vaccination,
 } from '@/lib/api/health';
+import { formatDay } from '@/lib/api/school-clock';
 import type { VaccinationValues } from '@/lib/validation/health.schemas';
 
 const VACCINATIONS_KEY = ['vaccinations', 'list'] as const;
@@ -36,24 +39,28 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(VACCINATIONS_KEY, listVaccinations);
-  const vaccinations = data?.items ?? [];
+  const list = usePagedList(VACCINATIONS_KEY, listVaccinations);
+  const vaccinations = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Vaccination | null>(null);
+  const [deleting, setDeleting] = useState<Vaccination | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VACCINATIONS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
-    mutationFn: (values: VaccinationValues) => createVaccination(requireToken(accessToken), values),
+    mutationFn: (values: VaccinationValues) =>
+      createVaccination(requireToken(accessToken), {
+        ...values,
+        nextDueAt: values.nextDueAt || undefined,
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
       toast.success('Vaccination ajoutée.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -61,7 +68,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       updateVaccination(requireToken(accessToken), vars.id, {
         vaccineName: vars.values.vaccineName,
         administeredAt: vars.values.administeredAt,
-        nextDueAt: vars.values.nextDueAt,
+        nextDueAt: vars.values.nextDueAt || null,
         notes: vars.values.notes,
       }),
     onSuccess: () => {
@@ -69,21 +76,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Vaccination mise à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteVaccination(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Vaccination supprimée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Vaccinations"
         description="Carnet vaccinal des élèves."
         action={
@@ -91,10 +89,9 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             <Button onClick={() => setCreateOpen(true)}>Ajouter une vaccination</Button>
           ) : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={vaccinations.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={['vaccination', 'vaccinations']}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les vaccinations."
         emptyTitle="Aucune vaccination"
         emptyDescription="Les vaccinations enregistrées apparaîtront ici."
@@ -122,10 +119,10 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                   <td className="px-4 py-3 font-medium">{v.studentName}</td>
                   <td className="px-4 py-3">{v.vaccineName}</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(v.administeredAt).toLocaleDateString('fr-FR')}
+                    {formatDay(v.administeredAt)}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {v.nextDueAt ? new Date(v.nextDueAt).toLocaleDateString('fr-FR') : '—'}
+                    {v.nextDueAt ? formatDay(v.nextDueAt) : '—'}
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
@@ -133,12 +130,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                         <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
                           Modifier
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(v.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
                           Supprimer
                         </Button>
                       </div>
@@ -149,7 +141,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouvelle vaccination" onClose={() => setCreateOpen(false)}>
         <VaccinationForm
@@ -160,11 +152,16 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier la vaccination" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier la vaccination de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <VaccinationForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
+            hideStudentId
             submitLabel="Enregistrer"
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
@@ -172,6 +169,18 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) => `Supprimer le vaccin ${v.vaccineName} de ${v.studentName} ?`}
+        consequence={() =>
+          "Il disparaîtra du carnet de vaccination, pour l'école et pour les parents."
+        }
+        remove={(token, v) => deleteVaccination(token, v.id)}
+        done="Vaccination supprimée."
+        refresh={[VACCINATIONS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }
