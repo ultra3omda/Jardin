@@ -101,6 +101,11 @@ export class ClassroomFixtures {
       (notices) => notices.length >= count,
     );
   }
+
+  /** Waits until each of them has been told something: notices leave in no given order. */
+  async allTold(...users: { id: string }[]): Promise<void> {
+    await Promise.all(users.map(({ id }) => this.noticesReach(id, 1)));
+  }
 }
 
 /** Signs a request for the holder of a token. */

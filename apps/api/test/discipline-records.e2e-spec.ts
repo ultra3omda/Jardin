@@ -131,7 +131,7 @@ describe('Discipline of a school (e2e)', () => {
         report({ studentId: pupil.id }),
       ]);
       await report({ studentId: witness.pupil.id }).expect(201);
-      await school.noticesReach(witness.parent.id, 1);
+      await school.allTold(parent, father, witness.parent);
 
       expect([first.status, second.status]).toEqual([201, 201]);
       expect((second.body as DisciplineIncidentResponseDto).id).toBe(first.body.id);

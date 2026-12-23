@@ -147,6 +147,7 @@ describe('Observations of a school (e2e)', () => {
     it('records a group observation once for each pupil, even sent twice at the same time', async () => {
       const [aziz, baya] = [await childWithParent('Aziz'), await childWithParent('Baya')];
       const studentIds = [aziz.child.id, baya.child.id, aziz.child.id];
+      const witness = await childWithParent('Témoin');
 
       const [first, second] = await Promise.all([
         writeForGroup({ ...words('Sortie au parc'), studentIds }),
@@ -157,7 +158,8 @@ describe('Observations of a school (e2e)', () => {
       expect(first.body).toMatchObject({ created: 2 });
       expect(second.body).toEqual(first.body);
       expect(await titled('Sortie au parc')).toHaveLength(2);
-      await school.noticesReach(baya.parent.id, 1);
+      await write({ ...words('Pour le témoin'), studentId: witness.child.id }).expect(201);
+      await school.allTold(aziz.parent, baya.parent, witness.parent);
       expect(await school.noticesOf(aziz.parent.id)).toHaveLength(1);
       expect(await school.noticesOf(baya.parent.id)).toHaveLength(1);
     });
@@ -194,7 +196,7 @@ describe('Observations of a school (e2e)', () => {
         studentIds: [child.id, brother.id, last.child.id],
       }).expect(201);
 
-      await school.noticesReach(last.parent.id, 1);
+      await school.allTold(parent, last.parent);
       expect(await school.noticesOf(parent.id)).toHaveLength(1);
     });
 
