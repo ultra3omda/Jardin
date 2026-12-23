@@ -6,12 +6,15 @@ import type { UserRole } from '@/lib/auth/types';
 type Answer = (url: URL, body: unknown) => unknown;
 
 class Refusal {
-  constructor(readonly status: number) {}
+  constructor(
+    readonly status: number,
+    readonly body: object,
+  ) {}
 }
 
-/** Makes a route answer an error, like the real API would. */
-export function refuse(status: number): Refusal {
-  return new Refusal(status);
+/** Makes a route answer an error, like the real API would, with its reason if there is one. */
+export function refuse(status: number, body: { code?: string; message?: string } = {}): Refusal {
+  return new Refusal(status, body);
 }
 
 export interface ApiCall {
@@ -34,7 +37,7 @@ export function fakeSchoolApi(routes: Record<string, Answer>): ApiCall[] {
     calls.push({ route, body });
     const answer = routes[route]?.(url, body) ?? refuse(404);
     return answer instanceof Refusal
-      ? new Response('{}', { status: answer.status })
+      ? new Response(JSON.stringify(answer.body), { status: answer.status })
       : new Response(JSON.stringify(answer), { status: 200 });
   }) as unknown as typeof fetch;
   return calls;

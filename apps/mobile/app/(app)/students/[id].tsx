@@ -1,16 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { ConfirmDialog } from '@klasso/ui-mobile';
-import { deleteStudent, getStudent } from '@/lib/api/students';
+import { ErrorState } from '@klasso/ui-mobile';
+import { ArchiveButton, ArchivedNotice } from '@/components/students/student-archive';
+import { ApiError } from '@/lib/api/client';
+import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
+
+const NOT_FOUND = 404;
 
 /**
  * V2 — Mobile : détail élève read-only.
  * 4 sections (Identité / Scolarité / Famille & Contact / Santé RGPD).
  */
+
+/** What the school does not give to the reader is left out; what is empty shows a dash. */
 function Field({
   label,
   value,
@@ -18,11 +23,12 @@ function Field({
   label: string;
   value: string | number | null | undefined;
 }) {
+  if (value === undefined) return null;
   return (
     <View className="mb-2">
       <Text className="text-xs uppercase tracking-wide text-gray-500">{label}</Text>
       <Text className="text-base text-gray-900">
-        {value === null || value === undefined || value === '' ? '—' : String(value)}
+        {value === null || value === '' ? '—' : String(value)}
       </Text>
     </View>
   );
@@ -43,28 +49,23 @@ function Section({
   );
 }
 
+function placeOf({ status, classroom }: StudentFile): string {
+  if (status === 'ALUMNI') return 'Ancien élève';
+  return classroom ? `Classe ${classroom}` : 'Sans classe';
+}
+
 export default function StudentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const isAdmin = useAuthStore((st) => st.user?.role) === 'SCHOOL_ADMIN';
-  const qc = useQueryClient();
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const {
     data: s,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['student', id],
     queryFn: () => getStudent(id!),
     enabled: !!id,
-  });
-
-  const removeMutation = useMutation({
-    mutationFn: () => deleteStudent(id!),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['students'] });
-      setConfirmOpen(false);
-      router.replace('/(app)/students');
-    },
   });
 
   if (isLoading) {
@@ -74,15 +75,16 @@ export default function StudentDetailScreen() {
       </Text>
     );
   }
-  if (error) {
-    return (
-      <Text className="p-4 text-rose-600" accessibilityRole="alert">
-        Erreur : {(error as Error).message}
-      </Text>
-    );
-  }
   if (!s) {
-    return <Text className="p-4 text-gray-500">Introuvable.</Text>;
+    const isUnknown = !error || (error instanceof ApiError && error.status === NOT_FOUND);
+    return isUnknown ? (
+      <ErrorState message="Élève introuvable." />
+    ) : (
+      <ErrorState
+        message="Impossible de charger la fiche de l'élève."
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -91,10 +93,12 @@ export default function StudentDetailScreen() {
         <Text className="text-2xl font-bold">
           {s.firstName} {s.lastName}
         </Text>
-        <Text className="text-sm text-gray-500">Classe {s.classroom}</Text>
+        <Text className="text-sm text-gray-500">{placeOf(s)}</Text>
       </View>
 
-      {isAdmin ? (
+      {s.archivedAt ? <ArchivedNotice student={s} canRestore={isAdmin} /> : null}
+
+      {isAdmin && !s.archivedAt ? (
         <View className="mb-4 flex-row gap-3">
           <Pressable
             onPress={() =>
@@ -106,14 +110,7 @@ export default function StudentDetailScreen() {
           >
             <Text className="text-base font-semibold text-gray-900">Modifier</Text>
           </Pressable>
-          <Pressable
-            onPress={() => setConfirmOpen(true)}
-            className="flex-1 items-center rounded-xl border border-rose-200 bg-rose-50 py-3"
-            accessibilityRole="button"
-            accessibilityLabel="Supprimer l'élève"
-          >
-            <Text className="text-base font-semibold text-rose-600">Supprimer</Text>
-          </Pressable>
+          <ArchiveButton student={s} />
         </View>
       ) : null}
 
@@ -162,17 +159,6 @@ export default function StudentDetailScreen() {
           <Text className="text-base font-bold text-white">Voir le relevé de notes</Text>
         </Pressable>
       </Link>
-
-      <ConfirmDialog
-        visible={confirmOpen}
-        title="Supprimer cet élève ?"
-        message={`${s.firstName} ${s.lastName} sera retiré des listes. Cette action est réversible côté administration.`}
-        confirmLabel="Supprimer"
-        destructive
-        loading={removeMutation.isPending}
-        onConfirm={() => removeMutation.mutate()}
-        onCancel={() => setConfirmOpen(false)}
-      />
     </ScrollView>
   );
 }

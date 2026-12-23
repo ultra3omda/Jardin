@@ -84,14 +84,22 @@ export interface UpdateStudentInput {
 
 const authed = fetchApi;
 
-export function listStudents(
-  params: { page?: number; pageSize?: number; search?: string; classId?: string } = {},
-): Promise<ListStudentsResponse> {
+interface ListStudentsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  classId?: string;
+  /** Current pupils by default. `ARCHIVED`: those the direction archived, for it alone. */
+  status?: StudentSummary['status'] | 'ARCHIVED';
+}
+
+export function listStudents(params: ListStudentsParams = {}): Promise<ListStudentsResponse> {
   const qs = new URLSearchParams();
   if (params.page) qs.set('page', String(params.page));
   if (params.pageSize) qs.set('pageSize', String(params.pageSize));
   if (params.search) qs.set('search', params.search);
   if (params.classId) qs.set('classId', params.classId);
+  if (params.status) qs.set('status', params.status);
   const q = qs.toString();
   return authed(`/api/students${q ? `?${q}` : ''}`);
 }
@@ -119,6 +127,12 @@ export function updateStudent(id: string, changes: UpdateStudentInput): Promise<
   return authed(`/api/students/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
+/** Archives the pupil: out of every list, nothing erased. */
 export function deleteStudent(id: string): Promise<void> {
   return authed(`/api/students/${id}`, { method: 'DELETE' });
+}
+
+/** Brings an archived pupil back, with their class, their parents and their marks. */
+export function restoreStudent(id: string): Promise<StudentFile> {
+  return authed(`/api/students/${id}/restore`, { method: 'POST' });
 }

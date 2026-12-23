@@ -12,6 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
+import { SegmentedTabs } from '@/components/lists/segmented-tabs';
+import { useArchivedStudents } from '@/lib/api/archived-students';
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { useMyChildren } from '@/lib/api/parent';
 import { useAuthStore } from '@/lib/auth/store';
@@ -148,6 +150,12 @@ function MyChildrenScreen() {
   );
 }
 
+const LISTS = [
+  { value: 'current', label: 'Élèves actuels' },
+  { value: 'archived', label: 'Archivés' },
+] as const;
+type StudentList = (typeof LISTS)[number]['value'];
+
 function countLabel(found: number, total: number): string {
   const label = `${found} élève${found > 1 ? 's' : ''}`;
   return found === total ? label : `${label} sur ${total}`;
@@ -156,10 +164,14 @@ function countLabel(found: number, total: number): string {
 function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const [list, setList] = useState<StudentList>('current');
+  const isArchive = list === 'archived';
 
   // The whole school is loaded once and searched here: a request per letter would
   // use up the quota shared by all the phones behind the school's connection.
-  const { data: students, isFetching, refetch, isRefetching } = useStudentDirectory();
+  const current = useStudentDirectory({ enabled: !isArchive });
+  const archived = useArchivedStudents({ enabled: isArchive });
+  const { data: students, isFetching, refetch, isRefetching } = isArchive ? archived : current;
   const items = useMemo(() => searchStudents(students ?? [], search), [students, search]);
 
   return (
@@ -187,6 +199,11 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
             >
               Élèves
             </Text>
+            {isAdmin ? (
+              <View style={{ marginBottom: 12 }}>
+                <SegmentedTabs tabs={LISTS} value={list} onChange={setList} />
+              </View>
+            ) : null}
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -235,7 +252,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
           ) : (
             <EmptyState
               icon="people-outline"
-              title={search ? 'Aucun résultat' : 'Aucun élève'}
+              title={search ? 'Aucun résultat' : isArchive ? 'Aucun élève archivé' : 'Aucun élève'}
               description={search ? `Aucun résultat pour « ${search} ».` : undefined}
             />
           )
