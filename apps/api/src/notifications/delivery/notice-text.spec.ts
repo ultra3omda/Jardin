@@ -169,6 +169,40 @@ describe('the text of a notice', () => {
     expect(read({ ...correction, was, is })).toMatchObject({ title, body });
   });
 
+  describe('when it quotes what somebody wrote', () => {
+    const quoting = (words: string): Notice[] => [
+      { subject: 'announcement', title: words, announcementId: 'n1' },
+      { subject: 'observation', title: words, studentId: 's1' },
+      { subject: 'activity-report', activity: words, title: words, activityId: 'a1' },
+      { ...noticeOf('appointment'), reason: words },
+    ];
+
+    it.each([
+      ['fr', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
+      ['en', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
+      ['es', 'اجتماع الأولياء (القسم CE1)، يوم 5 جانفي.'],
+      ['ar', 'Réunion de la classe CE1 !'],
+    ] as const)('keeps in order, in %s, the words of the other script', (locale, words) => {
+      for (const notice of quoting(words)) {
+        // The marks that isolate a quotation; without them its words change places on screen.
+        expect(read(notice, locale).body, notice.subject).toContain(`\u2068${words}\u2069`);
+      }
+      const [announcement, , report] = quoting(words) as [Notice, Notice, Notice];
+      expect(read(announcement, locale).subjectLine).toContain(`\u2068${words}\u2069`);
+      expect(read(report, locale).subjectLine).toContain(`\u2068${words}\u2069`);
+    });
+
+    it.each([
+      ['fr', 'Réunion de la classe CE1 !'],
+      ['ar', 'اجتماع الأولياء يوم 5 جانفي.'],
+    ] as const)('adds nothing, in %s, to words that run the same way', (locale, words) => {
+      for (const notice of quoting(words)) {
+        expect(read(notice, locale).body).toContain(words);
+        expect(JSON.stringify(read(notice, locale))).not.toMatch(/[\u2068\u2069]/);
+      }
+    });
+  });
+
   it('leaves out the period of a grade that has none', () => {
     expect(read({ ...noticeOf('grade'), period: undefined }).body).toBe(
       'Une nouvelle note en Calcul a été publiée pour Lina Ayari.',

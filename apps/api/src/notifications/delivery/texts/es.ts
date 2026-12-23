@@ -8,9 +8,9 @@ export const es: NoticeCatalogue = {
     body: `${sender} te ha enviado un nuevo mensaje.`,
     action: 'Leer el mensaje',
   }),
-  announcement: ({ title }) => ({
-    title: `Anuncio: ${title}`,
-    body: `Se ha publicado un nuevo anuncio: «${title}».`,
+  announcement: ({ title }, { quote }) => ({
+    title: `Anuncio: ${quote(title)}`,
+    body: `Se ha publicado un nuevo anuncio: «${quote(title)}».`,
     action: 'Leer el anuncio',
   }),
   grade: ({ student, course, period }) => ({
@@ -53,15 +53,15 @@ export const es: NoticeCatalogue = {
     body: `${due.fee} (${due.instalment}) de ${due.student}: ${format.money(due.amount, due.currency)}, con vencimiento el ${format.day(due.dueDay)}.`,
     action: 'Ver mis facturas',
   }),
-  observation: ({ title }) => ({
+  observation: ({ title }, { quote }) => ({
     title: 'Nueva observación',
-    body: title,
+    body: quote(title),
     action: 'Leer la observación',
     discreet: { title: 'Nueva observación', body: 'Abre Klasso para leerla.' },
   }),
-  'activity-report': ({ activity, title }) => ({
-    title: `Informe: ${activity}`,
-    body: title,
+  'activity-report': ({ activity, title }, { quote }) => ({
+    title: `Informe: ${quote(activity)}`,
+    body: quote(title),
     action: 'Leer el informe',
   }),
   appointment: ({ event, other, student, reason, at }, format) => {
@@ -82,7 +82,7 @@ export const es: NoticeCatalogue = {
     }
     return {
       title: 'Nueva solicitud de cita',
-      body: `${other} solicita una cita${student ? ` sobre ${student}` : ''}: ${format.moment(at)}.${reason ? ` Motivo: ${reason}.` : ''}`,
+      body: `${other} solicita una cita${student ? ` sobre ${student}` : ''}: ${format.moment(at)}.${reason ? ` Motivo: ${format.quote(reason)}.` : ''}`,
       action,
     };
   },
