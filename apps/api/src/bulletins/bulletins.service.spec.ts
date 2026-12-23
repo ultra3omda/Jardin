@@ -2,6 +2,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { PrismaService } from '../common/prisma/prisma.service';
 import { BulletinDraftsService } from './bulletin-drafts.service';
 import { BulletinIssuerService } from './bulletin-issuer.service';
 import type { BulletinPrinterService } from './bulletin-printer.service';
@@ -32,11 +33,10 @@ describe('BulletinsService', () => {
 
   beforeEach(() => {
     prisma = buildPrismaMock();
+    const database = prisma as unknown as PrismaService;
     service = new BulletinsService(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      prisma as any,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      new BulletinDraftsService(prisma as any),
+      database,
+      new BulletinDraftsService(database),
       { issue: vi.fn() } as unknown as BulletinIssuerService,
       {} as BulletinPrinterService,
     );
