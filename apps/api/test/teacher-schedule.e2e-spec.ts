@@ -4,6 +4,7 @@
  * GET /classes/my-schedule returns the caller's TimeSlots (across all classes),
  * never another teacher's. PARENT is forbidden (403). Anonymous is 401.
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -69,7 +70,7 @@ describe('Teacher schedule (e2e)', () => {
     await mk(`parent@${DOMAIN}`, UserRole.PARENT);
 
     const cls = await prisma.class.create({
-      data: { id: createId(), tenantId: tenant.id, name: 'CP-A', level: 'CP', schoolYear: '2025-2026' },
+      data: { id: createId(), tenantId: tenant.id, name: 'CP-A', level: 'CP', schoolYear: currentSchoolYear() },
     });
 
     // Two slots for teacher A, one for teacher B.

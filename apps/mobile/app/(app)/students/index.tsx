@@ -1,9 +1,19 @@
 import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
+import { SegmentedTabs } from '@/components/lists/segmented-tabs';
+import { useArchivedStudents } from '@/lib/api/archived-students';
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { useMyChildren } from '@/lib/api/parent';
 import { useAuthStore } from '@/lib/auth/store';
@@ -33,6 +43,10 @@ function Avatar({ first, last }: { first: string; last: string }) {
   );
 }
 
+/**
+ * The link gives its press to the element it holds: a Pressable, since a plain View ignores it
+ * on a phone. Its style stays an object, which the link merges with its own.
+ */
 function StudentRow({
   id,
   first,
@@ -46,7 +60,7 @@ function StudentRow({
 }) {
   return (
     <Link href={{ pathname: '/(app)/students/[id]', params: { id } }} asChild>
-      <View
+      <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${first} ${last}, ${subtitle}`}
         style={{
@@ -73,7 +87,7 @@ function StudentRow({
             {subtitle}
           </Text>
         </View>
-      </View>
+      </Pressable>
     </Link>
   );
 }
@@ -96,8 +110,7 @@ export default function StudentsListScreen() {
 
 function MyChildrenScreen() {
   const insets = useSafeAreaInsets();
-  const { data, isLoading, error } = useMyChildren();
-  const kids = data ?? [];
+  const { data: kids, isLoading, refetch } = useMyChildren();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
@@ -109,11 +122,12 @@ function MyChildrenScreen() {
         ListEmptyComponent={
           isLoading ? (
             <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 32 }} />
-          ) : error ? (
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Erreur"
-              description={(error as Error).message}
+          ) : !kids ? (
+            <ErrorState
+              message="Impossible de charger vos enfants."
+              onRetry={() => {
+                void refetch();
+              }}
             />
           ) : (
             <EmptyState
@@ -128,13 +142,19 @@ function MyChildrenScreen() {
             id={item.id}
             first={item.firstName}
             last={item.lastName}
-            subtitle={item.className ?? 'Classe non assignée'}
+            subtitle={item.className ?? 'Sans classe'}
           />
         )}
       />
     </View>
   );
 }
+
+const LISTS = [
+  { value: 'current', label: 'Élèves actuels' },
+  { value: 'archived', label: 'Archivés' },
+] as const;
+type StudentList = (typeof LISTS)[number]['value'];
 
 function countLabel(found: number, total: number): string {
   const label = `${found} élève${found > 1 ? 's' : ''}`;
@@ -144,10 +164,14 @@ function countLabel(found: number, total: number): string {
 function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const [list, setList] = useState<StudentList>('current');
+  const isArchive = list === 'archived';
 
   // The whole school is loaded once and searched here: a request per letter would
   // use up the quota shared by all the phones behind the school's connection.
-  const { data: students, isFetching, refetch, isRefetching } = useStudentDirectory();
+  const current = useStudentDirectory({ enabled: !isArchive });
+  const archived = useArchivedStudents({ enabled: isArchive });
+  const { data: students, isFetching, refetch, isRefetching } = isArchive ? archived : current;
   const items = useMemo(() => searchStudents(students ?? [], search), [students, search]);
 
   return (
@@ -175,6 +199,11 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
             >
               Élèves
             </Text>
+            {isAdmin ? (
+              <View style={{ marginBottom: 12 }}>
+                <SegmentedTabs tabs={LISTS} value={list} onChange={setList} />
+              </View>
+            ) : null}
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -223,7 +252,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
           ) : (
             <EmptyState
               icon="people-outline"
-              title={search ? 'Aucun résultat' : 'Aucun élève'}
+              title={search ? 'Aucun résultat' : isArchive ? 'Aucun élève archivé' : 'Aucun élève'}
               description={search ? `Aucun résultat pour « ${search} ».` : undefined}
             />
           )
@@ -233,7 +262,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
             id={item.id}
             first={item.firstName}
             last={item.lastName}
-            subtitle={item.className ?? 'Classe non assignée'}
+            subtitle={item.className ?? 'Sans classe'}
           />
         )}
       />

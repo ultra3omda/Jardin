@@ -5,7 +5,9 @@ import { Sex, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { ParentLinksService } from '../parent-relations/parent-links.service';
 import { StudentsService } from './students.service';
 
 /**
@@ -82,7 +84,9 @@ describe('StudentsService', () => {
         update: vi.fn().mockResolvedValue(makeRow()),
       },
       // Parent obligatoire : create() résout le compte parent par email AVANT la tx.
-      user: { findFirst: vi.fn().mockResolvedValue({ id: 'parent_1' }) },
+      user: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'parent_1', email: 'parent@example.tn' }),
+      },
       parentStudent: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null) },
       auditLog: { create: vi.fn().mockResolvedValue({}) },
       $transaction: vi.fn(async (fn: any) =>
@@ -91,8 +95,14 @@ describe('StudentsService', () => {
             create: vi.fn().mockResolvedValue(makeRow()),
             update: vi.fn().mockResolvedValue(makeRow()),
           },
-          // Lot 3 — resolveClassAssignment résout la classe par id/nom dans la tx.
-          class: { findFirst: vi.fn().mockResolvedValue({ id: 'cls_1', name: 'CP-A' }) },
+          // Lot 3 — la classe est résolue par id/nom dans la tx.
+          tenant: { findUnique: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }) },
+          class: {
+            findMany: vi.fn().mockResolvedValue([
+              { id: 'cls_1', name: 'CP-A' },
+              { id: 'cls_2', name: 'CE1-B' },
+            ]),
+          },
           // Parent obligatoire : lien ParentStudent créé dans la tx.
           parentStudent: { create: vi.fn().mockResolvedValue({}) },
           auditLog: { create: vi.fn().mockResolvedValue({}) },
@@ -103,6 +113,8 @@ describe('StudentsService', () => {
     const mod = await Test.createTestingModule({
       providers: [
         StudentsService,
+        ParentLinksService,
+        AuditTrailService,
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -149,30 +161,19 @@ describe('StudentsService', () => {
   });
 
   describe('list', () => {
-    it('lists all students for SCHOOL_ADMIN (no parentEmail filter)', async () => {
-      const res = await service.list({}, schoolAdmin);
+    it.each([schoolAdmin, teacher, staff])('lists the whole school for a $role', async (user) => {
+      const res = await service.list({}, user);
       expect(prisma.student.findMany).toHaveBeenCalledTimes(1);
       const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.parentEmail).toBeUndefined();
+      expect(callArgs.where.parentRelations).toBeUndefined();
       expect(res.total).toBe(1);
     });
 
-    it('lists all students for TEACHER (no parentEmail filter)', async () => {
-      await service.list({}, teacher);
-      const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.parentEmail).toBeUndefined();
-    });
-
-    it('lists all students for STAFF (no parentEmail filter)', async () => {
-      await service.list({}, staff);
-      const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.parentEmail).toBeUndefined();
-    });
-
-    it('filters by parentEmail (lowercased) for PARENT', async () => {
+    it('lists only the linked children for a PARENT, whatever address is on the files', async () => {
       await service.list({}, parent);
       const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.parentEmail).toBe('parent@example.tn');
+      expect(callArgs.where.parentRelations).toEqual({ some: { parentUserId: 'u_parent' } });
+      expect(callArgs.where.parentEmail).toBeUndefined();
     });
 
     it('searches every typed word on firstName/lastName with ILIKE', async () => {
@@ -237,9 +238,9 @@ describe('StudentsService', () => {
       await expect(service.getById('stu_1', parent)).rejects.toThrow(ForbiddenException);
     });
 
-    it('returns the student when PARENT owns it (case-insensitive email match)', async () => {
-      const res = await service.getById('stu_1', parent);
-      expect(res.id).toBe('stu_1');
+    it('forbids a PARENT whose address is on the file but who has no link', async () => {
+      prisma.student.findFirst.mockResolvedValueOnce(makeRow({ parentEmail: 'parent@example.tn' }));
+      await expect(service.getById('stu_1', parent)).rejects.toThrow(ForbiddenException);
     });
 
     it('allows PARENT via a ParentStudent link even if parentEmail differs', async () => {

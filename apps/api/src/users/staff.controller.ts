@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -19,15 +20,24 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
-import { createId } from '@paralleldrive/cuid2';
+import { type Prisma, UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { TEACHER_NOT_FOUND } from '../classes/teacher-check';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { ParentLinksService } from '../parent-relations/parent-links.service';
 import type { SchoolAccountRole } from './accounts/school-account.roles';
-import { SchoolAccountsService } from './accounts/school-accounts.service';
+import {
+  type CreatedSchoolAccount,
+  type SchoolAccount,
+  type SchoolAccountChanges,
+  SchoolAccountsService,
+} from './accounts/school-accounts.service';
 import {
   CreateTeacherDto,
   UpdateTeacherDto,
@@ -40,6 +50,7 @@ import {
   SetTeacherSubjectsDto,
   TeacherSubjectDto,
 } from './dto/staff.dto';
+import { replaceSubjects, subjectsOf } from './teacher-subjects';
 
 const INCLUDE_INACTIVE_QUERY = {
   name: 'includeInactive',
@@ -63,6 +74,8 @@ export class StaffController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: SchoolAccountsService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly audit: AuditTrailService,
   ) {}
 
   // ── Teachers ──────────────────────────────────────────────────────────────
@@ -85,8 +98,9 @@ export class StaffController {
   async createTeacher(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateTeacherDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.TEACHER });
+    return this.open(user, UserRole.TEACHER, dto, req);
   }
 
   @Patch('teachers/:id')
@@ -96,8 +110,9 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateTeacherDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.update(tenantOf(user), UserRole.TEACHER, id, dto);
+    return this.change(user, UserRole.TEACHER, id, dto, req);
   }
 
   @Delete('teachers/:id')
@@ -131,8 +146,9 @@ export class StaffController {
   async createStaff(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateStaffDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.STAFF });
+    return this.open(user, UserRole.STAFF, dto, req);
   }
 
   @Patch('staff/:id')
@@ -142,8 +158,9 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateStaffDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.update(tenantOf(user), UserRole.STAFF, id, dto);
+    return this.change(user, UserRole.STAFF, id, dto, req);
   }
 
   @Delete('staff/:id')
@@ -169,13 +186,18 @@ export class StaffController {
 
   @Post('parents')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Create a parent account (V9)' })
+  @ApiOperation({
+    summary: 'Create a parent account (V9), linked to the children whose file names this address',
+  })
   @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createParent(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateParentDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.PARENT });
+    const account = await this.open(user, UserRole.PARENT, dto, req);
+    await this.linkChildren(user, account, req);
+    return account;
   }
 
   @Patch('parents/:id')
@@ -185,8 +207,11 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateParentDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.update(tenantOf(user), UserRole.PARENT, id, dto);
+    const account = await this.change(user, UserRole.PARENT, id, dto, req);
+    if (dto.isActive) await this.linkChildren(user, account, req);
+    return account;
   }
 
   @Delete('parents/:id')
@@ -209,20 +234,9 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') teacherId: string,
   ): Promise<{ items: TeacherSubjectDto[] }> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    await this.assertTeacher(teacherId, user.tenantId);
-    const rows = await this.prisma.teacherSubject.findMany({
-      where: { tenantId: user.tenantId, teacherUserId: teacherId },
-      include: { subject: { select: { id: true, name: true, emoji: true } } },
-      orderBy: { subject: { name: 'asc' } },
-    });
-    return {
-      items: rows.map((r) => ({
-        subjectId: r.subjectId,
-        name: r.subject.name,
-        emoji: r.subject.emoji,
-      })),
-    };
+    const tenantId = tenantOf(user);
+    await this.assertTeacher(teacherId, tenantId);
+    return { items: await subjectsOf(this.prisma, { tenantId, teacherUserId: teacherId }) };
   }
 
   @Patch('teachers/:id/subjects')
@@ -232,39 +246,71 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') teacherId: string,
     @Body() dto: SetTeacherSubjectsDto,
+    @Req() req: Request,
   ): Promise<{ items: TeacherSubjectDto[] }> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const tenantId = user.tenantId;
-    await this.assertTeacher(teacherId, tenantId);
-
-    const uniqueIds = [...new Set(dto.subjectIds)];
-    if (uniqueIds.length > 0) {
-      const found = await this.prisma.subject.count({
-        where: { tenantId, id: { in: uniqueIds }, deletedAt: null },
-      });
-      if (found !== uniqueIds.length) {
-        throw new NotFoundException({ code: 'SUBJECT_NOT_FOUND' });
+    const teacher = { tenantId: tenantOf(user), teacherUserId: teacherId };
+    await this.assertTeacher(teacherId, teacher.tenantId);
+    return this.prisma.$transaction(async (tx) => {
+      const changes = await replaceSubjects(tx, teacher, dto.subjectIds);
+      if (changes) {
+        await this.trace('users.subjects_changed', { accountId: teacherId, ...changes }, user, req, tx);
       }
+      return { items: await subjectsOf(tx, teacher) };
+    });
+  }
+
+  private async open(
+    user: AuthenticatedUser,
+    role: SchoolAccountRole,
+    dto: CreateTeacherDto | CreateStaffDto | CreateParentDto,
+    req: Request,
+  ): Promise<CreatedSchoolAccount> {
+    const account = await this.accounts.create(tenantOf(user), { ...dto, role });
+    await this.trace('users.account_opened', { accountId: account.id, role }, user, req);
+    return account;
+  }
+
+  /** `SchoolAccountsService` traces who closes and reopens; this adds who renames. */
+  private async change(
+    user: AuthenticatedUser,
+    role: SchoolAccountRole,
+    id: string,
+    dto: SchoolAccountChanges,
+    req: Request,
+  ): Promise<SchoolAccount> {
+    const before = await this.prisma.user.findFirst({
+      where: { id, tenantId: tenantOf(user), role },
+      select: { firstName: true, lastName: true, phone: true },
+    });
+    const account = await this.accounts.update(tenantOf(user), role, id, dto);
+    const changes =
+      before &&
+      describeChanges(before, account, { show: ['firstName', 'lastName'], hide: ['phone'] });
+    if (changes && changes.fields.length > 0) {
+      await this.trace('users.account_updated', { accountId: id, role, ...changes }, user, req);
     }
+    return account;
+  }
 
-    // Full replace: clear then recreate. Cheap (a teacher has a handful of subjects).
-    await this.prisma.$transaction([
-      this.prisma.teacherSubject.deleteMany({ where: { tenantId, teacherUserId: teacherId } }),
-      ...(uniqueIds.length > 0
-        ? [
-            this.prisma.teacherSubject.createMany({
-              data: uniqueIds.map((subjectId) => ({
-                id: createId(),
-                tenantId,
-                teacherUserId: teacherId,
-                subjectId,
-              })),
-            }),
-          ]
-        : []),
-    ]);
+  private trace(
+    action: string,
+    metadata: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    req: Request,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    return this.audit.record({ action, resource: 'user', metadata }, user, getRequestMeta(req), tx);
+  }
 
-    return this.listTeacherSubjects(user, teacherId);
+  /** The file of a child often names a parent before their account is opened. */
+  private async linkChildren(
+    user: AuthenticatedUser,
+    { id, email }: Pick<SchoolAccount, 'id' | 'email'>,
+    req: Request,
+  ): Promise<void> {
+    const parent = { id, email, tenantId: tenantOf(user) };
+    const author = { actor: user, meta: getRequestMeta(req) };
+    await this.prisma.$transaction((tx) => this.parentLinks.openForAddress(tx, parent, author));
   }
 
   private async list(
@@ -283,6 +329,6 @@ export class StaffController {
       where: { id: teacherId, tenantId, role: UserRole.TEACHER, deletedAt: null },
       select: { id: true },
     });
-    if (!teacher) throw new NotFoundException({ code: 'TEACHER_NOT_FOUND' });
+    if (!teacher) throw new NotFoundException(TEACHER_NOT_FOUND);
   }
 }

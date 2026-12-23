@@ -26,18 +26,47 @@ Justification : éviter de construire 2 formulaires complexes en parallèle avan
 ### D3 — RBAC : "Standard métier" (5 rôles × 7 actions)
 
 - `SCHOOL_ADMIN` : full CRUD + bulk-import + photo upload
-- `TEACHER` : read all (scoped au tenant)
-- `PARENT` : read own children only (scoped par `parentEmail = currentUser.email`)
+- `TEACHER` : read all (scoped au tenant), sans les données de la famille — voir R2
+- `PARENT` : read own children only (scoped par lien `ParentStudent` — voir R1)
 - `STAFF` : read all (scoped au tenant)
 - `SUPER_ADMIN` : pas de cross-tenant ici (utilise `/admin/tenants`)
 
-Implémentation : `@Roles()` decorator (NestJS) côté controller + service-side scoping pour `PARENT` (filtré par parentEmail). **JAMAIS** de scoping client-side.
+Implémentation : `@Roles()` decorator (NestJS) côté controller + service-side scoping pour `PARENT` (filtré par lien). **JAMAIS** de scoping client-side.
 
 ### D4 — Bulk CSV import
 
 Endpoint `POST /students/bulk-import` avec `dryRun` mode (preview erreurs sans insertion). Critique pour onboarding des écoles avec >50 élèves existants. Limite 1000 lignes / 5 MB par upload. Atomicité forte : 1 erreur sur n'importe quelle ligne ⇒ 0 insert (transaction Prisma).
 
 Stack : `csv-parse` (sync, ~50 KB gzipped) + `zod` row-schema (~12 KB gzipped). Sous le threshold CLAUDE.md (100 KB / dep).
+
+## Révision du 2026-12-23
+
+### R1 — Un parent accède à un enfant par un lien, jamais par une adresse
+
+`ParentStudent` est la seule clé. `parentEmail` est une donnée de contact : elle dit quel compte lier (`ParentLinksService`), à la création de l'élève, quand l'adresse change, ou quand le compte parent est créé ou rouvert plus tard. Retirer le lien retire l'accès partout, et efface de la fiche l'adresse du parent retiré. Chaque lien ouvert, modifié ou retiré est tracé (`parent_link.*`).
+
+### R2 — Ce que chacun lit d'un élève
+
+|                                                | Direction, personnel | Parent de l'enfant | Enseignant de la classe | Autre enseignant |
+| ---------------------------------------------- | -------------------- | ------------------ | ----------------------- | ---------------- |
+| Liste : nom, classe, naissance, photo          | oui                  | oui (ses enfants)  | oui                     | oui              |
+| Liste : adresse e-mail de contact              | oui                  | non                | non                     | non              |
+| Fiche : adresse, contact, scolarité antérieure | oui                  | oui                | non                     | non              |
+| Fiche : notes médicales                        | oui                  | oui                | oui                     | non              |
+
+Une liste ne contient jamais de note médicale, d'adresse ni de scolarité antérieure, quel que soit le rôle. Un enseignant voit les notes médicales des élèves de ses classes parce qu'une allergie est une question de sécurité. Les clés non autorisées sont absentes de la réponse (`student-file.ts`).
+
+### R3 — La classe d'un élève est `classId`
+
+`classroom` est la copie du nom de la classe, écrite avec `classId` et mise à jour quand la classe est renommée ; elle ne sert jamais à choisir des élèves. Une classe donnée par son nom est cherchée dans l'année scolaire en cours seulement ; un nom inconnu est refusé (`CLASS_NOT_FOUND`) au lieu de laisser l'élève sans classe. L'effectif d'une classe est défini à un seul endroit : `rosterOf()` (`student-roster.ts`).
+
+### R4 — Partir n'est pas être supprimé
+
+`ALUMNI` (diplômé ou parti) sort des listes, des sélecteurs et des comptes, et redevient `ACTIVE` dès qu'une classe lui est donnée. Supprimer un élève l'archive : la direction consulte les archives (`GET /students?status=ARCHIVED`) et peut le rétablir (`POST /students/:id/restore`).
+
+### R5 — L'import donne un verdict sur chaque ligne et ne fait qu'ajouter
+
+`POST /students/bulk-import` lit un CSV (UTF-8 avec ou sans BOM, Windows-1252 ; virgule, point-virgule ou tabulation) ou un classeur Excel. Chaque ligne reçoit un verdict : `new`, `known` (même prénom, même nom, même date de naissance : déjà inscrit) ou `error`. Une classe inconnue est une erreur ; un parent sans compte n'en est pas une, il sera rattaché à l'ouverture de son compte (R1). L'import n'écrit rien tant qu'une ligne est en erreur, et ne modifie jamais un élève déjà inscrit : il ne le change pas de classe et ne lui rattache pas un parent, qui a pu être retiré volontairement.
 
 ## Alternatives rejetées
 

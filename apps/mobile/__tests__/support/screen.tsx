@@ -82,6 +82,23 @@ export async function press(name: string): Promise<void> {
   await settle();
 }
 
+/**
+ * Touches what is announced with this exact name, like a finger: only an element of the phone
+ * that answers to touches reacts. A plain view that was given an `onPress` does not.
+ */
+export async function touch(name: string): Promise<void> {
+  const [target] = root().findAll(
+    ({ type: kind, props }) =>
+      typeof kind === 'string' &&
+      props.accessibilityLabel === name &&
+      typeof props.onClick === 'function',
+  );
+  if (!target) throw new Error(`Nothing answers to a touch on "${name}"`);
+  const onClick = target.props.onClick as (event: object) => void;
+  await act(async () => onClick({ currentTarget: target, target }));
+  await settle();
+}
+
 /** Types in the field with this exact label. */
 export async function type(label: string, text: string): Promise<void> {
   const field = root()

@@ -5,169 +5,162 @@ import {
   Logger,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
-import { parse } from 'csv-parse/sync';
-import { Prisma, Sex } from '@prisma/client';
-import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { assertFewCells } from '../imports/csv-cells';
+import { type LinkAuthor, ParentLinksService } from '../parent-relations/parent-links.service';
+import { type BulkImportResponseDto, ImportVerdict } from './dto/bulk-import.dto';
+import { type ExaminedLine, examinePupils, type ReadLine } from './import/examine-pupils';
+import { type ColumnMap, readHeader, toCells } from './import/import-columns';
+import { readRow } from './import/import-row';
+import { type ImportTable, readTable, type TableLine } from './import/import-table';
+import { registerPupils } from './import/register-pupils';
 
 /**
- * V2 — Bulk import CSV pour le module Élèves.
+ * V2 — Import en masse des élèves (CSV ou Excel).
  * Décision : 1 erreur sur n'importe quelle ligne = 0 insert (atomique).
- * dryRun=true (défaut) → validation seule, aucun insert.
+ * dryRun=true (défaut) → verdict sur chaque ligne, aucun insert.
  * Limites : 1000 lignes / 5 MB par upload.
  */
 const MAX_ROWS = 1000;
 const MAX_BYTES = 5 * 1024 * 1024;
-const ISO_ALPHA2 = /^[A-Z]{2}$/;
-const ISO_LANG2 = /^[a-z]{2}$/;
 
-const rowSchema = z.object({
-  firstName: z.string().min(1).max(100),
-  lastName: z.string().min(1).max(100),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD requis'),
-  sex: z.enum([Sex.M, Sex.F]),
-  classroom: z.string().min(1).max(50),
-  parentEmail: z.string().email(),
-  nationality: z.string().regex(ISO_ALPHA2).optional().or(z.literal('')),
-  city: z.string().max(100).optional().or(z.literal('')),
-  country: z.string().regex(ISO_ALPHA2).optional().or(z.literal('')),
-  motherTongue: z.string().regex(ISO_LANG2).optional().or(z.literal('')),
-  siblingsCount: z.coerce.number().int().min(0).optional(),
-});
-
-export type CsvRowError = { row: number; message: string };
-
-export interface BulkImportResult {
-  imported: number;
-  valid: number;
-  errors: CsvRowError[];
-  dryRun: boolean;
-}
+/** A school of a thousand pupils takes a few queries, but large ones. */
+const IMPORT_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
 
 @Injectable()
 export class StudentsBulkImportService {
   private readonly logger = new Logger(StudentsBulkImportService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly audit: AuditTrailService,
+    private readonly demoSchools: DemoSchoolsService,
+  ) {}
 
-  async importCsv(
-    csvBuffer: Buffer,
+  async importFile(
+    file: Pick<Express.Multer.File, 'buffer' | 'originalname'>,
     dryRun: boolean,
     currentUser: AuthenticatedUser,
     meta: RequestMeta = {},
-  ): Promise<BulkImportResult> {
-    if (!currentUser.tenantId) {
+  ): Promise<BulkImportResponseDto> {
+    const { tenantId } = currentUser;
+    if (!tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
-    if (csvBuffer.byteLength > MAX_BYTES) {
+    if (file.buffer.byteLength > MAX_BYTES) {
       throw new PayloadTooLargeException({
         code: 'CSV_TOO_LARGE',
-        message: `Fichier > ${MAX_BYTES / 1024 / 1024}MB`,
+        message: `Fichier trop volumineux (max ${MAX_BYTES / 1024 / 1024} Mo).`,
       });
     }
-    assertFewCells(csvBuffer);
-    const tenantId = currentUser.tenantId;
-
-    let records: Record<string, string>[];
-    try {
-      records = parse(csvBuffer, {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true,
-      }) as Record<string, string>[];
-    } catch (err) {
-      return {
-        imported: 0,
-        valid: 0,
-        errors: [{ row: 0, message: `CSV malformé : ${(err as Error).message}` }],
-        dryRun,
-      };
-    }
-
-    if (records.length > MAX_ROWS) {
-      throw new BadRequestException({
-        code: 'CSV_TOO_MANY_ROWS',
-        message: `Max ${MAX_ROWS} lignes par upload`,
-      });
-    }
-
-    const errors: CsvRowError[] = [];
-    const validRows: Prisma.StudentCreateManyInput[] = [];
-    records.forEach((row, idx) => {
-      const parsed = rowSchema.safeParse(row);
-      if (!parsed.success) {
-        errors.push({
-          row: idx + 2, // header is line 1, first data row is line 2
-          message: parsed.error.issues
-            .map((i) => `${i.path.join('.') || 'row'}: ${i.message}`)
-            .join('; '),
-        });
-        return;
-      }
-      const r = parsed.data;
-      validRows.push({
-        id: createId(),
-        tenantId,
-        firstName: r.firstName,
-        lastName: r.lastName,
-        dateOfBirth: new Date(r.dateOfBirth),
-        sex: r.sex,
-        classroom: r.classroom,
-        parentEmail: r.parentEmail.toLowerCase(),
-        nationality: r.nationality ? r.nationality : null,
-        city: r.city ? r.city : null,
-        country: r.country ? r.country : 'TN',
-        motherTongue: r.motherTongue ? r.motherTongue : null,
-        siblingsCount: r.siblingsCount ?? 0,
-      });
+    const table = await readTable(file.buffer, file.originalname, {
+      maxLines: MAX_ROWS,
+      school: await this.demoSchools.countedAs(tenantId),
     });
+    refuseSize(table);
+    const columns = readHeader(table.headers);
+    const lines = table.lines.map((line) => readLine(line, columns, table.headers.length));
 
     if (dryRun) {
-      return { imported: 0, valid: validRows.length, errors, dryRun: true };
-    }
-    if (errors.length > 0) {
-      // Atomicité : 1 erreur = 0 insert.
-      return { imported: 0, valid: validRows.length, errors, dryRun: false };
+      const examined = await examinePupils(this.prisma, tenantId, lines);
+      return toReport(examined, columns, { dryRun, imported: 0 });
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      // Lot 3 — rattache chaque ligne à une classe (FK) par nom == classroom
-      // (année scolaire la plus récente). classId reste null si aucune ne matche.
-      const classes = await tx.class.findMany({
-        where: { tenantId, deletedAt: null },
-        orderBy: { schoolYear: 'desc' },
-        select: { id: true, name: true },
-      });
-      const classIdByName = new Map<string, string>();
-      for (const c of classes) {
-        if (!classIdByName.has(c.name)) classIdByName.set(c.name, c.id); // 1er = année la plus récente
-      }
-      const rowsWithClass = validRows.map((row) => ({
-        ...row,
-        classId: classIdByName.get(row.classroom) ?? null,
-      }));
-
-      await tx.student.createMany({ data: rowsWithClass });
-      await tx.auditLog.create({
-        data: {
-          id: createId(),
-          action: 'student.bulk_imported',
-          resource: 'student',
-          tenantId,
-          userId: currentUser.id,
-          metadata: { rowCount: validRows.length },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-      });
-    });
-    this.logger.log(`bulk import: ${validRows.length} rows for tenant ${tenantId}`);
-
-    return { imported: validRows.length, valid: validRows.length, errors: [], dryRun: false };
+    return this.prisma.$transaction(async (tx) => {
+      // Two clicks on « Importer » would both find the pupils missing: one at a time.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`student-import:${tenantId}`}, 0))`;
+      const examined = await examinePupils(tx, tenantId, lines);
+      const author = { actor: currentUser, meta };
+      const imported = await this.register(tx, tenantId, examined, author);
+      return toReport(examined, columns, { dryRun, imported });
+    }, IMPORT_TRANSACTION);
   }
+
+  /** All the new pupils, or nobody while a line is wrong. */
+  private async register(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    examined: readonly ExaminedLine[],
+    author: LinkAuthor,
+  ): Promise<number> {
+    const newPupils = examined.flatMap(({ newPupil }) => (newPupil ? [newPupil] : []));
+    const isWrong = examined.some(({ verdict }) => verdict === ImportVerdict.ERROR);
+    if (isWrong || newPupils.length === 0) return 0;
+
+    const { studentIds, links } = await registerPupils(tx, tenantId, newPupils);
+    await this.parentLinks.openMany(tx, links, 'student_imported', author);
+    await this.audit.record(
+      {
+        action: 'student.bulk_imported',
+        resource: 'student',
+        metadata: { rowCount: studentIds.length, studentIds },
+      },
+      author.actor,
+      author.meta,
+      tx,
+    );
+    this.logger.log(`bulk import: ${studentIds.length} rows for tenant ${tenantId}`);
+    return studentIds.length;
+  }
+}
+
+function refuseSize({ lines }: ImportTable): void {
+  if (lines.length === 0) {
+    throw new BadRequestException({
+      code: 'EMPTY_FILE',
+      message: 'Le fichier ne contient aucun élève.',
+    });
+  }
+  if (lines.length > MAX_ROWS) {
+    throw new BadRequestException({
+      code: 'CSV_TOO_MANY_ROWS',
+      message: `Ce fichier a plus de ${MAX_ROWS} lignes : importez-en ${MAX_ROWS} au plus à la fois.`,
+    });
+  }
+}
+
+function readLine({ line, cells }: TableLine, columns: ColumnMap, width: number): ReadLine {
+  const values = toCells(cells, columns);
+  const name = `${values.firstName} ${values.lastName}`.trim();
+  // A separator inside an address shifts all the cells after it: nothing can be trusted.
+  const isShifted = cells.slice(width).some((cell) => cell !== '');
+  const read = isShifted
+    ? {
+        problems: [
+          `La ligne a ${cells.length} colonnes au lieu de ${width} : mettez entre guillemets le texte qui contient le séparateur.`,
+        ],
+      }
+    : readRow(values);
+  return { line, name, read };
+}
+
+function toReport(
+  examined: readonly ExaminedLine[],
+  { ignored }: ColumnMap,
+  outcome: Pick<BulkImportResponseDto, 'dryRun' | 'imported'>,
+): BulkImportResponseDto {
+  const withVerdict = (verdict: ImportVerdict) =>
+    examined.filter((line) => line.verdict === verdict);
+  return {
+    ...outcome,
+    valid: withVerdict(ImportVerdict.NEW).length,
+    known: withVerdict(ImportVerdict.KNOWN).length,
+    errors: withVerdict(ImportVerdict.ERROR).map(({ line, messages }) => ({
+      row: line,
+      message: messages.join(' ; '),
+    })),
+    rows: examined.map(({ line, name, verdict, messages }) => ({
+      row: line,
+      name,
+      verdict,
+      messages,
+    })),
+    ignoredColumns: ignored,
+  };
 }

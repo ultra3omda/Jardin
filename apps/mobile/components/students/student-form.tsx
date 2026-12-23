@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import {
@@ -9,21 +9,23 @@ import {
   colors,
   type PickerOption,
 } from '@klasso/ui-mobile';
-import { useMyClasses } from '@/lib/api/classes';
+import { ClassPicker } from '@/components/students/class-picker';
 import { ParentPicker } from '@/components/students/parent-picker';
-import { RemotePicker } from '@/components/students/remote-picker';
 import {
-  createStudent,
-  updateStudent,
-  type CreateStudentInput,
-  type StudentSummary,
-} from '@/lib/api/students';
+  changesOf,
+  errorsOf,
+  toNewStudent,
+  valuesOf,
+  type StudentFormErrors,
+  type StudentFormValues,
+} from '@/components/students/student-form-values';
+import { createStudent, updateStudent, type StudentFile } from '@/lib/api/students';
 
 /**
  * Formulaire élève partagé (création + édition), réservé à l'admin.
- * Reprend le parcours web : parent obligatoire à la création (picker recherchable),
- * classe obligatoire (picker), identité + santé light. Pas de react-hook-form côté
- * mobile — état local + validation simple suffisent pour ce périmètre.
+ * Reprend le parcours web : parent et classe obligatoires à la création (pickers
+ * recherchables), identité + santé light. Pas de react-hook-form côté mobile — état
+ * local + validation simple suffisent pour ce périmètre.
  */
 const SEX_OPTIONS: PickerOption[] = [
   { value: 'M', label: 'Masculin' },
@@ -37,114 +39,41 @@ const RELATION_OPTIONS: PickerOption[] = [
   { value: 'OTHER', label: 'Autre' },
 ];
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-interface FormState {
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string;
-  sex: string;
-  classId: string;
-  enrollmentDate: string;
-  parentEmail: string;
-  parentRelationType: string;
-  siblingsCount: string;
-  addressLine: string;
-  city: string;
-  medicalNotes: string;
-}
-
-function initialState(s?: StudentSummary): FormState {
-  return {
-    firstName: s?.firstName ?? '',
-    lastName: s?.lastName ?? '',
-    dateOfBirth: s?.dateOfBirth?.slice(0, 10) ?? '',
-    sex: s?.sex ?? '',
-    classId: s?.classId ?? '',
-    enrollmentDate: s?.enrollmentDate?.slice(0, 10) ?? '',
-    parentEmail: s?.parentEmail ?? '',
-    parentRelationType: 'MOTHER',
-    siblingsCount: s ? String(s.siblingsCount) : '0',
-    addressLine: s?.addressLine ?? '',
-    city: s?.city ?? '',
-    medicalNotes: s?.medicalNotes ?? '',
-  };
-}
-
 interface StudentFormProps {
   mode: 'create' | 'edit';
-  student?: StudentSummary;
-  onSuccess: (s: StudentSummary) => void;
+  student?: StudentFile;
+  onSuccess: (s: StudentFile) => void;
   onCancel: () => void;
 }
 
 export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormProps) {
   const qc = useQueryClient();
-  const [form, setForm] = useState<FormState>(() => initialState(student));
-  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+  const [form, setForm] = useState<StudentFormValues>(() => valuesOf(student));
+  const [errors, setErrors] = useState<StudentFormErrors>({});
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+  const set = <K extends keyof StudentFormValues>(key: K, value: StudentFormValues[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
 
-  // Admin → toutes les classes (mine=false) ; le picker liste tout le tenant.
-  const classesQuery = useMyClasses(false);
-  const classes = classesQuery.data;
-
-  const classOptions = useMemo<PickerOption[]>(
-    () => (classes ?? []).map((c) => ({ value: c.id, label: c.name, hint: c.level })),
-    [classes],
-  );
-
   const mutation = useMutation({
-    mutationFn: (payload: Omit<CreateStudentInput, 'parentEmail' | 'parentRelationType'>) => {
-      const picked = (classes ?? []).find((c) => c.id === payload.classId);
-      const body = { ...payload, classroom: picked?.name };
-      return mode === 'create'
-        ? createStudent({
-            ...body,
-            parentEmail: form.parentEmail,
-            parentRelationType: form.parentRelationType as CreateStudentInput['parentRelationType'],
-          })
-        : updateStudent(student!.id, body);
+    mutationFn: async (): Promise<StudentFile> => {
+      if (!student) return createStudent(toNewStudent(form));
+      const changes = changesOf(valuesOf(student), form);
+      return Object.keys(changes).length > 0 ? updateStudent(student.id, changes) : student;
     },
     onSuccess: (s) => {
-      void qc.invalidateQueries({ queryKey: ['students'] });
+      // The number of pupils of the classes follows.
+      ['students', 'classes'].forEach((kind) => void qc.invalidateQueries({ queryKey: [kind] }));
       if (student) void qc.invalidateQueries({ queryKey: ['student', student.id] });
       onSuccess(s);
     },
   });
 
-  function validate(): boolean {
-    const e: Partial<Record<keyof FormState, string>> = {};
-    if (!form.firstName.trim()) e.firstName = 'Prénom requis';
-    if (!form.lastName.trim()) e.lastName = 'Nom requis';
-    if (!DATE_RE.test(form.dateOfBirth)) e.dateOfBirth = 'Format AAAA-MM-JJ';
-    if (!form.sex) e.sex = 'Sexe requis';
-    if (!form.classId) e.classId = 'Classe requise';
-    if (mode === 'create' && !form.parentEmail) e.parentEmail = 'Parent requis';
-    if (form.enrollmentDate && !DATE_RE.test(form.enrollmentDate))
-      e.enrollmentDate = 'Format AAAA-MM-JJ';
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
-
   function submit() {
-    if (!validate()) return;
-    const siblings = parseInt(form.siblingsCount, 10);
-    mutation.mutate({
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      dateOfBirth: form.dateOfBirth,
-      sex: form.sex as 'M' | 'F',
-      classId: form.classId,
-      enrollmentDate: form.enrollmentDate || undefined,
-      siblingsCount: Number.isFinite(siblings) ? siblings : 0,
-      addressLine: form.addressLine || undefined,
-      city: form.city || undefined,
-      medicalNotes: form.medicalNotes || undefined,
-    });
+    const found = errorsOf(form, mode);
+    setErrors(found);
+    if (Object.keys(found).length === 0) mutation.mutate();
   }
 
   return (
@@ -191,18 +120,12 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       />
 
       <SectionTitle>Scolarité</SectionTitle>
-      <RemotePicker
-        label="Classe"
-        required
+      <ClassPicker
         value={form.classId}
         onChange={(v) => set('classId', v)}
-        source={classesQuery}
-        options={classOptions}
+        presentId={student?.classId}
+        canBeEmpty={mode === 'edit'}
         error={errors.classId}
-        placeholder="Choisir une classe…"
-        emptyPlaceholder="Aucune classe"
-        emptyText="Aucune classe ne correspond."
-        loadError="Impossible de charger les classes."
       />
       <FormField
         label="Date d'inscription"
