@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { DomainStatus, Locale, Prisma, UserRole, type Tenant } from '@prisma/client';
@@ -23,16 +18,13 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { BulkAccountsService, type PersonToAdd } from '../users/accounts/bulk-accounts.service';
 import { normalizeEmail } from '../users/accounts/new-account';
 import { SCHOOL_ACCOUNT_ROLES } from '../users/accounts/school-account.roles';
-import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
 import { DomainProvisioningService } from './domain-provisioning.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
-import {
-  CreateTenantResponseDto,
-  InviteSummaryDto,
-  TenantSummaryDto,
-} from './dto/tenant-response.dto';
+import { CreateTenantResponseDto } from './dto/tenant-response.dto';
 import { SeedPersonasDto, SeedPersonasResponseDto } from './dto/seed-personas.dto';
+import { tenantNotFound } from './school-direction';
 import { SchoolInvitationsService, type InviteIssuer } from './school-invitations.service';
+import { TenantSummariesService } from './tenant-summaries.service';
 
 const PLACEHOLDER_PASSWORD_BYTES = 32;
 
@@ -52,6 +44,7 @@ export class TenantsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly invitations: SchoolInvitationsService,
+    private readonly summaries: TenantSummariesService,
     private readonly bulkAccounts: BulkAccountsService,
     private readonly auditTrail: AuditTrailService,
     private readonly config: ConfigService,
@@ -124,7 +117,7 @@ export class TenantsService {
     }
     const isAnnounced = invite !== null && dto.sendInviteEmail !== false;
     return {
-      tenant: await this.buildSummary(tenant.id),
+      tenant: await this.summaries.getById(tenant.id),
       invite: invite && { id: invite.id, url: invite.url, expiresAt: invite.expiresAt },
       inviteEmailSent: isAnnounced && (await this.invitations.send(tenant, invite, superAdminId)),
       domainStatus: tenant.domainStatus,
@@ -132,8 +125,7 @@ export class TenantsService {
   }
 
   async retryDomain(id: string, superAdminId: string): Promise<{ domainStatus: string }> {
-    const tenant = await this.prisma.tenant.findFirst({ where: { id, deletedAt: null } });
-    if (!tenant) throw new NotFoundException({ code: 'TENANT_NOT_FOUND' });
+    await this.findOrThrow(id);
     await this.prisma.tenant.update({
       where: { id },
       data: { domainStatus: 'PROVISIONING', domainError: null },
@@ -173,60 +165,11 @@ export class TenantsService {
     return { created, skipped };
   }
 
-  async list(): Promise<TenantSummaryDto[]> {
-    // Seeded demo schools (slug `demo-*`) stay in the DB for the public demo
-    // login but must never appear in the super-admin establishments list.
-    const rows = await this.prisma.tenant.findMany({
-      where: { deletedAt: null, slug: { not: { startsWith: DEMO_TENANT_SLUG_PREFIX } } },
-      orderBy: { createdAt: 'desc' },
-    });
-    return Promise.all(rows.map((t) => this.buildSummary(t.id)));
-  }
-
-  async getById(id: string): Promise<TenantSummaryDto> {
-    await this.findOrThrow(id);
-    return this.buildSummary(id);
-  }
-
-  async resendInvite(
-    tenantId: string,
-    superAdminId: string,
-    meta: RequestMeta = {},
-  ): Promise<InviteSummaryDto> {
-    const tenant = await this.prisma.tenant.findFirst({
-      where: { id: tenantId, deletedAt: null },
-      include: { users: { where: { role: UserRole.SCHOOL_ADMIN }, take: 1 } },
-    });
-    if (!tenant) throw new NotFoundException({ code: 'TENANT_NOT_FOUND' });
-    const admin = tenant.users[0];
-    if (!admin) {
-      throw new BadRequestException({ code: 'TENANT_HAS_NO_ADMIN' });
-    }
-    if (admin.emailVerifiedAt || admin.lastLoginAt) {
-      throw new BadRequestException({
-        code: 'TENANT_ALREADY_ONBOARDED',
-        message: `L'admin de ${tenant.slug} est déjà actif.`,
-      });
-    }
-
-    const invite = await this.prisma.$transaction((tx) =>
-      this.invitations.issue(tx, tenant, admin.email, { id: superAdminId, meta }),
-    );
-    await this.invitations.send(tenant, invite, superAdminId);
-
-    return { id: invite.id, url: invite.url, expiresAt: invite.expiresAt };
-  }
-
   // ===== Private =====
 
   private async findOrThrow(id: string): Promise<Tenant> {
     const tenant = await this.prisma.tenant.findFirst({ where: { id, deletedAt: null } });
-    if (!tenant) {
-      throw new NotFoundException({
-        code: 'TENANT_NOT_FOUND',
-        message: "Cet établissement n'existe pas ou n'existe plus.",
-      });
-    }
+    if (!tenant) throw tenantNotFound();
     return tenant;
   }
 
@@ -272,47 +215,5 @@ export class TenantsService {
       meta,
       tx,
     );
-  }
-
-  private async buildSummary(tenantId: string): Promise<TenantSummaryDto> {
-    const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
-    const usersCount = await this.prisma.user.count({
-      where: { tenantId, deletedAt: null },
-    });
-    const admin = await this.prisma.user.findFirst({
-      where: { tenantId, role: UserRole.SCHOOL_ADMIN, deletedAt: null },
-      orderBy: { createdAt: 'asc' },
-    });
-    const adminOnboarded = !!(admin?.emailVerifiedAt || admin?.lastLoginAt);
-    const inviteStatus = await this.derivedInviteStatus(admin?.email);
-
-    return {
-      id: t.id,
-      name: t.name,
-      slug: t.slug,
-      type: t.type,
-      locale: t.locale,
-      brand: t.brand as TenantBrand | null,
-      createdAt: t.createdAt.toISOString(),
-      usersCount,
-      adminOnboarded,
-      inviteStatus,
-      domainStatus: t.domainStatus,
-      customDomain: t.customDomain ?? null,
-    };
-  }
-
-  private async derivedInviteStatus(
-    email?: string,
-  ): Promise<'pending' | 'consumed' | 'expired' | null> {
-    if (!email) return null;
-    const latest = await this.prisma.inviteToken.findFirst({
-      where: { invitedEmail: email },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (!latest) return null;
-    if (latest.consumedAt) return 'consumed';
-    if (latest.expiresAt.getTime() < Date.now()) return 'expired';
-    return 'pending';
   }
 }

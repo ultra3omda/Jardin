@@ -11,6 +11,7 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { BulkAccountsService } from '../users/accounts/bulk-accounts.service';
 import { DomainProvisioningService } from './domain-provisioning.service';
 import { SchoolInvitationsService } from './school-invitations.service';
+import { TenantSummariesService } from './tenant-summaries.service';
 import { TenantsService } from './tenants.service';
 
 describe('TenantsService.create', () => {
@@ -97,6 +98,7 @@ describe('TenantsService.create', () => {
         AuditTrailService,
         { provide: PrismaService, useValue: prisma },
         { provide: SchoolInvitationsService, useValue: invitations },
+        { provide: TenantSummariesService, useValue: { getById: vi.fn() } },
         { provide: BulkAccountsService, useValue: { create: vi.fn() } },
         { provide: ConfigService, useValue: config },
         { provide: DomainProvisioningService, useValue: domains },
@@ -208,14 +210,6 @@ describe('TenantsService.create', () => {
     );
     expect(res.inviteEmailSent).toBe(false);
   });
-
-  it('list() excludes seeded demo schools (slug demo-*)', async () => {
-    await service.list();
-    expect(prisma.tenant.findMany).toHaveBeenCalledWith({
-      where: { deletedAt: null, slug: { not: { startsWith: 'demo-' } } },
-      orderBy: { createdAt: 'desc' },
-    });
-  });
 });
 
 describe('TenantsService.retryDomain', () => {
@@ -283,6 +277,7 @@ describe('TenantsService.retryDomain', () => {
         AuditTrailService,
         { provide: PrismaService, useValue: prisma },
         { provide: SchoolInvitationsService, useValue: { issue: vi.fn(), send: vi.fn() } },
+        { provide: TenantSummariesService, useValue: { getById: vi.fn() } },
         { provide: BulkAccountsService, useValue: { create: vi.fn() } },
         { provide: ConfigService, useValue: { get: vi.fn().mockImplementation((_k: string, def: unknown) => def) } },
         { provide: DomainProvisioningService, useValue: domains },

@@ -140,6 +140,28 @@ export class InviteTokensService {
     });
   }
 
+  /** Ends the links to a school that nobody has used yet, in favour of another one. */
+  async cancel(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    which: Prisma.InviteTokenWhereInput,
+    issuer: { id: string; meta?: RequestMeta },
+  ): Promise<void> {
+    const now = new Date();
+    const { count } = await tx.inviteToken.updateMany({
+      where: {
+        AND: [which, { intendedRole: UserRole.SCHOOL_ADMIN, consumedAt: null }],
+        expiresAt: { gt: now },
+      },
+      data: { expiresAt: now },
+    });
+    if (count === 0) return;
+    await this.trace(tx, 'admin.invite_token.replace', issuer.id, issuer.meta ?? {}, {
+      tenantId,
+      count,
+    });
+  }
+
   /**
    * What a link opens, for the page it leads to. One answer for every link that opens
    * nothing: whoever tries some learns nothing about them.

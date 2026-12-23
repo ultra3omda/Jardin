@@ -13,6 +13,7 @@ import {
 import * as bcrypt from 'bcrypt';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
+import { NEVER_USED } from '../admin/school-direction';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { normalizeEmail } from '../users/accounts/new-account';
@@ -167,9 +168,7 @@ export class InviteRegistrationService {
         tenantId: invite.tenantId,
         email: invite.invitedEmail,
         role: UserRole.SCHOOL_ADMIN,
-        emailVerifiedAt: null,
-        lastLoginAt: null,
-        deletedAt: null,
+        ...NEVER_USED,
       },
       data: director,
     });
