@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { localDateTimeToIso } from '@ecole-saas/shared';
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
@@ -11,7 +10,7 @@ import {
   createSafetyDrill,
   type DrillType,
 } from '@/lib/api/security';
-import { MomentFields, momentErrors, nowIn } from './moment-fields';
+import { MomentFields, instantOf, momentErrors, nowIn } from './moment-fields';
 
 /** Records a safety drill. Shown while the form is open: it starts on that moment. */
 export function DrillSheet({ onClose }: { onClose: () => void }) {
@@ -27,7 +26,7 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
     mutationFn: () =>
       createSafetyDrill({
         type,
-        conductedAt: localDateTimeToIso(`${when.day}T${when.time}`, timeZone),
+        conductedAt: instantOf(when, timeZone),
         durationMin: durationMin ? parseInt(durationMin, 10) : undefined,
         notes: notes.trim() || undefined,
       }),

@@ -105,6 +105,17 @@ describe.each(REGISTERS)('When $name happened', ({ path, screen: tab, ...registe
     expect(api.callsTo(`POST ${path}`)[0]?.body).toMatchObject({ [register.when]: TWO_PM });
   });
 
+  it.each(['14h', '14 h 00'])('is understood when it is typed %s', async (hour) => {
+    const api = fakeRegister(path);
+    const screen = await openRegister();
+    await screen.press(register.add);
+    await register.fill(screen);
+    await screen.type('Heure', hour);
+    await send(screen, register.send);
+
+    expect(api.callsTo(`POST ${path}`)[0]?.body).toMatchObject({ [register.when]: TWO_PM });
+  });
+
   it('starts on the moment the form is opened', async () => {
     fakeRegister(path);
     const screen = await openRegister();

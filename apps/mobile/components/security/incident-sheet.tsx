@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { localDateTimeToIso } from '@ecole-saas/shared';
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
@@ -13,7 +12,7 @@ import {
   type SecurityIncidentType,
   type SecuritySeverity,
 } from '@/lib/api/security';
-import { MomentFields, momentErrors, nowIn } from './moment-fields';
+import { MomentFields, instantOf, momentErrors, nowIn } from './moment-fields';
 
 /** Reports an incident. Shown while the form is open: it starts on that moment. */
 export function IncidentSheet({ onClose }: { onClose: () => void }) {
@@ -32,7 +31,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
         type,
         severity,
         location: location.trim() || undefined,
-        occurredAt: localDateTimeToIso(`${when.day}T${when.time}`, timeZone),
+        occurredAt: instantOf(when, timeZone),
         description: description.trim(),
       }),
     onSuccess: () => {

@@ -1,33 +1,33 @@
 import { View } from 'react-native';
 
-import { formatDateTimeIn, isoDateIn } from '@ecole-saas/shared';
+import { formatDateTimeIn, isoDateIn, localDateTimeToIso } from '@ecole-saas/shared';
 import { FormField } from '@klasso/ui-mobile';
-import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { clockTimeIn, isCalendarDay, readClockTime, useSchoolTimeZone } from '@/lib/api/school-day';
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** When something happened, as the clock on the wall of the school showed it. */
+/** When something happened, as typed: what the clock on the wall of the school showed. */
 export interface Moment {
   /** `YYYY-MM-DD`. */
   day: string;
-  /** `HH:MM`. */
+  /** "14:30", "9h05"… */
   time: string;
 }
 
 export function nowIn(timeZone: string): Moment {
   const now = new Date();
-  return {
-    day: isoDateIn(timeZone, now),
-    time: formatDateTimeIn(timeZone, now, 'fr', { hour: '2-digit', minute: '2-digit' }),
-  };
+  return { day: isoDateIn(timeZone, now), time: clockTimeIn(timeZone, now) };
 }
 
 /** What is wrong with it, by field; empty when it can be sent. */
 export function momentErrors({ day, time }: Moment): Record<string, string> {
   return {
     ...(isCalendarDay(day) ? {} : { day: 'Format AAAA-MM-JJ' }),
-    ...(TIME_RE.test(time) ? {} : { time: 'Format HH:MM' }),
+    ...(readClockTime(time) ? {} : { time: 'Format HH:MM' }),
   };
+}
+
+/** The same moment for the API. For a moment without errors only. */
+export function instantOf({ day, time }: Moment, timeZone: string): string {
+  return localDateTimeToIso(`${day}T${readClockTime(time) ?? time}`, timeZone);
 }
 
 /** How the registers show a moment of the API: "15/10/2026 14:00", on the clock of the school. */
