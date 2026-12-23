@@ -1,0 +1,17 @@
+import { Global, Module } from '@nestjs/common';
+
+import { AuthCoreModule } from '../../auth/core/auth-core.module';
+import { SchoolAccountsService } from './school-accounts.service';
+import { WelcomeMailService } from './welcome-mail.service';
+
+/**
+ * Accounts a school opens for its people. @Global() because every way of adding
+ * somebody — a form, a bulk import — must go through the same service.
+ */
+@Global()
+@Module({
+  imports: [AuthCoreModule],
+  providers: [SchoolAccountsService, WelcomeMailService],
+  exports: [SchoolAccountsService],
+})
+export class SchoolAccountsModule {}

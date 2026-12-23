@@ -14,6 +14,7 @@ import * as bcrypt from 'bcrypt';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { isSchoolAccountRole } from '../users/accounts/school-account.roles';
 import { AuthResponseDto, MeResponseDto, TenantDto, UserDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -250,7 +251,9 @@ export class AuthService {
 
     // V1.5: block login if email not yet verified. Legacy users (pre-V1.5)
     // were grandfathered in the 20260522 migration so they are not blocked.
-    if (!user.emailVerifiedAt) {
+    // Accounts opened by a school are not concerned: the school vouches for the
+    // address, and nothing ever asks these people to confirm it.
+    if (!user.emailVerifiedAt && !isSchoolAccountRole(user.role)) {
       await this.logAudit('auth.login.blocked.email_unverified', {
         userId: user.id,
         tenantId: user.tenantId,

@@ -8,8 +8,9 @@ import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { ResendService } from '../common/email/resend.service';
 import { ResetPasswordEmail } from '../common/email/templates/reset-password';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { PasswordLinksService } from './core/password-links.service';
 import type { RequestMeta } from './utils/request-meta.utils';
-import { generateRefreshToken, hashRefreshToken } from './utils/token.utils';
+import { hashRefreshToken } from './utils/token.utils';
 
 const RESET_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -21,6 +22,7 @@ export class PasswordRecoveryService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly resend: ResendService,
+    private readonly passwordLinks: PasswordLinksService,
   ) {}
 
   /**
@@ -63,32 +65,13 @@ export class PasswordRecoveryService {
       return;
     }
 
-    const baseUrl = this.config.get<string>('webAppUrl', 'https://klasso.tn');
-
     await Promise.all(
       users.map(async (u) => {
-        const plaintext = generateRefreshToken();
-        const tokenHash = hashRefreshToken(plaintext);
-        const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
-
-        await this.prisma.passwordResetToken.create({
-          data: {
-            id: createId(),
-            userId: u.id,
-            tokenHash,
-            expiresAt,
-            ip: meta.ip,
-            userAgent: meta.userAgent,
-          },
-        });
-
-        // V1.6 — pre-auth deep link through /t/[slug]/reset-password so the
-        // landing page is branded. Fall back to generic /reset-password for
-        // users without tenantSlug (super_admin).
-        const slug = u.tenant?.slug;
-        const resetUrl = slug
-          ? `${baseUrl}/t/${slug}/reset-password?token=${plaintext}`
-          : `${baseUrl}/reset-password?token=${plaintext}`;
+        const resetUrl = await this.passwordLinks.mint(
+          { id: u.id, tenantSlug: u.tenant?.slug ?? null },
+          RESET_TOKEN_TTL_MS,
+          meta,
+        );
         const storedBrand = (u.tenant?.brand ?? {}) as Partial<TenantBrand>;
         const brand: TenantBrand = { ...DEFAULT_BRAND, ...storedBrand };
         const tenantName = u.tenant?.name;
@@ -117,6 +100,8 @@ export class PasswordRecoveryService {
    * new bcrypt-hashed password + passwordChangedAt timestamp, and revoke
    * ALL active refresh tokens for that user. The change-of-password forces
    * every existing session to require a fresh login.
+   *
+   * The link was read in the mailbox, so using it also proves the address.
    */
   async reset(
     plaintext: string,
@@ -162,6 +147,7 @@ export class PasswordRecoveryService {
         data: {
           passwordHash,
           passwordChangedAt: now,
+          emailVerifiedAt: stored.user.emailVerifiedAt ?? now,
         },
       });
       await tx.refreshToken.updateMany({
