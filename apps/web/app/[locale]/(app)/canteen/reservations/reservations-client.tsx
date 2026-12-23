@@ -187,24 +187,34 @@ function useMealActions(date: string, classId: string) {
   const reservation = useReserve();
   const classReservation = useReserveClass();
   const status = useSetReservationStatus();
-  const onError = (error: unknown) => toast.error(errorMessage(error));
+  // What is said of one pupil, or of one class, leaves alone what was said of another.
+  const refused = (about: string) => (error: unknown) => toast.error(errorMessage(error), about);
 
   return {
     isBusy: reservation.isPending || classReservation.isPending || status.isPending,
     reserve: (studentId: string) =>
       reservation.mutate(
         { studentId, date },
-        { onSuccess: () => toast.success('Repas réservé.'), onError },
+        {
+          onSuccess: () => toast.success('Repas réservé.', studentId),
+          onError: refused(studentId),
+        },
       ),
     reserveClass: () =>
       classReservation.mutate(
         { classId, date },
-        { onSuccess: (result) => toast.success(classBooking(result)), onError },
+        {
+          onSuccess: (result) => toast.success(classBooking(result), classId),
+          onError: refused(classId),
+        },
       ),
-    cancel: ({ id }: Meal) =>
+    cancel: ({ id, studentId }: Meal) =>
       status.mutate(
         { id, status: 'CANCELLED' },
-        { onSuccess: () => toast.success('Repas annulé.'), onError },
+        {
+          onSuccess: () => toast.success('Repas annulé.', studentId),
+          onError: refused(studentId),
+        },
       ),
   };
 }

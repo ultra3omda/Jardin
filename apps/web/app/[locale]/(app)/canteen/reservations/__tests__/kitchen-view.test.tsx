@@ -74,13 +74,20 @@ function openKitchen({
   meals = [LINA, ADAM, ELYES],
   menus = [MENU],
   booked = { created: 0, alreadyReserved: 0, cancelled: 0, total: 0 },
-}: { meals?: Meal[]; menus?: CanteenMenu[]; booked?: ReserveClassResult } = {}) {
+  book = () => refuse(404),
+}: {
+  meals?: Meal[];
+  menus?: CanteenMenu[];
+  booked?: ReserveClassResult;
+  book?: (studentId: string) => unknown;
+} = {}) {
   const pupils = [pupil('s1', 'Lina', 'Ben Ali'), pupil('s4', 'Nour', 'Trabelsi')];
   const requested = fakeSchoolApi({
     '/api/classes': () => ({ items: [{ id: 'c1', name: 'CP-A' }], total: 1 }),
     '/api/students/directory': () => ({ items: pupils, total: pupils.length }),
     '/api/canteen-menus': () => ({ items: menus, total: menus.length }),
-    '/api/canteen/reservations': (_, init) => (init?.method === 'POST' ? refuse(404) : meals),
+    '/api/canteen/reservations': (_, init) =>
+      init?.method === 'POST' ? book(JSON.parse(String(init.body)).studentId) : meals,
     '/api/canteen/reservations/class': () => booked,
   });
   renderScreen(<ReservationsClient />);
@@ -238,5 +245,19 @@ describe('Réserver pour une classe', () => {
 
     const message = fr.errors.status['404'];
     await waitFor(() => expect(lastToast()).toMatchObject({ variant: 'error', message }));
+  });
+
+  it('leaves the refusal of one pupil on screen when the meal of the next is booked', async () => {
+    const book = (studentId: string) => (studentId === 's4' ? refuse(404) : LINA);
+    const { user } = openKitchen({ meals: [], book });
+    await chooseClass(user);
+
+    await user.click(screen.getByRole('button', { name: 'Réserver pour Nour Trabelsi' }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ variant: 'error' }));
+    await user.click(screen.getByRole('button', { name: 'Réserver pour Lina Ben Ali' }));
+
+    await waitFor(() => expect(lastToast()).toMatchObject({ message: 'Repas réservé.' }));
+    const shown = useToastStore.getState().toasts.map(({ variant }) => variant);
+    expect(shown).toEqual(['error', 'success']);
   });
 });
