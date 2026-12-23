@@ -74,6 +74,19 @@ test_backup_offsite() {
   new_sandbox
   mount_disk
   install_env prod
+  install_env preprod
+  write_images prod "$SHA_A"
+  write_images preprod "$SHA_A"
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_eq 'without an off-site bucket the backup still succeeds' 0 "$?"
+  assert_contains 'but says that losing the server loses everything' "$(cat "$SANDBOX/backup.out")" 'no copy off the server'
+  with_stubs bash "$BIN_DIR/backup.sh" preprod > "$SANDBOX/backup.out" 2>&1
+  assert_not_contains 'preprod holds demonstration data: nothing to say' "$(cat "$SANDBOX/backup.out")" 'no copy off the server'
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env prod
   write_images prod "$SHA_A"
   printf 'AWS_ACCESS_KEY_ID=id\nAWS_SECRET_ACCESS_KEY=very-secret\nBACKUP_S3_BUCKET=bucket\nBACKUP_S3_ENDPOINT=https://s3.example\n' > "$KLASSO_ROOT/prod/backup.env"
   with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1

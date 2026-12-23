@@ -76,6 +76,9 @@ send_heartbeat() {
 
 offsite_settings="$dir/backup.env"
 if [[ ! -f "$offsite_settings" ]]; then
+  if [[ "$env" == 'prod' ]]; then
+    log 'no copy off the server: losing this server would lose the database and its backups (docs/deploy/vps.md)'
+  fi
   send_heartbeat
   exit 0
 fi
