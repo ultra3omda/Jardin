@@ -50,6 +50,9 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
+/** No other first segment is a page: robots make them up without end. */
+export const dynamicParams = false;
+
 interface Props {
   children: React.ReactNode;
   params: { locale: string };

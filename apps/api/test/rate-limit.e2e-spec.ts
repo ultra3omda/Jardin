@@ -15,7 +15,10 @@ import { AccountsHarness } from './support/accounts-harness';
 const LIMIT = 100;
 const PLACE = '198.51.100.40';
 const OTHER_PLACE = '203.0.113.41';
-/** The first evening of a school year: a whole class signs in from the school. */
+/**
+ * Passwords tried a minute from one address. The first evening of a school
+ * year, a whole class signs in from the school.
+ */
 const CLASS_SIZE = 30;
 
 describe('Limit on requests (e2e)', () => {
@@ -54,6 +57,15 @@ describe('Limit on requests (e2e)', () => {
       .get('/api/users/me')
       .set('Authorization', `Bearer ${token}`)
       .set('X-Forwarded-For', from);
+  }
+
+  async function tryPassword({ from, token }: { from: string; token?: string }): Promise<number> {
+    const { status } = await harness.http
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', from)
+      .set(token ? { Authorization: `Bearer ${token}` } : {})
+      .send({ email: harness.email('parent'), password: 'Not-The-Password-1' });
+    return status;
   }
 
   async function useUp(token: string, from = PLACE): Promise<number[]> {
@@ -95,15 +107,18 @@ describe('Limit on requests (e2e)', () => {
 
   it('lets a whole class sign in from the same address', async () => {
     const statuses = await Promise.all(
-      Array.from({ length: CLASS_SIZE }, async () => {
-        const res = await harness.http
-          .post('/api/auth/login')
-          .set('X-Forwarded-For', PLACE)
-          .send({ email: harness.email('parent'), password: 'Not-The-Password-1' });
-        return res.status;
-      }),
+      Array.from({ length: CLASS_SIZE }, () => tryPassword({ from: PLACE })),
     );
 
     expect([...new Set(statuses)]).toEqual([401]);
+  });
+
+  it('counts by place alone where nobody needs to be signed in', async () => {
+    const from = '203.0.113.52';
+    await Promise.all(
+      Array.from({ length: CLASS_SIZE }, () => tryPassword({ from, token: tokenOf(teacher) })),
+    );
+
+    expect(await tryPassword({ from, token: tokenOf(director) })).toBe(429);
   });
 });

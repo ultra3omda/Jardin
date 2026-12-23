@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { EmailVerificationService } from '../src/auth/email-verification.service';
 import { generateRefreshToken, hashRefreshToken } from '../src/auth/utils/token.utils';
-import { ResendService } from '../src/common/email/resend.service';
+import { ResendService, type SendResult } from '../src/common/email/resend.service';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
 
 const NEW_PASSWORD = 'Another-Secret-2026';
@@ -91,6 +91,32 @@ describe('Single-use links (e2e)', () => {
       );
       await new Promise((resolve) => setTimeout(resolve, TIME_TO_SEND_MS));
       expect(harness.mailsTo(user.email)).toHaveLength(LINKS_ON_REQUEST);
+    });
+
+    it('sends one more to somebody who used those they asked for', async () => {
+      for (let round = 0; round < LINKS_ON_REQUEST; round += 1) {
+        const res = await reset(await receiveLink(), `Another-Secret-${round}`);
+        expect(res.status).toBe(200);
+      }
+
+      await expect(receiveLink()).resolves.toBeTruthy();
+    });
+
+    it.each<[string, () => Promise<SendResult>]>([
+      ['refuses', () => Promise.resolve({ success: false, error: 'rate_limit_exceeded' })],
+      ['does not answer', () => Promise.reject(new Error('provider down'))],
+    ])('does not count the mails that the provider %s', async (_what, answer) => {
+      const send = vi
+        .spyOn(harness.moduleRef.get(ResendService), 'send')
+        .mockImplementation(answer);
+      for (let round = 0; round < LINKS_ON_REQUEST; round += 1) await askForLink(user.email);
+      await harness.eventually(
+        () => harness.prisma.passwordResetToken.count({ where: { userId: user.id } }),
+        (links) => send.mock.calls.length === LINKS_ON_REQUEST && links === 0,
+      );
+      send.mockRestore();
+
+      await expect(receiveLink()).resolves.toBeTruthy();
     });
 
     it('writes to nobody for an unknown address, a closed account or a removed school', async () => {

@@ -35,6 +35,20 @@ describe.each(Object.entries(PLACES))('Sentry in the %s', (_place, start) => {
     expect(options.sendDefaultPii).toBe(false);
   });
 
+  it('times how fast a page answers without naming the pupil whose field was touched', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN_WEB', 'https://key@o1.ingest.sentry.io/2');
+    await start();
+
+    const options = init.mock.calls[0]![0];
+    const description =
+      'td > input.mark[aria-label="Note de Yasmine "Mimi" Trabelsi"][type="text"]';
+
+    expect(options.beforeSendSpan({ op: 'ui.interaction.click', description })).toEqual({
+      op: 'ui.interaction.click',
+      description: 'td > input.mark[type="text"]',
+    });
+  });
+
   it('stays off without an address to write to', async () => {
     vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN_WEB', '');
     await start();

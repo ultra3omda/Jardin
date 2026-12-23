@@ -13,6 +13,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ResendService } from '../common/email/resend.service';
+import { errorKind } from '../common/logger/error-kind';
 import { deriveDemoRequests, MAX_DEMO_AUDIT_ROWS, type DemoRequestRecord } from './demo-status.util';
 import type { CreateDemoRequestDto } from './dto/demo-request.dto';
 import type { UpdateDemoStatusDto } from './dto/demo-admin.dto';
@@ -180,28 +181,53 @@ export class DemoRequestsService {
     }
   }
 
-  /** @returns whether a confirmation left today, for this request or an earlier one. */
+  /**
+   * Notes the confirmation before it leaves: requests sent together would all
+   * write to an address that may be somebody else's. Never throws, since the
+   * request itself was kept.
+   *
+   * @returns whether a confirmation left today, for this request or an earlier one.
+   */
   private async confirmOnceADay(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {
-    const alreadyConfirmed = await this.prisma.auditLog.findFirst({
-      where: {
-        action: CONFIRMED_ACTION,
-        createdAt: { gte: new Date(Date.now() - CONFIRMATION_INTERVAL_MS) },
-        metadata: { path: ['email'], equals: dto.email },
-      },
-      select: { id: true },
-    });
-    if (alreadyConfirmed) return true;
-    if (!(await this.confirmToProspect(requestId, dto))) return false;
+    try {
+      const noteId = await this.noteConfirmation(requestId, dto.email);
+      if (!noteId) return true;
 
-    await this.prisma.auditLog.create({
-      data: {
-        id: createId(),
-        action: CONFIRMED_ACTION,
-        resource: 'public',
-        metadata: { requestId, email: dto.email },
-      },
+      const isSent = await this.confirmToProspect(requestId, dto);
+      if (!isSent) await this.prisma.auditLog.delete({ where: { id: noteId } });
+      return isSent;
+    } catch (error) {
+      this.logger.error(`Demo request ${requestId}: not confirmed (${errorKind(error)})`);
+      return false;
+    }
+  }
+
+  /** @returns null when the address was already written to today. */
+  private async noteConfirmation(requestId: string, email: string): Promise<string | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const turn = `demo confirmation: ${email}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${turn}, 0))`;
+      const alreadyConfirmed = await tx.auditLog.findFirst({
+        where: {
+          action: CONFIRMED_ACTION,
+          createdAt: { gte: new Date(Date.now() - CONFIRMATION_INTERVAL_MS) },
+          metadata: { path: ['email'], equals: email },
+        },
+        select: { id: true },
+      });
+      if (alreadyConfirmed) return null;
+
+      const id = createId();
+      await tx.auditLog.create({
+        data: {
+          id,
+          action: CONFIRMED_ACTION,
+          resource: 'public',
+          metadata: { requestId, email },
+        },
+      });
+      return id;
     });
-    return true;
   }
 
   private async confirmToProspect(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {

@@ -148,6 +148,10 @@ Puis contrôler qu'un site d'un **autre** projet répond toujours. En cas de pro
 copie datée et recharger. Un nom d'hôte n'obtient son certificat que s'il pointe déjà sur le
 serveur : créer l'enregistrement DNS avant d'activer son bloc.
 
+Ne publier que des enregistrements `A`. Un abonné IPv6 dispose de milliards d'adresses, et l'API
+compte chacune à part pour ses limites (`rate-limit.guard.ts`, `login-attempts.service.ts`) : avant
+d'ajouter un `AAAA`, les faire compter par réseau `/64`.
+
 ### 6. Paquets GHCR
 
 Après le premier envoi d'images, passer une fois chaque paquet en **public** (GitHub → profil →

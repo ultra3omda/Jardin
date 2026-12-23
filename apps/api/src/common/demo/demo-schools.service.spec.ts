@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service';
 import { DemoSchoolsService } from './demo-schools.service';
 
-const SLUGS: Record<string, string> = { demo: 'demo-ecole', real: 'ecole-les-oliviers' };
+const SLUGS: Record<string, string> = {
+  demo: 'demo-ecole',
+  otherDemo: 'demo-jardin',
+  real: 'ecole-les-oliviers',
+};
 
 function build() {
   const findUnique = vi.fn(({ where }: { where: { id: string } }) =>
@@ -29,6 +33,13 @@ describe('DemoSchoolsService', () => {
 
     expect(await service.isDemo(null)).toBe(false);
     expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('counts all the demo schools as one: anybody can sign in to each of them', async () => {
+    const { service } = build();
+
+    expect(await service.countedAs('real')).toBe('real');
+    expect(await service.countedAs('demo')).toBe(await service.countedAs('otherDemo'));
   });
 
   it('asks the database once for a whole class of parents told at the same time', async () => {

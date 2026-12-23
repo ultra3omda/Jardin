@@ -45,6 +45,14 @@ export class DemoSchoolsService {
     return isDemo;
   }
 
+  /**
+   * Under which name a school gets its share of something scarce. All the demo
+   * schools are one: anybody can sign in to each of them.
+   */
+  async countedAs(tenantId: string): Promise<string> {
+    return (await this.isDemo(tenantId)) ? DEMO_TENANT_SLUG_PREFIX : tenantId;
+  }
+
   private async lookUp(tenantId: string): Promise<boolean> {
     const school = await this.prisma.tenant.findUnique({
       where: { id: tenantId },

@@ -4,6 +4,7 @@ import { extname, join } from 'node:path';
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 
 import { WorkQueue } from '../../common/async/work-queue';
+import { fileTooHeavy } from '../file-too-heavy';
 import type { Line } from './first-sheet';
 import type { Answer, Question } from './workbook-reader.process';
 
@@ -21,24 +22,35 @@ const LOADER = LANGUAGE === '.ts' ? ['--import', 'tsx'] : [];
 const BROKEN_READER = 1;
 
 const readers = new WorkQueue(1);
+/** The schools with a file being read, or waiting its turn. */
+const served = new Set<string>();
 
-/** The lines of the first sheet of a workbook that comes from anybody. */
-export async function readWorkbook(file: Buffer, maxLines: number): Promise<Line[]> {
-  if (readers.waiting >= MAX_WAITING) {
+/**
+ * The lines of the first sheet of a workbook that comes from anybody. A `school`
+ * has one file read at a time, so that none takes all the places.
+ */
+export async function readWorkbook(
+  file: Buffer,
+  maxLines: number,
+  school: string,
+): Promise<Line[]> {
+  if (served.has(school) || readers.waiting >= MAX_WAITING) {
     throw new ServiceUnavailableException({
       code: 'IMPORT_BUSY',
-      message: "D'autres fichiers sont en cours de lecture. Réessayez dans une minute.",
+      message: 'Un autre fichier est en cours de lecture. Réessayez dans une minute.',
     });
   }
-  const answer = await readers.run(() => ask({ file, maxLines }));
+  served.add(school);
+  try {
+    return linesOf(await readers.run(() => ask({ file, maxLines })));
+  } finally {
+    served.delete(school);
+  }
+}
+
+function linesOf(answer: Answer): Line[] {
   if ('lines' in answer) return answer.lines;
-  if (answer.refusal === 'too-heavy') {
-    throw new BadRequestException({
-      code: 'WORKBOOK_TOO_HEAVY',
-      message:
-        'Ce classeur est trop lourd. Copiez seulement les lignes à importer dans un nouveau fichier, puis réessayez.',
-    });
-  }
+  if (answer.refusal === 'too-heavy') throw fileTooHeavy();
   throw new BadRequestException({
     code: 'XLSX_PARSE_ERROR',
     message:
@@ -56,7 +68,8 @@ function ask(question: Question): Promise<Answer> {
       killSignal: 'SIGKILL',
     });
     reader.once('message', (answer) => resolve(answer as Answer));
-    reader.once('error', reject);
+    // Not once: a process that does not start fails, and so does what is sent to it.
+    reader.on('error', reject);
     reader.once('exit', (code) => {
       if (code === BROKEN_READER) reject(new Error('The workbook reader does not start'));
       // It ended without a word: it had no memory or no time left.

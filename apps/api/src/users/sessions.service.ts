@@ -34,6 +34,8 @@ export class SessionsService {
       where: {
         ...(await this.whatTheySee(user, meta)),
         revokedAt: null,
+        // One line for each browser, even when several of its tokens work.
+        replacedByTokenId: null,
         expiresAt: { gt: new Date() },
       },
       orderBy: { createdAt: 'desc' },

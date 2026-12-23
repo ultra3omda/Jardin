@@ -36,6 +36,10 @@ class FakeAuditLog {
     return data;
   });
 
+  delete = vi.fn(async ({ where }: { where: { id: string } }) => {
+    this.rows = this.rows.filter((row) => row.id !== where.id);
+  });
+
   findMany = vi.fn(async ({ where }: { where: { action: string } }) =>
     this.rows.filter((row) => row.action === where.action),
   );
@@ -85,10 +89,13 @@ describe('DemoRequestsService.submit', () => {
     siteverify = vi.fn(async () => Response.json({ success: true }));
     vi.stubGlobal('fetch', siteverify);
 
+    const tx = { auditLog, $executeRaw: vi.fn() };
+    const $transaction = (work: (db: typeof tx) => Promise<unknown>) => work(tx);
+
     const mod = await Test.createTestingModule({
       providers: [
         DemoRequestsService,
-        { provide: PrismaService, useValue: { auditLog } },
+        { provide: PrismaService, useValue: { auditLog, $transaction } },
         { provide: ResendService, useValue: { send } },
         { provide: ConfigService, useValue: { get: (key: string) => settings[key] } },
       ],
@@ -205,6 +212,20 @@ describe('DemoRequestsService.submit', () => {
       send.mockResolvedValue({ success: false, error: 'refused' });
 
       await expect(service.submit(request(), VISITOR)).resolves.toMatchObject({
+        confirmationSent: false,
+      });
+    });
+
+    it('thanks for a request it kept even when the confirmation cannot be noted', async () => {
+      const { create } = auditLog;
+      const keep = create.getMockImplementation()!;
+      create.mockImplementation(async (row) => {
+        if (row.data.action === 'demo.confirmed') throw new Error('connection lost');
+        return keep(row);
+      });
+
+      await expect(service.submit(request(), VISITOR)).resolves.toMatchObject({
+        success: true,
         confirmationSent: false,
       });
     });

@@ -32,6 +32,9 @@ const BODY = {
   elapsedMs: 30_000,
 };
 
+/** Long enough for the requests sent together to overlap. */
+const TIME_TO_SEND_MS = 200;
+
 const send = vi.fn();
 
 async function bootApp(): Promise<INestApplication> {
@@ -161,6 +164,21 @@ describe('POST /public/demo-request (e2e)', () => {
     const second = await ask();
 
     expect(second.body).toEqual({ ...first.body, requestId: second.body.requestId });
+    expect(send.mock.calls.filter(([mail]) => mail.to === body.email)).toHaveLength(1);
+  });
+
+  it('confirms once to an address typed in several requests sent together', async () => {
+    const body = { ...BODY, email: `together@${EMAIL_DOMAIN}` };
+    send.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, TIME_TO_SEND_MS));
+      return { success: true, id: 'mail-1' };
+    });
+
+    const answers = await Promise.all(
+      [1, 2, 3].map(() => request(app.getHttpServer()).post(ENDPOINT).send(body)),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
     expect(send.mock.calls.filter(([mail]) => mail.to === body.email)).toHaveLength(1);
   });
 

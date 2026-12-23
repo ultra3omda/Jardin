@@ -49,7 +49,8 @@ export class CredentialsService {
   async authenticate(dto: LoginDto, meta: RequestMeta): Promise<AccountWithSchool> {
     const accounts = await this.findAccounts(dto);
     const target = { email: normalizeEmail(dto.email), accounts };
-    if (await this.attempts.mustWait(target, meta.ip)) {
+    const open = await this.attempts.findOpen(target, meta.ip);
+    if (!open) {
       await this.attempts.recordRefusal(target, meta);
       throw new ForbiddenException({
         code: 'ACCOUNT_TEMPORARILY_LOCKED',
@@ -58,7 +59,7 @@ export class CredentialsService {
       });
     }
 
-    const matches = await this.findMatches(accounts, dto.password);
+    const matches = await this.findMatches(open, dto.password);
     if (matches.length > 0) return this.pickOne(matches);
 
     await this.attempts.recordFailure(target, meta);

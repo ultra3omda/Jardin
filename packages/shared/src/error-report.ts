@@ -24,10 +24,10 @@ const PRIVATE_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
   [/\+\d{8,15}\b/g, '[phone]'],
   [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]'],
   // How the element somebody clicked on is named: often after a person.
-  [/\[(?:aria-label|title|alt|name)="[^"]*"\]/g, ''],
+  [/\[(?:aria-label|title|alt|name)=".*?"\]/g, ''],
 ];
 
-/** Meant for `beforeSend` and `beforeSendTransaction` of every Sentry client. */
+/** Meant for `beforeSend`, `beforeSendTransaction` and `beforeSendSpan` of every Sentry client. */
 export function withoutPersonalData<T extends object>(report: T): T {
   const kept: Fields = {};
   for (const [name, value] of Object.entries(report)) {

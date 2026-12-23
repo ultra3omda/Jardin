@@ -78,6 +78,11 @@ export async function signOutTo(path: string): Promise<void> {
   leaveFor(path);
 }
 
+/** Loads the page afresh, for whoever is signed in on this device by now. */
+export function openAgain(): void {
+  leaveFor(window.location.pathname + window.location.search);
+}
+
 async function requestRenewal(): Promise<string> {
   const { currentToken, user, setRenewedSession } = useAuthStore.getState();
   const isOutdated = () => useAuthStore.getState().currentToken !== currentToken;
