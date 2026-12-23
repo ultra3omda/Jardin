@@ -17,5 +17,6 @@
     "title": "Offline",
     "text": "Klasso cannot reach the server. You are still signed in: check your connection, then try again."
   },
-  "signOut": "Sign out"
+  "signOut": "Sign out",
+  "notifications": "Notifications"
 }

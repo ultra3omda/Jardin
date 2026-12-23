@@ -17,5 +17,6 @@
     "title": "Hors connexion",
     "text": "Klasso n'arrive pas à joindre le serveur. Votre session est conservée : vérifiez votre réseau, puis réessayez."
   },
-  "signOut": "Se déconnecter"
+  "signOut": "Se déconnecter",
+  "notifications": "Notifications"
 }

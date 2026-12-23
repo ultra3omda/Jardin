@@ -39,7 +39,13 @@
     "instructions": "Enter the instructions",
     "student": "Choose a student",
     "description": "Enter a description",
-    "text": "Enter a text"
+    "text": "Enter a text",
+    "firstName": "Enter a first name",
+    "lastName": "Enter a last name",
+    "phone": "Enter a phone number",
+    "sex": "Choose the sex",
+    "parent": "Choose a parent",
+    "enrolmentDate": "Enter the enrolment date"
   },
   "student": "Student",
   "category": "Category",
@@ -51,5 +57,17 @@
   "place": "Place",
   "notes": "Notes",
   "duration": "Duration (minutes)",
-  "durationLimits": "A number of minutes, from 1 to {{max}}"
+  "durationLimits": "A number of minutes, from 1 to {{max}}",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "email": "Email",
+  "phone": "Phone",
+  "emailWrong": "Check the email address.",
+  "phoneWrong": "A phone number has at least 8 digits.",
+  "noClassFound": "No class matches.",
+  "parent": "Parent or guardian",
+  "noParent": "No parents",
+  "chooseParent": "Search for a parent…",
+  "noParentFound": "No parent matches.",
+  "parentsNotLoaded": "The parents could not be loaded."
 }

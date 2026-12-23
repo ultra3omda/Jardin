@@ -17,5 +17,6 @@
     "title": "Sin conexión",
     "text": "Klasso no consigue conectar con el servidor. Tu sesión se conserva: comprueba tu red y vuelve a intentarlo."
   },
-  "signOut": "Cerrar sesión"
+  "signOut": "Cerrar sesión",
+  "notifications": "Notificaciones"
 }

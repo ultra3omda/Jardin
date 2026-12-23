@@ -39,7 +39,13 @@
     "instructions": "أدخل التعليمات",
     "student": "اختر التلميذ",
     "description": "أدخل الوصف",
-    "text": "أدخل النص"
+    "text": "أدخل النص",
+    "firstName": "أدخل الاسم",
+    "lastName": "أدخل اللقب",
+    "phone": "أدخل رقم الهاتف",
+    "sex": "اختر الجنس",
+    "parent": "اختر الوليّ",
+    "enrolmentDate": "أدخل تاريخ التسجيل"
   },
   "student": "التلميذ",
   "category": "الصنف",
@@ -51,5 +57,17 @@
   "place": "المكان",
   "notes": "ملاحظات",
   "duration": "المدة (بالدقائق)",
-  "durationLimits": "عدد الدقائق، من 1 إلى {{max}}"
+  "durationLimits": "عدد الدقائق، من 1 إلى {{max}}",
+  "firstName": "الاسم",
+  "lastName": "اللقب",
+  "email": "البريد الإلكتروني",
+  "phone": "الهاتف",
+  "emailWrong": "تحقّق من البريد الإلكتروني.",
+  "phoneWrong": "لا يقلّ رقم الهاتف عن 8 أرقام.",
+  "noClassFound": "لا يوجد قسم مطابق.",
+  "parent": "الوليّ",
+  "noParent": "لا يوجد أولياء",
+  "chooseParent": "البحث عن وليّ…",
+  "noParentFound": "لا يوجد وليّ مطابق.",
+  "parentsNotLoaded": "تعذّر تحميل قائمة الأولياء."
 }

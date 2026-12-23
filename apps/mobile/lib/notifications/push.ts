@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { fetchApi } from '@/lib/api/client';
+import i18n from '@/lib/i18n';
 
 /**
  * Foreground display behaviour. Without an explicit handler, notifications that
@@ -62,7 +63,8 @@ export async function registerForPushNotificationsAsync({
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-      name: 'Notifications',
+      // Its name in the settings of the phone; given again, it changes there too.
+      name: i18n.t('shell.notifications'),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: ACCENT_COLOR,

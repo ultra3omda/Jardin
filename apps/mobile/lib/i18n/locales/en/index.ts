@@ -1,3 +1,4 @@
+import accounts from './accounts.json';
 import activities from './activities.json';
 import appointments from './appointments.json';
 import auth from './auth.json';
@@ -27,9 +28,11 @@ import security from './security.json';
 import setup from './setup.json';
 import shell from './shell.json';
 import students from './students.json';
+import subjects from './subjects.json';
 import transport from './transport.json';
 
 export default {
+  accounts,
   activities,
   appointments,
   auth,
@@ -59,5 +62,6 @@ export default {
   setup,
   shell,
   students,
+  subjects,
   transport,
 };

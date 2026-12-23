@@ -3,6 +3,9 @@ import type { Screen } from './render';
 /** Same in every language. */
 const KEPT = new Set(['PDF', 'Klasso', 'app', 'klasso', 'tn']);
 
+/** Written in Latin letters whatever the language. */
+const EMAIL_ADDRESS = /\S+@\S+/g;
+
 /** What a screen reader says of an element, and what waits in an empty field. */
 const SPOKEN = ['accessibilityLabel', 'aria-label', 'accessibilityHint', 'placeholder'] as const;
 
@@ -16,7 +19,7 @@ export function latinWordsOn(screen: Screen): string[] {
     .flatMap(({ props }) => SPOKEN.map((name) => props[name] as unknown))
     .filter((text): text is string => typeof text === 'string');
   const words = [...screen.texts(), ...spoken].flatMap(
-    (text) => text.match(/\p{Script=Latin}{2,}/gu) ?? [],
+    (text) => text.replace(EMAIL_ADDRESS, '').match(/\p{Script=Latin}{2,}/gu) ?? [],
   );
   return [...new Set(words)].filter((word) => !KEPT.has(word));
 }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SUPPORTED_LOCALES } from './index';
 import { USUAL_COUNTRIES, USUAL_LANGUAGES, countryName, languageName } from './code-names';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -10,14 +11,22 @@ function onAPhone() {
 }
 
 describe('the names of countries and languages', () => {
-  it('are French', () => {
+  it('are French unless another language is asked for', () => {
     expect(countryName('TN')).toBe('Tunisie');
     expect(languageName('ar')).toBe('arabe');
+  });
+
+  it('follow the language of the reader', () => {
+    expect(countryName('TN', 'en')).toBe('Tunisia');
+    expect(countryName('DZ', 'es')).toBe('Argelia');
+    expect(countryName('TN', 'ar')).toBe('تونس');
+    expect(languageName('fr', 'ar')).toBe('الفرنسية');
   });
 
   it('exist for a code that schools are not offered', () => {
     expect(countryName('SN')).toBe('Sénégal');
     expect(languageName('tr')).toBe('turc');
+    expect(languageName('tr', 'en')).toBe('Turkish');
   });
 
   it('are the code itself when nobody knows it', () => {
@@ -25,22 +34,29 @@ describe('the names of countries and languages', () => {
     expect(languageName('?')).toBe('?');
   });
 
-  it('are known on a phone for all the codes that schools are offered', () => {
-    const names = [...USUAL_COUNTRIES.map(countryName), ...USUAL_LANGUAGES.map(languageName)];
-    onAPhone();
+  describe.each(SUPPORTED_LOCALES)('in %s', (locale) => {
+    const usualNames = () => [
+      ...USUAL_COUNTRIES.map((code) => countryName(code, locale)),
+      ...USUAL_LANGUAGES.map((code) => languageName(code, locale)),
+    ];
 
-    expect([...USUAL_COUNTRIES.map(countryName), ...USUAL_LANGUAGES.map(languageName)]).toEqual(
-      names,
-    );
-    expect(names).not.toContain('TN');
-    expect(countryName('SN')).toBe('SN');
-  });
+    it('are known on a phone for all the codes that schools are offered', () => {
+      const names = usualNames();
+      onAPhone();
 
-  it('are those of the engine, which the site showed so far', () => {
-    const regions = new Intl.DisplayNames('fr', { type: 'region' });
-    const languages = new Intl.DisplayNames('fr', { type: 'language' });
+      expect(usualNames()).toEqual(names);
+      expect(names.filter((name) => /^[A-Za-z]{2}$/.test(name))).toEqual([]);
+      expect(countryName('SN', locale)).toBe('SN');
+    });
 
-    for (const code of USUAL_COUNTRIES) expect(countryName(code)).toBe(regions.of(code));
-    for (const code of USUAL_LANGUAGES) expect(languageName(code)).toBe(languages.of(code));
+    it('are those of the engine, so that a phone and the site say the same', () => {
+      const regions = new Intl.DisplayNames(locale, { type: 'region' });
+      const languages = new Intl.DisplayNames(locale, { type: 'language' });
+
+      expect(usualNames()).toEqual([
+        ...USUAL_COUNTRIES.map((code) => regions.of(code)),
+        ...USUAL_LANGUAGES.map((code) => languages.of(code)),
+      ]);
+    });
   });
 });

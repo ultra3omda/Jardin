@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { countryName, languageName } from '@ecole-saas/shared';
@@ -11,6 +12,7 @@ import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { formatDay } from '@/lib/api/school-day';
 import { getStudent, type StudentFile } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
+import i18n, { currentLanguage } from '@/lib/i18n';
 
 /** What the school does not give to the reader is left out; what is empty shows a dash. */
 function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -43,8 +45,9 @@ function SectionTitle({ children, color = colors.ink[900] }: { children: string;
 }
 
 function placeOf({ status, classroom }: StudentFile): string {
-  if (status === 'ALUMNI') return 'Ancien élève';
-  return classroom ? `Classe ${classroom}` : 'Sans classe';
+  if (status === 'ALUMNI') return i18n.t('students.former');
+  if (!classroom) return i18n.t('children.noClass');
+  return i18n.t('students.inClass', { name: classroom });
 }
 
 function initialsOf({ firstName, lastName }: StudentFile): string {
@@ -53,6 +56,7 @@ function initialsOf({ firstName, lastName }: StudentFile): string {
 
 /** The file of a pupil, as much of it as the reader is given. */
 export default function StudentDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isAdmin = useAuthStore((st) => st.user?.role) === 'SCHOOL_ADMIN';
   const {
@@ -78,6 +82,7 @@ export default function StudentDetailScreen() {
   if (!student) return <StudentFileError error={error} onRetry={() => void refetch()} />;
 
   const name = `${student.firstName} ${student.lastName}`;
+  const language = currentLanguage();
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
@@ -92,37 +97,40 @@ export default function StudentDetailScreen() {
       {student.archivedAt ? <ArchivedNotice student={student} canRestore={isAdmin} /> : null}
       {isAdmin && !student.archivedAt ? <Actions student={student} /> : null}
 
-      <Section title="Identité">
-        <Field label="Date de naissance" value={formatDay(student.dateOfBirth)} />
-        <Field label="Sexe" value={student.sex === 'M' ? 'Masculin' : 'Féminin'} />
+      <Section title={t('students.sections.identity')}>
+        <Field label={t('students.birthDate')} value={formatDay(student.dateOfBirth)} />
+        <Field label={t('students.sex')} value={t(`students.sexes.${student.sex}`)} />
         <Field
-          label="Nationalité"
-          value={student.nationality && countryName(student.nationality)}
+          label={t('students.nationality')}
+          value={student.nationality && countryName(student.nationality, language)}
         />
         <Field
-          label="Langue maternelle"
-          value={student.motherTongue && languageName(student.motherTongue)}
+          label={t('students.motherTongue')}
+          value={student.motherTongue && languageName(student.motherTongue, language)}
         />
       </Section>
 
-      <Section title="Scolarité">
-        <Field label="Classe" value={student.classroom} />
-        <Field label="Date d'inscription" value={formatDay(student.enrollmentDate)} />
-        <Field label="Scolarité antérieure" value={student.previousSchooling} />
+      <Section title={t('students.sections.schooling')}>
+        <Field label={t('fields.class')} value={student.classroom} />
+        <Field label={t('students.enrolmentDate')} value={formatDay(student.enrollmentDate)} />
+        <Field label={t('students.previousSchooling')} value={student.previousSchooling} />
       </Section>
 
-      <Section title="Famille et contact">
-        <Field label="E-mail de contact" value={student.parentEmail} />
-        <Field label="Frères et sœurs" value={student.siblingsCount} />
-        <Field label="Adresse" value={student.addressLine} />
-        <Field label="Ville" value={student.city} />
-        <Field label="Pays" value={student.country && countryName(student.country)} />
+      <Section title={t('students.sections.family')}>
+        <Field label={t('students.contactEmail')} value={student.parentEmail} />
+        <Field label={t('students.siblings')} value={student.siblingsCount} />
+        <Field label={t('students.address')} value={student.addressLine} />
+        <Field label={t('students.city')} value={student.city} />
+        <Field
+          label={t('students.country')}
+          value={student.country && countryName(student.country, language)}
+        />
       </Section>
 
       {student.medicalNotes ? <MedicalNotes text={student.medicalNotes} /> : null}
 
       <Button
-        label="Voir le relevé de notes"
+        label={t('students.seeMarks')}
         onPress={() =>
           router.push({ pathname: '/(app)/bulletin/[id]', params: { id: student.id, name } })
         }
@@ -132,13 +140,14 @@ export default function StudentDetailScreen() {
 }
 
 function Actions({ student }: { student: StudentFile }) {
+  const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
       <View style={{ flex: 1 }}>
         <Button
-          label="Modifier"
+          label={t('common.edit')}
           variant="secondary"
-          accessibilityLabel="Modifier l'élève"
+          accessibilityLabel={t('students.edit')}
           onPress={() =>
             router.push({ pathname: '/(app)/students/edit/[id]', params: { id: student.id } })
           }
@@ -150,6 +159,7 @@ function Actions({ student }: { student: StudentFile }) {
 }
 
 function MedicalNotes({ text }: { text: string }) {
+  const { t } = useTranslation();
   return (
     <View
       style={{
@@ -161,7 +171,7 @@ function MedicalNotes({ text }: { text: string }) {
         backgroundColor: colors.gold[50],
       }}
     >
-      <SectionTitle color={colors.warning}>Notes médicales</SectionTitle>
+      <SectionTitle color={colors.warning}>{t('students.medicalNotes')}</SectionTitle>
       <Text style={{ marginTop: 8, fontSize: 15, fontFamily: fonts.body, color: colors.ink[900] }}>
         {text}
       </Text>

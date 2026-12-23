@@ -39,7 +39,13 @@
     "instructions": "Consigne requise",
     "student": "Élève requis",
     "description": "Description requise",
-    "text": "Texte requis"
+    "text": "Texte requis",
+    "firstName": "Prénom requis",
+    "lastName": "Nom requis",
+    "phone": "Téléphone requis",
+    "sex": "Sexe requis",
+    "parent": "Parent requis",
+    "enrolmentDate": "Date d'inscription requise"
   },
   "student": "Élève",
   "category": "Catégorie",
@@ -51,5 +57,17 @@
   "place": "Lieu",
   "notes": "Notes",
   "duration": "Durée (minutes)",
-  "durationLimits": "Un nombre de minutes, de 1 à {{max}}"
+  "durationLimits": "Un nombre de minutes, de 1 à {{max}}",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "email": "Email",
+  "phone": "Téléphone",
+  "emailWrong": "Vérifiez l'adresse email.",
+  "phoneWrong": "Un numéro a au moins 8 chiffres.",
+  "noClassFound": "Aucune classe ne correspond.",
+  "parent": "Parent ou tuteur",
+  "noParent": "Aucun parent",
+  "chooseParent": "Rechercher un parent…",
+  "noParentFound": "Aucun parent ne correspond.",
+  "parentsNotLoaded": "Impossible de charger les parents."
 }

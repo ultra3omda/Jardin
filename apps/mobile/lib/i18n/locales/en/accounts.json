@@ -1,0 +1,30 @@
+{
+  "kinds": {
+    "teachers": "Teachers",
+    "parents": "Parents",
+    "staff": "Staff"
+  },
+  "new": {
+    "teachers": "New teacher",
+    "parents": "New parent",
+    "staff": "New staff member"
+  },
+  "notLoaded": "The accounts could not be loaded.",
+  "none": "No accounts",
+  "addFirst": "Add one with “Add an account”.",
+  "add": "Add an account",
+  "close": "Deactivate",
+  "reopen": "Reactivate",
+  "closed": "Account deactivated",
+  "closeQuestion": "Deactivate {{name}}'s account?",
+  "closeText": {
+    "teachers": "This person will no longer be able to sign in. Their lessons stay in the timetable: remember to give them to somebody else. You can reactivate the account.",
+    "parents": "This person will no longer be able to sign in or follow their children. The links with them are kept, and you can reactivate the account.",
+    "staff": "This person will no longer be able to sign in. You can reactivate the account."
+  },
+  "created": "Account created",
+  "canSignIn": "{{name}} ({{email}}) can now sign in.",
+  "password": "Temporary password",
+  "passwordOnce": "Pass it on in person: it will not be shown again.",
+  "passwordNoted": "I have noted the password"
+}

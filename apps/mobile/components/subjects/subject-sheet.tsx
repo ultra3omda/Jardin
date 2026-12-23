@@ -1,13 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, parseDecimal } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { createSubject, SUBJECTS_KEY, updateSubject, type Subject } from '@/lib/api/subjects';
+import { useSendOnce } from '@/lib/api/use-send-once';
 import { cleanMark, scoreText } from '@/lib/grades/marks';
 
 const MIN_COEFFICIENT = 1;
 const MAX_COEFFICIENT = 10;
+const EXAMPLE = 1.5;
 
 interface SubjectSheetProps {
   /** The subject to correct; `null` for a new one. */
@@ -16,6 +19,7 @@ interface SubjectSheetProps {
 }
 
 export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [name, setName] = useState(subject?.name ?? '');
   const [emoji, setEmoji] = useState(subject?.emoji ?? '');
@@ -24,10 +28,11 @@ export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
 
   const weight = parseDecimal(coefficient);
   const isWeightValid = weight !== null && weight >= MIN_COEFFICIENT && weight <= MAX_COEFFICIENT;
-  const nameError = name.trim() ? undefined : 'Donnez un nom à la matière.';
+  const range = { min: MIN_COEFFICIENT, max: MAX_COEFFICIENT };
+  const nameError = name.trim() ? undefined : t('subjects.nameNeeded');
   const weightError = isWeightValid
     ? undefined
-    : `Tapez un nombre de ${MIN_COEFFICIENT} à ${MAX_COEFFICIENT}, par exemple 1,5.`;
+    : t('subjects.writeNumber', { ...range, example: scoreText(EXAMPLE) });
 
   const saving = useMutation({
     mutationFn: (input: { name: string; emoji: string; coefficient: number }) =>
@@ -37,21 +42,22 @@ export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
       onClose();
     },
   });
+  const save = useSendOnce(saving.mutateAsync);
 
   const submit = () => {
     setChecked(true);
     if (nameError || !isWeightValid) return;
-    saving.mutate({ name: name.trim(), emoji: emoji.trim(), coefficient: weight });
+    save({ name: name.trim(), emoji: emoji.trim(), coefficient: weight });
   };
 
   return (
     <FormSheet
       visible
-      title={subject ? 'Modifier la matière' : 'Nouvelle matière'}
+      title={subject ? t('subjects.edit') : t('subjects.new')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel={subject ? 'Enregistrer' : 'Créer'}
+          submitLabel={subject ? t('common.save') : t('common.create')}
           onSubmit={submit}
           onCancel={onClose}
           saving={saving}
@@ -59,21 +65,26 @@ export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
       }
     >
       <FormField
-        label="Nom"
+        label={t('fields.name')}
         required
         value={name}
         onChangeText={setName}
         error={isChecked ? nameError : undefined}
-        placeholder="Mathématiques"
+        placeholder={t('subjects.nameExample')}
       />
-      <FormField label="Emoji" value={emoji} onChangeText={setEmoji} placeholder="🔢" />
       <FormField
-        label="Coefficient"
+        label={t('subjects.emoji')}
+        value={emoji}
+        onChangeText={setEmoji}
+        placeholder="🔢"
+      />
+      <FormField
+        label={t('subjects.coefficient')}
         value={coefficient}
         onChangeText={(text) => setCoefficient(cleanMark(text))}
         keyboardType="decimal-pad"
         error={isChecked ? weightError : undefined}
-        hint={`De ${MIN_COEFFICIENT} à ${MAX_COEFFICIENT}`}
+        hint={t('subjects.range', range)}
       />
     </FormSheet>
   );

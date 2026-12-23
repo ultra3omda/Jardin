@@ -39,7 +39,13 @@
     "instructions": "Escribe las instrucciones",
     "student": "Elige un alumno",
     "description": "Escribe una descripción",
-    "text": "Escribe un texto"
+    "text": "Escribe un texto",
+    "firstName": "Escribe un nombre",
+    "lastName": "Escribe los apellidos",
+    "phone": "Escribe un teléfono",
+    "sex": "Elige el sexo",
+    "parent": "Elige un familiar",
+    "enrolmentDate": "Escribe la fecha de inscripción"
   },
   "student": "Alumno",
   "category": "Categoría",
@@ -51,5 +57,17 @@
   "place": "Lugar",
   "notes": "Notas",
   "duration": "Duración (minutos)",
-  "durationLimits": "Un número de minutos, de 1 a {{max}}"
+  "durationLimits": "Un número de minutos, de 1 a {{max}}",
+  "firstName": "Nombre",
+  "lastName": "Apellidos",
+  "email": "Correo electrónico",
+  "phone": "Teléfono",
+  "emailWrong": "Revisa el correo electrónico.",
+  "phoneWrong": "Un número de teléfono tiene al menos 8 cifras.",
+  "noClassFound": "Ninguna clase coincide.",
+  "parent": "Padre, madre o tutor",
+  "noParent": "No hay familiares",
+  "chooseParent": "Buscar un familiar…",
+  "noParentFound": "Ningún familiar coincide.",
+  "parentsNotLoaded": "No se ha podido cargar la lista de familiares."
 }

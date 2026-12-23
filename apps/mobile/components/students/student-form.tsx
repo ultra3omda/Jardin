@@ -1,16 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
 
-import {
-  Button,
-  FormField,
-  Picker,
-  colors,
-  type PickerOption,
-} from '@klasso/ui-mobile';
-import { ClassPicker } from '@/components/students/class-picker';
-import { ParentPicker } from '@/components/students/parent-picker';
+import { FormField, Picker, colors } from '@klasso/ui-mobile';
+import { SectionTitle } from '@/components/ui/section-title';
+import { SheetFooter } from '@/components/ui/sheet-footer';
+import { createStudent, updateStudent, type StudentFile } from '@/lib/api/students';
+import { useSendOnce } from '@/lib/api/use-send-once';
+import { ClassPicker } from './class-picker';
+import { ParentPicker } from './parent-picker';
 import {
   changesOf,
   errorsOf,
@@ -18,26 +17,10 @@ import {
   valuesOf,
   type StudentFormErrors,
   type StudentFormValues,
-} from '@/components/students/student-form-values';
-import { createStudent, updateStudent, type StudentFile } from '@/lib/api/students';
+} from './student-form-values';
 
-/**
- * Formulaire élève partagé (création + édition), réservé à l'admin.
- * Reprend le parcours web : parent et classe obligatoires à la création (pickers
- * recherchables), identité + santé light. Pas de react-hook-form côté mobile — état
- * local + validation simple suffisent pour ce périmètre.
- */
-const SEX_OPTIONS: PickerOption[] = [
-  { value: 'M', label: 'Masculin' },
-  { value: 'F', label: 'Féminin' },
-];
-
-const RELATION_OPTIONS: PickerOption[] = [
-  { value: 'MOTHER', label: 'Mère' },
-  { value: 'FATHER', label: 'Père' },
-  { value: 'LEGAL_GUARDIAN', label: 'Tuteur légal' },
-  { value: 'OTHER', label: 'Autre' },
-];
+const SEXES = ['M', 'F'] as const;
+const RELATIONS = ['MOTHER', 'FATHER', 'LEGAL_GUARDIAN', 'OTHER'] as const;
 
 interface StudentFormProps {
   mode: 'create' | 'edit';
@@ -46,34 +29,32 @@ interface StudentFormProps {
   onCancel: () => void;
 }
 
+/** Writes the file of a pupil, new or known. For the direction. */
 export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormProps) {
-  const qc = useQueryClient();
+  const { t } = useTranslation();
   const [form, setForm] = useState<StudentFormValues>(() => valuesOf(student));
   const [errors, setErrors] = useState<StudentFormErrors>({});
+  const saving = useStudentSaving(student, onSuccess);
+  const save = useSendOnce(saving.mutateAsync);
 
-  const set = <K extends keyof StudentFormValues>(key: K, value: StudentFormValues[K]) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
-  };
-
-  const mutation = useMutation({
-    mutationFn: async (): Promise<StudentFile> => {
-      if (!student) return createStudent(toNewStudent(form));
-      const changes = changesOf(valuesOf(student), form);
-      return Object.keys(changes).length > 0 ? updateStudent(student.id, changes) : student;
-    },
-    onSuccess: (s) => {
-      // The number of pupils of the classes follows.
-      ['students', 'classes'].forEach((kind) => void qc.invalidateQueries({ queryKey: [kind] }));
-      if (student) void qc.invalidateQueries({ queryKey: ['student', student.id] });
-      onSuccess(s);
+  /** What a field needs to hold one of the values. */
+  const field = (key: keyof StudentFormValues) => ({
+    value: form[key],
+    error: errors[key],
+    onChange: (value: string) => {
+      setForm((before) => ({ ...before, [key]: value }));
+      setErrors((before) => ({ ...before, [key]: undefined }));
     },
   });
+  const text = (key: keyof StudentFormValues) => {
+    const { onChange, ...rest } = field(key);
+    return { ...rest, onChangeText: onChange };
+  };
 
   function submit() {
     const found = errorsOf(form, mode);
     setErrors(found);
-    if (Object.keys(found).length === 0) mutation.mutate();
+    if (Object.keys(found).length === 0) save(form);
   }
 
   return (
@@ -82,143 +63,124 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
     >
-      <SectionTitle>Identité</SectionTitle>
-      <FormField
-        label="Prénom"
-        required
-        value={form.firstName}
-        onChangeText={(v) => set('firstName', v)}
-        error={errors.firstName}
-        placeholder="Alice"
-      />
-      <FormField
-        label="Nom"
-        required
-        value={form.lastName}
-        onChangeText={(v) => set('lastName', v)}
-        error={errors.lastName}
-        placeholder="Ben Salem"
-      />
-      <FormField
-        label="Date de naissance"
-        required
-        value={form.dateOfBirth}
-        onChangeText={(v) => set('dateOfBirth', v)}
-        error={errors.dateOfBirth}
-        placeholder="AAAA-MM-JJ"
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
-      />
-      <Picker
-        label="Sexe"
-        required
-        value={form.sex}
-        onChange={(v) => set('sex', v)}
-        options={SEX_OPTIONS}
-        error={errors.sex}
-        placeholder="Sélectionner…"
-      />
-
-      <SectionTitle>Scolarité</SectionTitle>
-      <ClassPicker
-        value={form.classId}
-        onChange={(v) => set('classId', v)}
-        presentId={student?.classId}
-        canBeEmpty={mode === 'edit'}
-        error={errors.classId}
-      />
-      <FormField
-        label="Date d'inscription"
-        value={form.enrollmentDate}
-        onChangeText={(v) => set('enrollmentDate', v)}
-        error={errors.enrollmentDate}
-        placeholder="AAAA-MM-JJ"
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
-      />
-
-      <SectionTitle>Famille & contact</SectionTitle>
-      {mode === 'create' ? (
-        <>
-          <ParentPicker
-            value={form.parentEmail}
-            onChange={(v) => set('parentEmail', v)}
-            error={errors.parentEmail}
-          />
-          <Picker
-            label="Lien de parenté"
-            value={form.parentRelationType}
-            onChange={(v) => set('parentRelationType', v)}
-            options={RELATION_OPTIONS}
-          />
-        </>
-      ) : (
-        // Read only: saving another address here would not move the access to the pupil.
-        <FormField
-          label="Email du parent / tuteur"
-          value={form.parentEmail}
-          editable={false}
-          hint="Le parent se change sur le site web, depuis la fiche de l'élève."
+      <Section title={t('students.sections.identity')}>
+        <FormField label={t('fields.firstName')} required {...text('firstName')} />
+        <FormField label={t('fields.lastName')} required {...text('lastName')} />
+        <DateField label={t('students.birthDate')} required {...text('dateOfBirth')} />
+        <Picker
+          label={t('students.sex')}
+          required
+          options={SEXES.map((sex) => ({ value: sex, label: t(`students.sexes.${sex}`) }))}
+          placeholder={t('common.choose')}
+          {...field('sex')}
         />
-      )}
-      <FormField
-        label="Nombre de frères / sœurs"
-        value={form.siblingsCount}
-        onChangeText={(v) => set('siblingsCount', v.replace(/[^0-9]/g, ''))}
-        keyboardType="number-pad"
-      />
-      <FormField
-        label="Adresse"
-        value={form.addressLine}
-        onChangeText={(v) => set('addressLine', v)}
-      />
-      <FormField label="Ville" value={form.city} onChangeText={(v) => set('city', v)} />
+      </Section>
 
-      <SectionTitle>Santé (données sensibles)</SectionTitle>
-      <FormField
-        label="Notes médicales"
-        value={form.medicalNotes}
-        onChangeText={(v) => set('medicalNotes', v)}
-        multiline
-        hint="Allergies, traitements légers. Chaque modification est enregistrée."
-      />
+      <Section title={t('students.sections.schooling')}>
+        <ClassPicker
+          presentId={student?.classId}
+          canBeEmpty={mode === 'edit'}
+          {...field('classId')}
+        />
+        <DateField label={t('students.enrolmentDate')} {...text('enrollmentDate')} />
+      </Section>
 
-      {mutation.error ? (
-        <Text style={{ fontSize: 13, color: colors.danger, marginBottom: 12 }}>
-          Erreur : {(mutation.error as Error).message}
-        </Text>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Button label="Annuler" variant="secondary" onPress={onCancel} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            label={mode === 'create' ? "Créer l'élève" : 'Enregistrer'}
-            onPress={submit}
-            loading={mutation.isPending}
+      <Section title={t('students.sections.family')}>
+        {mode === 'create' ? (
+          <>
+            <ParentPicker {...field('parentEmail')} />
+            <Picker
+              label={t('students.relation')}
+              options={RELATIONS.map((relation) => ({
+                value: relation,
+                label: t(`students.relations.${relation}`),
+              }))}
+              {...field('parentRelationType')}
+            />
+          </>
+        ) : (
+          // Read only: saving another address here would not move the access to the pupil.
+          <FormField
+            label={t('students.parentEmail')}
+            value={form.parentEmail}
+            editable={false}
+            hint={t('students.parentOnWebsite')}
           />
-        </View>
-      </View>
+        )}
+        <FormField
+          label={t('students.siblings')}
+          keyboardType="number-pad"
+          {...text('siblingsCount')}
+          onChangeText={(typed) => field('siblingsCount').onChange(typed.replace(/[^0-9]/g, ''))}
+        />
+        <FormField label={t('students.address')} {...text('addressLine')} />
+        <FormField label={t('students.city')} {...text('city')} />
+      </Section>
+
+      <Section title={t('students.sections.health')}>
+        <FormField
+          label={t('students.medicalNotes')}
+          multiline
+          hint={t('students.medicalHint')}
+          {...text('medicalNotes')}
+        />
+      </Section>
+
+      <SheetFooter
+        submitLabel={mode === 'create' ? t('students.create') : t('common.save')}
+        onSubmit={submit}
+        onCancel={onCancel}
+        saving={saving}
+      />
     </ScrollView>
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
+function useStudentSaving(
+  student: StudentFile | undefined,
+  onSuccess: (saved: StudentFile) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (form: StudentFormValues): Promise<StudentFile> => {
+      if (!student) return createStudent(toNewStudent(form));
+      const changes = changesOf(valuesOf(student), form);
+      return Object.keys(changes).length > 0 ? updateStudent(student.id, changes) : student;
+    },
+    onSuccess: (saved) => {
+      // The number of pupils of the classes follows.
+      const changed = [['students'], ['classes'], ...(student ? [['student', student.id]] : [])];
+      for (const queryKey of changed) void queryClient.invalidateQueries({ queryKey });
+      onSuccess(saved);
+    },
+  });
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Text
-      style={{
-        fontSize: 11,
-        fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        color: colors.muted,
-        marginTop: 12,
-        marginBottom: 10,
-      }}
-    >
+    <View style={{ marginBottom: 12 }}>
+      <SectionTitle>{title}</SectionTitle>
       {children}
-    </Text>
+    </View>
+  );
+}
+
+interface DateFieldProps {
+  label: string;
+  required?: boolean;
+  value: string;
+  error?: string;
+  onChangeText: (typed: string) => void;
+}
+
+function DateField(props: DateFieldProps) {
+  const { t } = useTranslation();
+  return (
+    <FormField
+      {...props}
+      placeholder={t('fields.dateFormat')}
+      autoCapitalize="none"
+      keyboardType="numbers-and-punctuation"
+    />
   );
 }
