@@ -91,7 +91,11 @@ export class HealthRecordsService {
     const signed = { ...content, updatedById: user.id };
     const row = await this.prisma.$transaction(async (tx) => {
       const saved = await createOrRevive({
-        duplicateCode: 'HEALTH_RECORD_ALREADY_EXISTS',
+        duplicate: {
+          code: 'HEALTH_RECORD_ALREADY_EXISTS',
+          message:
+            "Cet élève a déjà un dossier de santé. Complétez-le au lieu d'en créer un autre.",
+        },
         twin: await tx.healthRecord.findFirst({
           where: { tenantId, studentId },
           select: TWIN_SELECT,

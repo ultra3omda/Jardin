@@ -82,7 +82,11 @@ export class MealPlansService {
     };
     const row = await this.prisma.$transaction(async (tx) => {
       const saved = await createOrRevive({
-        duplicateCode: 'MEAL_PLAN_ALREADY_EXISTS',
+        duplicate: {
+          code: 'MEAL_PLAN_ALREADY_EXISTS',
+          message:
+            "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre.",
+        },
         twin: await tx.mealPlan.findFirst({ where: { tenantId, studentId }, select: TWIN_SELECT }),
         create: () =>
           tx.mealPlan.create({

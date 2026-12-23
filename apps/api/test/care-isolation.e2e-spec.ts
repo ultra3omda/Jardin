@@ -12,6 +12,15 @@ import { closeCareSchools, openCareSchool, type CareSchool } from './support/car
 
 const NOW = '2027-01-08T09:00:00.000Z';
 
+const NO_SUCH_LINE = {
+  code: 'BUS_ROUTE_NOT_FOUND',
+  message: "Cette ligne de bus n'existe pas ou a été supprimée.",
+};
+const NO_SUCH_STOP = {
+  code: 'BUS_STOP_NOT_FOUND',
+  message: "Cet arrêt n'existe pas sur cette ligne ou a été supprimé.",
+};
+
 describe('Care modules of two schools (e2e)', () => {
   let harness: AccountsHarness;
   let home: CareSchool;
@@ -132,9 +141,9 @@ describe('Care modules of two schools (e2e)', () => {
       stopId: foreignStop,
     });
 
-    expect([onLine.status, onLine.body.code]).toEqual([404, 'BUS_ROUTE_NOT_FOUND']);
-    expect([atStop.status, atStop.body.code]).toEqual([404, 'BUS_STOP_NOT_FOUND']);
-    expect([moved.status, moved.body.code]).toEqual([404, 'BUS_STOP_NOT_FOUND']);
+    expect([onLine.status, onLine.body]).toEqual([404, NO_SUCH_LINE]);
+    expect([atStop.status, atStop.body]).toEqual([404, NO_SUCH_STOP]);
+    expect([moved.status, moved.body]).toEqual([404, NO_SUCH_STOP]);
     const { body: kept } = await other.staff.get(`/transport-assignments/${seat.id}`).expect(200);
     expect(kept.stopId).toBeNull();
   });

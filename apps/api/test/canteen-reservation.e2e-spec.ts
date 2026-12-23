@@ -177,11 +177,15 @@ describe('Canteen reservation (e2e)', () => {
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .send({ studentId: studentOwned, date: '2026-02-21' })
       .expect(201);
-    await request(app.getHttpServer())
+    const served = await request(app.getHttpServer())
       .patch(`/api/canteen/reservations/${own2.body.id}`)
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .send({ status: 'SERVED' })
       .expect(403);
+    expect(served.body).toEqual({
+      code: 'PARENT_CANCEL_ONLY',
+      message: 'Depuis un compte parent, un repas réservé peut seulement être annulé.',
+    });
   });
 
   it('ISOLATION : le tenant B ne voit pas les réservations du tenant A', async () => {

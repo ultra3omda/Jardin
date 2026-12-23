@@ -11,6 +11,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountsHarness } from './support/accounts-harness';
 import { closeCareSchools, openCareSchool, type CareSchool } from './support/care-school';
 
+const ALREADY_SEATED = {
+  code: 'ASSIGNMENT_ALREADY_EXISTS',
+  message: 'Cet élève a déjà une place sur cette ligne pour ce trajet.',
+};
+
 describe('Creating again what was deleted (e2e)', () => {
   let harness: AccountsHarness;
   let school: CareSchool;
@@ -59,7 +64,10 @@ describe('Creating again what was deleted (e2e)', () => {
     });
 
     expect(res.status).toBe(400);
-    expect(res.body.code).toBe('HEALTH_RECORD_ALREADY_EXISTS');
+    expect(res.body).toEqual({
+      code: 'HEALTH_RECORD_ALREADY_EXISTS',
+      message: "Cet élève a déjà un dossier de santé. Complétez-le au lieu d'en créer un autre.",
+    });
     const list = await school.staff.get('/health-records');
     expect(list.body.items).toHaveLength(1);
     expect(list.body.items[0].allergies).toBe('Gluten');
@@ -91,7 +99,10 @@ describe('Creating again what was deleted (e2e)', () => {
 
     const duplicate = await staff.post('/meal-plans', { studentId: child.id });
     expect(duplicate.status).toBe(400);
-    expect(duplicate.body.code).toBe('MEAL_PLAN_ALREADY_EXISTS');
+    expect(duplicate.body).toEqual({
+      code: 'MEAL_PLAN_ALREADY_EXISTS',
+      message: "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre.",
+    });
   });
 
   it('brings the menu of a day back with the new content only', async () => {
@@ -119,7 +130,10 @@ describe('Creating again what was deleted (e2e)', () => {
 
     const duplicate = await staff.post('/canteen-menus', { date: '2027-01-11', main: 'Pizza' });
     expect(duplicate.status).toBe(400);
-    expect(duplicate.body.code).toBe('CANTEEN_MENU_ALREADY_EXISTS');
+    expect(duplicate.body).toEqual({
+      code: 'CANTEEN_MENU_ALREADY_EXISTS',
+      message: "Un menu existe déjà pour ce jour. Modifiez-le au lieu d'en créer un autre.",
+    });
   });
 
   describe('a seat on a bus line', () => {
@@ -160,7 +174,7 @@ describe('Creating again what was deleted (e2e)', () => {
         routeId,
       });
       expect(duplicate.status).toBe(400);
-      expect(duplicate.body.code).toBe('ASSIGNMENT_ALREADY_EXISTS');
+      expect(duplicate.body).toEqual(ALREADY_SEATED);
     });
 
     it('can change to a direction the pupil had before', async () => {
@@ -194,7 +208,7 @@ describe('Creating again what was deleted (e2e)', () => {
       });
 
       expect(res.status).toBe(400);
-      expect(res.body.code).toBe('ASSIGNMENT_ALREADY_EXISTS');
+      expect(res.body).toEqual(ALREADY_SEATED);
       const kept = await staff.get(`/transport-assignments/${evening.body.id}`);
       expect(kept.body.direction).toBe('EVENING');
     });

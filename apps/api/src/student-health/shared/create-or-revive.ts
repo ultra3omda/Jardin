@@ -12,8 +12,8 @@ interface Twin {
 }
 
 interface CreateOrReviveSteps<Row> {
-  /** Answered when the entry already exists and was not removed. */
-  duplicateCode: string;
+  /** Answered when the entry already exists and was not removed. The sentence is for users. */
+  duplicate: { code: string; message: string };
   /** The row holding the unique key of the new entry, removed or not. */
   twin: Twin | null;
   create: () => Promise<Row>;
@@ -34,19 +34,18 @@ interface CreateOrReviveSteps<Row> {
  * two people creating the same entry at the same time.
  */
 export async function createOrRevive<Row>(steps: CreateOrReviveSteps<Row>): Promise<Row> {
-  const { twin, duplicateCode } = steps;
-  const duplicate = (): BadRequestException => new BadRequestException({ code: duplicateCode });
+  const { twin, duplicate } = steps;
 
   if (twin) {
     const { count } = twin.deletedAt ? await steps.revive(twin.id) : { count: 0 };
-    if (count === 0) throw duplicate();
+    if (count === 0) throw new BadRequestException(duplicate);
     return steps.read(twin.id);
   }
   try {
     return await steps.create();
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === UNIQUE_VIOLATION) {
-      throw duplicate();
+      throw new BadRequestException(duplicate);
     }
     throw error;
   }

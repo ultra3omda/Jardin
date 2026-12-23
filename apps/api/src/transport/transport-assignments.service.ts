@@ -19,6 +19,7 @@ import {
   PUPIL_NAME,
   pupilFilter,
 } from '../student-health/shared/pupil-entries';
+import { busRouteNotFound, busStopNotFound } from './bus-routes.service';
 import type {
   CreateTransportAssignmentDto,
   ListTransportAssignmentsQueryDto,
@@ -38,7 +39,10 @@ type Row = Prisma.TransportAssignmentGetPayload<{ include: typeof WITH_NAMES }>;
 /** An assignment in force: not removed, on a line the school still runs. */
 const LIVE = { deletedAt: null, route: { deletedAt: null } } as const;
 
-const DUPLICATE_CODE = 'ASSIGNMENT_ALREADY_EXISTS';
+const ALREADY_SEATED = {
+  code: 'ASSIGNMENT_ALREADY_EXISTS',
+  message: 'Cet élève a déjà une place sur cette ligne pour ce trajet.',
+};
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -89,13 +93,13 @@ export class TransportAssignmentsService {
       where: { id: dto.routeId, tenantId, deletedAt: null },
       select: { id: true },
     });
-    if (!route) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
+    if (!route) throw busRouteNotFound();
     if (dto.stopId) {
       const stop = await this.prisma.busStop.findFirst({
         where: { id: dto.stopId, tenantId, routeId: dto.routeId },
         select: { id: true },
       });
-      if (!stop) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
+      if (!stop) throw busStopNotFound();
     }
     const seat = {
       tenantId,
@@ -106,7 +110,7 @@ export class TransportAssignmentsService {
     const stopId = dto.stopId ?? null;
     const row = await this.prisma.$transaction(async (tx) =>
       createOrRevive({
-        duplicateCode: DUPLICATE_CODE,
+        duplicate: ALREADY_SEATED,
         twin: await tx.transportAssignment.findFirst({ where: seat, select: TWIN_SELECT }),
         create: () =>
           tx.transportAssignment.create({
@@ -143,7 +147,7 @@ export class TransportAssignmentsService {
         where: { id: dto.stopId, tenantId: user.tenantId, routeId: existing.routeId },
         select: { id: true },
       });
-      if (!stop) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
+      if (!stop) throw busStopNotFound();
     }
     const { direction } = dto;
     const row = await this.prisma.$transaction(async (tx) => {
@@ -176,7 +180,7 @@ export class TransportAssignmentsService {
       select: TWIN_SELECT,
     });
     if (!twin) return;
-    if (!twin.deletedAt) throw new BadRequestException({ code: DUPLICATE_CODE });
+    if (!twin.deletedAt) throw new BadRequestException(ALREADY_SEATED);
     await tx.transportAssignment.deleteMany({
       where: { id: twin.id, tenantId, deletedAt: { not: null } },
     });

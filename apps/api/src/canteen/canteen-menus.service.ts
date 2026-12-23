@@ -82,7 +82,10 @@ export class CanteenMenusService {
     };
     const row = await this.prisma.$transaction(async (tx) =>
       createOrRevive({
-        duplicateCode: 'CANTEEN_MENU_ALREADY_EXISTS',
+        duplicate: {
+          code: 'CANTEEN_MENU_ALREADY_EXISTS',
+          message: "Un menu existe déjà pour ce jour. Modifiez-le au lieu d'en créer un autre.",
+        },
         twin: await tx.canteenMenu.findFirst({ where: { tenantId, date }, select: TWIN_SELECT }),
         create: () =>
           tx.canteenMenu.create({ data: { id: createId(), tenantId, date, ...content } }),

@@ -79,7 +79,15 @@
       "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
       "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",
       "CANNOT_MESSAGE_SELF": "Vous ne pouvez pas vous écrire à vous-même.",
-      "MESSAGE_TOO_LONG": "Ce message est trop long."
+      "MESSAGE_TOO_LONG": "Ce message est trop long.",
+      "HEALTH_RECORD_ALREADY_EXISTS": "Cet élève a déjà un dossier de santé. Complétez-le au lieu d'en créer un autre.",
+      "ASSIGNMENT_ALREADY_EXISTS": "Cet élève a déjà une place sur cette ligne pour ce trajet.",
+      "BUS_ROUTE_NOT_FOUND": "Cette ligne de bus n'existe pas ou a été supprimée.",
+      "BUS_STOP_NOT_FOUND": "Cet arrêt n'existe pas sur cette ligne ou a été supprimé.",
+      "STUDENT_NOT_FOUND": "Cet élève n'existe pas ou n'est plus dans l'établissement.",
+      "DISH_NOT_FOUND": "Ce plat n'existe pas ou a été retiré du catalogue.",
+      "RESERVATION_NOT_FOUND": "Cette réservation n'existe pas.",
+      "PARENT_CANCEL_ONLY": "Depuis un compte parent, un repas réservé peut seulement être annulé."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

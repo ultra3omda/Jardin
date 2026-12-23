@@ -25,6 +25,20 @@ const WITH_STOPS_AND_PUPILS = {
 
 type Row = Prisma.BusRouteGetPayload<{ include: typeof WITH_STOPS_AND_PUPILS }>;
 
+export function busRouteNotFound(): NotFoundException {
+  return new NotFoundException({
+    code: 'BUS_ROUTE_NOT_FOUND',
+    message: "Cette ligne de bus n'existe pas ou a été supprimée.",
+  });
+}
+
+export function busStopNotFound(): NotFoundException {
+  return new NotFoundException({
+    code: 'BUS_STOP_NOT_FOUND',
+    message: "Cet arrêt n'existe pas sur cette ligne ou a été supprimé.",
+  });
+}
+
 @Injectable()
 export class BusRoutesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -151,7 +165,7 @@ export class BusRoutesService {
     const res = await this.prisma.busStop.deleteMany({
       where: { id: stopId, tenantId: user.tenantId, routeId },
     });
-    if (res.count === 0) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
+    if (res.count === 0) throw busStopNotFound();
     return this.getById(routeId, user);
   }
 
@@ -161,7 +175,7 @@ export class BusRoutesService {
       where: { id, tenantId: user.tenantId, deletedAt: null },
       include: WITH_STOPS_AND_PUPILS,
     });
-    if (!row) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
+    if (!row) throw busRouteNotFound();
     return row;
   }
 

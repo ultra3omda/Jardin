@@ -133,7 +133,10 @@ export class ReservationsService {
       });
     }
     if (user.role === UserRole.PARENT && status !== ReservationStatus.CANCELLED) {
-      throw new ForbiddenException({ code: 'PARENT_CANCEL_ONLY' });
+      throw new ForbiddenException({
+        code: 'PARENT_CANCEL_ONLY',
+        message: 'Depuis un compte parent, un repas réservé peut seulement être annulé.',
+      });
     }
     return this.prisma.canteenReservation.update({ where: { id }, data: { status } });
   }
