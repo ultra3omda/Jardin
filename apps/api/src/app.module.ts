@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { ActivitiesModule } from './activities/activities.module';
 import { AdminModule } from './admin/admin.module';
@@ -36,6 +36,7 @@ import { AuditTrailModule } from './common/audit/audit-trail.module';
 import { PrismaExceptionFilter } from './common/errors/prisma-exception.filter';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { PushModule } from './common/push/push.module';
+import { RateLimitGuard } from './common/rate-limit/rate-limit.guard';
 import { SmsModule } from './common/sms/sms.module';
 import { R2Module } from './common/r2/r2.module';
 import { TenantModule } from './common/tenant/tenant.module';
@@ -84,6 +85,7 @@ import { UsersModule } from './users/users.module';
     // skipIf disables throttling under NODE_ENV=test so the e2e suites (which
     // log in many times per minute from one IP) aren't rate-limited; the
     // limits still fully apply in dev and production.
+    // Each route counts apart, per person: see RateLimitGuard.
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
       skipIf: () => process.env.NODE_ENV === 'test',
@@ -135,7 +137,7 @@ import { UsersModule } from './users/users.module';
     // onboarding gate (server-side block of writes for not-yet-onboarded
     // SCHOOL_ADMINs — ADR 0016), then wrap the request in a tenant context for
     // downstream services.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: OnboardingGuard },

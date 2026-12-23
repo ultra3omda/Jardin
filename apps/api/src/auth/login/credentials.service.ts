@@ -13,7 +13,7 @@ import { normalizeEmail } from '../../users/accounts/new-account';
 import type { LoginDto } from '../dto/login.dto';
 import { openAccountsWhere } from '../utils/open-accounts.utils';
 import type { RequestMeta } from '../utils/request-meta.utils';
-import { LoginAttemptsService, type LoginTarget } from './login-attempts.service';
+import { LoginAttemptsService } from './login-attempts.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
 /**
@@ -25,10 +25,6 @@ const MAX_ACCOUNTS_TRIED = 5;
 const EMPTY_DIGEST = '.'.repeat(31);
 
 export type AccountWithSchool = User & { tenant: Tenant | null };
-
-interface AccountTarget extends LoginTarget {
-  account: AccountWithSchool | null;
-}
 
 /**
  * Finds the account an e-mail and a password open. Until the password is right,
@@ -51,49 +47,43 @@ export class CredentialsService {
 
   /** @throws the refusal to answer with, when no account can be singled out. */
   async authenticate(dto: LoginDto, meta: RequestMeta): Promise<AccountWithSchool> {
-    const targets = await this.findTargets(dto);
-    const isWaiting = await Promise.all(
-      targets.map((target) => this.attempts.mustWait(target, meta.ip)),
-    );
-    const waiting = targets.filter((_, index) => isWaiting[index]);
-    const tried = targets.filter((_, index) => !isWaiting[index]);
+    const accounts = await this.findAccounts(dto);
+    const target = { email: normalizeEmail(dto.email), accounts };
+    if (await this.attempts.mustWait(target, meta.ip)) {
+      await this.attempts.recordRefusal(target, meta);
+      throw new ForbiddenException({
+        code: 'ACCOUNT_TEMPORARILY_LOCKED',
+        message:
+          'Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.',
+      });
+    }
 
-    const matches = await this.findMatches(tried, dto.password);
+    const matches = await this.findMatches(accounts, dto.password);
     if (matches.length > 0) return this.pickOne(matches);
 
-    await Promise.all([
-      ...tried.map((target) => this.attempts.recordFailure(target, meta)),
-      ...waiting.map((target) => this.attempts.recordRefusal(target, meta)),
-    ]);
-    if (waiting.length === 0) throw new UnauthorizedException('Invalid credentials');
-    throw new ForbiddenException({
-      code: 'ACCOUNT_TEMPORARILY_LOCKED',
-      message:
-        'Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.',
-    });
+    await this.attempts.recordFailure(target, meta);
+    throw new UnauthorizedException('Invalid credentials');
   }
 
-  private async findTargets({ email, tenantSlug }: LoginDto): Promise<AccountTarget[]> {
+  private async findAccounts({ email, tenantSlug }: LoginDto): Promise<AccountWithSchool[]> {
     const accounts = await this.prisma.user.findMany({
       where: openAccountsWhere(email, tenantSlug),
       include: { tenant: true },
     });
-    const tried: (AccountWithSchool | null)[] =
-      accounts.length > 0 ? [...accounts].sort(byPriority).slice(0, MAX_ACCOUNTS_TRIED) : [null];
-    return tried.map((account) => ({ email: normalizeEmail(email), account }));
+    return [...accounts].sort(byPriority).slice(0, MAX_ACCOUNTS_TRIED);
   }
 
   private async findMatches(
-    targets: readonly AccountTarget[],
+    accounts: readonly AccountWithSchool[],
     password: string,
   ): Promise<AccountWithSchool[]> {
-    const checked = await Promise.all(
-      targets.map(async ({ account }) => {
-        const isRight = await bcrypt.compare(password, account?.passwordHash ?? this.nobodysHash);
-        return isRight ? account : null;
-      }),
+    const hashes = accounts.map(({ passwordHash }) => passwordHash);
+    const isRight = await Promise.all(
+      (hashes.length > 0 ? hashes : [this.nobodysHash]).map((hash) =>
+        bcrypt.compare(password, hash),
+      ),
     );
-    return checked.filter((account) => account !== null);
+    return accounts.filter((_, index) => isRight[index]);
   }
 
   /**

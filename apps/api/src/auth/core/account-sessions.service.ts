@@ -73,9 +73,13 @@ export class AccountSessionsService {
    * The open pages of every device are hung up on, since nothing tells whose
    * session they belong to. Those still signed in connect again by themselves.
    *
+   * @param trace written together with the closing: neither happens alone.
    * @returns whether the session was still open.
    */
-  async close(token: { id: string; userId: string }): Promise<boolean> {
+  async close(
+    token: { id: string; userId: string },
+    trace: (tx: Prisma.TransactionClient) => Promise<void> = () => Promise.resolve(),
+  ): Promise<boolean> {
     const wasOpen = await this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, token.userId);
       const current = await this.findChainEnd(tx, token.id);
@@ -84,6 +88,7 @@ export class AccountSessionsService {
         where: { id: current.id },
         data: { revokedAt: new Date() },
       });
+      await trace(tx);
       return true;
     });
     if (wasOpen) this.hangUpOn(token.userId);

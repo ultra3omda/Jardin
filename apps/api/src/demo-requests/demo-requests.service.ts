@@ -29,11 +29,16 @@ const MIN_TIME_ON_PAGE_MS = 3_000;
 
 /** One confirmation a day per address: anybody can type somebody else's. */
 const CONFIRMATION_INTERVAL_MS = 24 * 60 * 60 * 1_000;
+const CONFIRMED_ACTION = 'demo.confirmed';
 
 export interface DemoRequestReceipt {
   success: true;
   requestId: string;
-  /** False when no confirmation e-mail left: the page must not promise one. */
+  /**
+   * False when no confirmation e-mail left: the page must not promise one. True
+   * as well when one left earlier in the day: anybody can type somebody else's
+   * address, and must not learn that it already asked for a demo.
+   */
   confirmationSent: boolean;
 }
 
@@ -57,12 +62,12 @@ export class DemoRequestsService {
     await this.verifyTurnstile(dto.turnstileToken, meta.ip);
 
     const requestId = `dr_${createId()}`;
-    const { isRepeat } = await this.save(requestId, dto, meta);
+    await this.save(requestId, dto, meta);
     this.logger.log(`Demo request ${requestId} saved`);
 
     const [, confirmationSent] = await Promise.all([
       this.notifyTeam(requestId, dto),
-      isRepeat ? false : this.confirmToProspect(requestId, dto),
+      this.confirmOnceADay(requestId, dto),
     ]);
     return { success: true, requestId, confirmationSent };
   }
@@ -121,24 +126,14 @@ export class DemoRequestsService {
    * Keeps everything the prospect typed before any e-mail leaves, so that a
    * mail problem never costs a request. When it cannot be kept the answer is an
    * error: the form must not thank somebody nobody will call back.
-   *
-   * `isRepeat` tells whether the same address already asked within a day.
    */
   private async save(
     requestId: string,
     dto: CreateDemoRequestDto,
     meta: RequestMeta,
-  ): Promise<{ isRepeat: boolean }> {
+  ): Promise<void> {
     const { firstName, lastName, email, phone, schoolName, studentsCount, message, locale } = dto;
     try {
-      const recent = await this.prisma.auditLog.findFirst({
-        where: {
-          action: 'demo.requested',
-          createdAt: { gte: new Date(Date.now() - CONFIRMATION_INTERVAL_MS) },
-          metadata: { path: ['email'], equals: email },
-        },
-        select: { id: true },
-      });
       await this.prisma.auditLog.create({
         data: {
           id: createId(),
@@ -161,7 +156,6 @@ export class DemoRequestsService {
           userAgent: meta.userAgent,
         },
       });
-      return { isRepeat: recent !== null };
     } catch (err) {
       // Prisma quotes the row in its messages: only the kind of error is logged.
       const kind = err instanceof Error ? err.name : typeof err;
@@ -184,6 +178,30 @@ export class DemoRequestsService {
     if (!success) {
       this.logger.error(`Demo request ${requestId}: the team could not be notified by e-mail`);
     }
+  }
+
+  /** @returns whether a confirmation left today, for this request or an earlier one. */
+  private async confirmOnceADay(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {
+    const alreadyConfirmed = await this.prisma.auditLog.findFirst({
+      where: {
+        action: CONFIRMED_ACTION,
+        createdAt: { gte: new Date(Date.now() - CONFIRMATION_INTERVAL_MS) },
+        metadata: { path: ['email'], equals: dto.email },
+      },
+      select: { id: true },
+    });
+    if (alreadyConfirmed) return true;
+    if (!(await this.confirmToProspect(requestId, dto))) return false;
+
+    await this.prisma.auditLog.create({
+      data: {
+        id: createId(),
+        action: CONFIRMED_ACTION,
+        resource: 'public',
+        metadata: { requestId, email: dto.email },
+      },
+    });
+    return true;
   }
 
   private async confirmToProspect(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {

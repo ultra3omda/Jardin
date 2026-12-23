@@ -28,6 +28,13 @@ import { EmailVerificationService } from './email-verification.service';
 import { PasswordRecoveryService } from './password-recovery.service';
 import { getRequestMeta } from './utils/request-meta.utils';
 
+/**
+ * Whoever is not signed in is counted by address, and one address may stand for
+ * a whole school. So these limits only stop floods: what protects an account is
+ * counted per account, by LoginAttemptsService and PasswordRecoveryService.
+ */
+const perMinute = (limit: number) => ({ default: { limit, ttl: 60_000 } });
+
 @ApiTags('auth')
 @AllowDuringOnboarding() // logout / refresh / me must work mid-onboarding
 @Controller('auth')
@@ -40,7 +47,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle(perMinute(10))
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a new tenant and its initial school_admin user' })
   @ApiResponse({ status: 201, type: AuthResponseDto })
@@ -50,7 +57,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle(perMinute(30))
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with email and password' })
   @ApiResponse({ status: 200, type: AuthResponseDto })
@@ -60,9 +67,8 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
-  // Legit clients refresh often (token TTL is short), so keep this generous
-  // but bounded to curb token-stuffing.
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  // Every open page comes back every few minutes, and refusing it signs somebody out.
+  @Throttle(perMinute(300))
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rotate the refresh token and issue a new access token' })
   @ApiResponse({ status: 200, type: AuthResponseDto })
@@ -72,7 +78,7 @@ export class AuthController {
 
   @Public()
   @Post('logout')
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle(perMinute(300))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Close the session a refresh token belongs to',
@@ -94,7 +100,7 @@ export class AuthController {
 
   @Public()
   @Post('email/verify')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle(perMinute(30))
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Consume an email verification token (V1.5)' })
   @ApiResponse({ status: 200 })
@@ -107,7 +113,7 @@ export class AuthController {
   }
 
   @Post('email/resend')
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle(perMinute(5))
   @ApiBearerAuth('access-token')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Resend the email verification email for the current user' })
@@ -121,9 +127,7 @@ export class AuthController {
 
   @Public()
   @Post('password/forgot')
-  // Tight: each call may send an email (Resend quota) and the anti-enumeration
-  // 204 must not become a free email-spam vector.
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle(perMinute(20))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Request a password reset link (V1.5)',
@@ -137,7 +141,7 @@ export class AuthController {
 
   @Public()
   @Post('password/reset')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle(perMinute(30))
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Consume a password reset token and set a new password (V1.5)',

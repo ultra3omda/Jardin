@@ -5,8 +5,9 @@ import { queryClient } from '@/lib/api/query-client';
 
 import { hardNavigate } from '../navigation';
 import { endSession, renewSession } from '../session';
+import { isSignOutPending } from '../pending-sign-out';
 import { useAuthStore } from '../use-auth-store';
-import { fakeApi, jsonAnswer, sessionOf } from './fake-api';
+import { fakeApi, jsonAnswer, noNetwork, sessionOf } from './fake-api';
 
 vi.mock('../navigation', () => ({ hardNavigate: vi.fn() }));
 
@@ -21,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   auth().clear();
   queryClient.clear();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -92,6 +94,16 @@ describe('a request sent with an expired token', () => {
   });
 });
 
+describe('a renewal', () => {
+  it('goes on when the page is left, or the browser would miss the next cookie', async () => {
+    fakeApi();
+
+    await renewSession();
+
+    expect(vi.mocked(fetch).mock.lastCall?.[1]).toMatchObject({ keepalive: true });
+  });
+});
+
 describe('after a renewal', () => {
   it('requests carry the new token whatever token the page passes', async () => {
     const api = fakeApi();
@@ -139,7 +151,7 @@ describe('a session that cannot be renewed for the moment', () => {
   it.each([
     ['the server is restarting', async () => jsonAnswer(502, { code: 'UPSTREAM_UNAVAILABLE' })],
     ['too many people renew at once', async () => jsonAnswer(429)],
-    ['the network is down', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the network is down', noNetwork],
   ])('is kept when %s, and the request can be tried again', async (_, refresh) => {
     const api = fakeApi();
     const works = api.refresh;
@@ -315,13 +327,22 @@ describe('endSession', () => {
     expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
   });
 
-  it('leaves even when the server cannot be told', async () => {
-    fakeApi();
-    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+  it('stays, and says why, when the server cannot be told: the cookie is still there', async () => {
+    const api = fakeApi();
+    const works = api.signOut;
+    api.signOut = noNetwork;
 
     await endSession();
 
-    expect(auth().user).toBeNull();
+    expect(auth()).toMatchObject({ user: null, signOutFailure: { status: 0 } });
+    expect(isSignOutPending()).toBe(true);
+    expect(hardNavigate).not.toHaveBeenCalled();
+
+    api.signOut = works;
+    await endSession();
+
+    expect(auth().signOutFailure).toBeNull();
+    expect(isSignOutPending()).toBe(false);
     expect(hardNavigate).toHaveBeenCalledWith('/fr/login');
   });
 });

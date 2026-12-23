@@ -42,7 +42,7 @@ function account(index: number, overrides: Partial<FakeAccount> = {}): FakeAccou
 describe('CredentialsService', () => {
   const prisma = {
     user: { findMany: vi.fn() },
-    auditLog: { create: vi.fn(), count: vi.fn(), findFirst: vi.fn() },
+    auditLog: { create: vi.fn(), count: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
   };
   let service: CredentialsService;
 
@@ -50,6 +50,7 @@ describe('CredentialsService', () => {
     vi.clearAllMocks();
     prisma.auditLog.create.mockResolvedValue({});
     prisma.auditLog.count.mockResolvedValue(0);
+    prisma.auditLog.findMany.mockResolvedValue([]);
     const client = prisma as unknown as PrismaService;
     service = new CredentialsService(
       client,
@@ -69,7 +70,9 @@ describe('CredentialsService', () => {
 
   it('checks no password for whoever has to wait', async () => {
     prisma.user.findMany.mockResolvedValueOnce([account(1)]);
-    prisma.auditLog.count.mockResolvedValueOnce(10);
+    prisma.auditLog.findMany.mockResolvedValueOnce(
+      Array.from({ length: 10 }, () => ({ action: 'auth.login.failed' })),
+    );
 
     await expect(service.authenticate(LOGIN, {})).rejects.toMatchObject({
       status: 403,
@@ -85,7 +88,7 @@ describe('CredentialsService', () => {
   it('lets people in when the attempts cannot be counted', async () => {
     const mine = account(1, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
     prisma.user.findMany.mockResolvedValueOnce([mine]);
-    prisma.auditLog.count.mockRejectedValueOnce(new Error('database unavailable'));
+    prisma.auditLog.findMany.mockRejectedValueOnce(new Error('database unavailable'));
 
     await expect(service.authenticate(LOGIN, {})).resolves.toBe(mine);
   });

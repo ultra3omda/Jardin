@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Locale, TenantType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
-  IsBoolean,
   IsDateString,
   IsEmail,
   IsEnum,
@@ -13,6 +12,8 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 /** Signed contract attached to the organization the commercial just closed. */
 export class ContractInputDto {
@@ -122,6 +123,6 @@ export class CreateOrganizationDto {
     description: "Si false, l'org est créée sans email Resend (lien transmis out-of-band).",
   })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   sendInviteEmail?: boolean;
 }

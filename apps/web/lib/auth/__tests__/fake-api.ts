@@ -10,6 +10,9 @@ export function sessionOf(accessToken: string, userId = 'director'): AuthSession
   };
 }
 
+/** What `fetch` does without a connection. */
+export const noNetwork = (): Promise<Response> => Promise.reject(new TypeError('Failed to fetch'));
+
 export function jsonAnswer(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
 }
@@ -32,8 +35,9 @@ export function fakeApi({ valid = 'fresh', fresh = sessionOf('fresh') } = {}) {
     calls,
     /** Requests that reached this path. */
     to: (path: string) => calls.filter((call) => call.path === path),
-    /** Replace these two to change how the server behaves. */
+    /** Replace these to change how the server behaves. */
     refresh: async (): Promise<Response> => jsonAnswer(200, fresh),
+    signOut: async (): Promise<Response> => jsonAnswer(204),
     answer: async (call: Call): Promise<Response> =>
       call.token === valid
         ? jsonAnswer(200, { ok: true })
@@ -49,7 +53,7 @@ export function fakeApi({ valid = 'fresh', fresh = sessionOf('fresh') } = {}) {
     };
     calls.push(call);
     if (call.path === '/api/auth/refresh') return api.refresh();
-    if (call.path === '/api/auth/logout') return new Response(null, { status: 204 });
+    if (call.path === '/api/auth/logout') return api.signOut();
     return api.answer(call);
   });
   vi.stubGlobal('fetch', fetch);

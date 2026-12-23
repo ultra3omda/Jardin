@@ -19,6 +19,11 @@ const TEMPORARY_REFUSALS = [408, 429];
 const LOGOUT_TIMEOUT = 5_000;
 
 export async function POST(request: NextRequest, ctx: Context): Promise<NextResponse> {
+  // Any page of the web can make a browser send us a form. Signed in that way to
+  // somebody else's account, a visitor would hand over what they type there.
+  if (request.headers.get('sec-fetch-site') === 'cross-site') {
+    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+  }
   const action = ctx.params.action?.join('/') ?? '';
   switch (action) {
     case 'login':
