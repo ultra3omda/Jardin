@@ -75,6 +75,21 @@ describe('ResendService', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(['parent-7f3a@import.invalid', 'parent-0000@import.klasso.tn'])(
+    'sends nothing to an address nobody can read (%s)',
+    async (to) => {
+      expect(await service.send({ ...MAIL, to })).toEqual({
+        success: false,
+        skipped: true,
+        error: 'NO_REAL_ADDRESS',
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(logs()).toContain('notification');
+      expect(logs()).not.toContain(to);
+    },
+  );
+
   it('sends nothing when it cannot tell whether the school is a demo', async () => {
     isDemo.mockRejectedValue(new Error('connection lost'));
 
