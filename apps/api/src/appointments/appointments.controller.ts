@@ -16,10 +16,10 @@ import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { PageQueryDto } from '../student-health/shared/list-page';
 import { AppointmentSlotsService } from './appointment-slots.service';
 import { AppointmentsService } from './appointments.service';
 import {
-  AgendaQueryDto,
   AppointmentDto,
   AppointmentSlotDto,
   AppointmentsPageDto,
@@ -122,14 +122,27 @@ export class AppointmentsController {
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
   @ApiOperation({
-    summary: 'The appointments of the school, the next one first',
+    summary: 'The appointments to come, the next one first',
     description: 'Of their own agenda only for a teacher.',
   })
   agenda(
     @CurrentUser() u: AuthenticatedUser,
-    @Query() query: AgendaQueryDto,
+    @Query() query: PageQueryDto,
   ): Promise<AppointmentsPageDto> {
-    return this.service.agenda(query, u);
+    return this.service.agenda('upcoming', query, u);
+  }
+
+  @Get('past')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'The appointments whose time has passed, the latest first',
+    description: 'Of their own agenda only for a teacher.',
+  })
+  pastAgenda(
+    @CurrentUser() u: AuthenticatedUser,
+    @Query() query: PageQueryDto,
+  ): Promise<AppointmentsPageDto> {
+    return this.service.agenda('past', query, u);
   }
 
   @Patch(':id')

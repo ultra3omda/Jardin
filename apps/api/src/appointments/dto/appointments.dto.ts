@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AppointmentStatus, UserRole } from '@prisma/client';
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
-import { PageDto, PageQueryDto } from '../../student-health/shared/list-page';
+import { PageDto } from '../../student-health/shared/list-page';
 import { IsInstant } from '../../student-health/shared/request-fields';
 
 export class CreateTypeDto {
@@ -36,15 +36,6 @@ export class BookDto {
 
 export class StatusDto {
   @ApiProperty({ enum: AppointmentStatus }) @IsEnum(AppointmentStatus) status!: AppointmentStatus;
-}
-
-const PERIODS = ['upcoming', 'past'] as const;
-
-export class AgendaQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ enum: PERIODS, default: 'upcoming' })
-  @IsOptional()
-  @IsIn(PERIODS)
-  period?: (typeof PERIODS)[number];
 }
 
 export class AppointmentStaffDto {

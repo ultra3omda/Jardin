@@ -80,7 +80,7 @@ export function listAgenda(
   period: Period,
   request: PageRequest,
 ): Promise<{ items: Appointment[]; total: number }> {
-  return apiGet(`${pagePath(BASE, request)}&period=${period}`, token);
+  return apiGet(pagePath(period === 'past' ? `${BASE}/past` : BASE, request), token);
 }
 
 export function deleteSlot(token: string, id: string): Promise<void> {

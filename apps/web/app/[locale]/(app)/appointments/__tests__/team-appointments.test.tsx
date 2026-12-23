@@ -23,16 +23,15 @@ const TEAM = [
   { id: 'sami', firstName: 'Sami', lastName: 'Gharbi', role: 'TEACHER' },
 ];
 
-/** An agenda that answers for the period it is asked. */
+const pageOf = (items: unknown[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
+
 function schoolWith(
   { upcoming = [], past = [], slots = [] }: Record<string, unknown[]>,
   routes: Routes = {},
 ): SentRequest[] {
   return fakeSchoolRoutes({
-    'GET /api/appointments': ({ query }) => {
-      const items = query.get('period') === 'past' ? past : upcoming;
-      return { items, total: items.length, page: 1, pageSize: 25 };
-    },
+    'GET /api/appointments': () => pageOf(upcoming),
+    'GET /api/appointments/past': () => pageOf(past),
     'GET /api/appointments/slots': () => slots,
     'GET /api/appointments/types': () => TYPES,
     'GET /api/appointments/staff': () => TEAM,

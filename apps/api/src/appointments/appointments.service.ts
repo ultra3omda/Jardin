@@ -15,13 +15,12 @@ import {
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { pageOf } from '../student-health/shared/list-page';
+import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
 import { childrenOf } from '../students/student-visibility';
 import { AppointmentNotices } from './appointment-notices.service';
 import { FREE, REACHED_FROM, REFUSALS, slotsFor, WORKS_HERE } from './appointment-rules';
 import { type AppointmentRow, AppointmentViews, WITH_SLOT } from './appointment-views.service';
 import type {
-  AgendaQueryDto,
   AppointmentDto,
   AppointmentsPageDto,
   BookDto,
@@ -70,10 +69,17 @@ export class AppointmentsService {
     });
   }
 
-  /** The appointments of the agendas that a member of the team keeps: the next one first. */
-  async agenda(query: AgendaQueryDto, user: AuthenticatedUser): Promise<AppointmentsPageDto> {
+  /**
+   * The appointments of the agendas that a member of the team keeps: the next one
+   * first, or the past ones from the latest.
+   */
+  async agenda(
+    period: 'upcoming' | 'past',
+    query: PageQueryDto,
+    user: AuthenticatedUser,
+  ): Promise<AppointmentsPageDto> {
     const now = new Date();
-    const isPast = query.period === 'past';
+    const isPast = period === 'past';
     const where: Prisma.AppointmentWhereInput = {
       tenantId: user.tenantId!,
       slot: { ...slotsFor(user), endsAt: isPast ? { lte: now } : { gt: now } },

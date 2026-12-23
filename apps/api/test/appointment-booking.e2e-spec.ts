@@ -45,11 +45,11 @@ describe('Appointments of the families (e2e)', () => {
   const mine = async (reader: Account) =>
     (await harness.as(reader).get(`${APPOINTMENTS}/mine`).expect(200)).body;
 
-  const listFor = async (reader: Account, period = 'upcoming') =>
-    (await harness.as(reader).get(`${APPOINTMENTS}?period=${period}`).expect(200)).body;
+  const listFor = async (reader: Account, path = '') =>
+    (await harness.as(reader).get(`${APPOINTMENTS}${path}`).expect(200)).body;
 
-  const idsFor = async (reader: Account, period?: string): Promise<string[]> =>
-    (await listFor(reader, period)).items.map(({ id }: { id: string }) => id);
+  const idsFor = async (reader: Account, path?: string): Promise<string[]> =>
+    (await listFor(reader, path)).items.map(({ id }: { id: string }) => id);
 
   describe('booking', () => {
     it('says with whom, about which child and why', async () => {
@@ -246,10 +246,10 @@ describe('Appointments of the families (e2e)', () => {
       await desk.letPass(goneSlot);
 
       expect(await idsFor(teacher)).toEqual([next, last]);
-      expect(await idsFor(teacher, 'past')).toEqual([gone]);
+      expect(await idsFor(teacher, '/past')).toEqual([gone]);
       const { body } = await harness
         .as(teacher)
-        .get(`${APPOINTMENTS}?period=upcoming&page=2&pageSize=1`)
+        .get(`${APPOINTMENTS}?page=2&pageSize=1`)
         .expect(200);
       expect(body).toMatchObject({ items: [{ id: last }], total: 2, page: 2, pageSize: 1 });
       expect((await mine(parent)).map(({ id }: { id: string }) => id)).toEqual([next, last, gone]);
