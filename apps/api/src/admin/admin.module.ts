@@ -2,6 +2,8 @@ import { Module, OnApplicationBootstrap } from '@nestjs/common';
 
 import { EmailModule } from '../common/email/email.module';
 import { DnsModule } from '../dns/dns.module';
+import { SchoolActivityController } from './activity/school-activity.controller';
+import { SchoolActivityService } from './activity/school-activity.service';
 import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
 import { DomainProvisioningService } from './domain-provisioning.service';
@@ -17,7 +19,13 @@ import { TenantsService } from './tenants.service';
 
 @Module({
   imports: [EmailModule, DnsModule],
-  controllers: [InviteTokensController, TenantsController, AuditController, PlatformAnalyticsController],
+  controllers: [
+    InviteTokensController,
+    TenantsController,
+    AuditController,
+    SchoolActivityController,
+    PlatformAnalyticsController,
+  ],
   providers: [
     InviteTokensService,
     SchoolInvitationsService,
@@ -25,6 +33,7 @@ import { TenantsService } from './tenants.service';
     TenantSummariesService,
     TenantsService,
     AuditService,
+    SchoolActivityService,
     PlatformAnalyticsService,
     DomainProvisioningService,
   ],
