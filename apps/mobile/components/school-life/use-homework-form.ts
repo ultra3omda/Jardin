@@ -52,7 +52,7 @@ export function useHomeworkForm(onSaved: (homework: Homework) => void) {
       onSaved(homework);
     },
   });
-  const send = useSendOnce(saving.mutate);
+  const send = useSendOnce(saving.mutateAsync);
 
   return {
     texts,

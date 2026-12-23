@@ -35,7 +35,7 @@ export function ConfirmedAction({
       onClose();
     },
   });
-  const confirm = useSendOnce(action.mutate);
+  const confirm = useSendOnce(action.mutateAsync);
   return (
     <ConfirmDialog
       visible

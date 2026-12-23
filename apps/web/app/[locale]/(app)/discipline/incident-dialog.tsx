@@ -47,7 +47,7 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
       onClose();
     },
   });
-  const save = useSendOnce(saving.mutate);
+  const save = useSendOnce(saving.mutateAsync);
 
   return (
     <CrudModal

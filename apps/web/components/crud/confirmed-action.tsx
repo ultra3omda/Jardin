@@ -49,7 +49,7 @@ export function ConfirmedAction({
     },
     onError: (error) => toast.error(`${notDone} ${errorMessage(error)}`),
   });
-  const confirm = useSendOnce(action.mutate);
+  const confirm = useSendOnce(action.mutateAsync);
 
   return (
     <ConfirmDialog open {...question} loading={action.isPending} onConfirm={() => confirm()} />

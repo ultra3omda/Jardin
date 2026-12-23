@@ -48,7 +48,7 @@ export function useObservationForm() {
       return queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
     },
   });
-  const send = useSendOnce(saving.mutate);
+  const send = useSendOnce(saving.mutateAsync);
 
   function change(said: Partial<ObservationWords>) {
     setWords((known) => ({ ...known, ...said }));

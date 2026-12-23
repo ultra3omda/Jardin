@@ -63,7 +63,7 @@ export function JournalComposer({
       onClose();
     },
   });
-  const send = useSendOnce(saving.mutate);
+  const send = useSendOnce(saving.mutateAsync);
 
   function submit() {
     const changes = changesTo(stored, typed);

@@ -50,7 +50,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
-  const send = useSendOnce(saving.mutate);
+  const send = useSendOnce(saving.mutateAsync);
 
   function save() {
     const found = findErrors(texts);

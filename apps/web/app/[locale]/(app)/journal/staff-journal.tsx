@@ -133,7 +133,7 @@ function EntryDialog({
       onSaved(date);
     },
   });
-  const save = useSendOnce(saving.mutate);
+  const save = useSendOnce(saving.mutateAsync);
 
   return (
     <CrudModal

@@ -75,7 +75,7 @@ export function useActivityForm(ownClassId: string, onSaved: (activity: Activity
       onSaved(activity);
     },
   });
-  const send = useSendOnce(saving.mutate);
+  const send = useSendOnce(saving.mutateAsync);
 
   function toActivity(): NewActivity {
     const { day } = texts;

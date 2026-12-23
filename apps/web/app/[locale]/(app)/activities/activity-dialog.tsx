@@ -67,7 +67,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
       onClose();
     },
   });
-  const save = useSendOnce(saving.mutate);
+  const save = useSendOnce(saving.mutateAsync);
 
   return (
     <CrudModal

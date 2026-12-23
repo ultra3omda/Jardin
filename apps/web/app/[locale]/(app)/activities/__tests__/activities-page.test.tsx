@@ -457,6 +457,30 @@ describe('The activities page', () => {
       );
     });
 
+    it('keep the day and the pupil that were chosen as long as the answer is awaited', async () => {
+      let answer: (filled: unknown) => void = () => undefined;
+      openSchool({
+        onWrite: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      });
+      renderScreen(<ActivitiesPage />);
+
+      await open('Participants : Sortie au zoo');
+      await press('Inscrire les présents');
+      expect(screen.getByLabelText("Jour de l'appel")).toBeDisabled();
+      answer({ items: [LINA], total: 1, present: 1, late: 0, added: 1 });
+      expect(await screen.findByText('Inscription faite : 1 élève.')).toBeInTheDocument();
+      expect(screen.getByLabelText("Jour de l'appel")).toBeEnabled();
+
+      await chooseOmar();
+      await press('Inscrire');
+      expect(screen.getByRole('combobox', { name: /élève/i })).toBeDisabled();
+      answer(LINA);
+      await waitFor(() => expect(screen.getByRole('combobox', { name: /élève/i })).toBeEnabled());
+    });
+
     it('are not said to be nobody when they could not be loaded', async () => {
       let isDown = true;
       openSchool({ participants: () => (isDown ? refuse(500) : [LINA]) });

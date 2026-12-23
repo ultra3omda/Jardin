@@ -47,7 +47,7 @@ function useParticipantsChange<Input, Output>(
       onChanged?.();
     },
   });
-  return { ...changing, send: useSendOnce(changing.mutate) };
+  return { ...changing, send: useSendOnce(changing.mutateAsync) };
 }
 
 interface Props {
@@ -132,6 +132,7 @@ function FromRollCall({ activity }: { activity: Activity }) {
               setDay(event.target.value);
               filling.reset();
             }}
+            disabled={filling.isPending}
             className="w-auto"
           />
         </div>
@@ -214,6 +215,7 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
               setStudentId(id);
               adding.reset();
             }}
+            disabled={adding.isPending}
           />
         </div>
         <Button

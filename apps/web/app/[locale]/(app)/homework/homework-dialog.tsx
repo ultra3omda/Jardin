@@ -65,7 +65,7 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
       onClose();
     },
   });
-  const save = useSendOnce(saving.mutate);
+  const save = useSendOnce(saving.mutateAsync);
 
   return (
     <CrudModal

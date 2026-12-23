@@ -83,7 +83,7 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
-  const save = useSendOnce(saving.mutate);
+  const save = useSendOnce(saving.mutateAsync);
 
   return (
     <CrudModal open title="Nouvelle observation" onClose={onClose} dismissible={false}>
