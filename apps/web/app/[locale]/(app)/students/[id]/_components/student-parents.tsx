@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { RELATION_LABELS } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -102,7 +103,7 @@ function LinkedParent({ link }: { link: ParentRelation }) {
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
           <span>{nameOf(link)}</span>
           {!isOpen(link) ? (
-            <Badge>Compte fermé</Badge>
+            <ClosedAccountBadge />
           ) : (
             link.isPrimaryContact && <Badge>Contact principal</Badge>
           )}

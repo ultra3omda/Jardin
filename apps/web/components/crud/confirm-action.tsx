@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmDialog, type ConfirmDialogProps } from '@/components/ui/confirm-dialog';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -12,8 +12,8 @@ interface Props extends Pick<ConfirmDialogProps, 'title' | 'description' | 'dest
   confirmLabel: string;
   /** What is done once confirmed. */
   action: (token: string) => Promise<unknown>;
-  /** What is read again afterwards, done or not: a refusal often means that it had changed. */
-  refresh: QueryKey;
+  /** The kinds of data read again, done or not: a refusal often means that they had changed. */
+  refresh: readonly string[];
   /** Said once it is done. */
   done: string;
   onClose: () => void;
@@ -31,7 +31,7 @@ export function ConfirmAction({ action, refresh, done, onClose, ...dialog }: Pro
     onSuccess: () => toast.success(done),
     onError: (error) => toast.error(errorText(error)),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: refresh });
+      refresh.forEach((kind) => void queryClient.invalidateQueries({ queryKey: [kind] }));
       // A toast stays under an open dialog: the reason of a refusal would not be seen.
       onClose();
     },

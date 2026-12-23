@@ -188,7 +188,7 @@ describe('Timetable of a class', () => {
 
     expect(screen.getByRole('table')).toHaveTextContent('À réattribuer');
     expect(screen.getByRole('table')).not.toHaveTextContent('Gharbi');
-    expect(screen.getByText('Compte fermé')).toBeInTheDocument();
+    expect(screen.getByText('Compte désactivé')).toBeInTheDocument();
   });
 });
 

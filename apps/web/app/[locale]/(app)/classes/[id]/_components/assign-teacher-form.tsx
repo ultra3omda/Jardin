@@ -6,6 +6,7 @@ import type { Route } from 'next';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { NoSubjectHint } from '@/components/classes/no-subject-hint';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
@@ -15,7 +16,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
-import { NoSubjectHint, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { NO_SUBJECT, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
 const assignmentSchema = z.object({
@@ -89,7 +90,9 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
         </FormField>
       )}
       <div className="space-y-3 sm:col-span-full">
-        {choices.subjects.length === 0 && !isKindergarten && <NoSubjectHint />}
+        {choices.subjects.length === 0 && !isKindergarten && (
+          <NoSubjectHint>{NO_SUBJECT}</NoSubjectHint>
+        )}
         <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"

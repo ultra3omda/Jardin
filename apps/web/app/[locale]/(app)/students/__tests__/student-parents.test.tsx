@@ -185,7 +185,7 @@ describe('The parents of a pupil', () => {
     const { user, section } = await openParents();
 
     const [mother] = section.getAllByRole('listitem');
-    expect(mother).toHaveTextContent('Compte fermé');
+    expect(mother).toHaveTextContent('Compte désactivé');
     expect(mother).not.toHaveTextContent('Contact principal');
     expect(section.getByText(/Aucun contact principal/)).toBeInTheDocument();
 

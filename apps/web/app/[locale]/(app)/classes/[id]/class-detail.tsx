@@ -10,12 +10,12 @@ import { ApiError } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSubjects } from '@/lib/school/use-subjects';
 
 import { ClassRoster } from './_components/class-roster';
 import { ClassTeachers } from './_components/class-teachers';
 import { ClassTimetable } from './_components/class-timetable';
 import { Section } from './_components/section';
-import { useSubjects } from './_components/use-class-choices';
 
 const NOT_FOUND = 404;
 

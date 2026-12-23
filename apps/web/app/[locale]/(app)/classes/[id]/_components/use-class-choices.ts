@@ -1,14 +1,9 @@
 'use client';
 
 import { listTeachers } from '@/lib/api/staff';
-import { listSubjects, type Subject } from '@/lib/api/subjects';
-import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import { useResource } from '@/lib/hooks/use-resource';
 import { subjectsOfLevel } from '@/lib/school/subjects-of-level';
-
-/** Every subject of the school. */
-export function useSubjects(): UseResourceResult<Subject[]> {
-  return useResource(['subjects', 'items'], async (token) => (await listSubjects(token)).items);
-}
+import { useSubjects } from '@/lib/school/use-subjects';
 
 /** What the direction chooses from: the teachers of the school, the subjects of the level. */
 export function useClassChoices(level: string) {

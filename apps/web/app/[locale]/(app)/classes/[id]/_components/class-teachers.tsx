@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { Button } from '@/components/ui/button';
 import { removeClassTeacher, type ClassTeacher, type SchoolClass } from '@/lib/api/classes';
@@ -88,11 +89,7 @@ function Assignment({ assignment }: { assignment: ClassTeacher }) {
           Principal
         </span>
       )}
-      {assignment.teacher?.isActive === false && (
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-          Compte fermé
-        </span>
-      )}
+      {assignment.teacher?.isActive === false && <ClosedAccountBadge />}
     </span>
   );
 }

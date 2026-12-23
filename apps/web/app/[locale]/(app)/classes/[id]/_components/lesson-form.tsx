@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { z } from 'zod';
 
+import { NoSubjectHint } from '@/components/classes/no-subject-hint';
 import { DAYS } from '@/components/classes/timetable-grid';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
-import { NoSubjectHint, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { NO_SUBJECT, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
 const MISSING = 'À renseigner.';
@@ -119,7 +120,9 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
         <Input maxLength={MAX_ROOM_LENGTH} placeholder="Salle 12" {...register('room')} />
       </FormField>
       <div className="space-y-3 sm:col-span-full">
-        {choices.subjects.length === 0 && !terms.isKindergarten && <NoSubjectHint />}
+        {choices.subjects.length === 0 && !terms.isKindergarten && (
+          <NoSubjectHint>{NO_SUBJECT}</NoSubjectHint>
+        )}
         {add.error && (
           <p role="alert" className="text-sm text-destructive">
             {errorText(add.error)}
