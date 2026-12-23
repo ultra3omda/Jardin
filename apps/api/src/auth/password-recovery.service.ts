@@ -7,12 +7,13 @@ import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
 import { ResendService } from '../common/email/resend.service';
 import { ResetPasswordEmail } from '../common/email/templates/reset-password';
+import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { normalizeEmail } from '../users/accounts/new-account';
 import { AccountSessionsService } from './core/account-sessions.service';
 import { AuthTrailService } from './core/auth-trail.service';
-import { PasswordLinksService } from './core/password-links.service';
+import { PasswordLinksService, type PasswordLink } from './core/password-links.service';
 import { openAccountsWhere } from './utils/open-accounts.utils';
 import type { RequestMeta } from './utils/request-meta.utils';
 import { hashRefreshToken } from './utils/token.utils';
@@ -136,38 +137,48 @@ export class PasswordRecoveryService {
   // ===== Private =====
 
   private async sendLink(recipient: Recipient, meta: RequestMeta): Promise<void> {
-    const { id, email, firstName, tenant } = recipient;
+    const { id, tenant } = recipient;
     try {
-      const resetUrl = await this.passwordLinks.mintOnRequest(
+      const link = await this.passwordLinks.mintOnRequest(
         { id, tenantSlug: tenant?.slug ?? null },
         RESET_TOKEN_TTL_MS,
         meta,
       );
-      if (!resetUrl) {
+      if (!link) {
         this.logger.warn(`No reset link for userId=${id}: too many were sent lately`);
         return;
       }
-      const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
-      const result = await this.resend.send({
+      const failure = await this.mailLink(recipient, link);
+      if (!failure) return;
+      this.logger.warn(`Reset email could not be sent to userId=${id}: ${failure}`);
+      await this.passwordLinks.drop(link);
+    } catch (err) {
+      this.logger.error(`No reset link for userId=${id}: ${errorKind(err)}`);
+    }
+  }
+
+  /** @returns why the mail did not leave, or null when it did. */
+  private async mailLink(
+    { email, firstName, tenant }: Recipient,
+    { url }: PasswordLink,
+  ): Promise<string | null> {
+    const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
+    try {
+      const { success, error = 'unknown' } = await this.resend.send({
         tenantId: tenant?.id ?? null,
         kind: 'password-reset',
         to: email,
         subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'Klasso'}`,
         template: createElement(ResetPasswordEmail, {
           firstName,
-          resetUrl,
+          resetUrl: url,
           brand: { ...DEFAULT_BRAND, ...storedBrand },
           tenantName: tenant?.name,
         }),
       });
-      if (!result.success) {
-        this.logger.warn(
-          `Reset email could not be sent to userId=${id}: ${result.error ?? 'unknown'}`,
-        );
-      }
+      return success ? null : error;
     } catch (err) {
-      const reason = err instanceof Error ? err.name : 'unknown error';
-      this.logger.error(`Reset email could not be sent to userId=${id}: ${reason}`);
+      return errorKind(err);
     }
   }
 

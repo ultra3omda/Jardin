@@ -10,6 +10,11 @@ import { generateRefreshToken, hashRefreshToken } from '../utils/token.utils';
 /** Links somebody can be sent on request, so that nobody fills a mailbox with them. */
 const ON_REQUEST = { links: 5, windowMs: 6 * 60 * 60 * 1000 };
 
+export interface PasswordLink {
+  id: string;
+  url: string;
+}
+
 /** Whoever the link is for. `tenantSlug` is null for platform accounts. */
 export interface PasswordLinkOwner {
   id: string;
@@ -29,35 +34,51 @@ export class PasswordLinksService {
   ) {}
 
   /**
-   * A link for whoever asked for one, or says to be them. Null when the account
-   * was sent enough of them lately: those still work.
+   * A link for whoever asked for one, or says to be them. Null when enough of
+   * them are waiting in the mailbox: those still work.
    */
   async mintOnRequest(
     owner: PasswordLinkOwner,
     ttlMs: number,
     meta: RequestMeta,
-  ): Promise<string | null> {
+  ): Promise<PasswordLink | null> {
     return this.prisma.$transaction(async (tx) => {
       // Requests for the same account take turns, or each would miss the others.
       const turn = `password links: ${owner.id}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${turn}, 0))`;
-      const sent = await tx.passwordResetToken.count({
-        where: { userId: owner.id, createdAt: { gt: new Date(Date.now() - ON_REQUEST.windowMs) } },
+      const waiting = await tx.passwordResetToken.count({
+        where: {
+          userId: owner.id,
+          consumedAt: null,
+          createdAt: { gt: new Date(Date.now() - ON_REQUEST.windowMs) },
+        },
       });
-      return sent < ON_REQUEST.links ? this.mint(owner, ttlMs, meta, tx) : null;
+      return waiting < ON_REQUEST.links ? this.create(tx, owner, ttlMs, meta) : null;
     });
   }
 
-  async mint(
+  /** @returns the address of the page where the password is chosen. */
+  async mint(owner: PasswordLinkOwner, ttlMs: number): Promise<string> {
+    const { url } = await this.create(this.prisma, owner, ttlMs, {});
+    return url;
+  }
+
+  /** Forgets a link that did not leave, so that it does not count as one sent. */
+  async drop({ id }: PasswordLink): Promise<void> {
+    await this.prisma.passwordResetToken.deleteMany({ where: { id } });
+  }
+
+  private async create(
+    db: Pick<Prisma.TransactionClient, 'passwordResetToken'>,
     owner: PasswordLinkOwner,
     ttlMs: number,
-    meta: RequestMeta = {},
-    db: Pick<Prisma.TransactionClient, 'passwordResetToken'> = this.prisma,
-  ): Promise<string> {
+    meta: RequestMeta,
+  ): Promise<PasswordLink> {
+    const id = createId();
     const token = generateRefreshToken();
     await db.passwordResetToken.create({
       data: {
-        id: createId(),
+        id,
         userId: owner.id,
         tokenHash: hashRefreshToken(token),
         expiresAt: new Date(Date.now() + ttlMs),
@@ -65,7 +86,7 @@ export class PasswordLinksService {
         userAgent: meta.userAgent,
       },
     });
-    return `${this.pageUrl(owner.tenantSlug, 'reset-password')}?token=${token}`;
+    return { id, url: `${this.pageUrl(owner.tenantSlug, 'reset-password')}?token=${token}` };
   }
 
   /** Uses a link up. False when it was used, or ended, in the meantime. */
