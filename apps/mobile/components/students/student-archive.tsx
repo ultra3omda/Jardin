@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, colors, fonts, radius } from '@klasso/ui-mobile';
+import { Refusal } from '@/components/ui/refusal';
 import { deleteStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
 
 /** Changes whether a pupil is in the archive; the lists and the counts of the classes follow. */
@@ -83,18 +84,5 @@ export function ArchivedNotice({
       ) : null}
       <Refusal error={restore.error} />
     </View>
-  );
-}
-
-/** Why the school did not do it, in the words of the server. */
-function Refusal({ error }: { error: Error | null }) {
-  if (!error) return null;
-  return (
-    <Text
-      accessibilityRole="alert"
-      style={{ marginTop: 8, fontSize: 13, fontFamily: fonts.body, color: colors.status.danger500 }}
-    >
-      {error.message}
-    </Text>
   );
 }

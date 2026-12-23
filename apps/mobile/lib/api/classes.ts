@@ -127,15 +127,14 @@ export function deleteClass(id: string): Promise<void> {
   return fetchApi<void>(`/api/classes/${id}`, { method: 'DELETE' });
 }
 
+/** Without a subject, the teacher has the whole class. */
 export function assignClassTeacher(
   classId: string,
-  teacherUserId: string,
-  subject: string,
-  isMainTeacher = false,
+  assignment: { teacherUserId: string; subject?: string },
 ): Promise<unknown> {
   return fetchApi<unknown>(`/api/classes/${classId}/teachers`, {
     method: 'POST',
-    body: JSON.stringify({ teacherUserId, subject, isMainTeacher }),
+    body: JSON.stringify({ ...assignment, isMainTeacher: false }),
   });
 }
 

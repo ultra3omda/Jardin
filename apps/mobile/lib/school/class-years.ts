@@ -1,4 +1,5 @@
 import { currentSchoolYear } from '@ecole-saas/shared';
+import { useState } from 'react';
 
 import type { ClassSummary } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/store';
@@ -26,6 +27,19 @@ export function yearToShow(classes: readonly ClassOfYear[], currentYear: string)
   const years = yearsOf(classes, currentYear);
   if (years.length === 0 || years.includes(currentYear)) return currentYear;
   return years.find((year) => year < currentYear) ?? years[0]!;
+}
+
+/** The classes of one school year at a time: the same names come back every September. */
+export function useClassesOfYear<T extends ClassOfYear>(classes: readonly T[]) {
+  const currentYear = useCurrentSchoolYear();
+  const [chosenYear, showYear] = useState<string | null>(null);
+  const year = chosenYear ?? yearToShow(classes, currentYear);
+  return {
+    classes: classes.filter(({ schoolYear }) => schoolYear === year),
+    year,
+    years: yearsOf(classes, currentYear),
+    showYear,
+  };
 }
 
 /** The classes a pupil can be put in: those of a year that is over are not offered any more. */

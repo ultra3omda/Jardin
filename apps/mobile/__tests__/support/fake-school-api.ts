@@ -1,6 +1,7 @@
 import { setAccessToken } from '@/lib/api/client';
 import { useAuthStore } from '@/lib/auth/store';
-import type { UserRole } from '@/lib/auth/types';
+import type { AuthTenant, UserRole } from '@/lib/auth/types';
+import { SCHOOL } from '@/lib/test-utils/sessions';
 
 /** What the API answers for one route: a body, or `refuse(status)`. */
 type Answer = (url: URL, body: unknown) => unknown;
@@ -77,7 +78,8 @@ export function pupilRoutes(students: ReturnType<typeof pupil>[]): Record<string
   };
 }
 
-export function signIn(role: UserRole): void {
+/** Signs in to a primary school of Tunis, or to the school described. */
+export function signIn(role: UserRole, school: Partial<AuthTenant> = {}): void {
   setAccessToken('token');
   useAuthStore.setState({
     accessToken: 'token',
@@ -90,6 +92,7 @@ export function signIn(role: UserRole): void {
       tenantId: 't1',
       locale: 'fr',
     },
+    tenant: { ...SCHOOL, ...school },
     isHydrated: true,
   });
 }
