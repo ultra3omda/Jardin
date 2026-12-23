@@ -96,6 +96,9 @@ const config: Config = {
         },
         surface: 'var(--surface)',
       },
+      textColor: {
+        primary: { DEFAULT: 'hsl(var(--primary-text))' },
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',

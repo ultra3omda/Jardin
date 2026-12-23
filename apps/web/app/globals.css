@@ -22,6 +22,9 @@
     /* Médina moderne (B) — teal primary brand, used app-wide (buttons, rings) */
     --primary: 181 83% 28%;
     --primary-foreground: 0 0% 100%;
+    /* Same colour as a link; a school with a pale brand gets a darker shade here
+       (lib/tenant/brand-style-tag.ts). */
+    --primary-text: var(--primary);
 
     --secondary: 192 30% 96%;
     --secondary-foreground: 192 45% 16%;
