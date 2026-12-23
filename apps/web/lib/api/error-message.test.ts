@@ -22,7 +22,7 @@ describe('errorMessage', () => {
   it('explains a business code that the API sends without any text', async () => {
     const error = await failure(400, { code: 'NO_ACTIVE_CONTRACT' });
 
-    expect(errorMessage(error)).toMatch(/contrat actif/);
+    expect(errorMessage(error)).toMatch(/ne couvre ce mois/);
   });
 
   it('speaks the language of the interface', async () => {
