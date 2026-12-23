@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 // V1.6 — simple passthrough proxy for /api/admin/* endpoints. Used by the
 // tenant-branding admin UI. Pure Bearer auth (no refresh cookie management).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(
-    `NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`,
-  );
-}
 
 interface Context {
   params: { action?: string[] };
@@ -57,7 +51,7 @@ async function passthrough(
     init.body = await request.text();
   }
 
-  const upstream = await fetch(`${API_URL}/api/admin${action ? `/${action}` : ''}${new URL(request.url).search}`, init);
+  const upstream = await upstreamFetch(`${API_URL}/api/admin${action ? `/${action}` : ''}${new URL(request.url).search}`, init);
   const text = await upstream.text();
   return new NextResponse(text || null, {
     status: upstream.status,

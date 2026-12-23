@@ -1,18 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { REFRESH_COOKIE_NAME, clearRefreshCookie, setRefreshCookie } from '@/lib/auth/cookies';
 import type { AuthResponse } from '@/lib/auth/types';
-
-// Use `||` (not `??`) so an empty string also falls back. Catches the
-// Vercel case where the env var exists but its value is `""`, which
-// would otherwise produce a relative URL and crash undici with
-// ERR_INVALID_URL.
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(
-    `NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`,
-  );
-}
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 interface Context {
   params: { action?: string[] };
@@ -54,7 +43,7 @@ export async function GET(request: NextRequest, ctx: Context): Promise<NextRespo
   if (!auth) {
     return NextResponse.json({ message: 'Missing Authorization header' }, { status: 401 });
   }
-  const upstream = await fetch(`${API_URL}/api/auth/me`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/auth/me`, {
     method: 'GET',
     headers: { Authorization: auth },
   });
@@ -68,7 +57,7 @@ export async function GET(request: NextRequest, ctx: Context): Promise<NextRespo
  */
 async function proxyAuthAction(request: NextRequest, action: string): Promise<NextResponse> {
   const body = await request.text();
-  const upstream = await fetch(`${API_URL}/api/auth/${action}`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/auth/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
@@ -95,7 +84,7 @@ async function proxyRefresh(request: NextRequest): Promise<NextResponse> {
   if (!cookie) {
     return NextResponse.json({ message: 'No refresh session' }, { status: 401 });
   }
-  const upstream = await fetch(`${API_URL}/api/auth/refresh`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/auth/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken: cookie.value }),
@@ -123,7 +112,7 @@ async function proxyRefresh(request: NextRequest): Promise<NextResponse> {
 async function proxyLogout(request: NextRequest): Promise<NextResponse> {
   const cookie = request.cookies.get(REFRESH_COOKIE_NAME);
   if (cookie) {
-    await fetch(`${API_URL}/api/auth/logout`, {
+    await upstreamFetch(`${API_URL}/api/auth/logout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: cookie.value }),
@@ -164,7 +153,7 @@ async function proxyPassthroughPost(
     }
     headers.Authorization = auth;
   }
-  const upstream = await fetch(`${API_URL}/api/auth/${action}`, {
+  const upstream = await upstreamFetch(`${API_URL}/api/auth/${action}`, {
     method: 'POST',
     headers,
     body,

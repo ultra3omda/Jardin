@@ -1,16 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_URL, upstreamFetch } from '@/lib/api/upstream';
 
 /**
  * T2b — Proxy passthrough /api/canteen-menus*  → NestJS API.
  * Uses [[...action]] so the base path GET /api/canteen-menus also resolves.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-if (!/^https?:\/\//.test(API_URL)) {
-  throw new Error(
-    `NEXT_PUBLIC_API_URL must be an absolute http(s) URL. Got: "${API_URL}"`,
-  );
-}
 
 interface Context {
   params: { action?: string[] };
@@ -62,7 +56,7 @@ async function passthrough(
     body = isMultipart ? await request.arrayBuffer() : await request.text();
   }
 
-  const upstream = await fetch(targetUrl, { method, headers, body });
+  const upstream = await upstreamFetch(targetUrl, { method, headers, body });
   const text = await upstream.text();
   return new NextResponse(text || null, {
     status: upstream.status,
