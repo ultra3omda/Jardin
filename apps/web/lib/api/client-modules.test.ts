@@ -1,7 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
+
+import { clientSources } from './__tests__/client-sources';
 
 /** Files that own a `fetch`: the client door, the server door, and a cached public read. */
 const DOORS = new Set(['lib/api/http.ts', 'lib/api/upstream.ts', 'lib/tenant/brand.ts']);
@@ -37,44 +36,25 @@ const NOT_MOVED_YET = new Set([
   'components/landing/demo-form.tsx',
 ]);
 
-const webDir = process.cwd();
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(join(webDir, dir), { withFileTypes: true }).flatMap((entry) => {
-    const path = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) return path === 'app/api' ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
-  });
+/** The files, but those of a list, whose code matches. */
+function filesWith(pattern: RegExp, except: Set<string>): string[] {
+  return clientSources
+    .filter(({ path, code }) => !except.has(path) && pattern.test(code))
+    .map(({ path }) => path);
 }
-
-const files = ['app', 'components', 'lib'].flatMap(sourceFiles);
 
 describe('requests of the web client', () => {
   it('finds the source files', () => {
-    expect(files.length).toBeGreaterThan(200);
-    expect(files.map((path) => relative(webDir, join(webDir, path)))).not.toContain('');
+    expect(clientSources.length).toBeGreaterThan(200);
   });
 
   it('all go through lib/api/http.ts', () => {
-    const offenders = files.filter(
-      (path) =>
-        !DOORS.has(path) &&
-        !NOT_MOVED_YET.has(path) &&
-        /(?<![A-Za-z.])fetch\s*\(|(?:globalThis|window)\.fetch/.test(
-          readFileSync(join(webDir, path), 'utf8'),
-        ),
-    );
+    const directCall = /(?<![A-Za-z.])fetch\s*\(|(?:globalThis|window)\.fetch/;
 
-    expect(offenders).toEqual([]);
+    expect(filesWith(directCall, new Set([...DOORS, ...NOT_MOVED_YET]))).toEqual([]);
   });
 
   it('reject with one single error class', () => {
-    const offenders = files.filter(
-      (path) =>
-        path !== 'lib/api/api-error.ts' &&
-        /class \w*ApiError\b/.test(readFileSync(join(webDir, path), 'utf8')),
-    );
-
-    expect(offenders).toEqual([]);
+    expect(filesWith(/class \w*ApiError\b/, new Set(['lib/api/api-error.ts']))).toEqual([]);
   });
 });

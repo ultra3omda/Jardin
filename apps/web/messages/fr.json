@@ -83,7 +83,7 @@
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",
-      "password-changed": "Votre mot de passe a été modifié. Connectez-vous avec le nouveau.",
+      "password-changed": "Votre nouveau mot de passe est enregistré. Utilisez-le pour vous connecter.",
       "account-deleted": "Votre compte a été supprimé."
     },
     "session": {

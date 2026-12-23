@@ -4,7 +4,8 @@ import { useAuthStore } from './use-auth-store';
 /**
  * Also the delay before a second try after a failure. When the answer to a
  * renewal got lost, the server takes the previous cookie again for 30 s only;
- * later, it sees a stolen cookie and signs the person out everywhere.
+ * later, it sees a stolen cookie and signs the person out everywhere. Trying
+ * again after a 429 is harmless: the API does not count the calls it blocks.
  */
 const CHECK_EVERY = 10_000;
 

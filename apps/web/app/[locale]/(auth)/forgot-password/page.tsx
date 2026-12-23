@@ -25,13 +25,17 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { ApiError, forgotPassword } from '@/lib/api/client';
+import { forgotPassword } from '@/lib/api/client';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import {
   forgotPasswordSchema,
   type ForgotPasswordFormValues,
 } from '@/lib/validation/auth.schemas';
 
+import { ResultTitle } from '../_components/result-title';
+
 export default function ForgotPasswordPage() {
+  const errorMessage = useErrorMessage();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -46,11 +50,7 @@ export default function ForgotPasswordPage() {
       await forgotPassword(values);
       setSubmitted(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setServerError(err.message);
-        return;
-      }
-      setServerError('Erreur réseau. Réessayez dans un instant.');
+      setServerError(errorMessage(err));
     }
   }
 
@@ -58,13 +58,13 @@ export default function ForgotPasswordPage() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <ResultTitle>
             <MailCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
             Email envoyé
-          </CardTitle>
+          </ResultTitle>
           <CardDescription>
             Si un compte existe à cette adresse, vous recevrez un email avec un lien
-            de réinitialisation. Le lien est valable 24 heures.
+            de réinitialisation.
           </CardDescription>
         </CardHeader>
         <CardContent>

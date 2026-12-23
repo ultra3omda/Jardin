@@ -83,7 +83,7 @@
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",
-      "password-changed": "Tu contraseña se ha modificado. Inicia sesión con la nueva.",
+      "password-changed": "Tu nueva contraseña está guardada. Úsala para iniciar sesión.",
       "account-deleted": "Tu cuenta se ha eliminado."
     },
     "session": {

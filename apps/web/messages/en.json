@@ -83,7 +83,7 @@
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
-      "password-changed": "Your password has been changed. Sign in with the new one.",
+      "password-changed": "Your new password is saved. Use it to sign in.",
       "account-deleted": "Your account has been deleted."
     },
     "session": {

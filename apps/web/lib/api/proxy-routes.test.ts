@@ -3,10 +3,12 @@
  * route handler of this application. A client written without its route only
  * ever gets a 404, which no unit test of the client can see.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { clientSources as sources } from './__tests__/client-sources';
 
 const webDir = process.cwd();
 
@@ -20,19 +22,6 @@ const VERBS: Record<string, string> = {
   apiPut: 'PUT',
   apiDelete: 'DELETE',
 };
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(join(webDir, dir), { withFileTypes: true }).flatMap((entry) => {
-    const path = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) return path === 'app/api' ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
-  });
-}
-
-const sources = ['app', 'components', 'lib'].flatMap(sourceFiles).map((path) => ({
-  path,
-  code: readFileSync(join(webDir, path), 'utf8'),
-}));
 
 /** The route file that answers a path such as `homework` or `public/demo-request`. */
 function routeOf(path: string): string | undefined {

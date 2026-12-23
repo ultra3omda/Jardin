@@ -29,22 +29,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ApiError, register } from '@/lib/api/client';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { registerSchema, type RegisterFormValues } from '@/lib/validation/auth.schemas';
 
-const CONTACT_EMAIL = 'ultra3omda@gmail.com';
-
-// Maps server-side invite error codes to FR copy. Centralised here for now;
-// will move into the i18n catalog in V1.5 Group D.
-const INVITE_ERROR_COPY: Record<string, string> = {
-  INVITE_TOKEN_UNKNOWN: "Ce lien d'invitation n'est pas reconnu. Demandez-en un nouveau.",
-  INVITE_TOKEN_EXPIRED: "Ce lien d'invitation a expiré. Demandez-en un nouveau.",
-  INVITE_TOKEN_CONSUMED: "Ce lien d'invitation a déjà été utilisé.",
-  INVITE_EMAIL_MISMATCH:
-    "Ce lien d'invitation est réservé à une autre adresse email. Connectez-vous avec l'email d'origine.",
-  INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER:
-    "Ce type d'invitation ne permet pas de créer un établissement. Contactez votre administrateur.",
-};
+const SUPPORT_EMAIL = 'support@klasso.tn';
 
 /**
  * Shown when the user lands on /register without a ?token= query param.
@@ -56,7 +45,7 @@ function NoInviteCard() {
       <CardHeader>
         <CardTitle>Inscription sur invitation</CardTitle>
         <CardDescription>
-          La création d&apos;un établissement sur École SaaS se fait uniquement sur
+          La création d&apos;un établissement sur Klasso se fait uniquement sur
           invitation.
         </CardDescription>
       </CardHeader>
@@ -65,14 +54,17 @@ function NoInviteCard() {
           Si vous avez reçu un lien par email, ouvrez-le directement — il contient le
           jeton d&apos;inscription nécessaire.
         </p>
+        <Button asChild className="w-full">
+          <Link href="/#demo-form">Demander une démo</Link>
+        </Button>
         <div className="rounded-md border bg-muted/40 p-4">
-          <p className="text-sm font-medium">Pour demander un accès :</p>
+          <p className="text-sm font-medium">Une question ? Écrivez-nous :</p>
           <a
-            href={`mailto:${CONTACT_EMAIL}?subject=Demande%20d'acc%C3%A8s%20%C3%89cole%20SaaS`}
+            href={`mailto:${SUPPORT_EMAIL}?subject=Demande%20d'acc%C3%A8s%20Klasso`}
             className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
-            {CONTACT_EMAIL}
+            {SUPPORT_EMAIL}
           </a>
         </div>
       </CardContent>
@@ -92,6 +84,7 @@ function NoInviteCard() {
 function RegisterFormCard({ inviteToken }: { inviteToken: string }) {
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
+  const errorMessage = useErrorMessage();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<RegisterFormValues>({
@@ -110,22 +103,11 @@ function RegisterFormCard({ inviteToken }: { inviteToken: string }) {
       setSession(session);
       router.push('/dashboard' as Route);
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === 'TENANT_SLUG_TAKEN') {
-          form.setError('tenant.slug', {
-            type: 'manual',
-            message: 'Ce slug est déjà utilisé. Choisissez-en un autre.',
-          });
-          return;
-        }
-        if (err.code && INVITE_ERROR_COPY[err.code]) {
-          setServerError(INVITE_ERROR_COPY[err.code] ?? err.message);
-          return;
-        }
-        setServerError(err.message);
+      if (err instanceof ApiError && err.code === 'TENANT_SLUG_TAKEN') {
+        form.setError('tenant.slug', { type: 'manual', message: errorMessage(err) });
         return;
       }
-      setServerError('Erreur réseau. Réessayez dans un instant.');
+      setServerError(errorMessage(err));
     }
   }
 
