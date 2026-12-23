@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Platform } from 'react-native';
 import { fetchApi } from './client';
+import { JOURNAL_KEY, type JournalPage } from './journal';
 import { LIVE_DATA_STALE_MS } from './live-data';
 
 // ---------------------------------------------------------------------------
@@ -8,25 +8,7 @@ import { LIVE_DATA_STALE_MS } from './live-data';
 // Lecture seule ; le backend scope déjà les données au rôle (parent → ses enfants).
 // ---------------------------------------------------------------------------
 
-export type ChildMood = 'HAPPY' | 'CALM' | 'TIRED' | 'UPSET' | 'SICK';
 export type ActivityCategory = 'ART' | 'MUSIC' | 'SPORT' | 'OUTING' | 'OTHER';
-
-export interface DailyLogEntry {
-  id: string;
-  studentId: string;
-  studentName: string;
-  date: string;
-  meals?: string | null;
-  nap?: string | null;
-  mood?: ChildMood | null;
-  bathroom?: string | null;
-  activitiesNote?: string | null;
-  generalNote?: string | null;
-  photoUrl?: string | null;
-  authorId: string;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface Activity {
   id: string;
@@ -60,7 +42,7 @@ interface ListResponse<T> {
 }
 
 export const SCHOOL_LIFE_KEYS = {
-  journal: ['school-life', 'journal'] as const,
+  journal: JOURNAL_KEY,
   activities: ['school-life', 'activities'] as const,
   canteen: ['school-life', 'canteen'] as const,
 };
@@ -68,7 +50,7 @@ export const SCHOOL_LIFE_KEYS = {
 export function useJournal() {
   return useQuery({
     queryKey: SCHOOL_LIFE_KEYS.journal,
-    queryFn: () => fetchApi<ListResponse<DailyLogEntry>>('/api/journal'),
+    queryFn: () => fetchApi<JournalPage>('/api/journal'),
     staleTime: LIVE_DATA_STALE_MS,
   });
 }
@@ -88,18 +70,6 @@ export function useCanteenMenus() {
 }
 
 // ── Write (admin + teacher) ──────────────────────────────────────────────────
-
-export interface CreateDailyLogInput {
-  studentId: string;
-  date: string;
-  mood?: ChildMood;
-  meals?: string;
-  nap?: string;
-  bathroom?: string;
-  activitiesNote?: string;
-  generalNote?: string;
-  photoUrl?: string;
-}
 
 export interface CreateActivityInput {
   name: string;
@@ -129,13 +99,6 @@ function clean<T extends object>(o: T): Partial<T> {
   return out as Partial<T>;
 }
 
-export function createDailyLog(input: CreateDailyLogInput): Promise<DailyLogEntry> {
-  return fetchApi<DailyLogEntry>('/api/journal', {
-    method: 'POST',
-    body: JSON.stringify(clean(input)),
-  });
-}
-
 export function createActivity(input: CreateActivityInput): Promise<Activity> {
   return fetchApi<Activity>('/api/activities', {
     method: 'POST',
@@ -151,51 +114,5 @@ export function createCanteenMenu(input: CreateCanteenMenuInput): Promise<Cantee
   return fetchApi<CanteenMenu>('/api/canteen-menus', {
     method: 'POST',
     body: JSON.stringify(clean(input)),
-  });
-}
-
-interface JournalPhotoUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-
-/**
- * Web only : ouvre l'appareil photo / la galerie (input file `capture`), demande
- * une URL signée R2, envoie l'image et renvoie l'URL publique finale.
- * Sur natif (Vague 12) → null.
- */
-export async function pickAndUploadJournalPhoto(): Promise<string | null> {
-  if (Platform.OS !== 'web') return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const doc: any = (globalThis as any).document;
-  if (!doc) return null;
-
-  return new Promise((resolve, reject) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/png,image/jpeg,image/webp';
-    // `capture` => propose directement la caméra sur mobile.
-    input.capture = 'environment';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return resolve(null);
-      try {
-        const signed = await fetchApi<JournalPhotoUploadResponse>('/api/journal/photo-upload-url', {
-          method: 'POST',
-          body: JSON.stringify({ contentType: file.type }),
-        });
-        const put = await fetch(signed.uploadUrl, {
-          method: 'PUT',
-          body: file,
-          headers: { 'Content-Type': file.type },
-        });
-        if (!put.ok) throw new Error(`Upload échoué (${put.status})`);
-        resolve(signed.finalUrl);
-      } catch (e) {
-        reject(e instanceof Error ? e : new Error('Upload échoué'));
-      }
-    };
-    input.click();
   });
 }

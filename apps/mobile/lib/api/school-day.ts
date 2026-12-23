@@ -12,6 +12,13 @@ function midnightOf(day: string): Date {
   return new Date(`${day.slice(0, 10)}T00:00:00Z`);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The day that comes `count` days later, or earlier when it is negative. */
+export function dayAfter(day: string, count = 1): string {
+  return new Date(midnightOf(day).getTime() + count * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** Whether this text is a day of the calendar: neither half-typed nor a 31 February. */
 export function isCalendarDay(text: string): boolean {
   const date = midnightOf(text);
@@ -24,4 +31,9 @@ export function formatDay(
   options: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' },
 ): string {
   return midnightOf(day).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
+}
+
+/** A day as a title says it: "jeudi 15 octobre 2026". */
+export function formatLongDay(day: string): string {
+  return formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }

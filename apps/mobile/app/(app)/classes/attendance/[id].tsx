@@ -3,15 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  FormField,
-  colors,
-  radius,
-} from '@klasso/ui-mobile';
+import { Button, ConfirmDialog, EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
 import {
   useRollCall,
   type AttendanceSheet,
@@ -19,7 +11,9 @@ import {
   type RollCallState,
   type SheetLine,
 } from '@/lib/api/attendance';
-import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { DayField } from '@/components/school-life/day-field';
+import { unsavedText } from '@/components/school-life/unsaved-text';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
 
 /**
  * Lot 2 — Pointage de présence d'une classe pour une date (admin + enseignant).
@@ -36,7 +30,6 @@ export default function AttendanceScreen() {
   const { id: classId } = useLocalSearchParams<{ id: string }>();
   const timeZone = useSchoolTimeZone();
   const [chosenDate, setChosenDate] = useState<string | null>(null);
-  const [typedDate, setTypedDate] = useState<string | null>(null);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
   const date = chosenDate ?? isoDateIn(timeZone);
@@ -45,15 +38,7 @@ export default function AttendanceScreen() {
 
   function moveTo(day: string) {
     setChosenDate(day);
-    setTypedDate(null);
     setPendingDate(null);
-  }
-
-  function typeDate(text: string) {
-    setTypedDate(text);
-    if (!isCalendarDay(text) || text === date) return;
-    if (unsavedCount > 0) setPendingDate(text);
-    else moveTo(text);
   }
 
   return (
@@ -68,17 +53,10 @@ export default function AttendanceScreen() {
         {sheet ? countsOf(rollCall, sheet) : ' '}
       </Text>
 
-      <FormField
-        label="Date"
-        value={typedDate ?? date}
-        onChangeText={typeDate}
-        onBlur={() => {
-          if (!pendingDate) setTypedDate(null);
-        }}
-        editable={!isSaving}
-        placeholder="AAAA-MM-JJ"
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
+      <DayField
+        day={date}
+        onDay={(day) => (unsavedCount > 0 ? setPendingDate(day) : moveTo(day))}
+        disabled={isSaving}
       />
 
       <Sheet rollCall={rollCall} timeZone={timeZone} />
@@ -91,10 +69,7 @@ export default function AttendanceScreen() {
         cancelLabel="Rester"
         destructive
         onConfirm={() => pendingDate && moveTo(pendingDate)}
-        onCancel={() => {
-          setPendingDate(null);
-          setTypedDate(null);
-        }}
+        onCancel={() => setPendingDate(null)}
       />
     </ScrollView>
   );
@@ -104,12 +79,6 @@ function countsOf({ statusOf }: RollCallState, { lines }: AttendanceSheet): stri
   const present = lines.filter((line) => statusOf(line) === 'PRESENT').length;
   const plural = (count: number) => (count > 1 ? 's' : '');
   return `${lines.length} élève${plural(lines.length)} · ${present} présent${plural(present)}`;
-}
-
-function unsavedText(count: number): string {
-  return count > 1
-    ? `${count} modifications ne sont pas enregistrées`
-    : "1 modification n'est pas enregistrée";
 }
 
 /** Says at any moment whether what is on the screen is stored. */
@@ -150,6 +119,7 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
           key={line.studentId}
           line={line}
           status={statusOf(line)}
+          isSaving={isSaving}
           onMark={(status) => mark(line, status)}
         />
       ))}
@@ -176,10 +146,13 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
 function PupilCard({
   line,
   status,
+  isSaving,
   onMark,
 }: {
   line: SheetLine;
   status: AttendanceStatus;
+  /** A mark made meanwhile would be lost: the sheet is replaced by what is stored. */
+  isSaving: boolean;
   onMark: (status: AttendanceStatus) => void;
 }) {
   const name = `${line.lastName} ${line.firstName}`;
@@ -212,6 +185,7 @@ function PupilCard({
               label={label}
               color={color}
               isChosen={status === value}
+              disabled={isSaving}
               onChoose={() => onMark(value)}
             />
           ))}
@@ -226,6 +200,7 @@ function StatusChoice({
   label,
   color,
   isChosen,
+  disabled,
   onChoose,
 }: {
   /** What a screen reader says: the pupil and the status. */
@@ -233,11 +208,13 @@ function StatusChoice({
   label: string;
   color: string;
   isChosen: boolean;
+  disabled: boolean;
   onChoose: () => void;
 }) {
   return (
     <Pressable
       onPress={onChoose}
+      disabled={disabled}
       accessibilityRole="radio"
       accessibilityLabel={name}
       aria-checked={isChosen}

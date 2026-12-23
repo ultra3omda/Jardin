@@ -194,3 +194,35 @@ it('shows a pupil already recorded in another class, without letting it be chang
   expect(screen.allByRole('radio', 'Ayari Amine : Présent')).toEqual([]);
   expect(screen.allByRole('radio', 'Bouzid Baya : Présent')).toHaveLength(1);
 });
+
+it('takes no mark while it is being saved: it would be lost', async () => {
+  let finish: () => void = () => undefined;
+  const api = openClass([AMINE, BAYA]);
+  const answer = global.fetch;
+  global.fetch = jest.fn(async (...call: Parameters<typeof fetch>) => {
+    const isSave = String(call[0]).endsWith('/bulk');
+    if (isSave) await new Promise<void>((resolve) => (finish = resolve));
+    return answer(...call);
+  }) as typeof fetch;
+  const screen = await openScreen();
+  await screen.press('Ayari Amine : Absent', 'radio');
+
+  await screen.press("Enregistrer l'appel");
+  const isBlocked = (name: string) =>
+    (screen.byRole('radio', name).props.accessibilityState as { disabled?: boolean }).disabled;
+  expect(isBlocked('Bouzid Baya : Absent')).toBe(true);
+
+  await screen.run(() => finish());
+  expect(api.callsTo(SAVE)).toHaveLength(1);
+  expect(isBlocked('Bouzid Baya : Absent')).toBeFalsy();
+});
+
+it('goes one day back without typing a date', async () => {
+  const api = openClass([AMINE, BAYA]);
+  const screen = await openScreen();
+
+  await screen.press('Jour précédent');
+
+  expect(api.callsTo(SHEET).at(-1)?.query.date).toBe('2026-10-14');
+  expect(screen.field('Date').props.value).toBe('2026-10-14');
+});
