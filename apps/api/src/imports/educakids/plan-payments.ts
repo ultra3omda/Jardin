@@ -34,6 +34,7 @@ export interface NewPayment {
 /** What an invoice of the first import lacks. A field that is left out is right as it is. */
 export interface PaymentRepair {
   invoiceId: string;
+  method: PaymentMethod;
   millimes: number;
   invoice: { externalRef: string; title: string; createdOn?: string; paidOn?: string };
   isLineMissing: boolean;
@@ -190,6 +191,7 @@ function repairOf(row: PaymentRow, stored: KnownPayment, externalRef: string): P
   const paidOn = isMisdated ? row.paidOn : stored.paidOn;
   return {
     invoiceId,
+    method: row.method,
     millimes,
     invoice: {
       externalRef,

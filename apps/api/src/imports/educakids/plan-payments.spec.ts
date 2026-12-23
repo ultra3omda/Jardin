@@ -224,6 +224,7 @@ describe('planPayments, for what the first import wrote', () => {
     expect(repair).toEqual([
       {
         invoiceId: 'old',
+        method: 'cash',
         millimes: 150_000,
         invoice: {
           externalRef: expect.stringMatching(/^ek-pay-v2-cash-[0-9a-f]{32}-1$/),

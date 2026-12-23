@@ -51,7 +51,7 @@ export const NOTES = {
   'post-dated-cheques': 'chèques à encaisser après cet export, enregistrés comme payés',
   'earlier-payments': 'paiements déjà importés, hors de la période de cet export : laissés ainsi',
   'time-zone': 'fuseau horaire de l’école différent de celui de la Tunisie',
-  'other-year': 'année scolaire de l’import différente de l’année en cours',
+  'other-year': 'année scolaire donnée qui n’est pas celle de l’export, ou pas l’année en cours',
 } as const;
 
 export type GapCode = keyof typeof GAPS;
