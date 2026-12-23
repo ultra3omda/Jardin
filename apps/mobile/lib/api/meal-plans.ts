@@ -1,4 +1,5 @@
 import { fetchApi } from './client';
+import { everyPage } from './list-page';
 
 /**
  * Régimes alimentaires (1 MealPlan / élève) — admin / personnel.
@@ -28,11 +29,6 @@ export interface MealPlan {
   updatedAt: string;
 }
 
-interface ListMealPlansResponse {
-  items: MealPlan[];
-  total: number;
-}
-
 export interface MealPlanInput {
   regime?: MealRegime;
   allergies?: string;
@@ -41,8 +37,9 @@ export interface MealPlanInput {
 
 export const MEAL_PLANS_KEY = ['meal-plans'] as const;
 
-export function listMealPlans(): Promise<ListMealPlansResponse> {
-  return fetchApi<ListMealPlansResponse>('/api/meal-plans');
+/** All of them: a pupil whose diet is missing here would read as having none. */
+export function listMealPlans(): Promise<MealPlan[]> {
+  return everyPage<MealPlan>('/api/meal-plans');
 }
 
 export function createMealPlan(

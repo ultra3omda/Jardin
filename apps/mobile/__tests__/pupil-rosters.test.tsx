@@ -1,8 +1,16 @@
 import { MealPlansSection } from '@/components/canteen/meal-plans-section';
 import { AssignStudentsSheet } from '@/components/transport/assign-students-sheet';
 import type { BusRoute } from '@/lib/api/transport';
-import { fakeSchoolApi, pupil, pupilRoutes, refuse, signIn } from './support/fake-school-api';
-import { close, open, press, RENDER_TIMEOUT_MS, texts } from './support/screen';
+import { fakeRegister } from './support/fake-register';
+import {
+  fakeSchoolApi,
+  LARGE_SCHOOL,
+  pupil,
+  pupilRoutes,
+  refuse,
+  signIn,
+} from './support/fake-school-api';
+import { close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
@@ -22,6 +30,7 @@ describe('Diets of the canteen', () => {
     await open(<MealPlansSection />);
 
     expect(texts()).toEqual([
+      '2 élèves',
       'Lina Trabelsi',
       'Régime non défini',
       'Ali Zouari',
@@ -52,6 +61,63 @@ describe('Diets of the canteen', () => {
     isDown = false;
     await press('Réessayer');
     expect(texts()).toContain('Halal · allergies : Arachides');
+  });
+
+  it('knows the allergy of every pupil of a large school, and finds one by name', async () => {
+    const diets = LARGE_SCHOOL.map(({ id }) => ({
+      id: `mp-${id}`,
+      studentId: id,
+      regime: 'HALAL',
+      allergies: id === 'zouari' ? 'Arachides' : null,
+    }));
+    fakeSchoolApi({ ...pupilRoutes(LARGE_SCHOOL), ...fakeRegister('/api/meal-plans', diets) });
+    await open(<MealPlansSection />);
+    expect(texts()).toContain('600 élèves');
+
+    await type('Rechercher un élève', 'zouari ali');
+    expect(texts()).toEqual(['1 élève sur 600', 'Ali Zouari', 'Halal · allergies : Arachides']);
+
+    await type('Rechercher un élève', 'nobody');
+    expect(texts()).toContain('Aucun résultat pour « nobody »');
+  });
+
+  it('asks before it removes a diet, and says what the kitchen will no longer see', async () => {
+    const calls = fakeSchoolApi({
+      ...pupilRoutes(PUPILS),
+      ...fakeRegister('/api/meal-plans', [HALAL_FOR_ALI]),
+    });
+    const removals = () => calls.filter(({ route }) => route.startsWith('DELETE'));
+    await open(<MealPlansSection />);
+    await press('Ali Zouari');
+    await press('Supprimer ce régime');
+
+    expect(texts()).toContain('Supprimer le régime de Ali Zouari ?');
+    expect(texts().join()).toContain('La cantine ne verra plus ce régime');
+    expect(removals()).toEqual([]);
+
+    await press('Supprimer');
+    expect(removals()).toEqual([{ route: 'DELETE /api/meal-plans/mp1', body: undefined }]);
+    expect(texts()).toEqual([
+      '2 élèves',
+      'Lina Trabelsi',
+      'Régime non défini',
+      'Ali Zouari',
+      'Régime non défini',
+    ]);
+  });
+
+  it('says that a diet is still there when it could not be removed', async () => {
+    fakeSchoolApi({
+      ...pupilRoutes(PUPILS),
+      ...fakeRegister('/api/meal-plans', [HALAL_FOR_ALI]),
+      'DELETE /api/meal-plans/mp1': () => refuse(503),
+    });
+    await open(<MealPlansSection />);
+    await press('Ali Zouari');
+    await press('Supprimer ce régime');
+    await press('Supprimer');
+
+    expect(texts().join()).toContain("Rien n'est supprimé.");
   });
 });
 
