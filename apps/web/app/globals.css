@@ -141,6 +141,11 @@
   textarea {
     @apply border-input;
   }
+  /* A radio or a file input is often hidden inside the label that is styled in its place:
+     the label is then what shows the keyboard focus. */
+  label:has(input.sr-only:focus-visible) {
+    @apply rounded-md outline outline-2 outline-offset-2 outline-ring;
+  }
   /* The dark teal of the light sections would not be readable on the dark bands. */
   .bg-navy-900 {
     --terracotta: 0.60 0.105 192;
