@@ -1,0 +1,101 @@
+import type { NoticeCatalogue } from './catalogue';
+
+const SEVERITY = { MINOR: 'leve', MAJOR: 'grave', SUSPENSION: 'suspensión' };
+
+export const es: NoticeCatalogue = {
+  message: ({ sender }) => ({
+    title: `Nuevo mensaje de ${sender}`,
+    body: `${sender} te ha enviado un nuevo mensaje.`,
+    action: 'Leer el mensaje',
+  }),
+  announcement: ({ title }) => ({
+    title: `Anuncio: ${title}`,
+    body: `Se ha publicado un nuevo anuncio: «${title}».`,
+    action: 'Leer el anuncio',
+  }),
+  grade: ({ student, course, period }) => ({
+    title: `Nueva nota: ${course}`,
+    body: `Se ha publicado una nueva nota de ${course} para ${student}${period ? ` (${period})` : ''}.`,
+    action: 'Ver las notas',
+  }),
+  absence: ({ student, day, isExcused }, format) => ({
+    title: `Ausencia de ${student}`,
+    body: `Se ha registrado una ausencia ${isExcused ? 'justificada' : 'no justificada'} de ${student} el ${format.day(day)}.`,
+    action: 'Ver las ausencias',
+  }),
+  invoice: ({ student, amount, currency }, format) => ({
+    title: 'Nueva factura',
+    body: `Se ha emitido una nueva factura de ${format.money(amount, currency)} para ${student}.`,
+    action: 'Ver la factura',
+  }),
+  'payment-reminder': (due, format) => ({
+    title: 'Recordatorio de pago',
+    body: `${due.fee} (${due.instalment}) de ${due.student}: ${format.money(due.amount, due.currency)}, con vencimiento el ${format.day(due.dueDay)}.`,
+    action: 'Ver mis facturas',
+  }),
+  observation: ({ title }) => ({
+    title: 'Nueva observación',
+    body: title,
+    action: 'Leer la observación',
+    discreet: { title: 'Nueva observación', body: 'Abre Klasso para leerla.' },
+  }),
+  'activity-report': ({ activity, title }) => ({
+    title: `Informe: ${activity}`,
+    body: title,
+    action: 'Leer el informe',
+  }),
+  appointment: ({ event, other, student, reason, at }, format) => {
+    const action = 'Ver mis citas';
+    if (event === 'confirmed') {
+      return {
+        title: 'Cita confirmada',
+        body: `Tu cita con ${other} está confirmada: ${format.moment(at)}.`,
+        action,
+      };
+    }
+    if (event === 'cancelled') {
+      return {
+        title: 'Cita cancelada',
+        body: `La cita con ${other} queda cancelada: ${format.moment(at)}.`,
+        action,
+      };
+    }
+    return {
+      title: 'Nueva solicitud de cita',
+      body: `${other} solicita una cita${student ? ` sobre ${student}` : ''}: ${format.moment(at)}.${reason ? ` Motivo: ${reason}.` : ''}`,
+      action,
+    };
+  },
+  discipline: ({ student, severity }) => ({
+    title: `Incidente de disciplina: ${student}`,
+    body: `Se ha registrado un incidente de disciplina (${SEVERITY[severity]}) de ${student}.`,
+    action: 'Ver el incidente',
+    discreet: {
+      title: `Un mensaje del centro sobre ${student}`,
+      body: 'Abre Klasso para leerlo.',
+    },
+  }),
+  infirmary: ({ student, outcome }) => {
+    const action = 'Ver los detalles';
+    const body = 'Abre Klasso para saber más.';
+    if (outcome === 'EMERGENCY') {
+      return {
+        title: `Urgencia en la enfermería: ${student}`,
+        body: `La enfermería atiende a ${student} de urgencia. Contacta con el centro cuanto antes.`,
+        action,
+        discreet: { title: `Urgente: contacta con el centro sobre ${student}`, body },
+      };
+    }
+    return {
+      title: `Visita a la enfermería: ${student}`,
+      body: `Tras pasar por la enfermería, ${student} tiene que volver a casa. Contacta con el centro.`,
+      action,
+      discreet: { title: `Contacta con el centro sobre ${student}`, body },
+    };
+  },
+  journal: ({ student, day }, format) => ({
+    title: `El día de ${student}`,
+    body: `El diario del ${format.day(day)} está listo para ${student}.`,
+    action: 'Leer el diario',
+  }),
+};

@@ -1,0 +1,168 @@
+import { SUPPORTED_LOCALES, type Locale } from '@ecole-saas/shared';
+import { describe, expect, it } from 'vitest';
+
+import type { Notice } from './notice';
+import { noticeText } from './notice-text';
+
+const AT = new Date('2026-12-02T09:30:00Z');
+const DAY = new Date('2026-12-02T00:00:00Z');
+const TUNIS = 'Africa/Tunis';
+
+/** One notice of each kind, with facts that are easy to find again in a text. */
+const NOTICES: Notice[] = [
+  { subject: 'message', sender: 'Sonia Trabelsi', conversationId: 'c1' },
+  { subject: 'announcement', title: 'Sortie au zoo', announcementId: 'n1' },
+  { subject: 'grade', student: 'Lina Ayari', course: 'Calcul', period: 'Trimestre 1' },
+  { subject: 'absence', student: 'Lina Ayari', day: DAY, isExcused: false },
+  { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND' },
+  {
+    subject: 'payment-reminder',
+    fee: 'Scolarité',
+    instalment: 'Tranche 2',
+    student: 'Lina Ayari',
+    amount: 300,
+    currency: 'TND',
+    dueDay: DAY,
+    installmentId: 'i1',
+  },
+  { subject: 'observation', title: 'Difficultés de langage', studentId: 's1' },
+  { subject: 'activity-report', activity: 'Potager', title: 'Première récolte', activityId: 'a1' },
+  ...(['requested', 'confirmed', 'cancelled'] as const).map(
+    (event): Notice => ({
+      subject: 'appointment',
+      event,
+      other: 'Mourad Ben Ali',
+      at: AT,
+      appointmentId: 'r1',
+    }),
+  ),
+  ...(['MINOR', 'MAJOR', 'SUSPENSION'] as const).map(
+    (severity): Notice => ({ subject: 'discipline', student: 'Lina Ayari', severity }),
+  ),
+  ...(['SENT_HOME', 'EMERGENCY'] as const).map(
+    (outcome): Notice => ({ subject: 'infirmary', student: 'Lina Ayari', outcome }),
+  ),
+  { subject: 'journal', student: 'Lina Ayari', day: DAY, studentId: 's1' },
+];
+
+const read = (notice: Notice, locale: Locale = 'fr') => {
+  const text = noticeText(notice, { locale, timeZone: TUNIS });
+  // Numbers and hours come with spaces that do not break: a reader sees plain ones.
+  const plain = (value: string): string => value.replace(/[\u00a0\u202f]/g, ' ');
+  return {
+    title: plain(text.title),
+    body: plain(text.body),
+    action: text.action,
+    subjectLine: plain(text.discreet.title),
+    push: `${plain(text.discreet.title)} ${plain(text.discreet.body)}`,
+  };
+};
+
+const noticeOf = <S extends Notice['subject']>(subject: S): Extract<Notice, { subject: S }> =>
+  NOTICES.find((notice) => notice.subject === subject) as Extract<Notice, { subject: S }>;
+
+describe('the text of a notice', () => {
+  it.each(SUPPORTED_LOCALES)('is whole in %s, whatever happened', (locale) => {
+    for (const notice of NOTICES) {
+      const { title, body, action, push } = read(notice, locale);
+
+      for (const text of [title, body, action, push]) {
+        expect(text.trim(), JSON.stringify(notice)).not.toBe('');
+        expect(text).not.toMatch(/undefined|null|NaN|\[object|\(\)/);
+      }
+    }
+  });
+
+  it('is in the language of whoever reads it', () => {
+    const absence = noticeOf('absence');
+
+    expect(read(absence, 'fr').title).toBe('Absence signalée pour Lina Ayari');
+    expect(read(absence, 'en').title).toBe('Lina Ayari was marked absent');
+    expect(read(absence, 'es').title).toBe('Ausencia de Lina Ayari');
+    expect(read(absence, 'ar').title).toMatch(/غياب.*Lina Ayari/);
+  });
+
+  it('gives the hour of an appointment by the clock of the school', () => {
+    const confirmed = NOTICES.find(
+      (notice) => notice.subject === 'appointment' && notice.event === 'confirmed',
+    )!;
+
+    expect(read(confirmed).body).toBe(
+      'Votre rendez-vous avec Mourad Ben Ali est confirmé : mercredi 2 décembre à 10:30.',
+    );
+  });
+
+  it('says whom and what a request for an appointment is about', () => {
+    const { body } = read({
+      subject: 'appointment',
+      event: 'requested',
+      other: 'Mourad Ben Ali',
+      student: 'Lina Ayari',
+      reason: 'Point sur la scolarité',
+      at: AT,
+      appointmentId: 'r1',
+    });
+
+    expect(body).toContain('Mourad Ben Ali');
+    expect(body).toContain('Lina Ayari');
+    expect(body).toContain('Point sur la scolarité');
+    expect(body).toContain('mercredi 2 décembre à 10:30');
+  });
+
+  it('gives an amount to the millime, with its currency', () => {
+    expect(read(noticeOf('invoice')).body).toContain('125,755 TND');
+    expect(read({ ...noticeOf('invoice'), amount: 1250.5 }).body).toContain('1 250,500 TND');
+    expect(read({ ...noticeOf('invoice'), currency: 'EUR' }).body).toContain('125,76 €');
+  });
+
+  it('says everything about the amount to pay: the page it leads to may not list it', () => {
+    const { body } = read(noticeOf('payment-reminder'));
+
+    for (const fact of ['Scolarité', 'Tranche 2', 'Lina Ayari', '300,000 TND', '2 décembre 2026']) {
+      expect(body).toContain(fact);
+    }
+  });
+
+  it('keeps the day of an absence, whatever the time zone', () => {
+    const text = noticeText(noticeOf('absence'), { locale: 'fr', timeZone: 'America/Montreal' });
+
+    expect(text.body).toContain('2 décembre 2026');
+  });
+
+  it('leaves out the period of a grade that has none', () => {
+    expect(read({ ...noticeOf('grade'), period: undefined }).body).toBe(
+      'Une nouvelle note en Calcul a été publiée pour Lina Ayari.',
+    );
+  });
+});
+
+describe('what shows on a locked phone or in a list of mails', () => {
+  it.each([
+    ['fr', /disciplin|incident|suspension|infirmerie|urgence infirmerie|langage/i],
+    ['en', /disciplin|incident|suspen|infirmary|nurse|langage/i],
+    ['es', /disciplin|incidente|suspensi|enfermer|langage/i],
+    ['ar', /انضباط|حادث|إيقاف|تمريض|عيادة|langage/],
+  ] as const)('never tells a matter of health or discipline (%s)', (locale, detail) => {
+    const sensitive = NOTICES.filter(({ subject }) =>
+      ['discipline', 'infirmary', 'observation'].includes(subject),
+    );
+
+    for (const notice of sensitive) {
+      const { title, body, push } = read(notice, locale);
+      expect(`${title} ${body}`, 'the detail is inside').toMatch(detail);
+      expect(push).not.toMatch(detail);
+    }
+  });
+
+  it('still says that an emergency cannot wait', () => {
+    const emergency = read({ subject: 'infirmary', student: 'Lina Ayari', outcome: 'EMERGENCY' });
+
+    expect(emergency.subjectLine).toBe("Urgent : contactez l'école au sujet de Lina Ayari");
+  });
+
+  it('is the text itself when it holds nothing private', () => {
+    const { title, subjectLine } = read(noticeOf('grade'));
+
+    expect(subjectLine).toBe(title);
+  });
+});
