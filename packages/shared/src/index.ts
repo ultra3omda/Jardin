@@ -105,6 +105,12 @@ export * from './tenant-brand';
 export * from './student-selection';
 
 // ============================================================================
+// Recherche dans une liste (sans accents, dans tous les ordres)
+// ============================================================================
+
+export * from './text-search';
+
+// ============================================================================
 // Calendrier scolaire (fuseau de l'école, année scolaire, période en cours)
 // ============================================================================
 

@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
@@ -8,7 +9,6 @@ import { AuditTrailService, type AuditEvent } from '../common/audit/audit-trail.
 import { PrismaService } from '../common/prisma/prisma.service';
 import { realChanges } from '../student-health/shared/entry-trace';
 import { inOrder, pageOf, pageOfIds } from '../student-health/shared/list-page';
-import { matchesName } from '../students/student-name-search';
 import type {
   CreateSecurityIncidentDto,
   ListSecurityIncidentsQueryDto,
@@ -65,7 +65,7 @@ export class SecurityIncidentsService {
       orderBy: NEWEST_FIRST,
     });
     const found = incidents.filter(({ location, description, resolutionNote }) =>
-      matchesName([location, description, resolutionNote].join(' '), search),
+      matchesSearch([location, description, resolutionNote].join(' '), search),
     );
     const { ids, ...page } = pageOfIds(found, query);
     const rows = await this.prisma.securityIncident.findMany({

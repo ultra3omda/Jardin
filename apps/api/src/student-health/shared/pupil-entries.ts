@@ -1,8 +1,9 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
-import { compareByName, matchesName } from '../../students/student-name-search';
+import { compareByName } from '../../students/student-name-search';
 import { CURRENT_STUDENT } from '../../students/student-roster';
 import { pageOfIds, type PageDto, type PageQueryDto, type PupilListQueryDto } from './list-page';
 
@@ -37,7 +38,7 @@ export async function pupilFilter(
   const tenantId = user.tenantId!;
   const { studentId } = query;
   const search = query.search?.trim();
-  const isSought = (pupil: PupilName): boolean => !search || matchesName(fullName(pupil), search);
+  const isSought = (pupil: PupilName): boolean => !search || matchesSearch(fullName(pupil), search);
 
   if (user.role === UserRole.PARENT) {
     const links = await db.parentStudent.findMany({

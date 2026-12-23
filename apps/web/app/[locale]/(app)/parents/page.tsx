@@ -1,5 +1,6 @@
 'use client';
 
+import { matchesSearch } from '@ecole-saas/shared';
 import { useState } from 'react';
 
 import { openFirst } from '@/components/accounts/open-first';
@@ -15,9 +16,8 @@ import { ParentDialogs, type ParentQuestion } from './parent-dialogs';
 
 /** By name, by address or by phone. */
 function searchParents(parents: ParentAccount[], typed: string): ParentAccount[] {
-  const text = typed.trim().toLowerCase();
   return parents.filter(({ firstName, lastName, email, phone }) =>
-    `${firstName} ${lastName} ${email} ${phone ?? ''}`.toLowerCase().includes(text),
+    matchesSearch(`${firstName} ${lastName} ${email} ${phone ?? ''}`, typed),
   );
 }
 
