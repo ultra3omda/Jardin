@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import {
   useObservations,
@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/observations';
 import { useResource } from '@/lib/hooks/use-resource';
 import { listClasses, type SchoolClass } from '@/lib/api/classes';
-import { listStudents, type StudentSummary } from '@/lib/api/students';
+import { useStudentNames } from '@/lib/api/student-directory';
 import { useToast } from '@/lib/ui/use-toast';
 import { CreateObservationModal } from './create-observation-modal';
 import { EditObservationModal } from './edit-observation-modal';
@@ -46,21 +46,9 @@ export function ObservationsClient() {
   });
 
   const classesQuery = useResource(['observations', 'classes'], (token) => listClasses(token));
-  const studentsQuery = useResource(['observations', 'students'], (token) =>
-    listStudents(token, { pageSize: 500 }),
-  );
+  const studentName = useStudentNames();
 
   const classes: SchoolClass[] = classesQuery.data?.items ?? [];
-  const students: StudentSummary[] = useMemo(
-    () => studentsQuery.data?.items ?? [],
-    [studentsQuery.data],
-  );
-
-  const studentNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of students) map.set(s.id, `${s.firstName} ${s.lastName}`);
-    return map;
-  }, [students]);
 
   const updateMutation = useUpdateObservation();
   const deleteMutation = useDeleteObservation();
@@ -199,7 +187,7 @@ export function ObservationsClient() {
                 return (
                   <tr key={obs.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 text-sm font-medium">
-                      {studentNameById.get(obs.studentId) ?? obs.studentId}
+                      {studentName(obs.studentId)}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -293,7 +281,6 @@ export function ObservationsClient() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         classes={classes}
-        students={students}
       />
 
       {editing && (

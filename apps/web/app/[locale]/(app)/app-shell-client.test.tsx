@@ -1,0 +1,193 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { queryClient } from '@/lib/api/query-client';
+import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
+import { hardNavigate } from '@/lib/auth/navigation';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import fr from '@/messages/fr.json';
+
+import { AppShellClient } from './app-shell-client';
+
+const replace = vi.fn();
+
+vi.mock('@/lib/auth/navigation', () => ({ hardNavigate: vi.fn() }));
+vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ replace, push: vi.fn() }),
+  usePathname: () => '/absences',
+  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+}));
+
+/** Loads and saves the way the roll call does: with its own `fetch`, and an effect on the token. */
+function RollCall() {
+  const token = useAuthStore((s) => s.accessToken);
+  const [note, setNote] = useState('');
+  const [status, setStatus] = useState('');
+
+  useEffect(() => setNote(''), [token]);
+
+  async function save() {
+    const headers = { Authorization: `Bearer ${token}` };
+    const res = await fetch('/api/attendance/bulk', { method: 'POST', headers, body: note });
+    setStatus(res.ok ? 'Appel enregistré' : `Erreur ${res.status}`);
+  }
+
+  return (
+    <>
+      <input aria-label="Remarque" value={note} onChange={(e) => setNote(e.target.value)} />
+      <button onClick={() => void save()}>Enregistrer</button>
+      <p>{status}</p>
+    </>
+  );
+}
+
+function openBackOffice(): void {
+  render(
+    <NextIntlClientProvider locale="fr" messages={fr}>
+      <AppShellClient>
+        <RollCall />
+      </AppShellClient>
+    </NextIntlClientProvider>,
+  );
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/fr/absences');
+  vi.mocked(hardNavigate).mockReset();
+  replace.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+  useAuthStore.getState().clear();
+  window.localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+describe('a page of the back-office that loads', () => {
+  it('opens with the session of the cookie', async () => {
+    fakeApi();
+
+    openBackOffice();
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement');
+
+    expect(await screen.findByLabelText('Remarque')).toBeInTheDocument();
+    expect(button('Déconnexion')).toBeInTheDocument();
+  });
+
+  it('says that the server is out of reach, keeps the session, and opens on a new try', async () => {
+    const api = fakeApi();
+    const works = api.refresh;
+    api.refresh = async () => jsonAnswer(502, { code: 'UPSTREAM_UNAVAILABLE' });
+
+    openBackOffice();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Klasso est injoignable');
+    expect(alert).toHaveTextContent('Votre session est conservée');
+    expect(hardNavigate).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+
+    api.refresh = works;
+    await userEvent.click(button('Réessayer'));
+
+    expect(await screen.findByLabelText('Remarque')).toBeInTheDocument();
+  });
+
+  it('lets the person sign out when the server stays out of reach', async () => {
+    const api = fakeApi();
+    api.refresh = async () => jsonAnswer(502);
+    openBackOffice();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
+    expect(api.to('/api/auth/logout')).toHaveLength(1);
+  });
+
+  it('leads to the login page, and back, when nobody is signed in', async () => {
+    fakeApi().refresh = async () => jsonAnswer(401, { code: 'NO_SESSION' });
+
+    openBackOffice();
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login?next=%2Fabsences'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('a page that stays open longer than a token lasts', () => {
+  it('saves what was being typed, even from a screen with its own fetch', async () => {
+    useAuthStore.getState().setSession(sessionOf('expired'));
+    const api = fakeApi();
+    openBackOffice();
+    await userEvent.type(screen.getByLabelText('Remarque'), 'Lina en retard');
+
+    await userEvent.click(button('Enregistrer'));
+
+    expect(await screen.findByText('Appel enregistré')).toBeInTheDocument();
+    expect(screen.getByLabelText('Remarque')).toHaveValue('Lina en retard');
+    expect(api.to('/api/attendance/bulk').map(({ token, body }) => [token, body])).toContainEqual([
+      'fresh',
+      'Lina en retard',
+    ]);
+  });
+});
+
+describe('signing out', () => {
+  it('closes the session on the server and leaves nothing in the page', async () => {
+    useAuthStore.getState().setSession(sessionOf('fresh'));
+    const api = fakeApi();
+    openBackOffice();
+    queryClient.setQueryData(['students'], ['Lina']);
+
+    await userEvent.click(button('Déconnexion'));
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
+    expect(api.to('/api/auth/logout')).toHaveLength(1);
+    expect(api.to('/api/auth/refresh')).toHaveLength(0);
+    expect(screen.queryByLabelText('Remarque')).toBeNull();
+    expect(queryClient.getQueryData(['students'])).toBeUndefined();
+  });
+
+  it('says that the person is still signed in when the server cannot be told', async () => {
+    useAuthStore.getState().setSession(sessionOf('fresh'));
+    const api = fakeApi();
+    const works = api.signOut;
+    api.signOut = noNetwork;
+    openBackOffice();
+
+    await userEvent.click(button('Déconnexion'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Vous êtes toujours connecté sur cet appareil');
+    expect(alert).toHaveTextContent('Vérifiez votre connexion internet');
+    expect(screen.queryByLabelText('Remarque')).toBeNull();
+
+    api.signOut = works;
+    await userEvent.click(button('Se déconnecter'));
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
+  });
+});
+
+describe('a school that has not been set up', () => {
+  it('goes to the set-up assistant before anything else', async () => {
+    const session = sessionOf('fresh');
+    useAuthStore.getState().setSession({
+      ...session,
+      tenant: { ...session.tenant!, onboardingCompleted: false },
+    });
+    fakeApi();
+
+    openBackOffice();
+
+    expect(replace).toHaveBeenCalledWith('/onboarding');
+    expect(screen.queryByLabelText('Remarque')).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { vaccinationSchema, type VaccinationValues } from '@/lib/validation/health.schemas';
 
 export interface VaccinationFormProps {
@@ -42,7 +43,7 @@ export function VaccinationForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -55,7 +56,7 @@ export function VaccinationForm({
           control={form.control}
           name="vaccineName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Vaccin</FormLabel>
               <FormControl>
                 <Input placeholder="DTP" {...field} />
@@ -68,7 +69,7 @@ export function VaccinationForm({
           control={form.control}
           name="administeredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date d&apos;administration</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -103,14 +104,14 @@ export function VaccinationForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

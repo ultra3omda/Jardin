@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -14,8 +14,8 @@ import {
   Skeleton,
   colors,
   radius,
-  type PickerOption,
 } from '@klasso/ui-mobile';
+import { StudentPicker } from '@/components/students/student-picker';
 import {
   DISCIPLINE_KEY,
   SEVERITY_COLOR,
@@ -28,7 +28,6 @@ import {
   type DisciplineIncident,
   type DisciplineSeverity,
 } from '@/lib/api/discipline';
-import { listStudents } from '@/lib/api/students';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -44,10 +43,6 @@ function fmtDate(iso: string): string {
 export default function ManageDisciplineScreen() {
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: DISCIPLINE_KEY, queryFn: listDiscipline });
-  const { data: studentsData } = useQuery({
-    queryKey: ['students', 'picker'] as const,
-    queryFn: () => listStudents({ pageSize: 200 }),
-  });
 
   const [open, setOpen] = useState(false);
   const [toResolve, setToResolve] = useState<DisciplineIncident | null>(null);
@@ -61,11 +56,6 @@ export default function ManageDisciplineScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const items = data?.items ?? [];
-  const studentOptions = useMemo<PickerOption[]>(
-    () =>
-      (studentsData?.items ?? []).map((s) => ({ value: s.id, label: `${s.firstName} ${s.lastName}` })),
-    [studentsData],
-  );
 
   function resetForm() {
     setStudentId('');
@@ -211,16 +201,7 @@ export default function ManageDisciplineScreen() {
           </View>
         }
       >
-        <Picker
-          label="Élève"
-          required
-          value={studentId}
-          onChange={setStudentId}
-          options={studentOptions}
-          error={errors.studentId}
-          placeholder={studentOptions.length ? 'Choisir…' : 'Aucun élève'}
-          disabled={studentOptions.length === 0}
-        />
+        <StudentPicker required value={studentId} onChange={setStudentId} error={errors.studentId} />
         <Picker label="Gravité" required value={type} onChange={(v) => setType(v as DisciplineSeverity)} options={SEVERITY_OPTIONS} />
         <FormField
           label="Date"

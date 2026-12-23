@@ -26,7 +26,7 @@ describe('filterCommands', () => {
     expect(filterCommands(all, '')).toHaveLength(2);
   });
   it('filtre par sous-chaîne insensible à la casse/accents', () => {
-    expect(filterCommands(all, 'eleve').map((c) => c.label)).toEqual(['Élèves']);
+    expect(filterCommands(all, 'eleve').map((c) => c.label)).toEqual(['Élèves', 'Nouvel élève']);
   });
   it('matche aussi les actions', () => {
     expect(filterCommands(all, 'nouvel').map((c) => c.label)).toEqual(['Nouvel élève']);

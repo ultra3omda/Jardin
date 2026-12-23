@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, buildTheme } from '@klasso/ui-mobile';
+import { PageDirection } from '@/components/ui/page-direction';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
 
@@ -63,7 +64,9 @@ function ThemedApp() {
   const theme = useMemo(() => buildTheme(primary), [primary]);
   return (
     <ThemeProvider value={theme}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <PageDirection>
+        <Stack screenOptions={{ headerShown: false }} />
+      </PageDirection>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

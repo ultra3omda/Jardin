@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -103,7 +103,8 @@ export class NotificationQueryDto {
     description: 'When true, return only unread notifications',
   })
   @IsOptional()
-  @Type(() => Boolean)
+  // Everything in an address is text, and the pipe turns "false" into true.
+  @Transform(({ obj }: { obj: { unreadOnly?: unknown } }) => String(obj.unreadOnly) === 'true')
   @IsBoolean()
   unreadOnly?: boolean;
 }

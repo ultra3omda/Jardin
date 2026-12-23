@@ -3,7 +3,7 @@
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,51 +16,44 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { ApiError, verifyEmail } from '@/lib/api/client';
+import { apiFailure } from '@/lib/api/error-message';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 
-const VERIFY_ERROR_COPY: Record<string, string> = {
-  EMAIL_VERIFICATION_TOKEN_UNKNOWN:
-    "Ce lien de vérification n'est pas reconnu. Demandez-en un nouveau depuis votre profil.",
-  EMAIL_VERIFICATION_TOKEN_EXPIRED:
-    'Ce lien de vérification a expiré (validité : 48h). Demandez-en un nouveau.',
-  EMAIL_VERIFICATION_TOKEN_CONSUMED:
-    'Ce lien de vérification a déjà été utilisé. Votre email est probablement déjà confirmé.',
-};
+import { NewPasswordHint } from '../_components/new-password-hint';
+import { ResultTitle } from '../_components/result-title';
+
+/** Shorter than that, the link was cut by the mail program. */
+const TOKEN_MIN_LENGTH = 20;
 
 type Status = 'loading' | 'success' | 'error';
 
 function VerifyEmailContent() {
   const params = useSearchParams();
-  const token = params.get('token');
+  const token = params.get('token') ?? '';
+  const errorMessage = useErrorMessage();
   const [status, setStatus] = useState<Status>('loading');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [error, setError] = useState<unknown>(null);
   const hasAttempted = useRef(false);
+
+  const verify = useCallback(async () => {
+    setStatus('loading');
+    try {
+      if (token.length < TOKEN_MIN_LENGTH) {
+        throw apiFailure(400, 'EMAIL_VERIFICATION_TOKEN_UNKNOWN');
+      }
+      await verifyEmail(token);
+      setStatus('success');
+    } catch (err) {
+      setError(err);
+      setStatus('error');
+    }
+  }, [token]);
 
   useEffect(() => {
     if (hasAttempted.current) return;
     hasAttempted.current = true;
-
-    if (!token || token.length < 20) {
-      setStatus('error');
-      setErrorMessage('Lien de vérification invalide ou tronqué.');
-      return;
-    }
-
-    verifyEmail(token)
-      .then(() => setStatus('success'))
-      .catch((err: unknown) => {
-        setStatus('error');
-        if (err instanceof ApiError) {
-          const code = err.code;
-          if (code && VERIFY_ERROR_COPY[code]) {
-            setErrorMessage(VERIFY_ERROR_COPY[code] ?? err.message);
-            return;
-          }
-          setErrorMessage(err.message);
-          return;
-        }
-        setErrorMessage('Erreur réseau. Réessayez dans un instant.');
-      });
-  }, [token]);
+    void verify();
+  }, [verify]);
 
   if (status === 'loading') {
     return (
@@ -83,15 +76,15 @@ function VerifyEmailContent() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <ResultTitle>
             <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
             Email confirmé
-          </CardTitle>
+          </ResultTitle>
           <CardDescription>Votre adresse email est désormais vérifiée.</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Vous pouvez maintenant vous connecter à votre espace École SaaS.
+            Vous pouvez maintenant vous connecter à votre espace Klasso.
           </p>
         </CardContent>
         <CardFooter>
@@ -106,10 +99,14 @@ function VerifyEmailContent() {
     );
   }
 
+  // Without a refusal of the link itself, the same link may work in a moment.
+  const isLinkRefused =
+    error instanceof ApiError && error.code?.startsWith('EMAIL_VERIFICATION_TOKEN_');
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Vérification impossible</CardTitle>
+        <ResultTitle>Vérification impossible</ResultTitle>
         <CardDescription>
           Nous n&apos;avons pas pu valider votre adresse email.
         </CardDescription>
@@ -118,13 +115,19 @@ function VerifyEmailContent() {
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>Erreur</AlertTitle>
-          <AlertDescription>{errorMessage}</AlertDescription>
+          <AlertDescription>{errorMessage(error)}</AlertDescription>
         </Alert>
       </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connectez-vous puis demandez un nouvel email depuis votre profil.
-        </p>
+      <CardFooter className="flex flex-col gap-3">
+        {isLinkRefused ? (
+          <div className="text-sm text-muted-foreground">
+            <NewPasswordHint />
+          </div>
+        ) : (
+          <Button className="w-full" onClick={() => void verify()}>
+            Réessayer
+          </Button>
+        )}
         <Button asChild variant="outline" className="w-full">
           <Link href="/login">Aller à la connexion</Link>
         </Button>

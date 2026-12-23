@@ -212,7 +212,10 @@ export class ListStudentsQueryDto {
   @Max(100)
   pageSize?: number;
 
-  @ApiPropertyOptional({ maxLength: 100, description: 'Filtre ILIKE sur firstName/lastName' })
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description: 'Filtre ILIKE : chaque mot doit figurer dans firstName ou lastName',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)

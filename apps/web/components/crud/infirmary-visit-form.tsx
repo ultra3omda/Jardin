@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import {
   infirmaryVisitSchema,
   OUTCOMES,
@@ -56,7 +57,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -69,7 +70,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="visitedAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date & heure</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
@@ -82,7 +83,7 @@ export function InfirmaryVisitForm({
           control={form.control}
           name="reason"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Motif</FormLabel>
               <FormControl>
                 <Input placeholder="Maux de tête" {...field} />
@@ -153,14 +154,14 @@ export function InfirmaryVisitForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

@@ -1,7 +1,7 @@
 'use client';
 
-import { CrudModal } from '@/components/crud/crud-modal';
 import { Button } from '@/components/ui/button';
+import { Modal, ModalActions } from '@/components/ui/modal';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -21,8 +21,8 @@ export interface ConfirmDialogProps {
 
 /**
  * Confirmation dialog for destructive or consequential actions (delete, bulk
- * ops, class promotion…). Built on the accessible CrudModal (focus trap, Escape,
- * backdrop, restore focus) so callers get WCAG behaviour for free.
+ * ops, class promotion…). Built on Modal, so callers get its focus and keyboard
+ * behaviour for free. It cannot be dismissed while the action runs.
  */
 export function ConfirmDialog({
   open,
@@ -36,9 +36,16 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <CrudModal open={open} title={title} onClose={onCancel}>
-      {description && <p className="mb-6 text-sm text-ink-500">{description}</p>}
-      <div className="flex justify-end gap-3">
+    <Modal
+      open={open}
+      size="sm"
+      title={title}
+      description={description}
+      onClose={onCancel}
+      dismissible={!loading}
+      closeButton={false}
+    >
+      <ModalActions className="mt-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
           {cancelLabel}
         </Button>
@@ -50,7 +57,7 @@ export function ConfirmDialog({
         >
           {loading ? 'Veuillez patienter…' : confirmLabel}
         </Button>
-      </div>
-    </CrudModal>
+      </ModalActions>
+    </Modal>
   );
 }

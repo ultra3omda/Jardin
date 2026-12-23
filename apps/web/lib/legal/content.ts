@@ -1,10 +1,9 @@
 /**
  * Legal documents (Klasso) — FR source of truth.
  *
- * ⚠️ TEMPLATES À FAIRE VALIDER PAR UN JURISTE avant tout usage commercial.
- * Les passages `[À COMPLÉTER : …]` doivent être remplis avec les informations
- * réelles de l'entité exploitante (raison sociale, adresse, matricule fiscal,
- * DPO, etc.). Rédigés pour le marché tunisien (loi organique n°2004-63 sur la
+ * ⚠️ TEXTES À FAIRE VALIDER PAR UN JURISTE avant tout usage commercial.
+ * L'identité de l'éditeur reste à renseigner dans `PUBLISHER` : une ligne dont
+ * la valeur manque n'est pas affichée. Rédigés pour le marché tunisien (loi organique n°2004-63 sur la
  * protection des données personnelles + INPDP) et alignés RGPD (UE) pour les
  * prospects/clients européens.
  *
@@ -28,16 +27,27 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-const LAST_UPDATED = '2026-06-10';
+const LAST_UPDATED = '2026-12-23';
 
-/** Marker reused across docs for the operating entity's identity. */
-const ENTITY = '[À COMPLÉTER : raison sociale]';
-const ENTITY_FORM = '[À COMPLÉTER : forme juridique]';
-const ENTITY_ADDRESS = '[À COMPLÉTER : adresse du siège]';
-const ENTITY_RNE = '[À COMPLÉTER : matricule fiscal / RNE]';
-const ENTITY_CAPITAL = '[À COMPLÉTER : capital social]';
+/**
+ * Who runs Klasso, for the legal notice. To be supplied by the owner: the law
+ * asks for it, and nobody else can know it.
+ */
+const PUBLISHER: {
+  name?: string;
+  legalForm?: string;
+  address?: string;
+  taxId?: string;
+  capital?: string;
+  representative?: string;
+} = {};
+
+const PUBLISHER_NAME = PUBLISHER.name ?? "l'éditeur de Klasso";
 const CONTACT_EMAIL = 'support@klasso.tn';
-const DPO_EMAIL = '[À COMPLÉTER : email du délégué à la protection des données, ex. dpo@klasso.tn]';
+
+/** « label : value. », or nothing while the value is unknown. */
+const known = (label: string, value: string | undefined): string[] =>
+  value ? [`${label} : ${value}.`] : [];
 
 export const LEGAL_NOTICE: LegalDoc = {
   slug: 'legal-notice',
@@ -50,20 +60,21 @@ export const LEGAL_NOTICE: LegalDoc = {
     {
       heading: 'Éditeur',
       body: [
-        `Dénomination : ${ENTITY} (${ENTITY_FORM}).`,
-        `Siège social : ${ENTITY_ADDRESS}.`,
-        `Matricule fiscal / RNE : ${ENTITY_RNE}.`,
-        `Capital social : ${ENTITY_CAPITAL}.`,
-        `Contact : ${CONTACT_EMAIL}.`,
-        'Représentant légal : [À COMPLÉTER : nom du représentant légal].',
+        'Klasso (klasso.tn), service de gestion scolaire pour les écoles primaires et les jardins d’enfants.',
+        ...known('Dénomination', PUBLISHER.name),
+        ...known('Forme juridique', PUBLISHER.legalForm),
+        ...known('Siège social', PUBLISHER.address),
+        ...known('Matricule fiscal / RNE', PUBLISHER.taxId),
+        ...known('Capital social', PUBLISHER.capital),
+        ...known('Représentant légal', PUBLISHER.representative),
+        ...known('Contact', CONTACT_EMAIL),
       ],
     },
     {
       heading: 'Hébergement',
       body: [
-        "Application web : Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis.",
-        "API et base de données : [À COMPLÉTER : Railway / Neon — régions]. Les données sont hébergées dans l'Union européenne ou dans un pays offrant un niveau de protection adéquat, sauf indication contraire dans la politique de confidentialité.",
-        'Stockage de fichiers : Cloudflare R2.',
+        'Site, application et base de données : OVHcloud (OVH SAS, 2 rue Kellermann, 59100 Roubaix, France), sur un serveur situé au Canada.',
+        'Photos et documents : Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, États-Unis), service R2.',
       ],
     },
     {
@@ -90,7 +101,7 @@ export const PRIVACY: LegalDoc = {
   title: 'Politique de confidentialité',
   updatedAt: LAST_UPDATED,
   intro: [
-    `La présente politique décrit comment ${ENTITY} (« nous »), en sa qualité de responsable de traitement pour son propre site et de sous-traitant pour le compte des établissements scolaires clients, collecte et traite les données à caractère personnel dans le cadre du service Klasso.`,
+    `La présente politique décrit comment ${PUBLISHER_NAME} (« nous »), en sa qualité de responsable de traitement pour son propre site et de sous-traitant pour le compte des établissements scolaires clients, collecte et traite les données à caractère personnel dans le cadre du service Klasso.`,
     "Klasso traite des données relatives à des enfants et, le cas échéant, des données de santé. Ces données bénéficient d'une protection renforcée. Nous y apportons un soin particulier (voir §5 et §6).",
   ],
   sections: [
@@ -126,7 +137,14 @@ export const PRIVACY: LegalDoc = {
     {
       heading: '4. Destinataires et sous-traitants ultérieurs',
       body: [
-        "Les données ne sont accessibles qu'aux personnels habilités de l'établissement concerné (isolation stricte par établissement) et, pour les besoins techniques, aux sous-traitants suivants : Vercel (hébergement web), [À COMPLÉTER : Railway/Neon] (API et base de données), Cloudflare R2 (stockage de fichiers), Resend (emails transactionnels), ClicToPay (paiements), [À COMPLÉTER : fournisseur SMS], Sentry (supervision des erreurs).",
+        "Les données ne sont accessibles qu'aux personnels habilités de l'établissement concerné (isolation stricte par établissement) et, pour les besoins techniques, aux sous-traitants suivants :",
+        '- OVHcloud : hébergement du site, de l’application et de la base de données, au Canada.',
+        '- Cloudflare : stockage des photos et des documents.',
+        '- Resend : envoi des emails.',
+        '- Orange Tunisie : envoi des SMS, pour les établissements qui les utilisent.',
+        '- Expo : notifications sur les téléphones.',
+        '- ClicToPay : paiements en ligne.',
+        '- Sentry : signalement des pannes de l’application.',
         "Aucune donnée n'est vendue. Aucun transfert n'est réalisé à des fins publicitaires.",
       ],
     },
@@ -140,7 +158,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: '6. Sécurité',
       body: [
-        "- Isolation multi-établissement vérifiée automatiquement (un établissement ne peut jamais accéder aux données d'un autre).",
+        "- Klasso est construit pour qu'un établissement ne voie jamais les données d'un autre ; des tests automatiques le vérifient à chaque modification du logiciel.",
         "- Mots de passe chiffrés (bcrypt), jetons de session rotatifs et révocables, chiffrement en transit (HTTPS).",
         "- Limitation des accès au strict nécessaire, journalisation des actions sensibles, absence de données personnelles dans les journaux applicatifs.",
       ],
@@ -148,14 +166,14 @@ export const PRIVACY: LegalDoc = {
     {
       heading: '7. Durée de conservation',
       body: [
-        "Les données sont conservées pour la durée de la relation contractuelle puis archivées ou supprimées conformément aux obligations légales (ex. conservation comptable). [À COMPLÉTER : durées précises par catégorie de données].",
+        "Les données sont conservées pour la durée de la relation contractuelle puis archivées ou supprimées conformément aux obligations légales (ex. conservation comptable).",
       ],
     },
     {
       heading: '8. Vos droits',
       body: [
         "Conformément à la loi organique n°2004-63 (Tunisie) et au RGPD (UE) le cas échéant, vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité.",
-        `Pour les données saisies par un établissement, adressez votre demande à l'établissement (responsable de traitement). Pour les autres traitements, contactez ${DPO_EMAIL} ou ${CONTACT_EMAIL}.`,
+        `Pour les données saisies par un établissement, adressez votre demande à l'établissement (responsable de traitement). Pour les autres traitements, contactez ${CONTACT_EMAIL}.`,
         "La plateforme permet l'export et la suppression des données d'un utilisateur depuis l'espace profil.",
         "Vous pouvez introduire une réclamation auprès de l'Instance Nationale de Protection des Données Personnelles (INPDP, Tunisie) ou de l'autorité de contrôle compétente.",
       ],
@@ -174,7 +192,7 @@ export const TERMS: LegalDoc = {
   title: "Conditions Générales d'Utilisation et de Vente (CGU/CGV)",
   updatedAt: LAST_UPDATED,
   intro: [
-    `Les présentes conditions régissent l'accès et l'utilisation du service Klasso édité par ${ENTITY}. Toute souscription emporte acceptation pleine et entière des présentes.`,
+    `Les présentes conditions régissent l'accès et l'utilisation du service Klasso édité par ${PUBLISHER_NAME}. Toute souscription emporte acceptation pleine et entière des présentes.`,
   ],
   sections: [
     {
@@ -194,7 +212,7 @@ export const TERMS: LegalDoc = {
       body: [
         "Les tarifs sont exprimés en dinars tunisiens (TND), hors taxes, et facturés par élève selon le palier choisi : Starter 7, Standard 6, Pro 5 TND par élève et par mois ; ou en facturation annuelle 59, 49, 39 TND par élève et par an.",
         "Le montant à chaque échéance est calculé sur la base de l'effectif d'élèves actifs de l'établissement.",
-        "Une période d'essai de 30 jours sans carte bancaire est proposée. Les paiements sont traités par le prestataire ClicToPay. [À COMPLÉTER : modalités de TVA, conditions de remboursement et de résiliation].",
+        "Les paiements en ligne sont traités par le prestataire ClicToPay.",
       ],
     },
     {
@@ -218,25 +236,25 @@ export const TERMS: LegalDoc = {
     {
       heading: '7. Propriété et réversibilité',
       body: [
-        "Les données saisies par l'établissement lui appartiennent. À la fin du contrat, l'établissement peut exporter ses données ; elles sont ensuite supprimées dans un délai raisonnable. [À COMPLÉTER : délai de réversibilité et format d'export].",
+        "Les données saisies par l'établissement lui appartiennent. À la fin du contrat, l'établissement peut exporter ses données ; elles sont ensuite supprimées dans un délai raisonnable.",
       ],
     },
     {
       heading: '8. Responsabilité',
       body: [
-        "La responsabilité de l'éditeur est limitée dans les conditions prévues par l'offre souscrite et la loi applicable. [À COMPLÉTER : plafond de responsabilité].",
+        "La responsabilité de l'éditeur est limitée dans les conditions prévues par l'offre souscrite et la loi applicable.",
       ],
     },
     {
       heading: '9. Résiliation',
       body: [
-        "Les conditions de résiliation et de préavis sont précisées dans l'offre souscrite. [À COMPLÉTER : modalités de résiliation].",
+        "Les conditions de résiliation et de préavis sont précisées dans l'offre souscrite.",
       ],
     },
     {
       heading: '10. Droit applicable',
       body: [
-        "Les présentes sont régies par le droit tunisien. [À COMPLÉTER : juridiction compétente].",
+        "Les présentes sont régies par le droit tunisien.",
       ],
     },
   ],
@@ -265,13 +283,13 @@ export const COOKIES: LegalDoc = {
     {
       heading: '3. Mesure d’audience et autres traceurs',
       body: [
-        "À ce jour, Klasso n'utilise pas de cookies publicitaires. [À COMPLÉTER : si un outil de mesure d'audience (ex. PostHog) est activé, préciser sa finalité, sa durée et le recueil du consentement préalable].",
+        "Klasso n'utilise ni cookie publicitaire, ni outil de mesure d'audience.",
       ],
     },
     {
-      heading: '4. Gestion de votre consentement',
+      heading: '4. Effacer ou bloquer les cookies',
       body: [
-        "Un bandeau vous informe lors de votre première visite. Vous pouvez à tout moment modifier vos préférences via les réglages de votre navigateur. Le refus des cookies non essentiels n'empêche pas l'accès au service.",
+        "Tous les cookies utilisés étant nécessaires, aucun consentement ne vous est demandé : un bandeau vous en informe lors de votre première visite. Vous pouvez les effacer ou les bloquer dans les réglages de votre navigateur ; il ne sera alors plus possible de vous connecter.",
       ],
     },
     {

@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Image, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import type { TenantBrand } from '@ecole-saas/shared';
 import { Button, ConfirmDialog, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
-import { deleteRefreshToken, deleteTenantSlug } from '@/lib/auth/secure-storage';
+import { logout } from '@/lib/api/auth';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { LegalLinks } from '@/components/ui/legal-links';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -35,48 +35,20 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
-  const clear = useAuthStore((s) => s.clear);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // `Alert.alert` is a no-op on react-native-web (our deployed target), so the
-  // confirm + logout never fired. Use a cross-platform ConfirmDialog, and force
-  // a hard navigation on web where router.replace after clear() is unreliable.
+  // `Alert.alert` is a no-op on react-native-web (our deployed target), hence
+  // the cross-platform ConfirmDialog. No navigation here: SessionGate opens the
+  // login as soon as the session is closed.
   async function confirmLogout() {
     setLoggingOut(true);
-    try {
-      await deleteRefreshToken();
-      await deleteTenantSlug();
-    } catch {
-      /* secure-storage best-effort */
-    }
-    clear();
-    if (Platform.OS === 'web') {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).location?.assign('/');
-    } else {
-      router.replace('/(onboarding)/school-code');
-    }
+    await logout();
   }
 
-  // Only `user` is required. SUPER_ADMIN / COMMERCIAL have no tenant — the
-  // establishment card is simply hidden for them.
-  if (!user) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.paper[50],
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={{ color: colors.ink[500], fontSize: 14, fontFamily: fonts.body }}>
-          Chargement…
-        </Text>
-      </View>
-    );
-  }
+  // Always set here (see SessionGate). SUPER_ADMIN / COMMERCIAL have no tenant —
+  // the establishment card is simply hidden for them.
+  if (!user) return null;
 
   const initials =
     `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
@@ -210,14 +182,13 @@ export default function ProfileScreen() {
         <Button label="Se déconnecter" variant="danger" onPress={() => setConfirmOpen(true)} />
       </View>
 
-      {/* App footer */}
+      <LegalLinks />
       <Text
         style={{
           textAlign: 'center',
           fontSize: 11,
-          color: colors.ink[300],
+          color: colors.ink[500],
           fontFamily: fonts.body,
-          marginTop: 4,
         }}
       >
         Klasso · version {appVersion}

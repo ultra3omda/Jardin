@@ -3,13 +3,18 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { Locale, TenantType, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { AuthService } from './auth.service';
+import { AccountSessionsService } from './core/account-sessions.service';
+import { AuthTrailService } from './core/auth-trail.service';
+import { LiveConnectionsService } from './core/live-connections.service';
+import { RefusalReason, SessionRenewalService } from './core/session-renewal.service';
 import { EmailVerificationService } from './email-verification.service';
+import { CredentialsService } from './login/credentials.service';
 
 type EmailVerificationMock = {
   mintAndSend: ReturnType<typeof vi.fn>;
@@ -43,6 +48,7 @@ type PrismaMock = {
     findMany: ReturnType<typeof vi.fn>;
     findFirst: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    updateMany: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
   };
   refreshToken: {
@@ -51,27 +57,25 @@ type PrismaMock = {
     update: ReturnType<typeof vi.fn>;
     updateMany: ReturnType<typeof vi.fn>;
   };
-  auditLog: {
-    create: ReturnType<typeof vi.fn>;
-    findFirst: ReturnType<typeof vi.fn>;
-    count: ReturnType<typeof vi.fn>;
-  };
+  auditLog: { create: ReturnType<typeof vi.fn> };
   $transaction: ReturnType<typeof vi.fn>;
 };
 
 function buildPrismaMock(): PrismaMock {
-  return {
+  const mock: PrismaMock = {
     tenant: { findUnique: vi.fn(), create: vi.fn() },
-    user: { findMany: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
-    refreshToken: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    auditLog: {
-      create: vi.fn().mockResolvedValue({}),
-      // Lockout check defaults: no prior success, zero recent failures.
-      findFirst: vi.fn().mockResolvedValue(null),
-      count: vi.fn().mockResolvedValue(0),
+    user: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      create: vi.fn(),
     },
-    $transaction: vi.fn(),
+    refreshToken: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    auditLog: { create: vi.fn().mockResolvedValue({}) },
+    $transaction: vi.fn((work: (tx: PrismaMock) => unknown) => work(mock)),
   };
+  return mock;
 }
 
 const baseUser = {
@@ -108,6 +112,9 @@ describe('AuthService', () => {
   let prisma: PrismaMock;
   let inviteTokens: InviteTokensMock;
   let emailVerification: EmailVerificationMock;
+  let credentials: { authenticate: ReturnType<typeof vi.fn> };
+  let sessionRenewal: { renew: ReturnType<typeof vi.fn> };
+  let closeSession: MockInstance<AccountSessionsService['close']>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
@@ -122,9 +129,17 @@ describe('AuthService', () => {
       mintAndSend: vi.fn().mockResolvedValue(undefined),
       consume: vi.fn(),
     };
+    credentials = { authenticate: vi.fn() };
+    sessionRenewal = { renew: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        AccountSessionsService,
+        AuthTrailService,
+        LiveConnectionsService,
+        TenantContextService,
+        { provide: CredentialsService, useValue: credentials },
+        { provide: SessionRenewalService, useValue: sessionRenewal },
         { provide: PrismaService, useValue: prisma },
         { provide: InviteTokensService, useValue: inviteTokens },
         { provide: EmailVerificationService, useValue: emailVerification },
@@ -152,234 +167,127 @@ describe('AuthService', () => {
     }).compile();
 
     service = moduleRef.get(AuthService);
+    closeSession = vi.spyOn(moduleRef.get(AccountSessionsService), 'close');
   });
 
   // ---------------------------------------------------------------------
-  // login
+  // login — which account a password opens is covered by credentials.service
+  // and by login-protection.e2e
   // ---------------------------------------------------------------------
   describe('login', () => {
-    it('throws UnauthorizedException when email is not found', async () => {
-      prisma.user.findMany.mockResolvedValueOnce([]);
-      await expect(
-        service.login({ email: 'nobody@x.test', password: 'pwdpwdpwdpwd' }, {}),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.failed' }),
-        }),
-      );
-    });
+    const dto = { email: baseUser.email, password: 'whatever' };
 
-    it('returns 400 with available slugs when email matches multiple tenants', async () => {
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, id: 'u1', tenantId: 't1', tenant: { ...baseTenant, slug: 'a' } },
-        { ...baseUser, id: 'u2', tenantId: 't2', tenant: { ...baseTenant, slug: 'b' } },
-      ]);
+    it('opens a session and remembers when', async () => {
+      const user = { ...baseUser, passwordHash: 'checked', tenant: baseTenant };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const err = await service.login({ email: 'x@y.test', password: 'pwdpwdpwdpwd' }, {}).catch((e) => e);
-      expect(err).toBeInstanceOf(BadRequestException);
-      const response = (err as BadRequestException).getResponse() as {
-        code: string;
-        availableTenantSlugs: string[];
-      };
-      expect(response.code).toBe('TENANT_SLUG_REQUIRED');
-      expect(response.availableTenantSlugs).toEqual(['a', 'b']);
-    });
-
-    it('issues tokens for super_admin (tenantId null, no tenant relation)', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        {
-          ...baseUser,
-          id: 'super-1',
-          tenantId: null,
-          role: UserRole.SUPER_ADMIN,
-          passwordHash,
-          tenant: null,
-        },
-      ]);
-      prisma.user.update.mockResolvedValueOnce({});
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.login(
-        { email: 'super@x.test', password: 'correct-password' },
-        { ip: '127.0.0.1', userAgent: 'vitest' },
-      );
-
-      expect(result.accessToken).toBe('signed-access-token');
-      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(result.user.id).toBe('super-1');
-      expect(result.user.role).toBe(UserRole.SUPER_ADMIN);
-      expect(result.tenant).toBeNull();
-      expect(prisma.refreshToken.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ tenantId: null, userId: 'super-1' }),
-        }),
-      );
-    });
-
-    it('throws UnauthorizedException on bad password', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      await expect(
-        service.login({ email: baseUser.email, password: 'wrong-password' }, {}),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-
-    it('blocks login with EMAIL_NOT_VERIFIED when emailVerifiedAt is null', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, emailVerifiedAt: null, tenant: baseTenant },
-      ]);
-
-      const err = await service
-        .login({ email: baseUser.email, password: 'correct-password' }, {})
-        .catch((e) => e);
-
-      expect(err).toBeInstanceOf(ForbiddenException);
-      expect((err as ForbiddenException).getResponse()).toMatchObject({
-        code: 'EMAIL_NOT_VERIFIED',
-      });
-      expect(prisma.user.update).not.toHaveBeenCalled();
-      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.blocked.email_unverified' }),
-        }),
-      );
-    });
-
-    it('issues tokens on success and updates lastLoginAt', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      prisma.user.update.mockResolvedValueOnce({ ...baseUser, passwordHash });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.login(
-        { email: baseUser.email, password: 'correct-password' },
-        { ip: '127.0.0.1', userAgent: 'vitest' },
-      );
+      const result = await service.login(dto, { ip: '127.0.0.1', userAgent: 'vitest' });
 
       expect(result.accessToken).toBe('signed-access-token');
       expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(result.user.id).toBe('user-1');
       expect(result.tenant?.slug).toBe('demo');
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-1', deletedAt: null, passwordHash: 'checked' },
         data: { lastLoginAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.create).toHaveBeenCalledOnce();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.login.success', userId: 'user-1' }),
+      });
     });
 
-    it('locks the account after too many recent failures (before bcrypt)', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      // 10 recent failures since the last success → locked.
-      prisma.auditLog.count.mockResolvedValueOnce(10);
+    it('signs in a platform account, which has no school', async () => {
+      const user = { ...baseUser, tenantId: null, role: UserRole.SUPER_ADMIN, tenant: null };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const err = await service
-        .login({ email: baseUser.email, password: 'correct-password' }, {})
-        .catch((e) => e);
+      const result = await service.login(dto, {});
 
-      expect(err).toBeInstanceOf(ForbiddenException);
-      expect((err as ForbiddenException).getResponse()).toMatchObject({
-        code: 'ACCOUNT_TEMPORARILY_LOCKED',
-      });
-      // Locked out BEFORE issuing tokens, even with the correct password.
-      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+      expect(result.user.role).toBe(UserRole.SUPER_ADMIN);
+      expect(result.tenant).toBeNull();
+      expect(prisma.refreshToken.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.login.locked' }),
+          data: expect.objectContaining({ tenantId: null, userId: 'user-1' }),
         }),
       );
     });
 
-    it('does not lock when recent failures are below the threshold', async () => {
-      const passwordHash = await bcrypt.hash('correct-password', 4);
-      prisma.user.findMany.mockResolvedValueOnce([
-        { ...baseUser, passwordHash, tenant: baseTenant },
-      ]);
-      prisma.auditLog.count.mockResolvedValueOnce(9); // below threshold
-      prisma.user.update.mockResolvedValueOnce({ ...baseUser, passwordHash });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
+    it('opens nothing for people who registered but did not confirm their address', async () => {
+      const user = { ...baseUser, emailVerifiedAt: null, tenant: baseTenant };
+      credentials.authenticate.mockResolvedValueOnce(user);
 
-      const result = await service.login(
-        { email: baseUser.email, password: 'correct-password' },
-        {},
-      );
-      expect(result.accessToken).toBe('signed-access-token');
+      const err = await service.login(dto, {}).catch((e) => e);
+
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect((err as ForbiddenException).getResponse()).toMatchObject({
+        code: 'EMAIL_NOT_VERIFIED',
+      });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.login.blocked.email_unverified' }),
+      });
+    });
+
+    it('opens nothing when the account changed while the password was checked', async () => {
+      credentials.authenticate.mockResolvedValueOnce({ ...baseUser, tenant: baseTenant });
+      prisma.user.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(service.login(dto, {})).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
   });
 
   // ---------------------------------------------------------------------
-  // refresh
+  // refresh — which tokens are accepted is covered by session-rotation.e2e
   // ---------------------------------------------------------------------
   describe('refresh', () => {
-    it('throws 401 when token is unknown', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
-      await expect(service.refresh('some-token', {})).rejects.toBeInstanceOf(UnauthorizedException);
+    const owner = { ...baseUser, tenant: baseTenant };
+    const token = { id: 'rt1', userId: 'user-1', tenantId: 'tenant-1' };
+
+    it.each([
+      { refused: RefusalReason.SessionClosed, action: 'auth.refresh.revoked_token' },
+      { refused: RefusalReason.AccountClosed, action: 'auth.refresh.account_closed' },
+      { refused: RefusalReason.Stolen, action: 'auth.token_reuse_detected' },
+    ])('answers 401 and leaves a trace when refused: $refused', async ({ refused, action }) => {
+      sessionRenewal.renew.mockResolvedValueOnce({ refused, token });
+
+      await expect(service.refresh('refused', {})).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(prisma.auditLog.create).toHaveBeenCalledOnce();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action, userId: 'user-1', tenantId: 'tenant-1' }),
+      });
     });
 
-    it('throws 401 when token is expired', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() - 1_000),
-        revokedAt: null,
-        user: { ...baseUser, tenant: baseTenant },
-      });
-      await expect(service.refresh('some-token', {})).rejects.toBeInstanceOf(UnauthorizedException);
-    });
+    it.each([RefusalReason.Unknown, RefusalReason.Expired])(
+      'answers 401 without a trace when the token is %s',
+      async (refused) => {
+        sessionRenewal.renew.mockResolvedValueOnce({ refused });
 
-    it('detects reuse and revokes the whole chain', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() + 60_000),
-        revokedAt: new Date(),
-        user: { ...baseUser, tenant: baseTenant },
-      });
+        await expect(service.refresh('refused', {})).rejects.toBeInstanceOf(UnauthorizedException);
 
-      await expect(service.refresh('reused', {})).rejects.toBeInstanceOf(UnauthorizedException);
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+      },
+    );
 
-      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
+    it('hands out the next token with a new access token', async () => {
+      sessionRenewal.renew.mockResolvedValueOnce({
+        owner,
+        refreshToken: 'next-token',
+        isWithinGrace: false,
+        presentedTokenId: 'rt1',
       });
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.token_reuse_detected' }),
-        }),
-      );
-    });
-
-    it('rotates the token on success', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() + 60_000),
-        revokedAt: null,
-        user: { ...baseUser, tenant: baseTenant },
-      });
-      prisma.$transaction.mockImplementationOnce(async (cb) =>
-        cb({
-          refreshToken: { create: vi.fn(), update: vi.fn() },
-        }),
-      );
 
       const result = await service.refresh('current', {});
-      expect(result.accessToken).toBe('signed-access-token');
-      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(result.refreshToken).not.toBe('current');
+
+      expect(result).toMatchObject({
+        accessToken: 'signed-access-token',
+        refreshToken: 'next-token',
+        user: { id: 'user-1' },
+        tenant: { slug: 'demo' },
+      });
     });
   });
 
@@ -387,24 +295,33 @@ describe('AuthService', () => {
   // logout
   // ---------------------------------------------------------------------
   describe('logout', () => {
-    it('revokes the token when found and active', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        revokedAt: null,
-      });
+    const stored = { id: 'rt1', userId: 'user-1', tenantId: 'tenant-1' };
+
+    it('closes the session the token belongs to, and leaves a trace', async () => {
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(stored);
+      closeSession.mockResolvedValueOnce(true);
+
       await service.logout('whatever', {});
-      expect(prisma.refreshToken.update).toHaveBeenCalledWith({
-        where: { id: 'rt1' },
-        data: { revokedAt: expect.any(Date) },
+
+      expect(closeSession).toHaveBeenCalledWith(stored);
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.logout', userId: 'user-1' }),
       });
+    });
+
+    it('silently succeeds when the session was closed already', async () => {
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(stored);
+      closeSession.mockResolvedValueOnce(false);
+
+      await expect(service.logout('whatever', {})).resolves.toBeUndefined();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
     });
 
     it('silently succeeds when the token is unknown', async () => {
       prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
+
       await expect(service.logout('unknown', {})).resolves.toBeUndefined();
-      expect(prisma.refreshToken.update).not.toHaveBeenCalled();
+      expect(closeSession).not.toHaveBeenCalled();
     });
   });
 
@@ -509,7 +426,7 @@ describe('AuthService', () => {
 
     it('creates tenant + admin + consumes invite in a single tx and issues tokens (open invite → unverified + email sent)', async () => {
       prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      const txInviteUpdate = vi.fn().mockResolvedValue({ ...INVITE_ROW });
+      const consumeInvite = vi.fn().mockResolvedValue({ count: 1 });
       const txUserCreate = vi
         .fn()
         .mockResolvedValue({ ...baseUser, id: 'user-2', tenantId: 'tenant-2', emailVerifiedAt: null });
@@ -517,7 +434,7 @@ describe('AuthService', () => {
         const tx = {
           tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'new', id: 'tenant-2' }) },
           user: { create: txUserCreate },
-          inviteToken: { update: txInviteUpdate },
+          inviteToken: { updateMany: consumeInvite },
         };
         return cb(tx);
       });
@@ -541,12 +458,12 @@ describe('AuthService', () => {
       expect(result.user.id).toBe('user-2');
       expect(result.accessToken).toBe('signed-access-token');
       expect(inviteTokens.validate).toHaveBeenCalledWith(VALID_INVITE_TOKEN, 'founder@new.school');
-      expect(txInviteUpdate).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: expect.objectContaining({
-          consumedByUserId: 'user-2',
+      expect(consumeInvite).toHaveBeenCalledWith({
+        where: { id: 'inv-1', consumedAt: null, expiresAt: { gt: expect.any(Date) } },
+        data: {
+          consumedByUserId: txUserCreate.mock.calls[0]![0].data.id,
           consumedAt: expect.any(Date),
-        }),
+        },
       });
       // Open invite (no invitedEmail) → email stays UNVERIFIED and the
       // verification email IS sent so the invitee can later confirm.
@@ -574,7 +491,7 @@ describe('AuthService', () => {
         const tx = {
           tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'bound', id: 'tenant-3' }) },
           user: { create: txUserCreate },
-          inviteToken: { update: vi.fn().mockResolvedValue({ ...INVITE_ROW }) },
+          inviteToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         };
         return cb(tx);
       });

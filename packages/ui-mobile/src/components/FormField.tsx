@@ -1,4 +1,5 @@
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { sanitizeDecimal } from '../decimal';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
 
@@ -18,6 +19,9 @@ interface FormFieldProps extends Omit<TextInputProps, 'style'> {
 /**
  * Labeled text input used across all mobile write forms. Mirrors the web
  * field pattern (label + input + error). For choice fields use `Picker`.
+ *
+ * With `keyboardType="decimal-pad"` the value is always a clean decimal number:
+ * a comma typed on a French or Arabic keyboard arrives as a point.
  */
 export function FormField({
   label,
@@ -25,8 +29,10 @@ export function FormField({
   error,
   hint,
   multiline,
+  onChangeText,
   ...inputProps
 }: FormFieldProps) {
+  const isDecimal = inputProps.keyboardType === 'decimal-pad';
   return (
     <View style={{ marginBottom: 14 }}>
       <Text
@@ -37,6 +43,7 @@ export function FormField({
       </Text>
       <TextInput
         {...inputProps}
+        onChangeText={isDecimal ? (text) => onChangeText?.(sanitizeDecimal(text)) : onChangeText}
         multiline={multiline}
         placeholderTextColor={colors.ink[300]}
         accessibilityLabel={label}

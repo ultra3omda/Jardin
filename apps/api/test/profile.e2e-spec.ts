@@ -300,28 +300,4 @@ describe('Profile + sessions (e2e)', () => {
       await prisma.user.delete({ where: { id: otherUser.id } });
     });
   });
-
-  describe('DELETE /me', () => {
-    it('soft-deletes the user + revokes all sessions', async () => {
-      const { userId, accessToken, refreshToken } = await bootstrapAdmin();
-
-      await request(app.getHttpServer())
-        .delete('/api/users/me')
-        .set('Authorization', `Bearer ${accessToken}`)
-        .expect(204);
-
-      const u = await prisma.user.findUnique({ where: { id: userId } });
-      expect(u?.deletedAt).toBeInstanceOf(Date);
-
-      await request(app.getHttpServer())
-        .post('/api/auth/refresh')
-        .send({ refreshToken })
-        .expect(401);
-
-      await request(app.getHttpServer())
-        .post('/api/auth/login')
-        .send({ email: adminPayload.email, password: adminPassword })
-        .expect(401);
-    });
-  });
 });

@@ -27,6 +27,7 @@
     },
     "web": {
       "bundler": "metro",
+      "lang": "fr",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [

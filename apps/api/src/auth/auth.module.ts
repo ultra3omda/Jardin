@@ -6,13 +6,17 @@ import { PassportModule } from '@nestjs/passport';
 import { AdminModule } from '../admin/admin.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AuthCoreModule } from './core/auth-core.module';
 import { EmailVerificationService } from './email-verification.service';
+import { CredentialsService } from './login/credentials.service';
+import { LoginAttemptsService } from './login/login-attempts.service';
 import { PasswordRecoveryService } from './password-recovery.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
   imports: [
     AdminModule,
+    AuthCoreModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -25,7 +29,15 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, EmailVerificationService, PasswordRecoveryService],
-  exports: [AuthService, EmailVerificationService, PasswordRecoveryService],
+  providers: [
+    AuthService,
+    CredentialsService,
+    EmailVerificationService,
+    JwtStrategy,
+    LoginAttemptsService,
+    PasswordRecoveryService,
+  ],
+  // JwtModule: RateLimitGuard reads who the token belongs to.
+  exports: [AuthService, EmailVerificationService, JwtModule, PasswordRecoveryService],
 })
 export class AuthModule {}

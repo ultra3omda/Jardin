@@ -1,13 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Prisma } from '@prisma/client';
 import { createElement } from 'react';
 
 import { ResendService } from '../common/email/resend.service';
-import { ExpoPushService } from '../common/push/expo-push.service';
-import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationEmail } from '../common/email/templates/notification-email';
+import { errorKind } from '../common/logger/error-kind';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { ExpoPushService } from '../common/push/expo-push.service';
 import { NotificationsService } from './notifications.service';
 import { NotificationType } from './dto/notification.dto';
+
+const RECIPIENT_SELECT = {
+  email: true,
+  firstName: true,
+  expoPushToken: true,
+  pushEnabled: true,
+  emailNotificationsEnabled: true,
+} satisfies Prisma.UserSelect;
+
+type Recipient = Prisma.UserGetPayload<{ select: typeof RECIPIENT_SELECT }>;
 
 /** Internal shape passed to the private {@link NotificationFanoutService.deliver}. */
 interface DeliverInput {
@@ -36,6 +48,9 @@ interface DeliverInput {
  * Non-blocking by contract: every channel is wrapped so a delivery failure
  * (or a recipient with notifications disabled) never propagates back into the
  * business flow that triggered it. The caller may safely `void` the promise.
+ *
+ * A closed account is told nothing at all: whoever left the school, or asked to
+ * be forgotten, has no login left to turn these messages off.
  */
 @Injectable()
 export class NotificationFanoutService {
@@ -299,7 +314,16 @@ export class NotificationFanoutService {
   // ─── Core delivery (private) ───────────────────────────────────────────────
 
   private async deliver(input: DeliverInput): Promise<void> {
-    // 1. In-app notification — primary channel. Swallow errors so a DB hiccup
+    // 1. Resolve recipient + delivery preferences (tenant-scoped).
+    let user: Recipient | null = null;
+    try {
+      user = await this.findRecipient(input);
+      if (!user) return;
+    } catch (err) {
+      this.logger.error(`recipient lookup failed userId=${input.userId}: ${errorKind(err)}`);
+    }
+
+    // 2. In-app notification — primary channel. Swallow errors so a DB hiccup
     //    on this row never breaks the triggering business action.
     try {
       await this.notifications.create(input.tenantId, {
@@ -310,25 +334,8 @@ export class NotificationFanoutService {
         data: input.data,
       });
     } catch (err) {
-      this.logger.error(`in-app notification failed userId=${input.userId}: ${this.msg(err)}`);
+      this.logger.error(`in-app notification failed userId=${input.userId}: ${errorKind(err)}`);
     }
-
-    // 2. Resolve recipient + delivery preferences (tenant-scoped).
-    const user = await this.prisma.user
-      .findFirst({
-        where: { id: input.userId, tenantId: input.tenantId },
-        select: {
-          email: true,
-          firstName: true,
-          expoPushToken: true,
-          pushEnabled: true,
-          emailNotificationsEnabled: true,
-        },
-      })
-      .catch((err) => {
-        this.logger.error(`recipient lookup failed userId=${input.userId}: ${this.msg(err)}`);
-        return null;
-      });
     if (!user) return;
 
     const ctaUrl = `${this.webAppUrl}${input.ctaPath}`;
@@ -336,6 +343,8 @@ export class NotificationFanoutService {
     // 3. Email (opt-in). ResendService never throws.
     if (user.emailNotificationsEnabled && user.email) {
       await this.resend.send({
+        tenantId: input.tenantId,
+        kind: `notification-${input.type.toLowerCase()}`,
         to: user.email,
         subject: input.emailSubject,
         template: createElement(NotificationEmail, {
@@ -351,12 +360,21 @@ export class NotificationFanoutService {
 
     // 4. Mobile push (opt-in). ExpoPushService never throws.
     if (user.pushEnabled && user.expoPushToken) {
-      await this.push.send(user.expoPushToken, input.title, input.body, {
-        ...input.data,
-        type: input.type,
-        url: ctaUrl,
+      await this.push.send({
+        tenantId: input.tenantId,
+        to: user.expoPushToken,
+        title: input.title,
+        body: input.body,
+        data: { ...input.data, type: input.type, url: ctaUrl },
       });
     }
+  }
+
+  private findRecipient({ userId, tenantId }: DeliverInput): Promise<Recipient | null> {
+    return this.prisma.user.findFirst({
+      where: { id: userId, tenantId, deletedAt: null },
+      select: RECIPIENT_SELECT,
+    });
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -376,9 +394,5 @@ export class NotificationFanoutService {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
-  }
-
-  private msg(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
   }
 }

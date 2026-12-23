@@ -1,14 +1,18 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
@@ -23,6 +27,18 @@ import type {
   ParticipantSummary,
   SendMessageDto,
 } from './dto/messaging.dto';
+import { MessageQuota } from './message-quota';
+import { MessagingGateway } from './messaging.gateway';
+
+/** Unread messages less than this apart are one exchange, announced once. */
+const SAME_EXCHANGE_MS = 60 * 60_000;
+
+/** Families write to the teachers and the direction, never to each other. */
+function rolesToWriteTo(role: UserRole): UserRole[] {
+  return role === UserRole.PARENT
+    ? [UserRole.TEACHER, UserRole.SCHOOL_ADMIN]
+    : [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT];
+}
 
 /**
  * V3-B — Messaging 1:1 service.
@@ -35,11 +51,13 @@ import type {
 @Injectable()
 export class MessagingService {
   private readonly logger = new Logger(MessagingService.name);
+  private readonly quota = new MessageQuota();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly fanout: NotificationFanoutService,
     private readonly tenantContext: TenantContextService,
+    private readonly live: MessagingGateway,
   ) {}
 
   // ───── Conversations ─────
@@ -54,14 +72,8 @@ export class MessagingService {
     if (dto.recipientUserId === user.id) {
       throw new BadRequestException({ code: 'CANNOT_MESSAGE_SELF' });
     }
-    const recipient = await this.prisma.user.findFirst({
-      where: { id: dto.recipientUserId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!recipient) {
-      throw new NotFoundException({ code: 'RECIPIENT_NOT_FOUND' });
-    }
 
+    // Looked up first: a family may go on with whoever wrote to it.
     const existing = await this.prisma.conversation.findFirst({
       where: {
         tenantId: user.tenantId,
@@ -74,6 +86,19 @@ export class MessagingService {
     });
     if (existing) {
       return this.toConversationResponse(existing, user.id);
+    }
+
+    const recipient = await this.prisma.user.findFirst({
+      where: {
+        id: dto.recipientUserId,
+        tenantId: user.tenantId,
+        role: { in: rolesToWriteTo(user.role) },
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!recipient) {
+      throw new NotFoundException({ code: 'RECIPIENT_NOT_FOUND' });
     }
 
     const conversation = await this.prisma.conversation.create({
@@ -106,27 +131,17 @@ export class MessagingService {
     };
   }
 
-  /**
-   * Users the caller may start a 1:1 conversation with, scoped by role:
-   *  - PARENT → teachers & school admins only
-   *  - TEACHER / STAFF / SCHOOL_ADMIN → everyone in the tenant (minus self)
-   * Self and soft-deleted users are always excluded.
-   */
+  /** Users the caller may start a 1:1 conversation with. Neither self nor closed accounts. */
   async listContacts(user: AuthenticatedUser): Promise<ContactsResponseDto> {
     if (!user.tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
-    const targetRoles: UserRole[] =
-      user.role === UserRole.PARENT
-        ? [UserRole.TEACHER, UserRole.SCHOOL_ADMIN]
-        : [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT];
-
     const users = await this.prisma.user.findMany({
       where: {
         tenantId: user.tenantId,
         deletedAt: null,
         id: { not: user.id },
-        role: { in: targetRoles },
+        role: { in: rolesToWriteTo(user.role) },
       },
       select: { id: true, firstName: true, lastName: true, email: true, role: true },
       orderBy: [{ role: 'asc' }, { lastName: 'asc' }],
@@ -148,11 +163,21 @@ export class MessagingService {
     if (!user.tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
-    const conversation = await this.assertParticipant(dto.conversationId, user);
+    // The token may outlive the account by some minutes, long enough for a last word.
+    const sender = await this.prisma.user.findFirst({
+      where: { id: user.id, tenantId: user.tenantId, deletedAt: null },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    if (!sender) throw new UnauthorizedException();
+    const { tenantId, otherIds } = await this.assertParticipant(dto.conversationId, user);
+    if (!this.quota.take(user.id)) {
+      throw new HttpException({ code: 'RATE_LIMITED' }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
     const created = await this.prisma.message.create({
       data: {
         id: createId(),
-        tenantId: conversation.tenantId,
+        tenantId,
         conversationId: dto.conversationId,
         senderId: user.id,
         body: dto.body,
@@ -162,37 +187,50 @@ export class MessagingService {
       where: { id: dto.conversationId },
       data: { updatedAt: new Date() },
     });
-    // V10 — fan-out a notification to the other participant(s). Fire-and-forget:
-    // delivery never blocks (or fails) the message send.
-    this.tenantContext.runDetached(() =>
-      this.fanoutNewMessage(conversation.tenantId, dto.conversationId, user),
-    );
-    return this.toMessageResponse(created);
+    const message = this.toMessageResponse(created);
+    this.tenantContext.runDetached(async () => {
+      // The writer too: they may have the conversation open somewhere else.
+      this.live.tell([user.id, ...otherIds], 'message:new', {
+        conversationId: dto.conversationId,
+        message,
+      });
+      await this.notify(tenantId, message, sender, otherIds);
+    });
+    return message;
   }
 
   /**
-   * V10 — Notify every other participant of a new message across in-app,
-   * email and push channels. Resolves the sender's display name once.
+   * Tells the others by notification, mail and push. Once for messages that
+   * follow each other: a chat of twenty short lines would fill their mailbox
+   * and use up the sending quota every school shares.
    */
-  private async fanoutNewMessage(
+  private async notify(
     tenantId: string,
-    conversationId: string,
-    sender: AuthenticatedUser,
+    message: MessageResponseDto,
+    sender: { firstName: string; lastName: string },
+    recipientIds: string[],
   ): Promise<void> {
-    const recipientIds = await this.getOtherParticipantIds(conversationId, sender.id);
-    if (recipientIds.length === 0) return;
-    const senderRow = await this.prisma.user.findUnique({
-      where: { id: sender.id },
-      select: { firstName: true, lastName: true },
-    });
-    const senderName = senderRow
-      ? `${senderRow.firstName} ${senderRow.lastName}`.trim()
-      : sender.email;
-    await Promise.allSettled(
-      recipientIds.map((recipientId) =>
-        this.fanout.fanoutMessage(tenantId, recipientId, senderName, conversationId),
-      ),
-    );
+    const { conversationId, senderId, createdAt } = message;
+    try {
+      const alreadyTold = await this.prisma.message.findFirst({
+        where: {
+          conversationId,
+          senderId,
+          readAt: null,
+          createdAt: { gte: new Date(createdAt.getTime() - SAME_EXCHANGE_MS), lt: createdAt },
+        },
+        select: { id: true },
+      });
+      if (alreadyTold) return;
+      const senderName = `${sender.firstName} ${sender.lastName}`.trim();
+      await Promise.all(
+        recipientIds.map((recipientId) =>
+          this.fanout.fanoutMessage(tenantId, recipientId, senderName, conversationId),
+        ),
+      );
+    } catch (error) {
+      this.logger.error(`Message ${message.id} was not announced: ${errorKind(error)}`);
+    }
   }
 
   async listMessages(
@@ -227,16 +265,20 @@ export class MessagingService {
   }
 
   async markRead(conversationId: string, user: AuthenticatedUser): Promise<void> {
-    await this.assertParticipant(conversationId, user);
+    const { otherIds } = await this.assertParticipant(conversationId, user);
     const now = new Date();
     await this.prisma.conversationParticipant.update({
       where: { conversationId_userId: { conversationId, userId: user.id } },
       data: { lastReadAt: now },
     });
-    await this.prisma.message.updateMany({
+    const { count } = await this.prisma.message.updateMany({
       where: { conversationId, senderId: { not: user.id }, readAt: null },
       data: { readAt: now },
     });
+    if (count === 0) return;
+    this.tenantContext.runDetached(async () =>
+      this.live.tell(otherIds, 'message:read', { conversationId, readerId: user.id, readAt: now }),
+    );
   }
 
   // ───── Helpers ─────
@@ -244,7 +286,7 @@ export class MessagingService {
   async assertParticipant(
     conversationId: string,
     user: AuthenticatedUser,
-  ): Promise<{ tenantId: string }> {
+  ): Promise<{ tenantId: string; otherIds: string[] }> {
     const c = await this.prisma.conversation.findFirst({
       where: { id: conversationId, tenantId: user.tenantId ?? undefined },
       select: { tenantId: true, participants: { select: { userId: true } } },
@@ -252,20 +294,11 @@ export class MessagingService {
     if (!c) {
       throw new NotFoundException({ code: 'CONVERSATION_NOT_FOUND' });
     }
-    const isParticipant = c.participants.some((p) => p.userId === user.id);
-    if (!isParticipant) {
+    const participantIds = c.participants.map((p) => p.userId);
+    if (!participantIds.includes(user.id)) {
       throw new ForbiddenException({ code: 'NOT_A_PARTICIPANT' });
     }
-    return { tenantId: c.tenantId };
-  }
-
-  /** Recipients of a real-time event = all participants except the sender. */
-  async getOtherParticipantIds(conversationId: string, senderId: string): Promise<string[]> {
-    const parts = await this.prisma.conversationParticipant.findMany({
-      where: { conversationId, userId: { not: senderId } },
-      select: { userId: true },
-    });
-    return parts.map((p) => p.userId);
+    return { tenantId: c.tenantId, otherIds: participantIds.filter((id) => id !== user.id) };
   }
 
   private conversationInclude() {

@@ -8,14 +8,14 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.klasso.tn"
+        "EXPO_PUBLIC_API_URL": "https://api-preprod.klasso.tn"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.klasso.tn"
+        "EXPO_PUBLIC_API_URL": "https://api-preprod.klasso.tn"
       }
     },
     "production": {

@@ -1,0 +1,188 @@
+/**
+ * Guard test: what the colour classes of the web app really paint.
+ *
+ * It reads the values of `app/globals.css` through `tailwind.config.ts`, so a change in either
+ * file is measured. Each line shows the ratio before the accessibility pass of December 2026
+ * and the one computed now. WCAG 2.1 AA asks for 4.5 for text and 3 for the shape of a control.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import tailwindcss, { type Config } from 'tailwindcss';
+import resolveConfig from 'tailwindcss/resolveConfig';
+import { describe, expect, it } from 'vitest';
+
+import tailwindConfig from '../../../tailwind.config';
+
+import { contrastRatio, hslTripletToHex, oklchTripletToHex, paintOver } from './css-colours';
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const CSS = readFileSync(join(WEB, 'app/globals.css'), 'utf8');
+
+const TEXT = 4.5;
+const CONTROL = 3;
+
+type Tokens = Record<string, string>;
+
+/** Custom properties declared in the first block of `selector`. */
+function tokensOf(selector: string): Tokens {
+  const start = CSS.indexOf(`${selector} {`);
+  if (start === -1) return {};
+  const block = CSS.slice(start, CSS.indexOf('}', start));
+  return Object.fromEntries(
+    Array.from(block.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]) => [
+      name,
+      value.trim(),
+    ]),
+  );
+}
+
+const THEME_KEY = {
+  bg: 'backgroundColor',
+  text: 'textColor',
+  border: 'borderColor',
+  ring: 'ringColor',
+} as const;
+
+const theme = resolveConfig(tailwindConfig).theme as unknown as Record<string, unknown>;
+
+/** `bg-destructive/10` → the value Tailwind writes for it, and its opacity. */
+function lookUp(className: string): { value: string; opacity: number } {
+  const [name, opacity = '100'] = className.split('/');
+  const [property, ...path] = name.split('-');
+  let found: unknown = theme[THEME_KEY[property as keyof typeof THEME_KEY]];
+  let key = '';
+  for (const part of path) {
+    key = key ? `${key}-${part}` : part;
+    const next: unknown = (found as Record<string, unknown>)[key];
+    if (next === undefined) continue;
+    found = next;
+    key = '';
+  }
+  if (typeof found === 'object' && found) found = (found as Record<string, unknown>).DEFAULT;
+  if (typeof found === 'function') found = found({});
+  if (key || typeof found !== 'string') throw new Error(`${className} is not in the theme`);
+  return { value: found, opacity: Number(opacity) / 100 };
+}
+
+function toHex(value: string, tokens: Tokens): string {
+  const resolved = value.replace(/var\(--([\w-]+)\)/g, (_, name: string) => tokens[name]);
+  if (resolved.includes('var(')) return toHex(resolved, tokens);
+  const triplet = resolved.replace(/^\w+\(|\s*(\/.*)?\)$/g, '');
+  if (resolved.startsWith('hsl(')) return hslTripletToHex(triplet);
+  if (resolved.startsWith('oklch(')) return oklchTripletToHex(triplet);
+  return resolved.length === 4 ? resolved.replace(/\w/g, '$&$&') : resolved.toLowerCase();
+}
+
+/** Ratio of `foreground` on `background`, both painted on `surface` when they are translucent. */
+function measure(foreground: string, background: string, surface = 'bg-white'): number {
+  const tokens = { ...tokensOf(':root'), ...tokensOf(`.${background}`) };
+  const paint = (className: string, under: string) => {
+    const { value, opacity } = lookUp(className);
+    return paintOver(toHex(value, tokens), opacity, under);
+  };
+  const under = paint(background, paint(surface, '#ffffff'));
+  return contrastRatio(paint(foreground, under), under);
+}
+
+type Pair = [use: string, before: string, foreground: string, background: string, surface?: string];
+
+const TEXT_PAIRS: Pair[] = [
+  ['orange button', '3.08', 'text-white', 'bg-ambre-500'],
+  ['orange button, hover', '3.97', 'text-white', 'bg-ambre-600'],
+  ['orange link on a card', '3.97', 'text-ambre-600', 'bg-white'],
+  ['orange link on the page', '3.60', 'text-ambre-600', 'bg-paper-50'],
+  ['orange link on its tint', '3.65', 'text-ambre-600', 'bg-ambre-50'],
+  ['orange badge', '4.90', 'text-ambre-700', 'bg-ambre-100'],
+  ['teal button', '4.68', 'text-primary-foreground', 'bg-primary'],
+  ['teal button, hover', '3.98', 'text-primary-foreground', 'bg-primary/90'],
+  ['teal link on a card', '4.68', 'text-primary', 'bg-white'],
+  ['teal link on the page', '4.25', 'text-primary', 'bg-paper-50'],
+  ['teal chip', '4.10', 'text-primary', 'bg-primary/10'],
+  ['error message on a card', '3.76', 'text-destructive', 'bg-white'],
+  ['error message on its tint', '3.29', 'text-destructive', 'bg-destructive/10'],
+  ['same, on the page', '3.00', 'text-destructive', 'bg-destructive/10', 'bg-paper-50'],
+  ['delete button', '3.60', 'text-destructive-foreground', 'bg-destructive'],
+  ['delete button, hover', '3.22', 'text-destructive-foreground', 'bg-destructive/90'],
+  ['secondary text on a card', '4.76', 'text-muted-foreground', 'bg-white'],
+  ['secondary text on the page', '4.31', 'text-muted-foreground', 'bg-paper-50'],
+  ['secondary text on grey', '4.34', 'text-muted-foreground', 'bg-muted'],
+  ['date or hint on a card', '2.56', 'text-ink-300', 'bg-white'],
+  ['date or hint on the page', '2.32', 'text-ink-300', 'bg-paper-50'],
+  ['date or hint on a pale row', '2.47', 'text-ink-300', 'bg-paper-100'],
+  ['detail line on a card', 'no colour', 'text-ink-400', 'bg-white'],
+  ['side menu label', '7.22', 'text-navy-500', 'bg-navy-900'],
+  ['close button on a dark title', 'no colour', 'text-navy-400', 'bg-navy-900'],
+  ['landing: small print', '3.98', 'text-ink-faded', 'bg-paper'],
+  ['landing: small print, alternate section', '3.65', 'text-ink-faded', 'bg-paper-alt'],
+  ['landing: grey badge', '3.17', 'text-ink-faded', 'bg-paper-edge'],
+  ['landing: green badge', '3.62', 'text-olive', 'bg-olive/15', 'bg-paper'],
+  ['landing: teal text', '3.48', 'text-terracotta', 'bg-paper'],
+  ['landing: teal text, alternate section', '3.19', 'text-terracotta', 'bg-paper-alt'],
+  ['landing: teal text, dark band', '4.97', 'text-terracotta', 'bg-navy-900'],
+  ['landing: teal button', '3.48', 'text-paper', 'bg-terracotta'],
+  ['landing: teal button, hover', '4.72', 'text-paper', 'bg-terracotta-dark'],
+];
+
+const CONTROL_PAIRS: Pair[] = [
+  ['field border on a card', '1.23', 'border-input', 'bg-white'],
+  ['field border on the page', '1.12', 'border-input', 'bg-paper-50'],
+  ['focus ring on a card', '4.68', 'ring-ring', 'bg-white'],
+  ['focus ring of the hand-written fields', '2.56', 'ring-navy-500', 'bg-white'],
+  ['focus ring of the dashboard cards', 'no colour', 'ring-ambre-400', 'bg-paper-50'],
+  ['delete icon in a table', '2.62', 'text-destructive/70', 'bg-white'],
+];
+
+describe.each([
+  ['text', TEXT, TEXT_PAIRS],
+  ['controls', CONTROL, CONTROL_PAIRS],
+] as const)('contrast of %s reaches %s:1', (_, minimum, pairs) => {
+  for (const [use, before, foreground, background, surface] of pairs) {
+    const now = measureOrZero(foreground, background, surface);
+    it(`${use}: ${before} before, ${now.toFixed(2)} now (${foreground} on ${background})`, () => {
+      expect(now).toBeGreaterThanOrEqual(minimum);
+    });
+  }
+});
+
+function measureOrZero(...pair: Parameters<typeof measure>): number {
+  try {
+    return measure(...pair);
+  } catch {
+    return 0;
+  }
+}
+
+describe('colour classes', () => {
+  const FAMILIES =
+    'navy|ambre|ink|paper|terracotta|ochre|olive|teal-deep|rose-dust|surface|primary|secondary|destructive|muted|accent|card|popover';
+  const COLOUR_CLASS = new RegExp(
+    `(?<=[\\s"'\`:])(?:bg|text|border|ring|from|to|via|fill|stroke|divide|decoration|accent|outline|placeholder)-(?:${FAMILIES})(?:-[a-z0-9]+)*(?:/\\d+)?(?=[\\s"'\`])`,
+    'g',
+  );
+
+  function usedClasses(): string[] {
+    const files = ['app', 'components', 'lib'].flatMap((folder) =>
+      readdirSync(join(WEB, folder), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.tsx?$/.test(file) && !file.includes('__tests__'))
+        .map((file) => join(WEB, folder, file)),
+    );
+    const found = files.flatMap((file) => {
+      const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '');
+      return Array.from(code.matchAll(COLOUR_CLASS), ([name]) => name);
+    });
+    return [...new Set(found)].sort();
+  }
+
+  it('all exist: Tailwind drops an unknown shade or opacity without a word', async () => {
+    const classes = usedClasses();
+    expect(classes.length).toBeGreaterThan(50);
+    const config: Config = { ...tailwindConfig, content: [{ raw: classes.join(' ') }] };
+    const { css } = await postcss([tailwindcss(config)]).process('@tailwind utilities;', {
+      from: undefined,
+    });
+    const missing = classes.filter((name) => !css.includes(`.${name.replace('/', '\\/')}`));
+    expect(missing).toEqual([]);
+  });
+});

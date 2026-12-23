@@ -1,5 +1,5 @@
 import { Button, Section, Text } from '@react-email/components';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, DEFAULT_TIME_ZONE, type TenantBrand } from '@ecole-saas/shared';
 
 import { EmailLayout, bodyTextStyle, ctaButtonStyle, fallbackUrlStyle } from './layout';
 
@@ -22,7 +22,7 @@ function formatFrenchDateTime(iso: string): string {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      timeZone: 'Europe/Paris',
+      timeZone: DEFAULT_TIME_ZONE,
     });
   } catch {
     return iso;
@@ -37,7 +37,7 @@ export function ExportReadyEmail({
   tenantName,
 }: ExportReadyEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   const expiresHuman = formatFrenchDateTime(expiresAtIso);
   return (
     <EmailLayout

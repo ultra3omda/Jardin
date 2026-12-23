@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
-import { listStudents } from '@/lib/api/students';
+import { EmptyState, ErrorState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
+import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { useMyChildren } from '@/lib/api/parent';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -137,15 +136,19 @@ function MyChildrenScreen() {
   );
 }
 
+function countLabel(found: number, total: number): string {
+  const label = `${found} élève${found > 1 ? 's' : ''}`;
+  return found === total ? label : `${label} sur ${total}`;
+}
+
 function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
 
-  const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    queryKey: ['students', search],
-    queryFn: () => listStudents({ pageSize: 50, search: search.trim() || undefined }),
-  });
-  const items = data?.items ?? [];
+  // The whole school is loaded once and searched here: a request per letter would
+  // use up the quota shared by all the phones behind the school's connection.
+  const { data: students, isFetching, refetch, isRefetching } = useStudentDirectory();
+  const items = useMemo(() => searchStudents(students ?? [], search), [students, search]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
@@ -192,16 +195,30 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
                 fontFamily: fonts.body,
               }}
             />
+            {students?.length ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                  fontSize: 12,
+                  color: colors.ink[500],
+                  marginTop: 8,
+                  fontFamily: fonts.body,
+                }}
+              >
+                {countLabel(items.length, students.length)}
+              </Text>
+            ) : null}
           </View>
         }
         ListEmptyComponent={
-          isLoading ? (
+          !students && isFetching ? (
             <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 32 }} />
-          ) : error ? (
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Erreur"
-              description={(error as Error).message}
+          ) : !students ? (
+            <ErrorState
+              message="Impossible de charger les élèves."
+              onRetry={() => {
+                void refetch();
+              }}
             />
           ) : (
             <EmptyState
@@ -216,7 +233,7 @@ function StaffStudentsScreen({ isAdmin }: { isAdmin: boolean }) {
             id={item.id}
             first={item.firstName}
             last={item.lastName}
-            subtitle={`${item.classroom} · ${item.parentEmail}`}
+            subtitle={item.className ?? 'Classe non assignée'}
           />
         )}
       />

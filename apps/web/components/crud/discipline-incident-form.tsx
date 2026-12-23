@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { disciplineSchema, SEVERITIES, type DisciplineValues } from '@/lib/validation/discipline.schemas';
 
 const SEVERITY_LABELS: Record<(typeof SEVERITIES)[number], string> = {
@@ -51,7 +52,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
@@ -83,7 +84,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="occurredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -96,7 +97,7 @@ export function DisciplineIncidentForm({
           control={form.control}
           name="description"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Description</FormLabel>
               <FormControl>
                 <Input placeholder="Bavardage répété en cours." {...field} />
@@ -118,14 +119,14 @@ export function DisciplineIncidentForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

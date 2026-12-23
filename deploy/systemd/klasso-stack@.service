@@ -1,0 +1,25 @@
+# Starts the containers of one environment once the data disk is mounted.
+#   systemctl enable klasso-stack@prod.service klasso-stack@preprod.service
+#
+# At boot, Docker may start before the disk is there. PostgreSQL, whose folder
+# is on it, then refuses to start, and Docker does not try again.
+[Unit]
+Description=Klasso containers (%i)
+RequiresMountsFor=/mnt/klasso
+ConditionPathExists=/mnt/klasso/.klasso-disk
+Wants=docker.service
+After=docker.service
+OnFailure=klasso-alert@%n.service
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+WorkingDirectory=/mnt/klasso
+ExecStart=/mnt/klasso/bin/start.sh %i
+TimeoutStartSec=10min
+NoNewPrivileges=true
+
+[Install]
+# The second one covers a disk mounted by hand after a failed boot.
+WantedBy=multi-user.target mnt-klasso.mount

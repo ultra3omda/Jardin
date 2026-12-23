@@ -7,6 +7,7 @@ Description=Klasso database backup (%i)
 ConditionPathExists=/mnt/klasso/.klasso-disk
 Wants=docker.service
 After=docker.service
+OnFailure=klasso-alert@%n.service
 
 [Service]
 Type=oneshot

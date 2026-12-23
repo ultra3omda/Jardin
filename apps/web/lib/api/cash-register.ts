@@ -3,7 +3,7 @@
 /**
  * G1 — Caisse, dépenses, fournisseurs API + TanStack Query hooks.
  *
- * Mirrors `lib/api/fees.ts` for the data layer (fetch helper, error class,
+ * Mirrors `lib/api/fees.ts` for the data layer (requests through `http.ts`,
  * formatting) and the project hook conventions (`useResource` for reads,
  * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
  *
@@ -18,6 +18,8 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+
+import { apiFetch } from './http';
 
 const CASH_BASE = '/api/cash-register';
 const SUPPLIERS_BASE = '/api/suppliers';
@@ -147,42 +149,8 @@ export interface UpdateExpenseInput {
 
 // ─── Error ───────────────────────────────────────────────────────────────────
 
-export class CashRegisterApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'CashRegisterApiError';
-  }
-}
-
-// ─── Internal fetch helper ───────────────────────────────────────────────────
-
-async function apiFetch<T>(
-  path: string,
-  token: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new CashRegisterApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as CashRegisterApiError } from './http';
 
 // ─── Data layer ──────────────────────────────────────────────────────────────
 

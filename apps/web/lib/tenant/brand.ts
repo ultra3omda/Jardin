@@ -11,7 +11,7 @@ export interface PublicBrandResponse {
  * V1.6 — Server-side fetch of a tenant's public branding by slug.
  *
  * - Returns null on 404 (caller decides whether to 404 the page or fall back).
- * - On any other error (network, 5xx), returns { name: 'École SaaS', brand: DEFAULT_BRAND }
+ * - On any other error (network, 5xx), returns { name: 'Klasso', brand: DEFAULT_BRAND }
  *   so the page renders with the indigo default rather than blowing up.
  * - Tagged with `tenant-brand:<slug>` for Next.js cache revalidation
  *   (the API PATCH endpoint can later trigger revalidateTag here).
@@ -30,10 +30,10 @@ export async function getTenantBrand(
       },
     );
     if (res.status === 404) return null;
-    if (!res.ok) return { name: 'École SaaS', brand: DEFAULT_BRAND };
+    if (!res.ok) return { name: 'Klasso', brand: DEFAULT_BRAND };
     return (await res.json()) as PublicBrandResponse;
   } catch {
-    return { name: 'École SaaS', brand: DEFAULT_BRAND };
+    return { name: 'Klasso', brand: DEFAULT_BRAND };
   }
 }
 

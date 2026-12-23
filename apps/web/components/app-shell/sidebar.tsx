@@ -69,7 +69,7 @@ export function Sidebar({ onLogout, open = false, onClose }: Props) {
             </span>
             <span className="flex flex-col leading-tight">
               <span className="font-serif text-[17px] font-bold text-white">Klasso</span>
-              {tenant && <span className="text-[11px] text-navy-600 truncate">{tenant.name}</span>}
+              {tenant && <span className="text-[11px] text-navy-500 truncate">{tenant.name}</span>}
             </span>
           </Link>
           {/* Close button — mobile only */}

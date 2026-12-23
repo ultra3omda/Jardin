@@ -24,12 +24,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <ul className="space-y-2 text-sm text-white/80">
             <li className="flex gap-2"><span className="text-ambre-500">→</span> Notes et bulletins en quelques clics</li>
             <li className="flex gap-2"><span className="text-ambre-500">→</span> Communication 1:1 avec les parents</li>
-            <li className="flex gap-2"><span className="text-ambre-500">→</span> Paiements intégrés Stripe + local</li>
-            <li className="flex gap-2"><span className="text-ambre-500">→</span> Adapté aux établissements africains</li>
+            <li className="flex gap-2"><span className="text-ambre-500">→</span> Factures et paiements suivis en dinars</li>
+            <li className="flex gap-2"><span className="text-ambre-500">→</span> Pour les écoles primaires et les jardins d&apos;enfants</li>
           </ul>
         </div>
 
-        <div className="text-xs text-white/40">© 2026 Klasso · Conçu pour les écoles africaines</div>
+        <div className="text-xs text-white/60">© 2026 Klasso · Conçu pour les écoles tunisiennes</div>
       </aside>
 
       <main className="flex items-center justify-center p-6 md:p-10">

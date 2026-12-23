@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
@@ -10,12 +10,11 @@ import {
   Fab,
   FormField,
   FormSheet,
-  Picker,
   Skeleton,
   colors,
   radius,
-  type PickerOption,
 } from '@klasso/ui-mobile';
+import { StudentPicker } from '@/components/students/student-picker';
 import {
   createHealthRecord,
   deleteHealthRecord,
@@ -23,15 +22,10 @@ import {
   useHealthRecords,
   type HealthRecord,
 } from '@/lib/api/health';
-import { listStudents } from '@/lib/api/students';
 
 export default function ManageHealthScreen() {
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useHealthRecords();
-  const { data: studentsData } = useQuery({
-    queryKey: ['students', 'health-picker'],
-    queryFn: () => listStudents({ pageSize: 100 }),
-  });
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<HealthRecord | null>(null);
 
@@ -44,15 +38,6 @@ export default function ManageHealthScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const items = data?.items ?? [];
-  const studentOptions = useMemo<PickerOption[]>(
-    () =>
-      (studentsData?.items ?? []).map((s) => ({
-        value: s.id,
-        label: `${s.lastName} ${s.firstName}`,
-        hint: s.classroom,
-      })),
-    [studentsData],
-  );
 
   const createM = useMutation({
     mutationFn: () =>
@@ -173,15 +158,7 @@ export default function ManageHealthScreen() {
           </View>
         }
       >
-        <Picker
-          label="Élève"
-          required
-          value={studentId}
-          onChange={setStudentId}
-          options={studentOptions}
-          error={errors.studentId}
-          placeholder="Choisir un élève…"
-        />
+        <StudentPicker required value={studentId} onChange={setStudentId} error={errors.studentId} />
         <FormField label="Groupe sanguin" value={bloodType} onChangeText={setBloodType} placeholder="O+" />
         <FormField label="Allergies" value={allergies} onChangeText={setAllergies} multiline />
         <FormField label="Traitements" value={medications} onChangeText={setMedications} multiline />

@@ -3,7 +3,7 @@
 > Données semées par `apps/api/prisma/seed.ts` (idempotent). Chaque persona a un
 > scénario cohérent : il ne voit que **ce que son rôle doit voir**, avec des
 > données réelles (pas d'écran vide), aussi bien sur `klasso.tn` (web) que
-> `klasso-mobile.vercel.app` (mobile).
+> `app.klasso.tn` (mobile).
 
 ## Connexion démo
 

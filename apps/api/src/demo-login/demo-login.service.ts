@@ -11,6 +11,7 @@ import { Locale, Prisma, Tenant, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { AuthService } from '../auth/auth.service';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DEMO_PERSONA_MAP } from './demo-login.constants';
 import {
@@ -32,7 +33,7 @@ export class DemoLoginService {
     private readonly auth: AuthService,
   ) {}
 
-  async demoLogin(persona: DemoPersona, ip: string | null) {
+  async demoLogin(persona: DemoPersona, meta: RequestMeta) {
     if (process.env.DEMO_ACCOUNTS_ENABLED === 'false') {
       throw new ForbiddenException({ code: 'DEMO_ACCOUNTS_DISABLED' });
     }
@@ -46,18 +47,20 @@ export class DemoLoginService {
     let user = (await this.prisma.user.findFirst({
       where: {
         email: config.email.toLowerCase(),
-        tenant: config.tenantSlug ? { slug: config.tenantSlug } : null,
+        tenant: config.tenantSlug ? { slug: config.tenantSlug, deletedAt: null } : null,
         deletedAt: null,
+        emailVerifiedAt: { not: null },
       },
       include: { tenant: true },
     })) as DemoUserWithTenant | null;
 
     // V7-C — Self-healing: if the demo user does not exist (e.g. prod DB never
-    // received `pnpm prisma db seed`), upsert tenant + user on the fly using
-    // the hardcoded demo persona maps. Idempotent on subsequent calls.
+    // received `pnpm prisma db seed`) or is out of order (visitors share these
+    // accounts, and any of them may delete one), upsert tenant + user on the
+    // fly using the hardcoded demo persona maps. Idempotent on subsequent calls.
     if (!user) {
       this.logger.warn(
-        `Demo user not seeded for persona=${persona} — self-healing now`,
+        `Demo user missing or out of order for persona=${persona} — self-healing now`,
       );
       user = await this.ensureDemoUserSeeded(persona);
       seeded = true;
@@ -86,7 +89,7 @@ export class DemoLoginService {
       }
     }
 
-    const tokens = await this.auth.issueTokens(user, ip ?? undefined);
+    const tokens = await this.auth.issueTokens(user, meta);
 
     await this.prisma.auditLog.create({
       data: {
@@ -95,7 +98,8 @@ export class DemoLoginService {
         userId: user.id,
         action: 'demo.login',
         resource: seeded ? `persona:${persona}:seeded` : `persona:${persona}`,
-        ip,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
       },
     });
 
@@ -127,8 +131,9 @@ export class DemoLoginService {
   }
 
   /**
-   * V7-C — Idempotently upsert the tenant + user rows for a known demo persona.
-   * Used when the prod DB has not been seeded via `pnpm prisma db seed`.
+   * V7-C — Idempotently upsert the tenant + user rows for a known demo persona,
+   * bringing back whatever was deleted. Used when the prod DB has not been
+   * seeded via `pnpm prisma db seed`, or when a visitor broke the persona.
    *
    * Only the 8 personas in `DEMO_PERSONA_MAP` can be self-healed: the email,
    * tenantSlug, role, and display name are all hardcoded — no arbitrary
@@ -168,6 +173,7 @@ export class DemoLoginService {
           type: tenantData.type,
           status: 'ACTIVE',
           onboardingCompletedAt: new Date(),
+          deletedAt: null,
           ...(brand ? { brand } : {}),
         },
         create: {
@@ -199,6 +205,8 @@ export class DemoLoginService {
           firstName: names.firstName,
           lastName: names.lastName,
           role,
+          deletedAt: null,
+          emailVerifiedAt: new Date(),
         },
         create: {
           id: createId(),
@@ -209,6 +217,7 @@ export class DemoLoginService {
           lastName: names.lastName,
           role,
           locale: Locale.fr,
+          emailVerifiedAt: new Date(),
         },
       });
     } else {

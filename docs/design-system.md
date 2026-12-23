@@ -154,7 +154,7 @@ Like SCHOOL_ADMIN but cross-tenant. Tenant filter at top, raw data tables, audit
 ### Error messages
 
 - Lead with the cause from the user's perspective, then the action. "Cet email est déjà utilisé. Connectez-vous ou utilisez un autre email."
-- Surface API error codes (e.g. `INVITE_TOKEN_EXPIRED`) by mapping them to FR copy in `apps/web/lib/auth/error-codes.ts` (or i18n catalog in V1.5 Group D).
+- Never show an API error code (e.g. `INVITE_TOKEN_EXPIRED`): give it a sentence under `errors` in the four catalogues, `apps/web/messages/*.json`.
 
 ### Empty states
 
@@ -183,7 +183,8 @@ See §5 above.
 
 ### Success
 
-- Toast for transient confirmations (auto-dismiss 4s).
+- Toast for transient confirmations (leaves by itself after 6 s, waits while the pointer or the focus is on it).
+- A failure told by a toast stays until it is closed or until the action succeeds. When a form is open, it shows inside its dialog; the form keeps what was typed.
 - Inline banner for permanent successes (e.g. "Compte vérifié ✓ — vous pouvez vous connecter").
 
 ---
@@ -217,4 +218,4 @@ From CLAUDE.md :
 
 ## 9. Versioning of this doc
 
-When you introduce a new layout pattern (§4) or token (§2), add an entry to `docs/design-system-changelog.md` (created on first change). Keep this file the **current canonical state** — no historical drift.
+When you introduce a new layout pattern (§4) or token (§2), describe it here in the same commit. Keep this file the **current canonical state** — no historical drift.

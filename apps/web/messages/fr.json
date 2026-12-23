@@ -1,4 +1,112 @@
 {
+  "errors": {
+    "generic": "Une erreur est survenue. Réessayez dans un instant.",
+    "network": "Connexion au serveur impossible. Vérifiez votre connexion internet, puis réessayez.",
+    "status": {
+      "400": "Certaines informations ne sont pas valides. Vérifiez votre saisie, puis réessayez.",
+      "401": "Votre session a expiré, reconnectez-vous.",
+      "403": "Vous n'avez pas les droits nécessaires pour cette action.",
+      "404": "Cet élément est introuvable. Il a peut-être été supprimé.",
+      "409": "Cette action entre en conflit avec des données existantes. Actualisez la page, puis réessayez.",
+      "413": "Ce fichier est trop volumineux.",
+      "429": "Trop de tentatives. Patientez une minute, puis réessayez.",
+      "unavailable": "Le service est momentanément indisponible. Réessayez dans quelques instants."
+    },
+    "codes": {
+      "INVALID_CREDENTIALS": "Email ou mot de passe incorrect.",
+      "EMAIL_NOT_VERIFIED": "Votre adresse email n'est pas encore confirmée. Ouvrez le lien de confirmation reçu par email.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.",
+      "ACCOUNT_DEACTIVATED": "Un compte désactivé utilise déjà cette adresse email. Réactivez-le au lieu d'en créer un autre.",
+      "TENANT_SLUG_REQUIRED": "Plusieurs comptes correspondent à cette adresse email. Indiquez votre établissement.",
+      "EMAIL_ALREADY_USED": "Cette adresse email est déjà utilisée.",
+      "LAST_ADMIN": "Un établissement doit garder au moins un administrateur. Écrivez à support@klasso.tn pour en nommer un autre avant de supprimer ce compte.",
+      "CURRENT_PASSWORD_INVALID": "Le mot de passe actuel est incorrect.",
+      "NEW_PASSWORD_SAME_AS_CURRENT": "Le nouveau mot de passe doit être différent de l'actuel.",
+      "DEMO_ACCOUNTS_DISABLED": "Les comptes de démonstration ne sont pas disponibles.",
+      "DEMO_ACCOUNT_SHARED": "Ce compte de démonstration est partagé entre les visiteurs : l'export de ses données n'est pas disponible.",
+      "DEMO_SCHOOL_LIMIT": "L'école de démonstration n'accepte que de petits fichiers. Gardez une dizaine de personnes, puis réessayez.",
+      "INVITE_TOKEN_UNKNOWN": "Ce lien d'invitation n'est pas reconnu. Demandez-en un nouveau.",
+      "INVITE_TOKEN_EXPIRED": "Ce lien d'invitation a expiré. Demandez-en un nouveau.",
+      "INVITE_TOKEN_CONSUMED": "Ce lien d'invitation a déjà été utilisé. Connectez-vous avec le compte créé.",
+      "INVITE_TOKEN_ALREADY_CONSUMED": "Cette invitation a déjà été utilisée : elle ne peut plus être révoquée.",
+      "INVITE_EMAIL_MISMATCH": "Cette invitation est réservée à une autre adresse email. Utilisez l'adresse qui l'a reçue.",
+      "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Cette invitation ne permet pas de créer un établissement. Contactez la personne qui vous l'a envoyée.",
+      "TENANT_DETAILS_REQUIRED": "Renseignez les informations de l'établissement pour accepter cette invitation.",
+      "SLUG_RESERVED": "Cette adresse est réservée à Klasso. Choisissez-en une autre.",
+      "TENANT_SLUG_TAKEN": "Cet identifiant est déjà utilisé. Choisissez-en un autre.",
+      "PASSWORD_RESET_TOKEN_UNKNOWN": "Ce lien de réinitialisation n'est pas reconnu. Demandez-en un nouveau.",
+      "PASSWORD_RESET_TOKEN_EXPIRED": "Ce lien de réinitialisation a expiré. Demandez-en un nouveau.",
+      "PASSWORD_RESET_TOKEN_CONSUMED": "Ce lien de réinitialisation a déjà été utilisé. Demandez-en un nouveau.",
+      "EMAIL_VERIFICATION_TOKEN_UNKNOWN": "Ce lien de confirmation n'est pas reconnu.",
+      "EMAIL_VERIFICATION_TOKEN_EXPIRED": "Ce lien de confirmation a expiré.",
+      "EMAIL_VERIFICATION_TOKEN_CONSUMED": "Ce lien de confirmation a déjà été utilisé. Votre adresse est sans doute confirmée : connectez-vous.",
+      "EMAIL_ALREADY_VERIFIED": "Votre adresse email est déjà confirmée.",
+      "ONBOARDING_REQUIRED": "Terminez la configuration de votre établissement avant de continuer.",
+      "TENANT_REQUIRED": "Ce compte n'est rattaché à aucun établissement.",
+      "R2_NOT_CONFIGURED": "L'envoi de fichiers n'est pas disponible pour le moment.",
+      "UPLOAD_FAILED": "L'envoi du fichier a échoué. Vérifiez votre connexion, puis réessayez.",
+      "FILE_TYPE_FORBIDDEN": "Ce type de fichier n'est pas accepté.",
+      "ATTACHMENT_MUST_BE_PDF": "Seuls les fichiers PDF sont acceptés.",
+      "ALREADY_EXISTS": "Cet élément existe déjà. Modifiez-le au lieu d'en créer un autre.",
+      "END_BEFORE_START": "La date de fin ne peut pas être avant la date de début.",
+      "INVALID_DATE_RANGE": "La date de fin doit être après la date de début.",
+      "INVALID_TIME_RANGE": "L'heure de fin doit être après l'heure de début.",
+      "CLASS_ALREADY_EXISTS": "Une classe porte déjà ce nom pour cette année scolaire.",
+      "SUBJECT_ALREADY_EXISTS": "Une matière porte déjà ce nom.",
+      "PERIOD_ALREADY_EXISTS": "Une période porte déjà ce nom pour cette année scolaire.",
+      "PERIOD_CLOSED": "Cette période est clôturée : ses évaluations et ses notes ne peuvent plus être modifiées.",
+      "PERIOD_IN_USE": "Cette période contient des évaluations ou des bulletins : elle ne peut pas être supprimée.",
+      "INVALID_SCHOOL_YEAR": "L'année scolaire doit s'écrire sous la forme 2026-2027.",
+      "INVALID_MAX_SCORE": "Le barème doit être supérieur à 0.",
+      "SCORE_OUT_OF_RANGE": "La note doit être comprise entre 0 et le barème.",
+      "TEACHER_ALREADY_ASSIGNED": "Cet enseignant est déjà affecté à cette classe pour cette matière.",
+      "NOT_ASSIGNED_TO_CLASS": "Vous n'êtes pas affecté à cette classe.",
+      "PARENT_STUDENT_LINK_ALREADY_EXISTS": "Ce parent est déjà rattaché à cet élève.",
+      "USER_NOT_PARENT_ROLE": "Ce compte n'est pas un compte parent.",
+      "USER_NOT_TEACHER_ROLE": "Ce compte n'est pas un compte enseignant.",
+      "STUDENT_NOT_IN_CLASS": "Cet élève n'est pas inscrit dans cette classe.",
+      "CLASS_OR_CLASSROOM_REQUIRED": "Choisissez la classe de l'élève.",
+      "ACTIVITY_HAS_NO_CLASS": "Cette activité n'est rattachée à aucune classe.",
+      "CANTEEN_MENU_ALREADY_EXISTS": "Un menu existe déjà pour ce jour. Modifiez-le au lieu d'en créer un autre.",
+      "NO_ACTIVE_CONTRACT": "Cette personne n'a pas de contrat actif. Créez son contrat, puis recommencez.",
+      "PAYSLIP_PERIOD_EXISTS": "Une fiche de paie existe déjà pour cette période. Ouvrez-la depuis la liste.",
+      "PAYSLIP_NOT_EDITABLE": "Cette fiche de paie est émise : elle ne peut plus être modifiée.",
+      "ALREADY_ISSUED": "Cette fiche de paie est déjà émise.",
+      "CANNOT_REVIEW_OWN_LEAVE": "Vous ne pouvez pas traiter votre propre demande de congé.",
+      "ONLY_PENDING_CANCELLABLE": "Seule une demande en attente peut être annulée.",
+      "INVOICE_CANCELLED": "Cette facture est annulée : aucun paiement ne peut y être enregistré.",
+      "INVOICE_ITEMS_REQUIRED": "Ajoutez au moins une ligne à la facture.",
+      "CASH_SESSION_ALREADY_OPEN": "Une caisse est déjà ouverte. Clôturez-la avant d'en ouvrir une autre.",
+      "ALREADY_INVOICED": "Cette échéance est déjà facturée.",
+      "NO_STUDENTS_TO_BILL": "Ajoutez au moins un élève avant de prendre un abonnement.",
+      "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
+      "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",
+      "CANNOT_MESSAGE_SELF": "Vous ne pouvez pas vous écrire à vous-même.",
+      "MESSAGE_TOO_LONG": "Ce message est trop long."
+    },
+    "notice": {
+      "session-expired": "Votre session a expiré, reconnectez-vous.",
+      "password-changed": "Votre nouveau mot de passe est enregistré. Utilisez-le pour vous connecter.",
+      "account-deleted": "Votre compte a été supprimé."
+    },
+    "session": {
+      "title": "Klasso est injoignable",
+      "stillSignedIn": "Vous êtes toujours connecté sur cet appareil",
+      "kept": "Votre session est conservée.",
+      "signOut": "Se déconnecter"
+    },
+    "page": {
+      "notFoundTitle": "Page introuvable",
+      "notFoundText": "Cette adresse n'existe pas ou n'existe plus. Vérifiez le lien, ou repartez de l'accueil.",
+      "crashTitle": "Cette page n'a pas pu s'afficher",
+      "crashText": "Réessayez. Si le problème continue, écrivez à support@klasso.tn en indiquant ce que vous faisiez.",
+      "partMissingTitle": "Une partie de la page n'a pas pu se charger",
+      "partMissingText": "Klasso vient peut-être d'être mis à jour, ou la connexion a été coupée. Rechargez la page pour continuer.",
+      "reload": "Recharger la page",
+      "home": "Retour à l'accueil",
+      "dashboard": "Aller au tableau de bord"
+    }
+  },
   "common": {
     "appName": "Klasso",
     "tagline": "L'école à l'ère numérique",
@@ -11,109 +119,277 @@
     "error": "Erreur",
     "success": "Succès"
   },
+  "cookies": {
+    "label": "Cookies",
+    "text": "Klasso n'utilise que des cookies nécessaires : votre connexion et la langue choisie. Aucun cookie publicitaire ni de mesure d'audience.",
+    "more": "En savoir plus sur les cookies",
+    "dismiss": "J'ai compris"
+  },
+  "onboarding": {
+    "title": "Personnalisez votre établissement",
+    "intro": "Bienvenue sur Klasso. Vérifiez le nom de votre établissement : il figure sur les bulletins, les factures et les messages envoyés aux familles.",
+    "name": "Nom de l'établissement",
+    "nameTooShort": "Indiquez le nom de l'établissement, en deux caractères au moins.",
+    "look": "Couleurs et logo",
+    "lookHint": "Facultatif : vous pourrez les changer plus tard dans les paramètres.",
+    "primaryColor": "Couleur principale",
+    "secondaryColor": "Couleur secondaire",
+    "colorPicker": "{color}, au choix dans une palette",
+    "invalidColor": "Écrivez la couleur sous la forme #1A2B3C, ou choisissez-la dans la palette.",
+    "logo": "Logo",
+    "logoHint": "Image PNG, JPEG ou SVG.",
+    "logoSending": "Envoi du logo…",
+    "logoReady": "Logo ajouté.",
+    "logoLater": "Vous pouvez continuer sans logo et l'ajouter plus tard.",
+    "submit": "Ouvrir mon application",
+    "saving": "Enregistrement…",
+    "loadFailed": "La configuration n'a pas pu s'ouvrir"
+  },
   "landing": {
+    "nav": {
+      "label": "Menu principal",
+      "features": "Fonctionnalités",
+      "segments": "Pour qui ?",
+      "pricing": "Tarifs",
+      "faq": "Questions",
+      "login": "Se connecter",
+      "demo": "Demander une démo",
+      "demoShort": "Démo"
+    },
     "hero": {
+      "chip": "Pour jardins d'enfants et écoles primaires",
       "title": "L'école à l'ère numérique",
-      "subtitle": "— sans complexité",
-      "description": "La plateforme SaaS qui gère élèves, parents, enseignants et finances de votre établissement, en un seul endroit.",
-      "descriptionUpgraded": "La plateforme SaaS pensée pour les écoles tunisiennes — élèves, parents, enseignants, finances. En un seul tableau de bord.",
-      "ctaPrimary": "Demander une démo gratuite",
-      "ctaSecondary": "Se connecter",
+      "subtitle": "sans complexité",
       "subtitleAr": "المدرسة في عصر رقمي",
-      "trustStrip": "Hébergement EU + TN · RGPD-ready · Support FR/AR · Sans engagement",
-      "photoAlt": "Salle de classe d'une école primaire tunisienne, lumière dorée"
+      "description": "Klasso réunit la direction, les enseignants et les parents : élèves, présences, notes, messages et factures au même endroit. Conçu pour les écoles de Tunisie.",
+      "ctaPrimary": "Demander une démo",
+      "ctaSecondary": "Se connecter",
+      "installNote": "Rien à installer : Klasso s'utilise dans un navigateur, sur ordinateur, tablette ou téléphone."
     },
     "stats": {
       "items": {
-        "rgpd": { "value": "100", "suffix": "%", "label": "Conformité RGPD", "sublabel": "et isolation multi-tenant" },
-        "modules": { "value": "4", "suffix": "", "label": "Modules en roadmap", "sublabel": "livrés en 2026" },
-        "languages": { "value": "2", "suffix": "×2", "label": "Bilingue FR · العربية", "sublabel": "Web · Mobile" }
+        "modules": {
+          "label": "modules inclus",
+          "sublabel": "dans toutes les formules"
+        },
+        "roles": {
+          "label": "profils d'accès",
+          "sublabel": "direction, enseignants, personnel, parents"
+        },
+        "imports": {
+          "label": "listes importables",
+          "sublabel": "depuis Excel ou CSV"
+        }
       }
     },
     "schoolSegments": {
+      "eyebrow": "Pour qui ?",
       "title": "Pour chaque type d'établissement",
-      "subtitle": "Klasso s'adapte à votre structure pédagogique.",
+      "subtitle": "Les menus et le vocabulaire de Klasso changent selon le type d'établissement.",
       "items": {
-        "kindergarten": { "name": "Jardins d'enfants", "ageRange": "Maternelle · 3 à 5 ans", "description": "Inscription souple, adaptée aux rythmes courts. Photos, parents, présences." },
-        "primary": { "name": "Écoles primaires", "ageRange": "CP → CM2 · 6 à 11 ans", "description": "Suivi pédagogique, bulletins trimestriels, carnets de correspondance." },
-        "mixed": { "name": "Établissements mixtes", "ageRange": "Maternelle + Primaire", "description": "Vue d'ensemble consolidée pour groupes scolaires multi-niveaux." }
+        "kindergarten": {
+          "name": "Jardins d'enfants",
+          "ageRange": "De 3 à 5 ans",
+          "description": "Journal du jour, photos, activités et présences. On y parle d'enfants et de groupes d'âge, pas d'élèves et de classes."
+        },
+        "primary": {
+          "name": "Écoles primaires",
+          "ageRange": "De la 1re à la 6e année",
+          "description": "Notes, bulletins, devoirs, emploi du temps et discipline."
+        },
+        "mixed": {
+          "name": "Établissements mixtes",
+          "ageRange": "Jardin d'enfants et primaire",
+          "description": "Les deux niveaux dans le même espace : un seul annuaire d'élèves, une seule facturation, les mêmes comptes parents."
+        }
       }
     },
     "benefits": {
-      "title": "Pourquoi Klasso",
-      "intro": "Plus de bouts de papier, plus de tableaux Excel oubliés sur clé USB. Klasso rend visible ce qui était dispersé, automatique ce qui était répétitif, et collaboratif ce qui était silencieux.",
+      "eyebrow": "Pourquoi Klasso",
+      "title": "Moins de papier, moins de ressaisies",
+      "intro": "L'appel, les notes et les paiements sont saisis une seule fois. Chacun les retrouve ensuite dans son espace, selon ses droits.",
       "items": {
-        "time": { "title": "Gain de temps", "description": "Les tâches répétitives (appels, présences, bulletins) en quelques clics." },
-        "paperless": { "title": "Zéro papier", "description": "Toutes les fiches élèves et bulletins en ligne. Économie réelle, geste écologique réel." },
-        "mobileParents": { "title": "Mobile-first parents", "description": "Les parents voient les infos sur leur téléphone — disponible dès été 2026." },
-        "rgpd": { "title": "RGPD européen", "description": "Isolation multi-tenant testée, audit logs, export et droit à l'oubli." },
-        "support": { "title": "Support en français et arabe", "description": "Notre équipe répond en moins de 24h ouvrées, dans votre langue." },
-        "migration": { "title": "Migration depuis Excel", "description": "Import CSV en masse. Vos données existantes, intactes, en 1 clic." }
+        "time": {
+          "title": "Gain de temps",
+          "description": "Les bulletins reprennent les notes déjà saisies : plus de moyennes à recopier ni à recalculer."
+        },
+        "paperless": {
+          "title": "Moins de papier",
+          "description": "Les fiches des élèves, les bulletins et les factures sont en ligne. Bulletins et factures se téléchargent en PDF."
+        },
+        "mobileParents": {
+          "title": "Des parents au courant",
+          "description": "Notes et absences, ou journal du jour au jardin d'enfants, messages, annonces et factures : les parents les consultent sur leur téléphone."
+        },
+        "dataControl": {
+          "title": "Vos données restent les vôtres",
+          "description": "Chaque utilisateur peut exporter ses données et supprimer son compte depuis son profil. Les modifications des fiches d'élèves sont consignées dans un journal."
+        },
+        "support": {
+          "title": "Une équipe joignable",
+          "description": "Une question, un blocage ? Écrivez à {email}."
+        },
+        "migration": {
+          "title": "Reprise depuis Excel",
+          "description": "Importez élèves, parents, enseignants et classes depuis vos fichiers. Klasso signale les erreurs avant d'enregistrer quoi que ce soit."
+        }
       }
     },
     "dashboardMockup": {
       "title": "Tout votre établissement, en un coup d'œil",
-      "subtitle": "Aperçu fictif — École Primaire Sidi Bou Saïd",
-      "greeting": "Bonjour Mme Hadia 👋",
+      "subtitle": "Exemple avec des données fictives",
+      "school": "École de démonstration",
+      "heading": "Tableau de bord",
       "kpis": {
-        "students": "Élèves inscrits",
-        "classes": "Classes actives",
-        "attendance": "Présence moyenne",
-        "alerts": "Alertes"
+        "students": "Total élèves",
+        "attendance": "Taux de présence",
+        "latePayments": "Paiements en retard",
+        "average": "Moyenne générale"
       },
-      "activity": {
-        "title": "Activité récente",
-        "items": [
-          "5 nouveaux élèves inscrits cette semaine",
-          "Bulletin 2e trimestre disponible le 15 mars",
-          "2 absences non justifiées à régulariser"
-        ]
+      "toDo": {
+        "title": "À traiter aujourd'hui",
+        "payments": "{count} paiements en retard, {amount} TND à recouvrer",
+        "absences": "{count} absences et retards du jour"
       },
-      "cta": "Voir tous les élèves →"
+      "attendance": {
+        "title": "Absences du jour",
+        "present": "Présents",
+        "absent": "Absents",
+        "late": "Retards",
+        "excused": "Excusés"
+      },
+      "announcements": {
+        "title": "Annonces",
+        "meeting": "Réunion des parents de 3e année, jeudi à 17 h",
+        "trip": "Sortie au musée : autorisations à rendre avant vendredi"
+      }
     },
     "modules": {
-      "title": "Modules disponibles et roadmap",
-      "subtitle": "Klasso s'étend chaque trimestre. Voici ce que vous obtenez aujourd'hui et ce qui arrive bientôt.",
+      "eyebrow": "Fonctionnalités",
+      "title": "Ce que Klasso gère dès aujourd'hui",
+      "subtitle": "{count} modules, tous disponibles et compris dans chaque formule.",
       "items": {
-        "students": { "name": "Élèves", "status": "Disponible" },
-        "parents": { "name": "Parents", "status": "Été 2026" },
-        "teachers": { "name": "Enseignants", "status": "Été 2026" },
-        "billing": { "name": "Facturation", "status": "Automne 2026" },
-        "cantine": { "name": "Cantine & Transport", "status": "2027" },
-        "health": { "name": "Santé & Bien-être", "status": "2027" }
+        "students": {
+          "name": "Élèves et classes",
+          "description": "Fiches, inscriptions, classes et passage à l'année suivante."
+        },
+        "attendance": {
+          "name": "Présences et discipline",
+          "description": "L'appel par classe, les absences, les retards et les incidents."
+        },
+        "grades": {
+          "name": "Notes et bulletins",
+          "description": "Évaluations, coefficients, moyennes et bulletins en PDF."
+        },
+        "homework": {
+          "name": "Devoirs et emploi du temps",
+          "description": "Le travail à faire, les devoirs rendus et la grille de la semaine."
+        },
+        "journal": {
+          "name": "Journal du jardin d'enfants",
+          "description": "Repas, sieste, humeur, photo et activités de la journée."
+        },
+        "parents": {
+          "name": "Espace parents",
+          "description": "Chaque parent suit ses enfants, et seulement les siens."
+        },
+        "messages": {
+          "name": "Messages et annonces",
+          "description": "Messagerie avec les familles, annonces, calendrier et rendez-vous."
+        },
+        "finance": {
+          "name": "Finances",
+          "description": "Frais, factures, impayés, paiements reçus, caisse et dépenses."
+        },
+        "canteen": {
+          "name": "Cantine",
+          "description": "Menus, réservations et régimes alimentaires."
+        },
+        "transport": {
+          "name": "Transport",
+          "description": "Lignes, arrêts et élèves inscrits."
+        },
+        "health": {
+          "name": "Santé et sécurité",
+          "description": "Carnet de santé, passages à l'infirmerie, vaccins, incidents, visiteurs et exercices."
+        },
+        "staff": {
+          "name": "Personnel",
+          "description": "Contrats, congés et fiches de paie."
+        }
       }
     },
     "trust": {
-      "title": "Une plateforme de confiance",
+      "title": "Où sont vos données, et qui les voit",
       "items": {
-        "rgpd": { "title": "RGPD-ready", "description": "Isolation multi-tenant testée, audit logs, export et suppression des données utilisateurs.", "proof": "Conforme RGPD · 2026" },
-        "hosting": { "title": "Hébergement sécurisé", "description": "Serveurs européens (Neon, Vercel) + CDN local. Sauvegardes quotidiennes.", "proof": "EU + TN edge · Daily backups" },
-        "support": { "title": "Support bilingue", "description": "Équipe FR/AR, réponse sous 24 heures ouvrées.", "proof": "Lun-Ven · 9h–17h GMT+1" },
-        "updates": { "title": "Mises à jour continues", "description": "Nouvelles fonctionnalités mensuelles, sans intervention de votre part.", "proof": "Dernière màj : il y a 3 jours" }
+        "isolation": {
+          "title": "Chaque école séparée",
+          "description": "Klasso est construit pour qu'une école ne voie jamais les données d'une autre. Des tests automatiques le vérifient à chaque modification du logiciel."
+        },
+        "access": {
+          "title": "Des accès par rôle",
+          "description": "Direction, enseignants, personnel et parents ont des droits différents. Un parent ne voit que ses enfants."
+        },
+        "hosting": {
+          "title": "Hébergement",
+          "description": "Le site, l'application et la base de données sont hébergés chez OVHcloud, au Canada. Les photos et les documents sont stockés chez Cloudflare."
+        },
+        "backups": {
+          "title": "Sauvegarde quotidienne",
+          "description": "La base de données est sauvegardée chaque jour."
+        }
       }
     },
     "pricing": {
-      "title": "Tarifs simples, par élève",
-      "subtitle": "Tarifs HT en TND, par élève. Facturation mensuelle ou annuelle (jusqu'à 2 mois offerts). Période d'essai 30 jours sans carte bancaire.",
-      "popular": "Le plus populaire",
+      "eyebrow": "Tarifs",
+      "title": "Un prix simple, par élève",
+      "subtitle": "Prix hors taxes, en dinars tunisiens (TND). Vous payez au mois ou à l'année, sans renouvellement automatique.",
+      "featuredLabel": "Écoles de taille moyenne",
       "tiers": {
-        "starter": { "name": "Starter", "price": "7", "unit": "TND / élève / mois", "annualNote": "ou 59 TND / élève / an", "limit": "Jusqu'à 50 élèves", "features": ["CRUD élèves complet", "Communication basique", "Support par email"] },
-        "standard": { "name": "Standard", "price": "6", "unit": "TND / élève / mois", "annualNote": "ou 49 TND / élève / an", "limit": "Jusqu'à 200 élèves", "features": ["Tout Starter", "Import CSV en masse", "Photos d'élèves", "Multi-rôles (enseignants, staff, parents)", "Support prioritaire"] },
-        "pro": { "name": "Pro", "price": "5", "unit": "TND / élève / mois", "annualNote": "ou 39 TND / élève / an", "limit": "Élèves illimités", "features": ["Tout Standard", "Onboarding personnalisé", "SLA 99.9%", "Accès API"] }
+        "starter": {
+          "name": "Starter",
+          "price": "7",
+          "unit": "TND / élève / mois",
+          "annualNote": "ou 59 TND / élève / an",
+          "limit": "Jusqu'à 50 élèves"
+        },
+        "standard": {
+          "name": "Standard",
+          "price": "6",
+          "unit": "TND / élève / mois",
+          "annualNote": "ou 49 TND / élève / an",
+          "limit": "Jusqu'à 200 élèves"
+        },
+        "pro": {
+          "name": "Pro",
+          "price": "5",
+          "unit": "TND / élève / mois",
+          "annualNote": "ou 39 TND / élève / an",
+          "limit": "Nombre d'élèves illimité"
+        }
+      },
+      "included": {
+        "title": "Toutes les formules comprennent",
+        "modules": "Les {count} modules",
+        "imports": "L'import de vos fichiers Excel ou CSV",
+        "accounts": "Des comptes pour la direction, les enseignants, le personnel et les parents",
+        "support": "L'assistance par e-mail"
       },
       "cta": "Demander une démo"
     },
     "demoForm": {
       "title": "Demander une démo",
-      "subtitle": "Un membre de notre équipe vous contactera sous 24 heures ouvrées.",
+      "subtitle": "Laissez-nous vos coordonnées. Un membre de notre équipe vous recontactera pour fixer un rendez-vous et vous montrer Klasso.",
+      "requiredHint": "Les champs marqués d'un * sont obligatoires.",
       "fields": {
         "firstName": "Prénom",
         "lastName": "Nom",
-        "email": "Email professionnel",
-        "phone": "Téléphone (optionnel)",
+        "email": "Adresse e-mail",
+        "phone": "Téléphone (facultatif)",
         "schoolName": "Nom de l'établissement",
         "studentsCount": "Nombre approximatif d'élèves",
-        "message": "Message (optionnel)"
+        "message": "Message (facultatif)",
+        "website": "Laissez ce champ vide"
       },
       "studentsCountOptions": {
         "lt50": "Moins de 50",
@@ -121,72 +397,91 @@
         "200to500": "Entre 200 et 500",
         "gt500": "Plus de 500"
       },
+      "fieldErrors": {
+        "required": "Ce champ est obligatoire.",
+        "email": "Cette adresse e-mail semble incomplète. Vérifiez-la.",
+        "phone": "Ce numéro n'est pas reconnu : il faut au moins 8 chiffres, avec ou sans indicatif.",
+        "tooLong": "Ce texte est trop long."
+      },
       "submit": "Envoyer la demande",
       "submitting": "Envoi en cours…",
+      "privacy": "Ces informations nous servent à répondre à votre demande. <link>Politique de confidentialité</link>",
+      "contact": "Vous pouvez aussi nous écrire à <email></email>.",
       "success": {
-        "title": "Demande reçue ✓",
-        "description": "Vous allez recevoir une confirmation par email. Un membre de notre équipe vous contactera dans les 24 heures ouvrées."
+        "title": "Demande envoyée",
+        "description": "Un membre de notre équipe vous recontactera par e-mail ou par téléphone pour fixer un rendez-vous et vous montrer Klasso. Vous n'avez rien à préparer.",
+        "confirmation": "Un e-mail de confirmation vous a été envoyé. S'il n'arrive pas, regardez dans les courriers indésirables.",
+        "reference": "Référence de la demande :"
       },
       "errors": {
-        "validation": "Veuillez vérifier les champs en rouge.",
-        "turnstile": "Vérification anti-spam échouée. Veuillez réessayer.",
-        "rateLimit": "Trop de demandes. Réessayez dans une heure.",
-        "network": "Erreur réseau. Vérifiez votre connexion.",
-        "generic": "Une erreur est survenue. Réessayez."
+        "validation": "La demande n'est pas partie. Corrigez les champs signalés, puis renvoyez-la.",
+        "turnstile": "La vérification anti-spam n'est pas terminée. Patientez quelques secondes, puis renvoyez la demande.",
+        "spam": "Cet envoi a été pris pour un envoi automatique. Patientez quelques secondes, puis renvoyez la demande.",
+        "rateLimit": "Trop de demandes ont été envoyées depuis cette connexion. Réessayez dans une heure ou écrivez-nous.",
+        "network": "La demande n'est pas partie. Vérifiez votre connexion internet, puis renvoyez-la.",
+        "unavailable": "La demande n'a pas pu être enregistrée. Réessayez dans un instant ou écrivez-nous."
       }
     },
     "faq": {
       "title": "Questions fréquentes",
-      "subtitle": "Tout ce que les directeurs nous demandent en démo.",
-      "items": [
-        { "q": "Combien coûte Klasso pour mon école ?", "a": "Le tarif est par élève (7/6/5 TND HT / mois selon le palier, ou 59/49/39 TND / an avec la facturation annuelle). Facturation mensuelle ou annuelle, 30 jours d'essai gratuit sans carte." },
-        { "q": "Comment migrer depuis mes fichiers Excel actuels ?", "a": "Klasso inclut un import CSV en masse (V2 — déjà livré). Vous téléchargez un modèle, vous le remplissez, vous l'envoyez : tous vos élèves sont créés en quelques secondes." },
-        { "q": "Les parents peuvent-ils accéder à Klasso ?", "a": "Une application parents dédiée arrive à l'été 2026 (V3 de la roadmap). En attendant, vous pouvez exporter des fiches PDF par élève." },
-        { "q": "Mes données restent-elles en Tunisie ?", "a": "Hébergement primaire UE (Neon Postgres + Vercel) + CDN edge avec point de présence local TN. Sauvegardes quotidiennes chiffrées." },
-        { "q": "Comment Klasso protège-t-il les données des mineurs ?", "a": "RGPD strict, isolation multi-tenant testée par tests automatisés, audit logs, et droit à l'oubli implémenté côté API." },
-        { "q": "Y a-t-il un engagement annuel ?", "a": "Les tarifs affichés supposent un engagement annuel (paiement trimestriel possible sur le plan Pro). 30 jours d'essai gratuit avant toute facturation." },
-        { "q": "Klasso fonctionne-t-il en arabe ?", "a": "Oui — interface complète FR + AR avec support RTL natif. Vous basculez de langue à tout moment via le sélecteur dans le footer." },
-        { "q": "Comment formez-vous mon équipe pédagogique ?", "a": "Onboarding personnalisé inclus dans le plan Pro (visio + documentation). Plans Starter/Standard : support email + vidéos tutoriels." }
-      ]
+      "subtitle": "Prix, données, reprise de vos fichiers : l'essentiel avant de nous écrire.",
+      "items": {
+        "price": {
+          "q": "Combien coûte Klasso pour mon école ?",
+          "a": "7, 6 ou 5 TND hors taxes par élève et par mois, selon la taille de l'école. À l'année : 59, 49 ou 39 TND par élève. Pour 120 élèves, cela fait 720 TND par mois ou 5 880 TND par an."
+        },
+        "excel": {
+          "q": "Comment reprendre mes fichiers Excel ?",
+          "a": "Vous téléchargez un modèle, vous le remplissez et vous l'envoyez, en Excel ou en CSV. Klasso vérifie chaque ligne et vous montre les erreurs. Tant qu'il en reste une, rien n'est enregistré."
+        },
+        "parents": {
+          "q": "Les parents ont-ils accès à Klasso ?",
+          "a": "Oui. L'école crée leur compte, puis ils se connectent depuis le navigateur de leur téléphone ou de leur ordinateur. Il n'y a pas encore d'application à télécharger sur l'App Store ou Google Play."
+        },
+        "hosting": {
+          "q": "Où sont hébergées mes données ?",
+          "a": "Sur un serveur loué chez OVHcloud, dans un centre de données au Canada. Les photos et les documents sont stockés chez Cloudflare. La base de données est sauvegardée chaque jour."
+        },
+        "children": {
+          "q": "Comment sont protégées les données des enfants ?",
+          "a": "Les données de chaque école sont séparées, et chaque compte a des droits limités à son rôle : un parent ne voit que ses enfants. Les connexions et les modifications des fiches d'élèves sont consignées. Le détail est dans notre politique de confidentialité."
+        },
+        "commitment": {
+          "q": "Y a-t-il un engagement ?",
+          "a": "Vous payez d'avance un mois ou une année, au choix. Rien n'est renouvelé automatiquement : pour continuer, vous payez la période suivante."
+        },
+        "languages": {
+          "q": "Klasso existe-t-il en arabe ?",
+          "a": "Ce site est disponible en français, en arabe, en anglais et en espagnol. L'application elle-même est aujourd'hui en français."
+        },
+        "start": {
+          "q": "Comment se passe la prise en main ?",
+          "a": "Nous vous montrons Klasso pendant la démo. Ensuite, écrivez à {email} dès que vous avez une question."
+        }
+      }
     },
     "ctaFinal": {
-      "title": "Prête à essayer Klasso dans votre école ?",
-      "subtitle": "Démo gratuite 30 minutes. Sans engagement.",
-      "ctaPrimary": "Demander une démo →",
+      "title": "Voyez Klasso avant de décider",
+      "subtitle": "La démo est gratuite et ne vous engage à rien.",
+      "ctaPrimary": "Demander une démo",
       "ctaSecondary": "Se connecter"
     },
     "footer": {
       "tagline": "L'école à l'ère numérique",
-      "chapters": {
-        "title": "Chapitres",
-        "items": [
-          { "label": "Chapitre I — Élèves", "status": "Disponible" },
-          { "label": "Chapitre II — Parents", "status": "Été 2026" },
-          { "label": "Chapitre III — Enseignants", "status": "Été 2026" },
-          { "label": "Chapitre IV — Finance", "status": "Automne 2026" }
-        ]
-      },
+      "product": "Klasso",
       "legalLinks": {
-        "title": "Légal",
+        "title": "Informations légales",
         "privacy": "Confidentialité",
         "terms": "CGU / CGV",
         "legalNotice": "Mentions légales",
-        "cookies": "Cookies"
-      },
-      "links": {
-        "product": "Produit",
-        "pricing": "Tarifs",
-        "modules": "Modules",
-        "faq": "FAQ",
-        "contact": "Contact",
-        "legal": "Légal",
-        "terms": "Mentions légales",
-        "privacy": "Politique RGPD"
+        "cookies": "Cookies",
+        "inFrench": "Ce document est rédigé en français, qui fait foi."
       },
       "language": "Langue",
-      "address": "ESS Klasso, Tunis · contact@klasso.tn",
-      "edition": "Édition v0.5.0",
-      "copyright": "© {year} Klasso — Tous droits réservés"
+      "copyright": "© Klasso. Tous droits réservés."
+    },
+    "languageSwitcher": {
+      "label": "Langue du site"
     }
   }
 }

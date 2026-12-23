@@ -74,19 +74,3 @@ export function hexToHslTriplet(hex: string): string {
 export function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 }
-
-/**
- * Reserved subdomain slugs that MUST NOT be tenant slugs.
- * Used by V11 subdomain resolver and by tenant creation validation.
- */
-export const RESERVED_TENANT_SLUGS = [
-  'app',
-  'www',
-  'api',
-  'admin',
-  'mail',
-  'auth',
-  'cdn',
-  'static',
-  'assets',
-];

@@ -18,6 +18,8 @@ import type {
  *  - markRead verifies userId ownership before updating.
  *  - create() is intentionally not exposed via HTTP — other services call it
  *    directly to fan-out notifications to users.
+ *  - The platform team and sales people belong to no school, and notifications
+ *    only exist in a school: they have none, without looking for any.
  */
 @Injectable()
 export class NotificationsService {
@@ -28,10 +30,12 @@ export class NotificationsService {
   // ─── Query ────────────────────────────────────────────────────────────────
 
   async findAll(
-    tenantId: string,
+    tenantId: string | null,
     userId: string,
     query: NotificationQueryDto,
   ): Promise<ListNotificationsResponseDto> {
+    if (!tenantId) return { items: [], total: 0, unreadCount: 0 };
+
     const page = Math.max(query.page ?? 1, 1);
     const limit = Math.min(query.limit ?? 20, 100);
     const skip = (page - 1) * limit;
@@ -62,7 +66,9 @@ export class NotificationsService {
     };
   }
 
-  async getUnreadCount(tenantId: string, userId: string): Promise<UnreadCountResponseDto> {
+  async getUnreadCount(tenantId: string | null, userId: string): Promise<UnreadCountResponseDto> {
+    if (!tenantId) return { count: 0 };
+
     const count = await this.prisma.notification.count({
       where: { tenantId, userId, readAt: null },
     });
@@ -137,19 +143,21 @@ export class NotificationsService {
   /**
    * Convenience: mark every notification for the user as read.
    */
-  async markAllRead(tenantId: string, userId: string): Promise<void> {
-    return this.markRead(tenantId, userId);
+  async markAllRead(tenantId: string | null, userId: string): Promise<void> {
+    if (tenantId) await this.markRead(tenantId, userId);
   }
 
   /**
    * Single-notification read with ownership check.
    * Used by the controller for `POST /notifications/:id/read`.
    */
-  async markOneRead(tenantId: string, userId: string, id: string): Promise<void> {
-    const notification = await this.prisma.notification.findFirst({
-      where: { id, tenantId, userId },
-      select: { id: true },
-    });
+  async markOneRead(tenantId: string | null, userId: string, id: string): Promise<void> {
+    const notification =
+      tenantId &&
+      (await this.prisma.notification.findFirst({
+        where: { id, tenantId, userId },
+        select: { id: true },
+      }));
     if (!notification) {
       throw new NotFoundException({ code: 'NOTIFICATION_NOT_FOUND' });
     }

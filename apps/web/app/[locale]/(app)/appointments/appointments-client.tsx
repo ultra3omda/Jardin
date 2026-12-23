@@ -13,7 +13,7 @@ import {
   type AppointmentStatus,
 } from '@/lib/api/appointments';
 import { useResource } from '@/lib/hooks/use-resource';
-import { listStudents } from '@/lib/api/students';
+import { useStudentNames } from '@/lib/api/student-directory';
 import { listStaff, listParents, type StaffUser } from '@/lib/api/staff';
 import { useToast } from '@/lib/ui/use-toast';
 import { CreateTypeModal } from './create-type-modal';
@@ -82,9 +82,7 @@ export function AppointmentsClient() {
 
   const staffQuery = useResource(['appointments', 'staff'], (token) => listStaff(token));
   const parentsQuery = useResource(['appointments', 'parents'], (token) => listParents(token));
-  const studentsQuery = useResource(['appointments', 'students'], (token) =>
-    listStudents(token, { pageSize: 500 }),
-  );
+  const studentName = useStudentNames();
 
   const staff: StaffUser[] = useMemo(() => staffQuery.data?.items ?? [], [staffQuery.data]);
 
@@ -99,14 +97,6 @@ export function AppointmentsClient() {
     for (const u of parentsQuery.data?.items ?? []) map.set(u.id, fullName(u));
     return map;
   }, [parentsQuery.data]);
-
-  const studentNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of studentsQuery.data?.items ?? []) {
-      map.set(s.id, `${s.firstName} ${s.lastName}`);
-    }
-    return map;
-  }, [studentsQuery.data]);
 
   const [typeOpen, setTypeOpen] = useState(false);
   const [slotOpen, setSlotOpen] = useState(false);
@@ -259,7 +249,7 @@ export function AppointmentsClient() {
                         {parentNameById.get(appt.parentUserId) ?? appt.parentUserId}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {studentNameById.get(appt.studentId) ?? appt.studentId}
+                        {studentName(appt.studentId)}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{typeName}</td>
                       <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">

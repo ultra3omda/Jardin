@@ -47,10 +47,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const result = await getTenantBrand(slug);
   if (!result) {
-    return { title: 'École introuvable — École SaaS' };
+    return { title: 'École introuvable — Klasso' };
   }
   return {
-    title: `${result.name} — École SaaS`,
+    title: `${result.name} — Klasso`,
     icons: result.brand.faviconUrl
       ? [{ rel: 'icon', url: result.brand.faviconUrl }]
       : undefined,

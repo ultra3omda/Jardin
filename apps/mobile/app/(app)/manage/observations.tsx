@@ -1,16 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button, EmptyState, FormField, Picker, colors, radius, type PickerOption } from '@klasso/ui-mobile';
+import { StudentPicker } from '@/components/students/student-picker';
 import {
   OBSERVATION_CATEGORIES,
   canWriteObservation,
   useCreateObservation,
   type ObservationCategory,
 } from '@/lib/api/observations';
-import { listStudents } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
 
 /**
@@ -22,13 +21,6 @@ export default function ManageObservationsScreen() {
   const role = useAuthStore((s) => s.user?.role);
   const createM = useCreateObservation();
 
-  const studentsQuery = useQuery({
-    queryKey: ['students', 'picker'],
-    queryFn: () => listStudents({ pageSize: 200 }),
-    enabled: canWriteObservation(role),
-    staleTime: 60_000,
-  });
-
   const [studentId, setStudentId] = useState('');
   const [category, setCategory] = useState<ObservationCategory>('LANGAGE');
   const [title, setTitle] = useState('');
@@ -36,16 +28,6 @@ export default function ManageObservationsScreen() {
   const [visibleToParent, setVisibleToParent] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
-
-  const studentOptions: PickerOption[] = useMemo(
-    () =>
-      (studentsQuery.data?.items ?? []).map((s) => ({
-        value: s.id,
-        label: `${s.firstName} ${s.lastName}`,
-        hint: s.class?.name ?? s.classroom,
-      })),
-    [studentsQuery.data],
-  );
 
   const categoryOptions: PickerOption[] = OBSERVATION_CATEGORIES.map((c) => ({
     value: c.value,
@@ -129,16 +111,7 @@ export default function ManageObservationsScreen() {
           </View>
         ) : null}
 
-        <Picker
-          label="Élève"
-          required
-          value={studentId}
-          onChange={(v) => setStudentId(v)}
-          options={studentOptions}
-          placeholder={studentsQuery.isLoading ? 'Chargement…' : 'Sélectionner un élève'}
-          disabled={studentsQuery.isLoading || studentOptions.length === 0}
-          emptyText="Aucun élève."
-        />
+        <StudentPicker required value={studentId} onChange={setStudentId} />
 
         <Picker
           label="Catégorie"

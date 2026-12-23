@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage } from 'node:http';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 
+import { requestLog } from './request-log';
+
 @Module({
   imports: [
     PinoLoggerModule.forRootAsync({
@@ -17,6 +19,7 @@ import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
               const headerId = req.headers['x-request-id'];
               return typeof headerId === 'string' && headerId.length > 0 ? headerId : randomUUID();
             },
+            serializers: { req: requestLog },
             redact: {
               paths: [
                 'req.headers.authorization',

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { generatePayslipSchema, type GeneratePayslipValues } from '@/lib/validation/hr.schemas';
 import type { EmployeeOption } from '@/components/crud/employment-contract-form';
 
@@ -36,7 +37,7 @@ export function PayslipGenerateForm({
           control={form.control}
           name="userId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Employé</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field}>
@@ -58,7 +59,7 @@ export function PayslipGenerateForm({
           control={form.control}
           name="period"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Période</FormLabel>
               <FormControl>
                 <Input type="month" {...field} value={field.value ?? ''} />
@@ -70,14 +71,14 @@ export function PayslipGenerateForm({
         <p className="text-xs text-muted-foreground">
           Le bulletin est généré à partir du salaire du contrat actif de l&apos;employé.
         </p>
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : 'Générer'}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

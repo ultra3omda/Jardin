@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+
+import { EXPO_PUSH_TOKEN_RE } from '../../common/push/push-tokens.service';
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+
+const PUSH_TOKEN_MAX_LENGTH = 255;
 
 /**
  * V10 — Register/refresh the caller's Expo push token (mobile devices).
@@ -7,13 +12,13 @@ import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
  */
 export class UpdatePushTokenDto {
   @ApiProperty({
-    minLength: 1,
-    maxLength: 255,
+    maxLength: PUSH_TOKEN_MAX_LENGTH,
     description: 'Expo push token (e.g. ExponentPushToken[xxxxxxxx])',
     example: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
   })
   @IsString()
-  @Length(1, 255)
+  @MaxLength(PUSH_TOKEN_MAX_LENGTH)
+  @Matches(EXPO_PUSH_TOKEN_RE, { message: 'token must be an Expo push token' })
   token!: string;
 }
 
@@ -24,12 +29,12 @@ export class UpdatePushTokenDto {
 export class UpdateNotificationPreferencesDto {
   @ApiPropertyOptional({ description: 'Enable mobile push notifications' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   pushEnabled?: boolean;
 
   @ApiPropertyOptional({ description: 'Enable email notifications' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   emailNotificationsEnabled?: boolean;
 }
 

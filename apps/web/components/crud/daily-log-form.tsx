@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { uploadJournalPhoto } from '@/lib/api/journal';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -63,7 +64,7 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
           control={form.control}
           name="studentId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Élève</FormLabel>
               <FormControl>
                 <StudentPicker
@@ -80,7 +81,7 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
           control={form.control}
           name="date"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -168,18 +169,26 @@ export function DailyLogForm({ submitLabel, pending, onSubmit, onCancel }: Daily
               <Input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={handlePhoto} />
             </FormControl>
           )}
-          {uploading && <p className="text-xs text-muted-foreground">Envoi de la photo…</p>}
-          {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+          {uploading && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Envoi de la photo…
+            </p>
+          )}
+          {uploadError && (
+            <p role="alert" className="text-xs text-destructive">
+              {uploadError}
+            </p>
+          )}
         </FormItem>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

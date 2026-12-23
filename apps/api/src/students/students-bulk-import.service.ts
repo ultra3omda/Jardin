@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { assertFewCells } from '../imports/csv-cells';
 
 /**
  * V2 — Bulk import CSV pour le module Élèves.
@@ -69,6 +70,7 @@ export class StudentsBulkImportService {
         message: `Fichier > ${MAX_BYTES / 1024 / 1024}MB`,
       });
     }
+    assertFewCells(csvBuffer);
     const tenantId = currentUser.tenantId;
 
     let records: Record<string, string>[];
@@ -77,6 +79,8 @@ export class StudentsBulkImportService {
         columns: true,
         skip_empty_lines: true,
         trim: true,
+        // One too many is enough to refuse the file, however many follow.
+        to: MAX_ROWS + 1,
       }) as Record<string, string>[];
     } catch (err) {
       return {

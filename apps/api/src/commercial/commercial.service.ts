@@ -7,12 +7,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DEFAULT_TIME_ZONE, RESERVED_SLUGS } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { Contract, Locale, Prisma, TenantStatus, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { DEMO_TENANT_SLUG_PREFIX } from '../admin/constants/demo-tenants';
-import { RESERVED_SLUGS } from '../admin/constants/reserved-slugs';
 import { InviteSummaryDto } from '../admin/dto/tenant-response.dto';
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
@@ -95,6 +95,7 @@ export class CommercialService {
           slug,
           type: dto.type,
           locale: dto.locale ?? Locale.fr,
+          timezone: DEFAULT_TIME_ZONE,
           // The invited admin must run the blocking wizard before using the app.
           // Set explicitly: the column default is ACTIVE (ADR 0016 §9).
           status: TenantStatus.PENDING_ONBOARDING,
@@ -149,6 +150,8 @@ export class CommercialService {
       });
       const inviterName = actor ? `${actor.firstName} ${actor.lastName}`.trim() : 'Klasso';
       const result = await this.resend.send({
+        tenantId: null,
+        kind: 'school-invite',
         to: adminEmail,
         subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
         template: InviteEmail({

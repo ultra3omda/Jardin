@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 
 import { ConfirmDialog } from '../confirm-dialog';
@@ -43,5 +44,34 @@ describe('ConfirmDialog', () => {
   it('disables the action and shows a pending label while loading', () => {
     setup({ loading: true, confirmLabel: 'Supprimer' });
     expect(screen.getByRole('button', { name: 'Veuillez patienter…' })).toBeDisabled();
+  });
+
+  it('reads the consequence out when it opens', () => {
+    setup();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'Cette action est irréversible.',
+    );
+  });
+
+  it('starts on the harmless answer', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus();
+  });
+
+  it('offers no other answer than its two buttons', () => {
+    setup();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
+
+  it('cancels with Escape, but not while the action runs', async () => {
+    const user = userEvent.setup();
+    const { onCancel } = setup();
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    const running = setup({ loading: true });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(running.onCancel).not.toHaveBeenCalled();
   });
 });

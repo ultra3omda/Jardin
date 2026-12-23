@@ -24,14 +24,14 @@ export function UserPill({ variant }: Props) {
   if (variant === 'sidebar') {
     return (
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-500 to-ambre-600 text-xs font-bold text-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-action to-ambre-700 text-xs font-bold text-white">
           {initials}
         </span>
         <span className="leading-tight">
           <span className="block text-[13px] font-semibold text-white">
             {user.firstName} {user.lastName}
           </span>
-          <span className="block text-[11px] text-navy-600">{roleLabel}</span>
+          <span className="block text-[11px] text-navy-500">{roleLabel}</span>
         </span>
       </div>
     );
@@ -39,7 +39,7 @@ export function UserPill({ variant }: Props) {
 
   return (
     <div className="flex items-center gap-2.5 rounded-full bg-surface px-3 py-1.5 shadow-sm">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-500 to-ambre-600 text-xs font-bold text-white">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-action to-ambre-700 text-xs font-bold text-white">
         {initials}
       </span>
       <span className="leading-tight">

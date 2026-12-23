@@ -1,5 +1,4 @@
 import type * as React from 'react';
-import type { Metadata } from 'next';
 import { Fraunces, Public_Sans, JetBrains_Mono, Markazi_Text, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
@@ -7,6 +6,7 @@ import { notFound } from 'next/navigation';
 
 import { CookieConsent } from '@/components/CookieConsent';
 import { locales, type Locale } from '@/i18n';
+import { siteMetadata } from '@/lib/seo/public-metadata';
 import '../globals.css';
 
 const fraunces = Fraunces({
@@ -22,10 +22,13 @@ const publicSans = Public_Sans({
   display: 'swap',
 });
 
+// The three fonts below are not needed to read most pages: the browser fetches
+// them when it meets a text that uses them, instead of before everything else.
 const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 const markaziText = Markazi_Text({
@@ -33,6 +36,7 @@ const markaziText = Markazi_Text({
   variable: '--font-display-ar',
   weight: ['400', '500', '600', '700'],
   display: 'swap',
+  preload: false,
 });
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -40,22 +44,23 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   variable: '--font-body-ar',
   weight: ['400', '500', '600', '700'],
   display: 'swap',
+  preload: false,
 });
-
-export const metadata: Metadata = {
-  title: "Klasso — L'école à l'ère numérique",
-  description:
-    "Plateforme SaaS de gestion d'écoles tunisiennes — élèves, parents, enseignants et finances en un seul endroit.",
-};
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
+/** No other first segment is a page: robots make them up without end. */
+export const dynamicParams = false;
+
 interface Props {
   children: React.ReactNode;
   params: { locale: string };
 }
+
+export const generateMetadata = ({ params: { locale } }: Pick<Props, 'params'>) =>
+  siteMetadata(locale);
 
 export default async function LocaleLayout({ children, params: { locale } }: Props) {
   if (!locales.includes(locale as Locale)) notFound();

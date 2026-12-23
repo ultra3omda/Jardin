@@ -45,7 +45,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       aria-label={title}
     >
       <div
-        className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-ink-300"
+        className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-paper-100 text-navy-500"
         aria-hidden="true"
       >
         {icon}

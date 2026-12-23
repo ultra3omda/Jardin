@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Test double for `df`: prints STUB_FREE_GB as the space available, or what the
+# docker stub left after "removing" images.
+free="${STUB_FREE_GB:-100}"
+[[ -f "${STUB_LOG:?STUB_LOG must be set}.free" ]] && free="$(cat "${STUB_LOG}.free")"
+printf ' Avail\n%6s\n' "$free"

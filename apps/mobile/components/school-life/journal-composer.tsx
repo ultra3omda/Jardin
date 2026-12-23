@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, Picker, colors, radius, type PickerOption } from '@klasso/ui-mobile';
+import { StudentPicker } from '@/components/students/student-picker';
 import {
   createDailyLog,
   pickAndUploadJournalPhoto,
@@ -10,7 +11,6 @@ import {
   type ChildMood,
   type CreateDailyLogInput,
 } from '@/lib/api/school-life';
-import { listStudents } from '@/lib/api/students';
 
 const MOOD_OPTIONS: PickerOption[] = [
   { value: 'HAPPY', label: '😊 Joyeux' },
@@ -39,22 +39,6 @@ export function JournalComposer({ visible, onClose }: { visible: boolean; onClos
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | undefined>();
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const { data: studentsData } = useQuery({
-    queryKey: ['students', 'journal-picker'],
-    queryFn: () => listStudents({ pageSize: 100 }),
-    enabled: visible,
-  });
-
-  const studentOptions = useMemo<PickerOption[]>(
-    () =>
-      (studentsData?.items ?? []).map((s) => ({
-        value: s.id,
-        label: `${s.lastName} ${s.firstName}`,
-        hint: s.classroom,
-      })),
-    [studentsData],
-  );
 
   const mutation = useMutation({
     mutationFn: (input: CreateDailyLogInput) => createDailyLog(input),
@@ -122,15 +106,7 @@ export function JournalComposer({ visible, onClose }: { visible: boolean; onClos
         </View>
       }
     >
-      <Picker
-        label="Élève"
-        required
-        value={studentId}
-        onChange={setStudentId}
-        options={studentOptions}
-        error={errors.studentId}
-        placeholder="Choisir un élève…"
-      />
+      <StudentPicker required value={studentId} onChange={setStudentId} error={errors.studentId} />
       <FormField
         label="Date"
         required

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { busRouteSchema, ROUTE_STATUSES, type BusRouteValues } from '@/lib/validation/transport.schemas';
 
 const STATUS_LABELS: Record<(typeof ROUTE_STATUSES)[number], string> = {
@@ -51,7 +52,7 @@ export function BusRouteForm({
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom de la ligne</FormLabel>
               <FormControl>
                 <Input placeholder="Ligne A — Nord" {...field} />
@@ -104,7 +105,7 @@ export function BusRouteForm({
             control={form.control}
             name="departureTime"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Départ</FormLabel>
                 <FormControl>
                   <Input type="time" {...field} />
@@ -170,14 +171,14 @@ export function BusRouteForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );
