@@ -85,7 +85,7 @@ export class BusRouteResponseDto {
   @ApiProperty({ enum: RouteStatus }) status!: RouteStatus;
   @ApiPropertyOptional() capacity?: number | null;
   @ApiProperty({ type: [BusStopResponseDto] }) stops!: BusStopResponseDto[];
-  @ApiProperty() assignmentCount!: number;
+  @ApiProperty({ description: 'Current pupils who ride the line' }) assignmentCount!: number;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
 }

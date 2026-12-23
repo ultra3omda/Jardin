@@ -4,6 +4,7 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { CURRENT_PUPIL } from '../student-health/shared/current-pupil';
 import type {
   BusRouteResponseDto,
   CreateBusRouteDto,
@@ -12,9 +13,17 @@ import type {
   UpdateBusRouteDto,
 } from './dto/bus-route.dto';
 
-type Row = Prisma.BusRouteGetPayload<{
-  include: { stops: true; _count: { select: { assignments: true } } };
-}>;
+/** The stops in order, and each child who rides the line once, whatever the directions. */
+const WITH_STOPS_AND_PUPILS = {
+  stops: { orderBy: { order: 'asc' } },
+  assignments: {
+    where: { deletedAt: null, student: CURRENT_PUPIL },
+    select: { studentId: true },
+    distinct: ['studentId'],
+  },
+} satisfies Prisma.BusRouteInclude;
+
+type Row = Prisma.BusRouteGetPayload<{ include: typeof WITH_STOPS_AND_PUPILS }>;
 
 @Injectable()
 export class BusRoutesService {
@@ -26,7 +35,7 @@ export class BusRoutesService {
     const [rows, total] = await Promise.all([
       this.prisma.busRoute.findMany({
         where,
-        include: { stops: { orderBy: { order: 'asc' } }, _count: { select: { assignments: true } } },
+        include: WITH_STOPS_AND_PUPILS,
         orderBy: { name: 'asc' },
       }),
       this.prisma.busRoute.count({ where }),
@@ -97,9 +106,19 @@ export class BusRoutesService {
     return this.getById(id, user);
   }
 
+  /** The line goes with the seats of its pupils: they have no bus any more. */
   async remove(id: string, user: AuthenticatedUser): Promise<void> {
+    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const { tenantId } = user;
     await this.findRouteOrThrow(id, user);
-    await this.prisma.busRoute.update({ where: { id }, data: { deletedAt: new Date() } });
+    const deletedAt = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.busRoute.update({ where: { id }, data: { deletedAt } });
+      await tx.transportAssignment.updateMany({
+        where: { tenantId, routeId: id, deletedAt: null },
+        data: { deletedAt },
+      });
+    });
   }
 
   async addStop(
@@ -140,7 +159,7 @@ export class BusRoutesService {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const row = await this.prisma.busRoute.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { stops: { orderBy: { order: 'asc' } }, _count: { select: { assignments: true } } },
+      include: WITH_STOPS_AND_PUPILS,
     });
     if (!row) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
     return row;
@@ -163,7 +182,7 @@ export class BusRoutesService {
         order: s.order,
         pickupTime: s.pickupTime,
       })),
-      assignmentCount: r._count.assignments,
+      assignmentCount: r.assignments.length,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
     };
