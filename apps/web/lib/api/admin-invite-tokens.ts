@@ -26,6 +26,9 @@ export interface InviteToken {
   expiresAt: string;
   consumedAt: string | null;
   status: InviteTokenStatus;
+  /** The school it opens; null when whoever answers creates one. */
+  tenantId: string | null;
+  organizationName: string | null;
 }
 
 /**
@@ -45,8 +48,6 @@ export interface CreateInviteTokenResult {
 export interface CreateInviteTokenPayload {
   /** If set, the register flow rejects any email that does not match this one. */
   invitedEmail?: string;
-  /** Role the invitee receives on registration. Defaults to SCHOOL_ADMIN server-side. */
-  intendedRole?: InviteRole;
   /** Token lifetime in days (1–90). Defaults to 7 server-side. */
   expiresInDays?: number;
 }

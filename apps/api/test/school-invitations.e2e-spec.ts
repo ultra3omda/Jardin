@@ -276,4 +276,37 @@ describe('Joining a school with an invitation (e2e)', () => {
       await register(school.token, school.directorEmail).expect(201);
     });
   });
+
+  describe('the invitations of the platform', () => {
+    const invitations = () =>
+      api.http.get('/api/admin/invite-tokens').auth(tokens.platform, { type: 'bearer' });
+    const invite = (body: object) =>
+      api.http
+        .post('/api/admin/invite-tokens')
+        .auth(tokens.platform, { type: 'bearer' })
+        .send(body);
+
+    it('tell which school each one opens', async () => {
+      const school = await prepareSchool('platform');
+      const invitedEmail = api.email('fondatrice');
+      await invite({ invitedEmail }).expect(201);
+
+      const { body } = await invitations().expect(200);
+
+      const to = (email: string) =>
+        (body as { invitedEmail: string }[]).find((item) => item.invitedEmail === email);
+      expect(to(school.directorEmail)).toMatchObject({
+        tenantId: school.id,
+        organizationName: 'École des Oliviers',
+      });
+      expect(to(invitedEmail)).toMatchObject({ tenantId: null, organizationName: null });
+    });
+
+    it.each([UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF, UserRole.SUPER_ADMIN])(
+      'are never sent to a %s, who could not answer them',
+      async (intendedRole) => {
+        await invite({ invitedEmail: api.email('autre'), intendedRole }).expect(400);
+      },
+    );
+  });
 });

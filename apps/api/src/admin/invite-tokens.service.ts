@@ -104,6 +104,7 @@ export class InviteTokensService {
   async list(status?: InviteTokenStatus): Promise<InviteTokenListItemDto[]> {
     const rows = await this.prisma.inviteToken.findMany({
       orderBy: { createdAt: 'desc' },
+      include: WITH_SCHOOL,
     });
     const now = Date.now();
     const items = rows.map((row) => this.toListItem(row, now));
@@ -224,7 +225,7 @@ export class InviteTokensService {
     });
   }
 
-  private toListItem(row: InviteToken, nowMs: number): InviteTokenListItemDto {
+  private toListItem(row: FoundInvite, nowMs: number): InviteTokenListItemDto {
     let status: InviteTokenStatus;
     if (row.consumedAt) {
       status = 'consumed';
@@ -241,6 +242,8 @@ export class InviteTokensService {
       consumedAt: row.consumedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       status,
+      tenantId: row.tenantId,
+      organizationName: row.tenant?.name ?? null,
     };
   }
 

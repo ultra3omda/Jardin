@@ -214,9 +214,9 @@ describe('InviteTokensService', () => {
       expect(items.find((i) => i.id === 'pending')?.status).toBe('pending');
       expect(items.find((i) => i.id === 'expired')?.status).toBe('expired');
       expect(items.find((i) => i.id === 'consumed')?.status).toBe('consumed');
-      expect(prisma.inviteToken.findMany).toHaveBeenCalledWith({
-        orderBy: { createdAt: 'desc' },
-      });
+      expect(prisma.inviteToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { createdAt: 'desc' } }),
+      );
     });
 
     it('applies the status filter', async () => {
