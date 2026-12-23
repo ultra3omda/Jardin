@@ -1,7 +1,17 @@
-/** Échappe une valeur CSV (RFC 4180) : entoure de guillemets si elle contient , " ou un retour ligne. */
-function escapeCsv(value: unknown): string {
-  const s = value == null ? '' : String(value);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+/** What a French or Tunisian Excel splits columns on: with a comma, everything lands in column A. */
+const SEPARATOR = ';';
+/** First characters that make a spreadsheet run a cell instead of showing it. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+const NEEDS_QUOTES = /[;"\r\n]/;
+
+/**
+ * One cell (RFC 4180): quoted when it contains the separator, a quote or a line break.
+ * A text that a spreadsheet would run as a formula gets an apostrophe in front of it.
+ */
+function csvCell(value: unknown): string {
+  const raw = value == null ? '' : String(value);
+  const text = typeof value === 'string' && FORMULA_START.test(raw) ? `'${raw}` : raw;
+  return NEEDS_QUOTES.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export interface CsvColumn<T> {
@@ -11,8 +21,8 @@ export interface CsvColumn<T> {
 
 /** Construit une chaîne CSV (en-tête + lignes). */
 export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
-  const head = columns.map((c) => escapeCsv(c.header)).join(',');
-  const body = rows.map((r) => columns.map((c) => escapeCsv(c.value(r))).join(','));
+  const head = columns.map((c) => csvCell(c.header)).join(SEPARATOR);
+  const body = rows.map((r) => columns.map((c) => csvCell(c.value(r))).join(SEPARATOR));
   return [head, ...body].join('\n');
 }
 
