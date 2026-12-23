@@ -102,9 +102,14 @@ const ROLE_LABEL: Partial<Record<UserRole, string>> = {
   STAFF: 'Personnel',
 };
 
+/** What somebody does at the school. */
+export function roleLabel(role: UserRole | null): string {
+  return (role && ROLE_LABEL[role]) ?? '';
+}
+
 /** What tells namesakes apart: "Parent de Lina Ben Ali", "Enseignant, CP-A", "Direction". */
 export function describeContact({ role, about }: Contact): string {
-  const label = ROLE_LABEL[role] ?? '';
+  const label = roleLabel(role);
   if (about.length === 0) return label;
   return `${label}${role === 'PARENT' ? ' de ' : ', '}${about.join(', ')}`;
 }
