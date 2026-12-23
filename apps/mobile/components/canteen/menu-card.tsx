@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -5,8 +6,8 @@ import type { CanteenMenu } from '@/lib/api/canteen';
 import { dayName } from './day-name';
 import { MenuContents } from './menu-contents';
 
-/** The menu of a day, for the staff and for parents. */
-export function MenuCard({ menu }: { menu: CanteenMenu }) {
+/** The menu of a day, for parents and for the staff, who get `children` to change it. */
+export function MenuCard({ menu, children }: { menu: CanteenMenu; children?: ReactNode }) {
   return (
     <View
       style={{
@@ -30,6 +31,7 @@ export function MenuCard({ menu }: { menu: CanteenMenu }) {
         {dayName(menu.date)}
       </Text>
       <MenuContents menu={menu} />
+      {children}
     </View>
   );
 }

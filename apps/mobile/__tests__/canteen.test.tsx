@@ -205,6 +205,24 @@ describe('Meals of the day in the kitchen', () => {
       },
     ],
     [
+      'a menu is corrected',
+      <ManageCanteenScreen key="menu" />,
+      async (screen) => {
+        await screen.press('Menus', 'tab');
+        await screen.press('Modifier le menu du jeudi 15 octobre');
+        await screen.press('Enregistrer');
+      },
+    ],
+    [
+      'a menu is removed',
+      <ManageCanteenScreen key="old-menu" />,
+      async (screen) => {
+        await screen.press('Menus', 'tab');
+        await screen.press('Supprimer le menu du jeudi 15 octobre');
+        await screen.press('Supprimer');
+      },
+    ],
+    [
       'a diet is changed',
       <ManageCanteenScreen key="diets" />,
       async (screen) => {
@@ -234,6 +252,14 @@ describe('Meals of the day in the kitchen', () => {
       },
     ],
     [
+      'a health record is corrected',
+      <ManageHealthScreen key="old-record" />,
+      async (screen) => {
+        await screen.press('Modifier le dossier de Lina Trabelsi');
+        await screen.press('Enregistrer');
+      },
+    ],
+    [
       'a health record is removed',
       <ManageHealthScreen key="record" />,
       async (screen) => {
@@ -247,14 +273,19 @@ describe('Meals of the day in the kitchen', () => {
     const pupils = [{ ...LINA, classId: 'c1', photoUrl: null }];
     const api = fakeCanteen({
       meals: [mealOf('Lina Trabelsi')],
+      menus: [menuOf(TODAY)],
       routes: {
         'GET /api/students/directory': () => json(200, { items: pupils, total: 1 }),
         'GET /api/meal-plans': () => json(200, { items: [DIET], total: 1 }),
         'GET /api/health-records': () => json(200, { items: [RECORD], total: 1 }),
+        'GET /api/canteen/dishes': () => json(200, []),
         'POST /api/canteen-menus': () => json(201, {}),
+        [`PATCH /api/canteen-menus/menu-${TODAY}`]: () => json(200, {}),
+        [`DELETE /api/canteen-menus/menu-${TODAY}`]: () => empty(204),
         'PATCH /api/meal-plans/mp1': () => json(200, {}),
         'DELETE /api/meal-plans/mp1': () => empty(204),
         'POST /api/health-records': () => json(201, {}),
+        'PATCH /api/health-records/hr1': () => json(200, {}),
         'DELETE /api/health-records/hr1': () => empty(204),
       },
     });

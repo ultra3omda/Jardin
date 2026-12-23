@@ -26,11 +26,18 @@ export interface CanteenMenu {
   allergens: string[];
 }
 
-export interface CreateCanteenMenuInput {
-  date: string;
+/** An empty text means that nothing is served there. */
+export interface CanteenMenuContent {
   starter: string;
   main: string;
   dessert: string;
+  vegetarian: string;
+  dishIds: string[];
+}
+
+export interface CatalogueDish extends MenuDish {
+  /** No longer proposed once retired. */
+  active: boolean;
 }
 
 export const MENUS_KEY = ['canteen', 'menus'] as const;
@@ -50,8 +57,27 @@ export function useMenusBetween(from: string, to: string) {
   });
 }
 
-export function createCanteenMenu(input: CreateCanteenMenuInput): Promise<CanteenMenu> {
+export function createCanteenMenu(
+  input: CanteenMenuContent & { date: string },
+): Promise<CanteenMenu> {
   return fetchApi('/api/canteen-menus', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function updateCanteenMenu(id: string, content: CanteenMenuContent): Promise<CanteenMenu> {
+  return fetchApi(`/api/canteen-menus/${id}`, { method: 'PATCH', body: JSON.stringify(content) });
+}
+
+export function deleteCanteenMenu(id: string): Promise<void> {
+  return fetchApi(`/api/canteen-menus/${id}`, { method: 'DELETE' });
+}
+
+/** The dishes the canteen can serve, in the order of their names. Staff only. */
+export function useDishes() {
+  return useQuery({
+    queryKey: ['canteen', 'dishes'],
+    queryFn: () => fetchApi<CatalogueDish[]>('/api/canteen/dishes'),
+    staleTime: LIVE_DATA_STALE_MS,
+  });
 }
 
 /**

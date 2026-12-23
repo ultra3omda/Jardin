@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { CardActions } from '@/components/ui/card-actions';
 import type { HealthRecord } from '@/lib/api/health';
 
 interface HealthRecordCardProps {
@@ -40,26 +41,7 @@ export function HealthRecordCard({ record, onEdit, onRemove }: HealthRecordCardP
           {label} : {text}
         </Text>
       ))}
-      <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
-        <Pressable
-          onPress={onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={`Modifier le dossier de ${record.studentName}`}
-          hitSlop={8}
-        >
-          <Text style={{ color: colors.teal[700], fontWeight: '600', fontSize: 13 }}>Modifier</Text>
-        </Pressable>
-        <Pressable
-          onPress={onRemove}
-          accessibilityRole="button"
-          accessibilityLabel={`Supprimer le dossier de ${record.studentName}`}
-          hitSlop={8}
-        >
-          <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>
-            Supprimer
-          </Text>
-        </Pressable>
-      </View>
+      <CardActions of={`le dossier de ${record.studentName}`} onEdit={onEdit} onRemove={onRemove} />
     </View>
   );
 }

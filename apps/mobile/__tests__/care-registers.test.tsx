@@ -85,6 +85,8 @@ const REGISTERS: Register[] = [
     tab: 'Menus',
     row: (id, main) => ({ id, date: '2026-12-02', main, dishes: [], allergens: [] }),
     counted: ['menu', 'menus'],
+    remove: () => 'Supprimer le menu du mercredi 2 décembre',
+    lost: 'Les réservations de ce jour sont gardées',
   },
 ];
 const SEARCHED = REGISTERS.filter(({ search }) => search);
