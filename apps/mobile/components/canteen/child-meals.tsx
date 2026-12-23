@@ -57,7 +57,6 @@ export function ChildMeals({ child }: { child: MyChild }) {
   return (
     <>
       {latest ? <KnownDiet child={child} meal={latest} /> : null}
-      <Outcome change={change} />
       {menus.isError && !menus.data ? <MissingMenus onRetry={() => void menus.refetch()} /> : null}
       {days.map((day) => {
         const meal = meals.data.find(({ date }) => date.startsWith(day));
@@ -71,6 +70,7 @@ export function ChildMeals({ child }: { child: MyChild }) {
             isBusy={change.isPending}
             onToggle={() => change.mutate({ day, booked })}
           >
+            {change.variables?.day === day ? <Outcome change={change} /> : null}
             <DayMenu menus={menus} day={day} />
           </MealDayCard>
         );
@@ -127,7 +127,6 @@ function Outcome({
         alignItems: 'center',
         gap: 8,
         padding: 12,
-        marginBottom: 12,
         borderRadius: radius.md,
         borderWidth: 1,
         borderColor: tint[100],

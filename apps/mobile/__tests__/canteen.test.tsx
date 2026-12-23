@@ -335,15 +335,18 @@ describe('Canteen of a parent', () => {
     expect(screen.texts()).toContain('Repas annulé pour le jeudi 15 octobre.');
   });
 
-  it('says why a meal is not booked, and does not call it done', async () => {
+  it('says why a meal is not booked, next to its day: the top of the list is out of sight', async () => {
     const message = "Cet élève n'existe pas ou n'est plus dans l'établissement.";
     fakeCanteen({
       routes: { [BOOKING]: () => json(404, { code: 'STUDENT_NOT_FOUND', message }) },
     });
     const screen = await openWeek();
-    await screen.press('Réserver le repas du jeudi 15 octobre');
+    await screen.press('Réserver le repas du mercredi 21 octobre');
 
-    screen.byRole('alert', `Le repas du jeudi 15 octobre n'est pas réservé. ${message}`);
+    const refusal = `Le repas du mercredi 21 octobre n'est pas réservé. ${message}`;
+    screen.byRole('alert', refusal);
+    const texts = screen.texts();
+    expect(texts.indexOf(refusal)).toBeGreaterThan(texts.indexOf('mercredi 21 octobre'));
   });
 
   it('never tells a parent that they have no child when the children did not load', async () => {

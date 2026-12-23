@@ -16,7 +16,7 @@ interface MealDayCardProps {
   isBusy: boolean;
   /** Books the meal, or cancels it when it is booked. */
   onToggle: () => void;
-  /** What is served. */
+  /** What is served, and what came of the last change. */
   children: ReactNode;
 }
 
@@ -37,7 +37,14 @@ export function MealDayCard({ day, isToday, meal, isBusy, onToggle, children }: 
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '700',
+              color: colors.ink[900],
+              textTransform: 'capitalize',
+            }}
+          >
             {dayName(day)}
             {isToday ? <Text style={{ color: colors.teal[700] }}> (aujourd&apos;hui)</Text> : null}
           </Text>
