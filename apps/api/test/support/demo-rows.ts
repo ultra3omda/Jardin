@@ -57,7 +57,7 @@ export const SOME_DAYS = [
 
 type AnyRow = Record<string, unknown>;
 
-/** Links to a row that is not in the school: `Grade.studentId demo_ecole_stu_x`. */
+/** Links to a row that is not in the school: `Grade.studentId d5f3a…`. */
 export function brokenLinks({ rows, school }: WrittenSchool): string[] {
   const ids = new Set<unknown>(['plan']);
   for (const { email } of personasOf(school.slug)) {

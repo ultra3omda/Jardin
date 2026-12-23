@@ -199,13 +199,13 @@ function invoiceRows(school: DemoSchool, bills: Bill[]): SchoolRows {
       createdAt: bill.billedAt,
     })),
     InvoiceItem: invoiced.map(({ invoiceId, bill }) => ({
-      id: `${invoiceId}_line`,
+      id: school.rowId('line', invoiceId),
       invoiceId,
       ...bill.plan.line,
       amount: bill.amount,
     })),
     Payment: invoiced.flatMap(({ invoiceId, bill: { payment } }) =>
-      payment ? [{ id: `${invoiceId}_paid`, invoiceId, ...payment }] : [],
+      payment ? [{ id: school.rowId('paid', invoiceId), invoiceId, ...payment }] : [],
     ),
   };
 }

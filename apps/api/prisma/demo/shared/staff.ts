@@ -101,7 +101,7 @@ function payslipOf(
       issuedAt,
       createdAt: issuedAt,
     },
-    lines: lines.map((line, i) => ({ id: `${id}_${i + 1}`, payslipId: id, ...line })),
+    lines: lines.map((line, i) => ({ id: school.rowId('line', id, i), payslipId: id, ...line })),
   };
 }
 

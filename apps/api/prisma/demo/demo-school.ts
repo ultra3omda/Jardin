@@ -1,4 +1,6 @@
 /** One demo school as its content files see it: its people, its classes, its day. */
+import { createHash } from 'node:crypto';
+
 import type { Sex, TenantType, UserRole } from '@prisma/client';
 
 import type { DemoSchoolSlug } from '../../src/demo-login/demo-login.tenants';
@@ -76,7 +78,7 @@ export interface DemoSchool {
   children: DemoPupil[];
   /**
    * The same id every night for the same thing, so that a page left open the day
-   * before still opens: `demo_ecole_stu_lina_ben_ali`.
+   * before still opens.
    */
   rowId(...parts: (string | number)[]): string;
   /** The id of an account from the beginning of its address. */
@@ -92,7 +94,7 @@ export function describeSchool(
   knownAccounts: ReadonlyMap<string, string> = new Map(),
 ): DemoSchool {
   const { slug, plan } = about;
-  const rowId = (...parts: (string | number)[]) => [slug, ...parts].map(inId).join('_');
+  const rowId = (...parts: (string | number)[]) => idFor([slug, ...parts].map(inId).join('_'));
   const accountId = (key: string) => knownAccounts.get(addressOf(slug, key)) ?? rowId('usr', key);
 
   const classes = plan.classes.map((planned) => {
@@ -145,6 +147,14 @@ export function fatherKey({ lastName }: FamilyPlan): string {
 /** An address of the demo: nothing is ever sent to it. */
 export function addressOf(slug: DemoSchoolSlug, key: string): string {
   return `${key}@${slug}.klasso.tn`;
+}
+
+const ID_LENGTH = 24;
+
+/** A letter then figures and letters, like every id of Klasso: some pages recognise them by it. */
+function idFor(name: string): string {
+  const print = createHash('sha256').update(name).digest('hex');
+  return `d${print.slice(0, ID_LENGTH - 1)}`;
 }
 
 const plain = (text: string): string =>

@@ -35,7 +35,7 @@ export function markRows(school: DemoSchool): SchoolRows {
     })),
     Grade: tests.flatMap((test) =>
       [...(marks.get(test.id) ?? [])].map(([studentId, score]) => ({
-        id: `${test.id}_${studentId}`,
+        id: school.rowId('grade', test.id, studentId),
         evaluationId: test.id,
         studentId,
         score,

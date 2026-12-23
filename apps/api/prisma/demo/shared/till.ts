@@ -155,8 +155,8 @@ function movementsOf(
   const createdById = cashierId(school);
   const received = payments
     .filter(({ cashSessionId }) => cashSessionId === sessionId)
-    .map(({ id, amount, paidAt }) => ({
-      id: `${id}_cash`,
+    .map(({ id, invoiceId, amount, paidAt }) => ({
+      id: school.rowId('cash', invoiceId),
       sessionId,
       kind: 'INCOME' as const,
       amount,
@@ -170,7 +170,7 @@ function movementsOf(
     if (!('session' in paid) || paid.session !== session) return [];
     const id = expenseId(school, expense);
     return {
-      id: `${id}_cash`,
+      id: school.rowId('cash', id),
       sessionId,
       kind: 'EXPENSE' as const,
       amount: new Prisma.Decimal(amount),
@@ -181,7 +181,7 @@ function movementsOf(
     };
   });
   const others = SESSIONS[session].others.map(({ at, amount, ...facts }, i) => ({
-    id: `${sessionId}_${i + 1}`,
+    id: school.rowId('cash', sessionId, i),
     sessionId,
     ...facts,
     amount: new Prisma.Decimal(amount),

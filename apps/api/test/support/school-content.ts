@@ -4,7 +4,7 @@ import type { PrismaClient } from '@prisma/client';
 
 import { SCHOOL_TABLES, tableOf, type Table } from './schema';
 
-/** What a school holds: `{ Student: ['demo_ecole_stu_lina_ben_ali:5f3a…'] }`. */
+/** What a school holds: `{ Student: ['d91c…:5f3a…'] }`. */
 export type SchoolContent = Record<string, string[]>;
 
 type Row = Record<string, unknown>;
