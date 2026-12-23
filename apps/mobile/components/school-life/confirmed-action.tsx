@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { ConfirmDialog } from '@klasso/ui-mobile';
+import { useSendOnce } from '@/lib/api/use-send-once';
 
 interface ConfirmedActionProps {
   /** The question: "Supprimer cette activité ?" */
@@ -34,13 +35,14 @@ export function ConfirmedAction({
       onClose();
     },
   });
+  const confirm = useSendOnce(action.mutate);
   return (
     <ConfirmDialog
       visible
       {...question}
       message={action.error ? `${notDone} ${action.error.message}` : message}
       loading={action.isPending}
-      onConfirm={() => action.mutate()}
+      onConfirm={() => confirm()}
       onCancel={onClose}
     />
   );

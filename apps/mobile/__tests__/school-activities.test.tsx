@@ -261,6 +261,16 @@ describe('recording an activity', () => {
     expect(api.callsTo('DELETE /api/activities/a1')).toHaveLength(1);
     expect(screen.shows('Sortie au zoo')).toBe(false);
   });
+
+  it('is removed by one request, even when the button is pressed twice in a row', async () => {
+    const api = openSchool([ZOO]);
+    const screen = await open(<ManageActivitiesScreen />, ADMIN);
+    await screen.press('Supprimer : Sortie au zoo');
+
+    await pressTwice(screen, 'Supprimer');
+
+    expect(api.callsTo('DELETE /api/activities/a1')).toHaveLength(1);
+  });
 });
 
 describe('the activities a parent reads', () => {

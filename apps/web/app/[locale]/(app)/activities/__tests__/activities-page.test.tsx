@@ -123,6 +123,12 @@ function sent() {
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 
+/** Two clicks before the page is drawn again, as with a double click on a slow computer. */
+function clickTwice(button: HTMLElement) {
+  fireEvent.click(button);
+  fireEvent.click(button);
+}
+
 describe('The activities page', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-15T09:00:00.000Z') });
@@ -157,9 +163,7 @@ describe('The activities page', () => {
 
       await userEvent.click((await screen.findAllByRole('button', { name: /ajouter/i }))[0]!);
       await userEvent.type(screen.getByLabelText(/^Nom/), 'Chorale');
-      const create = screen.getByRole('button', { name: 'Créer' });
-      fireEvent.click(create);
-      fireEvent.click(create);
+      clickTwice(screen.getByRole('button', { name: 'Créer' }));
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(sent()).toHaveLength(1);
@@ -240,6 +244,17 @@ describe('The activities page', () => {
       await waitFor(() =>
         expect(sent()).toEqual([{ to: 'DELETE /api/activities/a1', body: undefined }]),
       );
+    });
+
+    it('deletes it once: a second request would answer that there is nothing to delete', async () => {
+      openSchool();
+      renderScreen(<ActivitiesPage />);
+
+      await open('Supprimer : Sortie au zoo');
+      clickTwice(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(sent()).toHaveLength(1);
     });
   });
 
@@ -419,6 +434,12 @@ describe('The activities page', () => {
   describe('those who take part', () => {
     beforeEach(() => signIn('TEACHER'));
 
+    async function chooseOmar() {
+      await userEvent.click(await screen.findByRole('combobox', { name: /élève/i }));
+      await userEvent.type(screen.getByLabelText('Rechercher un élève'), 'omar');
+      await userEvent.click(await screen.findByRole('option', { name: /Omar Ayari/ }));
+    }
+
     it('come from the roll call of that day, and the late ones are counted', async () => {
       const filled = { items: [LINA], total: 3, present: 2, late: 1, added: 3 };
       openSchool({ onWrite: () => filled });
@@ -470,9 +491,7 @@ describe('The activities page', () => {
       renderScreen(<ActivitiesPage />);
 
       await open('Participants : Sortie au zoo');
-      await userEvent.click(await screen.findByRole('combobox', { name: /élève/i }));
-      await userEvent.type(screen.getByLabelText('Rechercher un élève'), 'omar');
-      await userEvent.click(await screen.findByRole('option', { name: /Omar Ayari/ }));
+      await chooseOmar();
       await press('Inscrire');
 
       await waitFor(() =>
@@ -480,6 +499,26 @@ describe('The activities page', () => {
           { to: 'POST /api/activities/a1/participations', body: { studentId: 's2' } },
         ]),
       );
+    });
+
+    it('are added and removed once, even when the button is clicked twice in a row', async () => {
+      openSchool();
+      renderScreen(<ActivitiesPage />);
+
+      await open('Participants : Sortie au zoo');
+      await chooseOmar();
+      clickTwice(screen.getByRole('button', { name: 'Inscrire' }));
+      // The list is empty again: the pupil is added, and another one can be chosen.
+      await waitFor(() => expect(screen.getByRole('combobox')).not.toHaveTextContent('Omar'));
+      clickTwice(screen.getByRole('button', { name: 'Retirer Lina Bouzid' }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Retirer Lina Bouzid' })).toBeEnabled(),
+      );
+
+      expect(sent().map(({ to }) => to)).toEqual([
+        'POST /api/activities/a1/participations',
+        'DELETE /api/activities/a1/participations/s1',
+      ]);
     });
   });
 });

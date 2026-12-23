@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -32,17 +33,21 @@ const participantsKey = (activityId: string) => ['activity-participations', acti
 function useParticipantsChange<Input, Output>(
   activityId: string,
   change: (token: string, input: Input) => Promise<Output>,
+  onChanged?: () => void,
 ) {
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
-  return useMutation({
+  const changing = useMutation({
     mutationFn: (input: Input) => change(requireToken(token), input),
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: async () => {
+      await Promise.all([
         queryClient.invalidateQueries({ queryKey: participantsKey(activityId) }),
         queryClient.invalidateQueries({ queryKey: ['activities'] }),
-      ]),
+      ]);
+      onChanged?.();
+    },
   });
+  return { ...changing, send: useSendOnce(changing.mutate) };
 }
 
 interface Props {
@@ -132,7 +137,7 @@ function FromRollCall({ activity }: { activity: Activity }) {
         </div>
         <Button
           type="button"
-          onClick={() => filling.mutate(day)}
+          onClick={() => filling.send(day)}
           disabled={!day || filling.isPending}
         >
           {filling.isPending ? 'Inscription…' : 'Inscrire les présents'}
@@ -172,7 +177,7 @@ function Enrolled({ activityId, participants }: ParticipantsProps) {
               <button
                 type="button"
                 aria-label={`Retirer ${studentName}`}
-                onClick={() => removal.mutate(studentId)}
+                onClick={() => removal.send(studentId)}
                 disabled={removal.isPending}
                 className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
               >
@@ -191,8 +196,10 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
   const pickerId = useId();
   const [studentId, setStudentId] = useState('');
   const isEnrolled = participants.some((participant) => participant.studentId === studentId);
-  const adding = useParticipantsChange(activityId, (token, id: string) =>
-    addParticipation(token, activityId, id),
+  const adding = useParticipantsChange(
+    activityId,
+    (token, id: string) => addParticipation(token, activityId, id),
+    () => setStudentId(''),
   );
 
   return (
@@ -213,7 +220,7 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
           type="button"
           variant="outline"
           disabled={!studentId || isEnrolled || adding.isPending}
-          onClick={() => adding.mutate(studentId, { onSuccess: () => setStudentId('') })}
+          onClick={() => adding.send(studentId)}
         >
           Inscrire
         </Button>

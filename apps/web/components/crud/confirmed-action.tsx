@@ -7,6 +7,7 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
+import { useSendOnce } from './use-send-once';
 
 export interface ConfirmedActionProps {
   /** The question: "Supprimer ce devoir ?" */
@@ -48,13 +49,9 @@ export function ConfirmedAction({
     },
     onError: (error) => toast.error(`${notDone} ${errorMessage(error)}`),
   });
+  const confirm = useSendOnce(action.mutate);
 
   return (
-    <ConfirmDialog
-      open
-      {...question}
-      loading={action.isPending}
-      onConfirm={() => action.mutate()}
-    />
+    <ConfirmDialog open {...question} loading={action.isPending} onConfirm={() => confirm()} />
   );
 }
