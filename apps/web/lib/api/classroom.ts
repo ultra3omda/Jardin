@@ -15,8 +15,9 @@ export function useSchoolTimeZone(): string {
 }
 
 /** A calendar day (`YYYY-MM-DD`) as people write it. It has no hour, hence no time zone. */
-export function formatDay(day: string): string {
-  return new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
+export function formatDay(day: string, dateStyle?: 'full'): string {
+  const midnight = new Date(`${day.slice(0, 10)}T00:00:00Z`);
+  return midnight.toLocaleDateString('fr-FR', { timeZone: 'UTC', dateStyle });
 }
 
 export interface ClassGroup {
