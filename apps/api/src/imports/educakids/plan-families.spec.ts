@@ -15,6 +15,7 @@ const file = (ekId: string, data: Partial<KnownPupil> = {}): KnownPupil => ({
   dateOfBirth: '2021-03-04',
   sex: 'M',
   classId: null,
+  classroom: '',
   classYear: null,
   parentEmail: '',
   hasLeft: false,

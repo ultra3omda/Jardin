@@ -48,6 +48,13 @@ type RawRow = Readonly<Record<string, Cell>>;
 /** The first record is the second line: the names of the columns took the first one. */
 const FIRST_LINE = 2;
 
+export function readPaymentFiles(
+  { cash, cheques }: { cash: readonly RawRow[]; cheques: readonly RawRow[] },
+  today: string,
+): PaymentFile[] {
+  return [readPaymentRows('cash', cash, today), readPaymentRows('cheque', cheques, today)];
+}
+
 /**
  * Reads a spreadsheet of payments. The columns have no usable name: the pupil is in
  * the first one, whatever it is called, and the others are `col1`, `col2`…

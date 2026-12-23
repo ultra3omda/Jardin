@@ -28,6 +28,8 @@ export interface KnownPupil {
   dateOfBirth: string;
   sex: Sex;
   classId: string | null;
+  /** The name of the class, as the file keeps it. */
+  classroom: string;
   classYear: string | null;
   parentEmail: string;
   /** Archived, or marked as gone: whatever EducaKids says, the school closed this file. */
@@ -159,6 +161,7 @@ async function loadPupils(tx: Tx, tenantId: string, schoolYear: string): Promise
       dateOfBirth: true,
       sex: true,
       classId: true,
+      classroom: true,
       parentEmail: true,
       status: true,
       deletedAt: true,
@@ -176,6 +179,7 @@ async function loadPupils(tx: Tx, tenantId: string, schoolYear: string): Promise
     dateOfBirth: dayOf(pupil.dateOfBirth),
     sex: pupil.sex,
     classId: pupil.classId,
+    classroom: pupil.classroom,
     classYear: pupil.class?.schoolYear ?? null,
     parentEmail: pupil.parentEmail,
     hasLeft: deletedAt !== null || status === StudentStatus.ALUMNI,

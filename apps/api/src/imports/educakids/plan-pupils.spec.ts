@@ -25,6 +25,7 @@ const known = (ekId: string | null, data: Partial<KnownPupil> = {}): KnownPupil 
   dateOfBirth: '2021-03-04',
   sex: 'M',
   classId: 'c1',
+  classroom: 'Les Essais',
   classYear: '2026-2027',
   parentEmail: '',
   hasLeft: false,

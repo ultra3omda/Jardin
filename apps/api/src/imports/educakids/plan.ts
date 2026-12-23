@@ -7,7 +7,7 @@ import type { EducakidsExport, ExportedPupil } from './export-files';
 import type { ImportYear } from './import-year';
 import type { PupilCandidate } from './match-pupil';
 import { checkPaymentFile, sumOf } from './payment-checks';
-import { type PaymentMethod, type PaymentRow, readPaymentRows } from './payment-rows';
+import type { PaymentFile, PaymentMethod, PaymentRow } from './payment-rows';
 import { type FamiliesPlan, planFamilies } from './plan-families';
 import { type GroupsPlan, parseGroupLabel, planGroups } from './plan-groups';
 import { type PaymentsPlan, planPayments } from './plan-payments';
@@ -18,6 +18,8 @@ import type { KnownPupil, SchoolSnapshot } from './school-snapshot';
 
 export interface PlanContext {
   year: ImportYear;
+  /** The spreadsheets of payments, read. */
+  files: readonly PaymentFile[];
   /** The day EducaKids was read. */
   today: string;
   timeZone: string;
@@ -61,12 +63,8 @@ export function buildPlan(
   school: SchoolSnapshot,
   context: PlanContext,
 ): ImportPlan {
-  const { year, today, newId } = context;
+  const { year, files, today, newId } = context;
   const { schoolYear } = year;
-  const files = [
-    readPaymentRows('cash', content.cash, today),
-    readPaymentRows('cheque', content.cheques, today),
-  ];
   const rows = files.flatMap((file) => file.rows);
 
   const groups = planGroups(content.pupils, school, newId);

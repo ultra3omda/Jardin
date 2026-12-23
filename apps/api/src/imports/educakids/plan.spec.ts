@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Cell } from './cells';
 import type { EducakidsExport, ExportedPupil } from './export-files';
+import { readPaymentFiles } from './payment-rows';
 import { buildPlan, type ImportPlan, type PlanContext } from './plan';
 import type { KnownPupil, SchoolSnapshot } from './school-snapshot';
 
@@ -46,6 +47,7 @@ const former: KnownPupil = {
   dateOfBirth: '2020-01-01',
   sex: 'F',
   classId: null,
+  classroom: '',
   classYear: null,
   parentEmail: '',
   hasLeft: true,
@@ -59,12 +61,15 @@ function plan(
   context: Partial<PlanContext> = {},
 ): ImportPlan {
   let created = 0;
+  const today = '2026-12-23';
+  const read = { manifest: null, pupils: [], teachers: [], cash: [], cheques: [], ...content };
   return buildPlan(
-    { manifest: null, pupils: [], teachers: [], cash: [], cheques: [], ...content },
+    read,
     { ...EMPTY_SCHOOL, ...school },
     {
       year: { schoolYear: '2026-2027', origin: 'today', isUnusual: false },
-      today: '2026-12-23',
+      files: readPaymentFiles(read, today),
+      today,
       timeZone: 'Africa/Tunis',
       defaultSex: null,
       newId: () => `id-${++created}`,
