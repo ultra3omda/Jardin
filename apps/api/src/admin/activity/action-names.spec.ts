@@ -10,7 +10,7 @@ const DOTTED = /'([a-z_]+(?:\.[a-z_]+)+)'/g;
 /** `safety_drill.${what}`: only the beginning can be read. */
 const BEGINNING = /action: `([a-z_]+\.)\$\{/g;
 /** Settings, files and hosts look the same. */
-const NOT_AN_ACTION = /^(app|database|email|req|sms)\.|\.(io|json|tn)$/;
+const NOT_AN_ACTION = /^(app|database|email|req|sms)\.|\.(invalid|io|json|tn)$/;
 /** Traces of the platform, and the renewals of sessions: the journal of a school leaves them out. */
 const OF_THE_PLATFORM = /^(admin\.|commercial\.|ops\.super_admin\.|demo\.(?!login$)|auth\.refresh)/;
 
