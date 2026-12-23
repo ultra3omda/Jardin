@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 
+import { FileButton } from '@/components/students/file-button';
 import { Button } from '@/components/ui/button';
 import { resizeImage } from '@/lib/ui/resize-image';
 
@@ -28,11 +29,7 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
   const chosen = usePreview(value);
   const shown = value === undefined ? current : chosen;
 
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    // Emptied so that the same file can be chosen again once it was removed.
-    event.target.value = '';
-    if (!file) return;
+  async function choose(file: File) {
     setError(null);
     try {
       onChange(await resizeImage(file));
@@ -62,15 +59,9 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
       )}
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-input bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-accent">
+          <FileButton accept="image/jpeg,image/png,image/webp" onChoose={choose}>
             {shown ? 'Changer la photo' : 'Choisir une photo'}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={choose}
-              className="sr-only"
-            />
-          </label>
+          </FileButton>
           {shown && (
             <Button
               type="button"
