@@ -10,9 +10,9 @@ import { createId } from '@paralleldrive/cuid2';
 import { createElement } from 'react';
 
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ResendService } from '../common/email/resend.service';
-import { SUPPORT_EMAIL } from './constants';
 import { deriveDemoRequests, MAX_DEMO_AUDIT_ROWS, type DemoRequestRecord } from './demo-status.util';
 import type { CreateDemoRequestDto } from './dto/demo-request.dto';
 import type { UpdateDemoStatusDto } from './dto/demo-admin.dto';
@@ -175,6 +175,8 @@ export class DemoRequestsService {
 
   private async notifyTeam(requestId: string, dto: CreateDemoRequestDto): Promise<void> {
     const { success } = await this.resend.send({
+      tenantId: null,
+      kind: 'demo-request',
       to: this.config.get<string>('demoRequest.toEmail') || SUPPORT_EMAIL,
       subject: teamNotificationSubject(dto.schoolName),
       template: createElement(TeamNotificationEmail, { requestId, request: dto }),
@@ -186,6 +188,8 @@ export class DemoRequestsService {
 
   private async confirmToProspect(requestId: string, dto: CreateDemoRequestDto): Promise<boolean> {
     const { success } = await this.resend.send({
+      tenantId: null,
+      kind: 'demo-request-confirmation',
       to: dto.email,
       subject: prospectConfirmationSubject(dto.locale),
       template: createElement(ProspectConfirmationEmail, { locale: dto.locale, requestId }),

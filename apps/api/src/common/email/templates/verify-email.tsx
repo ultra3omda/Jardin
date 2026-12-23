@@ -12,7 +12,7 @@ export interface VerifyEmailProps {
 
 export function VerifyEmail({ firstName, verifyUrl, brand, tenantName }: VerifyEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   return (
     <EmailLayout
       preview={`Confirmez votre adresse email pour activer votre compte ${name}`}

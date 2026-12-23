@@ -177,8 +177,10 @@ export class ExportService {
     const brand: TenantBrand = { ...DEFAULT_BRAND, ...storedBrand };
     const tenantName = user.tenant?.name;
     const emailResult = await this.resend.send({
+      tenantId: user.tenantId,
+      kind: 'data-export',
       to: user.email,
-      subject: `Votre export de données ${tenantName ?? 'École SaaS'} est prêt`,
+      subject: `Votre export de données ${tenantName ?? 'Klasso'} est prêt`,
       template: createElement(ExportReadyEmail, {
         firstName: user.firstName,
         downloadUrl,
@@ -250,12 +252,12 @@ export class ExportService {
 
   private buildReadme(generatedAt: Date): string {
     return [
-      'École SaaS — Export de vos données personnelles (RGPD)',
+      'Klasso — Export de vos données personnelles (RGPD)',
       '========================================================',
       '',
       `Date de génération : ${generatedAt.toISOString()}`,
       '',
-      "Ce dossier contient l'intégralité des données stockées par École SaaS vous concernant.",
+      "Ce dossier contient l'intégralité des données stockées par Klasso vous concernant.",
       'Les secrets (hash de mot de passe, hash de tokens) ne sont volontairement PAS inclus.',
       '',
       'Fichiers :',

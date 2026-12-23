@@ -3,6 +3,7 @@ import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
+import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { AuthTrailService } from '../core/auth-trail.service';
 import { CredentialsService } from './credentials.service';
 import { LoginAttemptsService } from './login-attempts.service';
@@ -52,7 +53,7 @@ describe('CredentialsService', () => {
     const client = prisma as unknown as PrismaService;
     service = new CredentialsService(
       client,
-      new LoginAttemptsService(client, new AuthTrailService(client)),
+      new LoginAttemptsService(client, new AuthTrailService(client, new TenantContextService())),
       new ConfigService({ bcryptRounds: ROUNDS }),
     );
   });

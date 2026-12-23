@@ -35,7 +35,8 @@ test_notify() {
 
 run_watch() {
   rm -f "$STUB_LOG.body"
-  KLASSO_WATCH_ATTEMPTS=2 KLASSO_WATCH_DELAY=0 with_stubs bash "$BIN_DIR/watch.sh" > "$SANDBOX/watch.out" 2>&1
+  STATE_DIRECTORY="$SANDBOX/state" KLASSO_WATCH_ATTEMPTS=2 KLASSO_WATCH_DELAY=0 KLASSO_WATCH_TIMEOUT=1 \
+    with_stubs bash "$BIN_DIR/watch.sh" > "$SANDBOX/watch.out" 2>&1
   WATCH_CODE=$?
   WATCH_MESSAGE="$(cat "$STUB_LOG.body" 2> /dev/null || true)"
 }
@@ -47,7 +48,7 @@ test_watch() {
   mount_disk
   install_env prod
   install_monitoring
-  mkdir -p "$KLASSO_ROOT/prod/backups/daily"
+  mkdir -p "$KLASSO_ROOT/prod/backups/daily" "$SANDBOX/state"
   local dump="$KLASSO_ROOT/prod/backups/daily/klasso-prod-today.dump"
   echo dump > "$dump"
 
@@ -97,6 +98,20 @@ test_watch() {
   assert_contains 'a certificate that is not renewed is reported' "$WATCH_MESSAGE" 'app.klasso.tn'
   assert_not_contains 'only that one' "$WATCH_MESSAGE" 'www.klasso.tn'
   unset STUB_EXPIRING
+  run_watch
+
+  # Four names that wait for ever would outlast the time systemd gives the
+  # watch, and nothing would be reported.
+  export STUB_MUTE='api.klasso.tn'
+  local before="$SECONDS"
+  run_watch
+  assert_contains 'a server that accepts and never answers is reported' "$WATCH_MESSAGE" 'le certificat de api.klasso.tn'
+  assert_eq 'without waiting for it' 'yes' "$([[ $((SECONDS - before)) -lt 10 ]] && echo yes || echo no)"
+  unset STUB_MUTE
+
+  # The data disk belongs to root: the account of the watch creates nothing there.
+  assert_eq 'it writes nothing at the root of the data disk' '.klasso-disk monitoring.env prod' \
+    "$(find "$KLASSO_ROOT" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | xargs)"
   cleanup_sandbox
 
   new_sandbox

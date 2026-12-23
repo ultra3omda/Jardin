@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import { MessagingGateway } from './messaging.gateway';
 import { MessagingService } from './messaging.service';
 
 const tenantA = 'tenant_A';
@@ -29,12 +30,12 @@ function makePrismaMock() {
     },
     message: {
       create: vi.fn(),
+      findFirst: vi.fn(),
       findUnique: vi.fn(),
       findMany: vi.fn(),
       updateMany: vi.fn(),
     },
     conversationParticipant: {
-      findMany: vi.fn(),
       update: vi.fn(),
     },
   };
@@ -53,6 +54,7 @@ describe('MessagingService', () => {
         MessagingService,
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationFanoutService, useValue: fanout },
+        { provide: MessagingGateway, useValue: { tell: vi.fn() } },
         {
           provide: TenantContextService,
           useValue: {
@@ -132,6 +134,7 @@ describe('MessagingService', () => {
   });
 
   it('sendMessage 403s when caller is not a participant', async () => {
+    prisma.user.findFirst.mockResolvedValueOnce({ id: userA.id, firstName: 'A', lastName: 'A' });
     prisma.conversation.findFirst.mockResolvedValueOnce({
       tenantId: tenantA,
       participants: [{ userId: 'someoneelse' }, { userId: 'another' }],
@@ -142,6 +145,7 @@ describe('MessagingService', () => {
   });
 
   it('sendMessage persists and bumps conversation updatedAt', async () => {
+    prisma.user.findFirst.mockResolvedValueOnce({ id: userA.id, firstName: 'A', lastName: 'A' });
     prisma.conversation.findFirst.mockResolvedValueOnce({
       tenantId: tenantA,
       participants: [{ userId: userA.id }, { userId: userB.id }],
@@ -155,8 +159,6 @@ describe('MessagingService', () => {
       readAt: null,
     });
     prisma.conversation.update.mockResolvedValueOnce({});
-    // V10 fan-out is fire-and-forget; no other participants → returns early.
-    prisma.conversationParticipant.findMany.mockResolvedValueOnce([]);
     const msg = await service.sendMessage({ conversationId: 'c_1', body: 'Hello' }, userA);
     expect(msg.body).toBe('Hello');
     expect(prisma.conversation.update).toHaveBeenCalledWith({
@@ -179,15 +181,5 @@ describe('MessagingService', () => {
     const res = await service.listMessages('c_1', { limit: 50 }, userA);
     expect(res.hasMore).toBe(false);
     expect(res.items.map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);
-  });
-
-  it('getOtherParticipantIds excludes the sender', async () => {
-    prisma.conversationParticipant.findMany.mockResolvedValueOnce([{ userId: userB.id }]);
-    const ids = await service.getOtherParticipantIds('c_1', userA.id);
-    expect(ids).toEqual([userB.id]);
-    expect(prisma.conversationParticipant.findMany).toHaveBeenCalledWith({
-      where: { conversationId: 'c_1', userId: { not: userA.id } },
-      select: { userId: true },
-    });
   });
 });

@@ -12,7 +12,12 @@
 #     mounted, the container fails to start instead of initialising an empty
 #     database on the system disk (deploy/systemd/klasso-stack@.service starts
 #     it once the disk is there);
-#   - logs are capped: the system disk is shared with other projects.
+#   - logs are capped: the system disk is shared with other projects;
+#   - web and api are each replaced well within the 30 seconds for which Caddy
+#     makes visitors wait: they are stopped after 5 seconds at most, even with a
+#     request in progress, and checked every second while they start. A
+#     container stops as its own settings say: a new value counts from the
+#     second replacement on.
 
 x-logging: &capped-logs
   driver: json-file
@@ -56,7 +61,7 @@ services:
     command: ['node', 'dist/main']
     init: true
     restart: unless-stopped
-    stop_grace_period: 30s
+    stop_grace_period: 5s
     logging: *capped-logs
     env_file:
       - app.env
@@ -82,6 +87,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
+      start_interval: 1s
     mem_limit: 768m
     networks:
       - internal
@@ -90,7 +96,7 @@ services:
     image: ${WEB_IMAGE:?}
     init: true
     restart: unless-stopped
-    stop_grace_period: 30s
+    stop_grace_period: 5s
     logging: *capped-logs
     depends_on:
       api:
@@ -113,6 +119,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+      start_interval: 1s
     mem_limit: 512m
     networks:
       - internal

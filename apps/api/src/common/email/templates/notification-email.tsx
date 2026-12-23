@@ -30,7 +30,7 @@ export interface NotificationEmailProps {
   recipientName?: string;
   /** Tenant branding (optional, defaults to Klasso terracotta). */
   brand?: TenantBrand;
-  /** Tenant display name (defaults to "École SaaS"). */
+  /** Tenant display name (defaults to "Klasso"). */
   tenantName?: string;
 }
 
@@ -64,7 +64,7 @@ export function NotificationEmail({
   tenantName,
 }: NotificationEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   const eyebrow = TYPE_LABELS[notificationType] ?? TYPE_LABELS.SYSTEM;
   const hasCta = Boolean(ctaLabel && ctaUrl);
 

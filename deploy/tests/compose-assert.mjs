@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs';
 const LOOPBACK = '127.0.0.1';
 const ALWAYS_ON_SERVICES = ['postgres', 'api', 'web'];
 const ALL_SERVICES = [...ALWAYS_ON_SERVICES, 'tools'];
+const REPLACED_SERVICES = ['api', 'web'];
+// While a container is replaced, Caddy makes visitors wait for 30 seconds, then
+// shows them an error (deploy/caddy/klasso.caddy).
+const MAX_STOP_SECONDS = 5;
+const MAX_SECONDS_BETWEEN_START_CHECKS = 2;
 
 const config = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const failures = [];
@@ -51,6 +56,28 @@ for (const name of ALWAYS_ON_SERVICES) {
   check(`${name}: restarts unless stopped`, service?.restart === 'unless-stopped');
   check(`${name}: has a healthcheck`, Boolean(service?.healthcheck?.test));
   check(`${name}: gets time to finish what it is doing`, Boolean(service?.stop_grace_period));
+}
+
+/** Seconds of a duration as Compose prints it: 5s, 1m0s. */
+function secondsOf(duration) {
+  const [, minutes = 0, seconds = 0] = /^(?:(\d+)m)?(?:(\d+)s)?$/.exec(duration ?? '') ?? [];
+  return Number(minutes) * 60 + Number(seconds);
+}
+
+for (const name of REPLACED_SERVICES) {
+  const service = config.services[name];
+  // Both wait for every open connection, even one that never carried a request,
+  // and Caddy leaves some of those: the whole period is often spent.
+  check(
+    `${name}: is stopped within ${MAX_STOP_SECONDS} seconds`,
+    secondsOf(service?.stop_grace_period) <= MAX_STOP_SECONDS,
+  );
+  // Nothing that depends on it starts before the first successful check.
+  const startInterval = secondsOf(service?.healthcheck?.start_interval);
+  check(
+    `${name}: is seen as ready as soon as it is`,
+    startInterval > 0 && startInterval <= MAX_SECONDS_BETWEEN_START_CHECKS,
+  );
 }
 
 const { postgres, api, web, tools } = config.services;

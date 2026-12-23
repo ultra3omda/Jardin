@@ -8,8 +8,12 @@
 #                                       `latest` stands for the last daily dump;
 #                                       klasso-restore-check@.timer does this
 #                                       every month.
-#   restore.sh <env> <dump> --replace   same, then puts the copy in service. The
-#                                       replaced database is kept, renamed.
+#   restore.sh <env> <dump> --keep      same, but the copy stays, to read in it
+#                                       what is missing from the other one.
+#   restore.sh <env> <dump> --replace   puts the copy in service. The replaced
+#                                       database is kept, renamed.
+#
+# The work goes on, and its log stays in <env>/logs, if the connection drops.
 set -euo pipefail
 
 BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,14 +27,17 @@ require_env "$env"
 if [[ "$dump" == 'latest' ]]; then
   dump="$(find "$(env_dir "$env")/backups/daily" -maxdepth 1 -type f -name '*.dump' 2> /dev/null | sort | tail -n 1)"
 fi
-[[ -f "$dump" && -s "$dump" ]] || die "$EXIT_USAGE" 'usage: restore.sh <env> <dump file> [--replace]'
+[[ -f "$dump" && -s "$dump" ]] || die "$EXIT_USAGE" 'usage: restore.sh <env> <dump file> [--keep | --replace]'
 case "$mode" in
-  trial | --replace) ;;
+  trial | --keep | --replace) ;;
   *) die "$EXIT_USAGE" "unknown option: $mode" ;;
 esac
 require_disk
 require_installed "$env"
 require_deployed "$env"
+if ! is_detached; then
+  run_detached "$(new_log "$env" restore)" "$BIN_DIR/restore.sh" "$env" "$dump" "$mode"
+fi
 lock_environment "$env"
 
 stamp="$(date -u +%Y%m%d_%H%M%S)"
@@ -66,10 +73,23 @@ accounts="$(count_rows users)"
 log "restored: $(count_rows tenants) schools, $accounts accounts, $(count_rows students) pupils"
 [[ "$accounts" =~ ^[1-9][0-9]*$ ]] || die 1 'no account in this dump: the database in service was not touched'
 
-if [[ "$mode" == 'trial' ]]; then
-  log 'trial successful: this dump can be restored'
-  exit 0
-fi
+case "$mode" in
+  trial)
+    log 'trial successful: this dump can be restored'
+    exit 0
+    ;;
+  --keep)
+    trap - EXIT
+    log "kept as $copy: see docs/deploy/vps.md, \"Reprendre une partie des données\""
+    exit 0
+    ;;
+esac
+
+# From here on, whatever fails, the site starts again.
+start_again() {
+  compose "$env" up -d || log "the site and the API of $env did not start: manual action needed"
+}
+trap 'remove_copy; start_again' EXIT
 
 log "stopping the site and the API of $env"
 compose "$env" stop web api
@@ -80,15 +100,14 @@ SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN (\$\$$PO
 ALTER DATABASE "$POSTGRES_DB" RENAME TO "$2";
 ALTER DATABASE "$1" RENAME TO "$POSTGRES_DB";
 SQL' "$copy" "$replaced" < /dev/null; then
-  log 'the databases could not be swapped: starting again on the previous one'
-  compose "$env" up -d
-  exit 1
+  die 1 'the databases could not be swapped: starting again on the previous one'
 fi
-trap - EXIT
+trap start_again EXIT
+log "the replaced database is kept as $replaced"
 
 # The dump may come from an older version than the one deployed.
 compose "$env" run --rm -T api node_modules/.bin/prisma migrate deploy \
-  || log 'the migrations failed: the API may not start, see docs/deploy/vps.md, "Restaurer"'
+  || log "the migrations failed, the API may not start: see docs/deploy/vps.md, \"Revenir à la base remplacée\""
+trap - EXIT
 compose "$env" up -d
-log "the restored database of $env is in service"
-log "the replaced one is kept as $replaced: remove it once everything has been checked"
+log "the restored database of $env is in service: once everything has been checked, remove $replaced"

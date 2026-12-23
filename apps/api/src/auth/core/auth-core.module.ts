@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 
 import { AccountSessionsService } from './account-sessions.service';
 import { AuthTrailService } from './auth-trail.service';
+import { LiveConnectionsService } from './live-connections.service';
 import { PasswordLinksService } from './password-links.service';
 import { SessionRenewalService } from './session-renewal.service';
 
@@ -15,9 +16,16 @@ import { SessionRenewalService } from './session-renewal.service';
   providers: [
     AccountSessionsService,
     AuthTrailService,
+    LiveConnectionsService,
     PasswordLinksService,
     SessionRenewalService,
   ],
-  exports: [AccountSessionsService, AuthTrailService, PasswordLinksService, SessionRenewalService],
+  exports: [
+    AccountSessionsService,
+    AuthTrailService,
+    LiveConnectionsService,
+    PasswordLinksService,
+    SessionRenewalService,
+  ],
 })
 export class AuthCoreModule {}

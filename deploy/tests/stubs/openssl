@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Test double for `openssl`: fakes the certificate checks, encrypts for real.
 #   STUB_EXPIRING=<host>   the certificate of this host is about to expire
+#   STUB_MUTE=<host>       this host accepts the connection and says nothing more
 case "${1:-}" in
-  s_client) printf 'certificate of %s\n' "$*" ;;
+  s_client)
+    [[ -n "${STUB_MUTE:-}" && "$*" == *"-servername $STUB_MUTE"* ]] && exec sleep 30
+    printf 'certificate of %s\n' "$*"
+    ;;
   x509)
     certificate="$(cat)"
     [[ -n "${STUB_EXPIRING:-}" && "$certificate" == *"-servername $STUB_EXPIRING"* ]] && exit 1

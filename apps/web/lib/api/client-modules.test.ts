@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { clientSources } from './__tests__/client-sources';
 
-/** Files that own a `fetch`: the client door, the server door, and a cached public read. */
-const DOORS = new Set(['lib/api/http.ts', 'lib/api/upstream.ts', 'lib/tenant/brand.ts']);
+/**
+ * Files that own a `fetch`: the client door, the server door, a cached public
+ * read, and the form of the public site, whose pages must not load the
+ * back-office's helpers.
+ */
+const DOORS = new Set([
+  'lib/api/http.ts',
+  'lib/api/upstream.ts',
+  'lib/tenant/brand.ts',
+  'components/landing/send-demo-request.ts',
+]);
 
 /**
  * Screens written before `lib/api/http.ts` was the only door. They lose the
@@ -32,7 +41,6 @@ const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/students/components/photo-upload.tsx',
   'app/[locale]/onboarding/onboarding-wizard.tsx',
   'components/app-shell/notification-bell.tsx',
-  'components/landing/demo-form.tsx',
 ]);
 
 /** The files, but those of a list, whose code matches. */

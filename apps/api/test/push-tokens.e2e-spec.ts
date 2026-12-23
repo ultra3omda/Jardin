@@ -137,7 +137,11 @@ describe('Push tokens (e2e)', () => {
 
     await harness.moduleRef
       .get(TenantContextService)
-      .run(context, () => harness.moduleRef.get(ExpoPushService).send(phone, 'Titre', 'Texte'));
+      .run(context, () =>
+        harness.moduleRef
+          .get(ExpoPushService)
+          .send({ tenantId: context.tenantId!, to: phone, title: 'Titre', body: 'Texte' }),
+      );
 
     expect(await phoneOf(teacher)).toBeNull();
   });

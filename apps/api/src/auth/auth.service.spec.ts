@@ -7,9 +7,11 @@ import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { AuthService } from './auth.service';
 import { AccountSessionsService } from './core/account-sessions.service';
 import { AuthTrailService } from './core/auth-trail.service';
+import { LiveConnectionsService } from './core/live-connections.service';
 import { RefusalReason, SessionRenewalService } from './core/session-renewal.service';
 import { EmailVerificationService } from './email-verification.service';
 import { CredentialsService } from './login/credentials.service';
@@ -134,6 +136,8 @@ describe('AuthService', () => {
         AuthService,
         AccountSessionsService,
         AuthTrailService,
+        LiveConnectionsService,
+        TenantContextService,
         { provide: CredentialsService, useValue: credentials },
         { provide: SessionRenewalService, useValue: sessionRenewal },
         { provide: PrismaService, useValue: prisma },

@@ -205,6 +205,8 @@ export class TenantsService {
       ? `${superAdmin.firstName} ${superAdmin.lastName}`.trim()
       : 'Klasso';
     const result = await this.resend.send({
+      tenantId: null,
+      kind: 'school-invite',
       to: adminEmail,
       subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
       template: InviteEmail({
@@ -349,6 +351,8 @@ export class TenantsService {
 
     const brand = (tenant.brand as TenantBrand | null) ?? DEFAULT_BRAND;
     await this.resend.send({
+      tenantId: null,
+      kind: 'school-invite-reminder',
       to: admin.email,
       subject: `Klasso — relance d'invitation pour ${tenant.name}`,
       template: InviteEmail({

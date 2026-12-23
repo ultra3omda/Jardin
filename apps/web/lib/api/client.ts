@@ -130,8 +130,8 @@ export async function requestDataExport(accessToken: string): Promise<ExportResu
   return apiPost(`${USERS_PROXY_BASE}/me/export`, accessToken);
 }
 
-export async function deleteAccount(accessToken: string): Promise<void> {
-  return apiDelete(`${USERS_PROXY_BASE}/me`, accessToken);
+export async function deleteAccount(accessToken: string, currentPassword: string): Promise<void> {
+  return apiPost(`${USERS_PROXY_BASE}/me/delete`, accessToken, { currentPassword });
 }
 
 // ============================================================================

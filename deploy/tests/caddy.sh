@@ -37,6 +37,8 @@ done
 {
   printf '{\n\tauto_https off\n\tadmin off\n}\n\n'
   sed -E 's#^([a-z.-]+\.tn) \{#http://\1 {#' "$TESTS_DIR/../caddy/klasso.caddy"
+  # Another project of the same server, whose application is down.
+  printf '\nhttp://other.example {\n\treverse_proxy 127.0.0.1:9\n}\n'
 } > "$work/Caddyfile"
 # Stands for every container but the production web, which starts later.
 cat > "$work/upstreams" <<'UPSTREAMS'
@@ -125,6 +127,14 @@ assert_eq 'the production app is not hidden' '' "$(header_of "$(fetch app.klasso
 www="$(fetch www.klasso.tn '/fr/tarifs?ref=a')"
 assert_eq 'www redirects for good' 301 "$(status_of "$www")"
 assert_eq 'www keeps the path and the query' 'https://klasso.tn/fr/tarifs?ref=a' "$(header_of "$www" location)"
+
+echo 'klasso.caddy: the other projects of the server'
+assert_eq 'another project that is down answers as such' 502 "$(status_of "$(fetch other.example /)")"
+assert_contains 'and its errors are still logged' \
+  "$(docker logs "$CONTAINER" 2>&1 | grep '"level":"error"' | grep 'other.example')" 'connection refused'
+# With this version of Caddy, a buffered body that is sent again may be the body
+# of somebody else: a pupil's grades or a password under another account.
+assert_eq 'requests are not buffered' '' "$(grep -E '^[^#]*(buffer_requests|request_buffers)' "$TESTS_DIR/../caddy/klasso.caddy")"
 
 echo 'klasso.caddy: a container being replaced'
 (

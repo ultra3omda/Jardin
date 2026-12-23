@@ -5,8 +5,8 @@ import { API_URL, upstreamFetch } from '@/lib/api/upstream';
  * V3-B — Passthrough proxy `/api/messaging*` → NestJS `/api/messaging*`.
  * Mirror du pattern V3-A `/api/parent-relations/[...action]/route.ts`.
  *
- * Note: Socket.IO traffic does NOT go through this route — clients connect
- * directly to NEXT_PUBLIC_API_URL (Railway) on the `/messaging` namespace.
+ * News that arrive live do not go through this route: the page connects to
+ * the API itself, see `lib/messaging/live-messages.ts`.
  */
 
 interface Context {
