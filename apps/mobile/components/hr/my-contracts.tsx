@@ -1,0 +1,44 @@
+import { Text } from 'react-native';
+
+import { colors } from '@klasso/ui-mobile';
+import { SearchableList } from '@/components/ui/searchable-list';
+import { useContracts } from '@/lib/api/hr';
+import { formatAmount } from '@/lib/school/money';
+import { EntryCard } from './entry-card';
+import { CONTRACT_STATUSES, CONTRACT_TYPE_LABELS } from './labels';
+import { capitalized, contractDays, hoursText } from './texts';
+
+/** An employee reads their contract, and those before it. */
+export function MyContracts() {
+  const list = useContracts();
+  return (
+    <SearchableList
+      list={list}
+      counted={['contrat', 'contrats']}
+      empty={{
+        icon: 'document-text-outline',
+        title: 'Aucun contrat',
+        description: "La direction n'a pas encore enregistré votre contrat.",
+      }}
+      loadError="Impossible de charger votre contrat."
+      renderItem={(contract) => (
+        <EntryCard
+          title={CONTRACT_TYPE_LABELS[contract.type]}
+          status={CONTRACT_STATUSES[contract.status]}
+          lines={[
+            capitalized(contractDays(contract)),
+            `Salaire de base : ${formatAmount(Number(contract.baseSalary), contract.currency)}`,
+            contract.weeklyHours === null
+              ? 'Heures par semaine : non précisé'
+              : hoursText(contract.weeklyHours),
+          ]}
+          name={contractDays(contract)}
+        />
+      )}
+    >
+      <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+        Tel que la direction l&apos;a enregistré. Signalez-lui toute erreur.
+      </Text>
+    </SearchableList>
+  );
+}

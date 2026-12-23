@@ -31,6 +31,7 @@ describe('the tools of each role', () => {
       'Transport',
       'Santé',
       'Sécurité',
+      'Mon dossier',
       'Rendez-vous',
       'Calendrier',
       'Imports',
@@ -44,6 +45,7 @@ describe('the tools of each role', () => {
       'Observations',
       'Activités',
       'Discipline',
+      'Mon dossier',
       'Rendez-vous',
       'Calendrier',
     ]);
@@ -54,6 +56,7 @@ describe('the tools of each role', () => {
       'Enfants',
       'Observations',
       'Activités',
+      'Mon dossier',
       'Rendez-vous',
       'Calendrier',
     ]);

@@ -12,6 +12,7 @@ const DIRECTION: SchoolRole[] = ['SCHOOL_ADMIN'];
 const OFFICE: SchoolRole[] = ['SCHOOL_ADMIN', 'STAFF'];
 const CLASSROOM: SchoolRole[] = ['SCHOOL_ADMIN', 'TEACHER'];
 const TEAM: SchoolRole[] = ['SCHOOL_ADMIN', 'TEACHER', 'STAFF'];
+const EMPLOYEES: SchoolRole[] = ['TEACHER', 'STAFF'];
 const FAMILIES: SchoolRole[] = ['PARENT'];
 
 interface Screen {
@@ -60,6 +61,7 @@ export const SCREENS: Record<string, Screen> = {
   'manage/caisse': { roles: OFFICE },
   'manage/unpaid': { roles: DIRECTION },
   'manage/hr': { roles: DIRECTION },
+  'manage/my-file': { roles: EMPLOYEES },
   'manage/appointments': { roles: TEAM },
   'manage/announcements': { roles: TEAM },
   'manage/settings': { roles: DIRECTION },

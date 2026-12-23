@@ -35,6 +35,7 @@ const DIRECTION: UserRole[] = ['SCHOOL_ADMIN'];
 const OFFICE: UserRole[] = ['SCHOOL_ADMIN', 'STAFF'];
 const CLASSROOM: UserRole[] = ['SCHOOL_ADMIN', 'TEACHER'];
 const TEAM: UserRole[] = ['SCHOOL_ADMIN', 'TEACHER', 'STAFF'];
+const EMPLOYEES: UserRole[] = ['TEACHER', 'STAFF'];
 const HAS_PUPILS_MARKED: TenantType[] = ['PRIMARY_SCHOOL', 'MIXED'];
 
 export const DOMAIN_ORDER: ManageDomain[] = [
@@ -215,12 +216,22 @@ export const MANAGE_ENTRIES: ManageEntry[] = [
   },
   {
     route: '/(app)/manage/hr',
-    title: 'RH — Contrats',
-    subtitle: 'Contrats du personnel',
+    title: 'Dossier du personnel',
+    subtitle: 'Contrats, congés, fiches de paie',
     icon: 'briefcase-outline',
     color: '#7c3aed',
     domain: 'rh',
     roles: DIRECTION,
+  },
+  {
+    route: '/(app)/manage/my-file',
+    title: 'Mon dossier',
+    subtitle: 'Vos congés, vos fiches de paie, votre contrat',
+    icon: 'briefcase-outline',
+    color: '#7c3aed',
+    domain: 'rh',
+    // The direction finds its own leave among those of the staff.
+    roles: EMPLOYEES,
   },
   {
     route: '/(app)/manage/appointments',
