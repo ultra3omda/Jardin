@@ -4,11 +4,13 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { Locale, TenantType, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
+import { AccountSessionsService } from './core/account-sessions.service';
+import { RefusalReason, SessionRenewalService } from './core/session-renewal.service';
 import { EmailVerificationService } from './email-verification.service';
 
 type EmailVerificationMock = {
@@ -108,6 +110,8 @@ describe('AuthService', () => {
   let prisma: PrismaMock;
   let inviteTokens: InviteTokensMock;
   let emailVerification: EmailVerificationMock;
+  let sessionRenewal: { renew: ReturnType<typeof vi.fn> };
+  let closeSession: MockInstance<AccountSessionsService['close']>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
@@ -122,9 +126,12 @@ describe('AuthService', () => {
       mintAndSend: vi.fn().mockResolvedValue(undefined),
       consume: vi.fn(),
     };
+    sessionRenewal = { renew: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        AccountSessionsService,
+        { provide: SessionRenewalService, useValue: sessionRenewal },
         { provide: PrismaService, useValue: prisma },
         { provide: InviteTokensService, useValue: inviteTokens },
         { provide: EmailVerificationService, useValue: emailVerification },
@@ -152,6 +159,7 @@ describe('AuthService', () => {
     }).compile();
 
     service = moduleRef.get(AuthService);
+    closeSession = vi.spyOn(moduleRef.get(AccountSessionsService), 'close');
   });
 
   // ---------------------------------------------------------------------
@@ -318,68 +326,54 @@ describe('AuthService', () => {
   });
 
   // ---------------------------------------------------------------------
-  // refresh
+  // refresh — which tokens are accepted is covered by session-rotation.e2e
   // ---------------------------------------------------------------------
   describe('refresh', () => {
-    it('throws 401 when token is unknown', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
-      await expect(service.refresh('some-token', {})).rejects.toBeInstanceOf(UnauthorizedException);
+    const owner = { ...baseUser, tenant: baseTenant };
+    const token = { id: 'rt1', userId: 'user-1', tenantId: 'tenant-1' };
+
+    it.each([
+      { refused: RefusalReason.SessionClosed, action: 'auth.refresh.revoked_token' },
+      { refused: RefusalReason.AccountClosed, action: 'auth.refresh.account_closed' },
+      { refused: RefusalReason.Stolen, action: 'auth.token_reuse_detected' },
+    ])('answers 401 and leaves a trace when refused: $refused', async ({ refused, action }) => {
+      sessionRenewal.renew.mockResolvedValueOnce({ refused, token });
+
+      await expect(service.refresh('refused', {})).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(prisma.auditLog.create).toHaveBeenCalledOnce();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action, userId: 'user-1', tenantId: 'tenant-1' }),
+      });
     });
 
-    it('throws 401 when token is expired', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() - 1_000),
-        revokedAt: null,
-        user: { ...baseUser, tenant: baseTenant },
-      });
-      await expect(service.refresh('some-token', {})).rejects.toBeInstanceOf(UnauthorizedException);
-    });
+    it.each([RefusalReason.Unknown, RefusalReason.Expired])(
+      'answers 401 without a trace when the token is %s',
+      async (refused) => {
+        sessionRenewal.renew.mockResolvedValueOnce({ refused });
 
-    it('detects reuse and revokes the whole chain', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() + 60_000),
-        revokedAt: new Date(),
-        user: { ...baseUser, tenant: baseTenant },
-      });
+        await expect(service.refresh('refused', {})).rejects.toBeInstanceOf(UnauthorizedException);
 
-      await expect(service.refresh('reused', {})).rejects.toBeInstanceOf(UnauthorizedException);
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
+      },
+    );
 
-      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
+    it('hands out the next token with a new access token', async () => {
+      sessionRenewal.renew.mockResolvedValueOnce({
+        owner,
+        refreshToken: 'next-token',
+        isWithinGrace: false,
+        presentedTokenId: 'rt1',
       });
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'auth.token_reuse_detected' }),
-        }),
-      );
-    });
-
-    it('rotates the token on success', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        expiresAt: new Date(Date.now() + 60_000),
-        revokedAt: null,
-        user: { ...baseUser, tenant: baseTenant },
-      });
-      prisma.$transaction.mockImplementationOnce(async (cb) =>
-        cb({
-          refreshToken: { create: vi.fn(), update: vi.fn() },
-        }),
-      );
 
       const result = await service.refresh('current', {});
-      expect(result.accessToken).toBe('signed-access-token');
-      expect(result.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(result.refreshToken).not.toBe('current');
+
+      expect(result).toMatchObject({
+        accessToken: 'signed-access-token',
+        refreshToken: 'next-token',
+        user: { id: 'user-1' },
+        tenant: { slug: 'demo' },
+      });
     });
   });
 
@@ -387,25 +381,33 @@ describe('AuthService', () => {
   // logout
   // ---------------------------------------------------------------------
   describe('logout', () => {
-    it('revokes the token when found and active', async () => {
-      prisma.refreshToken.findUnique.mockResolvedValueOnce({
-        id: 'rt1',
-        userId: 'user-1',
-        tenantId: 'tenant-1',
-        revokedAt: null,
-      });
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+    const stored = { id: 'rt1', userId: 'user-1', tenantId: 'tenant-1' };
+
+    it('closes the session the token belongs to, and leaves a trace', async () => {
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(stored);
+      closeSession.mockResolvedValueOnce(true);
+
       await service.logout('whatever', {});
-      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 'rt1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
+
+      expect(closeSession).toHaveBeenCalledWith(stored);
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'auth.logout', userId: 'user-1' }),
       });
+    });
+
+    it('silently succeeds when the session was closed already', async () => {
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(stored);
+      closeSession.mockResolvedValueOnce(false);
+
+      await expect(service.logout('whatever', {})).resolves.toBeUndefined();
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
     });
 
     it('silently succeeds when the token is unknown', async () => {
       prisma.refreshToken.findUnique.mockResolvedValueOnce(null);
+
       await expect(service.logout('unknown', {})).resolves.toBeUndefined();
-      expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+      expect(closeSession).not.toHaveBeenCalled();
     });
   });
 

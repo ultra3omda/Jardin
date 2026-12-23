@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 
+import { AccountSessionsService } from './account-sessions.service';
 import { PasswordLinksService } from './password-links.service';
+import { SessionRenewalService } from './session-renewal.service';
 
 /**
  * Building blocks of identity that several feature modules need. @Global() so
@@ -9,7 +11,7 @@ import { PasswordLinksService } from './password-links.service';
  */
 @Global()
 @Module({
-  providers: [PasswordLinksService],
-  exports: [PasswordLinksService],
+  providers: [AccountSessionsService, PasswordLinksService, SessionRenewalService],
+  exports: [AccountSessionsService, PasswordLinksService, SessionRenewalService],
 })
 export class AuthCoreModule {}

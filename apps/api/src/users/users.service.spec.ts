@@ -5,6 +5,7 @@ import { Locale, TenantType, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -21,6 +22,7 @@ type PrismaMock = {
     update: ReturnType<typeof vi.fn>;
   };
   refreshToken: {
+    findFirst: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
     updateMany: ReturnType<typeof vi.fn>;
   };
@@ -35,6 +37,7 @@ function buildPrismaMock(): PrismaMock {
       update: vi.fn(),
     },
     refreshToken: {
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       updateMany: vi.fn(),
     },
@@ -93,6 +96,7 @@ describe('UsersService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
+        AccountSessionsService,
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,
@@ -247,7 +251,7 @@ describe('UsersService', () => {
       const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 2 });
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
-          cb({ user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
+          cb({ $queryRaw: vi.fn(), user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
       );
 
       await service.changePassword(
@@ -277,6 +281,7 @@ describe('UsersService', () => {
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
           cb({
+            $queryRaw: vi.fn(),
             user: {
               update: vi.fn().mockImplementation(({ data }: { data: { passwordHash: string } }) => {
                 capturedHash = data.passwordHash;
@@ -370,6 +375,7 @@ describe('UsersService', () => {
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
           cb({
+            $queryRaw: vi.fn(),
             user: { update: vi.fn().mockResolvedValue({}) },
             refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
           }),
@@ -400,14 +406,14 @@ describe('UsersService', () => {
       const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 3 });
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
-          cb({ user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
+          cb({ $queryRaw: vi.fn(), user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
       );
 
       await service.softDelete('user-1', META);
 
       expect(txUserUpdate).toHaveBeenCalledWith({
         where: { id: 'user-1' },
-        data: { deletedAt: expect.any(Date) },
+        data: { deletedAt: expect.any(Date), expoPushToken: null },
       });
       expect(txRefreshUpdate).toHaveBeenCalledWith({
         where: { userId: 'user-1', revokedAt: null },
@@ -424,6 +430,7 @@ describe('UsersService', () => {
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
           cb({
+            $queryRaw: vi.fn(),
             user: {
               update: vi.fn().mockImplementation(({ data }: { data: { deletedAt: Date } }) => {
                 capturedUserTs = data.deletedAt;
@@ -458,6 +465,7 @@ describe('UsersService', () => {
       prisma.$transaction.mockImplementationOnce(
         async (cb: (tx: unknown) => Promise<void>) =>
           cb({
+            $queryRaw: vi.fn(),
             user: { update: vi.fn().mockResolvedValue({}) },
             refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
           }),
@@ -618,14 +626,17 @@ describe('UsersService', () => {
 describe('SessionsService', () => {
   let service: SessionsService;
   let prisma: PrismaMock;
+  let close: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
+    close = vi.fn().mockResolvedValue(true);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         SessionsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AccountSessionsService, useValue: { close } },
       ],
     }).compile();
 
@@ -711,21 +722,23 @@ describe('SessionsService', () => {
   // revoke
   // -------------------------------------------------------------------------
   describe('revoke', () => {
-    it('revokes the session scoped to the owner userId (cross-user revocation blocked)', async () => {
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+    it('closes the session, looked up among those of its owner only', async () => {
+      const listed = { id: 'rt-abc', userId: 'user-1' };
+      prisma.refreshToken.findFirst.mockResolvedValueOnce(listed);
 
       await service.revoke('user-1', 'rt-abc', META);
 
-      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 'rt-abc', userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
-      });
+      expect(prisma.refreshToken.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'rt-abc', userId: 'user-1' } }),
+      );
+      expect(close).toHaveBeenCalledWith(listed);
     });
 
-    it('throws NotFoundException with SESSION_NOT_FOUND_OR_ALREADY_REVOKED when count is 0', async () => {
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+    it('answers SESSION_NOT_FOUND_OR_ALREADY_REVOKED when the session was closed already', async () => {
+      prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-abc', userId: 'user-1' });
+      close.mockResolvedValueOnce(false);
 
-      const err = await service.revoke('user-1', 'rt-foreign', META).catch((e) => e);
+      const err = await service.revoke('user-1', 'rt-abc', META).catch((e) => e);
 
       expect(err).toBeInstanceOf(NotFoundException);
       expect((err as NotFoundException).getResponse()).toMatchObject({
@@ -733,17 +746,18 @@ describe('SessionsService', () => {
       });
     });
 
-    it('cannot revoke another user\'s session (userId scoping ensures isolation)', async () => {
-      // user-2 attempts to revoke a session that belongs to user-1 — count returns 0
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+    it("cannot close another user's session (userId scoping ensures isolation)", async () => {
+      // user-2 attempts to revoke a session that belongs to user-1: not found
+      prisma.refreshToken.findFirst.mockResolvedValueOnce(null);
 
       await expect(
         service.revoke('user-2', 'rt-owned-by-user-1', META),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(close).not.toHaveBeenCalled();
     });
 
     it('writes an audit log with sessionId in metadata', async () => {
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+      prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-xyz', userId: 'user-1' });
 
       await service.revoke('user-1', 'rt-xyz', META);
 
@@ -758,7 +772,7 @@ describe('SessionsService', () => {
     });
 
     it('does not propagate an audit log write failure (graceful degradation)', async () => {
-      prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+      prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-1', userId: 'user-1' });
       prisma.auditLog.create.mockRejectedValueOnce(new Error('DB unavailable'));
 
       // Revoke should still resolve; only the audit is lost

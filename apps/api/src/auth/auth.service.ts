@@ -15,42 +15,30 @@ import * as bcrypt from 'bcrypt';
 import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { isSchoolAccountRole } from '../users/accounts/school-account.roles';
+import { AccountSessionsService } from './core/account-sessions.service';
+import {
+  RefusalReason,
+  SessionRenewalService,
+  type RefusedSession,
+} from './core/session-renewal.service';
 import { AuthResponseDto, MeResponseDto, TenantDto, UserDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from './email-verification.service';
 import type { JwtPayload } from './strategies/jwt.strategy';
-import { parseDurationMs } from './utils/duration.utils';
 import type { RequestMeta } from './utils/request-meta.utils';
-import { generateRefreshToken, hashRefreshToken } from './utils/token.utils';
+import { hashRefreshToken } from './utils/token.utils';
+
+/** Refusals worth a trace. An unknown or expired token names nobody's trouble. */
+const REFUSED_REFRESH_AUDIT: Partial<Record<RefusalReason, string>> = {
+  [RefusalReason.AccountClosed]: 'auth.refresh.account_closed',
+  [RefusalReason.SessionClosed]: 'auth.refresh.revoked_token',
+  [RefusalReason.Stolen]: 'auth.token_reuse_detected',
+};
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-
-  /**
-   * 30s grace window during which a revoked refresh token (with replacedByTokenId)
-   * is treated as a legitimate concurrent rotation race instead of token reuse.
-   *
-   * Background : V1.5+ refresh-token rotation revokes the OLD token on every
-   * successful /refresh call. When two requests race (multi-tab, SSR/CSR
-   * overlap, edge-region fan-out), the second one sees the just-revoked token
-   * and used to trigger reuse-detection → ALL sessions revoked → infinite 401
-   * loop in the browser. This window lets the second request succeed by
-   * issuing a fresh rotation, only logging an audit + debug for observability.
-   *
-   * If a revoked token is presented OUTSIDE this window (or without a
-   * replacedByTokenId), the original defense kicks in: revoke all user tokens
-   * (real theft signal). See IETF OAuth 2.1 §6.1, Auth0/Okta best practices.
-   */
-  private static readonly REFRESH_GRACE_WINDOW_MS = 30_000;
-
-  /**
-   * How many rotations a client may lag behind and still have its session
-   * found. Racing tabs are one or two behind; the bound only stops a very old
-   * token from walking a month of rotations.
-   */
-  private static readonly MAX_ROTATION_HOPS = 10;
 
   /**
    * Account lockout (brute-force defense). After {@link LOCKOUT_THRESHOLD}
@@ -73,6 +61,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly inviteTokens: InviteTokensService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly accountSessions: AccountSessionsService,
+    private readonly sessionRenewal: SessionRenewalService,
   ) {}
 
   // ===== Public API =====
@@ -198,7 +188,9 @@ export class AuthService {
       where: {
         email,
         deletedAt: null,
-        ...(tenantSlug ? { tenant: { slug: tenantSlug } } : {}),
+        ...(tenantSlug
+          ? { tenant: { slug: tenantSlug, deletedAt: null } }
+          : { OR: [{ tenantId: null }, { tenant: { deletedAt: null } }] }),
       },
       include: { tenant: true },
     });
@@ -281,110 +273,20 @@ export class AuthService {
   }
 
   async refresh(token: string, meta: RequestMeta): Promise<AuthResponseDto> {
-    const tokenHash = hashRefreshToken(token);
-    const stored = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash },
-      include: { user: { include: { tenant: true } } },
-    });
-
-    if (!stored) {
-      throw new UnauthorizedException('Invalid refresh token');
+    const result = await this.sessionRenewal.renew(token, meta);
+    if ('refused' in result) {
+      await this.reportRefusedRefresh(result, meta);
+      throw new UnauthorizedException('Invalid or expired refresh token — please log in again');
     }
 
-    if (stored.expiresAt < new Date()) {
-      throw new UnauthorizedException('Refresh token expired');
-    }
-
-    if (stored.revokedAt) {
-      const ageMs = Date.now() - stored.revokedAt.getTime();
-      const withinGrace =
-        ageMs < AuthService.REFRESH_GRACE_WINDOW_MS && !!stored.replacedByTokenId;
-
-      if (withinGrace) {
-        // Legitimate concurrent rotation race (multi-tab, SSR/CSR overlap).
-        // Issue a fresh refresh token WITHOUT revoking all sessions.
-        const newRaw = generateRefreshToken();
-        const newId = createId();
-        await this.prisma.refreshToken.create({
-          data: {
-            id: newId,
-            tenantId: stored.tenantId,
-            userId: stored.userId,
-            tokenHash: hashRefreshToken(newRaw),
-            expiresAt: this.computeRefreshExpiry(),
-            ip: meta.ip,
-            userAgent: meta.userAgent,
-          },
-        });
-
-        await this.logAudit('auth.refresh.grace_window', {
-          userId: stored.userId,
-          tenantId: stored.tenantId,
-          metadata: { originalTokenId: stored.id, revokedAgeMs: ageMs },
-          ...meta,
-        });
-        this.logger.debug(
-          `Refresh grace window applied for user=${stored.userId} (age=${ageMs}ms)`,
-        );
-
-        const accessToken = await this.signAccessToken(stored.user);
-        return {
-          accessToken,
-          refreshToken: newRaw,
-          user: this.userToDto(stored.user),
-          tenant: stored.user.tenant ? this.tenantToDto(stored.user.tenant) : null,
-        };
-      }
-
-      // Outside grace window OR never-rotated revoked token → REAL reuse.
-      // Existing defense: revoke all user tokens to defeat token theft.
-      await this.revokeAllUserTokens(stored.userId);
-      await this.logAudit('auth.token_reuse_detected', {
-        userId: stored.userId,
-        tenantId: stored.tenantId,
-        metadata: { refreshTokenId: stored.id, revokedAgeMs: ageMs },
-        ...meta,
-      });
-      this.logger.warn(
-        `Refresh token reuse detected for user=${stored.userId} (tenant=${stored.tenantId}). All sessions revoked.`,
-      );
-      throw new UnauthorizedException('Refresh token reuse detected — please log in again');
-    }
-
-    // Rotate
-    const newRaw = generateRefreshToken();
-    const newId = createId();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.refreshToken.create({
-        data: {
-          id: newId,
-          tenantId: stored.tenantId,
-          userId: stored.userId,
-          tokenHash: hashRefreshToken(newRaw),
-          expiresAt: this.computeRefreshExpiry(),
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-      });
-      await tx.refreshToken.update({
-        where: { id: stored.id },
-        data: { revokedAt: new Date(), replacedByTokenId: newId },
-      });
-    });
-
-    await this.logAudit('auth.refresh', {
-      userId: stored.userId,
-      tenantId: stored.tenantId,
+    const { owner } = result;
+    await this.logAudit(result.isWithinGrace ? 'auth.refresh.grace_window' : 'auth.refresh', {
+      userId: owner.id,
+      tenantId: owner.tenantId,
+      metadata: result.isWithinGrace ? { originalTokenId: result.presentedTokenId } : undefined,
       ...meta,
     });
-
-    const accessToken = await this.signAccessToken(stored.user);
-    return {
-      accessToken,
-      refreshToken: newRaw,
-      user: this.userToDto(stored.user),
-      tenant: stored.user.tenant ? this.tenantToDto(stored.user.tenant) : null,
-    };
+    return this.buildResponse(owner, owner.tenant, result.refreshToken);
   }
 
   /**
@@ -392,9 +294,10 @@ export class AuthService {
    * unknown, expired or already closed one, so the caller learns nothing.
    */
   async logout(token: string, meta: RequestMeta): Promise<void> {
-    const tokenHash = hashRefreshToken(token);
-    const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
-    if (stored && (await this.closeSession(stored.id))) {
+    const stored = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: hashRefreshToken(token) },
+    });
+    if (stored && (await this.accountSessions.close(stored))) {
       await this.logAudit('auth.logout', {
         userId: stored.userId,
         tenantId: stored.tenantId,
@@ -460,11 +363,6 @@ export class AuthService {
     });
   }
 
-  private computeRefreshExpiry(): Date {
-    const ms = parseDurationMs(this.config.get<string>('jwt.refreshExpiresIn', '30d'));
-    return new Date(Date.now() + ms);
-  }
-
   /**
    * V7 — Public alias used by DemoLoginService. Wraps the private
    * `issueTokensAndBuildResponse` so callers outside this class can issue
@@ -485,58 +383,34 @@ export class AuthService {
     tenant: Tenant | null,
     meta: RequestMeta,
   ): Promise<AuthResponseDto> {
-    const accessToken = await this.signAccessToken(user);
-    const refreshTokenPlaintext = generateRefreshToken();
-    await this.prisma.refreshToken.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        userId: user.id,
-        tokenHash: hashRefreshToken(refreshTokenPlaintext),
-        expiresAt: this.computeRefreshExpiry(),
-        ip: meta.ip,
-        userAgent: meta.userAgent,
-      },
-    });
+    const { refreshToken } = await this.accountSessions.open(this.prisma, user, meta);
+    return this.buildResponse(user, tenant, refreshToken);
+  }
 
+  private async buildResponse(
+    user: User,
+    tenant: Tenant | null,
+    refreshToken: string,
+  ): Promise<AuthResponseDto> {
     return {
-      accessToken,
-      refreshToken: refreshTokenPlaintext,
+      accessToken: await this.signAccessToken(user),
+      refreshToken,
       user: this.userToDto(user),
       tenant: tenant ? this.tenantToDto(tenant) : null,
     };
   }
 
-  /**
-   * Revokes the live token of a session. When a concurrent refresh has already
-   * rotated the one we were given, the session goes on under its successor:
-   * follow it, or logging out would leave the session open.
-   *
-   * @returns whether a live token was found and revoked.
-   */
-  private async closeSession(refreshTokenId: string): Promise<boolean> {
-    let id: string | null = refreshTokenId;
-    for (let hop = 0; id && hop <= AuthService.MAX_ROTATION_HOPS; hop += 1) {
-      const { count } = await this.prisma.refreshToken.updateMany({
-        where: { id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      if (count > 0) return true;
-      const revoked: { replacedByTokenId: string | null } | null =
-        await this.prisma.refreshToken.findUnique({
-          where: { id },
-          select: { replacedByTokenId: true },
-        });
-      id = revoked?.replacedByTokenId ?? null;
-    }
-    return false;
-  }
+  private async reportRefusedRefresh(refusal: RefusedSession, meta: RequestMeta): Promise<void> {
+    const action = REFUSED_REFRESH_AUDIT[refusal.refused];
+    if (!action || !refusal.token) return;
 
-  private async revokeAllUserTokens(userId: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    const { id, userId, tenantId } = refusal.token;
+    await this.logAudit(action, { userId, tenantId, metadata: { refreshTokenId: id }, ...meta });
+    if (refusal.refused === RefusalReason.Stolen) {
+      this.logger.warn(
+        `Refresh token reuse detected for user=${userId} (tenant=${tenantId}). All sessions revoked.`,
+      );
+    }
   }
 
   /**

@@ -351,7 +351,7 @@ describe('Auth (e2e)', () => {
     expect(bRow?.revokedAt).not.toBeNull();
   });
 
-  it('reuse detection: revoked token without replacedByTokenId triggers reuse (no grace)', async () => {
+  it('a revoked token that was never rotated is refused without ending the other sessions', async () => {
     // Setup
     const inviteToken = await mintInviteToken();
     await request(app.getHttpServer())
@@ -366,15 +366,19 @@ describe('Auth (e2e)', () => {
       .expect(200);
     const tokenA: string = loginRes.body.refreshToken;
 
-    // Manually revoke A without setting replacedByTokenId (simulates a token
-    // that was revoked outside of a normal rotation chain — e.g. via logout,
-    // admin action, or a legacy code path). No grace window applies.
+    const otherRes = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: adminPayload.email, password: adminPassword })
+      .expect(200);
+
+    // Revoke A without replacedByTokenId: closed on purpose — logout, session
+    // revocation, password change. No grace window, and no theft either: the
+    // device it was closed on may present it again at any time.
     await prisma.refreshToken.update({
       where: { tokenHash: hashRefreshToken(tokenA) },
       data: { revokedAt: new Date(), replacedByTokenId: null },
     });
 
-    // Refresh with A → 401 + reuse detection (because replacedByTokenId is null)
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
       .send({ refreshToken: tokenA })
@@ -387,6 +391,10 @@ describe('Auth (e2e)', () => {
     const reuseLogs = await prisma.auditLog.findMany({
       where: { userId: userRow!.id, action: 'auth.token_reuse_detected' },
     });
-    expect(reuseLogs.length).toBeGreaterThanOrEqual(1);
+    expect(reuseLogs).toHaveLength(0);
+    await request(app.getHttpServer())
+      .post('/api/auth/refresh')
+      .send({ refreshToken: otherRes.body.refreshToken })
+      .expect(200);
   });
 });

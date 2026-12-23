@@ -8,6 +8,7 @@ import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { ResendService } from '../common/email/resend.service';
 import { ResetPasswordEmail } from '../common/email/templates/reset-password';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { AccountSessionsService } from './core/account-sessions.service';
 import { PasswordLinksService } from './core/password-links.service';
 import type { RequestMeta } from './utils/request-meta.utils';
 import { hashRefreshToken } from './utils/token.utils';
@@ -23,6 +24,7 @@ export class PasswordRecoveryService {
     private readonly config: ConfigService,
     private readonly resend: ResendService,
     private readonly passwordLinks: PasswordLinksService,
+    private readonly accountSessions: AccountSessionsService,
   ) {}
 
   /**
@@ -135,9 +137,8 @@ export class PasswordRecoveryService {
 
     const rounds = this.config.get<number>('bcryptRounds', 12);
     const passwordHash = await bcrypt.hash(newPassword, rounds);
-    const now = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.accountSessions.closeAllWith(stored.userId, async (tx, now) => {
       await tx.passwordResetToken.update({
         where: { id: stored.id },
         data: { consumedAt: now },
@@ -149,10 +150,6 @@ export class PasswordRecoveryService {
           passwordChangedAt: now,
           emailVerifiedAt: stored.user.emailVerifiedAt ?? now,
         },
-      });
-      await tx.refreshToken.updateMany({
-        where: { userId: stored.userId, revokedAt: null },
-        data: { revokedAt: now },
       });
     });
 
