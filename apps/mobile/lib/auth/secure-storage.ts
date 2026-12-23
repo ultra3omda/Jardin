@@ -81,6 +81,11 @@ export async function saveLanguage(code: string): Promise<void> {
   await setItem(STORAGE_KEYS.LANGUAGE, code);
 }
 
-export async function getSavedLanguage(): Promise<string | null> {
-  return getItem(STORAGE_KEYS.LANGUAGE);
+/** Synchronous: the direction of the layout is decided while the app loads. */
+export function getSavedLanguage(): string | null {
+  if (isWeb) {
+    const w = (globalThis as { localStorage?: Storage }).localStorage;
+    return w?.getItem(STORAGE_KEYS.LANGUAGE) ?? null;
+  }
+  return SecureStore.getItem(STORAGE_KEYS.LANGUAGE);
 }
