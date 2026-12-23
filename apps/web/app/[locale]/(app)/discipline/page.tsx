@@ -73,7 +73,7 @@ export default function DisciplinePage() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun={data.total > 1 ? 'incidents' : 'incident'}
+            noun="incident"
             onPage={(next) => setShown({ status, page: next })}
           />
         </>

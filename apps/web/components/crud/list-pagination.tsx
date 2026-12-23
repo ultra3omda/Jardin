@@ -8,7 +8,7 @@ export interface ListPaginationProps {
   page: number;
   pageSize: number;
   total: number;
-  /** What is counted, in the plural: "observations". */
+  /** What is counted, in the singular: "observation". */
   noun: string;
   onPage: (page: number) => void;
 }
@@ -24,9 +24,7 @@ export function ListPagination({ page, pageSize, total, noun, onPage }: ListPagi
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="text-muted-foreground">
-        {total} {noun}
-      </p>
+      <p className="text-muted-foreground">{`${total} ${noun}${total > 1 ? 's' : ''}`}</p>
       {pageCount > 1 && (
         <nav aria-label="Pagination" className="flex items-center gap-3">
           <Button

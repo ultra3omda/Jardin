@@ -59,7 +59,7 @@ export function FamilyJournal() {
           page={page}
           pageSize={PAGE_SIZE}
           total={data?.total ?? 0}
-          noun="entrées"
+          noun="entrée"
           onPage={setPage}
         />
       </div>

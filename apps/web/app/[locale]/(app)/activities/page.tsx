@@ -75,7 +75,7 @@ export default function ActivitiesPage() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun={data.total > 1 ? 'activités' : 'activité'}
+            noun="activité"
             onPage={setPage}
           />
         </>

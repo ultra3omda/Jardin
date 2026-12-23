@@ -68,7 +68,7 @@ export function ParentAttendance() {
         page={page}
         pageSize={HISTORY_PAGE_SIZE}
         total={data?.total ?? 0}
-        noun="pointages"
+        noun="pointage"
         onPage={setPage}
       />
     </ResourceListPage>

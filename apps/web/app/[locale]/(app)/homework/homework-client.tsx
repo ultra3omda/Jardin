@@ -67,7 +67,7 @@ export function HomeworkClient() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun={data.total > 1 ? 'devoirs' : 'devoir'}
+            noun="devoir"
             onPage={setPage}
           />
         </>

@@ -76,7 +76,7 @@ export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps)
         page={page}
         pageSize={PAGE_SIZE}
         total={total}
-        noun="entrées"
+        noun="entrée"
         onPage={setPage}
       />
       {removing && (

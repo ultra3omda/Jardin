@@ -82,7 +82,7 @@ export function ObservationsClient() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun={data.total > 1 ? 'observations' : 'observation'}
+            noun="observation"
             onPage={setPage}
           />
         </>

@@ -15,7 +15,7 @@ function List({ first = 1, totals }: { first?: number; totals: number[] }) {
         page={page}
         pageSize={10}
         total={totals[step] ?? 0}
-        noun="devoirs"
+        noun="devoir"
         onPage={setPage}
       />
     </>
@@ -35,6 +35,16 @@ describe('ListPagination', () => {
 
     expect(screen.getByText('Page 3 sur 3')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled();
+  });
+
+  it.each([
+    [0, '0 devoir'],
+    [1, '1 devoir'],
+    [2, '2 devoirs'],
+  ])('counts %i as "%s"', (total, words) => {
+    render(<List totals={[total]} />);
+
+    expect(screen.getByText(words)).toBeTruthy();
   });
 
   it('shows no way to other pages when everything fits on one', () => {

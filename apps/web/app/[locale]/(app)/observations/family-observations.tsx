@@ -44,7 +44,7 @@ export function FamilyObservations() {
           page={page}
           pageSize={PAGE_SIZE}
           total={total}
-          noun={total > 1 ? 'observations' : 'observation'}
+          noun="observation"
           onPage={setPage}
         />
       </div>
