@@ -1,6 +1,7 @@
 import { Text, TextInput, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { cleanMark, pupilName, scoreText } from '@/lib/grades/marks';
 import type { MarkEntryRow } from '@/lib/grades/use-mark-entry';
 
@@ -44,7 +45,7 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
       {message ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ fontSize: 12, color: colors.status.danger500, marginTop: 6 }}
+          style={{ fontSize: 12, color: PROBLEM_TEXT, marginTop: 6 }}
         >
           {message}
         </Text>
@@ -62,7 +63,7 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
         onChangeText={(typed) => onType(cleanMark(typed))}
         keyboardType="decimal-pad"
         placeholder="—"
-        placeholderTextColor={colors.ink[300]}
+        placeholderTextColor={colors.ink[500]}
         accessibilityLabel={`Note de ${pupil.firstName} ${pupil.lastName}`}
         accessibilityHint={message ?? undefined}
         style={{

@@ -2,6 +2,7 @@ import { Pressable, Text } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import type { Evaluation } from '@/lib/api/evaluations';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useMarkDrafts } from '@/lib/grades/mark-drafts';
 import { scoreText } from '@/lib/grades/marks';
 import { dayText } from '@/lib/grades/school-terms';
@@ -41,7 +42,7 @@ export function EvaluationCard({ evaluation, onOpen }: EvaluationCardProps) {
         {term} · {dayText(date)} · {gradeCount} note{gradeCount > 1 ? 's' : ''}
       </Text>
       {hasUnsaved ? (
-        <Text style={{ ...details, fontWeight: '700', color: colors.status.danger500 }}>
+        <Text style={{ ...details, fontWeight: '700', color: PROBLEM_TEXT }}>
           Notes non enregistrées
         </Text>
       ) : null}

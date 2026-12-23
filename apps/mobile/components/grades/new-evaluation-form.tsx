@@ -4,6 +4,7 @@ import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
 import type { ClassSummary } from '@/lib/api/classes';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import type { Subject } from '@/lib/api/subjects';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useYearlyChoices } from '@/lib/grades/school-terms';
 import { useNewEvaluation } from '@/lib/grades/use-new-evaluation';
 
@@ -41,7 +42,7 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
       {refusal ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 12 }}
+          style={{ fontSize: 13, color: PROBLEM_TEXT, marginBottom: 12 }}
         >
           {refusal}
         </Text>

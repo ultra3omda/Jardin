@@ -10,6 +10,7 @@ import BulletinScreen from '@/app/(app)/bulletin/[id]';
 import type { ChildBulletins } from '@/lib/api/bulletins';
 import type { ChildGrades } from '@/lib/api/evaluations';
 import { endSession, openSession } from '@/lib/auth/session';
+import { READABLE, contrastOf } from '@/lib/grades/__tests__/contrast';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type ApiCall } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -142,7 +143,7 @@ describe('the PDF of a report card, in a browser', () => {
 
     await screen.press(DOWNLOAD);
 
-    expect(screen.shows(message)).toBe(true);
+    expect(contrastOf(screen, message)).toBeGreaterThanOrEqual(READABLE);
     expect(link.click).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 import EvaluationsListScreen from '@/app/(app)/pedagogy/evaluations/index';
 import type { Evaluation } from '@/lib/api/evaluations';
 import { endSession, openSession } from '@/lib/auth/session';
+import { READABLE, contrastOf } from '@/lib/grades/__tests__/contrast';
 import { useMarkDrafts } from '@/lib/grades/mark-drafts';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type ApiCall, type FakeApi } from '@/lib/test-utils/fake-api';
@@ -156,7 +157,7 @@ describe('the list of evaluations', () => {
 
     await screen.press(OLDER);
     expect(screen.shows('Contrôle 1')).toBe(true);
-    expect(screen.shows('Impossible de charger la suite.')).toBe(true);
+    expect(contrastOf(screen, 'Impossible de charger la suite.')).toBeGreaterThanOrEqual(READABLE);
 
     isDown = false;
     await screen.press(OLDER);
@@ -180,5 +181,6 @@ describe('the list of evaluations', () => {
     await screen.run(() => useMarkDrafts.getState().type('2', 'lina', '14'));
 
     expect(screen.texts().filter((text) => text === 'Notes non enregistrées')).toHaveLength(1);
+    expect(contrastOf(screen, 'Notes non enregistrées')).toBeGreaterThanOrEqual(READABLE);
   });
 });

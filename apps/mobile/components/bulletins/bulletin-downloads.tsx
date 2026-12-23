@@ -9,6 +9,7 @@ import {
   type ChildBulletinEntry,
   type ChildBulletins,
 } from '@/lib/api/bulletins';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 
 /** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
 export function BulletinDownloads({ studentId }: { studentId: string }) {
@@ -92,7 +93,7 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
         {download.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
       </Pressable>
       {download.isError ? (
-        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: PROBLEM_TEXT }}>
           {download.error.message}
         </Text>
       ) : null}

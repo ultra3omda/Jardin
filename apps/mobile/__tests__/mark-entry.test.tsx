@@ -4,8 +4,11 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { colors } from '@klasso/ui-mobile';
+
 import GradeEntryScreen from '@/app/(app)/pedagogy/evaluations/[id]';
 import { endSession, openSession } from '@/lib/auth/session';
+import { READABLE, contrast, contrastOf } from '@/lib/grades/__tests__/contrast';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import {
   empty,
@@ -166,7 +169,7 @@ describe('a mark that is typed', () => {
   it.each<[string, () => Response | Promise<Response>, string]>([
     ['nobody answers', networkDown, 'Connexion au serveur impossible.'],
     [
-      'the school sent too many requests',
+      'too many requests were sent',
       () => json(429, { message: 'ThrottlerException: Too Many Requests' }),
       'Trop de tentatives. Patientez une minute, puis réessayez.',
     ],
@@ -339,6 +342,26 @@ describe('a mark that is cleared', () => {
 });
 
 describe('the sheet', () => {
+  it('says in colours that can be read what is saved, what is not, and why', async () => {
+    let isRefused = true;
+    installSheet({
+      [PUT]: (call) => (isRefused ? json(400, { message: 'Refusée.' }) : record(call)),
+    });
+    const screen = await openSheet();
+    const { placeholderTextColor } = screen.field('Note de Lina Ben Ali').props;
+    expect(contrast(placeholderTextColor as string, colors.white)).toBeGreaterThanOrEqual(READABLE);
+
+    await screen.type('Note de Lina Ben Ali', '14');
+    expect(contrastOf(screen, "n'est pas encore enregistrée")).toBeGreaterThanOrEqual(READABLE);
+    await save(screen);
+    expect(contrastOf(screen, 'Note non enregistrée')).toBeGreaterThanOrEqual(READABLE);
+    expect(contrastOf(screen, 'Refusée.')).toBeGreaterThanOrEqual(READABLE);
+
+    isRefused = false;
+    await save(screen);
+    expect(contrastOf(screen, 'Notes enregistrées')).toBeGreaterThanOrEqual(READABLE);
+  });
+
   it('says which evaluation it is, with the pupils who left but have a mark in it', async () => {
     const gone = { id: 'yassine', firstName: 'Yassine', lastName: 'Zouari', leftClass: true };
     marks.set('yassine', 7);

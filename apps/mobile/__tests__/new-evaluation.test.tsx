@@ -6,6 +6,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import NewEvaluationScreen from '@/app/(app)/pedagogy/evaluations/new';
 import { endSession, openSession } from '@/lib/auth/session';
+import { READABLE, contrastOf } from '@/lib/grades/__tests__/contrast';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -177,7 +178,7 @@ describe('a new evaluation', () => {
 
     await screen.press('Créer');
 
-    expect(screen.shows('Cette période est clôturée.')).toBe(true);
+    expect(contrastOf(screen, 'Cette période est clôturée.')).toBeGreaterThanOrEqual(READABLE);
     expect(screen.field('Titre').props.value).toBe('Dictée 4');
     expect(router.replace).not.toHaveBeenCalled();
   });

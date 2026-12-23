@@ -6,6 +6,7 @@ import { Button, EmptyState, ErrorState, Fab, Skeleton, colors, radius } from '@
 import { EvaluationCard } from '@/components/grades/evaluation-card';
 import { EvaluationFilterBar } from '@/components/grades/evaluation-filters';
 import { useEvaluations, type EvaluationFilters } from '@/lib/api/evaluations';
+import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** Liste des évaluations (admin + enseignant) : toucher pour les notes, + pour en créer une. */
@@ -104,7 +105,7 @@ function OlderEvaluations({ list }: { list: EvaluationList }) {
       {list.isFetchNextPageError ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, textAlign: 'center' }}
+          style={{ fontSize: 13, color: PROBLEM_TEXT, textAlign: 'center' }}
         >
           Impossible de charger la suite.
         </Text>

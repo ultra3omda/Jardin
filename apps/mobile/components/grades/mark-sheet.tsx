@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, colors } from '@klasso/ui-mobile';
 import type { EvaluationWithGrades } from '@/lib/api/evaluations';
+import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
 import { pupilName, scoreText } from '@/lib/grades/marks';
 import { useMarkEntry, type MarkEntryRow } from '@/lib/grades/use-mark-entry';
 import { MarkLine } from './mark-line';
@@ -111,7 +112,7 @@ function SaveStatus({ rows, hasSaved }: { rows: MarkEntryRow[]; hasSaved: boolea
 
   if (refused.length > 0) {
     return (
-      <Text accessibilityRole="alert" style={{ ...style, color: colors.status.danger500 }}>
+      <Text accessibilityRole="alert" style={{ ...style, color: PROBLEM_TEXT }}>
         {refused.length > 1 ? 'Notes non enregistrées' : 'Note non enregistrée'} :{' '}
         {namesOf(refused)}.
       </Text>
@@ -127,7 +128,7 @@ function SaveStatus({ rows, hasSaved }: { rows: MarkEntryRow[]; hasSaved: boolea
     );
   }
   return hasSaved ? (
-    <Text accessibilityLiveRegion="polite" style={{ ...style, color: colors.status.success500 }}>
+    <Text accessibilityLiveRegion="polite" style={{ ...style, color: SUCCESS_TEXT }}>
       ✓ Notes enregistrées.
     </Text>
   ) : null;
