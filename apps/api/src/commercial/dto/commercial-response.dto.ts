@@ -29,6 +29,8 @@ export class OrganizationSummaryDto {
     description: "État de l'invitation de l'admin.",
   })
   inviteStatus!: 'pending' | 'consumed' | 'expired' | null;
+  @ApiProperty({ nullable: true, type: String, description: "L'adresse invitée en dernier." })
+  invitedEmail!: string | null;
   @ApiProperty({ description: 'Nombre de contrats rattachés.' })
   contractsCount!: number;
 }
@@ -46,6 +48,7 @@ export class CommercialAgentDto {
   @ApiProperty() email!: string;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;
+  @ApiProperty({ description: 'Un agent désactivé ne peut plus se connecter.' }) isActive!: boolean;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
   @ApiPropertyOptional({ nullable: true, format: 'date-time' }) lastLoginAt!: string | null;
 }

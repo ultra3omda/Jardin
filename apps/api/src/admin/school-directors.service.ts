@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole, type Tenant, type User } from '@prisma/client';
 
 import { PasswordLinksService } from '../auth/core/password-links.service';
@@ -6,7 +6,13 @@ import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.
 import { PrismaService } from '../common/prisma/prisma.service';
 import { normalizeEmail } from '../users/accounts/new-account';
 import type { SentInviteDto } from './dto/director-invitation.dto';
-import { hasJoined, NEVER_USED, tenantNotFound } from './school-direction';
+import {
+  alreadyDirected,
+  directorAddressUnknown,
+  hasJoined,
+  NEVER_USED,
+  tenantNotFound,
+} from './school-direction';
 import { SchoolInvitationsService, type InviteIssuer } from './school-invitations.service';
 
 const UNIQUE_VIOLATION = 'P2002';
@@ -35,13 +41,7 @@ export class SchoolDirectorsService {
       where: { tenantId: school.id, role: UserRole.SCHOOL_ADMIN, deletedAt: null },
       orderBy: { createdAt: 'asc' },
     });
-    if (directors.some(hasJoined)) {
-      throw new BadRequestException({
-        code: 'TENANT_ALREADY_ONBOARDED',
-        message:
-          'Quelqu’un dirige déjà cet établissement : invitez plutôt un autre directeur si besoin.',
-      });
-    }
+    if (directors.some(hasJoined)) throw alreadyDirected();
 
     const [prepared] = directors;
     const states = await this.invitations.statesOf([
@@ -49,13 +49,7 @@ export class SchoolDirectorsService {
     ]);
     const known = prepared?.email ?? states.get(school.id)?.email;
     const address = email ? normalizeEmail(email) : known;
-    if (!address) {
-      throw new BadRequestException({
-        code: 'TENANT_HAS_NO_ADMIN',
-        message:
-          "Aucune adresse n'est connue pour cet établissement : indiquez celle du directeur.",
-      });
-    }
+    if (!address) throw directorAddressUnknown();
     const waiting = [
       { tenantId: school.id },
       ...(prepared ? [{ tenantId: null, invitedEmail: prepared.email }] : []),

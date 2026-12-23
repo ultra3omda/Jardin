@@ -1,68 +1,49 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { DEFAULT_TIME_ZONE, RESERVED_SLUGS } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
-import { Contract, Locale, Prisma, TenantStatus, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { Locale, TenantStatus, UserRole, type Tenant } from '@prisma/client';
 
 import { DEMO_TENANT_SLUG_PREFIX } from '../admin/constants/demo-tenants';
+import type { SentInviteDto } from '../admin/dto/director-invitation.dto';
 import { InviteSummaryDto } from '../admin/dto/tenant-response.dto';
+import { alreadyDirected, directorAddressUnknown } from '../admin/school-direction';
+import { SchoolDirectorsService } from '../admin/school-directors.service';
 import { SchoolInvitationsService } from '../admin/school-invitations.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
+import { normalizeEmail } from '../users/accounts/new-account';
 import {
-  CommercialAgentDto,
-  ContractSummaryDto,
   CreateOrganizationResponseDto,
   OrganizationSummaryDto,
 } from './dto/commercial-response.dto';
-import { CreateCommercialAgentDto } from './dto/create-commercial-agent.dto';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
-
-const CONTRACT_UPLOAD_TTL_S = 300;
-const CONTRACT_DOWNLOAD_TTL_S = 600;
+import {
+  ORGANIZATION_CREATED,
+  OrganizationAccessService,
+  type SalesActor,
+} from './organization-access.service';
+import { OrganizationContractsService, toContractSummary } from './organization-contracts.service';
 
 /**
  * GTM — Commercial back-office. A COMMERCIAL (or SUPER_ADMIN) attaches a signed
  * contract and creates the organization they closed; the future SCHOOL_ADMIN is
  * then invited by email to create their account and personalize the app.
  *
- * Uses the RAW {@link PrismaService} on purpose: COMMERCIAL is a platform role
- * with `tenantId = null`, blocked by the tenant-isolation extension from every
- * tenant-scoped model. The entities touched here (Tenant, Contract, InviteToken,
- * User-for-agents) are not tenant-filtered, so the raw client is the right tool.
+ * COMMERCIAL is a platform role with `tenantId = null`, kept by the tenant-isolation
+ * extension from every tenant-scoped model, the accounts of a school included. The
+ * entities touched here (Tenant, Contract, InviteToken) are not tenant-scoped.
  */
 @Injectable()
 export class CommercialService {
-  private readonly logger = new Logger(CommercialService.name);
-
   constructor(
     private readonly prisma: PrismaService,
+    private readonly access: OrganizationAccessService,
+    private readonly contracts: OrganizationContractsService,
     private readonly invitations: SchoolInvitationsService,
+    private readonly directors: SchoolDirectorsService,
     private readonly auditTrail: AuditTrailService,
-    private readonly r2: R2Service,
-    private readonly config: ConfigService,
   ) {}
-
-  /** Presigned PUT URL so the browser uploads the signed PDF directly to R2. */
-  async createContractUploadUrl(
-    fileName: string,
-    contentType: string,
-  ): Promise<{ uploadUrl: string; fileKey: string }> {
-    const fileKey = `contracts/${createId()}.pdf`;
-    const uploadUrl = await this.r2.signedPutUrl(fileKey, contentType, CONTRACT_UPLOAD_TTL_S);
-    this.logger.log(`Contract upload URL minted key=${fileKey} (${fileName})`);
-    return { uploadUrl, fileKey };
-  }
 
   /**
    * Create the signed organization: tenant (PENDING_ONBOARDING) + contract +
@@ -71,12 +52,12 @@ export class CommercialService {
    * /register time.
    */
   async createOrganization(
-    actorId: string,
+    actor: SalesActor,
     dto: CreateOrganizationDto,
-    meta: RequestMeta = {},
+    meta: RequestMeta,
   ): Promise<CreateOrganizationResponseDto> {
     const slug = dto.slug.toLowerCase().trim();
-    const adminEmail = dto.adminEmail.trim().toLowerCase();
+    const adminEmail = normalizeEmail(dto.adminEmail);
 
     if (RESERVED_SLUGS.has(slug)) {
       throw new BadRequestException({ code: 'SLUG_RESERVED', message: `Le slug "${slug}" est réservé.` });
@@ -103,239 +84,110 @@ export class CommercialService {
       // The signed contract is optional — a commercial may register the org now
       // and attach the PDF later.
       const newContract = dto.contract
-        ? await tx.contract.create({
-            data: {
-              id: createId(),
-              tenantId: newTenant.id,
-              reference: dto.contract.reference?.trim() || null,
-              fileKey: dto.contract.fileKey,
-              fileName: dto.contract.fileName,
-              signedAt: new Date(dto.contract.signedAt),
-              startDate: new Date(dto.contract.startDate),
-              endDate: dto.contract.endDate ? new Date(dto.contract.endDate) : null,
-              notes: dto.contract.notes?.trim() || null,
-              createdById: actorId,
-            },
-          })
+        ? await this.contracts.create(tx, newTenant.id, dto.contract, actor)
         : null;
-      const link = await this.invitations.issue(tx, newTenant, adminEmail, { id: actorId, meta });
-      await this.trace(tx, 'commercial.organization.created', actorId, meta, {
-        tenantId: newTenant.id,
-        slug,
-        adminEmail,
-        contractId: newContract?.id ?? null,
-        inviteTokenId: link.id,
-      });
+      const link = await this.invitations.issue(tx, newTenant, adminEmail, { id: actor.id, meta });
+      await this.auditTrail.record(
+        {
+          action: ORGANIZATION_CREATED,
+          resource: 'commercial',
+          metadata: {
+            tenantId: newTenant.id,
+            slug,
+            adminEmail,
+            contractId: newContract?.id ?? null,
+            inviteTokenId: link.id,
+          },
+        },
+        { id: actor.id, tenantId: null },
+        meta,
+        tx,
+      );
       return { tenant: newTenant, contract: newContract, invite: link };
     });
 
     const inviteEmailSent =
-      dto.sendInviteEmail !== false && (await this.invitations.send(tenant, invite, actorId));
+      dto.sendInviteEmail !== false && (await this.invitations.send(tenant, invite, actor.id));
 
     return {
-      organization: await this.buildSummary(tenant.id),
-      contract: contract ? this.contractToDto(contract) : null,
+      organization: await this.summary(tenant),
+      contract: contract ? toContractSummary(contract) : null,
       invite: { id: invite.id, url: invite.url, expiresAt: invite.expiresAt } satisfies InviteSummaryDto,
       inviteEmailSent,
     };
   }
 
-  /**
-   * List organizations. SUPER_ADMIN sees all; a COMMERCIAL sees only the ones
-   * they closed (i.e. tenants holding a contract they created).
-   */
-  async listOrganizations(actorId: string, role: UserRole): Promise<OrganizationSummaryDto[]> {
-    // Exclude seeded demo schools (slug `demo-*`) from the commercial pipeline.
-    const notDemo = { not: { startsWith: DEMO_TENANT_SLUG_PREFIX } };
-    let where: Prisma.TenantWhereInput;
-    if (role === UserRole.SUPER_ADMIN) {
-      where = { deletedAt: null, slug: notDemo };
-    } else {
-      // A commercial owns the orgs they registered. The link is the contract
-      // they created — but contracts are now optional, so also resolve orgs
-      // from the `commercial.organization.created` audit trail.
-      const createdLogs = await this.prisma.auditLog.findMany({
-        where: { action: 'commercial.organization.created', userId: actorId },
-        select: { metadata: true },
-      });
-      const ownedIds = createdLogs
-        .map((l) => (l.metadata as { tenantId?: string } | null)?.tenantId)
-        .filter((id): id is string => typeof id === 'string');
-      where = {
-        deletedAt: null,
-        slug: notDemo,
-        OR: [
-          { contracts: { some: { createdById: actorId } } },
-          ...(ownedIds.length > 0 ? [{ id: { in: ownedIds } }] : []),
+  /** The seeded demo schools (slug `demo-*`) are no part of the commercial pipeline. */
+  async listOrganizations(actor: SalesActor): Promise<OrganizationSummaryDto[]> {
+    const schools = await this.prisma.tenant.findMany({
+      where: {
+        AND: [
+          await this.access.visibleTo(actor),
+          { slug: { not: { startsWith: DEMO_TENANT_SLUG_PREFIX } } },
         ],
-      };
-    }
-    const tenants = await this.prisma.tenant.findMany({
-      where,
+      },
       orderBy: { createdAt: 'desc' },
     });
-    return Promise.all(tenants.map((t) => this.buildSummary(t.id)));
+    return this.summarize(schools);
   }
 
-  async getOrganization(
+  async getOrganization(id: string, actor: SalesActor): Promise<OrganizationSummaryDto> {
+    return this.summary(await this.access.findOrThrow(id, actor));
+  }
+
+  /**
+   * Invites the director once more, at another address if the first one was wrong. The
+   * platform also looks at the accounts of the school, which an agent may not read.
+   */
+  async resendInvite(
     id: string,
-    actorId: string,
-    role: UserRole,
-  ): Promise<OrganizationSummaryDto> {
-    await this.assertOrgVisible(id, actorId, role);
-    return this.buildSummary(id);
-  }
-
-  /** Signed GET URL to download the latest contract PDF for an organization. */
-  async getContractDownloadUrl(
-    tenantId: string,
-    actorId: string,
-    role: UserRole,
-  ): Promise<{ url: string; fileName: string }> {
-    await this.assertOrgVisible(tenantId, actorId, role);
-    const contract = await this.prisma.contract.findFirst({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (!contract) throw new NotFoundException({ code: 'CONTRACT_NOT_FOUND' });
-    const url = await this.r2.signedGetUrl(contract.fileKey, CONTRACT_DOWNLOAD_TTL_S);
-    return { url, fileName: contract.fileName };
-  }
-
-  // ===== Commercial agents (SUPER_ADMIN only) =====
-
-  async createAgent(
-    superAdminId: string,
-    dto: CreateCommercialAgentDto,
-    meta: RequestMeta = {},
-  ): Promise<CommercialAgentDto> {
-    const email = dto.email.trim().toLowerCase();
-    // Platform users (tenantId null) are unique by email across the platform.
-    const existing = await this.prisma.user.findFirst({ where: { tenantId: null, email } });
-    if (existing) {
-      throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'Cet email est déjà utilisé.' });
-    }
-    const rounds = this.config.get<number>('bcryptRounds', 12);
-    const passwordHash = await bcrypt.hash(dto.password, rounds);
-    const agent = await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          id: createId(),
-          tenantId: null,
-          email,
-          passwordHash,
-          firstName: dto.firstName.trim(),
-          lastName: dto.lastName.trim(),
-          role: UserRole.COMMERCIAL,
-          locale: dto.locale ?? Locale.fr,
-          emailVerifiedAt: new Date(), // vetted by the super-admin → no email round-trip
-        },
-      });
-      await this.trace(tx, 'commercial.agent.created', superAdminId, meta, {
-        commercialId: user.id,
-        email,
-      });
-      return user;
-    });
-    return this.agentToDto(agent);
-  }
-
-  async listAgents(): Promise<CommercialAgentDto[]> {
-    const agents = await this.prisma.user.findMany({
-      where: { role: UserRole.COMMERCIAL, deletedAt: null },
-      orderBy: { createdAt: 'desc' },
-    });
-    return agents.map((a) => this.agentToDto(a));
-  }
-
-  // ===== Private =====
-
-  private async assertOrgVisible(id: string, actorId: string, role: UserRole): Promise<void> {
-    const tenant = await this.prisma.tenant.findFirst({ where: { id, deletedAt: null } });
-    if (!tenant) throw new NotFoundException({ code: 'ORGANIZATION_NOT_FOUND' });
-    if (role === UserRole.SUPER_ADMIN) return;
-    const owned = await this.prisma.contract.findFirst({
-      where: { tenantId: id, createdById: actorId },
-    });
-    if (!owned) {
-      throw new ForbiddenException({ code: 'ORGANIZATION_NOT_OWNED' });
-    }
-  }
-
-  private async buildSummary(tenantId: string): Promise<OrganizationSummaryDto> {
-    const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
-    const contractsCount = await this.prisma.contract.count({ where: { tenantId } });
-    const inviteStatus = await this.derivedInviteStatus(tenantId);
-    return {
-      id: t.id,
-      name: t.name,
-      slug: t.slug,
-      type: t.type,
-      locale: t.locale,
-      status: t.status,
-      onboardingCompleted: t.onboardingCompletedAt !== null,
-      createdAt: t.createdAt.toISOString(),
-      inviteStatus,
-      contractsCount,
-    };
-  }
-
-  private async derivedInviteStatus(
-    tenantId: string,
-  ): Promise<'pending' | 'consumed' | 'expired' | null> {
-    const latest = await this.prisma.inviteToken.findFirst({
-      where: { tenantId },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (!latest) return null;
-    if (latest.consumedAt) return 'consumed';
-    if (latest.expiresAt.getTime() < Date.now()) return 'expired';
-    return 'pending';
-  }
-
-  private contractToDto(c: Contract): ContractSummaryDto {
-    return {
-      id: c.id,
-      reference: c.reference,
-      fileName: c.fileName,
-      signedAt: c.signedAt.toISOString(),
-      startDate: c.startDate.toISOString(),
-      endDate: c.endDate?.toISOString() ?? null,
-      notes: c.notes,
-      createdAt: c.createdAt.toISOString(),
-    };
-  }
-
-  private agentToDto(u: {
-    id: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    createdAt: Date;
-    lastLoginAt: Date | null;
-  }): CommercialAgentDto {
-    return {
-      id: u.id,
-      email: u.email,
-      firstName: u.firstName,
-      lastName: u.lastName,
-      createdAt: u.createdAt.toISOString(),
-      lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
-    };
-  }
-
-  private trace(
-    tx: Prisma.TransactionClient,
-    action: string,
-    userId: string,
+    actor: SalesActor,
     meta: RequestMeta,
-    metadata: Prisma.InputJsonObject,
-  ): Promise<void> {
-    return this.auditTrail.record(
-      { action, resource: 'commercial', metadata },
-      { id: userId, tenantId: null },
-      meta,
-      tx,
-    );
+    email?: string,
+  ): Promise<SentInviteDto> {
+    const issuer = { id: actor.id, meta };
+    const school = await this.access.findOrThrow(id, actor);
+    if (actor.role === UserRole.SUPER_ADMIN) {
+      return this.directors.resendInvite(id, issuer, email);
+    }
+    const state = (await this.invitations.statesOf([school])).get(id);
+    if (state?.isAnswered || school.onboardingCompletedAt) throw alreadyDirected();
+    const address = email ? normalizeEmail(email) : state?.email;
+    if (!address) throw directorAddressUnknown();
+    return this.invitations.renew(school, address, issuer, { tenantId: id });
+  }
+
+  private async summary(school: Tenant): Promise<OrganizationSummaryDto> {
+    const [summary] = await this.summarize([school]);
+    return summary!;
+  }
+
+  private async summarize(schools: readonly Tenant[]): Promise<OrganizationSummaryDto[]> {
+    const [contracts, states] = await Promise.all([
+      this.prisma.contract.groupBy({
+        by: ['tenantId'],
+        where: { tenantId: { in: schools.map(({ id }) => id) } },
+        _count: { _all: true },
+      }),
+      this.invitations.statesOf(schools),
+    ]);
+    const contractsOf = new Map(contracts.map(({ tenantId, _count }) => [tenantId, _count._all]));
+
+    return schools.map((school) => {
+      const invitation = states.get(school.id);
+      return {
+        id: school.id,
+        name: school.name,
+        slug: school.slug,
+        type: school.type,
+        locale: school.locale,
+        status: school.status,
+        onboardingCompleted: school.onboardingCompletedAt !== null,
+        createdAt: school.createdAt.toISOString(),
+        inviteStatus: invitation?.isAnswered ? 'consumed' : (invitation?.status ?? null),
+        invitedEmail: invitation?.email ?? null,
+        contractsCount: contractsOf.get(school.id) ?? 0,
+      };
+    });
   }
 }
