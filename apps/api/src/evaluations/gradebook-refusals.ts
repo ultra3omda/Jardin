@@ -7,6 +7,17 @@ import {
 
 const frenchNumber = (value: number): string => String(value).replace('.', ',');
 
+/** "2 évaluations et 1 devoir", without the kind there is none of. */
+function usesOf(evaluations: number, homeworks: number): string {
+  return [
+    { count: evaluations, word: 'évaluation' },
+    { count: homeworks, word: 'devoir' },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, word }) => `${count} ${word}${count > 1 ? 's' : ''}`)
+    .join(' et ');
+}
+
 /**
  * Why the gradebook says no. The web translates the code; the mobile app shows
  * the sentence as it is, so it tells the user what is wrong and what to do.
@@ -33,6 +44,34 @@ export const refuse = {
     new NotFoundException({ code: 'SUBJECT_NOT_FOUND', message: "Cette matière n'existe plus." }),
   periodNotFound: () =>
     new NotFoundException({ code: 'PERIOD_NOT_FOUND', message: "Cette période n'existe plus." }),
+  periodDatesReversed: () =>
+    new BadRequestException({
+      code: 'INVALID_DATE_RANGE',
+      message: 'La date de fin doit être après la date de début.',
+    }),
+  periodNameTaken: () =>
+    new BadRequestException({
+      code: 'PERIOD_ALREADY_EXISTS',
+      message: 'Une période porte déjà ce nom pour cette année scolaire.',
+    }),
+  periodInUse: () =>
+    new BadRequestException({
+      code: 'PERIOD_IN_USE',
+      message:
+        'Cette période contient des évaluations ou des bulletins : elle ne peut pas être supprimée.',
+    }),
+  subjectNameTaken: () =>
+    new BadRequestException({
+      code: 'SUBJECT_ALREADY_EXISTS',
+      message: 'Une matière porte déjà ce nom. Vérifiez aussi les matières archivées.',
+    }),
+  subjectInUse: (evaluations: number, homeworks: number) =>
+    new ConflictException({
+      code: 'SUBJECT_IN_USE',
+      message: `Cette matière sert déjà à ${usesOf(evaluations, homeworks)} : vous pouvez l'archiver, pas la supprimer. Les notes seront conservées.`,
+      evaluations,
+      homeworks,
+    }),
   studentNotFound: () =>
     new NotFoundException({ code: 'STUDENT_NOT_FOUND', message: "Cet élève n'existe plus." }),
   gradeNotFound: () =>

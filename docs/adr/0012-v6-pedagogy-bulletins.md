@@ -54,7 +54,8 @@ Un seul module calcule les moyennes, `apps/api/src/evaluations/averages.ts`. Le 
 
 *Ajouté le 2026-12-23.*
 
-- **Période clôturée = figée, pour tous.** Créer, modifier, déplacer ou supprimer une évaluation, et saisir, corriger ou effacer une note, est refusé (`PERIOD_CLOSED`). Pour corriger, la direction rouvre la période.
+- **Période clôturée = figée, pour tous.** Créer, modifier, déplacer ou supprimer une évaluation, et saisir, corriger ou effacer une note, est refusé (`PERIOD_CLOSED`). Pour corriger, la direction rouvre la période : clôture et réouverture sont tracées (`period.closed`, `period.reopened`) avec le nombre de bulletins déjà émis.
+- **Année scolaire d'une période** = celle de son premier jour, à partir d'août (règle partagée `schoolYearOf`), sauf si l'école en choisit une autre.
 - **Barème définitif dès la première note** (`EVALUATION_HAS_GRADES`), à la hausse comme à la baisse : 14/20 deviendrait 14/40 sans que personne ne le voie.
 - **Évaluation et classe de la même année** (`PERIOD_YEAR_MISMATCH`) : la feuille de notes d'une classe ne propose que les périodes de son année.
 - **Une note est pour un élève de la classe** (`STUDENT_NOT_IN_CLASS`) ; une note existante reste corrigeable après un changement de classe.
@@ -82,8 +83,9 @@ DELETE /api/subjects/:id                          soft-delete
 
 GET    /api/grade-periods                         list (?schoolYear=)
 POST   /api/grade-periods                         create (SCHOOL_ADMIN)
-PATCH  /api/grade-periods/:id                     update
+PATCH  /api/grade-periods/:id                     update, ou rouvre (isClosed: false)
 POST   /api/grade-periods/:id/close               close period
+DELETE /api/grade-periods/:id                     delete, refusé si la période contient des évaluations ou des bulletins
 
 GET    /api/evaluations                           page of tests, année en cours par défaut (?classId, ?gradePeriodId, ?subjectId, ?schoolYear, ?page, ?pageSize) ; un TEACHER ne reçoit que ses classes
 GET    /api/evaluations/grid                      feuille de notes d'une classe (?classId, ?gradePeriodId) : élèves, évaluations, notes, droit d'écriture
