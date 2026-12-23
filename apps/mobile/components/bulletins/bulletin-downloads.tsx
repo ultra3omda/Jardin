@@ -1,44 +1,19 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useMutation } from '@tanstack/react-query';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
-  canDownloadBulletin,
   downloadBulletinPdf,
   useMyChildrenBulletins,
   type ChildBulletinEntry,
   type ChildBulletins,
 } from '@/lib/api/bulletins';
 
-/**
- * Section « Bulletins officiels (PDF) » pour les parents : liste les bulletins
- * générés par l'école, téléchargeables (web). Masquée s'il n'y en a aucun.
- */
-export function BulletinDownloads() {
-  const { data, isLoading } = useMyChildrenBulletins();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const children = (data ?? []).filter((c) => c.bulletins.length > 0);
-  if (isLoading || children.length === 0) return null;
-
-  async function download(c: ChildBulletins, b: ChildBulletinEntry) {
-    const key = `${c.studentId}:${b.gradePeriodId}`;
-    setBusy(key);
-    setError(null);
-    try {
-      await downloadBulletinPdf(
-        c.studentId,
-        b.gradePeriodId,
-        `bulletin_${c.studentName}_${b.gradePeriodName}.pdf`.replace(/\s+/g, '_'),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Téléchargement impossible.');
-    } finally {
-      setBusy(null);
-    }
-  }
+/** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
+export function BulletinDownloads({ studentId }: { studentId: string }) {
+  const { data, isError, refetch } = useMyChildrenBulletins();
+  const child = data?.find((each) => each.studentId === studentId);
 
   return (
     <View
@@ -51,52 +26,75 @@ export function BulletinDownloads() {
         padding: 14,
       }}
     >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 10 }}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}
+      >
         Bulletins officiels (PDF)
       </Text>
-
-      {children.map((c) => (
-        <View key={c.studentId} style={{ marginBottom: 10 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 4 }}>
-            {c.studentName}
-          </Text>
-          {c.bulletins.map((b) => {
-            const key = `${c.studentId}:${b.gradePeriodId}`;
-            const downloading = busy === key;
-            if (!canDownloadBulletin) {
-              return (
-                <Text key={b.gradePeriodId} style={{ fontSize: 13, color: colors.ink[300], paddingVertical: 6 }}>
-                  {b.gradePeriodName} ({b.schoolYear}) — téléchargeable sur l&apos;app web
-                </Text>
-              );
-            }
-            return (
-              <Pressable
-                key={b.gradePeriodId}
-                onPress={() => download(c, b)}
-                disabled={downloading}
-                accessibilityRole="button"
-                accessibilityLabel={`Télécharger le bulletin ${b.gradePeriodName} de ${c.studentName}`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingVertical: 8,
-                }}
-              >
-                <Ionicons name="download-outline" size={18} color={colors.ambre[600]} />
-                <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>
-                  {b.gradePeriodName} ({b.schoolYear})
-                </Text>
-                {downloading ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
-              </Pressable>
-            );
-          })}
+      {child && child.bulletins.length > 0 ? (
+        child.bulletins.map((bulletin) => (
+          <Bulletin key={bulletin.gradePeriodId} child={child} bulletin={bulletin} />
+        ))
+      ) : data ? (
+        <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
+          Pas encore disponible. Un bulletin apparaît ici dès que l&apos;établissement l&apos;a
+          généré.
+        </Text>
+      ) : isError ? (
+        <ErrorState
+          message="Impossible de charger les bulletins."
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      ) : (
+        <View accessibilityRole="progressbar" accessibilityLabel="Chargement des bulletins">
+          <Skeleton height={20} />
         </View>
-      ))}
+      )}
+    </View>
+  );
+}
 
-      {error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 4 }}>{error}</Text>
+function fileName({ studentName }: ChildBulletins, bulletin: ChildBulletinEntry): string {
+  const { gradePeriodName, schoolYear } = bulletin;
+  return `bulletin_${studentName}_${gradePeriodName}_${schoolYear}.pdf`.replace(/\s+/g, '_');
+}
+
+function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildBulletinEntry }) {
+  const { gradePeriodId, gradePeriodName, schoolYear } = bulletin;
+  const download = useMutation({
+    mutationFn: () =>
+      downloadBulletinPdf(child.studentId, gradePeriodId, fileName(child, bulletin)),
+  });
+  const title = `${gradePeriodName} (${schoolYear})`;
+
+  if (Platform.OS !== 'web') {
+    return (
+      <Text style={{ fontSize: 13, color: colors.ink[500], paddingVertical: 6 }}>
+        {title} — téléchargeable sur l&apos;app web
+      </Text>
+    );
+  }
+  return (
+    <View>
+      <Pressable
+        onPress={() => download.mutate()}
+        disabled={download.isPending}
+        accessibilityRole="button"
+        accessibilityLabel={`Télécharger le bulletin ${gradePeriodName} de ${child.studentName}`}
+        accessibilityState={{ busy: download.isPending, disabled: download.isPending }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+      >
+        <Ionicons name="download-outline" size={18} color={colors.ambre[600]} />
+        <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>{title}</Text>
+        {download.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
+      </Pressable>
+      {download.isError ? (
+        <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
+          {download.error.message}
+        </Text>
       ) : null}
     </View>
   );
