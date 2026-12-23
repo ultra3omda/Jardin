@@ -1,11 +1,10 @@
-import { isSessionOver, renewSession } from './session';
+import { isSignOutPending, onSignOutElsewhere } from './pending-sign-out';
+import { endSession, isSessionOver, renewSession } from './session';
 import { useAuthStore } from './use-auth-store';
 
 /**
- * Also the delay before a second try after a failure. When the answer to a
- * renewal got lost, the server takes the previous cookie again for 30 s only;
- * later, it sees a stolen cookie and signs the person out everywhere. Trying
- * again after a 429 is harmless: the API does not count the calls it blocks.
+ * Also the delay before a second try after a failure. Trying again after a 429
+ * is harmless: the API does not count the calls it blocks.
  */
 const CHECK_EVERY = 10_000;
 
@@ -25,6 +24,9 @@ const MS_PER_SECOND = 1000;
  *
  * It looks at the clock often instead of setting one long timer, which would be
  * late after the computer has slept, and it tries again after a failure.
+ *
+ * It ends the session too, when the person signed out in another tab, or where
+ * a sign-out could not reach the server.
  */
 export function keepSessionAlive(onFailure: (error: unknown) => void): () => void {
   // No token means "not yet" only at first. Afterwards it means signed out, and
@@ -32,6 +34,7 @@ export function keepSessionAlive(onFailure: (error: unknown) => void): () => voi
   let isOpening = true;
 
   function check(): void {
+    if (isSignOutPending()) return;
     const { currentToken, tokenReceivedAt } = useAuthStore.getState();
     if (currentToken) isOpening = false;
     if (currentToken ? !isEnding(currentToken, tokenReceivedAt) : !isOpening) return;
@@ -46,24 +49,32 @@ export function keepSessionAlive(onFailure: (error: unknown) => void): () => voi
     );
   }
 
+  function start(): void {
+    if (!isSignOutPending()) return check();
+    isOpening = false;
+    void endSession();
+  }
+
   /** "Back" can show the page as it was left, without loading it again. */
   function handlePageShow(event: PageTransitionEvent): void {
     if (!event.persisted) return;
     isOpening = true;
-    check();
+    start();
   }
 
   const timer = setInterval(check, CHECK_EVERY);
   document.addEventListener('visibilitychange', check);
-  window.addEventListener('online', check);
+  window.addEventListener('online', start);
   window.addEventListener('pageshow', handlePageShow);
-  check();
+  const stopFollowing = onSignOutElsewhere(() => void endSession());
+  start();
 
   return () => {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', check);
-    window.removeEventListener('online', check);
+    window.removeEventListener('online', start);
     window.removeEventListener('pageshow', handlePageShow);
+    stopFollowing();
   };
 }
 

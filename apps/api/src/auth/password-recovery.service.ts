@@ -23,7 +23,7 @@ const RECIPIENT_SELECT = {
   id: true,
   email: true,
   firstName: true,
-  tenant: { select: { name: true, slug: true, brand: true } },
+  tenant: { select: { id: true, name: true, slug: true, brand: true } },
 } satisfies Prisma.UserSelect;
 
 type Recipient = Prisma.UserGetPayload<{ select: typeof RECIPIENT_SELECT }>;
@@ -138,15 +138,21 @@ export class PasswordRecoveryService {
   private async sendLink(recipient: Recipient, meta: RequestMeta): Promise<void> {
     const { id, email, firstName, tenant } = recipient;
     try {
-      const resetUrl = await this.passwordLinks.mint(
+      const resetUrl = await this.passwordLinks.mintOnRequest(
         { id, tenantSlug: tenant?.slug ?? null },
         RESET_TOKEN_TTL_MS,
         meta,
       );
+      if (!resetUrl) {
+        this.logger.warn(`No reset link for userId=${id}: too many were sent lately`);
+        return;
+      }
       const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
       const result = await this.resend.send({
+        tenantId: tenant?.id ?? null,
+        kind: 'password-reset',
         to: email,
-        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'École SaaS'}`,
+        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'Klasso'}`,
         template: createElement(ResetPasswordEmail, {
           firstName,
           resetUrl,

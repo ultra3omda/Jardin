@@ -31,9 +31,8 @@ import { Input } from '@/components/ui/input';
 import { ApiError, register } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { SUPPORT_EMAIL } from '@/lib/config/contact';
 import { registerSchema, type RegisterFormValues } from '@/lib/validation/auth.schemas';
-
-const SUPPORT_EMAIL = 'support@klasso.tn';
 
 /**
  * Shown when the user lands on /register without a ?token= query param.

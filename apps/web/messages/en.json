@@ -19,10 +19,12 @@
       "ACCOUNT_DEACTIVATED": "A deactivated account already uses this email address. Reactivate it instead of creating another one.",
       "TENANT_SLUG_REQUIRED": "Several accounts match this email address. Tell us which school is yours.",
       "EMAIL_ALREADY_USED": "This email address is already in use.",
-      "LAST_ADMIN": "A school must keep at least one administrator. Appoint another one before removing this account.",
+      "LAST_ADMIN": "A school must keep at least one administrator. Write to support@klasso.tn to appoint another one before deleting this account.",
       "CURRENT_PASSWORD_INVALID": "The current password is incorrect.",
       "NEW_PASSWORD_SAME_AS_CURRENT": "The new password must be different from the current one.",
       "DEMO_ACCOUNTS_DISABLED": "The demo accounts are not available.",
+      "DEMO_ACCOUNT_SHARED": "This demo account is shared by its visitors: its data cannot be exported.",
+      "DEMO_SCHOOL_LIMIT": "The demo school only takes small files. Keep about ten people, then try again.",
       "INVITE_TOKEN_UNKNOWN": "This invitation link is not recognised. Ask for a new one.",
       "INVITE_TOKEN_EXPIRED": "This invitation link has expired. Ask for a new one.",
       "INVITE_TOKEN_CONSUMED": "This invitation link has already been used. Sign in with the account that was created.",
@@ -96,6 +98,7 @@
     },
     "session": {
       "title": "Klasso cannot be reached",
+      "stillSignedIn": "You are still signed in on this device",
       "kept": "Your session is kept.",
       "signOut": "Sign out"
     },
@@ -394,7 +397,7 @@
       "success": {
         "title": "Request sent",
         "description": "A member of our team will contact you by email or phone to arrange a time and show you Klasso. There is nothing you need to prepare.",
-        "confirmation": "A confirmation email is on its way to you. If it does not arrive, check your spam folder.",
+        "confirmation": "We have sent you a confirmation email. If it does not arrive, check your spam folder.",
         "reference": "Request reference:"
       },
       "errors": {

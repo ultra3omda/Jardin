@@ -1,0 +1,128 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fakeApi, jsonAnswer, sessionOf } from '@/lib/auth/__tests__/fake-api';
+import { hardNavigate } from '@/lib/auth/navigation';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import fr from '@/messages/fr.json';
+
+import ProfilePage from './page';
+
+vi.mock('@/lib/auth/navigation', () => ({ hardNavigate: vi.fn() }));
+vi.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const DELETE = '/api/users/me/delete';
+const PASSWORD = '/api/users/me/password';
+const PREFERENCES = { pushEnabled: true, emailNotificationsEnabled: true, pushRegistered: false };
+
+let api: ReturnType<typeof fakeApi>;
+let refusals: Record<string, Response>;
+
+const press = (name: string, within_ = screen as Pick<typeof screen, 'getByRole'>) =>
+  userEvent.click(within_.getByRole('button', { name }));
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/fr/profile');
+  vi.mocked(hardNavigate).mockReset();
+  refusals = {};
+  api = fakeApi();
+  api.answer = async ({ path }) => {
+    if (refusals[path]) return refusals[path];
+    if (path.endsWith('/sessions')) return jsonAnswer(200, []);
+    if (path.endsWith('/preferences')) return jsonAnswer(200, PREFERENCES);
+    return new Response(null, { status: 204 });
+  };
+  useAuthStore.getState().setSession(sessionOf('token'));
+  render(
+    <NextIntlClientProvider locale="fr" messages={fr}>
+      <ProfilePage />
+    </NextIntlClientProvider>,
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  useAuthStore.getState().clear();
+  vi.unstubAllGlobals();
+});
+
+describe('deleting one’s own account', () => {
+  async function confirmWith(password: string) {
+    await press('Supprimer mon compte');
+    const dialog = within(screen.getByRole('dialog', { name: 'Supprimer votre compte ?' }));
+    await userEvent.type(dialog.getByLabelText('Votre mot de passe actuel'), password);
+    await press('Supprimer mon compte', dialog);
+    return dialog;
+  }
+
+  it('takes the password, then signs out and says it is done', async () => {
+    await confirmWith('Secret-123');
+
+    expect(api.to(DELETE)).toEqual([
+      {
+        method: 'POST',
+        path: DELETE,
+        token: 'token',
+        body: JSON.stringify({ currentPassword: 'Secret-123' }),
+      },
+    ]);
+    await vi.waitFor(() =>
+      expect(hardNavigate).toHaveBeenCalledWith('/fr/login?message=account-deleted'),
+    );
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it.each([
+    [401, 'CURRENT_PASSWORD_INVALID'],
+    [409, 'LAST_ADMIN'],
+  ] as const)('stays open and says why when refused with %s %s', async (status, code) => {
+    refusals[DELETE] = jsonAnswer(status, { code });
+
+    const dialog = await confirmWith('Secret-123');
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent(fr.errors.codes[code]);
+    expect(hardNavigate).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user).not.toBeNull();
+  });
+
+  it('forgets the password typed when it is cancelled', async () => {
+    await press('Supprimer mon compte');
+    await userEvent.type(screen.getByLabelText('Votre mot de passe actuel'), 'Secret-123');
+    await press('Annuler');
+    expect(api.to(DELETE)).toEqual([]);
+
+    await press('Supprimer mon compte');
+
+    expect(screen.getByLabelText('Votre mot de passe actuel')).toHaveValue('');
+  });
+});
+
+describe('choosing a new password', () => {
+  async function change(): Promise<void> {
+    await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'Secret-123');
+    await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'Longer-Secret-456');
+    await userEvent.type(screen.getByLabelText('Confirmer'), 'Longer-Secret-456');
+    await press('Changer le mot de passe');
+  }
+
+  it('signs out at once: the server has closed every session', async () => {
+    await change();
+
+    await vi.waitFor(() =>
+      expect(hardNavigate).toHaveBeenCalledWith('/fr/login?message=password-changed'),
+    );
+    expect(api.to(PASSWORD)).toHaveLength(1);
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it('stays on the page when the current one is wrong', async () => {
+    refusals[PASSWORD] = jsonAnswer(401, { code: 'CURRENT_PASSWORD_INVALID' });
+
+    await change();
+
+    expect(await screen.findByText(fr.errors.codes.CURRENT_PASSWORD_INVALID)).toBeInTheDocument();
+    expect(hardNavigate).not.toHaveBeenCalled();
+  });
+});

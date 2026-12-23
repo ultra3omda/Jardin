@@ -1,21 +1,10 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { Tenant, User } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 
-import { AccountSessionsService } from '../auth/core/account-sessions.service';
-import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { PushTokensService } from '../common/push/push-tokens.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
-import { ChangePasswordDto } from './dto/change-password.dto';
 import {
   NotificationPreferencesResponseDto,
   UpdateNotificationPreferencesDto,
@@ -28,9 +17,6 @@ export class UsersService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
-    private readonly accountSessions: AccountSessionsService,
-    private readonly passwordLinks: PasswordLinksService,
     private readonly pushTokens: PushTokensService,
   ) {}
 
@@ -72,86 +58,6 @@ export class UsersService {
     });
 
     return updated;
-  }
-
-  /**
-   * Changes the user's password after re-authenticating via currentPassword.
-   * On success, revokes ALL active refresh tokens for the user — every
-   * existing session (including the current one) must log in again — and
-   * ends the reset links that were sent before.
-   */
-  async changePassword(userId: string, dto: ChangePasswordDto, meta: RequestMeta): Promise<void> {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const currentMatches = await bcrypt.compare(dto.currentPassword, user.passwordHash);
-    if (!currentMatches) {
-      await this.writeAudit('users.password_change_failed', {
-        userId,
-        tenantId: user.tenantId,
-        metadata: { reason: 'bad-current-password' },
-        ...meta,
-      });
-      throw new UnauthorizedException({
-        code: 'CURRENT_PASSWORD_INVALID',
-        message: 'Le mot de passe actuel est incorrect.',
-      });
-    }
-
-    if (dto.currentPassword === dto.newPassword) {
-      throw new BadRequestException({
-        code: 'NEW_PASSWORD_SAME_AS_CURRENT',
-        message: "Le nouveau mot de passe doit être différent de l'actuel.",
-      });
-    }
-
-    const rounds = this.config.get<number>('bcryptRounds', 12);
-    const passwordHash = await bcrypt.hash(dto.newPassword, rounds);
-
-    await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
-      await tx.user.update({
-        where: { id: userId },
-        data: { passwordHash, passwordChangedAt: closedAt },
-      });
-      await this.passwordLinks.endAll(tx, userId, closedAt);
-    });
-
-    await this.writeAudit('users.password_changed', {
-      userId,
-      tenantId: user.tenantId,
-      ...meta,
-    });
-
-    this.logger.log(`Password changed for userId=${userId} — all sessions revoked`);
-  }
-
-  /**
-   * Soft-delete the account. Sets `deletedAt` and revokes all active sessions.
-   * The user record is preserved for audit / RGPD obligations.
-   */
-  async softDelete(userId: string, meta: RequestMeta): Promise<void> {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    await this.accountSessions.closeAllWith(userId, (tx, closedAt) =>
-      tx.user.update({ where: { id: userId }, data: { deletedAt: closedAt } }),
-    );
-
-    await this.writeAudit('users.soft_deleted', {
-      userId,
-      tenantId: user.tenantId,
-      ...meta,
-    });
-
-    this.logger.log(`User soft-deleted: userId=${userId}`);
   }
 
   // ===== V10 — Push token & notification preferences =====

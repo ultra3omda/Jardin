@@ -183,7 +183,8 @@ See §5 above.
 
 ### Success
 
-- Toast for transient confirmations (auto-dismiss 4s).
+- Toast for transient confirmations (leaves by itself after 6 s, waits while the pointer or the focus is on it).
+- A failure told by a toast stays until it is closed or until the action succeeds. When a form is open, it shows inside its dialog; the form keeps what was typed.
 - Inline banner for permanent successes (e.g. "Compte vérifié ✓ — vous pouvez vous connecter").
 
 ---

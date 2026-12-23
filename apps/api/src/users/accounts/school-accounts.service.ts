@@ -4,6 +4,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { Prisma, UserRole, type User } from '@prisma/client';
 
 import { AccountSessionsService } from '../../auth/core/account-sessions.service';
+import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import {
@@ -65,6 +66,7 @@ export class SchoolAccountsService {
     private readonly config: ConfigService,
     private readonly welcomeMail: WelcomeMailService,
     private readonly accountSessions: AccountSessionsService,
+    private readonly passwordLinks: PasswordLinksService,
     private readonly tenantContext: TenantContextService,
   ) {}
 
@@ -126,10 +128,13 @@ export class SchoolAccountsService {
   /**
    * Every session ends with the account — an access token already handed out runs
    * out within minutes — and the phone stops receiving news about the children.
+   * The links sent to choose a password end too: they would open the account
+   * again to whoever kept them, once it is reopened.
    */
   private close(account: AccountRef, details: Prisma.UserUpdateInput): Promise<SchoolAccount> {
     return this.accountSessions.closeAllWith(account.id, async (tx, closedAt) => {
       await this.trace(tx, 'users.account_closed', account);
+      await this.passwordLinks.endAll(tx, account.id, closedAt);
       return tx.user.update({
         where: { id: account.id },
         data: { ...details, deletedAt: closedAt },

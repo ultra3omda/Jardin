@@ -42,7 +42,12 @@ test_deploy() {
   assert_contains 'images.prev.env keeps the previous version' "$(cat "$KLASSO_ROOT/preprod/images.prev.env")" "klasso-api:$SHA_A"
   assert_contains 'pulls the application images only: PostgreSQL is pinned' "$(cat "$STUB_LOG")" ' pull api web'
   assert_contains 'records the release for error reports' "$(cat "$KLASSO_ROOT/preprod/images.env")" "KLASSO_RELEASE=$SHA_B"
-  assert_contains 'starts the stack' "$(cat "$STUB_LOG")" ' up -d'
+  # Replaced together, both stay down until both have stopped.
+  local api site
+  api="$(call_position ' up -d --wait api')"
+  site="$(call_position ' up -d --remove-orphans')"
+  assert_eq 'replaces the API, then the site once the API answers' 'yes' \
+    "$([[ "$api" -gt 0 && "$site" -gt "$api" ]] && echo yes || echo "api=$api site=$site")"
   assert_contains 'uses the environment project name' "$(cat "$STUB_LOG")" '--project-name klasso-preprod'
   cleanup_sandbox
 
@@ -81,7 +86,8 @@ test_deploy() {
   assert_eq 'failed probe with a previous version exits 1' 1 "$DEPLOY_CODE"
   assert_contains 'rollback restores the previous version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
   assert_not_contains 'rollback leaves no trace of the bad version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "$SHA_B"
-  assert_eq 'rollback restarts the stack (two "up -d")' 2 "$(grep -c ' up -d' "$STUB_LOG")"
+  assert_eq 'rollback puts the previous API back' 2 "$(grep -c ' up -d --wait api' "$STUB_LOG")"
+  assert_eq 'rollback puts the previous site back' 2 "$(grep -c ' up -d --remove-orphans' "$STUB_LOG")"
   cleanup_sandbox
 
   new_sandbox
@@ -143,7 +149,8 @@ test_deploy() {
   run_deploy preprod "$SHA_B"
   assert_eq 'a failing "up" with a previous version exits 1' 1 "$DEPLOY_CODE"
   assert_contains 'a failing "up" restores the previous version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
-  assert_eq 'a failing "up" is followed by a restoring "up"' 2 "$(grep -c ' up -d' "$STUB_LOG")"
+  assert_eq 'a failing "up" is followed by a restoring "up"' 2 "$(grep -c ' up -d --wait api' "$STUB_LOG")"
+  assert_eq 'an API that does not start leaves the site alone until the rollback' 1 "$(grep -c ' up -d --remove-orphans' "$STUB_LOG")"
   cleanup_sandbox
 
   new_sandbox

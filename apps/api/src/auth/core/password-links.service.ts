@@ -7,6 +7,9 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import type { RequestMeta } from '../utils/request-meta.utils';
 import { generateRefreshToken, hashRefreshToken } from '../utils/token.utils';
 
+/** Links somebody can be sent on request, so that nobody fills a mailbox with them. */
+const ON_REQUEST = { links: 5, windowMs: 6 * 60 * 60 * 1000 };
+
 /** Whoever the link is for. `tenantSlug` is null for platform accounts. */
 export interface PasswordLinkOwner {
   id: string;
@@ -25,9 +28,34 @@ export class PasswordLinksService {
     private readonly config: ConfigService,
   ) {}
 
-  async mint(owner: PasswordLinkOwner, ttlMs: number, meta: RequestMeta = {}): Promise<string> {
+  /**
+   * A link for whoever asked for one, or says to be them. Null when the account
+   * was sent enough of them lately: those still work.
+   */
+  async mintOnRequest(
+    owner: PasswordLinkOwner,
+    ttlMs: number,
+    meta: RequestMeta,
+  ): Promise<string | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // Requests for the same account take turns, or each would miss the others.
+      const turn = `password links: ${owner.id}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${turn}, 0))`;
+      const sent = await tx.passwordResetToken.count({
+        where: { userId: owner.id, createdAt: { gt: new Date(Date.now() - ON_REQUEST.windowMs) } },
+      });
+      return sent < ON_REQUEST.links ? this.mint(owner, ttlMs, meta, tx) : null;
+    });
+  }
+
+  async mint(
+    owner: PasswordLinkOwner,
+    ttlMs: number,
+    meta: RequestMeta = {},
+    db: Pick<Prisma.TransactionClient, 'passwordResetToken'> = this.prisma,
+  ): Promise<string> {
     const token = generateRefreshToken();
-    await this.prisma.passwordResetToken.create({
+    await db.passwordResetToken.create({
       data: {
         id: createId(),
         userId: owner.id,

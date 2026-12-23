@@ -5,7 +5,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/api/query-client';
-import { fakeApi, jsonAnswer, sessionOf } from '@/lib/auth/__tests__/fake-api';
+import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import fr from '@/messages/fr.json';
@@ -66,6 +66,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   useAuthStore.getState().clear();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -152,6 +153,26 @@ describe('signing out', () => {
     expect(api.to('/api/auth/refresh')).toHaveLength(0);
     expect(screen.queryByLabelText('Remarque')).toBeNull();
     expect(queryClient.getQueryData(['students'])).toBeUndefined();
+  });
+
+  it('says that the person is still signed in when the server cannot be told', async () => {
+    useAuthStore.getState().setSession(sessionOf('fresh'));
+    const api = fakeApi();
+    const works = api.signOut;
+    api.signOut = noNetwork;
+    openBackOffice();
+
+    await userEvent.click(button('Déconnexion'));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Vous êtes toujours connecté sur cet appareil');
+    expect(alert).toHaveTextContent('Vérifiez votre connexion internet');
+    expect(screen.queryByLabelText('Remarque')).toBeNull();
+
+    api.signOut = works;
+    await userEvent.click(button('Se déconnecter'));
+
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
   });
 });
 

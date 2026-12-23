@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 import { EXPO_PUSH_TOKEN_RE } from '../../common/push/push-tokens.service';
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 const PUSH_TOKEN_MAX_LENGTH = 255;
 
@@ -28,12 +29,12 @@ export class UpdatePushTokenDto {
 export class UpdateNotificationPreferencesDto {
   @ApiPropertyOptional({ description: 'Enable mobile push notifications' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   pushEnabled?: boolean;
 
   @ApiPropertyOptional({ description: 'Enable email notifications' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   emailNotificationsEnabled?: boolean;
 }
 

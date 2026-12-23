@@ -43,10 +43,11 @@ new_sandbox() {
   export STUB_IMAGES=''
   unset STUB_FAIL_PULL STUB_FAIL_UP_COUNT STUB_FAIL_MIGRATE
   unset STUB_RELEASE_FILES STUB_FREE_GB STUB_FREE_GB_AFTER_PRUNE STUB_DUMP STUB_FAIL_RESTORE
-  unset STUB_COUNT STUB_LOCK_FILE STUB_DOWN STUB_EXPIRING
+  unset STUB_COUNT STUB_LOCK_FILE STUB_DOWN STUB_EXPIRING STUB_MUTE STUB_HANG_UP STUB_FAIL_STOP
   export KLASSO_PROBE_ATTEMPTS=2
   export KLASSO_PROBE_DELAY=0
   export KLASSO_LOCK_WAIT=0
+  export KLASSO_START_DELAY=0
   : > "$STUB_LOG"
   mkdir -p "$KLASSO_ROOT"
 }
@@ -90,6 +91,20 @@ dispatch() { # ssh-original-command -> sets DISPATCH_CODE, DISPATCH_CALLS
   DISPATCH_CODE=$?
   DISPATCH_CALLS="$(cat "$SANDBOX/called.log")"
   : > "$SANDBOX/called.log"
+}
+
+# Whether the other accounts of the server can read a file.
+is_private() { # file
+  [[ "$(stat -c '%a' "$1" 2> /dev/null)" == *00 ]] && echo private || echo readable
+}
+
+# Waits, 10 seconds at most, for a process that no longer has a parent here.
+wait_for_text() { # file pattern
+  local waited=0
+  until grep -q -- "$2" "$1" 2> /dev/null || ((waited >= 100)); do
+    sleep 0.1
+    waited=$((waited + 1))
+  done
 }
 
 # Line number of the first call matching a pattern, 0 when there is none: lets

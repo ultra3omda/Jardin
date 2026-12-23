@@ -14,10 +14,12 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 /**
  * Shows what it contains while the person is signed in, and keeps them signed
  * in for as long as it is there. Otherwise: a loader while the session opens or
- * the login page loads, and a way to try again when the server is out of reach.
+ * the login page loads, and a way to try again when the server is out of reach,
+ * whether to open the session or to end it.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
   const isOpen = useAuthStore((s) => s.currentToken !== null);
+  const signOutFailure = useAuthStore((s) => s.signOutFailure);
   const [failure, setFailure] = useState<unknown>(null);
 
   // A refusal is not a failure to report: the login page is loading.
@@ -33,6 +35,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }, [isOpen]);
 
   if (isOpen) return <>{children}</>;
+  if (signOutFailure) return <StillSignedIn failure={signOutFailure} />;
   if (failure) return <Unreachable failure={failure} onFailure={report} />;
   return <PageLoader />;
 }
@@ -83,6 +86,23 @@ function Unreachable({ failure, onFailure }: UnreachableProps) {
       <Button variant="ghost" onClick={() => void endSession()}>
         {t('signOut')}
       </Button>
+    </ErrorScreen>
+  );
+}
+
+/** Shown instead of the login page: from there, the next person would be let in. */
+function StillSignedIn({ failure }: { failure: unknown }) {
+  const t = useTranslations('errors.session');
+  const errorMessage = useErrorMessage();
+
+  return (
+    <ErrorScreen
+      role="alert"
+      className="min-h-screen bg-paper-50"
+      title={t('stillSignedIn')}
+      text={errorMessage(failure)}
+    >
+      <Button onClick={() => void endSession()}>{t('signOut')}</Button>
     </ErrorScreen>
   );
 }

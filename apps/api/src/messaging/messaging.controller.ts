@@ -32,7 +32,7 @@ import { MessagingService } from './messaging.service';
  *  POST   /messaging/conversations             — create or return existing 1:1
  *  GET    /messaging/conversations              — list of my conversations
  *  GET    /messaging/conversations/:id/messages — paginated history
- *  POST   /messaging/messages                   — send a message (HTTP fallback)
+ *  POST   /messaging/messages                   — send a message
  *  POST   /messaging/conversations/:id/read     — mark all as read
  */
 @ApiTags('messaging')
@@ -84,8 +84,9 @@ export class MessagingController {
   @Post('messages')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
-  @ApiOperation({ summary: 'Send a message (HTTP fallback to Socket.IO `message:send`)' })
+  @ApiOperation({ summary: 'Send a message (told live to the open pages of both people)' })
   @ApiResponse({ status: 201, type: MessageResponseDto })
+  @ApiResponse({ status: 429, description: 'Too many messages in a minute' })
   send(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: SendMessageDto,

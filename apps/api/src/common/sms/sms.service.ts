@@ -1,9 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
+import { errorKind } from '../logger/error-kind';
+import { TenantContextService } from '../tenant/tenant-context.service';
+
 export interface SmsResult {
   success: boolean;
-  /** true when no send was attempted (service disabled or no recipient). */
+  /** true when no send was attempted (service disabled, no recipient, demo school). */
   skipped?: boolean;
   error?: string;
 }
@@ -19,6 +23,9 @@ const SUCCESS_KEY = 'SMS_SENT_SUCCESSFULLY';
  * this service NEVER throws — SMS is a best-effort side-channel; a failure must
  * not cascade into the business flow. Disabled (skipped) when Orange creds are
  * unset, so the API boots and works without an SMS provider configured.
+ *
+ * An SMS is always sent for the school of the current request: that is how a
+ * demo school, which texts nobody, is recognised.
  */
 @Injectable()
 export class SmsService {
@@ -28,7 +35,11 @@ export class SmsService {
   private readonly endpoint: string;
   private readonly enabled: boolean;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly tenantContext: TenantContextService,
+    private readonly demoSchools: DemoSchoolsService,
+  ) {
     this.bearerToken = this.config.get<string>('sms.bearerToken') || undefined;
     const email = this.config.get<string>('sms.email') || undefined;
     const password = this.config.get<string>('sms.password') || undefined;
@@ -57,6 +68,9 @@ export class SmsService {
   async send(to: string | null | undefined, body: string): Promise<SmsResult> {
     if (!this.enabled) return { success: false, skipped: true, error: 'SMS disabled' };
     if (!to) return { success: false, skipped: true, error: 'No recipient' };
+
+    const refusal = await this.findRefusal();
+    if (refusal) return refusal;
 
     const contact = this.toE164(to);
     // undici cannot emit two distinct Authorization headers; Orange's reference
@@ -89,6 +103,19 @@ export class SmsService {
       const errMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`SMS send failed to=${this.mask(contact)}: ${errMsg}`);
       return { success: false, error: errMsg };
+    }
+  }
+
+  /** Why the current school may not text anybody, or null when it may. */
+  private async findRefusal(): Promise<SmsResult | null> {
+    const tenantId = this.tenantContext.getTenantId();
+    if (!tenantId) return { success: false, skipped: true, error: 'No school' };
+    try {
+      return (await this.demoSchools.isDemo(tenantId)) ? DEMO_SCHOOL_SKIP : null;
+    } catch (err) {
+      const error = errorKind(err);
+      this.logger.error(`SMS not sent, the school could not be read: ${error}`);
+      return { success: false, error };
     }
   }
 

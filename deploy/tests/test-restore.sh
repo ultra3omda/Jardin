@@ -2,7 +2,8 @@
 # Tests of restore.sh and start.sh. Sourced by run.sh.
 
 run_restore() { # args...
-  with_stubs bash "$BIN_DIR/restore.sh" "$@" > "$SANDBOX/restore.out" 2>&1
+  # The process number lets the docker stub play a dropped connection.
+  with_stubs bash -c 'echo "$$" > "$STUB_LOG.caller"; exec bash "$@"' sh "$BIN_DIR/restore.sh" "$@" > "$SANDBOX/restore.out" 2>&1
   RESTORE_CODE=$?
 }
 
@@ -58,6 +59,39 @@ test_restore() {
     "$([[ "$restored" -gt 0 && "$stopped" -gt "$restored" && "$renamed" -gt "$stopped" && "$migrated" -gt "$renamed" && "$started" -gt "$migrated" ]] && echo yes || echo "$restored $stopped $renamed $migrated $started")"
   assert_not_contains 'never drops the replaced database' "$(cat "$STUB_LOG")" 'dropdb'
   assert_contains 'says where the replaced database is' "$(cat "$SANDBOX/restore.out")" '_before_'
+
+  # Whoever restores a backup does it over SSH, in a hurry.
+  if command -v setsid > /dev/null 2>&1; then
+    local moment
+    for moment in ' stop ' 'RENAME' 'prisma migrate deploy'; do
+      : > "$STUB_LOG"
+      export STUB_HANG_UP="$moment"
+      run_restore prod "$dump" --replace
+      wait_for_text "$STUB_LOG" ' up -d'
+      assert_eq "a connection lost during \"${moment# }\" does not stop the replacement half-way" 'yes' \
+        "$([[ "$RESTORE_CODE" -ne 0 && "$(call_position 'RENAME')" -gt 0 && "$(call_position ' up -d')" -gt "$(call_position 'prisma migrate deploy')" ]] && echo yes || echo no)"
+    done
+    unset STUB_HANG_UP
+    assert_eq 'its log stays on the server, for the deployment account only' 'private' \
+      "$(is_private "$(find "$KLASSO_ROOT/prod/logs" -name 'restore-*.log' | sort | tail -n 1)")"
+  fi
+
+  : > "$STUB_LOG"
+  export STUB_FAIL_STOP=1
+  run_restore prod "$dump" --replace
+  assert_eq 'containers that cannot be stopped are an error' 1 "$RESTORE_CODE"
+  assert_not_contains 'the database in service is then left alone' "$(cat "$STUB_LOG")" 'RENAME'
+  assert_contains 'and the site starts again' "$(cat "$STUB_LOG")" ' up -d'
+  unset STUB_FAIL_STOP
+
+  # To take back what one school lost, without touching the others.
+  : > "$STUB_LOG"
+  run_restore prod "$dump" --keep
+  assert_eq 'a copy can be kept beside the database' 0 "$RESTORE_CODE"
+  assert_not_contains 'it is not removed' "$(cat "$STUB_LOG")" 'dropdb'
+  assert_not_contains 'nor put in service' "$(cat "$STUB_LOG")" 'RENAME'
+  assert_contains 'and its name is given' "$(cat "$SANDBOX/restore.out")" 'klasso_restored_'
+
   # The monthly trial takes the most recent dump by itself.
   : > "$STUB_LOG"
   mkdir -p "$KLASSO_ROOT/prod/backups/daily"
@@ -91,5 +125,25 @@ test_start() {
   with_stubs bash "$BIN_DIR/start.sh" prod > "$SANDBOX/start.out" 2>&1
   assert_eq 'starts the containers once the disk is there' 0 "$?"
   assert_contains 'without replacing those that run' "$(cat "$STUB_LOG")" ' up -d --no-recreate'
+  cleanup_sandbox
+
+  # When Docker starts before the disk, the API has been failing for a while:
+  # Compose gives up on it at once, though it is about to recover.
+  new_sandbox
+  mount_disk
+  install_env prod
+  write_images prod "$SHA_A"
+  export STUB_FAIL_UP_COUNT=2
+  with_stubs bash "$BIN_DIR/start.sh" prod > "$SANDBOX/start.out" 2>&1
+  assert_eq 'tries again while the API recovers' 0 "$?"
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env prod
+  write_images prod "$SHA_A"
+  export STUB_FAIL_UP_COUNT=99
+  with_stubs bash "$BIN_DIR/start.sh" prod > "$SANDBOX/start.out" 2>&1
+  assert_eq 'and fails, so that an alert leaves, when it does not' 1 "$?"
   cleanup_sandbox
 }

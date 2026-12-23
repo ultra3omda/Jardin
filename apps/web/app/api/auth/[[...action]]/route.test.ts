@@ -11,8 +11,13 @@ vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
 
 const api = vi.fn<typeof fetch>();
 
-function post(action: string, cookie?: string): ReturnType<typeof POST> {
-  const request = new NextRequest(`http://localhost/api/auth/${action}`, { method: 'POST' });
+function post(
+  action: string,
+  cookie?: string,
+  headers: Record<string, string> = {},
+): ReturnType<typeof POST> {
+  const url = `http://localhost/api/auth/${action}`;
+  const request = new NextRequest(url, { method: 'POST', headers });
   if (cookie) request.cookies.set(REFRESH_COOKIE_NAME, cookie);
   return POST(request, { params: { action: [action] } });
 }
@@ -79,6 +84,29 @@ describe('renewing the session', () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ code: 'NO_SESSION' });
     expect(api).not.toHaveBeenCalled();
+  });
+});
+
+describe('a form sent by another site', () => {
+  it.each(['login', 'register', 'demo-login', 'logout'])(
+    'opens or closes no session in the browser of the visitor (%s)',
+    async (action) => {
+      api.mockResolvedValue(answer(200, { accessToken: 'theirs', refreshToken: 'theirs' }));
+
+      const response = await post(action, 'current', { 'Sec-Fetch-Site': 'cross-site' });
+
+      expect(response.status).toBe(403);
+      expect(cookiesOf(response)).toBe('');
+      expect(api).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['same-origin', 'same-site', 'none'])('is not what our pages send (%s)', async (site) => {
+    api.mockResolvedValue(answer(200, { accessToken: 'mine', refreshToken: 'mine' }));
+
+    const response = await post('login', undefined, { 'Sec-Fetch-Site': site });
+
+    expect(response.status).toBe(200);
   });
 });
 

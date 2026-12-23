@@ -48,7 +48,9 @@ export async function register(values: RegisterFormValues): Promise<AuthSessionR
 }
 
 export async function refresh(): Promise<AuthSessionResponse> {
-  return apiPostPublic(`${PROXY_BASE}/refresh`);
+  // The server has used up the previous cookie by the time it answers: the
+  // browser must receive the next one even if the page is closed meanwhile.
+  return apiPostPublic(`${PROXY_BASE}/refresh`, undefined, { keepalive: true });
 }
 
 export async function logout(): Promise<void> {
@@ -130,8 +132,8 @@ export async function requestDataExport(accessToken: string): Promise<ExportResu
   return apiPost(`${USERS_PROXY_BASE}/me/export`, accessToken);
 }
 
-export async function deleteAccount(accessToken: string): Promise<void> {
-  return apiDelete(`${USERS_PROXY_BASE}/me`, accessToken);
+export async function deleteAccount(accessToken: string, currentPassword: string): Promise<void> {
+  return apiPost(`${USERS_PROXY_BASE}/me/delete`, accessToken, { currentPassword });
 }
 
 // ============================================================================
