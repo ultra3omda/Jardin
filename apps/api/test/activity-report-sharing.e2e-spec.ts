@@ -168,6 +168,18 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
       neverSent.mockRestore();
     });
 
+    it('reach the parents of those added after the report was shown', async () => {
+      const outing = await createActivity('Sortie complétée', lina);
+      await write(outing).expect(201);
+
+      await as(teacherToken, harness.http.post(`/api/activities/${outing.id}/participations`))
+        .send({ studentId: omar.id })
+        .expect(201);
+
+      expect(await toldAbout(father)).toEqual(['Rapport : Sortie complétée']);
+      expect(await toldAbout(mother)).toEqual(['Rapport : Sortie complétée']);
+    });
+
     it('leave alone the family of a pupil who has left the school', async () => {
       const gone = await school.createPupil(nursery, { deletedAt: new Date() });
       await school.linkParent(father.id, gone.id);
