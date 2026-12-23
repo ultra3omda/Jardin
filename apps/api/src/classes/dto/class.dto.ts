@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
   IsInt,
   IsMilitaryTime,
   IsOptional,
@@ -11,6 +10,7 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 import { IsSchoolYear, Trimmed } from './class-fields';
 
 /**
@@ -81,7 +81,7 @@ export class AssignTeacherDto {
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   isMainTeacher?: boolean;
 }
 
@@ -122,7 +122,7 @@ export class CreateTimeSlotDto {
 
   @ApiPropertyOptional({ default: false, description: 'Share a room already used at that time' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   allowRoomConflict?: boolean;
 }
 
@@ -166,7 +166,7 @@ export class UpdateTimeSlotDto {
 
   @ApiPropertyOptional({ default: false, description: 'Share a room already used at that time' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   allowRoomConflict?: boolean;
 }
 

@@ -99,10 +99,10 @@ describe('Accounts of the school', () => {
   });
 
   it('say why the school refused', async () => {
-    const message = "Ce compte n'existe plus.";
+    const message = 'Compte introuvable.';
     fakeSchoolApi({
       ...accountRoutes('teachers', [SALMA]),
-      'PATCH /api/users/teachers/salma': () => refuse(404, { code: 'USER_NOT_FOUND', message }),
+      'PATCH /api/users/teachers/salma': () => refuse(404, { code: 'ACCOUNT_NOT_FOUND', message }),
     });
     await open(<DirectoryScreen />);
 

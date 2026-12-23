@@ -1,12 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { RelationType } from '@prisma/client';
 import {
-  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
   MinLength,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 /**
  * V3-A — Crée un lien parent (User role=PARENT) ↔ élève.
@@ -32,7 +33,7 @@ export class CreateParentRelationDto {
 
   @ApiPropertyOptional({ default: false, description: 'Contact principal pour la communication' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   isPrimaryContact?: boolean;
 }
 
@@ -48,7 +49,7 @@ export class UpdateParentRelationDto {
 
   @ApiPropertyOptional({ description: 'Contact principal' })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   isPrimaryContact?: boolean;
 }
 

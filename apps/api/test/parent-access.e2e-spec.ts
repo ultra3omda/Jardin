@@ -183,6 +183,19 @@ describe('Parent access (e2e)', () => {
     });
   });
 
+  it('does not take the text "false" for a yes when the main contact is chosen', async () => {
+    const child = await createPupil(father);
+    await link(mother, child.id).expect(201);
+    const relation = `/api/parent-relations/${await linkOf(mother, child.id)}`;
+
+    await as(direction).patch(relation).send({ isPrimaryContact: 'false' }).expect(400);
+
+    const kept = await harness.prisma.parentStudent.findFirstOrThrow({
+      where: { studentId: child.id, parentUserId: mother.user.id },
+    });
+    expect(kept.isPrimaryContact).toBe(false);
+  });
+
   it('keeps the trace of every link: who opened it, changed it and removed it', async () => {
     const child = await createPupil(father);
     const { body: relation } = await link(mother, child.id).expect(201);

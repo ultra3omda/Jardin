@@ -140,6 +140,13 @@ describe('Timetable (e2e)', () => {
     await change(kept, { periodEnd: '10:00', allowRoomConflict: true }).expect(200);
   });
 
+  it('does not take the text "false" for a yes', async () => {
+    await insert(cpA, { room: 'Salle 12' });
+
+    await add(cpB, { room: 'Salle 12', allowRoomConflict: 'false' }).expect(400);
+    expect(await lessonsOf(cpB)).toEqual([]);
+  });
+
   it('never lets the direction insist on a class or a teacher', async () => {
     await insert(cpA, { teacherUserId: teacher.user.id });
 
