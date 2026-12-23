@@ -7,6 +7,7 @@ import { FormField } from '@/components/crud/form-page';
 import { ComboPicker } from '@/components/pickers/combo-picker';
 import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import {
   createParentRelation,
@@ -32,7 +33,7 @@ interface Props {
 /** Links an account of the school to the pupil, which gives it access to the file. */
 export function LinkParentModal({ student, links, onClose }: Props) {
   const errorText = useErrorMessage();
-  const accounts = useResource(['parents', 'all'], listParents);
+  const accounts = useResource(['parents', 'options'], listParents);
   const [parentUserId, setParentUserId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('MOTHER');
   const [isPrimaryContact, setIsPrimaryContact] = useState(false);
@@ -59,23 +60,30 @@ export function LinkParentModal({ student, links, onClose }: Props) {
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-4">
-        <FormField
-          label="Compte parent"
-          required
-          error={isMissing ? 'Choisissez un compte.' : undefined}
-        >
-          <ComboPicker
-            options={options}
-            value={parentUserId}
-            onChange={setParentUserId}
-            placeholder="Rechercher par nom ou e-mail…"
-            emptyText={
-              accounts.isLoading
-                ? 'Chargement…'
-                : 'Aucun compte à lier. Créez-le dans la page Parents.'
-            }
+        {accounts.isError ? (
+          <ErrorRetry
+            message="Impossible de charger les comptes parents."
+            onRetry={accounts.refetch}
           />
-        </FormField>
+        ) : (
+          <FormField
+            label="Compte parent"
+            required
+            error={isMissing ? 'Choisissez un compte.' : undefined}
+          >
+            <ComboPicker
+              options={options}
+              value={parentUserId}
+              onChange={setParentUserId}
+              placeholder="Rechercher par nom ou e-mail…"
+              emptyText={
+                accounts.isLoading
+                  ? 'Chargement…'
+                  : 'Aucun compte à lier. Créez-le dans la page Parents.'
+              }
+            />
+          </FormField>
+        )}
         <FormField label={`Lien avec ${student.firstName}`}>
           <select
             value={relationType}

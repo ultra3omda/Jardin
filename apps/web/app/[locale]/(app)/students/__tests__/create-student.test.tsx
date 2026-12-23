@@ -135,6 +135,22 @@ describe('Enrolling a pupil', () => {
     expect(options.map((o) => o.getAttribute('value'))).toEqual(['', 'c1', 'c2', 'c9']);
   });
 
+  it('does not say that no parent matches when their accounts could not be read', async () => {
+    let isDown = true;
+    school({
+      'GET /api/parents': () => (isDown ? refuseWith(503, 'DOWN') : { items: [MOTHER], total: 1 }),
+    });
+    const user = await openForm();
+
+    const retry = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(screen.queryByLabelText(/Parent ou tuteur/)).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(retry);
+    await user.click(await screen.findByLabelText(/Parent ou tuteur/));
+    expect(await screen.findByRole('option', { name: /Salma Ben Ali/ })).toBeInTheDocument();
+  });
+
   it('says why the school refused, and keeps what was typed', async () => {
     school({
       'POST /api/students': () =>

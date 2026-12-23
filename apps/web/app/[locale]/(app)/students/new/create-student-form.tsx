@@ -16,6 +16,7 @@ import { FormField } from '@/components/crud/form-page';
 import { ComboPicker } from '@/components/pickers/combo-picker';
 import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
 import { Input } from '@/components/ui/input';
 import { Link, useRouter } from '@/i18n/routing';
 import { listParents } from '@/lib/api/staff';
@@ -167,11 +168,14 @@ function FamilyCard() {
 
 /** The account that will read the file. It must exist first: the school opens it in Parents. */
 function ParentField() {
-  const { data, isLoading } = useResource(['parents', 'options'], listParents);
+  const { data, isLoading, isError, refetch } = useResource(['parents', 'options'], listParents);
   const { field, fieldState } = useController<CreateStudentFormValues, 'parentEmail'>({
     name: 'parentEmail',
   });
   const accounts = data?.items ?? [];
+  if (isError) {
+    return <ErrorRetry message="Impossible de charger les comptes parents." onRetry={refetch} />;
+  }
   return (
     <div>
       <FormField label="Parent ou tuteur" required error={fieldState.error?.message}>

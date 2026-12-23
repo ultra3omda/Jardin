@@ -132,6 +132,25 @@ describe('The parents of a pupil', () => {
     ]);
   });
 
+  it('are not said to have no account when the accounts could not be read', async () => {
+    let isDown = true;
+    const PARENTS = { items: [account('oncle', 'Hédi')], total: 1 };
+    school([MOTHER], {
+      'GET /api/parents': () => (isDown ? refuseWith(503, 'DOWN') : PARENTS),
+    });
+    const { user, section } = await openParents();
+
+    await user.click(section.getByRole('button', { name: 'Lier un parent' }));
+    const dialog = within(screen.getByRole('dialog'));
+    const retry = await dialog.findByRole('button', { name: 'Réessayer' });
+    expect(dialog.queryByLabelText(/Compte parent/)).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(retry);
+    await user.click(await dialog.findByLabelText(/Compte parent/));
+    expect(await screen.findByRole('option', { name: /Hédi/ })).toBeInTheDocument();
+  });
+
   it('says why a link was refused, in the dialog', async () => {
     school([MOTHER], {
       'POST /api/parent-relations': () => refuseWith(400, 'PARENT_STUDENT_LINK_ALREADY_EXISTS'),
