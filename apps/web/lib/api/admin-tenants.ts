@@ -10,6 +10,9 @@ const ADMIN_BASE = '/api/admin';
 
 export type DomainProvisioningStatus = 'PROVISIONING' | 'ACTIVE' | 'FAILED' | 'NONE';
 
+/** What became of the last invitation to direct a school; null when there is none. */
+export type InviteStatus = 'pending' | 'consumed' | 'expired' | null;
+
 export interface TenantSummary {
   id: string;
   name: string;
@@ -19,8 +22,13 @@ export interface TenantSummary {
   brand: TenantBrand | null;
   createdAt: string;
   usersCount: number;
+  /** Somebody already uses Klasso at the head of the school. */
   adminOnboarded: boolean;
-  inviteStatus: 'pending' | 'consumed' | 'expired' | null;
+  inviteStatus: InviteStatus;
+  /** The address of the last invitation, or of the account prepared for the director. */
+  invitedEmail: string | null;
+  /** Whether the platform can create an address of its own for a school. */
+  isDomainAutomated: boolean;
   /** Custom domain assigned to this tenant, if any. */
   customDomain: string | null;
   /** Current provisioning status of the custom domain. Defaults to 'NONE'. */
@@ -35,6 +43,13 @@ export interface InviteSummary {
   id: string;
   url: string;
   expiresAt: string;
+}
+
+/** An invitation that was sent again, or to another director. */
+export interface SentInvite extends InviteSummary {
+  invitedEmail: string;
+  /** False when the e-mail did not leave: the link is to be passed on by hand. */
+  emailSent: boolean;
 }
 
 export interface CreateTenantResponse {
@@ -70,8 +85,18 @@ export async function createTenant(
   return apiPost(`${ADMIN_BASE}/tenants`, token, payload);
 }
 
-export async function resendInvite(token: string, id: string): Promise<InviteSummary> {
-  return apiPost(`${ADMIN_BASE}/tenants/${id}/resend-invite`, token);
+/** Replaces the invitation of a school nobody directs yet. A corrected address is remembered. */
+export async function resendInvite(token: string, id: string, email: string): Promise<SentInvite> {
+  return apiPost(`${ADMIN_BASE}/tenants/${id}/resend-invite`, token, { email });
+}
+
+/** Invites one more director to a school that is in use. */
+export async function inviteDirector(
+  token: string,
+  id: string,
+  email: string,
+): Promise<SentInvite> {
+  return apiPost(`${ADMIN_BASE}/tenants/${id}/director-invitations`, token, { email });
 }
 
 /** Retry domain provisioning for a tenant. Returns the updated domain status. */

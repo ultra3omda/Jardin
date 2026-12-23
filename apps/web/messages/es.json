@@ -119,7 +119,12 @@
       "CLASS_NOT_FOUND": "Esta clase no existe o se ha eliminado.",
       "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro.",
       "INVITE_NOT_USABLE": "Este enlace de invitación ya no es válido. Si ya se ha utilizado, inicia sesión; si no, solicita uno nuevo.",
-      "INVITEE_ALREADY_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Inicia sesión o usa «Contraseña olvidada». Si esa cuenta se cerró, solicita una invitación para otra dirección."
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Inicia sesión o usa «Contraseña olvidada». Si esa cuenta se cerró, solicita una invitación para otra dirección.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Invita a otra.",
+      "TENANT_ALREADY_ONBOARDED": "Alguien ya dirige este centro: no queda ninguna invitación que reenviar.",
+      "TENANT_HAS_NO_ADMIN": "No se conoce ninguna dirección para este centro. Indica la del director.",
+      "TENANT_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "DOMAIN_AUTOMATION_DISABLED": "La creación automática de direcciones de centros no está activada."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

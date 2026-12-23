@@ -119,7 +119,12 @@
       "CLASS_NOT_FOUND": "Cette classe n'existe pas ou a été supprimée.",
       "MEAL_PLAN_ALREADY_EXISTS": "Cet élève a déjà un régime alimentaire. Modifiez-le au lieu d'en créer un autre.",
       "INVITE_NOT_USABLE": "Ce lien d'invitation n'est plus valable. S'il a déjà servi, connectez-vous ; sinon, demandez-en un nouveau.",
-      "INVITEE_ALREADY_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Connectez-vous, ou passez par « Mot de passe oublié ». Si ce compte a été fermé, demandez une invitation à une autre adresse."
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Connectez-vous, ou passez par « Mot de passe oublié ». Si ce compte a été fermé, demandez une invitation à une autre adresse.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "Cette adresse a déjà un compte dans cet établissement. Invitez-en une autre.",
+      "TENANT_ALREADY_ONBOARDED": "Quelqu'un dirige déjà cet établissement : il n'y a plus d'invitation à renvoyer.",
+      "TENANT_HAS_NO_ADMIN": "Aucune adresse n'est connue pour cet établissement. Indiquez celle du directeur.",
+      "TENANT_NOT_FOUND": "Cet établissement n'existe pas ou n'existe plus.",
+      "DOMAIN_AUTOMATION_DISABLED": "La création automatique des adresses d'école n'est pas activée."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

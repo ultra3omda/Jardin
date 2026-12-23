@@ -119,7 +119,12 @@
       "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
       "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
       "INVITE_NOT_USABLE": "This invitation link no longer works. If it has already been used, sign in; otherwise, ask for a new one.",
-      "INVITEE_ALREADY_HAS_ACCOUNT": "This address already has an account in this school. Sign in, or use “Forgot password”. If that account was closed, ask for an invitation to another address."
+      "INVITEE_ALREADY_HAS_ACCOUNT": "This address already has an account in this school. Sign in, or use “Forgot password”. If that account was closed, ask for an invitation to another address.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "This address already has an account in this school. Invite another one.",
+      "TENANT_ALREADY_ONBOARDED": "Someone already runs this school: there is no invitation left to send again.",
+      "TENANT_HAS_NO_ADMIN": "No address is known for this school. Enter the head teacher's.",
+      "TENANT_NOT_FOUND": "This school does not exist, or no longer does.",
+      "DOMAIN_AUTOMATION_DISABLED": "Creating school addresses automatically is not turned on."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
