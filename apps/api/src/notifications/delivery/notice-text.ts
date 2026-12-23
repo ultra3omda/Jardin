@@ -15,6 +15,9 @@ const NUMBER_LOCALES: Record<Locale, string> = {
   es: 'es-ES',
 };
 
+/** Dinars are counted in thousandths. */
+const DECIMALS = 3;
+
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
 const MOMENT: Intl.DateTimeFormatOptions = {
   weekday: 'long',
@@ -35,14 +38,24 @@ interface ReaderSettings {
 /** What one reader is told, in their language and by the clock of their school. */
 export function noticeText(notice: Notice, { locale, timeZone }: ReaderSettings): NoticeText {
   const formats: Formats = {
-    money: (amount, currency) =>
-      new Intl.NumberFormat(NUMBER_LOCALES[locale], { style: 'currency', currency }).format(amount),
+    money: (amount, currency) => writtenAmount(amount, currency, locale),
     // Days are stored at midnight UTC.
     day: (day) => formatDateTimeIn('UTC', day, locale, DAY),
     moment: (at) => formatDateTimeIn(timeZone, at, locale, MOMENT),
   };
   const words = write(CATALOGUES[locale], notice, formats);
   return { discreet: { title: words.title, body: words.body }, ...words };
+}
+
+function writtenAmount(amount: number, currency: string, locale: Locale): string {
+  const readers = NUMBER_LOCALES[locale];
+  try {
+    return new Intl.NumberFormat(readers, { style: 'currency', currency }).format(amount);
+  } catch {
+    // Not the code of a currency: an invoice accepts any text, and "DT" is what people write.
+    const digits = amount.toLocaleString(readers, { minimumFractionDigits: DECIMALS });
+    return `${digits} ${currency}`;
+  }
 }
 
 function write<S extends NoticeSubject>(

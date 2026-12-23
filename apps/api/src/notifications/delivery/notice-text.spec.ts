@@ -119,6 +119,13 @@ describe('the text of a notice', () => {
     expect(read({ ...noticeOf('invoice'), currency: 'EUR' }).body).toContain('125,76 €');
   });
 
+  it('still gives an amount whose currency was typed by hand', () => {
+    expect(read({ ...noticeOf('invoice'), currency: 'DT' }).body).toContain('125,755 DT');
+    expect(read({ ...noticeOf('invoice'), amount: 1250.5, currency: 'DT' }).body).toContain(
+      '1 250,500 DT',
+    );
+  });
+
   it('says everything about the amount to pay: the page it leads to may not list it', () => {
     const { body } = read(noticeOf('payment-reminder'));
 
