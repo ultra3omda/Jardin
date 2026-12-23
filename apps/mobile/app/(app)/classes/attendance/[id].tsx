@@ -1,7 +1,7 @@
 import { formatDateTimeIn, isoDateIn } from '@ecole-saas/shared';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
 import {
@@ -12,6 +12,7 @@ import {
   type SheetLine,
 } from '@/lib/api/attendance';
 import { DayField } from '@/components/school-life/day-field';
+import { StatusChoice } from '@/components/school-life/status-choice';
 import { unsavedText } from '@/components/school-life/unsaved-text';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 
@@ -192,52 +193,5 @@ function PupilCard({
         </View>
       )}
     </View>
-  );
-}
-
-function StatusChoice({
-  name,
-  label,
-  color,
-  isChosen,
-  disabled,
-  onChoose,
-}: {
-  /** What a screen reader says: the pupil and the status. */
-  name: string;
-  label: string;
-  color: string;
-  isChosen: boolean;
-  disabled: boolean;
-  onChoose: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onChoose}
-      disabled={disabled}
-      accessibilityRole="radio"
-      accessibilityLabel={name}
-      aria-checked={isChosen}
-      style={{
-        flex: 1,
-        minHeight: 44,
-        borderRadius: radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: isChosen ? color : colors.paper[50],
-        borderWidth: 1,
-        borderColor: isChosen ? color : colors.paper[100],
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 12,
-          fontWeight: '700',
-          color: isChosen ? colors.white : colors.ink[500],
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

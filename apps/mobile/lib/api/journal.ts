@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Platform } from 'react-native';
 
 import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 import { fetchPage, usePagedList, type Page } from './paged-list';
+import { pickAndUpload } from './pick-and-upload';
 
 /**
  * Daily journal of the children: written by the staff, read by their parents.
@@ -137,48 +137,11 @@ export function writeGroupJournal(writing: GroupWriting): Promise<JournalPage> {
   return fetchApi('/api/journal/bulk', { method: 'POST', body: JSON.stringify(writing) });
 }
 
-interface PhotoUploadSlot {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-
-/**
- * Web build only: lets the person take a photo or choose one, sends it to the
- * storage and gives its address. `null` when nothing was chosen, and on a phone
- * app, which has no photo picker yet.
- */
-export async function pickAndUploadJournalPhoto(): Promise<string | null> {
-  if (Platform.OS !== 'web') return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const doc: any = (globalThis as any).document;
-  if (!doc) return null;
-
-  return new Promise((resolve, reject) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    // No `capture`: it opens the camera at once, and the gallery cannot be reached.
-    input.accept = 'image/png,image/jpeg,image/webp';
-    input.oncancel = () => resolve(null);
-    input.onchange = () => {
-      const file: File | undefined = input.files?.[0];
-      if (!file) resolve(null);
-      else uploadJournalPhoto(file).then(resolve, reject);
-    };
-    input.click();
+/** Web build only: `null` when no photo was chosen, and on a phone app. */
+export function pickAndUploadJournalPhoto(): Promise<string | null> {
+  return pickAndUpload({
+    slotPath: '/api/journal/photo-upload-url',
+    accept: 'image/png,image/jpeg,image/webp',
+    failure: "La photo n'a pas été envoyée. Réessayez.",
   });
-}
-
-async function uploadJournalPhoto(file: File): Promise<string> {
-  const signed = await fetchApi<PhotoUploadSlot>('/api/journal/photo-upload-url', {
-    method: 'POST',
-    body: JSON.stringify({ contentType: file.type }),
-  });
-  const sent = await fetch(signed.uploadUrl, {
-    method: 'PUT',
-    body: file,
-    headers: { 'Content-Type': file.type },
-  });
-  if (!sent.ok) throw new Error("La photo n'a pas été envoyée. Réessayez.");
-  return signed.finalUrl;
 }

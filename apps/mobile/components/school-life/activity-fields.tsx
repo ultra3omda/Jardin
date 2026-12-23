@@ -1,11 +1,14 @@
-import { Text, View } from 'react-native';
-
-import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { FormField, Picker } from '@klasso/ui-mobile';
 import { ACTIVITY_CATEGORIES } from '@/lib/api/activities';
 import type { useClassChoices } from '@/lib/api/class-choices';
+import { ChoicesNotLoaded } from './choices-not-loaded';
 import type { ActivityForm } from './use-activity-form';
 
 const NO_CLASS = { value: '', label: 'Aucune classe' };
+
+const NAME_MAX = 160;
+const LOCATION_MAX = 160;
+const DESCRIPTION_MAX = 2000;
 
 interface ActivityFieldsProps {
   form: ActivityForm;
@@ -22,6 +25,7 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         value={texts.name}
         onChangeText={change('name')}
         error={errors.name}
+        maxLength={NAME_MAX}
         placeholder="Atelier peinture"
       />
       <Picker
@@ -60,12 +64,10 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         keyboardType="number-pad"
       />
       {classes.isError ? (
-        <View style={{ marginBottom: 14, gap: 8 }}>
-          <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.status.danger500 }}>
-            Les classes n&apos;ont pas pu être chargées.
-          </Text>
-          <Button label="Réessayer" variant="secondary" onPress={() => void classes.refetch()} />
-        </View>
+        <ChoicesNotLoaded
+          message="Les classes n'ont pas pu être chargées."
+          onRetry={() => void classes.refetch()}
+        />
       ) : (
         <Picker
           label="Classe"
@@ -78,12 +80,14 @@ export function ActivityFields({ form, classes }: ActivityFieldsProps) {
         label="Lieu"
         value={texts.location}
         onChangeText={change('location')}
+        maxLength={LOCATION_MAX}
         placeholder="Salle d'éveil"
       />
       <FormField
         label="Description"
         value={texts.description}
         onChangeText={change('description')}
+        maxLength={DESCRIPTION_MAX}
         multiline
       />
     </>

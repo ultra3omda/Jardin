@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Platform } from 'react-native';
+
 import { fetchApi } from './client';
-import { LIVE_DATA_STALE_MS } from './live-data';
+import { usePagedList } from './paged-list';
+import { pickAndUpload } from './pick-and-upload';
 
 /**
- * Devoirs (TAF). Enseignant : CRUD + suivi des rendus. Parent : devoirs de ses
- * enfants avec statut. Miroir de apps/api/src/homework/*.
+ * Homework: given and followed by the teachers, read by the parents.
+ * Mirrors apps/api/src/homework/homework.controller.ts.
  */
 export type SubmissionStatus = 'PENDING' | 'SUBMITTED' | 'LATE';
 
@@ -27,9 +28,12 @@ export interface Homework {
 }
 
 export interface HomeworkSubmission {
+  /** Empty when nothing was recorded for this pupil. */
   id: string;
   studentId: string;
   studentName: string;
+  /** False for a pupil who handed something in, then left the class. */
+  inClass: boolean;
   status: SubmissionStatus;
   submittedAt?: string | null;
   feedback?: string | null;
@@ -51,6 +55,8 @@ export interface ChildHomework {
   attachmentUrl?: string | null;
   dueDate: string;
   status: SubmissionStatus;
+  /** Whether the teacher recorded this status; when not, it only means "not known". */
+  recorded: boolean;
 }
 
 export interface CreateHomeworkInput {
@@ -62,99 +68,82 @@ export interface CreateHomeworkInput {
   dueDate: string;
 }
 
-export const HOMEWORK_KEYS = {
-  list: (classId?: string) => ['homework', 'list', classId ?? 'all'] as const,
-  detail: (id: string) => ['homework', 'detail', id] as const,
-  myChildren: ['homework', 'my-children'] as const,
-};
+/** Everything about homework is stored in the cache under this key. */
+export const HOMEWORK_KEY = ['homework'] as const;
 
+const LIST_KEY = [...HOMEWORK_KEY, 'list'] as const;
+const detailKey = (id: string) => [...HOMEWORK_KEY, 'detail', id] as const;
+
+/** The homework of the classes the caller follows, the last due first. */
 export function useHomeworkList(classId?: string) {
-  return useQuery({
-    queryKey: HOMEWORK_KEYS.list(classId),
-    queryFn: () =>
-      fetchApi<{ items: Homework[]; total: number }>(
-        `/api/homework${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`,
-      ),
-    staleTime: LIVE_DATA_STALE_MS,
-  });
+  return usePagedList<Homework>(LIST_KEY, '/api/homework', { filters: { classId } });
+}
+
+/** The homework of the children of a parent: one line for each child who has it. */
+export function useChildrenHomework() {
+  return usePagedList<ChildHomework>(
+    [...HOMEWORK_KEY, 'my-children'],
+    '/api/homework/my-children',
+    {
+      idOf: lineOfChild,
+    },
+  );
+}
+
+export function lineOfChild({ id, studentId }: ChildHomework): string {
+  return `${id}-${studentId}`;
 }
 
 export function useHomeworkDetail(id: string) {
   return useQuery({
-    queryKey: HOMEWORK_KEYS.detail(id),
+    queryKey: detailKey(id),
     queryFn: () => fetchApi<HomeworkWithSubmissions>(`/api/homework/${id}`),
     enabled: !!id,
   });
 }
 
-export function useChildrenHomework() {
-  return useQuery({
-    queryKey: HOMEWORK_KEYS.myChildren,
-    queryFn: () => fetchApi<{ items: ChildHomework[]; total: number }>('/api/homework/my-children'),
-    staleTime: LIVE_DATA_STALE_MS,
-  });
-}
-
 export function createHomework(input: CreateHomeworkInput): Promise<Homework> {
-  return fetchApi<Homework>('/api/homework', { method: 'POST', body: JSON.stringify(input) });
-}
-
-export function deleteHomework(id: string): Promise<void> {
-  return fetchApi<void>(`/api/homework/${id}`, { method: 'DELETE' });
-}
-
-export function upsertSubmission(
-  homeworkId: string,
-  studentId: string,
-  status: SubmissionStatus,
-  feedback?: string,
-): Promise<HomeworkWithSubmissions> {
-  return fetchApi<HomeworkWithSubmissions>(`/api/homework/${homeworkId}/submissions`, {
-    method: 'PUT',
-    body: JSON.stringify({ studentId, status, feedback }),
-  });
-}
-
-interface AttachmentUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
+  return fetchApi('/api/homework', { method: 'POST', body: JSON.stringify(input) });
 }
 
 /**
- * Web only: ouvre un sélecteur de fichier, demande une URL signée R2, envoie le
- * fichier puis renvoie l'URL publique finale. Sur natif (Vague 12) → null.
+ * Records where one pupil stands. Each pupil has their own: the teacher goes down
+ * the class without waiting. For a same pupil, the last choice is the one that stays.
  */
-export async function pickAndUploadAttachment(): Promise<string | null> {
-  if (Platform.OS !== 'web') return null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const doc: any = (globalThis as any).document;
-  if (!doc) return null;
+export function useRecordStatus(homeworkId: string, studentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: `homework-${homeworkId}-${studentId}` },
+    mutationFn: (status: SubmissionStatus) =>
+      fetchApi<HomeworkWithSubmissions>(`/api/homework/${homeworkId}/submissions`, {
+        method: 'PUT',
+        body: JSON.stringify({ studentId, status }),
+      }),
+    onSuccess: ({ submissions }) => {
+      const recorded = submissions.find((line) => line.studentId === studentId);
+      // Only this line: the answer may be older than what was recorded for another pupil.
+      queryClient.setQueryData<HomeworkWithSubmissions>(
+        detailKey(homeworkId),
+        (known) =>
+          known &&
+          recorded && {
+            ...known,
+            submissions: known.submissions.map((line) =>
+              line.studentId === studentId ? recorded : line,
+            ),
+          },
+      );
+      void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}
 
-  return new Promise((resolve, reject) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/png,image/jpeg,image/webp,application/pdf';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return resolve(null);
-      try {
-        const signed = await fetchApi<AttachmentUploadResponse>('/api/homework/attachment-upload-url', {
-          method: 'POST',
-          body: JSON.stringify({ contentType: file.type }),
-        });
-        const put = await fetch(signed.uploadUrl, {
-          method: 'PUT',
-          body: file,
-          headers: { 'Content-Type': file.type },
-        });
-        if (!put.ok) throw new Error(`Upload échoué (${put.status})`);
-        resolve(signed.finalUrl);
-      } catch (e) {
-        reject(e instanceof Error ? e : new Error('Upload échoué'));
-      }
-    };
-    input.click();
+/** Web build only: `null` when nothing was chosen, and on a phone app. */
+export function pickAndUploadAttachment(): Promise<string | null> {
+  return pickAndUpload({
+    slotPath: '/api/homework/attachment-upload-url',
+    accept: 'image/png,image/jpeg,image/webp,application/pdf',
+    failure: "La pièce jointe n'a pas été envoyée. Réessayez.",
   });
 }
 
@@ -163,18 +152,7 @@ const STATUS_LABEL: Record<SubmissionStatus, string> = {
   SUBMITTED: 'Rendu',
   LATE: 'En retard',
 };
-export function submissionLabel(s: SubmissionStatus): string {
-  return STATUS_LABEL[s] ?? s;
-}
 
-export function useUpsertSubmission(homeworkId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { studentId: string; status: SubmissionStatus; feedback?: string }) =>
-      upsertSubmission(homeworkId, v.studentId, v.status, v.feedback),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: HOMEWORK_KEYS.detail(homeworkId) });
-      void qc.invalidateQueries({ queryKey: ['homework', 'list'] });
-    },
-  });
+export function submissionLabel(status: SubmissionStatus): string {
+  return STATUS_LABEL[status];
 }

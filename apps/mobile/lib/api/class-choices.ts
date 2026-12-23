@@ -32,6 +32,27 @@ export function classOptions(
   }));
 }
 
+/** The classes someone gives homework to: their own for a teacher, all for the direction. */
+export function useTaughtClassChoices() {
+  const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
+  const thisYear = currentSchoolYear(useSchoolTimeZone());
+  const { data: classes, isLoading, isError, refetch } = useMyClasses(isTeacher);
+  const options = useMemo(
+    () => classOptions(classes ?? [], new Set(), thisYear),
+    [classes, thisYear],
+  );
+  const current = classes?.filter((schoolClass) => yearOf(schoolClass) === thisYear) ?? [];
+
+  return {
+    options,
+    /** The class of this year when there is but one: it needs no choosing. */
+    onlyClassId: current.length === 1 ? (current[0]?.id ?? '') : '',
+    isLoading,
+    isError: isError && !classes,
+    refetch,
+  };
+}
+
 /** The classes to choose from in a classroom screen, and the one of the teacher. */
 export function useClassChoices() {
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';

@@ -1,0 +1,79 @@
+import { isoDateIn } from '@ecole-saas/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { useTaughtClassChoices } from '@/lib/api/class-choices';
+import { HOMEWORK_KEY, createHomework, type Homework } from '@/lib/api/homework';
+import { dayAfter, isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+
+/** What the form shows. A class left undefined is the only one of the teacher. */
+export interface HomeworkTexts {
+  classId?: string;
+  subjectId: string;
+  title: string;
+  instructions: string;
+  dueDate: string;
+  attachmentUrl: string;
+}
+
+export type HomeworkErrors = Partial<Record<keyof HomeworkTexts, string>>;
+
+/** Homework is most often given from one lesson to the same one the week after. */
+const USUAL_DELAY_DAYS = 7;
+
+function findErrors(texts: HomeworkTexts): HomeworkErrors {
+  return {
+    classId: texts.classId ? undefined : 'Classe requise',
+    title: texts.title.trim() ? undefined : 'Titre requis',
+    instructions: texts.instructions.trim() ? undefined : 'Consigne requise',
+    dueDate: isCalendarDay(texts.dueDate) ? undefined : 'Écrivez la date ainsi : 2026-10-15',
+  };
+}
+
+export function useHomeworkForm(onSaved: (homework: Homework) => void) {
+  const timeZone = useSchoolTimeZone();
+  const queryClient = useQueryClient();
+  const classes = useTaughtClassChoices();
+  const [errors, setErrors] = useState<HomeworkErrors>({});
+  const [typed, setTyped] = useState<HomeworkTexts>(() => ({
+    subjectId: '',
+    title: '',
+    instructions: '',
+    dueDate: dayAfter(isoDateIn(timeZone), USUAL_DELAY_DAYS),
+    attachmentUrl: '',
+  }));
+  const texts = { ...typed, classId: typed.classId ?? classes.onlyClassId };
+
+  const saving = useMutation({
+    mutationFn: createHomework,
+    onSuccess: (homework) => {
+      void queryClient.invalidateQueries({ queryKey: HOMEWORK_KEY });
+      onSaved(homework);
+    },
+  });
+
+  return {
+    texts,
+    errors,
+    classes,
+    change: (field: keyof HomeworkTexts) => (text: string) =>
+      setTyped((known) => ({ ...known, [field]: text })),
+    save: () => {
+      const found = findErrors(texts);
+      setErrors(found);
+      if (Object.values(found).some(Boolean)) return;
+      saving.mutate({
+        classId: texts.classId,
+        subjectId: texts.subjectId || undefined,
+        title: texts.title.trim(),
+        instructions: texts.instructions.trim(),
+        dueDate: texts.dueDate,
+        attachmentUrl: texts.attachmentUrl || undefined,
+      });
+    },
+    isSaving: saving.isPending,
+    saveError: saving.error,
+  };
+}
+
+export type HomeworkForm = ReturnType<typeof useHomeworkForm>;
