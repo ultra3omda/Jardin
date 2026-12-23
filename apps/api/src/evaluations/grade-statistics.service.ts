@@ -72,28 +72,12 @@ export class GradeStatisticsService {
    */
   async forParent(user: AuthenticatedUser, gradePeriodId?: string): Promise<ChildGradesDto[]> {
     const tenantId = schoolOf(user);
-    const [links, term] = await Promise.all([
-      this.prisma.parentStudent.findMany({
-        where: { tenantId, parentUserId: user.id, student: { deletedAt: null } },
-        select: {
-          student: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              classroom: true,
-              classId: true,
-              class: { select: { name: true } },
-            },
-          },
-        },
-        orderBy: { student: { firstName: 'asc' } },
-      }),
+    const [children, term] = await Promise.all([
+      this.childrenOf(tenantId, user.id),
       gradePeriodId
         ? this.termOfSchool(tenantId, gradePeriodId)
         : findCurrentTerm(this.prisma, tenantId),
     ]);
-    const children = links.map(({ student }) => student);
     const evaluations = term ? await this.testsOf(tenantId, term.id, children) : [];
 
     return children.map((child) => {
@@ -211,6 +195,26 @@ export class GradeStatisticsService {
         studentCount: _count.students,
       };
     });
+  }
+
+  private async childrenOf(tenantId: string, parentUserId: string) {
+    const links = await this.prisma.parentStudent.findMany({
+      where: { tenantId, parentUserId, student: { deletedAt: null } },
+      select: {
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            classroom: true,
+            classId: true,
+            class: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { student: { firstName: 'asc' } },
+    });
+    return links.map(({ student }) => student);
   }
 
   /** The tests of the term where one of these pupils has a grade, or given to their class. */

@@ -27,11 +27,10 @@ export class BulletinDraftsService {
     });
     if (!period) throw refuse.periodNotFound();
 
-    const studentId = { in: studentIds };
     const [tenant, pupils, evaluations] = await Promise.all([
       this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
       this.prisma.student.findMany({
-        where: { id: studentId, tenantId, deletedAt: null },
+        where: { id: { in: studentIds }, tenantId, deletedAt: null },
         select: {
           id: true,
           firstName: true,
@@ -41,18 +40,7 @@ export class BulletinDraftsService {
         },
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
       }),
-      this.prisma.evaluation.findMany({
-        where: { tenantId, gradePeriodId, grades: { some: { studentId } } },
-        select: {
-          title: true,
-          date: true,
-          maxScore: true,
-          class: { select: { name: true } },
-          subject: { select: { id: true, name: true, coefficient: true } },
-          grades: { where: { studentId }, select: { studentId: true, score: true } },
-        },
-        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-      }),
+      this.gradedTests(tenantId, gradePeriodId, studentIds),
     ]);
 
     return pupils.map(({ class: today, classroom, ...pupil }) => {
@@ -69,6 +57,23 @@ export class BulletinDraftsService {
         schoolName: tenant?.name ?? 'École',
         evaluations: own,
       });
+    });
+  }
+
+  /** The tests of the term where one of these pupils has a grade, whatever the class. */
+  private gradedTests(tenantId: string, gradePeriodId: string, studentIds: string[]) {
+    const studentId = { in: studentIds };
+    return this.prisma.evaluation.findMany({
+      where: { tenantId, gradePeriodId, grades: { some: { studentId } } },
+      select: {
+        title: true,
+        date: true,
+        maxScore: true,
+        class: { select: { name: true } },
+        subject: { select: { id: true, name: true, coefficient: true } },
+        grades: { where: { studentId }, select: { studentId: true, score: true } },
+      },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     });
   }
 }
