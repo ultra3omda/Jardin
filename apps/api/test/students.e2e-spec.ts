@@ -418,8 +418,8 @@ describe('Students (e2e)', () => {
   it('Bulk import dry-run returns counts without inserting', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkA,One,2017-01-01,M,CM1,bulk1@${EMAIL_DOMAIN}`,
-      `BulkA,Two,2018-05-05,F,CM1,bulk2@${EMAIL_DOMAIN}`,
+      `BulkA,One,2017-01-01,M,CP-A,bulk1@${EMAIL_DOMAIN}`,
+      `BulkA,Two,2018-05-05,F,CP-A,bulk2@${EMAIL_DOMAIN}`,
     ].join('\n');
     const beforeCount = await prisma.student.count({
       where: { tenantId: tenantAId, firstName: 'BulkA' },
@@ -442,7 +442,7 @@ describe('Students (e2e)', () => {
   it('Bulk import commits when dryRun=false and all rows valid', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkB,Three,2017-01-01,M,CM2,bulk3@${EMAIL_DOMAIN}`,
+      `BulkB,Three,2017-01-01,M,CP-A,bulk3@${EMAIL_DOMAIN}`,
     ].join('\n');
     const res = await request(app.getHttpServer())
       .post('/api/students/bulk-import?dryRun=false')

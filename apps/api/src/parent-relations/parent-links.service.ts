@@ -7,7 +7,12 @@ import { type AuditActor, AuditTrailService } from '../common/audit/audit-trail.
 import { normalizeEmail } from '../users/accounts/new-account';
 
 /** How a parent came to see a child. Kept in the audit trail. */
-export type LinkOrigin = 'manual' | 'student_created' | 'student_updated' | 'account_opened';
+export type LinkOrigin =
+  | 'manual'
+  | 'student_created'
+  | 'student_updated'
+  | 'student_imported'
+  | 'account_opened';
 
 /** Who opens or closes a file, for the audit trail. */
 export interface LinkAuthor {
@@ -74,6 +79,36 @@ export class ParentLinksService {
       tx,
     );
     return created;
+  }
+
+  /** Same for the new pupils of a file: one trace, with every pair in it. */
+  async openMany(
+    tx: Prisma.TransactionClient,
+    links: readonly NewParentLink[],
+    origin: LinkOrigin,
+    { actor, meta }: LinkAuthor,
+  ): Promise<void> {
+    if (links.length === 0) return;
+    await tx.parentStudent.createMany({
+      data: links.map((link) => ({ id: createId(), ...link })),
+    });
+    await this.audit.record(
+      {
+        action: 'parent_link.created',
+        resource: 'parent_link',
+        metadata: {
+          origin,
+          links: links.map(({ parentUserId, studentId, relationType }) => ({
+            parentUserId,
+            studentId,
+            relationType,
+          })),
+        },
+      },
+      actor,
+      meta,
+      tx,
+    );
   }
 
   /** Same, unless the parent already sees the child. */

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -67,17 +68,25 @@ export class StudentsController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
-      'Bulk import students from CSV (SCHOOL_ADMIN only). dryRun=true by default — explicit ?dryRun=false to commit.',
+      'Bulk import students from CSV or Excel (SCHOOL_ADMIN only). dryRun=true by default — explicit ?dryRun=false to commit.',
+    description:
+      'Every line gets a verdict. Nothing is written while one is an `error`; a pupil already registered is left as is.',
   })
   @ApiResponse({ status: 200, type: BulkImportResponseDto })
-  async bulkImportCsv(
+  async bulkImportFile(
     @CurrentUser() user: AuthenticatedUser,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined,
     @Query('dryRun') dryRun: string | undefined,
     @Req() req: Request,
   ): Promise<BulkImportResponseDto> {
+    if (!file) {
+      throw new BadRequestException({
+        code: 'FILE_REQUIRED',
+        message: 'Choisissez un fichier à importer.',
+      });
+    }
     const isDryRun = dryRun !== 'false';
-    return this.bulkImport.importCsv(file.buffer, isDryRun, user, getRequestMeta(req));
+    return this.bulkImport.importFile(file, isDryRun, user, getRequestMeta(req));
   }
 
   @Post()

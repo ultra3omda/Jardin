@@ -16,8 +16,8 @@ export async function schoolYearToday(db: Db, tenantId: string): Promise<string>
   return currentSchoolYear(school?.timezone);
 }
 
-/** Case, accents, spaces and punctuation: `cp a` and `CP-A` are the same class to a reader. */
-function fold(name: string): string {
+/** Case, accents, spaces and punctuation: `cp a` and `CP-A` are the same name to a reader. */
+export function foldName(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[^\p{L}\p{N}]/gu, '')
@@ -34,7 +34,7 @@ export function matchClass<T extends ClassRef>(classes: readonly T[], name: stri
   const exact = classes.find((candidate) => candidate.name === typed);
   if (exact) return exact;
 
-  const close = classes.filter((candidate) => fold(candidate.name) === fold(typed));
+  const close = classes.filter((candidate) => foldName(candidate.name) === foldName(typed));
   return close.length === 1 ? (close[0] ?? null) : null;
 }
 

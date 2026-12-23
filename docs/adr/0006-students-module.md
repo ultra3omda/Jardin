@@ -64,6 +64,10 @@ Une liste ne contient jamais de note médicale, d'adresse ni de scolarité anté
 
 `ALUMNI` (diplômé ou parti) sort des listes, des sélecteurs et des comptes, et redevient `ACTIVE` dès qu'une classe lui est donnée. Supprimer un élève l'archive : la direction consulte les archives (`GET /students?status=ARCHIVED`) et peut le rétablir (`POST /students/:id/restore`).
 
+### R5 — L'import donne un verdict sur chaque ligne et ne fait qu'ajouter
+
+`POST /students/bulk-import` lit un CSV (UTF-8 avec ou sans BOM, Windows-1252 ; virgule, point-virgule ou tabulation) ou un classeur Excel. Chaque ligne reçoit un verdict : `new`, `known` (même prénom, même nom, même date de naissance : déjà inscrit) ou `error`. Une classe inconnue est une erreur ; un parent sans compte n'en est pas une, il sera rattaché à l'ouverture de son compte (R1). L'import n'écrit rien tant qu'une ligne est en erreur, et ne modifie jamais un élève déjà inscrit : il ne le change pas de classe et ne lui rattache pas un parent, qui a pu être retiré volontairement.
+
 ## Alternatives rejetées
 
 - **Entité `Class` relationnelle dès V2** : rejeté → `classroom: string` libre, V4 introduira `Class` quand le module Enseignants & Emplois du temps arrivera. Migration data V4 mappera les strings vers les nouvelles entités.
