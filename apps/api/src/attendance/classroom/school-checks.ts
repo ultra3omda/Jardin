@@ -17,15 +17,17 @@ export function currentPupilsOf(tenantId: string, classId: string): Prisma.Stude
   return { tenantId, classId, status: StudentStatus.ACTIVE, deletedAt: null };
 }
 
+export type Child = Pick<Student, 'id' | 'classId' | 'firstName' | 'lastName'>;
+
 /** The children of a parent who are still at the school, with their class. */
 export async function childrenOf(
   db: FamilyDb,
   tenantId: string,
   parentUserId: string,
-): Promise<Pick<Student, 'id' | 'classId'>[]> {
+): Promise<Child[]> {
   const links = await db.parentStudent.findMany({
     where: { tenantId, parentUserId, student: { deletedAt: null } },
-    select: { student: { select: { id: true, classId: true } } },
+    select: { student: { select: { id: true, classId: true, firstName: true, lastName: true } } },
   });
   return links.map(({ student }) => student);
 }

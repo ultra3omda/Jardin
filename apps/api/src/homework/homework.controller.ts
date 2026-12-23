@@ -10,24 +10,31 @@ import {
   Post,
   Put,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   CreateHomeworkDto,
   HomeworkAttachmentUploadDto,
   HomeworkAttachmentUploadResponseDto,
   HomeworkResponseDto,
   HomeworkWithSubmissionsDto,
+  ListChildHomeworkQueryDto,
   ListChildHomeworkResponseDto,
+  ListHomeworkQueryDto,
   ListHomeworkResponseDto,
   UpdateHomeworkDto,
   UpsertSubmissionDto,
 } from './dto/homework.dto';
+import { FamilyHomeworkService } from './family-homework.service';
+import { HomeworkTrackingService } from './homework-tracking.service';
 import { HomeworkService } from './homework.service';
 
 /** Devoirs (TAF). */
@@ -35,7 +42,11 @@ import { HomeworkService } from './homework.service';
 @ApiBearerAuth()
 @Controller('homework')
 export class HomeworkController {
-  constructor(private readonly service: HomeworkService) {}
+  constructor(
+    private readonly service: HomeworkService,
+    private readonly tracking: HomeworkTrackingService,
+    private readonly families: FamilyHomeworkService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -51,21 +62,24 @@ export class HomeworkController {
 
   @Get()
   @Roles(UserRole.TEACHER, UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'List homework (optional ?classId=)' })
+  @ApiOperation({ summary: 'List homework (a teacher: of their classes, and what they wrote)' })
   @ApiResponse({ status: 200, type: ListHomeworkResponseDto })
   list(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('classId') classId?: string,
+    @Query() query: ListHomeworkQueryDto,
   ): Promise<ListHomeworkResponseDto> {
-    return this.service.list(classId, user);
+    return this.service.list(query, user);
   }
 
   @Get('my-children')
   @Roles(UserRole.PARENT)
   @ApiOperation({ summary: "Homework for the parent's children (with each child's status)" })
   @ApiResponse({ status: 200, type: ListChildHomeworkResponseDto })
-  myChildren(@CurrentUser() user: AuthenticatedUser): Promise<ListChildHomeworkResponseDto> {
-    return this.service.myChildren(user);
+  myChildren(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListChildHomeworkQueryDto,
+  ): Promise<ListChildHomeworkResponseDto> {
+    return this.families.list(query, user);
   }
 
   @Post('attachment-upload-url')
@@ -77,7 +91,7 @@ export class HomeworkController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: HomeworkAttachmentUploadDto,
   ): Promise<HomeworkAttachmentUploadResponseDto> {
-    return this.service.getAttachmentUploadUrl(dto.contentType, user);
+    return this.service.openAttachmentUpload(dto.contentType, user);
   }
 
   @Get(':id')
@@ -88,7 +102,7 @@ export class HomeworkController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<HomeworkWithSubmissionsDto> {
-    return this.service.findById(id, user);
+    return this.tracking.open(id, user);
   }
 
   @Patch(':id')
@@ -99,16 +113,21 @@ export class HomeworkController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateHomeworkDto,
+    @Req() req: Request,
   ): Promise<HomeworkResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.service.update(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.TEACHER, UserRole.SCHOOL_ADMIN)
   @ApiOperation({ summary: 'Soft-delete a homework' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, user, getRequestMeta(req));
   }
 
   @Put(':id/submissions')
@@ -119,7 +138,8 @@ export class HomeworkController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpsertSubmissionDto,
+    @Req() req: Request,
   ): Promise<HomeworkWithSubmissionsDto> {
-    return this.service.upsertSubmission(id, dto, user);
+    return this.tracking.track(id, dto, user, getRequestMeta(req));
   }
 }
