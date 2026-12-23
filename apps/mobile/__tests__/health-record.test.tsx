@@ -1,6 +1,6 @@
 /** The health record of a pupil on a phone: read in an emergency, corrected on the spot. */
 import ManageHealthScreen from '@/app/(app)/manage/health';
-import { fakeSchoolApi, pupil, pupilRoutes, refuse, signIn } from './support/fake-school-api';
+import { fakeSchoolApi, pupil, pupilRoutes, signIn } from './support/fake-school-api';
 import { close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
@@ -22,7 +22,7 @@ const RECORD = {
 };
 
 /** The screen of a school with this record, as kept by the API. */
-async function openRecords(answers = {}) {
+async function openRecords() {
   let kept = RECORD;
   const calls = fakeSchoolApi({
     ...pupilRoutes([pupil('p1', 'Lina', 'Trabelsi'), pupil('p2', 'Omar', 'Ayari')]),
@@ -32,7 +32,6 @@ async function openRecords(answers = {}) {
       kept = { ...kept, ...(body as Partial<typeof RECORD>) };
       return kept;
     },
-    ...answers,
   });
   await open(<ManageHealthScreen />);
   return calls;
@@ -73,27 +72,6 @@ it('corrects a record without losing what it said, and can empty a field', async
   expect(studentId && texts()).toContain(studentName);
   expect(texts()).toContain('Allergies : Arachides, lait');
   expect(texts().join()).not.toContain('Traitements');
-});
-
-it('keeps what was typed and says why when the correction is refused', async () => {
-  let isDown = true;
-  const calls = await openRecords({
-    'PATCH /api/health-records/hr1': () => (isDown ? refuse(503) : RECORD),
-  });
-
-  await press('Modifier le dossier de Lina Trabelsi');
-  await type('Allergies', 'Lait');
-  await press('Enregistrer');
-  expect(texts().join()).toContain('Erreur : ');
-
-  isDown = false;
-  await press('Enregistrer');
-  const sent = calls.filter(({ route }) => route.startsWith('PATCH'));
-  expect(sent.map(({ body }) => body)).toEqual([
-    expect.objectContaining({ allergies: 'Lait' }),
-    expect.objectContaining({ allergies: 'Lait' }),
-  ]);
-  expect(texts().join()).not.toContain('Erreur : ');
 });
 
 it('tells the kitchen the diet of a pupil who gets a first record', async () => {

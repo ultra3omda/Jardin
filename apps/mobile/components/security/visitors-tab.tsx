@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { Button, Fab, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
+import { Fab, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
+import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
   VISITOR_LOGS_KEY,
   createVisitorLog,
@@ -70,17 +71,18 @@ export function VisitorsTab() {
         title="Entrée visiteur"
         onClose={() => setOpen(false)}
         footer={
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Button label="Annuler" variant="secondary" onPress={() => setOpen(false)} /></View>
-            <View style={{ flex: 1 }}><Button label="Enregistrer" onPress={submit} loading={createM.isPending} /></View>
-          </View>
+          <SheetFooter
+            submitLabel="Enregistrer"
+            onSubmit={submit}
+            onCancel={() => setOpen(false)}
+            saving={createM}
+          />
         }
       >
         <FormField label="Nom du visiteur" required value={visitorName} onChangeText={setVisitorName} error={errors.visitorName} placeholder="Mme Dupont" />
         <FormField label="Motif" value={reason} onChangeText={setReason} placeholder="RDV direction…" />
         <FormField label="N° de badge" value={badgeNumber} onChangeText={setBadgeNumber} placeholder="Optionnel" />
         <Text style={{ fontSize: 12, color: colors.ink[500] }}>L&apos;heure d&apos;entrée est enregistrée automatiquement.</Text>
-        {createM.error ? <Text style={{ fontSize: 13, color: colors.status.danger500 }}>Erreur : {(createM.error as Error).message}</Text> : null}
       </FormSheet>
 
       {toDelete ? (

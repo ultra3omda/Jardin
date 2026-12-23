@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
-import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
+import { SheetFooter } from '@/components/ui/sheet-footer';
 import { MEALS_KEY } from '@/lib/api/canteen';
 import {
   HEALTH_RECORDS_KEY,
@@ -48,13 +48,8 @@ const FIELDS: TextField[] = [
 const contentOf = (record: HealthRecord | null): HealthRecordContent =>
   Object.fromEntries(FIELDS.map(({ name }) => [name, record?.[name] ?? '']));
 
-interface HealthRecordSheetProps {
-  /** The record to correct; `null` to write that of a pupil who has none. */
-  record: HealthRecord | null;
-  onClose: () => void;
-}
-
-export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
+/** What is typed in the form, and what saving it does. */
+function useHealthRecordForm(record: HealthRecord | null, onSaved: () => void) {
   const queryClient = useQueryClient();
   const [studentId, setStudentId] = useState('');
   const [content, setContent] = useState(() => contentOf(record));
@@ -68,7 +63,7 @@ export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HEALTH_RECORDS_KEY });
       void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
-      onClose();
+      onSaved();
     },
   });
 
@@ -78,44 +73,46 @@ export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
     if (!isMissing) saving.mutate();
   }
 
+  const pupilError = isPupilMissing && !studentId ? 'Élève requis' : undefined;
+  return { studentId, setStudentId, pupilError, content, setContent, saving, submit };
+}
+
+interface HealthRecordSheetProps {
+  /** The record to correct; `null` to write that of a pupil who has none. */
+  record: HealthRecord | null;
+  onClose: () => void;
+}
+
+export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
+  const form = useHealthRecordForm(record, onClose);
   return (
     <FormSheet
       visible
       title={record ? `Dossier santé de ${record.studentName}` : 'Dossier santé'}
       onClose={onClose}
       footer={
-        <View style={{ gap: 12 }}>
-          {/* Not after the fields: there are too many of them for it to be seen. */}
-          {saving.error ? (
-            <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
-              Erreur : {saving.error.message}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Button label="Annuler" variant="secondary" onPress={onClose} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label="Enregistrer" onPress={submit} loading={saving.isPending} />
-            </View>
-          </View>
-        </View>
+        <SheetFooter
+          submitLabel="Enregistrer"
+          onSubmit={form.submit}
+          onCancel={onClose}
+          saving={form.saving}
+        />
       }
     >
       {record ? null : (
         <StudentPicker
           required
-          value={studentId}
-          onChange={setStudentId}
-          error={isPupilMissing && !studentId ? 'Élève requis' : undefined}
+          value={form.studentId}
+          onChange={form.setStudentId}
+          error={form.pupilError}
         />
       )}
       {FIELDS.map(({ name, ...field }) => (
         <FormField
           key={name}
           {...field}
-          value={content[name]}
-          onChangeText={(text) => setContent((before) => ({ ...before, [name]: text }))}
+          value={form.content[name]}
+          onChangeText={(text) => form.setContent((before) => ({ ...before, [name]: text }))}
         />
       ))}
     </FormSheet>

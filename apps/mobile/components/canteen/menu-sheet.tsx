@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { isoDateIn } from '@ecole-saas/shared';
-import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet } from '@klasso/ui-mobile';
+import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
   MEALS_KEY,
   MENUS_KEY,
@@ -25,14 +25,8 @@ const COURSES = [
   { name: 'vegetarian', label: 'Option végétarienne', placeholder: 'Gratin de légumes…' },
 ] as const;
 
-interface MenuSheetProps {
-  /** The menu to correct, which stays on its day; `null` to write another one. */
-  menu: CanteenMenu | null;
-  onClose: () => void;
-}
-
-/** Writes what the canteen serves on a day. */
-export function MenuSheet({ menu, onClose }: MenuSheetProps) {
+/** What is typed in the form, and what saving it does. */
+function useMenuForm(menu: CanteenMenu | null, onSaved: () => void) {
   const queryClient = useQueryClient();
   const timeZone = useSchoolTimeZone();
   const [date, setDate] = useState(() => isoDateIn(timeZone));
@@ -53,7 +47,7 @@ export function MenuSheet({ menu, onClose }: MenuSheetProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MENUS_KEY });
       void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
-      onClose();
+      onSaved();
     },
   });
 
@@ -63,40 +57,39 @@ export function MenuSheet({ menu, onClose }: MenuSheetProps) {
     if (isDay) saving.mutate();
   }
 
+  return { date, setDate, dateError, dishes, setDishes, courses, setCourses, saving, submit };
+}
+
+interface MenuSheetProps {
+  /** The menu to correct, which stays on its day; `null` to write another one. */
+  menu: CanteenMenu | null;
+  onClose: () => void;
+}
+
+/** Writes what the canteen serves on a day. */
+export function MenuSheet({ menu, onClose }: MenuSheetProps) {
+  const form = useMenuForm(menu, onClose);
   return (
     <FormSheet
       visible
       title={menu ? `Menu du ${dayName(menu.date)}` : 'Nouveau menu'}
       onClose={onClose}
       footer={
-        <View style={{ gap: 12 }}>
-          {saving.error ? (
-            <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
-              Erreur : {saving.error.message}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Button label="Annuler" variant="secondary" onPress={onClose} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label={menu ? 'Enregistrer' : 'Créer'}
-                onPress={submit}
-                loading={saving.isPending}
-              />
-            </View>
-          </View>
-        </View>
+        <SheetFooter
+          submitLabel={menu ? 'Enregistrer' : 'Créer'}
+          onSubmit={form.submit}
+          onCancel={onClose}
+          saving={form.saving}
+        />
       }
     >
       {menu ? null : (
         <FormField
           label="Date"
           required
-          value={date}
-          onChangeText={setDate}
-          error={dateError}
+          value={form.date}
+          onChangeText={form.setDate}
+          error={form.dateError}
           placeholder="AAAA-MM-JJ"
           autoCapitalize="none"
           keyboardType="numbers-and-punctuation"
@@ -107,11 +100,11 @@ export function MenuSheet({ menu, onClose }: MenuSheetProps) {
           key={name}
           {...field}
           maxLength={MAX_COURSE_LENGTH}
-          value={courses[name]}
-          onChangeText={(text) => setCourses((before) => ({ ...before, [name]: text }))}
+          value={form.courses[name]}
+          onChangeText={(text) => form.setCourses((before) => ({ ...before, [name]: text }))}
         />
       ))}
-      <DishChoice chosen={dishes} onChange={setDishes} />
+      <DishChoice chosen={form.dishes} onChange={form.setDishes} />
     </FormSheet>
   );
 }

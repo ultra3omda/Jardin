@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { localDateTimeToIso } from '@ecole-saas/shared';
-import { Button, FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
+import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import {
   INCIDENT_TYPE_OPTIONS,
@@ -56,14 +56,12 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       title="Nouvel incident"
       onClose={onClose}
       footer={
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Signaler" onPress={submit} loading={creation.isPending} />
-          </View>
-        </View>
+        <SheetFooter
+          submitLabel="Signaler"
+          onSubmit={submit}
+          onCancel={onClose}
+          saving={creation}
+        />
       }
     >
       <Picker
@@ -95,11 +93,6 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
         error={errors.description}
         placeholder="Ce qui s'est passé…"
       />
-      {creation.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
-          Erreur : {creation.error.message}
-        </Text>
-      ) : null}
     </FormSheet>
   );
 }

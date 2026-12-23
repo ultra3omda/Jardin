@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { SheetFooter } from '@/components/ui/sheet-footer';
 import { MEALS_KEY } from '@/lib/api/canteen';
 import {
   MEAL_PLANS_KEY,
@@ -51,18 +52,12 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
       title={`Régime — ${student.firstName}`}
       onClose={onClose}
       footer={
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              label="Enregistrer"
-              onPress={() => saving.mutate()}
-              loading={saving.isPending}
-            />
-          </View>
-        </View>
+        <SheetFooter
+          submitLabel="Enregistrer"
+          onSubmit={() => saving.mutate()}
+          onCancel={onClose}
+          saving={saving}
+        />
       }
     >
       <RegimeChoice value={regime} onChange={setRegime} />
@@ -78,11 +73,6 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
         onChangeText={setNotes}
         placeholder="Précisions éventuelles"
       />
-      {saving.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 8 }}>
-          Erreur : {saving.error.message}
-        </Text>
-      ) : null}
       {plan ? (
         <Button label="Supprimer ce régime" variant="ghost" onPress={() => setRemoving(true)} />
       ) : null}
