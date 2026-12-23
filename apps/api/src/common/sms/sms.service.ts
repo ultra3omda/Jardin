@@ -15,6 +15,21 @@ export interface SmsResult {
 
 const SUCCESS_KEY = 'SMS_SENT_SUCCESSFULLY';
 
+const TUNISIA = '216';
+/** Length of a Tunisian number without the code of the country. */
+const LOCAL_DIGITS = 8;
+
+/** The number as the provider dials it, however it was typed: `+21620123456`. */
+function toE164(typed: string): string {
+  const digits = typed.replace(/\D/g, '');
+  const number = digits.replace(/^0+/, '');
+  const isInternational =
+    typed.trim().startsWith('+') ||
+    digits.startsWith('00') ||
+    (number.length > LOCAL_DIGITS && number.startsWith(TUNISIA));
+  return isInternational ? `+${number}` : `+${TUNISIA}${number}`;
+}
+
 /**
  * GTM — Orange Tunisie SMS sender (BulkSmsAPI, unitary `sendSms`).
  * See docs/notifications/orange-sms.md.
@@ -73,7 +88,7 @@ export class SmsService {
     const refusal = await this.findRefusal();
     if (refusal) return refusal;
 
-    const contact = this.toE164(to);
+    const contact = toE164(to);
     // undici cannot emit two distinct Authorization headers; Orange's reference
     // sends Bearer (gateway) + Basic (account) — concatenated here.
     const headers: Record<string, string> = {
@@ -119,14 +134,6 @@ export class SmsService {
       this.logger.error(`SMS not sent, the school could not be read: ${error}`);
       return { success: false, error };
     }
-  }
-
-  /** Normalise a TN number to +216 international format. */
-  private toE164(raw: string): string {
-    const trimmed = raw.trim().replace(/\s+/g, '');
-    if (trimmed.startsWith('+')) return trimmed;
-    const digits = trimmed.replace(/^0+/, '');
-    return digits.startsWith('216') ? `+${digits}` : `+216${digits}`;
   }
 
   /** Redact a phone number for safe logging (PII — never log in full). */

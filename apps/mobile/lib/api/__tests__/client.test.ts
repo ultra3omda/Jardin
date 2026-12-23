@@ -25,7 +25,7 @@ describe('fetchApi errors', () => {
         json(400, {
           code: 'TENANT_SLUG_REQUIRED',
           message: 'Multiple accounts match this email. Specify tenantSlug.',
-          availableTenantSlugs: ['smiley', 'demo-ecole'],
+          availableTenantSlugs: ['les-jasmins', 'demo-ecole'],
         }),
     });
 
@@ -33,7 +33,7 @@ describe('fetchApi errors', () => {
 
     expect(error.status).toBe(400);
     expect(error.code).toBe('TENANT_SLUG_REQUIRED');
-    expect(error.details?.availableTenantSlugs).toEqual(['smiley', 'demo-ecole']);
+    expect(error.details?.availableTenantSlugs).toEqual(['les-jasmins', 'demo-ecole']);
   });
 
   it('says a refusal in the words of the server when they are meant for users', async () => {

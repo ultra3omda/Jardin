@@ -148,10 +148,10 @@ describe('dedupeParentsByPhone', () => {
     const map = dedupeParentsByPhone([
       { student_id: '1', phone: '00000001' },
       { student_id: '2', phone: '00000001' },
-      { student_id: '3', phone: '99887766' },
+      { student_id: '3', phone: '00000002' },
     ] as any);
     expect(map.get('00000001')).toEqual(['1', '2']);
-    expect(map.get('99887766')).toEqual(['3']);
+    expect(map.get('00000002')).toEqual(['3']);
   });
 });
 describe('matchPaymentToStudent', () => {

@@ -34,7 +34,7 @@ function build(
 
 const ENABLED = {
   'sms.bearerToken': 'bearer_test',
-  'sms.email': 'imed@klasso.tn',
+  'sms.email': 'sms@klasso.test',
   'sms.password': 'secret',
   'sms.host': 'inside.api.orange.tn',
   'sms.sendPath': '/BulkSmsAPI/1.0/campaigns/basicApi/sendSms',
@@ -128,13 +128,25 @@ describe('SmsService (Orange)', () => {
     expect(await build(ENABLED).send('20123456', 'x')).toMatchObject({ success: false });
   });
 
-  it('keeps an already-international number unchanged', async () => {
+  it.each([
+    ['20123456', '+21620123456'],
+    ['+216 20 123 456', '+21620123456'],
+    ['21620123456', '+21620123456'],
+    ['0021620123456', '+21620123456'],
+    ['(+216) 20.123-456', '+21620123456'],
+    // Eight digits are a number of the country, whatever they start with.
+    ['21612345', '+21621612345'],
+    ['+33 6 12 34 56 78', '+33612345678'],
+    ['0033 6 12 34 56 78', '+33612345678'],
+  ])('sends to « %s » as %s', async (typed, dialled) => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue({ status: 200, json: async () => ({ key: 'SMS_SENT_SUCCESSFULLY' }) });
     vi.stubGlobal('fetch', fetchMock);
-    await build(ENABLED).send('+21698765432', 'x');
+
+    await build(ENABLED).send(typed, 'x');
+
     const body = JSON.parse(String(fetchMock.mock.calls[0]![1].body));
-    expect(body.contacts).toEqual(['+21698765432']);
+    expect(body.contacts).toEqual([dialled]);
   });
 });
