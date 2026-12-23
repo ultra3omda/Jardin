@@ -46,10 +46,13 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** The real `fetch`, while `coverDirectRequests` stands in front of it. */
+let browserFetch: typeof fetch | null = null;
+
 /** `fetch`, except that getting no answer at all is an `ApiError` too. */
 async function send(url: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init);
+    return await (browserFetch ?? fetch)(url, init);
   } catch {
     throw apiFailure(NO_ANSWER_STATUS, NETWORK_ERROR);
   }
@@ -153,4 +156,27 @@ export async function uploadToStorage(
     body: file,
   });
   if (!res.ok) throw apiFailure(res.status, UPLOAD_FAILED);
+}
+
+/**
+ * For the screens that still call `fetch` with the token they were given (their
+ * list is in client-modules.test.ts): their requests get the current token and
+ * the second try too. Returns how to undo it. To delete with the last of them.
+ */
+export function coverDirectRequests(): () => void {
+  const realFetch = window.fetch;
+  browserFetch = realFetch;
+  window.fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    const token = /^Bearer (.+)$/.exec(headers.get('Authorization') ?? '')?.[1];
+    if (!token || !String(input).startsWith('/api/')) return realFetch(input, init);
+    return withCurrentToken(token, (current) => {
+      headers.set('Authorization', `Bearer ${current}`);
+      return realFetch(input, { ...init, headers });
+    });
+  };
+  return () => {
+    window.fetch = realFetch;
+    browserFetch = null;
+  };
 }

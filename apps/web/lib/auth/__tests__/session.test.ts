@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, apiBlob, apiGet, apiPost, apiUpload } from '@/lib/api/http';
+import { ApiError, apiBlob, apiGet, apiPost, apiUpload, coverDirectRequests } from '@/lib/api/http';
 import { queryClient } from '@/lib/api/query-client';
 
 import { hardNavigate } from '../navigation';
@@ -206,6 +206,64 @@ describe('a session that the server refuses', () => {
     expect(hardNavigate).toHaveBeenCalledWith(
       `/fr/login?next=${encodeURIComponent('/students?page=2')}`,
     );
+  });
+});
+
+describe('a screen that still calls fetch itself', () => {
+  const asPage = { headers: { Authorization: 'Bearer expired', 'X-Kept': 'yes' } };
+  let undo = (): void => undefined;
+
+  afterEach(() => undo());
+
+  it('gets the current token, and one more try with a new one', async () => {
+    const api = fakeApi();
+    undo = coverDirectRequests();
+
+    const first = await fetch('/api/attendance/bulk', { ...asPage, method: 'POST', body: '[1]' });
+    const second = await fetch('/api/classes', asPage);
+
+    expect(await first.json()).toEqual({ ok: true });
+    expect(await second.json()).toEqual({ ok: true });
+    expect(api.to('/api/attendance/bulk')).toEqual([
+      { method: 'POST', path: '/api/attendance/bulk', token: 'expired', body: '[1]' },
+      { method: 'POST', path: '/api/attendance/bulk', token: 'fresh', body: '[1]' },
+    ]);
+    expect(api.to('/api/classes').map(({ token }) => token)).toEqual(['fresh']);
+    expect(api.to('/api/auth/refresh')).toHaveLength(1);
+  });
+
+  it('keeps its other headers', async () => {
+    fakeApi();
+    const received = vi.mocked(fetch);
+    undo = coverDirectRequests();
+
+    await fetch('/api/classes', asPage);
+
+    const headers = new Headers(received.mock.lastCall?.[1]?.headers);
+    expect(headers.get('x-kept')).toBe('yes');
+  });
+
+  it('is not touched when it sends a file to the storage or reads a public page', async () => {
+    const api = fakeApi({ valid: 'none' });
+    undo = coverDirectRequests();
+
+    await fetch('https://storage.example/signed', { ...asPage, method: 'PUT' });
+    await fetch('/api/public/demo-request');
+
+    expect(api.calls.map(({ path }) => path)).toEqual([
+      'https://storage.example/signed',
+      '/api/public/demo-request',
+    ]);
+  });
+
+  it('does not make the helpers renew twice', async () => {
+    const api = fakeApi({ valid: 'none' });
+    undo = coverDirectRequests();
+
+    await expect(apiGet('/api/x', 'expired')).rejects.toMatchObject({ status: 401 });
+
+    expect(api.to('/api/x')).toHaveLength(2);
+    expect(api.to('/api/auth/refresh')).toHaveLength(1);
   });
 });
 

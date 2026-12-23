@@ -1,0 +1,90 @@
+import { isSessionOver, renewSession } from './session';
+import { useAuthStore } from './use-auth-store';
+
+/**
+ * Also the delay before a second try after a failure. When the answer to a
+ * renewal got lost, the server takes the previous cookie again for 30 s only;
+ * later, it sees a stolen cookie and signs the person out everywhere.
+ */
+const CHECK_EVERY = 10_000;
+
+/** A token is replaced this long before its end, or sooner if it is short-lived. */
+const MARGIN = 60_000;
+const LONGEST_MARGIN_SHARE = 1 / 3;
+
+const MS_PER_SECOND = 1000;
+
+/**
+ * Keeps a valid token while a page of the back-office is open: gets the first
+ * one, since a page starts without (it is never stored), then a new one shortly
+ * before each one ends. Returns how to stop.
+ *
+ * `onFailure` is told why the page cannot open. Later failures are silent here:
+ * the requests of the page report them.
+ *
+ * It looks at the clock often instead of setting one long timer, which would be
+ * late after the computer has slept, and it tries again after a failure.
+ */
+export function keepSessionAlive(onFailure: (error: unknown) => void): () => void {
+  // No token means "not yet" only at first. Afterwards it means signed out, and
+  // opening the session again would undo that.
+  let isOpening = true;
+
+  function check(): void {
+    const { currentToken, tokenReceivedAt } = useAuthStore.getState();
+    if (currentToken) isOpening = false;
+    if (currentToken ? !isEnding(currentToken, tokenReceivedAt) : !isOpening) return;
+    renewSession().then(
+      () => {
+        isOpening = false;
+      },
+      (error: unknown) => {
+        if (isOpening) onFailure(error);
+        if (isSessionOver(error)) isOpening = false;
+      },
+    );
+  }
+
+  /** "Back" can show the page as it was left, without loading it again. */
+  function handlePageShow(event: PageTransitionEvent): void {
+    if (!event.persisted) return;
+    isOpening = true;
+    check();
+  }
+
+  const timer = setInterval(check, CHECK_EVERY);
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('online', check);
+  window.addEventListener('pageshow', handlePageShow);
+  check();
+
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', check);
+    window.removeEventListener('online', check);
+    window.removeEventListener('pageshow', handlePageShow);
+  };
+}
+
+function isEnding(token: string, receivedAt: number | null): boolean {
+  const lifetime = lifetimeOf(token);
+  if (lifetime === null || receivedAt === null) return false;
+  const margin = Math.min(MARGIN, lifetime * LONGEST_MARGIN_SHARE);
+  return Date.now() >= receivedAt + lifetime - margin;
+}
+
+/**
+ * How long a token lasts, in ms; `null` when it cannot be read. Only the
+ * difference between its two dates counts: they come from the clock of the
+ * server, and the one of the device may be wrong.
+ */
+function lifetimeOf(token: string): number | null {
+  try {
+    const payload = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') ?? '';
+    const { iat, exp } = JSON.parse(atob(payload)) as { iat?: unknown; exp?: unknown };
+    if (typeof iat !== 'number' || typeof exp !== 'number') return null;
+    return (exp - iat) * MS_PER_SECOND;
+  } catch {
+    return null;
+  }
+}

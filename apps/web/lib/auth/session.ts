@@ -52,12 +52,17 @@ export function isSessionOver(error: unknown): boolean {
  * Signs out: on the server, in the memory of the tab, then to the login page,
  * which says why when there is a `message`. The only way out of the back-office.
  */
-export async function endSession(message?: LoginNotice): Promise<void> {
+export function endSession(message?: LoginNotice): Promise<void> {
+  return signOutTo(loginPath(currentLocale(), { message }));
+}
+
+/** Signs out, then opens another address than the login page. */
+export async function signOutTo(path: string): Promise<void> {
   useAuthStore.getState().clear();
   // The answer to a renewal under way would put the cookie back.
   await renewal?.catch(() => undefined);
   await logout().catch(() => undefined);
-  leaveFor(loginPath(currentLocale(), { message }));
+  leaveFor(path);
 }
 
 async function requestRenewal(): Promise<string> {
