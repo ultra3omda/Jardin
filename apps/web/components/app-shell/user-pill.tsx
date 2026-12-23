@@ -3,13 +3,14 @@
 import { Link } from '@/i18n/routing';
 import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { cn } from '@/lib/utils';
 
-const ROLE_LABELS: Record<UserRole, string> = {
+/** Those who teach are not here: a nursery has its own word for them. */
+const ROLE_LABELS: Record<Exclude<UserRole, 'TEACHER'>, string> = {
   SUPER_ADMIN: 'Super-admin',
   COMMERCIAL: 'Commercial',
   SCHOOL_ADMIN: 'Admin',
-  TEACHER: 'Enseignant',
   PARENT: 'Parent',
   STAFF: 'Personnel',
 };
@@ -50,6 +51,7 @@ interface IdentityProps {
 
 function Identity({ className, nameClassName, roleClassName }: IdentityProps) {
   const user = useAuthStore((s) => s.user);
+  const { teacher } = useSchoolTerms();
   if (!user) return null;
   const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
   return (
@@ -64,7 +66,9 @@ function Identity({ className, nameClassName, roleClassName }: IdentityProps) {
         <span className={cn('block truncate text-[13px] font-semibold', nameClassName)}>
           {user.firstName} {user.lastName}
         </span>{' '}
-        <span className={cn('block text-[11px]', roleClassName)}>{ROLE_LABELS[user.role]}</span>
+        <span className={cn('block text-[11px]', roleClassName)}>
+          {user.role === 'TEACHER' ? teacher : ROLE_LABELS[user.role]}
+        </span>
       </span>
     </>
   );

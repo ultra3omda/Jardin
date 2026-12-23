@@ -34,7 +34,7 @@ export function Panel({ title, link, children }: Props) {
 
 /** Said in place of the content of a panel that has none. */
 export function NothingYet({ children }: { children: ReactNode }) {
-  return <p className="px-1 py-2 text-sm text-ink-500">{children}</p>;
+  return <p className="py-2 text-sm text-ink-500">{children}</p>;
 }
 
 /** What a panel leaves out. `shown` lines out of `total` are on the screen. */
@@ -42,6 +42,6 @@ export function AndOthers({ shown, total }: { shown: number; total: number }) {
   const others = total - shown;
   if (others <= 0) return null;
   return (
-    <p className="mt-2 px-1 text-xs text-ink-500">{`et ${others} autre${others > 1 ? 's' : ''}`}</p>
+    <p className="mt-2 text-xs text-ink-500">{`et ${others} autre${others > 1 ? 's' : ''}`}</p>
   );
 }

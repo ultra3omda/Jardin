@@ -6,6 +6,7 @@ import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { formatMoney } from '@/lib/ui/format-money';
 import { ofPerson } from '@/lib/ui/of-person';
 
@@ -21,13 +22,14 @@ const COLUMNS = ['Employé', 'Type', 'Salaire de base', 'Période', 'Statut', 'A
 export function ContractsSection() {
   const list = usePagedList([...HR_KEY, 'contracts'], listContracts);
   const [question, setQuestion] = useState<ContractQuestion | null>(null);
+  const teachers = useSchoolTerms().teachers.toLowerCase();
   const create = { label: 'Nouveau contrat', onClick: () => setQuestion({ kind: 'create' }) };
 
   return (
     <>
       <SearchableList
         title="Contrats"
-        description="Contrats de travail des enseignants et du personnel."
+        description={`Contrats de travail des ${teachers} et du personnel.`}
         action={<Button onClick={create.onClick}>{create.label}</Button>}
         list={list}
         counted={['contrat', 'contrats']}

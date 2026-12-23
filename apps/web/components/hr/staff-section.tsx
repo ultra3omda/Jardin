@@ -9,6 +9,7 @@ import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
 import { listStaffAccounts, updateStaff, type StaffUser } from '@/lib/api/staff';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
 import { STAFF_KINDS, StaffDialogs, type StaffQuestion } from './staff-dialogs';
 import { StaffTable } from './staff-table';
@@ -20,6 +21,7 @@ const COLUMNS = ['Nom', 'E-mail', 'Statut', 'Actions'];
 export function StaffSection() {
   const { data, isLoading, isError, refetch } = useResource(STAFF_ACCOUNTS_KEY, listStaffAccounts);
   const [question, setQuestion] = useState<StaffQuestion | null>(null);
+  const teachers = useSchoolTerms().teachers.toLowerCase();
   const staff = openFirst(data?.items ?? []);
   const add = { label: 'Ajouter un employé', onClick: () => setQuestion({ kind: 'create' }) };
 
@@ -27,7 +29,7 @@ export function StaffSection() {
     <>
       <ResourceListPage
         title="Personnel"
-        description="Employés non enseignants de l’établissement."
+        description={`Les employés de l’établissement, hors ${teachers}.`}
         action={<Button onClick={add.onClick}>{add.label}</Button>}
         isLoading={isLoading}
         isError={isError}

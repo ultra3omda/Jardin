@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ColorInput } from '@/components/ui/color-input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useChangeBranding } from '@/lib/api/branding';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { changedFields } from '@/lib/validation/changed-fields';
 
 import { LogoUploader } from './logo-uploader';
@@ -30,6 +31,7 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
   const [isChecked, setIsChecked] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const change = useChangeBranding();
+  const terms = useSchoolTerms();
 
   const set = (part: Partial<TenantBrand>) => setBrand((before) => ({ ...before, ...part }));
   const changed = changedFields(stored, brand);
@@ -76,7 +78,7 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
         <CardHeader>
           <CardTitle as="h2">Logo et icône</CardTitle>
           <CardDescription>
-            Des images de 500 Ko au plus. Pas de photo d’élève : tout le monde peut les voir.
+            {`Des images de 500 Ko au plus. Pas de photo d’${terms.student.toLowerCase()} : tout le monde peut les voir.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

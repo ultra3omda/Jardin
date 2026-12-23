@@ -216,6 +216,13 @@ describe('the logo', () => {
     await isTold('500 Ko');
   });
 
+  it('is not the photo of a child, says a nursery in its own words', async () => {
+    inSchoolOf('KINDERGARTEN');
+    openPage();
+
+    expect(await screen.findByText(/Pas de photo d’enfant/)).toBeInTheDocument();
+  });
+
   it('says that it could not be sent', async () => {
     openPage({
       [`POST ${BRANDING}/upload-url`]: () => refuseWith(503, 'R2_NOT_CONFIGURED', 'Indisponible.'),

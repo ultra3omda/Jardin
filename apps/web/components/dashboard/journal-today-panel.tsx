@@ -115,13 +115,13 @@ function Progress({ all, missing }: { all: number; missing: string[] }) {
   const named = missing.slice(0, NAMED);
   return (
     <>
-      <p className="px-1 text-sm text-ink-500">
+      <p className="text-sm text-ink-500">
         <span className="text-lg font-bold text-ink-900">
           {`${countStudents(all - missing.length, terms)} sur ${all}`}
         </span>{' '}
         avec un journal aujourd’hui
       </p>
-      <h3 className="mb-2 mt-4 px-1 text-xs font-semibold text-ink-500">Reste à remplir</h3>
+      <h3 className="mb-2 mt-4 text-xs font-semibold text-ink-500">Reste à remplir</h3>
       <ul className="flex flex-wrap gap-2">
         {named.map((name) => (
           <li
