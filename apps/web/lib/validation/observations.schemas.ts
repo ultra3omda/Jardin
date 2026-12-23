@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Observation, ObservationWords } from '@/lib/api/observations';
+import { changedFields } from './changed-fields';
 
 export const OBSERVATION_CATEGORIES = [
   'LANGAGE',
@@ -48,12 +49,16 @@ export const newObservationSchema = observationSchema
   });
 export type NewObservationValues = z.infer<typeof newObservationSchema>;
 
-/** Only what differs, so that what someone else corrected meanwhile is left alone. */
+/** The fields of the form for an observation. */
+export function observationValues(observation: Observation): ObservationValues {
+  const { category, title, content, visibleToParent } = observation;
+  return { category, title, content, visibleToParent };
+}
+
 export function observationChanges(
   observation: Observation,
   values: ObservationValues,
 ): Partial<ObservationWords> {
-  const fields = Object.keys(values) as (keyof ObservationValues)[];
-  const changed = fields.filter((field) => values[field] !== observation[field]);
+  const changed = changedFields(observationValues(observation), values);
   return Object.fromEntries(changed.map((field) => [field, values[field]]));
 }

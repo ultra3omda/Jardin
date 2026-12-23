@@ -4,6 +4,7 @@ import { Eye } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
+import { FilterSelect } from '@/components/crud/filter-select';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -20,7 +21,6 @@ import {
 } from '@/lib/api/observations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
-import { OBSERVATION_CATEGORIES } from '@/lib/validation/observations.schemas';
 import { CreateObservationModal } from './create-observation-modal';
 import { EditObservationModal } from './edit-observation-modal';
 import { ObservationCard } from './observation-card';
@@ -103,32 +103,25 @@ function ObservationsFilter({
   const { groups } = useClassChoices();
   return (
     <div className="flex flex-wrap gap-3">
-      <label htmlFor={`${id}-class`} className="sr-only">
-        Classe
-      </label>
-      <ClassSelect
-        id={`${id}-class`}
-        groups={groups}
-        noClass="Toutes les classes"
-        value={choice.classId}
-        onChange={(classId) => onChoose({ classId })}
-      />
-      <label htmlFor={`${id}-category`} className="sr-only">
-        Catégorie
-      </label>
-      <select
-        id={`${id}-category`}
+      <div>
+        <label htmlFor={id} className="sr-only">
+          Classe
+        </label>
+        <ClassSelect
+          id={id}
+          groups={groups}
+          noClass="Toutes les classes"
+          value={choice.classId}
+          onChange={(classId) => onChoose({ classId })}
+        />
+      </div>
+      <FilterSelect
+        label="Catégorie"
         value={choice.category}
-        onChange={(event) => onChoose({ category: event.target.value as Choice['category'] })}
-        className="h-10 rounded-md border bg-white px-3 text-sm"
-      >
-        <option value="">Toutes les catégories</option>
-        {OBSERVATION_CATEGORIES.map((category) => (
-          <option key={category} value={category}>
-            {OBSERVATION_CATEGORY_LABELS[category]}
-          </option>
-        ))}
-      </select>
+        all="Toutes les catégories"
+        options={OBSERVATION_CATEGORY_LABELS}
+        onChange={(category) => onChoose({ category })}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { useToast } from '@/lib/ui/use-toast';
 import {
   observationChanges,
   observationSchema,
+  observationValues,
   type ObservationValues,
 } from '@/lib/validation/observations.schemas';
 import { ObservationFields } from './observation-fields';
@@ -29,10 +30,9 @@ export function EditObservationModal({ observation, onClose }: EditObservationMo
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { category, title, content, visibleToParent } = observation;
   const form = useForm<ObservationValues>({
     resolver: zodResolver(observationSchema),
-    defaultValues: { category, title, content, visibleToParent },
+    defaultValues: observationValues(observation),
   });
   const saving = useMutation({
     mutationFn: (values: ObservationValues) =>

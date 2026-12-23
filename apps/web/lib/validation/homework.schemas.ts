@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Homework, HomeworkInput } from '@/lib/api/homework';
+import { changedFields } from './changed-fields';
 
 const TITLE_MAX = 200;
 const INSTRUCTIONS_MAX = 5000;
@@ -45,14 +46,10 @@ export function homeworkInput({
   };
 }
 
-/** Only what differs, so that what a colleague corrected meanwhile is left alone. */
 export function homeworkChanges(
   homework: Homework,
   values: HomeworkValues,
 ): Partial<HomeworkInput> {
-  const stored = homeworkValues(homework);
-  const changed = (Object.keys(stored) as (keyof HomeworkValues)[]).filter(
-    (field) => values[field] !== stored[field],
-  );
+  const changed = changedFields(homeworkValues(homework), values);
   return Object.fromEntries(changed.map((field) => [field, values[field] || null]));
 }
