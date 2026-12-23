@@ -11,12 +11,13 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+
+import { IsNotBlank } from '../../attendance/classroom/not-blank';
 
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 20;
@@ -25,8 +26,6 @@ const MAX_CONTENT_LENGTH = 5000;
 const MAX_MEDIA = 10;
 /** Far above any class: only protects the API from an absurd volume. */
 const MAX_PUPILS = 500;
-
-const SAYS_SOMETHING = /\S/;
 
 export class ObservationMediaRefDto {
   @ApiProperty({ enum: ObservationMediaKind })
@@ -47,13 +46,13 @@ export class ObservationWordsDto {
 
   @ApiProperty()
   @IsString()
-  @Matches(SAYS_SOMETHING, { message: 'Écrivez un titre.' })
+  @IsNotBlank('Écrivez un titre.')
   @MaxLength(MAX_TITLE_LENGTH)
   title!: string;
 
   @ApiProperty()
   @IsString()
-  @Matches(SAYS_SOMETHING, { message: 'Écrivez ce qui a été observé.' })
+  @IsNotBlank('Écrivez ce qui a été observé.')
   @MaxLength(MAX_CONTENT_LENGTH)
   content!: string;
 
@@ -92,14 +91,14 @@ export class UpdateObservationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @Matches(SAYS_SOMETHING, { message: 'Écrivez un titre.' })
+  @IsNotBlank('Écrivez un titre.')
   @MaxLength(MAX_TITLE_LENGTH)
   title?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @Matches(SAYS_SOMETHING, { message: 'Écrivez ce qui a été observé.' })
+  @IsNotBlank('Écrivez ce qui a été observé.')
   @MaxLength(MAX_CONTENT_LENGTH)
   content?: string;
 

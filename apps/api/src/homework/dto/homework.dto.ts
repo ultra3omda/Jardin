@@ -6,15 +6,15 @@ import {
   IsEnum,
   IsIn,
   IsInt,
-  IsISO8601,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+
+import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
 
 /** Devoirs (TAF) — DTOs. */
 
@@ -78,10 +78,7 @@ export class CreateHomeworkDto {
   attachmentUrl?: string | null;
 
   @ApiProperty({ example: '2026-06-15', description: 'A day: the time sent with it is ignored' })
-  @Matches(/^\d{4}-\d{2}-\d{2}(T|$)/, {
-    message: '$property doit être une date au format AAAA-MM-JJ.',
-  })
-  @IsISO8601({ strict: true }, { message: "$property est une date qui n'existe pas." })
+  @IsCalendarDayOrTime()
   dueDate!: string;
 }
 

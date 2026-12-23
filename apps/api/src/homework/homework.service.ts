@@ -38,10 +38,6 @@ const ATTACHMENT_EXTENSIONS: Record<string, string> = {
 /** A choice sent by a form: undefined leaves it as it is, null or '' takes it away. */
 type Choice = string | null | undefined;
 
-function toDueDate(sent: string): Date {
-  return toDateColumn(sent.slice(0, 'YYYY-MM-DD'.length));
-}
-
 function attachmentsOf(tenantId: string): string {
   return `homework/${tenantId}`;
 }
@@ -67,7 +63,7 @@ export class HomeworkService {
         title: dto.title.trim(),
         instructions: dto.instructions.trim(),
         attachmentUrl: this.checkAttachment(tenantId, dto.attachmentUrl),
-        dueDate: toDueDate(dto.dueDate),
+        dueDate: toDateColumn(dto.dueDate),
       },
       include: WITH_NAMES,
     });
@@ -114,7 +110,7 @@ export class HomeworkService {
       const changes = {
         title: dto.title?.trim(),
         instructions: dto.instructions?.trim(),
-        dueDate: dto.dueDate ? toDueDate(dto.dueDate) : undefined,
+        dueDate: dto.dueDate ? toDateColumn(dto.dueDate) : undefined,
         classId: await this.checkMove(tx, user, stored, dto.classId),
         subjectId: await this.checkSubject(tx, tenantId, dto.subjectId, stored.subjectId),
         attachmentUrl: this.checkAttachment(tenantId, dto.attachmentUrl, stored.attachmentUrl),
