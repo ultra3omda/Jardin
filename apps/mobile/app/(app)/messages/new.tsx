@@ -3,7 +3,14 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
-import { Button, EmptyState, Picker, colors, type PickerOption } from '@klasso/ui-mobile';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Picker,
+  colors,
+  type PickerOption,
+} from '@klasso/ui-mobile';
 import { openConversation, useContacts } from '@/lib/api/messaging';
 
 const ROLE_LABEL: Record<string, string> = {
@@ -19,7 +26,7 @@ const ROLE_LABEL: Record<string, string> = {
  * serveur : un parent ne voit que les enseignants & la direction).
  */
 export default function NewConversationScreen() {
-  const { data, isLoading, isError, refetch } = useContacts();
+  const { data, isError, refetch } = useContacts();
   const [recipientId, setRecipientId] = useState('');
   const [error, setError] = useState<string | undefined>();
 
@@ -57,12 +64,15 @@ export default function NewConversationScreen() {
       contentContainerStyle={{ padding: 20 }}
       keyboardShouldPersistTaps="handled"
     >
-      {isLoading ? (
+      {!data && isError ? (
+        <ErrorState
+          message="Impossible de charger les contacts."
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      ) : !data ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : isError ? (
-        <Text style={{ color: colors.status.danger500 }} onPress={() => void refetch()}>
-          Impossible de charger les contacts. Toucher pour réessayer.
-        </Text>
       ) : options.length === 0 ? (
         <EmptyState
           icon="people-outline"

@@ -1,14 +1,22 @@
 import { create } from 'zustand';
 import type { TenantBrand } from '@ecole-saas/shared';
+import { setAccessToken } from '@/lib/api/client';
 import type { AuthUser, AuthTenant } from '@/lib/auth/types';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
+
+/** Why the last session was closed; the login screen explains the ones the user did not ask for. */
+export type SessionEndReason = 'expired' | 'logout' | 'password-changed';
 
 interface AuthState {
   accessToken: string | null;
   user: AuthUser | null;
   tenant: AuthTenant | null;
+  /** True once the app knows whether someone is logged in. */
   isHydrated: boolean;
+  /** A session is stored on this device, but the API could not be reached to open it. */
+  isUnreachable: boolean;
+  endReason: SessionEndReason | null;
   setSession: (session: {
     accessToken: string;
     user: AuthUser;
@@ -16,7 +24,7 @@ interface AuthState {
   }) => void;
   /** Partially update the current tenant (e.g. after onboarding completion). */
   patchTenant: (patch: Partial<AuthTenant>) => void;
-  clear: () => void;
+  clear: (reason?: SessionEndReason | null) => void;
   setHydrated: (v: boolean) => void;
 }
 
@@ -25,7 +33,8 @@ interface AuthState {
  * Le refresh token est dans SecureStore (expo-secure-store).
  *
  * setSession est LE point de passage de tous les flux (login, demo-login,
- * refresh au boot), donc il porte deux effets transverses :
+ * renouvellement ; cf. lib/auth/session.ts), donc il porte trois effets
+ * transverses, que clear() défait :
  *  1. Si l'identité change (autre userId), on vide le cache React Query —
  *     les query keys sont tenant-agnostiques, sans ça l'utilisateur suivant
  *     verrait les données en cache du tenant précédent (ex: démo École
@@ -33,13 +42,18 @@ interface AuthState {
  *  2. On synchronise le TenantStore (slug/nom/brand) depuis la réponse auth,
  *     pour que le thème white-label s'applique dès la connexion et survive
  *     au cold start (le boot refresh repasse par ici).
+ *  3. On donne le jeton d'accès au client API, pour que les deux ne divergent
+ *     jamais.
  */
 export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   user: null,
   tenant: null,
   isHydrated: false,
+  isUnreachable: false,
+  endReason: null,
   setSession: ({ accessToken, user, tenant }) => {
+    setAccessToken(accessToken);
     if (get().user?.id !== user.id) {
       queryClient.clear();
     }
@@ -48,7 +62,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .getState()
         .setTenant(tenant.slug, tenant.name, (tenant.brand ?? {}) as Partial<TenantBrand>);
     }
-    set({ accessToken, user, tenant, isHydrated: true });
+    set({ accessToken, user, tenant, isHydrated: true, isUnreachable: false, endReason: null });
   },
   patchTenant: (patch) =>
     set((s) => {
@@ -61,9 +75,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       return { tenant };
     }),
-  clear: () => {
+  clear: (reason = null) => {
+    setAccessToken(null);
     queryClient.clear();
-    set({ accessToken: null, user: null, tenant: null, isHydrated: true });
+    useTenantStore.getState().clear();
+    set({
+      accessToken: null,
+      user: null,
+      tenant: null,
+      isHydrated: true,
+      isUnreachable: false,
+      endReason: reason,
+    });
   },
   setHydrated: (v) => set({ isHydrated: v }),
 }));

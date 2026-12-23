@@ -1,11 +1,10 @@
-import { useAuthStore } from '@/lib/auth/store';
+import { fetchApi } from './client';
 
 /**
  * V2 — Module Élèves : mobile API client.
  * Miroir réduit de apps/web/lib/api/students.ts. Depuis Lot 1 (mobile gestion),
  * l'admin peut aussi créer / modifier / supprimer un élève depuis le mobile.
  */
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export interface StudentSummary {
   id: string;
@@ -61,27 +60,7 @@ export interface CreateStudentInput {
 
 export type UpdateStudentInput = Partial<CreateStudentInput>;
 
-async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = useAuthStore.getState().accessToken;
-  if (!token) throw new Error('Not authenticated');
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-    ...(init.headers as Record<string, string>),
-  };
-  if (init.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  if (!res.ok) {
-    let body: { message?: string } = {};
-    try {
-      body = await res.json();
-    } catch {
-      /* noop */
-    }
-    throw new Error(body.message ?? `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+const authed = fetchApi;
 
 export function listStudents(
   params: { page?: number; pageSize?: number; search?: string; classId?: string } = {},

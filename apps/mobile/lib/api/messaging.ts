@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { fetchApi } from './client';
 
 /**
@@ -6,6 +12,7 @@ import { fetchApi } from './client';
  * apps/api/src/messaging/messaging.controller.ts :
  *  - GET  /messaging/conversations                  → { items }
  *  - GET  /messaging/conversations/:id/messages     → { items, hasMore }
+ *      (les 50 derniers, du plus ancien au plus récent ; ?before=<id> pour les précédents)
  *  - POST /messaging/messages { conversationId, body }
  *  - POST /messaging/conversations { recipientUserId }
  *  - POST /messaging/conversations/:id/read
@@ -60,6 +67,20 @@ export const MESSAGING_KEYS = {
   contacts: () => ['messaging-contacts'] as const,
 } as const;
 
+/** The app has no live connection: an open conversation asks for news at this pace. */
+const OPEN_THREAD_REFRESH_MS = 20_000;
+
+const CONVERSATIONS_STALE_MS = 15_000;
+
+/** The person on the other side of a 1:1 conversation. */
+export function otherParticipant(
+  conversation: Conversation,
+  meId: string | undefined,
+): Participant | undefined {
+  const { participants } = conversation;
+  return participants.find((p) => p.userId !== meId) ?? participants[0];
+}
+
 /** Users the current user may start a conversation with (role-scoped server-side). */
 export function useContacts() {
   return useQuery({
@@ -68,21 +89,39 @@ export function useContacts() {
   });
 }
 
-/** Fetch all conversations for the current user. */
-export function useConversations() {
+/** Fetch all conversations for the current user, whenever `isOpen` becomes true. */
+export function useConversations(isOpen = true) {
   return useQuery({
     queryKey: MESSAGING_KEYS.conversations(),
     queryFn: () => fetchApi<ConversationsResponse>('/api/messaging/conversations'),
+    enabled: isOpen,
+    staleTime: CONVERSATIONS_STALE_MS,
   });
 }
 
-/** Fetch the message history of a conversation (most recent first from API). */
-export function useMessages(conversationId: string) {
-  return useQuery({
+function inReadingOrder({ pages }: InfiniteData<MessagesResponse>): Message[] {
+  return [...pages].reverse().flatMap((page) => page.items);
+}
+
+/**
+ * The messages of a conversation, oldest first; `fetchNextPage` adds the ones
+ * before. Kept fresh while `isOpen`, silent when another screen is displayed.
+ */
+export function useMessages(conversationId: string, isOpen: boolean) {
+  return useInfiniteQuery({
     queryKey: MESSAGING_KEYS.messages(conversationId),
-    queryFn: () =>
-      fetchApi<MessagesResponse>(`/api/messaging/conversations/${conversationId}/messages`),
-    enabled: !!conversationId,
+    queryFn: ({ pageParam }) => {
+      const before = pageParam ? `?before=${pageParam}` : '';
+      return fetchApi<MessagesResponse>(
+        `/api/messaging/conversations/${conversationId}/messages${before}`,
+      );
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ items, hasMore }) => (hasMore ? items[0]?.id : null),
+    select: inReadingOrder,
+    enabled: !!conversationId && isOpen,
+    staleTime: 0,
+    refetchInterval: OPEN_THREAD_REFRESH_MS,
   });
 }
 
@@ -96,8 +135,9 @@ export function useSendMessage(conversationId: string) {
         body: JSON.stringify({ conversationId, body }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
       void qc.invalidateQueries({ queryKey: MESSAGING_KEYS.conversations() });
+      // Awaited: the message is on screen when the sending ends.
+      return qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
     },
   });
 }
@@ -110,7 +150,12 @@ export function openConversation(recipientUserId: string): Promise<Conversation>
   });
 }
 
-/** Mark all messages in a conversation as read. */
-export function markConversationRead(conversationId: string): Promise<void> {
-  return fetchApi<void>(`/api/messaging/conversations/${conversationId}/read`, { method: 'POST' });
+/** Mark all messages in a conversation as read, then refresh the unread counters. */
+export function useMarkConversationRead(conversationId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      fetchApi<null>(`/api/messaging/conversations/${conversationId}/read`, { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: MESSAGING_KEYS.conversations() }),
+  });
 }

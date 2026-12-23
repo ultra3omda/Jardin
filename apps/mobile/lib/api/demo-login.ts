@@ -1,5 +1,5 @@
-import { ApiError, fetchApi, setAccessToken } from './client';
-import { saveRefreshToken } from '@/lib/auth/secure-storage';
+import { fetchApi } from './client';
+import { openSession } from '@/lib/auth/session';
 import type { AuthSessionResponse } from '@/lib/auth/types';
 
 export type DemoPersona =
@@ -15,30 +15,17 @@ export type DemoPersona =
 
 /**
  * V7-B — Auto-login a demo persona via the same NestJS endpoint web uses.
- * Returns the same AuthSessionResponse shape as login(), and persists the
- * refresh token in expo-secure-store + sets the in-memory access token,
- * matching the side-effects of login() so useAuthStore.setSession() Just Works.
+ * Same answer and same effect as login(): the session is open on return.
  */
 export async function demoLogin(persona: DemoPersona): Promise<AuthSessionResponse> {
-  try {
-    const session = await fetchApi<AuthSessionResponse>(
-      '/api/auth/demo-login',
-      {
-        method: 'POST',
-        body: JSON.stringify({ persona }),
-      },
-      false,
-    );
-
-    setAccessToken(session.accessToken);
-    if (session.refreshToken) {
-      await saveRefreshToken(session.refreshToken);
-    }
-    return session;
-  } catch (err) {
-    if (err instanceof ApiError) {
-      throw err;
-    }
-    throw new ApiError(0, 'Demo login failed');
-  }
+  const session = await fetchApi<AuthSessionResponse>(
+    '/api/auth/demo-login',
+    {
+      method: 'POST',
+      body: JSON.stringify({ persona }),
+    },
+    false,
+  );
+  await openSession(session);
+  return session;
 }

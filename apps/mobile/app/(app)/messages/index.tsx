@@ -1,10 +1,22 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, ErrorState, Fab, Skeleton, colors, fonts, radius } from '@klasso/ui-mobile';
+import {
+  EmptyState,
+  ErrorState,
+  Fab,
+  Skeleton,
+  colors,
+  fonts,
+  radius,
+  useTheme,
+} from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
-import { useConversations, type Conversation, type Participant } from '@/lib/api/messaging';
+import { otherParticipant, useConversations, type Conversation } from '@/lib/api/messaging';
+import { useRefreshControl } from '@/lib/use-refresh-control';
+import { useScreenFocus } from '@/lib/use-screen-focus';
 
 const AVATAR_COLORS = ['#f2683f', '#60a5fa', '#34d399', '#f87171', '#a78bfa', '#fb923c', '#38bdf8', '#4ade80'];
 
@@ -25,9 +37,14 @@ function avatarColor(id: string): string {
   return AVATAR_COLORS[(id.charCodeAt(0) || 0) % AVATAR_COLORS.length];
 }
 
+function unreadLabel(count: number): string {
+  if (count === 0) return '';
+  return count === 1 ? ', 1 message non lu' : `, ${count} messages non lus`;
+}
+
 function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
-  const other: Participant | undefined =
-    conv.participants.find((p) => p.userId !== meId) ?? conv.participants[0];
+  const theme = useTheme();
+  const other = otherParticipant(conv, meId);
   if (!other) return null;
   const name = `${other.firstName} ${other.lastName}`.trim();
   const preview = conv.lastMessage?.body ?? 'Nouvelle conversation';
@@ -38,7 +55,7 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
     <Pressable
       onPress={() => router.push({ pathname: '/(app)/messages/[id]', params: { id: conv.id, name } })}
       accessibilityRole="button"
-      accessibilityLabel={`Conversation avec ${name}`}
+      accessibilityLabel={`Conversation avec ${name}${unreadLabel(unread)}`}
       style={{
         backgroundColor: colors.white,
         borderRadius: radius.lg,
@@ -63,7 +80,7 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
           borderColor: color + '40',
         }}
       >
-        <Text style={{ fontSize: 16, fontWeight: '700', color }}>
+        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[700] }}>
           {other.firstName.charAt(0).toUpperCase()}
         </Text>
       </View>
@@ -81,10 +98,10 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
           >
             {name}
           </Text>
-          <Text style={{ fontSize: 11, color: colors.ink[300] }}>{formatTime(conv.updatedAt)}</Text>
+          <Text style={{ fontSize: 11, color: colors.ink[500] }}>{formatTime(conv.updatedAt)}</Text>
         </View>
         <Text
-          style={{ fontSize: 12, color: unread > 0 ? colors.ink[700] : colors.ink[300] }}
+          style={{ fontSize: 12, color: unread > 0 ? colors.ink[700] : colors.ink[500] }}
           numberOfLines={1}
         >
           {preview}
@@ -97,14 +114,39 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
             height: 20,
             paddingHorizontal: 6,
             borderRadius: 10,
-            backgroundColor: colors.ambre[500],
+            backgroundColor: theme.primary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: 10, fontWeight: '700', color: colors.white }}>{unread}</Text>
+          <Text style={{ fontSize: 10, fontWeight: '700', color: theme.onPrimary }}>{unread}</Text>
         </View>
       ) : null}
+    </Pressable>
+  );
+}
+
+function AnnouncementsLink() {
+  return (
+    <Pressable
+      onPress={() => router.push('/(app)/messages/announcements')}
+      accessibilityRole="button"
+      style={{
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        padding: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        borderWidth: 1,
+        borderColor: colors.paper[100],
+        marginBottom: 16,
+      }}
+    >
+      <Ionicons name="megaphone-outline" size={20} color={colors.ambre[700]} />
+      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>
+        Annonces de l'établissement
+      </Text>
     </Pressable>
   );
 }
@@ -112,37 +154,45 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
 export default function MessagesScreen() {
   const insets = useSafeAreaInsets();
   const meId = useAuthStore((s) => s.user?.id);
-  const { data, isLoading, isError, refetch } = useConversations();
-  const conversations = data?.items ?? [];
+  const { data, isError, refetch } = useConversations(useScreenFocus());
+  const refreshControl = useRefreshControl(refetch);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 96 }}>
+      <ScrollView
+        refreshControl={refreshControl}
+        contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 96 }}
+      >
         <Text style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900], marginBottom: 16 }}>
           Messages
         </Text>
+        <AnnouncementsLink />
 
-      {isLoading ? (
-        <View style={{ gap: 8 }} accessibilityRole="progressbar">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} height={72} radius={radius.lg} />
-          ))}
-        </View>
-      ) : isError ? (
+      {!data && isError ? (
         <ErrorState
           message="Impossible de charger les conversations."
           onRetry={() => {
             void refetch();
           }}
         />
-      ) : conversations.length === 0 ? (
+      ) : !data ? (
+        <View
+          style={{ gap: 8 }}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Chargement des conversations"
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} height={72} radius={radius.lg} />
+          ))}
+        </View>
+      ) : data.items.length === 0 ? (
         <EmptyState
           icon="chatbubbles-outline"
           title="Aucune conversation"
           description="Vos échanges avec l'équipe apparaîtront ici."
         />
       ) : (
-        conversations.map((c) => <ThreadRow key={c.id} conv={c} meId={meId} />)
+        data.items.map((c) => <ThreadRow key={c.id} conv={c} meId={meId} />)
       )}
       </ScrollView>
 

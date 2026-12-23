@@ -9,24 +9,23 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button, ZelligePattern, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
 import { deleteTenantSlug, saveTenantSlug } from '@/lib/auth/secure-storage';
 import { login } from '@/lib/api/auth';
 import { interpretLoginError } from '@/lib/auth/login-flow';
-import { needsOnboarding } from '@/lib/auth/onboarding-gate';
-import type { AuthTenant, AuthUser } from '@/lib/auth/types';
+import { pathAfterLogin } from '@/lib/auth/return-path';
 import { TenantPickerModal } from '@/components/auth/tenant-picker-modal';
 import { demoLogin, type DemoPersona } from '@/lib/api/demo-login';
-import { useAuthStore } from '@/lib/auth/store';
 import { useTenantStore } from '@/lib/tenant/store';
 import { getDemoPersonas } from '@/lib/personas';
 
 export default function LoginScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const setSession = useAuthStore((s) => s.setSession);
+  /** Set by the session gate: the page that was asked for without a session. */
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const tenantSlug = useTenantStore((s) => s.slug);
   const tenantName = useTenantStore((s) => s.name);
   const logoUrl = useTenantStore((s) => s.brand?.logoUrl ?? null);
@@ -45,28 +44,13 @@ export default function LoginScreen() {
   const [tenantChoices, setTenantChoices] = useState<string[] | null>(null);
   const [pickerLoading, setPickerLoading] = useState(false);
 
-  // A SCHOOL_ADMIN whose org has not finished onboarding is routed through the
-  // blocking setup wizard; everyone else lands on the dashboard.
-  function routeAfterLogin(user: AuthUser, tenant: AuthTenant | null) {
-    if (needsOnboarding(user, tenant)) {
-      router.replace('/(onboarding)/setup');
-      return;
-    }
-    router.replace('/(app)/dashboard');
-  }
-
   // Single login path, used both for the first attempt (no slug → the API
   // resolves the tenant automatically) and for the retry after the user picks
   // an establishment in the multi-tenant case.
   async function runLogin(slug?: string) {
-    const session = await login({ email: email.trim(), password, tenantSlug: slug });
-    setSession({
-      accessToken: session.accessToken,
-      user: session.user,
-      tenant: session.tenant,
-    });
+    const { user } = await login({ email: email.trim(), password, tenantSlug: slug });
     if (slug) await saveTenantSlug(slug);
-    routeAfterLogin(session.user, session.tenant);
+    router.replace(pathAfterLogin(next, user.role));
   }
 
   function messageFor(err: unknown): string {
@@ -112,13 +96,8 @@ export default function LoginScreen() {
     setLoadingPersona(persona);
     setError(null);
     try {
-      const session = await demoLogin(persona);
-      setSession({
-        accessToken: session.accessToken,
-        user: session.user,
-        tenant: session.tenant,
-      });
-      routeAfterLogin(session.user, session.tenant);
+      const { user } = await demoLogin(persona);
+      router.replace(pathAfterLogin(next, user.role));
     } catch {
       setError('Démo indisponible. Réessaye.');
       setLoadingPersona(null);

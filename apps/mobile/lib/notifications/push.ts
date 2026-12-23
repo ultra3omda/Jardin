@@ -39,16 +39,24 @@ function resolveProjectId(): string | undefined {
 }
 
 /**
- * Request permission and resolve this device's Expo push token.
+ * Resolve this device's Expo push token, after asking for the permission if
+ * `mayAsk`.
  *
- * Returns `null` (never throws) when:
- *  - running on a simulator/emulator (remote push tokens require a real device),
- *  - the user denies the notification permission,
+ * Returns `null` when:
+ *  - running in a browser (web push is not configured) or on a
+ *    simulator/emulator (remote push tokens require a real device),
+ *  - the notification permission is not granted,
  *  - the EAS projectId is missing (e.g. Expo Go without project config).
+ *
+ * Throws when a token should exist and cannot be issued, e.g. on an Android
+ * build made without the Firebase configuration.
  */
-export async function registerForPushNotificationsAsync(): Promise<string | null> {
-  // Remote push tokens are only issued to physical devices.
-  if (!Device.isDevice) {
+export async function registerForPushNotificationsAsync({
+  mayAsk,
+}: {
+  mayAsk: boolean;
+}): Promise<string | null> {
+  if (Platform.OS === 'web' || !Device.isDevice) {
     return null;
   }
 
@@ -63,7 +71,7 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
 
   const existing = await Notifications.getPermissionsAsync();
   let status = existing.status;
-  if (status !== 'granted') {
+  if (status !== 'granted' && mayAsk) {
     const requested = await Notifications.requestPermissionsAsync();
     status = requested.status;
   }
@@ -76,12 +84,8 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     return null;
   }
 
-  try {
-    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+  return data;
 }
 
 /** Persist the device push token on the backend (`PUT /api/users/me/push-token`). */
@@ -95,11 +99,15 @@ export async function savePushTokenToServer(token: string): Promise<void> {
 /**
  * Remove the device push token on the backend (`DELETE /api/users/me/push-token`).
  * Best-effort: logout must succeed even if this network call fails.
+ *
+ * Nothing to do on the web build: it registers no token, and the API keeps one
+ * per user, so the call would silence that person's phone.
  */
 export async function deletePushTokenFromServer(): Promise<void> {
+  if (Platform.OS === 'web') return;
   try {
     await fetchApi<void>('/api/users/me/push-token', { method: 'DELETE' });
   } catch {
-    // Intentionally ignored — a stale token is self-healed server-side.
+    // Offline: the next account to register this device takes the token over.
   }
 }

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -100,6 +101,7 @@ export function useMyGrades() {
   return useQuery({
     queryKey: EVALUATIONS_KEYS.myGrades(),
     queryFn: () => fetchApi<ChildGrades[]>('/api/evaluations/my-grades'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 /**
  * Devoirs (TAF). Enseignant : CRUD + suivi des rendus. Parent : devoirs de ses
@@ -74,6 +75,7 @@ export function useHomeworkList(classId?: string) {
       fetchApi<{ items: Homework[]; total: number }>(
         `/api/homework${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`,
       ),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
@@ -89,6 +91,7 @@ export function useChildrenHomework() {
   return useQuery({
     queryKey: HOMEWORK_KEYS.myChildren,
     queryFn: () => fetchApi<{ items: ChildHomework[]; total: number }>('/api/homework/my-children'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
