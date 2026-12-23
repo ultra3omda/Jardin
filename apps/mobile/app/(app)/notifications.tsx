@@ -9,8 +9,7 @@ import {
   useMarkAllRead,
   type AppNotification,
 } from '@/lib/api/notifications';
-import { useAuthStore } from '@/lib/auth/store';
-import { openNotificationRoute, resolveNotificationRoute } from '@/lib/notifications/routes';
+import { knownScreen, openNotificationRoute } from '@/lib/notifications/routes';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
 // ---------------------------------------------------------------------------
@@ -177,7 +176,6 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const role = useAuthStore((s) => s.user?.role);
   const inbox = useNotifications();
   const { data: notifications, refetch } = inbox;
   const refreshControl = useRefreshControl(refetch);
@@ -258,7 +256,7 @@ export default function NotificationsScreen() {
       ) : (
         <View style={{ paddingHorizontal: 16, gap: 8 }}>
           {notifications.map((n) => {
-            const route = resolveNotificationRoute(n.type, n.data, role);
+            const route = knownScreen(n.destination?.mobile);
             const canPress = !!route || !n.readAt;
             return (
               <NotifRow

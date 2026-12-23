@@ -33,7 +33,7 @@ const INVOICE: AppNotification = {
   body: "Nouvelle facture d'un montant de 300 TND pour Lina Gharbi, à régler avant la fin du mois.",
   readAt: null,
   createdAt: AN_HOUR_AGO,
-  data: { studentName: 'Lina Gharbi', amount: 300 },
+  destination: { mobile: '/(app)/parent/payments' },
 };
 
 const ABSENCE: AppNotification = {
@@ -43,7 +43,7 @@ const ABSENCE: AppNotification = {
   body: 'Lina Gharbi a été absente le 11 mars 2026.',
   readAt: AN_HOUR_AGO,
   createdAt: AN_HOUR_AGO,
-  data: { studentName: 'Lina Gharbi', justified: false },
+  destination: { mobile: null },
 };
 
 const older = (index: number): AppNotification => ({
@@ -54,11 +54,10 @@ const older = (index: number): AppNotification => ({
 
 let stored: AppNotification[];
 
-/** As the API does today: any value of `unreadOnly`, even "false", hides what was read. */
 function listOf({ query }: ApiCall): Response {
   const page = Number(query.page ?? 1);
   const limit = Number(query.limit ?? 20);
-  const matching = 'unreadOnly' in query ? stored.filter((n) => !n.readAt) : stored;
+  const matching = query.unreadOnly === 'true' ? stored.filter((n) => !n.readAt) : stored;
   return json(200, {
     items: matching.slice((page - 1) * limit, page * limit),
     total: matching.length,
@@ -112,6 +111,25 @@ it('opens the screen a notification is about and keeps it in the list, marked as
 
   expect(router.navigate).toHaveBeenCalledWith('/(app)/parent/payments', { withAnchor: false });
   expect(screen.byRole('button', `Nouvelle facture. ${INVOICE.body} Il y a 1 h`)).toBeDefined();
+});
+
+it('leads a teacher to the appointments they manage', async () => {
+  const request: AppNotification = {
+    ...INVOICE,
+    type: 'APPOINTMENT',
+    title: 'Rendez-vous demandé',
+    body: 'Sami Gharbi demande un rendez-vous.',
+    destination: { mobile: '/(app)/manage/appointments' },
+  };
+  stored = [request];
+  await openSession(sessionOf({ ...PARENT, role: 'TEACHER' }, 'current'));
+  const screen = await openInbox();
+
+  await screen.press(`Non lue. Rendez-vous demandé. ${request.body} Il y a 1 h`);
+
+  expect(router.navigate).toHaveBeenCalledWith('/(app)/manage/appointments', {
+    withAnchor: false,
+  });
 });
 
 it('does not pretend that a notification with nothing to open is a button', async () => {

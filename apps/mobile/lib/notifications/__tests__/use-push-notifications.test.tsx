@@ -32,7 +32,8 @@ import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 
 const REGISTER = 'PUT /api/users/me/push-token';
 const MESSAGES = 'GET /api/messaging/conversations/c1/messages';
-const CONVERSATION = { pathname: '/(app)/messages/[id]', params: { id: 'c1' } };
+const CONVERSATION = '/(app)/messages/c1';
+const A_MESSAGE = { type: 'MESSAGE', conversationId: 'c1', screen: CONVERSATION };
 
 function Phone() {
   usePushNotifications();
@@ -134,7 +135,7 @@ describe('registering the phone', () => {
 
 describe('tapping an alert', () => {
   it('opens the conversation when the tap starts the app', async () => {
-    tapPush({ type: 'MESSAGE', conversationId: 'c1' });
+    tapPush(A_MESSAGE);
 
     await openApp();
 
@@ -142,7 +143,7 @@ describe('tapping an alert', () => {
   });
 
   it('does not open it again the next time the user logs in', async () => {
-    tapPush({ type: 'MESSAGE', conversationId: 'c1' });
+    tapPush(A_MESSAGE);
     const screen = await openApp();
     screen.unmount();
 
@@ -154,7 +155,7 @@ describe('tapping an alert', () => {
   it('opens the screen it is about when the app is already running', async () => {
     const screen = await openApp();
 
-    await screen.run(() => tapPush({ type: 'INVOICE', amount: 300 }));
+    await screen.run(() => tapPush({ type: 'INVOICE', screen: '/(app)/parent/payments' }));
 
     expect(router.navigate.mock.calls).toEqual([['/(app)/parent/payments', { withAnchor: false }]]);
   });
@@ -162,8 +163,8 @@ describe('tapping an alert', () => {
   it('opens the list of notifications when there is no screen for it', async () => {
     const screen = await openApp();
 
-    await screen.run(() => tapPush({ type: 'SYSTEM', severity: 'HIGH' }));
-    await screen.run(() => tapPush({}));
+    await screen.run(() => tapPush({ type: 'SYSTEM' }));
+    await screen.run(() => tapPush({ type: 'BUS', screen: '/(app)/parent/a-later-screen' }));
 
     expect(router.navigate.mock.calls.map(([route]) => route)).toEqual([
       '/(app)/notifications',
@@ -187,7 +188,7 @@ it('shows a message at once in the conversation it belongs to', async () => {
   );
   expect(api.callsTo(MESSAGES)).toHaveLength(1);
 
-  await screen.run(() => receivePush({ type: 'MESSAGE', conversationId: 'c1' }));
+  await screen.run(() => receivePush(A_MESSAGE));
 
   expect(api.callsTo(MESSAGES)).toHaveLength(2);
 });
