@@ -32,10 +32,12 @@ import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
+import { ExportedStudentsDto, ExportStudentsDto } from './dto/student-export.dto';
 import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
 import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
 import { StudentDirectoryService } from './student-directory.service';
 import { StudentsBulkImportService } from './students-bulk-import.service';
+import { StudentsExportService } from './students-export.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
 
@@ -49,6 +51,7 @@ import { StudentsService } from './students.service';
  *  - PATCH  /students/:id        → SCHOOL_ADMIN
  *  - DELETE /students/:id        → SCHOOL_ADMIN (archive)
  *  - POST   /students/:id/restore → SCHOOL_ADMIN
+ *  - POST   /students/export     → SCHOOL_ADMIN (tracé)
  */
 @ApiTags('students')
 @ApiBearerAuth('access-token')
@@ -57,6 +60,7 @@ export class StudentsController {
   constructor(
     private readonly students: StudentsService,
     private readonly bulkImport: StudentsBulkImportService,
+    private readonly exporter: StudentsExportService,
     private readonly photo: StudentsPhotoService,
     private readonly studentDirectory: StudentDirectoryService,
   ) {}
@@ -87,6 +91,21 @@ export class StudentsController {
     }
     const isDryRun = dryRun !== 'false';
     return this.bulkImport.importFile(file, isDryRun, user, getRequestMeta(req));
+  }
+
+  @Post('export')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({
+    summary: 'The rows of a CSV export (SCHOOL_ADMIN only). Leaves a trace of who took which pupils',
+  })
+  @ApiResponse({ status: 200, type: ExportedStudentsDto })
+  exportStudents(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() { studentIds }: ExportStudentsDto,
+    @Req() req: Request,
+  ): Promise<ExportedStudentsDto> {
+    return this.exporter.export(studentIds, user, getRequestMeta(req));
   }
 
   @Post()

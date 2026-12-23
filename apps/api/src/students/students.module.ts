@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { StudentDirectoryService } from './student-directory.service';
 import { StudentsBulkImportService } from './students-bulk-import.service';
+import { StudentsExportService } from './students-export.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';
@@ -17,6 +18,7 @@ import { StudentsService } from './students.service';
     StudentsService,
     StudentDirectoryService,
     StudentsBulkImportService,
+    StudentsExportService,
     StudentsPhotoService,
   ],
   exports: [StudentsService],
