@@ -1,27 +1,42 @@
+import { ANNUAL_LEAVE_ALLOWANCE_DAYS } from '@ecole-saas/shared';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
-import { ANNUAL_LEAVE_ALLOWANCE_DAYS } from '@ecole-saas/shared';
+import { LeaveStatus, LeaveType, Prisma } from '@prisma/client';
 
+import { fromDateColumn } from '../attendance/classroom/calendar-day';
+import { schoolOf } from '../attendance/classroom/school-checks';
+import { timeZoneOf, todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { pageOf } from '../student-health/shared/list-page';
 import type {
   CreateLeaveRequestDto,
   LeaveBalanceQueryDto,
   LeaveBalanceResponseDto,
   LeaveRequestResponseDto,
+  LeaveState,
   ListLeavesQueryDto,
   ListLeavesResponseDto,
   ReviewLeaveRequestDto,
 } from './dto/leave-request.dto';
+import { assertEmployee, EMPLOYEE, employeeFields, employeeFilter } from './employee';
+import { assertHrAdmin, type HrAuthor, isHrAdmin } from './hr-access';
+import { leaveAnswered, leaveCancelled, leaveRequested } from './hr-notice-texts';
+import { HrNotices } from './hr-notices.service';
+import { REFUSAL } from './hr-refusals';
+import { assertInOrder, schoolDayOf } from './school-days';
 
-type Row = Prisma.LeaveRequestGetPayload<Record<string, never>>;
+type Tx = Prisma.TransactionClient;
+type Row = Prisma.LeaveRequestGetPayload<{ include: { employee: typeof EMPLOYEE } }>;
 
+const WITH_EMPLOYEE = { employee: EMPLOYEE } satisfies Prisma.LeaveRequestInclude;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Inclusive calendar-day count between two dates (MVP — no weekend/holiday logic). */
@@ -36,119 +51,158 @@ export function computeBalance(
   approvedPaid: ReadonlyArray<{ startDate: Date; endDate: Date }>,
   allowanceDays: number = ANNUAL_LEAVE_ALLOWANCE_DAYS,
 ): { takenDays: number; remainingDays: number } {
-  const takenDays = approvedPaid.reduce((sum, l) => sum + computeLeaveDays(l.startDate, l.endDate), 0);
+  const takenDays = approvedPaid.reduce(
+    (sum, leave) => sum + computeLeaveDays(leave.startDate, leave.endDate),
+    0,
+  );
   return { takenDays, remainingDays: allowanceDays - takenDays };
 }
 
-function isHrAdmin(user: AuthenticatedUser): boolean {
-  return user.role === UserRole.SCHOOL_ADMIN || user.role === UserRole.SUPER_ADMIN;
-}
-
+/**
+ * Leave: asked for by the employee, answered once by the direction. Accepted, it is never
+ * changed, only cancelled: the days are given back and it stays on the list.
+ */
 @Injectable()
 export class LeavesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+    private readonly notices: HrNotices,
+  ) {}
 
   async list(query: ListLeavesQueryDto, user: AuthenticatedUser): Promise<ListLeavesResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.LeaveRequestWhereInput = { tenantId: user.tenantId, deletedAt: null };
-    where.userId = isHrAdmin(user) ? query.userId : user.id;
-    if (query.status) where.status = query.status;
+    const tenantId = schoolOf(user);
+    const { page, pageSize, skip } = pageOf(query);
+    const where: Prisma.LeaveRequestWhereInput = {
+      ...inState(query.status),
+      ...(await employeeFilter(this.prisma, tenantId, user, query)),
+      tenantId,
+    };
     const [rows, total] = await Promise.all([
       this.prisma.leaveRequest.findMany({
         where,
-        orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
+        include: WITH_EMPLOYEE,
+        orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take: pageSize,
       }),
       this.prisma.leaveRequest.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map(toResponse), total, page, pageSize };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<LeaveRequestResponseDto> {
-    return this.toResponse(await this.findOrThrow(id, user));
+    return toResponse(await this.findOrThrow(this.prisma, id, user));
   }
 
   async create(
-    dto: CreateLeaveRequestDto,
-    user: AuthenticatedUser,
+    { type, startDate, endDate, reason, ...dto }: CreateLeaveRequestDto,
+    author: HrAuthor,
   ): Promise<LeaveRequestResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const start = new Date(dto.startDate);
-    const end = new Date(dto.endDate);
-    if (end.getTime() < start.getTime()) {
-      throw new BadRequestException({ code: 'END_BEFORE_START' });
+    const { actor } = author;
+    const tenantId = schoolOf(actor);
+    const userId = dto.userId ?? actor.id;
+    if (userId !== actor.id) {
+      if (!isHrAdmin(actor)) throw new BadRequestException(REFUSAL.LEAVE_FOR_SOMEONE_ELSE);
+      await assertEmployee(this.prisma, tenantId, userId, { deletedAt: null });
     }
-    // Employees may only file for themselves; admins may file on behalf of an employee.
-    const targetUserId = isHrAdmin(user) ? (dto.userId ?? user.id) : user.id;
-    if (targetUserId !== user.id) {
-      const employee = await this.prisma.user.findFirst({
-        where: { id: targetUserId, tenantId: user.tenantId, deletedAt: null },
+    const timeZone = await timeZoneOf(this.prisma, tenantId);
+    const [start, end] = [schoolDayOf(startDate, timeZone), schoolDayOf(endDate, timeZone)];
+    assertInOrder(start, end);
+
+    const leave = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.leaveRequest.create({
+        data: {
+          id: createId(),
+          tenantId,
+          userId,
+          type,
+          startDate: start,
+          endDate: end,
+          reason: reason?.trim() || null,
+        },
+        include: WITH_EMPLOYEE,
       });
-      if (!employee) throw new NotFoundException({ code: 'EMPLOYEE_NOT_FOUND' });
-    }
-    const row = await this.prisma.leaveRequest.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        userId: targetUserId,
-        type: dto.type,
-        startDate: start,
-        endDate: end,
-        reason: dto.reason ?? null,
-      },
+      await this.trace(tx, 'leave.requested', row, {}, author);
+      return row;
     });
-    return this.toResponse(row);
+    // One who answers has asked for somebody else: they know.
+    if (userId === actor.id) {
+      const { employeeName } = employeeFields(leave.employee);
+      this.notices.tellDirection(tenantId, actor, leaveRequested(leave, employeeName));
+    }
+    return toResponse(leave);
   }
 
   async review(
     id: string,
-    dto: ReviewLeaveRequestDto,
-    user: AuthenticatedUser,
+    { status, reviewNote }: ReviewLeaveRequestDto,
+    author: HrAuthor,
   ): Promise<LeaveRequestResponseDto> {
-    if (!isHrAdmin(user)) throw new ForbiddenException({ code: 'HR_ADMIN_REQUIRED' });
-    const existing = await this.findOrThrow(id, user);
-    // An admin can never approve/reject their own leave.
-    if (existing.userId === user.id) {
-      throw new ForbiddenException({ code: 'CANNOT_REVIEW_OWN_LEAVE' });
-    }
-    const row = await this.prisma.leaveRequest.update({
-      where: { id },
-      data: {
-        status: dto.status,
-        reviewedById: user.id,
-        reviewedAt: new Date(),
-        ...(dto.reviewNote !== undefined ? { reviewNote: dto.reviewNote } : {}),
-      },
+    const { actor } = author;
+    assertHrAdmin(actor);
+    const isRefusal = status === LeaveStatus.REJECTED;
+    const note = reviewNote?.trim() || null;
+    if (isRefusal && !note) throw new BadRequestException(REFUSAL.LEAVE_REFUSAL_REASON_REQUIRED);
+
+    const leave = await this.prisma.$transaction(async (tx) => {
+      const { userId, tenantId } = await this.findOrThrow(tx, id, actor);
+      // An admin can never approve/reject their own leave.
+      if (userId === actor.id) throw new ForbiddenException(REFUSAL.CANNOT_REVIEW_OWN_LEAVE);
+      const { count } = await tx.leaveRequest.updateMany({
+        where: { id, tenantId, status: LeaveStatus.PENDING, deletedAt: null },
+        data: { status, reviewNote: note, reviewedById: actor.id, reviewedAt: new Date() },
+      });
+      if (count === 0) throw new ConflictException(REFUSAL.LEAVE_ALREADY_REVIEWED);
+      const answered = await this.findOrThrow(tx, id, actor);
+      await this.trace(tx, isRefusal ? 'leave.refused' : 'leave.approved', answered, {}, author);
+      return answered;
     });
-    return this.toResponse(row);
+    const notice = leaveAnswered(leave, isRefusal ? note : null);
+    this.notices.tell(leave.tenantId, leave.userId, notice);
+    return toResponse(leave);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    const existing = await this.findOrThrow(id, user);
-    // Employees may only cancel their own PENDING request; admins may remove any.
-    if (!isHrAdmin(user) && existing.status !== 'PENDING') {
-      throw new ForbiddenException({ code: 'ONLY_PENDING_CANCELLABLE' });
+  /** Employees take back a request nobody has answered; the direction cancels any. */
+  async remove(id: string, author: HrAuthor): Promise<void> {
+    const { actor } = author;
+    const leave = await this.prisma.$transaction(async (tx) => {
+      const row = await this.findOrThrow(tx, id, actor);
+      const { tenantId, status } = row;
+      if (row.deletedAt) throw new ConflictException(REFUSAL.LEAVE_ALREADY_CANCELLED);
+      if (!isHrAdmin(actor) && status !== LeaveStatus.PENDING) {
+        throw new ForbiddenException(REFUSAL.ONLY_PENDING_CANCELLABLE);
+      }
+      const { count } = await tx.leaveRequest.updateMany({
+        where: { id, tenantId, status, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (count === 0) throw new ConflictException(REFUSAL.LEAVE_ALREADY_REVIEWED);
+      await this.trace(tx, 'leave.cancelled', row, { statusBefore: status }, author);
+      return row;
+    });
+    const isNews = leave.userId !== actor.id && leave.status !== LeaveStatus.REJECTED;
+    if (isNews) {
+      this.notices.tell(leave.tenantId, leave.userId, leaveCancelled(leave, leave.status));
     }
-    await this.prisma.leaveRequest.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 
   async balance(
     query: LeaveBalanceQueryDto,
     user: AuthenticatedUser,
   ): Promise<LeaveBalanceResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const tenantId = schoolOf(user);
     const userId = isHrAdmin(user) ? (query.userId ?? user.id) : user.id;
-    const year = query.year ?? new Date().getUTCFullYear();
-    const yearStart = new Date(Date.UTC(year, 0, 1));
-    const yearEnd = new Date(Date.UTC(year + 1, 0, 1));
+    if (userId !== user.id) await assertEmployee(this.prisma, tenantId, userId);
+    const year = query.year ?? Number((await todayAt(this.prisma, tenantId)).slice(0, 4));
     const approvedPaid = await this.prisma.leaveRequest.findMany({
       where: {
-        tenantId: user.tenantId,
+        tenantId,
         userId,
         deletedAt: null,
-        status: 'APPROVED',
-        type: 'PAID',
-        startDate: { gte: yearStart, lt: yearEnd },
+        status: LeaveStatus.APPROVED,
+        type: LeaveType.PAID,
+        startDate: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) },
       },
       select: { startDate: true, endDate: true },
     });
@@ -156,32 +210,69 @@ export class LeavesService {
     return { userId, year, allowanceDays: ANNUAL_LEAVE_ALLOWANCE_DAYS, takenDays, remainingDays };
   }
 
-  private async findOrThrow(id: string, user: AuthenticatedUser): Promise<Row> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const row = await this.prisma.leaveRequest.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
+  /** Employees only reach their own leave. */
+  private async findOrThrow(
+    db: Pick<Tx, 'leaveRequest'>,
+    id: string,
+    user: AuthenticatedUser,
+  ): Promise<Row> {
+    const row = await db.leaveRequest.findFirst({
+      where: {
+        ...inState(),
+        ...(isHrAdmin(user) ? {} : { userId: user.id }),
+        id,
+        tenantId: schoolOf(user),
+      },
+      include: WITH_EMPLOYEE,
     });
-    if (!row || (!isHrAdmin(user) && row.userId !== user.id)) {
-      throw new NotFoundException({ code: 'LEAVE_REQUEST_NOT_FOUND' });
-    }
+    if (!row) throw new NotFoundException(REFUSAL.LEAVE_REQUEST_NOT_FOUND);
     return row;
   }
 
-  private toResponse(r: Row): LeaveRequestResponseDto {
-    return {
-      id: r.id,
-      userId: r.userId,
-      type: r.type,
-      status: r.status,
-      startDate: r.startDate.toISOString(),
-      endDate: r.endDate.toISOString(),
-      days: computeLeaveDays(r.startDate, r.endDate),
-      reason: r.reason,
-      reviewNote: r.reviewNote,
-      reviewedById: r.reviewedById,
-      reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
+  /** Neither the kind of leave nor what was written about it: both can speak of health. */
+  private trace(
+    tx: Tx,
+    action: string,
+    { id: leaveId, userId: employeeId, startDate, endDate }: Row,
+    details: Prisma.InputJsonObject,
+    { actor, meta }: HrAuthor,
+  ): Promise<void> {
+    const metadata = {
+      leaveId,
+      employeeId,
+      startDate: fromDateColumn(startDate),
+      endDate: fromDateColumn(endDate),
+      ...details,
     };
+    return this.audit.record({ action, resource: 'leave', metadata }, actor, meta, tx);
   }
+}
+
+/**
+ * The leave in a state, or all of them. An accepted leave that was cancelled still shows; a
+ * request that was taken back, or deleted once refused, does not.
+ */
+function inState(state?: LeaveState): Prisma.LeaveRequestWhereInput {
+  if (state === 'CANCELLED') return { status: LeaveStatus.APPROVED, deletedAt: { not: null } };
+  if (state) return { status: state, deletedAt: null };
+  return { OR: [{ deletedAt: null }, { status: LeaveStatus.APPROVED }] };
+}
+
+function toResponse(row: Row): LeaveRequestResponseDto {
+  return {
+    id: row.id,
+    userId: row.userId,
+    ...employeeFields(row.employee),
+    type: row.type,
+    status: row.deletedAt ? 'CANCELLED' : row.status,
+    startDate: row.startDate.toISOString(),
+    endDate: row.endDate.toISOString(),
+    days: computeLeaveDays(row.startDate, row.endDate),
+    reason: row.reason,
+    reviewNote: row.reviewNote,
+    reviewedById: row.reviewedById,
+    reviewedAt: row.reviewedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
 }

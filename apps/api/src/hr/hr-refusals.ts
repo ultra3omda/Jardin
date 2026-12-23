@@ -14,6 +14,18 @@ function refusals<Code extends string>(sentences: Record<Code, string>): Refusal
 export const REFUSAL = refusals({
   HR_ADMIN_REQUIRED: 'Seule la direction gère les contrats, les congés et la paie.',
   EMPLOYEE_NOT_FOUND: "Cette personne ne fait pas partie du personnel de l'établissement.",
+  END_BEFORE_START: 'La date de fin ne peut pas être avant la date de début.',
+  CONTRACT_NOT_FOUND: "Ce contrat n'existe pas ou a été supprimé.",
+  CONTRACT_NOT_STARTED:
+    "Ce contrat n'a pas encore commencé. Supprimez-le s'il n'a plus lieu d'être.",
+  LEAVE_REQUEST_NOT_FOUND: "Cette demande de congé n'existe pas ou a été retirée.",
+  LEAVE_FOR_SOMEONE_ELSE: 'Vous ne pouvez demander un congé que pour vous-même.',
+  LEAVE_ALREADY_REVIEWED: 'Cette demande de congé a déjà reçu une réponse. Rechargez la liste.',
+  LEAVE_ALREADY_CANCELLED: 'Ce congé est déjà annulé. Rechargez la liste.',
+  LEAVE_REFUSAL_REASON_REQUIRED: 'Donnez le motif du refus : la personne concernée le lira.',
+  CANNOT_REVIEW_OWN_LEAVE: 'Vous ne pouvez pas traiter votre propre demande de congé.',
+  ONLY_PENDING_CANCELLABLE:
+    "Votre demande a déjà reçu une réponse : demandez à la direction de l'annuler.",
   NO_ACTIVE_CONTRACT:
     'Aucun contrat de cette personne ne couvre ce mois. Vérifiez les dates de son contrat, puis recommencez.',
   PAYSLIP_NOT_FOUND: "Cette fiche de paie n'existe pas ou a été supprimée.",

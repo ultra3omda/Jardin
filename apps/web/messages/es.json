@@ -73,7 +73,7 @@
       "PAYSLIP_NOT_EDITABLE": "Esta nómina ya se ha emitido: no se puede modificar.",
       "ALREADY_ISSUED": "Esta nómina ya está emitida.",
       "CANNOT_REVIEW_OWN_LEAVE": "No puedes tramitar tu propia solicitud de permiso.",
-      "ONLY_PENDING_CANCELLABLE": "Solo se puede anular una solicitud pendiente.",
+      "ONLY_PENDING_CANCELLABLE": "Tu solicitud ya tiene respuesta: pide a la dirección que la anule.",
       "INVOICE_CANCELLED": "Esta factura está anulada: no se puede registrar ningún pago.",
       "INVOICE_ITEMS_REQUIRED": "Añade al menos una línea a la factura.",
       "CASH_SESSION_ALREADY_OPEN": "Ya hay una caja abierta. Ciérrala antes de abrir otra.",
@@ -138,7 +138,14 @@
       "PAYSLIP_COMPONENT_NOT_FOUND": "Esta línea ya no está en la nómina.",
       "PAYSLIP_ISSUED": "Esta nómina ya se ha emitido: no se puede eliminar. Anúlala indicando el motivo.",
       "PAYSLIP_NOT_ISSUED": "Solo se puede anular una nómina emitida. Elimina el borrador si ya no sirve.",
-      "PAYSLIP_NEGATIVE_NET": "El neto a pagar es negativo: las deducciones superan el bruto. Corrige las líneas antes de emitir la nómina."
+      "PAYSLIP_NEGATIVE_NET": "El neto a pagar es negativo: las deducciones superan el bruto. Corrige las líneas antes de emitir la nómina.",
+      "CONTRACT_NOT_FOUND": "Este contrato no existe o se ha eliminado.",
+      "CONTRACT_NOT_STARTED": "Este contrato todavía no ha empezado. Elimínalo si ya no procede.",
+      "LEAVE_REQUEST_NOT_FOUND": "Esta solicitud de permiso no existe o se ha retirado.",
+      "LEAVE_FOR_SOMEONE_ELSE": "Solo puedes solicitar un permiso para ti.",
+      "LEAVE_ALREADY_REVIEWED": "Esta solicitud de permiso ya tiene respuesta. Vuelve a cargar la lista.",
+      "LEAVE_ALREADY_CANCELLED": "Este permiso ya está anulado. Vuelve a cargar la lista.",
+      "LEAVE_REFUSAL_REASON_REQUIRED": "Indica el motivo del rechazo: la persona interesada lo leerá."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

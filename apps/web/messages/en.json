@@ -73,7 +73,7 @@
       "PAYSLIP_NOT_EDITABLE": "This payslip has been issued: it can no longer be changed.",
       "ALREADY_ISSUED": "This payslip has already been issued.",
       "CANNOT_REVIEW_OWN_LEAVE": "You cannot process your own leave request.",
-      "ONLY_PENDING_CANCELLABLE": "Only a pending request can be cancelled.",
+      "ONLY_PENDING_CANCELLABLE": "Your request has already been answered: ask the head office to cancel it.",
       "INVOICE_CANCELLED": "This invoice is cancelled: no payment can be recorded on it.",
       "INVOICE_ITEMS_REQUIRED": "Add at least one line to the invoice.",
       "CASH_SESSION_ALREADY_OPEN": "A cash register is already open. Close it before opening another one.",
@@ -138,7 +138,14 @@
       "PAYSLIP_COMPONENT_NOT_FOUND": "This line is no longer on the payslip.",
       "PAYSLIP_ISSUED": "This payslip has been issued: it cannot be deleted. Cancel it and give the reason.",
       "PAYSLIP_NOT_ISSUED": "Only an issued payslip can be cancelled. Delete the draft if it is no longer needed.",
-      "PAYSLIP_NEGATIVE_NET": "The net pay is negative: the deductions exceed the gross pay. Correct the lines before issuing the payslip."
+      "PAYSLIP_NEGATIVE_NET": "The net pay is negative: the deductions exceed the gross pay. Correct the lines before issuing the payslip.",
+      "CONTRACT_NOT_FOUND": "This contract does not exist or has been deleted.",
+      "CONTRACT_NOT_STARTED": "This contract has not started yet. Delete it if it no longer applies.",
+      "LEAVE_REQUEST_NOT_FOUND": "This leave request does not exist or has been withdrawn.",
+      "LEAVE_FOR_SOMEONE_ELSE": "You can only request leave for yourself.",
+      "LEAVE_ALREADY_REVIEWED": "This leave request has already been answered. Reload the list.",
+      "LEAVE_ALREADY_CANCELLED": "This leave is already cancelled. Reload the list.",
+      "LEAVE_REFUSAL_REASON_REQUIRED": "Give the reason for the refusal: the person concerned will read it."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
