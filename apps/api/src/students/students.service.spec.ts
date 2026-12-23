@@ -95,8 +95,14 @@ describe('StudentsService', () => {
             create: vi.fn().mockResolvedValue(makeRow()),
             update: vi.fn().mockResolvedValue(makeRow()),
           },
-          // Lot 3 — resolveClassAssignment résout la classe par id/nom dans la tx.
-          class: { findFirst: vi.fn().mockResolvedValue({ id: 'cls_1', name: 'CP-A' }) },
+          // Lot 3 — la classe est résolue par id/nom dans la tx.
+          tenant: { findUnique: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }) },
+          class: {
+            findMany: vi.fn().mockResolvedValue([
+              { id: 'cls_1', name: 'CP-A' },
+              { id: 'cls_2', name: 'CE1-B' },
+            ]),
+          },
           // Parent obligatoire : lien ParentStudent créé dans la tx.
           parentStudent: { create: vi.fn().mockResolvedValue({}) },
           auditLog: { create: vi.fn().mockResolvedValue({}) },

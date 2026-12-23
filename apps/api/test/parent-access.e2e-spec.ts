@@ -5,44 +5,31 @@
  *
  * Requires the same env as the other e2e specs (DATABASE_URL, JWT_*_SECRET, migrations).
  */
-import { createId } from '@paralleldrive/cuid2';
-import {
-  type AuditLog,
-  type Prisma,
-  RelationType,
-  Sex,
-  type Student,
-  type Tenant,
-  type User,
-  UserRole,
-} from '@prisma/client';
+import { type Class, RelationType, Sex, type Student, type Tenant, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { AccountsHarness } from './support/accounts-harness';
+import { type Account, SchoolHarness } from './support/school-harness';
 
 const MEDICAL_NOTE = 'Allergie aux arachides';
 
-interface Account {
-  user: User;
-  token: string;
-}
-
 describe('Parent access (e2e)', () => {
-  let harness: AccountsHarness;
+  let harness: SchoolHarness;
   let school: Tenant;
+  let schoolClass: Class;
   let direction: Account;
   let father: Account;
   let mother: Account;
 
   beforeAll(async () => {
-    harness = await AccountsHarness.start('parent-access');
+    harness = await SchoolHarness.start('parent-access');
   });
 
   beforeEach(async () => {
-    school = await harness.createSchool();
-    direction = await account(UserRole.SCHOOL_ADMIN);
-    father = await account(UserRole.PARENT);
-    mother = await account(UserRole.PARENT);
+    school = await harness.openSchool();
+    schoolClass = await harness.addClass(school);
+    direction = await harness.account(school, UserRole.SCHOOL_ADMIN);
+    father = await harness.account(school, UserRole.PARENT);
+    mother = await harness.account(school, UserRole.PARENT);
   });
 
   afterAll(async () => {
@@ -74,7 +61,7 @@ describe('Parent access (e2e)', () => {
   });
 
   it('gives nothing to a parent who is only named by address', async () => {
-    const child = await insertPupil({ parentEmail: father.user.email });
+    const child = await harness.addPupil(school, schoolClass, { parentEmail: father.user.email });
 
     expect(await reach(father, child.id)).toEqual({ file: 403, list: 0, directory: 0 });
   });
@@ -119,7 +106,7 @@ describe('Parent access (e2e)', () => {
   });
 
   it('does not link anybody when the address is saved unchanged', async () => {
-    const child = await insertPupil({ parentEmail: father.user.email });
+    const child = await harness.addPupil(school, schoolClass, { parentEmail: father.user.email });
 
     await as(direction)
       .patch(`/api/students/${child.id}`)
@@ -131,7 +118,7 @@ describe('Parent access (e2e)', () => {
 
   it('links the child when the account of that address is created later', async () => {
     const child = await createPupil(father);
-    const address = harness.email('late-parent');
+    const address = harness.accounts.email('late-parent');
     await as(direction)
       .patch(`/api/students/${child.id}`)
       .send({ parentEmail: address })
@@ -165,9 +152,9 @@ describe('Parent access (e2e)', () => {
 
   it('never links the parent of another school who has the same address', async () => {
     const child = await createPupil(father);
-    const elsewhere = await harness.createSchool();
-    const address = harness.email('two-schools');
-    await harness.createAccount(elsewhere.id, UserRole.PARENT, { email: address });
+    const elsewhere = await harness.openSchool();
+    const address = harness.accounts.email('two-schools');
+    await harness.account(elsewhere, UserRole.PARENT, { email: address });
 
     await as(direction)
       .patch(`/api/students/${child.id}`)
@@ -198,7 +185,7 @@ describe('Parent access (e2e)', () => {
     await unlink(relation.id);
 
     const pair = { parentUserId: mother.user.id, studentId: child.id };
-    expect(await traces('parent_link.')).toMatchObject([
+    expect(await harness.traces(school, 'parent_link.')).toMatchObject([
       {
         action: 'parent_link.created',
         userId: direction.user.id,
@@ -229,7 +216,7 @@ describe('Parent access (e2e)', () => {
       .send({ parentEmail: mother.user.email, medicalNotes: MEDICAL_NOTE })
       .expect(200);
 
-    const [created, updated] = await traces('student.');
+    const [created, updated] = await harness.traces(school, 'student.');
     expect(created).toMatchObject({
       action: 'student.created',
       metadata: { studentId: child.id, parentUserId: father.user.id },
@@ -278,19 +265,6 @@ describe('Parent access (e2e)', () => {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  async function account(role: UserRole): Promise<Account> {
-    const user = await harness.createAccount(school.id, role);
-    return { user, token: (await harness.login(user)).accessToken };
-  }
-
-  type Verb = 'get' | 'post' | 'patch' | 'delete';
-
-  function as({ token }: Account) {
-    const send = (verb: Verb) => (path: string) =>
-      harness.http[verb](path).set('Authorization', `Bearer ${token}`);
-    return { get: send('get'), post: send('post'), patch: send('patch'), delete: send('delete') };
-  }
-
   /** What a parent can open of a child, through each door of the API. */
   async function reach(parent: Account, studentId: string) {
     const [file, list, directory] = await Promise.all([
@@ -301,20 +275,8 @@ describe('Parent access (e2e)', () => {
     return { file: file.status, list: list.body.total, directory: directory.body.total };
   }
 
+  /** Through the form, which asks for the account of a parent. */
   async function createPupil(parent: Account): Promise<Student> {
-    const { id } = await prisma().class.upsert({
-      where: {
-        unique_class_per_year: { tenantId: school.id, schoolYear: '2026-2027', name: 'CP-A' },
-      },
-      create: {
-        id: createId(),
-        tenantId: school.id,
-        schoolYear: '2026-2027',
-        name: 'CP-A',
-        level: 'CP',
-      },
-      update: {},
-    });
     const { body } = await as(direction)
       .post('/api/students')
       .send({
@@ -322,28 +284,11 @@ describe('Parent access (e2e)', () => {
         lastName: 'Ben Salem',
         dateOfBirth: '2019-04-12',
         sex: Sex.F,
-        classId: id,
+        classId: schoolClass.id,
         parentEmail: parent.user.email,
       })
       .expect(201);
     return body as Student;
-  }
-
-  /** A pupil as the old import left them: an address, and no link. */
-  function insertPupil(data: Partial<Prisma.StudentUncheckedCreateInput>): Promise<Student> {
-    return prisma().student.create({
-      data: {
-        id: createId(),
-        tenantId: school.id,
-        firstName: 'Adam',
-        lastName: 'Ben Salem',
-        dateOfBirth: new Date('2018-02-03'),
-        sex: Sex.M,
-        classroom: 'CP-A',
-        parentEmail: '',
-        ...data,
-      },
-    });
   }
 
   function link(parent: Account, studentId: string) {
@@ -359,14 +304,14 @@ describe('Parent access (e2e)', () => {
   }
 
   async function linkOf(parent: Account, studentId: string): Promise<string> {
-    const found = await prisma().parentStudent.findFirstOrThrow({
+    const found = await harness.prisma.parentStudent.findFirstOrThrow({
       where: { studentId, parentUserId: parent.user.id },
     });
     return found.id;
   }
 
   async function linkedParents(studentId: string): Promise<string[]> {
-    const links = await prisma().parentStudent.findMany({
+    const links = await harness.prisma.parentStudent.findMany({
       where: { studentId },
       orderBy: { createdAt: 'asc' },
     });
@@ -374,17 +319,11 @@ describe('Parent access (e2e)', () => {
   }
 
   async function contactOf(studentId: string): Promise<string> {
-    return (await prisma().student.findUniqueOrThrow({ where: { id: studentId } })).parentEmail;
+    return (await harness.prisma.student.findUniqueOrThrow({ where: { id: studentId } }))
+      .parentEmail;
   }
 
-  function traces(prefix: string): Promise<AuditLog[]> {
-    return prisma().auditLog.findMany({
-      where: { tenantId: school.id, action: { startsWith: prefix } },
-      orderBy: { createdAt: 'asc' },
-    });
-  }
-
-  function prisma() {
-    return harness.prisma;
+  function as(account: Account) {
+    return harness.as(account);
   }
 });

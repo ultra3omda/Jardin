@@ -11,6 +11,7 @@
  *
  * Requires same env as autres e2e (DATABASE_URL, JWT_*_SECRET, migrations).
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -113,6 +114,16 @@ describe('Students (e2e)', () => {
     parentA = await seedUser(prisma, app, tenantAId, UserRole.PARENT, 'parent-a', pwHash);
     staffA = await seedUser(prisma, app, tenantAId, UserRole.STAFF, 'staff-a', pwHash);
     schoolAdminB = await seedUser(prisma, app, tenantBId, UserRole.SCHOOL_ADMIN, 'admin-b', pwHash);
+
+    await prisma.class.createMany({
+      data: ['CP-A', 'CE1-A'].map((name) => ({
+        id: createId(),
+        tenantId: tenantAId,
+        name,
+        level: 'CP',
+        schoolYear: currentSchoolYear(),
+      })),
+    });
 
     // — Pre-seeded Students for read tests —
     const sA1 = await prisma.student.create({

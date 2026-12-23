@@ -31,14 +31,8 @@ import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
-import {
-  CreateStudentDto,
-  ListStudentsQueryDto,
-  ListStudentsResponseDto,
-  MyChildDto,
-  StudentResponseDto,
-  UpdateStudentDto,
-} from './dto/student.dto';
+import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
+import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
 import { StudentDirectoryService } from './student-directory.service';
 import { StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsPhotoService } from './students-photo.service';
@@ -52,7 +46,8 @@ import { StudentsService } from './students.service';
  *  - GET    /students/:id        → idem
  *  - POST   /students            → SCHOOL_ADMIN
  *  - PATCH  /students/:id        → SCHOOL_ADMIN
- *  - DELETE /students/:id        → SCHOOL_ADMIN (soft-delete)
+ *  - DELETE /students/:id        → SCHOOL_ADMIN (archive)
+ *  - POST   /students/:id/restore → SCHOOL_ADMIN
  */
 @ApiTags('students')
 @ApiBearerAuth('access-token')
@@ -101,7 +96,8 @@ export class StudentsController {
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF)
   @ApiOperation({
-    summary: 'List students (scoped by tenant; PARENT filtered by parentEmail)',
+    summary:
+      'List the pupils of today, or those who left, or the archive (PARENT: linked children only)',
   })
   @ApiResponse({ status: 200, type: ListStudentsResponseDto })
   async list(
@@ -136,7 +132,10 @@ export class StudentsController {
 
   @Get(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF)
-  @ApiOperation({ summary: 'Get student by id (PARENT must own the row)' })
+  @ApiOperation({
+    summary:
+      'Get the file of a pupil. PARENT: linked children only. TEACHER: no family details, medical notes for their own classes only.',
+  })
   @ApiResponse({ status: 200, type: StudentResponseDto })
   async getById(
     @CurrentUser() user: AuthenticatedUser,
@@ -161,7 +160,7 @@ export class StudentsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Soft-delete a student (SCHOOL_ADMIN only)' })
+  @ApiOperation({ summary: 'Archive a student (SCHOOL_ADMIN only)' })
   @ApiResponse({ status: 204 })
   async softDelete(
     @CurrentUser() user: AuthenticatedUser,
@@ -169,6 +168,19 @@ export class StudentsController {
     @Req() req: Request,
   ): Promise<void> {
     await this.students.softDelete(id, user, getRequestMeta(req));
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({ summary: 'Bring an archived student back (SCHOOL_ADMIN only)' })
+  @ApiResponse({ status: 200, type: StudentResponseDto })
+  async restore(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<StudentResponseDto> {
+    return this.students.restore(id, user, getRequestMeta(req));
   }
 
   @Post(':id/photo-upload-url')
