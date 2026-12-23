@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from '@/lib/api/http';
+import { apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
 
 export type ChildMood = 'HAPPY' | 'CALM' | 'TIRED' | 'UPSET' | 'SICK';
 
@@ -48,11 +48,6 @@ export const getJournalPhotoUploadUrl = (token: string, contentType: string) =>
 /** Upload a photo to R2 (signed URL) and return its final public URL. */
 export async function uploadJournalPhoto(token: string, file: File): Promise<string> {
   const signed = await getJournalPhotoUploadUrl(token, file.type);
-  const put = await fetch(signed.uploadUrl, {
-    method: 'PUT',
-    body: file,
-    headers: { 'Content-Type': file.type },
-  });
-  if (!put.ok) throw new Error(`Upload échoué (${put.status})`);
+  await uploadToStorage(signed.uploadUrl, file);
   return signed.finalUrl;
 }

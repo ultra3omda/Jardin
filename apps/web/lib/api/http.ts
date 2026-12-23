@@ -1,54 +1,182 @@
-export class ApiError extends Error {
-  readonly status: number;
-  readonly body: unknown;
-  constructor(status: number, message: string, body?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.body = body;
-  }
-}
+import { renewSession } from '@/lib/auth/session';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+
+import { INVALID_ANSWER, NETWORK_ERROR, NO_ANSWER_STATUS, UPLOAD_FAILED } from './api-error';
+import { apiFailure, errorCode } from './error-message';
+
+/**
+ * The only door to `/api/*`: no other client module calls `fetch` (a test
+ * enforces it), so that every screen gets the same reading of an answer.
+ */
+
+export { ApiError } from './api-error';
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const UNAUTHORIZED = 401;
+
+/** A request without headers: this module is the one that sets them. */
+type RequestOptions = Omit<RequestInit, 'headers'>;
 
 export function authHeaders(token: string): Record<string, string> {
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+  return { ...JSON_HEADERS, Authorization: `Bearer ${token}` };
 }
 
+/**
+ * Reads an answer of the API.
+ *
+ * No body means `null` whatever the status: the API answers 200 with an empty
+ * body when it has nothing to return (no open till, no report yet, a deletion).
+ * `null` and not `undefined`, which TanStack Query takes for a failed query.
+ */
 export async function apiOk<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    let body: unknown;
-    let message = `Request failed with status ${res.status}`;
-    try {
-      body = await res.json();
-      if (body && typeof body === 'object' && 'message' in body) {
-        const m = (body as { message: unknown }).message;
-        if (typeof m === 'string') message = m;
-        else if (Array.isArray(m) && m.length > 0) message = String(m[0]);
-      }
-    } catch {
-      // response had no JSON body — keep the status message
-    }
-    throw new ApiError(res.status, message, body);
+  const text = await res.text();
+  const body = parseJson(text);
+  if (!res.ok) throw apiFailure(res.status, errorCode(body), body);
+  if (body === undefined) throw apiFailure(res.status, INVALID_ANSWER, text);
+  return body as T;
+}
+
+/** The parsed body, `null` when it is empty, `undefined` when it is not JSON. */
+function parseJson(text: string): unknown {
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+}
+
+/** The real `fetch`, while `coverDirectRequests` stands in front of it. */
+let browserFetch: typeof fetch | null = null;
+
+/** `fetch`, except that getting no answer at all is an `ApiError` too. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await (browserFetch ?? fetch)(url, init);
+  } catch {
+    throw apiFailure(NO_ANSWER_STATUS, NETWORK_ERROR);
+  }
+}
+
+/** Authenticated request; resolves to the raw answer, whatever its status. */
+async function sendAs(
+  token: string,
+  path: string,
+  init: RequestOptions,
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  return withCurrentToken(token, (current) =>
+    send(path, { ...init, headers: { ...headers, Authorization: `Bearer ${current}` } }),
+  );
+}
+
+/**
+ * Sends a request with the current token of the session, which may be newer
+ * than the one a page was given. If the API refuses it, renews the session and
+ * sends the request once more: a refused request was not processed, so this is
+ * safe for writes too. A second refusal goes back to the caller.
+ */
+async function withCurrentToken(
+  given: string,
+  request: (token: string) => Promise<Response>,
+): Promise<Response> {
+  const token = useAuthStore.getState().currentToken ?? given;
+  const answer = await request(token);
+  if (!(await isTokenRefused(answer))) return answer;
+
+  const { currentToken } = useAuthStore.getState();
+  if (!currentToken) return answer; // signed out meanwhile
+  return request(currentToken === token ? await renewSession() : currentToken);
+}
+
+/** A 401 with a code is about the request itself, such as a wrong current password. */
+async function isTokenRefused(answer: Response): Promise<boolean> {
+  return answer.status === UNAUTHORIZED && !errorCode(parseJson(await answer.clone().text()));
+}
+
+/** Authenticated JSON request. */
+export async function apiFetch<T>(
+  path: string,
+  token: string,
+  init: RequestOptions = {},
+): Promise<T> {
+  return apiOk<T>(await sendAs(token, path, init, JSON_HEADERS));
 }
 
 export async function apiGet<T>(path: string, token: string): Promise<T> {
-  return apiOk<T>(await fetch(path, { headers: authHeaders(token) }));
+  return apiFetch<T>(path, token);
 }
 
-export async function apiPost<T>(path: string, token: string, body: unknown): Promise<T> {
+export async function apiPost<T>(path: string, token: string, body?: unknown): Promise<T> {
+  return apiFetch<T>(path, token, { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** POST made without an access token: sign-in, password recovery, session renewal. */
+export async function apiPostPublic<T>(path: string, body?: unknown): Promise<T> {
   return apiOk<T>(
-    await fetch(path, { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) }),
+    await send(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) }),
   );
 }
 
 export async function apiPatch<T>(path: string, token: string, body: unknown): Promise<T> {
-  return apiOk<T>(
-    await fetch(path, { method: 'PATCH', headers: authHeaders(token), body: JSON.stringify(body) }),
-  );
+  return apiFetch<T>(path, token, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+export async function apiPut<T>(path: string, token: string, body: unknown): Promise<T> {
+  return apiFetch<T>(path, token, { method: 'PUT', body: JSON.stringify(body) });
 }
 
 export async function apiDelete<T = void>(path: string, token: string): Promise<T> {
-  return apiOk<T>(await fetch(path, { method: 'DELETE', headers: authHeaders(token) }));
+  return apiFetch<T>(path, token, { method: 'DELETE' });
+}
+
+/** Sends a form with files. The browser sets the content type, with its boundary. */
+export async function apiUpload<T>(path: string, token: string, form: FormData): Promise<T> {
+  return apiOk<T>(await sendAs(token, path, { method: 'POST', body: form }));
+}
+
+/** Downloads a file (PDF, spreadsheet template). */
+export async function apiBlob(path: string, token: string): Promise<Blob> {
+  const res = await sendAs(token, path, {});
+  return res.ok ? res.blob() : apiOk<never>(res);
+}
+
+/**
+ * Puts a file at a signed address of the object storage. This goes to another
+ * host: neither our token nor our error format apply there.
+ */
+export async function uploadToStorage(
+  signedUrl: string,
+  file: File,
+  contentType: string = file.type || 'application/octet-stream',
+): Promise<void> {
+  const res = await send(signedUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: file,
+  });
+  if (!res.ok) throw apiFailure(res.status, UPLOAD_FAILED);
+}
+
+/**
+ * For the screens that still call `fetch` with the token they were given (their
+ * list is in client-modules.test.ts): their requests get the current token and
+ * the second try too. Returns how to undo it. To delete with the last of them.
+ */
+export function coverDirectRequests(): () => void {
+  const realFetch = window.fetch;
+  browserFetch = realFetch;
+  window.fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    const token = /^Bearer (.+)$/.exec(headers.get('Authorization') ?? '')?.[1];
+    if (!token || !String(input).startsWith('/api/')) return realFetch(input, init);
+    return withCurrentToken(token, (current) => {
+      headers.set('Authorization', `Bearer ${current}`);
+      return realFetch(input, { ...init, headers });
+    });
+  };
+  return () => {
+    window.fetch = realFetch;
+    browserFetch = null;
+  };
 }

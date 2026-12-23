@@ -1,7 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Info, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useRouter, Link } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -10,22 +11,38 @@ import { useForm } from 'react-hook-form';
 import { DemoAccountsBlock } from '@/components/auth/demo-accounts-block';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ApiError, login } from '@/lib/api/client';
+import { useErrorMessage } from '@/lib/api/use-error-message';
+import { safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 
-interface LoginError {
-  message: string;
-  availableTenantSlugs?: string[];
+import { NewPasswordHint } from '../_components/new-password-hint';
+
+/** The schools to choose from, when the same address and password open several accounts. */
+function schoolsOf(error: ApiError): string[] {
+  if (error.code !== 'TENANT_SLUG_REQUIRED') return [];
+  return (error.body as { availableTenantSlugs?: string[] }).availableTenantSlugs ?? [];
 }
 
 function LoginPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const setSession = useAuthStore((s) => s.setSession);
-  const [error, setError] = useState<LoginError | null>(null);
+  const errorMessage = useErrorMessage();
+  const tNotice = useTranslations('errors.notice');
+  const [error, setError] = useState<unknown>(null);
+  // Kept once known: a wrong password must not take the school field away.
+  const [schools, setSchools] = useState<string[]>([]);
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormValues>({
@@ -38,31 +55,17 @@ function LoginPageContent() {
     try {
       const session = await login(values);
       setSession(session);
-      const next = params.get('next');
-      const target = next && next.startsWith('/') ? next : '/dashboard';
-      router.push(target as never);
+      router.push(safeNextPath(params.get('next')) as never);
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === 'TENANT_SLUG_REQUIRED') {
-          const details = err.details as { availableTenantSlugs?: string[] } | undefined;
-          setError({
-            message: 'Plusieurs comptes correspondent à cet email. Précise ton établissement.',
-            availableTenantSlugs: details?.availableTenantSlugs ?? [],
-          });
-          return;
-        }
-        if (err.status === 401) {
-          setError({ message: 'Email ou mot de passe incorrect.' });
-          return;
-        }
-        setError({ message: err.message });
-        return;
-      }
-      setError({ message: 'Erreur réseau. Réessaye dans un instant.' });
+      setError(err);
+      const found = err instanceof ApiError ? schoolsOf(err) : [];
+      if (found.length > 0) setSchools(found);
     }
   }
 
-  const showTenantField = (error?.availableTenantSlugs?.length ?? 0) > 0;
+  // The notices of `loginPath()`; anybody can write another one in the address.
+  const notice = params.get('message') ?? '';
+  const code = error instanceof ApiError ? error.code : undefined;
 
   return (
     <div className="space-y-6">
@@ -71,16 +74,26 @@ function LoginPageContent() {
         <p className="mt-1 text-sm text-ink-500">Connectez-vous à votre espace</p>
       </header>
 
-      {error && (
+      {!error && tNotice.has(notice) && (
+        <Alert role="status">
+          <Info className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription>{tNotice(notice)}</AlertDescription>
+        </Alert>
+      )}
+
+      {Boolean(error) && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" aria-hidden="true" />
           <AlertTitle>Connexion impossible</AlertTitle>
-          <AlertDescription>
-            {error.message}
-            {error.availableTenantSlugs && error.availableTenantSlugs.length > 0 && (
-              <ul className="mt-2 list-disc pl-5 text-sm">
-                {error.availableTenantSlugs.map((s) => (
-                  <li key={s}><code>{s}</code></li>
+          <AlertDescription className="space-y-2">
+            <p>{errorMessage(error)}</p>
+            {code === 'EMAIL_NOT_VERIFIED' && <NewPasswordHint />}
+            {code === 'TENANT_SLUG_REQUIRED' && (
+              <ul className="list-disc pl-5 text-sm">
+                {schools.map((slug) => (
+                  <li key={slug}>
+                    <code>{slug}</code>
+                  </li>
                 ))}
               </ul>
             )}
@@ -88,74 +101,95 @@ function LoginPageContent() {
         </Alert>
       )}
 
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="vous@etablissement.tn"
-            {...form.register('email')}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="vous@etablissement.tn"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
           />
-          {form.formState.errors.email && (
-            <p className="text-xs text-red-600">{form.formState.errors.email.message}</p>
-          )}
-        </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Mot de passe</Label>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              {...form.register('password')}
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel>Mot de passe</FormLabel>
+                <div className="relative">
+                  <FormControl>
+                    <Input
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      {...field}
+                    />
+                  </FormControl>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500 hover:text-ink-900"
+                    aria-label={showPassword ? 'Masquer la saisie' : 'Afficher la saisie'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {schools.length > 0 && (
+            <FormField
+              control={form.control}
+              name="tenantSlug"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel>Slug de l&apos;établissement</FormLabel>
+                  <FormControl>
+                    <Input placeholder="ex: demo-ecole" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500 hover:text-ink-900"
-              aria-label={showPassword ? 'Masquer la saisie' : 'Afficher la saisie'}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {form.formState.errors.password && (
-            <p className="text-xs text-red-600">{form.formState.errors.password.message}</p>
           )}
-        </div>
 
-        {showTenantField && (
-          <div className="space-y-1.5">
-            <Label htmlFor="tenantSlug">Slug de l&apos;établissement</Label>
-            <Input id="tenantSlug" placeholder="ex: demo-ecole" {...form.register('tenantSlug')} />
+          <div className="flex items-center justify-end text-sm">
+            <Link href="/forgot-password" className="text-ink-500 hover:text-ambre-600">
+              Mot de passe oublié ?
+            </Link>
           </div>
-        )}
 
-        <div className="flex items-center justify-end text-sm">
-          <Link href="/forgot-password" className="text-ink-500 hover:text-ambre-600">
-            Mot de passe oublié ?
-          </Link>
-        </div>
+          <Button
+            type="submit"
+            disabled={form.formState.isSubmitting}
+            className="w-full bg-ambre-500 hover:bg-ambre-600 text-white py-6 rounded-lg font-semibold"
+          >
+            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Se connecter
+            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          </Button>
 
-        <Button
-          type="submit"
-          disabled={form.formState.isSubmitting}
-          className="w-full bg-ambre-500 hover:bg-ambre-600 text-white py-6 rounded-lg font-semibold"
-        >
-          {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Se connecter
-          <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-        </Button>
-
-        <p className="text-center text-sm text-ink-500">
-          Pas encore de compte ?{' '}
-          <Link href="/register" className="font-semibold text-ambre-600 hover:text-ambre-700">
-            Inscrire votre école
-          </Link>
-        </p>
-      </form>
+          <p className="text-center text-sm text-ink-500">
+            Pas encore de compte ?{' '}
+            <Link href="/#demo-form" className="font-semibold text-ambre-600 hover:text-ambre-700">
+              Demander une démo
+            </Link>
+          </p>
+        </form>
+      </Form>
 
       <DemoAccountsBlock />
     </div>

@@ -3,8 +3,8 @@
 /**
  * G4 — Cantine : plats + réservations + stats. API + TanStack Query hooks.
  *
- * Mirrors `lib/api/observations.ts` for the data layer (fetch helper, error
- * class, query keys) and the project hook conventions (`useResource` for reads,
+ * Mirrors `lib/api/observations.ts` for the data layer (requests through
+ * `http.ts`, query keys) and the project hook conventions (`useResource` for reads,
  * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
  *
  * All requests go through the Next.js passthrough proxy `/api/canteen/*`
@@ -20,6 +20,8 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+
+import { apiFetch } from './http';
 
 const BASE = '/api/canteen';
 
@@ -96,38 +98,8 @@ export interface CanteenStatsRange {
 
 // ─── Error ───────────────────────────────────────────────────────────────────
 
-export class CanteenApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'CanteenApiError';
-  }
-}
-
-// ─── Internal fetch helper ───────────────────────────────────────────────────
-
-async function apiFetch<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new CanteenApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as CanteenApiError } from './http';
 
 // ─── Data layer : dishes ─────────────────────────────────────────────────────
 

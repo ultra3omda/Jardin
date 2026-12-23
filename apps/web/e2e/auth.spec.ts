@@ -30,9 +30,9 @@ test.describe('Auth UI smoke', () => {
       page.getByRole('heading', { name: 'Inscription sur invitation' }),
     ).toBeVisible();
     await expect(page.getByText(/uniquement sur invitation/i)).toBeVisible();
-    // The contact email must be reachable from the card so prospects can
-    // request access.
-    await expect(page.getByRole('link', { name: /ultra3omda@gmail\.com/ })).toBeVisible();
+    // The card leads prospects to the demo form, or to the support address.
+    await expect(page.getByRole('link', { name: 'Demander une démo' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'support@klasso.tn' })).toBeVisible();
     // "Retour à la connexion" affordance.
     await expect(page.getByRole('link', { name: /Retour à la connexion/i })).toBeVisible();
 

@@ -14,6 +14,8 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
+import { apiFetch } from './http';
+
 const BASE = '/api/homework';
 
 export type SubmissionStatus = 'PENDING' | 'SUBMITTED' | 'LATE';
@@ -72,36 +74,8 @@ export interface CreateHomeworkInput {
 
 export type UpdateHomeworkInput = Partial<Omit<CreateHomeworkInput, 'classId'>>;
 
-export class HomeworkApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'HomeworkApiError';
-  }
-}
-
-async function apiFetch<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new HomeworkApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as HomeworkApiError } from './http';
 
 // ─── Data layer ────────────────────────────────────────────────────────────
 
