@@ -50,13 +50,18 @@ def get_class_options(student_page) -> list[dict]:
 
 
 def extract_students_from_class(class_page, class_id: str, class_label: str) -> list[dict]:
-    """Parse one searchstd result page into student dicts."""
+    """Parse one searchstd result page into student dicts.
+
+    Raises rather than leave somebody out: a pupil missing here is missing in Klasso.
+    """
+    if not class_page.css("table"):
+        raise http_client.UnusablePage("no table")
     records: list[dict] = []
     rows = class_page.css("table tr")
     for row in rows:
         tds = row.css("td")
-        if not tds:
-            continue  # header row (th) or empty
+        if len(tds) <= 1:
+            continue  # header row (th), or a message in place of the pupils
         cells = [
             " ".join(" ".join(str(t).split()) for t in td.css("::text")).strip()
             for td in tds
@@ -70,22 +75,48 @@ def extract_students_from_class(class_page, class_id: str, class_label: str) -> 
             if m:
                 sid = m.group(1)
                 break
+        if sid is None:
+            raise http_client.UnusablePage("a row without an id")
         records.append(to_record(cells, class_id, class_label, sid))
     return records
 
 
-def extract_all_students(session) -> list[dict]:
-    """Fetch /student, then every class roster; return all students."""
-    page = http_client.get(session, urljoin(config.BASE_URL, "/student"))
+def extract_all_students(session) -> tuple[list[dict], list[dict]]:
+    """Fetch /student, then every class roster: all the pupils, or nothing.
+
+    Returns the students, and how many each class has: [{'id': '710', 'pupils': 23}],
+    the empty classes included.
+    """
+    page = http_client.get(
+        session, urljoin(config.BASE_URL, "/student"), http_client.require_page
+    )
     classes = get_class_options(page)
+    if not classes:
+        raise SystemExit("EducaKids shows no class: nothing was exported.")
     all_students: list[dict] = []
+    groups: list[dict] = []
+    failed: list[str] = []
     for cls in classes:
-        url = urljoin(config.BASE_URL, _SEARCH.format(gid=cls["id"]))
         try:
-            class_page = http_client.get(session, url)
-        except Exception:
+            roster = _fetch_class(session, cls)
+        except Exception as exc:
+            failed.append(f"{cls['id']} ({_reason(exc)})")
             continue
-        all_students.extend(
-            extract_students_from_class(class_page, cls["id"], cls["label"])
+        all_students.extend(roster)
+        groups.append({"id": cls["id"], "pupils": len(roster)})
+    if failed:
+        raise SystemExit(
+            f"Classes that could not be read: {', '.join(failed)}. Nothing was exported."
         )
-    return all_students
+    return all_students, groups
+
+
+def _fetch_class(session, cls: dict) -> list[dict]:
+    url = urljoin(config.BASE_URL, _SEARCH.format(gid=cls["id"]))
+    page = http_client.get(session, url, http_client.require_page)
+    return extract_students_from_class(page, cls["id"], cls["label"])
+
+
+def _reason(exc: Exception) -> str:
+    """What may be printed in a public log: any other message may quote the page."""
+    return str(exc) if isinstance(exc, http_client.UnusablePage) else type(exc).__name__
