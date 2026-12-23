@@ -19,7 +19,7 @@ describe('DailyLogForm', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <DailyLogForm submitLabel="Créer" pending={false} onSubmit={vi.fn()} onCancel={vi.fn()} />
+        <DailyLogForm pending={false} onSubmit={vi.fn()} onCancel={vi.fn()} />
       </QueryClientProvider>,
     );
 

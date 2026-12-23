@@ -1,0 +1,22 @@
+'use client';
+
+export interface ChoicesNotLoadedProps {
+  message: string;
+  onRetry: () => void;
+}
+
+/** Under a list of choices that could not be loaded: without it, it would only look empty. */
+export function ChoicesNotLoaded({ message, onRetry }: ChoicesNotLoadedProps) {
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {message}{' '}
+      <button
+        type="button"
+        onClick={onRetry}
+        className="rounded font-medium underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Réessayer
+      </button>
+    </p>
+  );
+}

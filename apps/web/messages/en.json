@@ -117,7 +117,21 @@
       "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
       "NOT_YOUR_CHILD": "This student is not linked to your account.",
       "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
-      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one."
+      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
+      "PHOTO_URL_FORBIDDEN": "This photo was not sent from Klasso. Add it again.",
+      "ATTACHMENT_URL_FORBIDDEN": "This attachment was not sent from Klasso. Add it again.",
+      "JOURNAL_ENTRY_EMPTY": "Write down at least one thing about the child's day.",
+      "ACTIVITY_NOT_FOUND": "This activity cannot be found. It may have been deleted.",
+      "RESPONSIBLE_NOT_FOUND": "The person in charge does not work at this school. Choose someone else.",
+      "PARTICIPATION_ALREADY_EXISTS": "This student is already taking part in this activity.",
+      "REPORT_NOT_FOUND": "This activity has no report yet.",
+      "REPORT_NOT_VISIBLE": "This report has not been shared with parents yet.",
+      "CHILD_NOT_PARTICIPANT": "Your child did not take part in this activity.",
+      "HOMEWORK_NOT_FOUND": "This homework cannot be found. It may have been deleted.",
+      "HOMEWORK_ALREADY_TRACKED": "Work has already been recorded for this homework. Create another one for the other class.",
+      "OBSERVATION_NOT_FOUND": "This observation cannot be found. It may have been deleted.",
+      "NOT_OBSERVATION_AUTHOR": "Only the person who wrote this observation and the school administrators can change it.",
+      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

@@ -1,14 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { usePagedList } from './paged-list';
 
 /**
- * G3 — Observations (fil d'observations). Lecture parent + saisie rapide
- * enseignant/admin. Miroir de
- * apps/api/src/observations/observations.controller.ts (routes /api/observations).
- *
- * Côté PARENT, le GET est déjà scopé serveur à ses enfants + visibleToParent=true ;
- * le client se contente de le consommer.
+ * Observations of the pupils: written by the teachers and the direction, read by
+ * the staff, and by the parents when they are shared. Mirrors
+ * apps/api/src/observations/observations.controller.ts.
  */
+
 export type ObservationCategory =
   | 'LANGAGE'
   | 'MOTRICITE'
@@ -18,38 +16,39 @@ export type ObservationCategory =
   | 'ARTISTIQUE'
   | 'AUTRE';
 
-export type ObservationMediaKind = 'PHOTO' | 'VIDEO';
-
 export interface ObservationMedia {
   id: string;
-  kind: ObservationMediaKind;
+  kind: 'PHOTO' | 'VIDEO';
   url: string;
 }
 
 export interface Observation {
   id: string;
-  studentId: string;
+  studentName: string;
+  /** Not known when the account of the author no longer exists. */
+  authorName: string | null;
   category: ObservationCategory;
   title: string;
   content: string;
   observedAt: string;
   visibleToParent: boolean;
   media: ObservationMedia[];
+  /** Whether the person signed in may share it and remove it. */
+  canChange: boolean;
 }
 
-export interface CreateObservationInput {
+export interface NewObservation {
   studentId: string;
   category: ObservationCategory;
   title: string;
   content: string;
-  /** Date d'observation au format ISO. */
+  /** The moment, in ISO format. */
   observedAt: string;
-  visibleToParent?: boolean;
+  visibleToParent: boolean;
 }
 
-export const OBSERVATIONS_KEYS = {
-  all: ['observations'] as const,
-};
+/** Everything about the observations is stored in the cache under this key. */
+export const OBSERVATIONS_KEY = ['observations'] as const;
 
 const WRITE_ROLES = ['SCHOOL_ADMIN', 'TEACHER'];
 
@@ -57,73 +56,44 @@ export function canWriteObservation(role: string | undefined): boolean {
   return role !== undefined && WRITE_ROLES.includes(role);
 }
 
-export const OBSERVATION_CATEGORIES: { value: ObservationCategory; label: string }[] = [
-  { value: 'LANGAGE', label: 'Langage' },
-  { value: 'MOTRICITE', label: 'Motricité' },
-  { value: 'SOCIAL', label: 'Social / émotionnel' },
-  { value: 'AUTONOMIE', label: 'Autonomie' },
-  { value: 'COGNITIF', label: 'Cognitif' },
-  { value: 'ARTISTIQUE', label: 'Artistique' },
-  { value: 'AUTRE', label: 'Autre' },
-];
-
-const CATEGORY_LABELS: Record<ObservationCategory, string> = {
-  LANGAGE: 'Langage',
-  MOTRICITE: 'Motricité',
-  SOCIAL: 'Social',
-  AUTONOMIE: 'Autonomie',
-  COGNITIF: 'Cognitif',
-  ARTISTIQUE: 'Artistique',
-  AUTRE: 'Autre',
+const CATEGORIES: Record<ObservationCategory, { label: string; color: string }> = {
+  LANGAGE: { label: 'Langage', color: '#3b82f6' },
+  MOTRICITE: { label: 'Motricité', color: '#02a896' },
+  SOCIAL: { label: 'Social', color: '#ec4899' },
+  AUTONOMIE: { label: 'Autonomie', color: '#f08d00' },
+  COGNITIF: { label: 'Cognitif', color: '#671bf0' },
+  ARTISTIQUE: { label: 'Artistique', color: '#ff4318' },
+  AUTRE: { label: 'Autre', color: '#475569' },
 };
 
-const CATEGORY_COLORS: Record<ObservationCategory, string> = {
-  LANGAGE: '#3b82f6',
-  MOTRICITE: '#02a896',
-  SOCIAL: '#ec4899',
-  AUTONOMIE: '#f08d00',
-  COGNITIF: '#671bf0',
-  ARTISTIQUE: '#ff4318',
-  AUTRE: '#475569',
-};
+export const OBSERVATION_CATEGORIES = Object.entries(CATEGORIES).map(([value, { label }]) => ({
+  value,
+  label,
+}));
 
-export function categoryLabel(category: ObservationCategory): string {
-  return CATEGORY_LABELS[category] ?? category;
+/** How a category is named and coloured; one this version does not know is shown as it is. */
+export function categoryOf({ category }: Observation): { label: string; color: string } {
+  return CATEGORIES[category] ?? { label: category, color: CATEGORIES.AUTRE.color };
 }
 
-export function categoryColor(category: ObservationCategory): string {
-  return CATEGORY_COLORS[category] ?? '#475569';
+/** The last observed first; for a parent, those shared about their children. */
+export function useObservations() {
+  return usePagedList<Observation>(OBSERVATIONS_KEY, '/api/observations/feed');
 }
 
-export function formatObservedAt(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+/** Sent twice with the same moment, an observation is stored once. */
+export function createObservation(observation: NewObservation): Promise<Observation> {
+  return fetchApi('/api/observations', { method: 'POST', body: JSON.stringify(observation) });
 }
 
-/**
- * Fil d'observations. Activé pour tout rôle authentifié — le serveur scope la
- * réponse (le parent ne voit que ses enfants + visibleToParent).
- */
-export function useObservations(role: string | undefined) {
-  return useQuery({
-    queryKey: OBSERVATIONS_KEYS.all,
-    queryFn: () => fetchApi<Observation[]>('/api/observations'),
-    enabled: role !== undefined,
-    staleTime: 30_000,
+/** Shows an observation to the parents, who are told the first time, or hides it from them. */
+export function shareObservation(id: string, visibleToParent: boolean): Promise<Observation> {
+  return fetchApi(`/api/observations/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ visibleToParent }),
   });
 }
 
-export function useCreateObservation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateObservationInput) =>
-      fetchApi<Observation>('/api/observations', {
-        method: 'POST',
-        body: JSON.stringify(input),
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: OBSERVATIONS_KEYS.all });
-    },
-  });
+export function deleteObservation(id: string): Promise<unknown> {
+  return fetchApi(`/api/observations/${id}`, { method: 'DELETE' });
 }

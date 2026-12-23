@@ -1,28 +1,15 @@
-'use client';
+import { apiDelete, apiGet, apiPatch, apiPost, uploadToStorage } from './http';
+import type { Page } from './page';
 
 /**
- * G3 — Observations structurées API + TanStack Query hooks.
- *
- * Mirrors `lib/api/fees.ts` / `lib/api/cash-register.ts` for the data layer
- * (requests through `http.ts`, formatting) and the project hook conventions
- * (`useResource` for reads, `useMutation` + cache invalidation for writes,
- * `useAuthStore` for the token).
- *
- * All requests go through the Next.js passthrough proxy `/api/observations/*`
- * → NestJS `/api/observations/*`.
+ * Observations of the pupils: written by the teachers and the direction, read by
+ * the staff, and by the parents when they are shared. Mirrors
+ * apps/api/src/observations/observations.controller.ts.
  */
-
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
-
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { requireToken } from '@/lib/auth/require-token';
-import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
-
-import { apiFetch } from './http';
-
 const BASE = '/api/observations';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+/** Everything about observations is stored in the cache under this key. */
+export const OBSERVATIONS_KEY = ['observations'] as const;
 
 export type ObservationCategory =
   | 'LANGAGE'
@@ -32,8 +19,6 @@ export type ObservationCategory =
   | 'COGNITIF'
   | 'ARTISTIQUE'
   | 'AUTRE';
-
-export type MediaKind = 'PHOTO' | 'VIDEO';
 
 export const OBSERVATION_CATEGORY_LABELS: Record<ObservationCategory, string> = {
   LANGAGE: 'Langage',
@@ -45,241 +30,90 @@ export const OBSERVATION_CATEGORY_LABELS: Record<ObservationCategory, string> = 
   AUTRE: 'Autre',
 };
 
-export interface ObservationMedia {
-  id: string;
-  kind: MediaKind;
+export interface ObservationMediaInput {
+  kind: 'PHOTO' | 'VIDEO';
   url: string;
 }
 
-export interface ObservationMediaInput {
-  kind: MediaKind;
-  url: string;
+export interface ObservationMedia extends ObservationMediaInput {
+  id: string;
 }
 
 export interface Observation {
   id: string;
   studentId: string;
+  studentName: string;
   authorId: string;
+  /** Not known when the account of the author no longer exists. */
+  authorName: string | null;
   category: ObservationCategory;
   title: string;
   content: string;
   observedAt: string;
   visibleToParent: boolean;
-  batchId?: string | null;
+  /** The same for all the pupils an observation was written for at once. */
+  batchId: string | null;
   media: ObservationMedia[];
+  /** Whether the person signed in may correct, share and remove it. */
+  canChange: boolean;
 }
-
-export interface BulkObservationResult {
-  batchId: string;
-  created: number;
-}
-
-export interface MediaUploadUrl {
-  uploadUrl: string;
-  finalUrl: string;
-  kind: MediaKind;
-  expiresIn: number;
-}
-
-// ─── Input types ─────────────────────────────────────────────────────────────
 
 export interface ObservationFilters {
-  studentId?: string;
+  /** The pupils who are in this class today. */
   classId?: string;
-  category?: ObservationCategory;
+  category?: ObservationCategory | '';
+  page: number;
+  pageSize: number;
 }
 
-export interface CreateObservationInput {
-  studentId: string;
+/** What can be corrected afterwards. */
+export interface ObservationWords {
   category: ObservationCategory;
   title: string;
   content: string;
+  visibleToParent: boolean;
+}
+
+export interface NewObservation extends ObservationWords {
   observedAt: string;
-  visibleToParent?: boolean;
-  media?: ObservationMediaInput[];
+  media: ObservationMediaInput[];
 }
 
-export interface BulkObservationInput {
-  studentIds: string[];
-  category: ObservationCategory;
-  title: string;
-  content: string;
-  observedAt: string;
-  visibleToParent?: boolean;
-}
-
-export interface UpdateObservationInput {
-  title?: string;
-  content?: string;
-  category?: ObservationCategory;
-  visibleToParent?: boolean;
-}
-
-// ─── Error ───────────────────────────────────────────────────────────────────
-
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as ObservationsApiError } from './http';
-
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function listObservations(
+/** The last observed first; for a parent, those shared about their children. */
+export function listObservations(
   token: string,
-  filters: ObservationFilters = {},
-): Promise<Observation[]> {
-  const qs = new URLSearchParams();
-  if (filters.studentId) qs.set('studentId', filters.studentId);
-  if (filters.classId) qs.set('classId', filters.classId);
-  if (filters.category) qs.set('category', filters.category);
-  const q = qs.toString();
-  return apiFetch(`${BASE}${q ? `?${q}` : ''}`, token, { method: 'GET' });
+  { classId, category, page, pageSize }: ObservationFilters,
+): Promise<Page<Observation>> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (classId) query.set('classId', classId);
+  if (category) query.set('category', category);
+  return apiGet(`${BASE}/feed?${query}`, token);
 }
 
-export async function createObservation(
+export const createObservation = (token: string, input: NewObservation & { studentId: string }) =>
+  apiPost<Observation>(BASE, token, input);
+
+/** The same observation for several pupils: all of them get it, or none. */
+export const createObservations = (
   token: string,
-  data: CreateObservationInput,
-): Promise<Observation> {
-  return apiFetch(`${BASE}`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+  input: NewObservation & { studentIds: string[] },
+) => apiPost<{ created: number }>(`${BASE}/bulk`, token, input);
 
-export async function bulkObservation(
+export const updateObservation = (token: string, id: string, changes: Partial<ObservationWords>) =>
+  apiPatch<Observation>(`${BASE}/${id}`, token, changes);
+
+export const deleteObservation = (token: string, id: string) => apiDelete(`${BASE}/${id}`, token);
+
+/** Sends a photo or a film, to be attached to an observation still to be written. */
+export async function uploadObservationMedia(
   token: string,
-  data: BulkObservationInput,
-): Promise<BulkObservationResult> {
-  return apiFetch(`${BASE}/bulk`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function requestMediaUploadUrl(
-  token: string,
-  contentType: string,
-): Promise<MediaUploadUrl> {
-  return apiFetch(`${BASE}/media-upload-url`, token, {
-    method: 'POST',
-    body: JSON.stringify({ contentType }),
-  });
-}
-
-export async function updateObservation(
-  token: string,
-  id: string,
-  data: UpdateObservationInput,
-): Promise<Observation> {
-  return apiFetch(`${BASE}/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function deleteObservation(token: string, id: string): Promise<void> {
-  return apiFetch(`${BASE}/${id}`, token, { method: 'DELETE' });
-}
-
-// ─── Query keys ──────────────────────────────────────────────────────────────
-
-export const observationsKey = (filters: ObservationFilters = {}): QueryKey => [
-  'observations',
-  'list',
-  filters.studentId ?? null,
-  filters.classId ?? null,
-  filters.category ?? null,
-];
-
-// ─── Read hooks ──────────────────────────────────────────────────────────────
-
-export function useObservations(filters: ObservationFilters = {}): UseResourceResult<Observation[]> {
-  return useResource(observationsKey(filters), (token) => listObservations(token, filters));
-}
-
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function useCreateObservation() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateObservationInput) => createObservation(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['observations'] });
-    },
-  });
-}
-
-export function useBulkObservation() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: BulkObservationInput) => bulkObservation(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['observations'] });
-    },
-  });
-}
-
-export function useUpdateObservation() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateObservationInput }) =>
-      updateObservation(requireToken(token), id, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['observations'] });
-    },
-  });
-}
-
-export function useDeleteObservation() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteObservation(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['observations'] });
-    },
-  });
-}
-
-/**
- * Request a signed upload URL for an observation media file. The caller then
- * PUTs the raw file to `uploadUrl` and submits `{ kind, url: finalUrl }` in the
- * observation's `media[]`.
- */
-export function useMediaUploadUrl() {
-  const token = useAuthStore((s) => s.accessToken);
-  return useMutation({
-    mutationFn: (contentType: string) => requestMediaUploadUrl(requireToken(token), contentType),
-  });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Format an ISO date string as DD/MM/YYYY HH:mm. */
-export function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
+  file: File,
+): Promise<ObservationMediaInput> {
+  const { uploadUrl, finalUrl, kind } = await apiPost<{
+    uploadUrl: string;
+    finalUrl: string;
+    kind: ObservationMediaInput['kind'];
+  }>(`${BASE}/media-upload-url`, token, { contentType: file.type });
+  await uploadToStorage(uploadUrl, file);
+  return { kind, url: finalUrl };
 }

@@ -1,76 +1,61 @@
 import { fetchApi } from './client';
+import { usePagedList } from './paged-list';
 
 /**
- * Incidents de discipline. Admin (CRUD + résolution) · enseignant (créer + lire).
- * Miroir de apps/api/src/discipline/discipline.controller.ts.
+ * Discipline incidents: reported by the teachers and the direction, resolved
+ * and removed by the direction. Mirrors
+ * apps/api/src/discipline/discipline.controller.ts.
  */
+
 export type DisciplineSeverity = 'MINOR' | 'MAJOR' | 'SUSPENSION';
-export type IncidentStatus = 'OPEN' | 'RESOLVED';
-
-export const SEVERITY_LABELS: Record<DisciplineSeverity, string> = {
-  MINOR: 'Mineur',
-  MAJOR: 'Majeur',
-  SUSPENSION: 'Exclusion',
-};
-
-export const SEVERITY_OPTIONS = (Object.keys(SEVERITY_LABELS) as DisciplineSeverity[]).map((v) => ({
-  value: v,
-  label: SEVERITY_LABELS[v],
-}));
-
-export const SEVERITY_COLOR: Record<DisciplineSeverity, string> = {
-  MINOR: '#f59e0b',
-  MAJOR: '#ef4444',
-  SUSPENSION: '#991b1b',
-};
 
 export interface DisciplineIncident {
   id: string;
-  studentId: string;
   studentName: string;
   type: DisciplineSeverity;
+  /** A day, with the midnight of UTC. */
   occurredAt: string;
   description: string;
-  sanction?: string | null;
-  status: IncidentStatus;
-  resolutionNote?: string | null;
-  resolvedAt?: string | null;
-  createdAt: string;
+  sanction: string | null;
+  status: 'OPEN' | 'RESOLVED';
 }
 
-interface ListDisciplineResponse {
-  items: DisciplineIncident[];
-  total: number;
-}
-
-export interface CreateDisciplineInput {
+export interface NewIncident {
   studentId: string;
   type: DisciplineSeverity;
+  /** A day: `2026-10-15`. */
   occurredAt: string;
   description: string;
   sanction?: string;
 }
 
+/** Everything about discipline is stored in the cache under this key. */
 export const DISCIPLINE_KEY = ['discipline'] as const;
 
-export function listDiscipline(): Promise<ListDisciplineResponse> {
-  return fetchApi<ListDisciplineResponse>('/api/discipline');
+export const SEVERITIES: Record<DisciplineSeverity, { label: string; color: string }> = {
+  MINOR: { label: 'Mineur', color: '#b45309' },
+  MAJOR: { label: 'Majeur', color: '#dc2626' },
+  SUSPENSION: { label: 'Suspension', color: '#991b1b' },
+};
+
+export const SEVERITY_OPTIONS = Object.entries(SEVERITIES).map(([value, { label }]) => ({
+  value,
+  label,
+}));
+
+/** The last ones first. */
+export function useIncidents() {
+  return usePagedList<DisciplineIncident>(DISCIPLINE_KEY, '/api/discipline');
 }
 
-export function createDiscipline(input: CreateDisciplineInput): Promise<DisciplineIncident> {
-  return fetchApi<DisciplineIncident>('/api/discipline', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
+export function createIncident(incident: NewIncident): Promise<DisciplineIncident> {
+  return fetchApi('/api/discipline', { method: 'POST', body: JSON.stringify(incident) });
 }
 
-export function resolveDiscipline(id: string, resolutionNote?: string): Promise<DisciplineIncident> {
-  return fetchApi<DisciplineIncident>(`/api/discipline/${id}/resolve`, {
-    method: 'POST',
-    body: JSON.stringify({ resolutionNote }),
-  });
+export function resolveIncident(id: string): Promise<DisciplineIncident> {
+  return fetchApi(`/api/discipline/${id}/resolve`, { method: 'POST', body: '{}' });
 }
 
-export function deleteDiscipline(id: string): Promise<void> {
-  return fetchApi<void>(`/api/discipline/${id}`, { method: 'DELETE' });
+export function deleteIncident(id: string): Promise<void> {
+  return fetchApi(`/api/discipline/${id}`, { method: 'DELETE' });
 }

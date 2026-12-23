@@ -83,7 +83,7 @@ export function SearchableList<T>({
         page={list.page}
         pageSize={list.pageSize}
         total={list.total}
-        noun={noun}
+        noun={counted[0]}
         onPage={list.onPage}
       />
     </ResourceListPage>

@@ -1,18 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
-import { ApiError, fetchApi, fetchApiBlob } from './client';
+import { fetchApi, fetchApiBlob } from './client';
+import { usePagedList } from './paged-list';
 
 /**
- * G5 — Rapports d'activité (cahier d'activités parents). Lecture parent :
- * liste des activités (déjà scopée serveur) + rapport PDF téléchargeable.
- * Miroir de apps/api/src/activities/{activities,activity-report}.controller.ts
- * (routes /api/activities).
- *
- * Côté PARENT, le GET /api/activities est déjà scopé serveur ; le client le
- * consomme tel quel. Le PDF est protégé par JWT : on le récupère avec l'en-tête
- * Authorization puis on l'ouvre (object URL web / data URL natif).
+ * Activities and their reports: recorded by the staff, read by the parents.
+ * Mirrors apps/api/src/activities/{activities,activity-report}.controller.ts.
+ * The API only gives a parent the activities of their children, and the reports
+ * that are shared with them.
  */
 
 export type ActivityCategory = 'ART' | 'MUSIC' | 'SPORT' | 'OUTING' | 'OTHER';
@@ -26,18 +22,13 @@ export interface Activity {
   durationMin: number | null;
   location: string | null;
   responsibleName: string | null;
+  classId: string | null;
   className: string | null;
   participantCount: number;
-}
-
-interface ListActivitiesResponse {
-  items: Activity[];
-  total: number;
+  report: ActivityReport | null;
 }
 
 export interface ActivityReport {
-  id: string;
-  activityId: string;
   title: string;
   summary: string;
   photoUrls: string[];
@@ -45,10 +36,8 @@ export interface ActivityReport {
   generatedAt: string;
 }
 
-export const ACTIVITIES_KEYS = {
-  all: ['activities'] as const,
-  report: (activityId: string) => ['activities', activityId, 'report'] as const,
-};
+/** Everything about the activities is stored in the cache under this key. */
+export const ACTIVITIES_KEY = ['activities'] as const;
 
 const CATEGORY_LABELS: Record<ActivityCategory, string> = {
   ART: 'Arts plastiques',
@@ -74,49 +63,44 @@ export function activityCategoryColor(category: ActivityCategory): string {
   return CATEGORY_COLORS[category] ?? '#475569';
 }
 
-export function formatActivityDate(iso: string | null): string {
-  if (!iso) return 'Date à définir';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+export const ACTIVITY_CATEGORIES = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+/** The activities the caller may see, the last ones first. */
+export function useActivities() {
+  return usePagedList<Activity>(ACTIVITIES_KEY, '/api/activities');
 }
 
-/**
- * Liste des activités. Activée pour tout rôle authentifié — le serveur scope
- * la réponse (le parent ne voit que les activités de ses enfants).
- */
-export function useActivities(role: string | undefined) {
-  return useQuery({
-    queryKey: ACTIVITIES_KEYS.all,
-    queryFn: async () => {
-      const res = await fetchApi<ListActivitiesResponse>('/api/activities');
-      return res.items;
-    },
-    enabled: role !== undefined,
-    staleTime: 30_000,
-  });
+/** What a form says about a new activity: a field that says nothing is left out. */
+export interface NewActivity {
+  name: string;
+  category: string;
+  scheduledAt?: string;
+  durationMin?: number;
+  classId?: string;
+  location?: string;
+  description?: string;
 }
 
-/**
- * Rapport d'une activité (ou null si aucun). Sert à savoir si un PDF est
- * disponible avant d'afficher le bouton de téléchargement.
- */
-export function useActivityReport(activityId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ACTIVITIES_KEYS.report(activityId),
-    queryFn: async () => {
-      try {
-        return await fetchApi<ActivityReport | null>(`/api/activities/${activityId}/report`);
-      } catch (err) {
-        // Pas de rapport visible / inexistant : on traite comme « absent ».
-        if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
-          return null;
-        }
-        throw err;
-      }
-    },
-    enabled,
-    staleTime: 60_000,
+export function createActivity(activity: NewActivity): Promise<Activity> {
+  return fetchApi('/api/activities', { method: 'POST', body: JSON.stringify(activity) });
+}
+
+export function deleteActivity(id: string): Promise<void> {
+  return fetchApi(`/api/activities/${id}`, { method: 'DELETE' });
+}
+
+export interface AddedPupils {
+  present: number;
+  late: number;
+}
+
+/** Enrols the pupils of the class who were at school that day, those who came late included. */
+export function addPresentPupils(activityId: string, day: string): Promise<AddedPupils> {
+  return fetchApi(`/api/activities/${activityId}/participations/fill-from-attendance?date=${day}`, {
+    method: 'POST',
   });
 }
 
