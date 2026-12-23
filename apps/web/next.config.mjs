@@ -14,6 +14,8 @@ const MONOREPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 // Security headers live in ./security-headers.mjs (unit-tested there).
 const securityHeaders = buildSecurityHeaders({
   httpsDeployment: isHttpsDeployment(process.env),
+  development: process.env.NODE_ENV === 'development',
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN_WEB,
 });
 
 /** @type {import('next').NextConfig} */
