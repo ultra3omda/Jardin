@@ -40,7 +40,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  screen.unmount();
   await endSession(null);
   jest.useRealTimers();
 });

@@ -1,6 +1,7 @@
 /**
  * Renders a component for a test and finds things the way a user or a screen
- * reader does: by visible text, by role and by accessible name.
+ * reader does: by visible text, by role and by accessible name. What a test
+ * renders is unmounted when it ends.
  */
 import { act, type ReactElement } from 'react';
 import { create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
@@ -32,6 +33,8 @@ export interface Screen {
   field: (label: string) => HostNode;
   type: (label: string, value: string) => Promise<void>;
   press: (name: string, role?: string) => Promise<void>;
+  /** Runs something that changes what is displayed, then lets it finish. */
+  run: (action: () => void | Promise<void>) => Promise<void>;
   /** Lets pending promises and effects finish. */
   settle: () => Promise<void>;
   update: (element: ReactElement) => Promise<void>;
@@ -39,9 +42,19 @@ export interface Screen {
   root: ReactTestInstance;
 }
 
-/** One turn of the event loop, enough for a fake API answer to reach the screen. */
+const mountedScreens = new Set<ReactTestRenderer>();
+
+afterEach(() => {
+  act(() => mountedScreens.forEach((mounted) => mounted.unmount()));
+  mountedScreens.clear();
+});
+
+/** Kept aside because a test may install fake timers. */
+const realSetTimeout = setTimeout;
+
+/** One turn of the event loop, timers included: TanStack Query notifies screens from a timer. */
 function nextTurn(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
+  return new Promise((resolve) => realSetTimeout(resolve, 0));
 }
 
 async function settle(turns = 5): Promise<void> {
@@ -62,6 +75,7 @@ export async function render(element: ReactElement): Promise<Screen> {
     renderer = create(element);
   });
   const mounted = renderer as unknown as ReactTestRenderer;
+  mountedScreens.add(mounted);
   await settle();
 
   const hosts = (predicate: (node: HostNode) => boolean) =>
@@ -97,6 +111,10 @@ export async function render(element: ReactElement): Promise<Screen> {
       const target = only(allByRole(role, name), `${role} "${name}"`);
       const event = { currentTarget: target, target, stopPropagation: () => undefined };
       await act(async () => (target.props.onClick as (event: unknown) => void)(event));
+      await settle();
+    },
+    run: async (action) => {
+      await act(async () => action());
       await settle();
     },
     settle,

@@ -33,10 +33,7 @@ beforeEach(async () => {
   );
 });
 
-afterEach(async () => {
-  screen.unmount();
-  await endSession(null);
-});
+afterEach(() => endSession(null));
 
 describe('logging out from the profile', () => {
   it('silences the phone, closes the server session and returns to the login', async () => {

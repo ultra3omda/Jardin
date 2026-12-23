@@ -32,7 +32,7 @@ const PAGE = (
   </SessionGate>
 );
 
-let screen: Screen | null = null;
+let screen: Screen;
 
 /** What a reload leaves: a token on the device (or not), nothing in memory. */
 async function reload(storedToken: string | null, pathname = '/dashboard'): Promise<void> {
@@ -45,8 +45,6 @@ async function reload(storedToken: string | null, pathname = '/dashboard'): Prom
 beforeEach(resetSecureStore);
 
 afterEach(() => {
-  screen?.unmount();
-  screen = null;
   jest.useRealTimers();
 });
 
