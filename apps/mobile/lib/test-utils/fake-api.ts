@@ -6,6 +6,7 @@
 export interface ApiCall {
   method: string;
   path: string;
+  query: Record<string, string>;
   authorization: string | null;
   contentType: string | null;
   body: unknown;
@@ -66,6 +67,7 @@ export function installFakeApi(routes: Record<string, Handler>): FakeApi {
     const call: ApiCall = {
       method: init.method ?? 'GET',
       path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
       authorization: headers.get('authorization'),
       contentType: headers.get('content-type'),
       body: readBody(init.body),

@@ -1,9 +1,11 @@
 /**
  * Stand-in for expo-router in component tests, where no navigator is mounted:
  * `jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'))`.
- * Assert on `router.replace` / `router.push`; set the current page with `visit`.
+ * Assert on `router.replace` / `router.push`; set the current page with `visit`,
+ * and hide or show it, as a change of tab does, with `leaveScreen` / `returnToScreen`.
  */
 import { useEffect, type ReactNode } from 'react';
+import { Text } from 'react-native';
 
 export const router = {
   push: jest.fn(),
@@ -20,6 +22,26 @@ export function visit(pathname: string, params: Record<string, string> = {}): vo
   router.push.mockClear();
   router.replace.mockClear();
   router.back.mockClear();
+  isFocused = true;
+}
+
+interface FocusEffect {
+  start: () => void;
+  stop: () => void;
+}
+
+const focusEffects = new Set<FocusEffect>();
+let isFocused = true;
+
+/** The page stays mounted, as tabs do, but is no longer the one displayed. */
+export function leaveScreen(): void {
+  isFocused = false;
+  focusEffects.forEach((focusEffect) => focusEffect.stop());
+}
+
+export function returnToScreen(): void {
+  isFocused = true;
+  focusEffects.forEach((focusEffect) => focusEffect.start());
 }
 
 export const useRouter = () => router;
@@ -27,7 +49,24 @@ export const usePathname = () => current.pathname;
 export const useLocalSearchParams = () => current.params;
 
 export function useFocusEffect(effect: () => void | (() => void)): void {
-  useEffect(effect, [effect]);
+  useEffect(() => {
+    let cleanup: void | (() => void);
+    const focusEffect: FocusEffect = {
+      start: () => {
+        cleanup = effect();
+      },
+      stop: () => {
+        cleanup?.();
+        cleanup = undefined;
+      },
+    };
+    focusEffects.add(focusEffect);
+    if (isFocused) focusEffect.start();
+    return () => {
+      focusEffects.delete(focusEffect);
+      focusEffect.stop();
+    };
+  }, [effect]);
 }
 
 export function Redirect({ href }: { href: unknown }) {
@@ -40,4 +79,11 @@ export function Tabs({ children }: { children?: ReactNode }) {
 }
 Tabs.Screen = function TabsScreen() {
   return null;
+};
+
+/** `<Stack.Screen options>` inside a page sets its header: shown here as the page title. */
+export const Stack = {
+  Screen: function StackScreen({ options }: { options?: { title?: string } }) {
+    return options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null;
+  },
 };

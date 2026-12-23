@@ -8,9 +8,12 @@ declare module 'react-test-renderer' {
   export interface ReactTestInstance {
     type: ElementType;
     props: Record<string, unknown>;
+    /** The object a ref to this element receives. */
+    instance: unknown;
     parent: ReactTestInstance | null;
     children: (ReactTestInstance | string)[];
     findAll(predicate: (node: ReactTestInstance) => boolean): ReactTestInstance[];
+    findByType(type: ElementType): ReactTestInstance;
   }
 
   export interface ReactTestRenderer {
