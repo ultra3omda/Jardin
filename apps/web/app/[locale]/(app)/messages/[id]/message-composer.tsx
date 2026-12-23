@@ -58,6 +58,7 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
       >
         <textarea
           aria-label="Écrire un message"
+          dir="auto"
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={2}

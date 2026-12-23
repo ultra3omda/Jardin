@@ -97,7 +97,7 @@ export function BookingModal(props: Props): JSX.Element {
           hint={`Lu par ${slot.staffName} et par la direction.`}
           error={errors.note?.message}
         >
-          <textarea rows={3} className={TEXTAREA_CLASS} {...form.register('note')} />
+          <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...form.register('note')} />
         </FormField>
         {book.error && (
           <p role="alert" className="text-sm text-destructive">

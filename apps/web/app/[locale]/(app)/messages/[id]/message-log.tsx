@@ -41,7 +41,8 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
       // Scrolled with the arrow keys.
       tabIndex={0}
       onScroll={onScroll}
-      className="flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      // Positioned: the `sr-only` names of the authors would otherwise lengthen the page.
+      className="relative flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {isWaiting ? (
         <ThreadSkeleton />
@@ -163,8 +164,9 @@ function MessageBubble({
           isMine ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
         )}
       >
-        <p className="whitespace-pre-wrap break-words">
-          <span className="sr-only">{author ?? 'Vous'} :</span> {message.body}
+        <span className="sr-only">{author ?? 'Vous'} : </span>
+        <p dir="auto" className="whitespace-pre-wrap break-words [unicode-bidi:plaintext]">
+          {message.body}
         </p>
         <p className={cn('mt-1 text-xs', !isMine && 'text-muted-foreground')}>{message.time}</p>
       </div>

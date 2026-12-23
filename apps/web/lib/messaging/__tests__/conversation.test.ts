@@ -24,15 +24,11 @@ describe('otherParticipant', () => {
 
 describe('formatConversationPreview', () => {
   it('returns an opener when there is no last message', () => {
-    expect(formatConversationPreview(makeConv({}), 'me')).toContain('Aucun message');
-  });
-  it('prefixes "Vous : " when the last message is mine', () => {
-    const c = makeConv({ lastMessage: { id: 'm', senderId: 'me', body: 'Bonjour' } as never });
-    expect(formatConversationPreview(c, 'me')).toBe('Vous : Bonjour');
+    expect(formatConversationPreview(makeConv({}))).toContain('Aucun message');
   });
   it('truncates long messages to 77 chars + ellipsis', () => {
     const c = makeConv({ lastMessage: { id: 'm', senderId: 'u2', body: 'x'.repeat(100) } as never });
-    const out = formatConversationPreview(c, 'me');
+    const out = formatConversationPreview(c);
     expect(out.endsWith('…')).toBe(true);
     expect(out.length).toBe(78);
   });

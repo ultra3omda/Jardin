@@ -28,13 +28,9 @@ export function describeContact(contact: Contact, terms: Pick<SchoolTerms, 'teac
   return `${role}${contact.role === 'PARENT' ? ' de ' : ', '}${contact.about.join(', ')}`;
 }
 
-/** Aperçu une ligne du dernier message ("Vous : …", tronqué à 80). */
-export function formatConversationPreview(c: Conversation, currentUserId: string): string {
-  if (!c.lastMessage) return 'Conversation ouverte. Aucun message encore.';
-  const prefix = c.lastMessage.senderId === currentUserId ? 'Vous : ' : '';
-  const body =
-    c.lastMessage.body.length > PREVIEW_MAX
-      ? `${c.lastMessage.body.slice(0, PREVIEW_MAX - 3)}…`
-      : c.lastMessage.body;
-  return `${prefix}${body}`;
+/** Aperçu une ligne du dernier message, tronqué à 80. */
+export function formatConversationPreview({ lastMessage }: Conversation): string {
+  if (!lastMessage) return 'Conversation ouverte. Aucun message encore.';
+  const { body } = lastMessage;
+  return body.length > PREVIEW_MAX ? `${body.slice(0, PREVIEW_MAX - 3)}…` : body;
 }

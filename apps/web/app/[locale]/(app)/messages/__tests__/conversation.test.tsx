@@ -72,6 +72,30 @@ describe('A conversation', () => {
     expect(answered).toHaveTextContent('Vous : Oui, bien sûr.');
   });
 
+  it('lets a message in Arabic run from right to left', async () => {
+    const body = 'صباح الخير!';
+    schoolWith([message('m3', 'nadia', body, '2026-12-22T09:10:00.000Z')]);
+    renderScreen(<Conversation />);
+
+    const text = await within(log()).findByText(body);
+
+    expect(text).toHaveAttribute('dir', 'auto');
+    // Its first letters set the direction: the name of its author must stay out of it.
+    expect(text.textContent).toBe(body);
+    expect(await field()).toHaveAttribute('dir', 'auto');
+  });
+
+  it('scrolls in its own frame, with the names only read aloud', async () => {
+    schoolWith([ASKED]);
+    renderScreen(<Conversation />);
+
+    const author = await within(log()).findByText('Nadia Ben Ali :');
+
+    // They are taken out of the flow: without a positioned frame they lengthen the page.
+    expect(author).toHaveClass('sr-only');
+    expect(log()).toHaveClass('relative', 'overflow-y-auto');
+  });
+
   it('gives the day and the time of the school', async () => {
     // Half past midnight at the school, the evening before in universal time.
     const atNight = message('m3', 'nadia', 'Bonne nuit', '2026-12-22T23:30:00.000Z');

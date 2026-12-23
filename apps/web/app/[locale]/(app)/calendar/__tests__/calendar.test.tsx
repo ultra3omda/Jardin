@@ -110,6 +110,19 @@ describe('The calendar of the school', () => {
     expect(screen.getByText('Photo de classe')).toBeVisible();
   });
 
+  it('lets an event in Arabic run from right to left', async () => {
+    const inArabic = { title: 'عطلة الربيع (CE1)', notes: 'العودة يوم 5 أفريل.' };
+    calendarOf([event(inArabic)]);
+    openPage();
+
+    for (const text of Object.values(inArabic)) {
+      expect(await screen.findByText(text)).toHaveAttribute('dir', 'auto');
+    }
+    const form = await openForm(userEvent.setup());
+    expect(form.getByLabelText(/Titre/)).toHaveAttribute('dir', 'auto');
+    expect(form.getByLabelText(/Précisions/)).toHaveAttribute('dir', 'auto');
+  });
+
   it('shows another year when it is chosen, and says when there is nothing in it', async () => {
     const user = userEvent.setup();
     calendarOf([PHOTO, BACK_TO_SCHOOL]);

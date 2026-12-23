@@ -94,7 +94,9 @@ function EventList({
           <li key={id} className="flex flex-wrap items-start gap-x-6 gap-y-2 p-4 text-sm">
             <div className="min-w-0 flex-1 basis-60 space-y-1">
               <p className="text-ink-500 first-letter:uppercase">{eventDays(event)}</p>
-              <p className="text-base font-medium text-navy-900">{title}</p>
+              <p dir="auto" className="text-base font-medium text-navy-900">
+                {title}
+              </p>
               {notes && <LongText text={notes} about={title} className="text-ink-500" />}
             </div>
             <span

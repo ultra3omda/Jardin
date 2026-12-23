@@ -50,7 +50,9 @@ export function AnnouncementCard({ announcement, onEdit, onDelete }: Props): JSX
         )}
       </div>
       <div className="min-w-0">
-        <h2 className="break-words font-semibold leading-snug text-navy-900">{title}</h2>
+        <h2 dir="auto" className="break-words font-semibold leading-snug text-navy-900">
+          {title}
+        </h2>
         <LongText text={body} about={title} className="mt-1 text-sm leading-relaxed text-ink-500" />
       </div>
       {attachmentUrl && WEB_ADDRESS.test(attachmentUrl) && (

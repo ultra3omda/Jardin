@@ -58,7 +58,7 @@ export function CreateEventModal(props: Props): JSX.Element {
     <Modal open title="Nouvel événement" onClose={onClose} dismissible={!isDirty}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <FormField label="Titre" error={errors.title?.message}>
-          <Input required placeholder="Vacances d'hiver" {...register('title')} />
+          <Input required dir="auto" placeholder="Vacances d'hiver" {...register('title')} />
         </FormField>
         <FormField label="Type" error={errors.type?.message}>
           <select required className={SELECT_CLASS} {...register('type')}>
@@ -82,7 +82,7 @@ export function CreateEventModal(props: Props): JSX.Element {
           </FormField>
         </div>
         <FormField label="Précisions (optionnel)" error={errors.notes?.message}>
-          <textarea rows={3} className={TEXTAREA_CLASS} {...register('notes')} />
+          <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...register('notes')} />
         </FormField>
         {create.error && (
           <p role="alert" className="text-sm text-destructive">

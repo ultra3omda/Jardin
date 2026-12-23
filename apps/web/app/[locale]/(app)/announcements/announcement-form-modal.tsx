@@ -138,10 +138,10 @@ function TextFields({ form }: { form: UseFormReturn<AnnouncementValues> }): JSX.
   return (
     <>
       <FormField label="Titre" error={errors.title?.message}>
-        <Input required {...register('title')} />
+        <Input required dir="auto" {...register('title')} />
       </FormField>
       <FormField label="Message" error={errors.body?.message}>
-        <textarea required rows={7} className={TEXTAREA_CLASS} {...register('body')} />
+        <textarea required rows={7} dir="auto" className={TEXTAREA_CLASS} {...register('body')} />
       </FormField>
       <FormField label="Destinataires">
         <select className={SELECT_CLASS} {...register('audience')}>

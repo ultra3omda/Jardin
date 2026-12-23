@@ -194,6 +194,14 @@ describe('Announcements', () => {
       });
     });
 
+    it('is typed from right to left when it is in Arabic', async () => {
+      schoolWith([announcement()]);
+      const { form } = await openForm('Kermesse');
+
+      expect(form.getByLabelText(/Titre/)).toHaveAttribute('dir', 'auto');
+      expect(form.getByLabelText(/Message/)).toHaveAttribute('dir', 'auto');
+    });
+
     it('publishes a planned one at once when its date is taken off', async () => {
       const sent = schoolWith([PLANNED], { 'PATCH /api/announcements/planned': () => PLANNED });
       const { user, form } = await openForm('Fermeture exceptionnelle');
@@ -269,6 +277,17 @@ describe('Announcements', () => {
       );
     });
 
+    it('lets one in Arabic run from right to left', async () => {
+      const inArabic = { title: 'اجتماع الأولياء (CE1)', body: 'الحضور ضروري!' };
+      schoolWith([announcement(inArabic)]);
+      renderScreen(<AnnouncementsPage />);
+
+      const meeting = await card(inArabic.title);
+      for (const text of Object.values(inArabic)) {
+        expect(meeting.getByText(text)).toHaveAttribute('dir', 'auto');
+      }
+    });
+
     it('shows a parent nothing to manage', async () => {
       signIn('PARENT');
       schoolWith([announcement({ body: 'Court.' })]);
@@ -302,6 +321,7 @@ describe('Announcements', () => {
       renderScreen(<AnnouncementsPage />);
 
       await card('Annonce de la page 1');
+      expect(screen.getByText('30 annonces')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Suivant' }));
 
       await card('Annonce de la page 2');

@@ -34,7 +34,12 @@ export function LongText({ text, about, className }: Props): JSX.Element {
   const excerpt = excerptOf(text);
   return (
     <div>
-      <p id={id} className={cn('whitespace-pre-line break-words', className)}>
+      <p
+        id={id}
+        // Each line runs the way it is written, French or Arabic.
+        dir="auto"
+        className={cn('whitespace-pre-line break-words [unicode-bidi:plaintext]', className)}
+      >
         {isOpen ? text : excerpt}
       </p>
       {excerpt !== text && (

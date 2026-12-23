@@ -93,8 +93,10 @@ function ConversationLink({ conversation }: { conversation: Conversation }): JSX
         {(other?.lastName[0] ?? '').toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate text-sm font-medium">{other ? fullName(other) : 'Conversation'}</p>{' '}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p className="max-w-full truncate text-sm font-medium">
+            {other ? fullName(other) : 'Conversation'}
+          </p>{' '}
           <span className="flex-none text-xs text-muted-foreground">
             {clock.show(lastMessage?.createdAt ?? updatedAt)}
           </span>
@@ -104,8 +106,11 @@ function ConversationLink({ conversation }: { conversation: Conversation }): JSX
             N&apos;est plus dans l&apos;établissement
           </p>
         )}
-        <p className="mt-1 truncate text-sm text-muted-foreground">
-          {formatConversationPreview(conversation, userId)}
+        <p className="mt-1 flex gap-1 text-sm text-muted-foreground">
+          {lastMessage?.senderId === userId && <span className="flex-none">Vous :</span>}{' '}
+          <span dir="auto" className="min-w-0 truncate">
+            {formatConversationPreview(conversation)}
+          </span>
         </p>
       </div>
       {unreadCount > 0 && (

@@ -174,6 +174,17 @@ describe('List of conversations', () => {
     expect(link).toHaveTextContent('Vous : Merci');
   });
 
+  it('lets a last message in Arabic run from right to left', async () => {
+    const last = message('m1', ME, 'صباح الخير!', '2026-12-22T09:00:00.000Z');
+    schoolWith([conversationWith({}, { lastMessage: last })]);
+    renderScreen(<MessagesPage />);
+
+    const text = await screen.findByText('صباح الخير!');
+
+    expect(text).toHaveAttribute('dir', 'auto');
+    expect(text.parentElement).toHaveTextContent('Vous : صباح الخير!');
+  });
+
   it('gives the conversations page by page', async () => {
     const sent = schoolWith([], {
       [`GET ${CONVERSATIONS}`]: ({ query }) =>
@@ -181,6 +192,7 @@ describe('List of conversations', () => {
     });
     renderScreen(<MessagesPage />);
     await screen.findByRole('link', { name: /Nadia Page 1/ });
+    expect(screen.getByText('26 conversations')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 

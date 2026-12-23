@@ -105,6 +105,15 @@ describe('Appointments, for a parent', () => {
     );
   });
 
+  it('lets the message be typed from right to left when it is in Arabic', async () => {
+    schoolWith({ slots: [slot()] });
+    openPage();
+
+    await userEvent.click(await timeWith('Sami Gharbi'));
+
+    expect(screen.getByLabelText(/Message/)).toHaveAttribute('dir', 'auto');
+  });
+
   it('says inside the window that somebody was faster, even when it was the last free time', async () => {
     const user = userEvent.setup();
     const free = [slot()];
