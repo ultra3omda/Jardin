@@ -79,7 +79,14 @@
       "SLOT_IN_PAST": "Esta franja horaria ya ha pasado. Elige otra.",
       "SLOT_NOT_AVAILABLE": "Esta franja horaria ya no está libre. Elige otra.",
       "CANNOT_MESSAGE_SELF": "No puedes escribirte a ti mismo.",
-      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo."
+      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo.",
+      "EVALUATION_HAS_GRADES": "Ya se han introducido notas: la nota máxima ya no se puede cambiar. Elimina primero esas notas o crea otra evaluación con la nota máxima correcta.",
+      "PERIOD_YEAR_MISMATCH": "La clase y el periodo no son del mismo año escolar. Elige un periodo del año de la clase.",
+      "SUBJECT_IN_USE": "Esta asignatura ya se usa en evaluaciones o deberes: puedes archivarla, pero no eliminarla.",
+      "NO_GRADES_IN_PERIOD": "Este alumno no tiene ninguna nota en este periodo: no hay boletín que generar.",
+      "BULLETIN_NOT_ISSUED": "Este boletín todavía no está disponible: el centro aún no lo ha emitido.",
+      "BULLETIN_UNREADABLE": "Este boletín ya no se puede mostrar. El centro debe emitirlo de nuevo.",
+      "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

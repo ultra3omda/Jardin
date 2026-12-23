@@ -79,7 +79,14 @@
       "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
       "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",
       "CANNOT_MESSAGE_SELF": "Vous ne pouvez pas vous écrire à vous-même.",
-      "MESSAGE_TOO_LONG": "Ce message est trop long."
+      "MESSAGE_TOO_LONG": "Ce message est trop long.",
+      "EVALUATION_HAS_GRADES": "Des notes sont déjà saisies : le barème ne peut plus changer. Supprimez d'abord ces notes, ou créez une autre évaluation avec le bon barème.",
+      "PERIOD_YEAR_MISMATCH": "La classe et la période ne sont pas de la même année scolaire. Choisissez une période de l'année de la classe.",
+      "SUBJECT_IN_USE": "Cette matière sert déjà à des évaluations ou à des devoirs : vous pouvez l'archiver, pas la supprimer.",
+      "NO_GRADES_IN_PERIOD": "Cet élève n'a aucune note dans cette période : il n'y a pas de bulletin à générer.",
+      "BULLETIN_NOT_ISSUED": "Ce bulletin n'est pas encore disponible : l'établissement ne l'a pas encore émis.",
+      "BULLETIN_UNREADABLE": "Ce bulletin ne peut plus être affiché. L'établissement doit l'émettre à nouveau.",
+      "NOT_YOUR_CHILD": "Cet élève n'est pas rattaché à votre compte."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",
