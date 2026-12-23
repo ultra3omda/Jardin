@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ReservationStatus } from '@prisma/client';
 import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
+import { IsCalendarDay } from '../../student-health/shared/calendar-day';
+
 export class CreateDishDto {
   @ApiProperty() @IsString() @MaxLength(120) name!: string;
   @ApiPropertyOptional({ type: [String] })
@@ -33,12 +35,31 @@ export class UpdateDishDto {
 
 export class ReserveDto {
   @ApiProperty() @IsString() studentId!: string;
-  @ApiProperty({ description: 'ISO date' }) @IsString() date!: string;
+  @ApiProperty({ example: '2026-05-30' }) @IsCalendarDay() date!: string;
 }
 
 export class ReserveClassDto {
   @ApiProperty() @IsString() classId!: string;
-  @ApiProperty({ description: 'ISO date' }) @IsString() date!: string;
+  @ApiProperty({ example: '2026-05-30' }) @IsCalendarDay() date!: string;
+}
+
+/** What booking a whole class did: the first three numbers add up to `total`. */
+export class ReserveClassResponseDto {
+  @ApiProperty({ description: 'Meals booked by this call' }) created!: number;
+  @ApiProperty({ description: 'Pupils who already had a meal' }) alreadyReserved!: number;
+  @ApiProperty({ description: 'Pupils whose meal is cancelled: left as it is' }) cancelled!: number;
+  @ApiProperty({ description: 'Current pupils of the class' }) total!: number;
+}
+
+export class ListReservationsQueryDto {
+  @ApiPropertyOptional({ example: '2026-05-30' }) @IsOptional() @IsCalendarDay() date?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() classId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
+}
+
+export class CanteenStatsQueryDto {
+  @ApiProperty({ example: '2026-05-01' }) @IsCalendarDay() from!: string;
+  @ApiProperty({ example: '2026-05-31' }) @IsCalendarDay() to!: string;
 }
 
 export class UpdateReservationDto {
