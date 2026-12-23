@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
   IsDateString,
   IsOptional,
   IsString,
@@ -8,6 +7,8 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 export class CreateGradePeriodDto {
   @ApiProperty({ example: 'T1' })
@@ -51,7 +52,7 @@ export class UpdateGradePeriodDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   isClosed?: boolean;
 }
 

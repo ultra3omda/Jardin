@@ -79,6 +79,13 @@ describe('A subject (e2e)', () => {
     ]);
   });
 
+  it('is not archived by the text "false"', async () => {
+    const res = await director('patch', `subjects/${science.id}`, { archived: 'false' });
+
+    expect(res.status).toBe(400);
+    expect(await names()).toEqual(['Éveil scientifique']);
+  });
+
   it('is taken off its teachers when archived, whose subjects can then be changed again', async () => {
     const teacher = await book.addTeacher();
     const maths = await book.addSubject('Mathématiques');

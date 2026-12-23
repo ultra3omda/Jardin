@@ -147,8 +147,16 @@ describe('Rules of the gradebook (e2e)', () => {
   });
 
   describe('a grade', () => {
-    const save = async (studentId: string, score: number) =>
+    const save = async (studentId: string, score: unknown) =>
       (await book.as(teacher))('put', `evaluations/${test.id}/grades`, { studentId, score });
+
+    it('is only read from a number: an erased mark is not a zero', async () => {
+      for (const score of ['', ' ', null, true, []]) {
+        expect((await save(pupil.id, score)).status).toBe(400);
+      }
+
+      expect(await gradesOf(test.id)).toEqual([]);
+    });
 
     it('is refused for a pupil of another class', async () => {
       const outsider = await book.addPupil(await book.addClass('CM2-B'));

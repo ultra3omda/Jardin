@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
-  IsBoolean,
   IsNumber,
   IsOptional,
   IsString,
@@ -11,6 +10,8 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 export class CreateSubjectDto {
   @ApiProperty({ example: 'Mathématiques' })
@@ -90,7 +91,7 @@ export class UpdateSubjectDto {
     description: 'true: no longer offered, grades kept; false: offered again',
   })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   archived?: boolean;
 }
 

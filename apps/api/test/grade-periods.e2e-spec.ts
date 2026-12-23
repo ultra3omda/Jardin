@@ -66,6 +66,15 @@ describe('A term (e2e)', () => {
     ]);
   });
 
+  it('does not take the text "false" for a yes: it would close what it is meant to reopen', async () => {
+    const path = `grade-periods/${book.term1.id}`;
+
+    const res = await director('patch', path, { isClosed: 'false' });
+
+    expect(res.status).toBe(400);
+    expect(await book.trail('period')).toEqual([]);
+  });
+
   it('records new dates or a new name with the old ones, and nothing when nothing changed', async () => {
     const path = `grade-periods/${book.term1.id}`;
     const unchanged = {

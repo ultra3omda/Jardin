@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, type TransformFnParams } from 'class-transformer';
 import {
   IsDateString,
   IsNumber,
@@ -70,7 +71,9 @@ export class UpsertGradeDto {
   @MinLength(1)
   studentId!: string;
 
+  /** As it was sent: the validation pipe would read an empty text as 0, a real mark. */
   @ApiProperty({ example: 14.5, minimum: 0 })
+  @Transform(({ obj }: TransformFnParams): unknown => (obj as { score?: unknown }).score)
   @IsNumber()
   @Min(0)
   score!: number;
