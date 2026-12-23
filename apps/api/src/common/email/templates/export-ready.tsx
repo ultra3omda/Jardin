@@ -1,68 +1,58 @@
-import { Button, Section, Text } from '@react-email/components';
-import { DEFAULT_BRAND, DEFAULT_TIME_ZONE, type TenantBrand } from '@ecole-saas/shared';
+import {
+  DEFAULT_LOCALE,
+  DEFAULT_TIME_ZONE,
+  formatDateTimeIn,
+  type Locale,
+} from '@ecole-saas/shared';
+import { Text } from '@react-email/components';
 
-import { EmailLayout, bodyTextStyle, ctaButtonStyle, fallbackUrlStyle } from './layout';
+import { ActionMail, PLATFORM_NAME, type AccountMailProps } from './action-mail';
+import { bodyTextStyle } from './layout';
+import { accountMailTexts } from './texts';
 
-export interface ExportReadyEmailProps {
+const DAY_AND_TIME = {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+} as const;
+
+export interface ExportReadyEmailProps extends AccountMailProps {
   firstName: string;
   /** Pre-signed Cloudflare R2 URL to download the export archive */
   downloadUrl: string;
   /** ISO 8601 timestamp at which the signed URL expires */
   expiresAtIso: string;
-  brand?: TenantBrand;
-  tenantName?: string;
 }
 
-function formatFrenchDateTime(iso: string): string {
-  try {
-    const d = new Date(iso);
-    return d.toLocaleString('fr-FR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: DEFAULT_TIME_ZONE,
-    });
-  } catch {
-    return iso;
-  }
-}
-
+/** Sent to whoever asked for a copy of the data kept about them. */
 export function ExportReadyEmail({
   firstName,
   downloadUrl,
   expiresAtIso,
-  brand,
-  tenantName,
+  tenantName = PLATFORM_NAME,
+  ...reader
 }: ExportReadyEmailProps) {
-  const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'Klasso';
-  const expiresHuman = formatFrenchDateTime(expiresAtIso);
+  const { locale = DEFAULT_LOCALE } = reader;
+  const until = formatDateTimeIn(DEFAULT_TIME_ZONE, new Date(expiresAtIso), locale, DAY_AND_TIME);
+  const texts = accountMailTexts(locale).dataExport(tenantName, until);
   return (
-    <EmailLayout
-      preview={`Votre export de données ${name} est prêt`}
-      brand={b}
-      tenantName={name}
+    <ActionMail
+      {...reader}
+      tenantName={tenantName}
+      firstName={firstName}
+      texts={texts}
+      url={downloadUrl}
     >
-      <Text style={bodyTextStyle}>Bonjour {firstName},</Text>
-      <Text style={bodyTextStyle}>
-        Votre export de données personnelles (RGPD) est prêt. Cliquez sur le bouton
-        ci-dessous pour le télécharger. Le lien est valable jusqu&apos;au {expiresHuman}.
-      </Text>
-      <Section style={{ margin: '24px 0' }}>
-        <Button href={downloadUrl} style={ctaButtonStyle(b)}>
-          Télécharger mes données
-        </Button>
-      </Section>
-      <Text style={bodyTextStyle}>
-        Le fichier ZIP contient l&apos;ensemble de vos informations stockées par {name}
-        (profil, classes, messages, factures, journaux d&apos;activité).
-      </Text>
-      <Text style={bodyTextStyle}>Ou copiez-collez ce lien dans votre navigateur :</Text>
-      <Text style={fallbackUrlStyle}>{downloadUrl}</Text>
-    </EmailLayout>
+      <Text style={bodyTextStyle}>{texts.content}</Text>
+    </ActionMail>
   );
 }
+
+export const exportReadySubject = (
+  locale: Locale | undefined,
+  tenantName: string = PLATFORM_NAME,
+): string => accountMailTexts(locale).dataExport(tenantName, '').subject;
 
 export default ExportReadyEmail;

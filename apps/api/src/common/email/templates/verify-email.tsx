@@ -1,38 +1,34 @@
-import { Button, Section, Text } from '@react-email/components';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import type { Locale } from '@ecole-saas/shared';
 
-import { EmailLayout, bodyTextStyle, ctaButtonStyle, fallbackUrlStyle } from './layout';
+import { ActionMail, PLATFORM_NAME, type AccountMailProps } from './action-mail';
+import { accountMailTexts } from './texts';
 
-export interface VerifyEmailProps {
+export interface VerifyEmailProps extends AccountMailProps {
   firstName: string;
   verifyUrl: string;
-  brand?: TenantBrand;
-  tenantName?: string;
 }
 
-export function VerifyEmail({ firstName, verifyUrl, brand, tenantName }: VerifyEmailProps) {
-  const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'Klasso';
+/** Sent to whoever opens an account, to check that the address is theirs. */
+export function VerifyEmail({
+  firstName,
+  verifyUrl,
+  tenantName = PLATFORM_NAME,
+  ...reader
+}: VerifyEmailProps) {
   return (
-    <EmailLayout
-      preview={`Confirmez votre adresse email pour activer votre compte ${name}`}
-      brand={b}
-      tenantName={name}
-    >
-      <Text style={bodyTextStyle}>Bonjour {firstName},</Text>
-      <Text style={bodyTextStyle}>
-        Bienvenue sur {name}. Pour activer votre compte et vous connecter,
-        cliquez sur le bouton ci-dessous. Ce lien expire dans 48 heures.
-      </Text>
-      <Section style={{ margin: '24px 0' }}>
-        <Button href={verifyUrl} style={ctaButtonStyle(b)}>
-          Confirmer mon email
-        </Button>
-      </Section>
-      <Text style={bodyTextStyle}>Ou copiez-collez ce lien dans votre navigateur :</Text>
-      <Text style={fallbackUrlStyle}>{verifyUrl}</Text>
-    </EmailLayout>
+    <ActionMail
+      {...reader}
+      tenantName={tenantName}
+      firstName={firstName}
+      texts={accountMailTexts(reader.locale).verification(tenantName)}
+      url={verifyUrl}
+    />
   );
 }
+
+export const verifyEmailSubject = (
+  locale: Locale | undefined,
+  tenantName: string = PLATFORM_NAME,
+): string => accountMailTexts(locale).verification(tenantName).subject;
 
 export default VerifyEmail;
