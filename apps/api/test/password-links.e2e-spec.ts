@@ -16,6 +16,8 @@ const NEW_PASSWORD = 'Another-Secret-2026';
 const OTHER_PASSWORD = 'Yet-Another-Secret-7';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TIME_TO_SEND_MS = 200;
+/** Links the same person can be sent within some hours. */
+const LINKS_ON_REQUEST = 5;
 
 describe('Single-use links (e2e)', () => {
   let harness: AccountsHarness;
@@ -78,6 +80,17 @@ describe('Single-use links (e2e)', () => {
         () => send.mock.calls.length,
         (calls) => calls === 1,
       );
+    });
+
+    it('sends a few at most to the same person, even asked for at the same moment', async () => {
+      await Promise.all(Array.from({ length: 2 * LINKS_ON_REQUEST }, () => askForLink(user.email)));
+
+      await harness.eventually(
+        () => harness.mailsTo(user.email).length,
+        (sent) => sent >= LINKS_ON_REQUEST,
+      );
+      await new Promise((resolve) => setTimeout(resolve, TIME_TO_SEND_MS));
+      expect(harness.mailsTo(user.email)).toHaveLength(LINKS_ON_REQUEST);
     });
 
     it('writes to nobody for an unknown address, a closed account or a removed school', async () => {
@@ -162,6 +175,24 @@ describe('Single-use links (e2e)', () => {
       const refused = await reset(token, NEW_PASSWORD);
 
       expect([refused.status, refused.body.code]).toEqual([400, 'PASSWORD_RESET_TOKEN_UNKNOWN']);
+    });
+
+    it('stays of no use when the account is reopened', async () => {
+      const teacher = await harness.createAccount(user.tenantId, UserRole.TEACHER);
+      await askForLink(teacher.email);
+      const token = await harness.tokenMailedTo(teacher.email);
+      const { accessToken } = await harness.login(user);
+      for (const isActive of [false, true]) {
+        await harness.http
+          .patch(`/api/users/teachers/${teacher.id}`)
+          .auth(accessToken, { type: 'bearer' })
+          .send({ isActive })
+          .expect(200);
+      }
+
+      const refused = await reset(token, NEW_PASSWORD);
+
+      expect([refused.status, refused.body.code]).toEqual([400, 'PASSWORD_RESET_TOKEN_CONSUMED']);
     });
   });
 

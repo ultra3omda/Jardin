@@ -93,6 +93,7 @@ export class OwnAccountService {
     await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
       await this.keepSomebodyInCharge(tx, user);
       await tx.user.update({ where: { id: userId }, data: { deletedAt: closedAt } });
+      await this.passwordLinks.endAll(tx, userId, closedAt);
       await this.auditTrail.record(
         { action: 'users.soft_deleted', resource: RESOURCE },
         user,
@@ -109,7 +110,9 @@ export class OwnAccountService {
     if (!user) throw new NotFoundException('User not found');
     if (await bcrypt.compare(password, user.passwordHash)) return user;
 
-    await this.authTrail.record('users.password_refused', {
+    // Not waited for: the trace takes a connection of its own while the request
+    // still holds one. Many refusals at once would wait for each other.
+    void this.authTrail.record('users.password_refused', {
       userId,
       tenantId: user.tenantId,
       ...meta,
@@ -123,6 +126,7 @@ export class OwnAccountService {
   /**
    * Refuses the departure of the last person in charge. Those who leave at the
    * same moment wait for each other: the second must see that the first left.
+   * Whoever never confirmed their address cannot sign in, so they do not count.
    */
   private async keepSomebodyInCharge(
     tx: Prisma.TransactionClient,
@@ -134,7 +138,7 @@ export class OwnAccountService {
     const everyone = `in charge: ${tenantId ?? 'platform'}`;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${everyone}, 0))`;
     const others = await tx.user.count({
-      where: { role, tenantId, deletedAt: null, id: { not: id } },
+      where: { role, tenantId, deletedAt: null, emailVerifiedAt: { not: null }, id: { not: id } },
     });
     if (others === 0) throw new ConflictException(refusal);
   }
