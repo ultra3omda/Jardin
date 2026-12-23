@@ -22,7 +22,7 @@ const assignmentRow = {
 };
 
 function makePrisma() {
-  return {
+  const models = {
     transportAssignment: {
       create: vi.fn().mockResolvedValue(assignmentRow),
       findMany: vi.fn().mockResolvedValue([]),
@@ -35,6 +35,8 @@ function makePrisma() {
     busRoute: { findFirst: vi.fn().mockResolvedValue({ id: 'r1' }) },
     busStop: { findFirst: vi.fn().mockResolvedValue({ id: 'st1' }) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 describe('TransportAssignmentsService', () => {

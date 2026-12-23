@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import type {
   CanteenMenuResponseDto,
   CreateCanteenMenuDto,
@@ -56,25 +52,29 @@ export class CanteenMenusService {
     user: AuthenticatedUser,
   ): Promise<CanteenMenuResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    try {
-      const row = await this.prisma.canteenMenu.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          date: new Date(dto.date),
-          starter: dto.starter ?? null,
-          main: dto.main ?? null,
-          dessert: dto.dessert ?? null,
-          vegetarian: dto.vegetarian ?? null,
-        },
-      });
-      return this.toResponse(row);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'CANTEEN_MENU_ALREADY_EXISTS' });
-      }
-      throw e;
-    }
+    const { tenantId } = user;
+    const date = new Date(dto.date);
+    const content = {
+      starter: dto.starter ?? null,
+      main: dto.main ?? null,
+      dessert: dto.dessert ?? null,
+      vegetarian: dto.vegetarian ?? null,
+    };
+    const row = await this.prisma.$transaction(async (tx) =>
+      createOrRevive({
+        duplicateCode: 'CANTEEN_MENU_ALREADY_EXISTS',
+        twin: await tx.canteenMenu.findFirst({ where: { tenantId, date }, select: TWIN_SELECT }),
+        create: () =>
+          tx.canteenMenu.create({ data: { id: createId(), tenantId, date, ...content } }),
+        revive: (id) =>
+          tx.canteenMenu.updateMany({
+            where: { id, tenantId, deletedAt: { not: null } },
+            data: { ...content, dishIds: [], createdAt: new Date(), deletedAt: null },
+          }),
+        read: (id) => tx.canteenMenu.findFirstOrThrow({ where: { id, tenantId } }),
+      }),
+    );
+    return this.toResponse(row);
   }
 
   async update(

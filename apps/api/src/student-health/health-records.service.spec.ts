@@ -10,7 +10,7 @@ const staff: AuthenticatedUser = { id: 'u1', email: 'a@t.test', tenantId: 't1', 
 const parent: AuthenticatedUser = { id: 'p1', email: 'p@t.test', tenantId: 't1', role: UserRole.PARENT };
 
 function makePrisma() {
-  return {
+  const models = {
     healthRecord: {
       create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
@@ -21,6 +21,8 @@ function makePrisma() {
     parentStudent: { findMany: vi.fn().mockResolvedValue([{ studentId: 's1' }]) },
     student: { findFirst: vi.fn().mockResolvedValue({ id: 's1' }) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 describe('HealthRecordsService', () => {

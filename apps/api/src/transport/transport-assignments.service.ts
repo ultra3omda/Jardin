@@ -4,11 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, TransportDirection } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import type {
   CreateTransportAssignmentDto,
   ListTransportAssignmentsQueryDto,
@@ -20,6 +21,8 @@ import type {
 type Row = Prisma.TransportAssignmentGetPayload<{
   include: { student: true; route: true; stop: true };
 }>;
+
+const DUPLICATE_CODE = 'ASSIGNMENT_ALREADY_EXISTS';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -82,13 +85,14 @@ export class TransportAssignmentsService {
     user: AuthenticatedUser,
   ): Promise<TransportAssignmentResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const { tenantId } = user;
     const [student, route] = await Promise.all([
       this.prisma.student.findFirst({
-        where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
+        where: { id: dto.studentId, tenantId, deletedAt: null },
         select: { id: true },
       }),
       this.prisma.busRoute.findFirst({
-        where: { id: dto.routeId, tenantId: user.tenantId, deletedAt: null },
+        where: { id: dto.routeId, tenantId, deletedAt: null },
         select: { id: true },
       }),
     ]);
@@ -96,30 +100,40 @@ export class TransportAssignmentsService {
     if (!route) throw new NotFoundException({ code: 'BUS_ROUTE_NOT_FOUND' });
     if (dto.stopId) {
       const stop = await this.prisma.busStop.findFirst({
-        where: { id: dto.stopId, tenantId: user.tenantId, routeId: dto.routeId },
+        where: { id: dto.stopId, tenantId, routeId: dto.routeId },
         select: { id: true },
       });
       if (!stop) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
     }
-    try {
-      const created = await this.prisma.transportAssignment.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          studentId: dto.studentId,
-          routeId: dto.routeId,
-          stopId: dto.stopId ?? null,
-          direction: dto.direction ?? 'BOTH',
-        },
-        include: { student: true, route: true, stop: true },
-      });
-      return this.toResponse(created);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'ASSIGNMENT_ALREADY_EXISTS' });
-      }
-      throw e;
-    }
+    const seat = {
+      tenantId,
+      studentId: dto.studentId,
+      routeId: dto.routeId,
+      direction: dto.direction ?? TransportDirection.BOTH,
+    };
+    const stopId = dto.stopId || null;
+    const row = await this.prisma.$transaction(async (tx) =>
+      createOrRevive({
+        duplicateCode: DUPLICATE_CODE,
+        twin: await tx.transportAssignment.findFirst({ where: seat, select: TWIN_SELECT }),
+        create: () =>
+          tx.transportAssignment.create({
+            data: { id: createId(), ...seat, stopId },
+            include: { student: true, route: true, stop: true },
+          }),
+        revive: (id) =>
+          tx.transportAssignment.updateMany({
+            where: { id, tenantId, deletedAt: { not: null } },
+            data: { stopId, createdAt: new Date(), deletedAt: null },
+          }),
+        read: (id) =>
+          tx.transportAssignment.findFirstOrThrow({
+            where: { id, tenantId },
+            include: { student: true, route: true, stop: true },
+          }),
+      }),
+    );
+    return this.toResponse(row);
   }
 
   async update(
@@ -139,15 +153,41 @@ export class TransportAssignmentsService {
       });
       if (!stop) throw new NotFoundException({ code: 'BUS_STOP_NOT_FOUND' });
     }
-    const row = await this.prisma.transportAssignment.update({
-      where: { id },
-      data: {
-        ...(dto.stopId !== undefined ? { stopId: dto.stopId } : {}),
-        ...(dto.direction !== undefined ? { direction: dto.direction } : {}),
-      },
-      include: { student: true, route: true, stop: true },
+    const { direction } = dto;
+    const row = await this.prisma.$transaction(async (tx) => {
+      if (direction && direction !== existing.direction) {
+        await this.freeSeat(tx, { ...existing, direction });
+      }
+      return tx.transportAssignment.update({
+        where: { id },
+        data: {
+          ...(dto.stopId !== undefined ? { stopId: dto.stopId } : {}),
+          ...(direction !== undefined ? { direction } : {}),
+        },
+        include: { student: true, route: true, stop: true },
+      });
     });
     return this.toResponse(row);
+  }
+
+  /**
+   * One assignment per pupil, line and direction, removed ones included: a
+   * removed one gives up its place to the assignment that takes its direction.
+   */
+  private async freeSeat(
+    tx: Prisma.TransactionClient,
+    seat: Pick<Row, 'tenantId' | 'studentId' | 'routeId' | 'direction'>,
+  ): Promise<void> {
+    const { tenantId, studentId, routeId, direction } = seat;
+    const twin = await tx.transportAssignment.findFirst({
+      where: { tenantId, studentId, routeId, direction },
+      select: TWIN_SELECT,
+    });
+    if (!twin) return;
+    if (!twin.deletedAt) throw new BadRequestException({ code: DUPLICATE_CODE });
+    await tx.transportAssignment.deleteMany({
+      where: { id: twin.id, tenantId, deletedAt: { not: null } },
+    });
   }
 
   async remove(id: string, user: AuthenticatedUser): Promise<void> {

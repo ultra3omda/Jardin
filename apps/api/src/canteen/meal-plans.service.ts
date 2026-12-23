@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { MealRegime, Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import type {
   CreateMealPlanDto,
   ListMealPlansQueryDto,
@@ -73,31 +69,38 @@ export class MealPlansService {
 
   async create(dto: CreateMealPlanDto, user: AuthenticatedUser): Promise<MealPlanResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const { tenantId } = user;
+    const { studentId } = dto;
     const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
+      where: { id: studentId, tenantId, deletedAt: null },
       select: { id: true },
     });
     if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    try {
-      const row = await this.prisma.mealPlan.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          studentId: dto.studentId,
-          regime: dto.regime ?? 'STANDARD',
-          allergies: dto.allergies ?? null,
-          active: dto.active ?? true,
-          notes: dto.notes ?? null,
-        },
-        include: { student: true },
-      });
-      return this.toResponse(row);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'MEAL_PLAN_ALREADY_EXISTS' });
-      }
-      throw e;
-    }
+    const content = {
+      regime: dto.regime ?? MealRegime.STANDARD,
+      allergies: dto.allergies ?? null,
+      active: dto.active ?? true,
+      notes: dto.notes ?? null,
+    };
+    const row = await this.prisma.$transaction(async (tx) =>
+      createOrRevive({
+        duplicateCode: 'MEAL_PLAN_ALREADY_EXISTS',
+        twin: await tx.mealPlan.findFirst({ where: { tenantId, studentId }, select: TWIN_SELECT }),
+        create: () =>
+          tx.mealPlan.create({
+            data: { id: createId(), tenantId, studentId, ...content },
+            include: { student: true },
+          }),
+        revive: (id) =>
+          tx.mealPlan.updateMany({
+            where: { id, tenantId, deletedAt: { not: null } },
+            data: { ...content, createdAt: new Date(), deletedAt: null },
+          }),
+        read: (id) =>
+          tx.mealPlan.findFirstOrThrow({ where: { id, tenantId }, include: { student: true } }),
+      }),
+    );
+    return this.toResponse(row);
   }
 
   async update(

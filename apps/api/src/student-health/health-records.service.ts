@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
@@ -16,6 +11,7 @@ import type {
   ListHealthRecordsResponseDto,
   UpdateHealthRecordDto,
 } from './dto/health-record.dto';
+import { createOrRevive, TWIN_SELECT } from './shared/create-or-revive';
 
 type Row = Prisma.HealthRecordGetPayload<{ include: { student: true } }>;
 
@@ -76,38 +72,51 @@ export class HealthRecordsService {
     user: AuthenticatedUser,
   ): Promise<HealthRecordResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const { tenantId } = user;
+    const { studentId } = dto;
     const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
+      where: { id: studentId, tenantId, deletedAt: null },
       select: { id: true },
     });
     if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    try {
-      const row = await this.prisma.healthRecord.create({
-        data: {
-          id: createId(),
-          tenantId: user.tenantId,
-          studentId: dto.studentId,
-          bloodType: dto.bloodType ?? null,
-          allergies: dto.allergies ?? null,
-          chronicConditions: dto.chronicConditions ?? null,
-          medications: dto.medications ?? null,
-          dietaryRestrictions: dto.dietaryRestrictions ?? null,
-          doctorName: dto.doctorName ?? null,
-          doctorPhone: dto.doctorPhone ?? null,
-          emergencyContactName: dto.emergencyContactName ?? null,
-          emergencyContactPhone: dto.emergencyContactPhone ?? null,
-          notes: dto.notes ?? null,
-          updatedById: user.id,
-        },
-        include: { student: true },
-      });
-      return this.toResponse(row);
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new BadRequestException({ code: 'HEALTH_RECORD_ALREADY_EXISTS' });
-      }
-      throw e;
-    }
+    const content = {
+      bloodType: dto.bloodType ?? null,
+      allergies: dto.allergies ?? null,
+      chronicConditions: dto.chronicConditions ?? null,
+      medications: dto.medications ?? null,
+      dietaryRestrictions: dto.dietaryRestrictions ?? null,
+      doctorName: dto.doctorName ?? null,
+      doctorPhone: dto.doctorPhone ?? null,
+      emergencyContactName: dto.emergencyContactName ?? null,
+      emergencyContactPhone: dto.emergencyContactPhone ?? null,
+      notes: dto.notes ?? null,
+      updatedById: user.id,
+    };
+    const row = await this.prisma.$transaction(async (tx) =>
+      createOrRevive({
+        duplicateCode: 'HEALTH_RECORD_ALREADY_EXISTS',
+        twin: await tx.healthRecord.findFirst({
+          where: { tenantId, studentId },
+          select: TWIN_SELECT,
+        }),
+        create: () =>
+          tx.healthRecord.create({
+            data: { id: createId(), tenantId, studentId, ...content },
+            include: { student: true },
+          }),
+        revive: (id) =>
+          tx.healthRecord.updateMany({
+            where: { id, tenantId, deletedAt: { not: null } },
+            data: { ...content, createdAt: new Date(), deletedAt: null },
+          }),
+        read: (id) =>
+          tx.healthRecord.findFirstOrThrow({
+            where: { id, tenantId },
+            include: { student: true },
+          }),
+      }),
+    );
+    return this.toResponse(row);
   }
 
   async update(
