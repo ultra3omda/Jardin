@@ -13,12 +13,13 @@ import { login } from '@/lib/api/auth';
 import { demoLogin, type DemoPersona } from '@/lib/api/demo-login';
 import { interpretDemoError, interpretLoginError, type LoginFailure } from '@/lib/auth/login-flow';
 import { pathAfterLogin } from '@/lib/auth/return-path';
-import { deleteTenantSlug, saveTenantSlug } from '@/lib/auth/secure-storage';
+import { saveTenantSlug } from '@/lib/auth/secure-storage';
 import { useAuthStore } from '@/lib/auth/store';
+import { useChosenSchool } from '@/lib/tenant/use-chosen-school';
 import { siteUrl } from '@/lib/web-site';
 
 /** What the screen has to explain: a session that ended by itself, or a failed attempt. */
-type Problem = 'sessionExpired' | LoginFailure;
+type Problem = 'sessionExpired' | 'notInSchool' | LoginFailure;
 
 export default function LoginScreen() {
   const { t, i18n } = useTranslation();
@@ -34,22 +35,30 @@ export default function LoginScreen() {
   );
   // Multi-tenant: slugs to choose from when one email exists in several schools.
   const [tenantChoices, setTenantChoices] = useState<string[] | null>(null);
+  const school = useChosenSchool();
 
-  // Without a slug the API finds the establishment by itself; the second
-  // attempt names the one chosen among several.
-  async function handleLogin(tenantSlug?: string) {
+  // Without a slug the API finds the establishment by itself, and asks which one when there are
+  // several; the slug is then the one picked, or the one whose code was given on this device.
+  async function handleLogin(tenantSlug = school.slug) {
     if (pending || !email.trim() || !password) return;
     setPending('login');
     setProblem(null);
     try {
-      const { user } = await login({ email: email.trim(), password, tenantSlug });
+      const { user } = await login({
+        email: email.trim(),
+        password,
+        ...(tenantSlug ? { tenantSlug } : {}),
+      });
       if (tenantSlug) await saveTenantSlug(tenantSlug);
       setTenantChoices(null);
       router.replace(pathAfterLogin(next, user.role));
     } catch (error) {
       const result = interpretLoginError(error);
       setTenantChoices(result.type === 'tenant-required' ? result.slugs : null);
-      if (result.type === 'failed') setProblem(result.reason);
+      if (result.type === 'failed') {
+        const isRefusedThere = result.reason === 'invalidCredentials' && tenantSlug === school.slug;
+        setProblem(isRefusedThere && school.slug ? 'notInSchool' : result.reason);
+      }
     } finally {
       setPending(null);
     }
@@ -70,8 +79,14 @@ export default function LoginScreen() {
   }
 
   async function handleChangeSchool() {
-    await deleteTenantSlug();
+    await school.forget();
     router.replace('/(onboarding)/school-code');
+  }
+
+  /** For a person of another school, and for the team of Klasso, which belongs to none. */
+  async function searchElsewhere() {
+    await school.forget();
+    await handleLogin(null);
   }
 
   return (
@@ -101,7 +116,10 @@ export default function LoginScreen() {
             <Notice tone="info" text={t('auth.sessionExpired')} />
           ) : null}
           {problem && problem !== 'sessionExpired' ? (
-            <Notice tone="error" text={t(`auth.failures.${problem}`)} />
+            <Notice tone="error" text={t(`auth.failures.${problem}`, { school: school.name })} />
+          ) : null}
+          {problem === 'notInSchool' ? (
+            <TextLink label={t('auth.searchElsewhere')} onPress={() => void searchElsewhere()} />
           ) : null}
 
           <View>
@@ -142,7 +160,10 @@ export default function LoginScreen() {
             isDisabled={pending !== null}
           />
 
-          <TextLink label={t('auth.schoolCode')} onPress={() => void handleChangeSchool()} />
+          <TextLink
+            label={t(school.slug ? 'auth.otherSchoolCode' : 'auth.schoolCode')}
+            onPress={() => void handleChangeSchool()}
+          />
           <LegalLinks />
         </View>
       </ScrollView>
