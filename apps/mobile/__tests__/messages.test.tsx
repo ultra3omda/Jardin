@@ -71,6 +71,14 @@ it('opens a conversation, named after the other person', async () => {
   });
 });
 
+it('gives access to the announcements of the school', async () => {
+  const screen = await openList();
+
+  await screen.press("Annonces de l'établissement");
+
+  expect(router.push).toHaveBeenCalledWith('/(app)/messages/announcements');
+});
+
 it('shows what has happened since, when the person comes back to the tab', async () => {
   const screen = await openList();
   await screen.run(leaveScreen);

@@ -2,7 +2,10 @@ import { Stack } from 'expo-router';
 
 import { colors, fonts } from '@klasso/ui-mobile';
 
-/** Stack for Messaging: conversation list (index) + thread ([id]). */
+/** A conversation opened by its address (reload, notification) has the list behind it. */
+export const unstable_settings = { initialRouteName: 'index' };
+
+/** Stack for Messaging: conversation list (index) + thread ([id]) + announcements. */
 export default function MessagesLayout() {
   return (
     <Stack
@@ -27,6 +30,15 @@ export default function MessagesLayout() {
         options={{
           headerShown: true,
           title: 'Nouvelle conversation',
+          headerTintColor: colors.ink[900],
+          headerStyle: { backgroundColor: colors.surface },
+        }}
+      />
+      <Stack.Screen
+        name="announcements"
+        options={{
+          headerShown: true,
+          title: 'Annonces',
           headerTintColor: colors.ink[900],
           headerStyle: { backgroundColor: colors.surface },
         }}

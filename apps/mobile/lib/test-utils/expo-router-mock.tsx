@@ -9,6 +9,7 @@ import { Text } from 'react-native';
 
 export const router = {
   push: jest.fn(),
+  navigate: jest.fn(),
   replace: jest.fn(),
   back: jest.fn(),
   canGoBack: jest.fn(() => true),
@@ -20,6 +21,7 @@ let current: { pathname: string; params: Record<string, string> } = { pathname: 
 export function visit(pathname: string, params: Record<string, string> = {}): void {
   current = { pathname, params };
   router.push.mockClear();
+  router.navigate.mockClear();
   router.replace.mockClear();
   router.back.mockClear();
   isFocused = true;

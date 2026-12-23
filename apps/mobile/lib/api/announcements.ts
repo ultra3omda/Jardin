@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { UserRole } from '@/lib/auth/types';
 import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 
@@ -49,6 +50,28 @@ export function useAnnouncements() {
     queryFn: () => fetchApi<ListAnnouncementsResponse>('/api/announcements'),
     staleTime: LIVE_DATA_STALE_MS,
   });
+}
+
+const OWN_AUDIENCE: Partial<Record<UserRole, AnnouncementAudience>> = {
+  PARENT: 'PARENTS',
+  TEACHER: 'TEACHERS',
+  STAFF: 'STAFF',
+};
+
+/**
+ * What a person has to read among all the announcements: the API sends them to
+ * everyone, whatever their audience and even when they are planned for later.
+ */
+export function announcementsFor(
+  role: UserRole | undefined,
+  announcements: Announcement[],
+): Announcement[] {
+  const now = Date.now();
+  return announcements.filter(
+    ({ audience, publishAt }) =>
+      Date.parse(publishAt) <= now &&
+      (audience === 'ALL' || role === 'SCHOOL_ADMIN' || (role && audience === OWN_AUDIENCE[role])),
+  );
 }
 
 export function createAnnouncement(input: CreateAnnouncementInput): Promise<Announcement> {

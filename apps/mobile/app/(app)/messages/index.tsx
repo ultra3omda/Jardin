@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -125,6 +126,31 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
   );
 }
 
+function AnnouncementsLink() {
+  return (
+    <Pressable
+      onPress={() => router.push('/(app)/messages/announcements')}
+      accessibilityRole="button"
+      style={{
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        padding: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        borderWidth: 1,
+        borderColor: colors.paper[100],
+        marginBottom: 16,
+      }}
+    >
+      <Ionicons name="megaphone-outline" size={20} color={colors.ambre[700]} />
+      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>
+        Annonces de l'établissement
+      </Text>
+    </Pressable>
+  );
+}
+
 export default function MessagesScreen() {
   const insets = useSafeAreaInsets();
   const meId = useAuthStore((s) => s.user?.id);
@@ -140,6 +166,7 @@ export default function MessagesScreen() {
         <Text style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900], marginBottom: 16 }}>
           Messages
         </Text>
+        <AnnouncementsLink />
 
       {!data && isError ? (
         <ErrorState

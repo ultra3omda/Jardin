@@ -1,5 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -12,7 +13,7 @@ export interface AppNotification {
   body: string;
   readAt: string | null;
   createdAt: string;
-  data?: Record<string, unknown>;
+  data?: Record<string, unknown> | null;
 }
 
 export interface NotificationsResponse {
@@ -30,8 +31,7 @@ export interface UnreadCountResponse {
 
 export const NOTIFICATIONS_KEYS = {
   all: ['notifications'] as const,
-  list: (unreadOnly?: boolean) =>
-    ['notifications', 'list', { unreadOnly }] as const,
+  list: () => ['notifications', 'list'] as const,
   unreadCount: () => ['notifications', 'unread-count'] as const,
 } as const;
 
@@ -39,29 +39,44 @@ export const NOTIFICATIONS_KEYS = {
 // Hooks
 // ---------------------------------------------------------------------------
 
-/**
- * Fetch notifications for the current user.
- * @param unreadOnly - When true, only returns unread notifications.
- */
-export function useNotifications(unreadOnly = false) {
-  return useQuery({
-    queryKey: NOTIFICATIONS_KEYS.list(unreadOnly),
-    queryFn: () =>
-      fetchApi<NotificationsResponse>(
-        `/api/notifications?unreadOnly=${unreadOnly}`,
-      ),
+const PAGE_SIZE = 30;
+
+const UNREAD_COUNT_REFRESH_MS = 30_000;
+
+/** A notification received between two pages pushes the last one of a page onto the next. */
+function withoutDuplicates(notifications: AppNotification[]): AppNotification[] {
+  return [...new Map(notifications.map((n) => [n.id, n])).values()];
+}
+
+/** The notifications of the user, read or not, latest first; `fetchNextPage` adds older ones. */
+export function useNotifications() {
+  return useInfiniteQuery({
+    queryKey: NOTIFICATIONS_KEYS.list(),
+    // No `unreadOnly=false`: the API reads any value of it as true.
+    queryFn: ({ pageParam }) =>
+      fetchApi<NotificationsResponse>(`/api/notifications?page=${pageParam}&limit=${PAGE_SIZE}`),
+    initialPageParam: 1,
+    getNextPageParam: ({ total }, pages) =>
+      pages.length * PAGE_SIZE < total ? pages.length + 1 : null,
+    select: ({ pages }) => withoutDuplicates(pages.flatMap((page) => page.items)),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
-/**
- * Poll the unread notification count every 30 seconds.
- * Useful for badge indicators in the navigation bar.
- */
+/** Number shown on the tab bar. When it grows, the list is out of date too. */
 export function useUnreadCount() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: NOTIFICATIONS_KEYS.unreadCount(),
-    queryFn: () => fetchApi<UnreadCountResponse>('/api/notifications/unread-count'),
-    refetchInterval: 30_000,
+    queryFn: async () => {
+      const known = qc.getQueryData<UnreadCountResponse>(NOTIFICATIONS_KEYS.unreadCount());
+      const latest = await fetchApi<UnreadCountResponse>('/api/notifications/unread-count');
+      if (known && latest.count > known.count) {
+        void qc.invalidateQueries({ queryKey: NOTIFICATIONS_KEYS.list() });
+      }
+      return latest;
+    },
+    refetchInterval: UNREAD_COUNT_REFRESH_MS,
   });
 }
 

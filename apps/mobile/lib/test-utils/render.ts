@@ -60,8 +60,11 @@ export function useFakeClock(now?: number): void {
 }
 
 /** One turn of the event loop, timers included: TanStack Query notifies screens from a timer. */
-function nextTurn(): Promise<void> {
-  return new Promise((resolve) => realSetTimeout(resolve, 0));
+async function nextTurn(): Promise<void> {
+  const isClockFake = setTimeout !== realSetTimeout;
+  // One millisecond, not zero: the fake clock postpones the timers set by other timers.
+  if (isClockFake) await jest.advanceTimersByTimeAsync(1);
+  await new Promise((resolve) => realSetTimeout(resolve, 0));
 }
 
 async function settle(turns = 5): Promise<void> {
