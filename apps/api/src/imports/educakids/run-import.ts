@@ -18,16 +18,25 @@ import { loadSnapshot } from './school-snapshot';
 
 const BCRYPT_ROUNDS = 12;
 const PASSWORD_BYTES = 32;
+const MAX_WAIT_MS = 10_000;
 /** A year of payments is some thousands of rows, and the ones to complete go one by one. */
-const TRANSACTION = {
+const IMPORT_TIMEOUT_MS = 300_000;
+/** One picture of the school, and a refusal if somebody changes what is about to be written. */
+const IMPORT_TRANSACTION = {
   isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
-  maxWait: 10_000,
-  timeout: 300_000,
+  maxWait: MAX_WAIT_MS,
+  timeout: IMPORT_TIMEOUT_MS,
+} as const;
+/** Holds the lock for as long as the import may take. */
+const LOCK_TRANSACTION = {
+  maxWait: MAX_WAIT_MS,
+  timeout: IMPORT_TIMEOUT_MS + 2 * MAX_WAIT_MS,
 } as const;
 /** Somebody changed, in the meantime, a row that the import was about to write. */
 const WRITE_CONFLICT = 'P2034';
 
 type Tx = Prisma.TransactionClient;
+type School = Pick<Tenant, 'id' | 'timezone'>;
 
 /**
  * Reads an export and, with `apply`, writes it: the whole of it, or nothing. Without
@@ -43,10 +52,16 @@ export async function runImport(
   const password = randomBytes(PASSWORD_BYTES).toString('base64url');
   const passwordHash = options.apply ? await bcrypt.hash(password, BCRYPT_ROUNDS) : '';
   try {
-    return await prisma.$transaction(
-      (tx) => importInto(tx, content, options, { passwordHash, now }),
-      TRANSACTION,
-    );
+    return await prisma.$transaction(async (guard) => {
+      const school = await findSchool(guard, options);
+      await lockSchool(guard, school.id);
+      // A transaction of its own: opened before the lock was held, it could miss what
+      // the import before this one has just written, and write it again.
+      return prisma.$transaction(
+        (tx) => importInto(tx, school, content, options, { passwordHash, now }),
+        IMPORT_TRANSACTION,
+      );
+    }, LOCK_TRANSACTION);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === WRITE_CONFLICT) {
       throw new ImportRefusal(
@@ -59,14 +74,13 @@ export async function runImport(
 
 async function importInto(
   tx: Tx,
+  { id: tenantId, timezone: timeZone }: School,
   content: EducakidsExport,
   options: ImportOptions,
   { passwordHash, now }: { passwordHash: string; now: Date },
 ): Promise<ImportReport> {
   const { apply, accepted, defaultSex, schoolYear } = options;
   if (!apply) await tx.$executeRaw`SET TRANSACTION READ ONLY`;
-  const { id: tenantId, timezone: timeZone } = await findSchool(tx, options);
-  await lockSchool(tx, tenantId);
 
   const extractedOn = extractionDay(content.manifest, timeZone, now);
   const today = extractedOn ?? isoDateIn(timeZone, now);
@@ -90,10 +104,7 @@ async function importInto(
 }
 
 /** The school named twice, by its address and by its name: one alone is easily mistaken. */
-async function findSchool(
-  tx: Tx,
-  { slug, name }: ImportOptions,
-): Promise<Pick<Tenant, 'id' | 'timezone'>> {
+async function findSchool(tx: Tx, { slug, name }: ImportOptions): Promise<School> {
   const school = await tx.tenant.findUnique({
     where: { slug, deletedAt: null },
     select: { id: true, name: true, timezone: true },
@@ -111,8 +122,8 @@ async function findSchool(
   return school;
 }
 
-/** Two imports at once would both find the same payments missing. */
-async function lockSchool(tx: Tx, tenantId: string): Promise<void> {
+/** Two imports at once would both find the same payments missing: no index refuses a double. */
+export async function lockSchool(tx: Tx, tenantId: string): Promise<void> {
   const key = `educakids-import:${tenantId}`;
   const [lock] = await tx.$queryRaw<{ isFree: boolean }[]>`
     SELECT pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) AS "isFree"`;

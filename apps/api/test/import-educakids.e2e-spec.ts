@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { EXPORT_FILES } from '../src/imports/educakids/export-files';
 import type { ImportOptions } from '../src/imports/educakids/options';
-import { runImport } from '../src/imports/educakids/run-import';
+import { lockSchool, runImport } from '../src/imports/educakids/run-import';
 import {
   ESSAIS,
   type ExportRows,
@@ -92,9 +92,9 @@ describe('Import of an EducaKids export (e2e)', () => {
     await harness.stop();
   });
 
-  const run = (options: Partial<ImportOptions> = {}) =>
+  const run = (options: Partial<ImportOptions> = {}, client = database) =>
     runImport(
-      database,
+      client,
       {
         slug: school.slug,
         name: school.name,
@@ -337,19 +337,70 @@ describe('Import of an EducaKids export (e2e)', () => {
       expect(text).toMatch(/closed-parents : 1[^]*élève#102/);
     });
 
-    it('is not started twice at once', async () => {
+    it('refuses to start while another import of the school is running', async () => {
+      const before = await rowsOf(school);
+
+      await database.$transaction(async (other) => {
+        await lockSchool(other, school.id);
+        await expect(run()).rejects.toMatchObject({
+          name: 'ImportRefusal',
+          message: expect.stringContaining('en cours'),
+        });
+      });
+
+      expect(await rowsOf(school)).toEqual(before);
+    });
+
+    it('sees what another import wrote just before it took its turn', async () => {
       await writeExport(dir, {
         ...FIRST_EXPORT,
         pupils: [...FIRST_EXPORT.pupils, { id: '104', name: 'Testfam Nour' }],
+        cash: [...FIRST_EXPORT.cash, { name: 'Nour Testfam', amount: 90, day: '2026-12-01Z' }],
+      });
+      // The other one starts and ends between the first query of this one and its lock.
+      let other: Promise<unknown> | null = null;
+      const overtaken = database.$extends({
+        query: {
+          async $queryRaw({ args, query }) {
+            other ??= run();
+            await other;
+            return query(args);
+          },
+        },
+      }) as unknown as PrismaClient;
+
+      expect((await run({}, overtaken)).isAccepted).toBe(true);
+
+      const { pupils, invoices } = await rowsOf(school);
+      expect(pupils).toHaveLength(4);
+      expect(invoices).toHaveLength(5);
+    });
+
+    it('writes nothing when somebody changes a pupil in the meantime', async () => {
+      const sami = await pupilNamed('Sami');
+      await writeExport(dir, {
+        ...FIRST_EXPORT,
+        pupils: [{ ...SAMI, group: PROTOS }, LINA, ADAM, { id: '104', name: 'Testfam Nour' }],
+      });
+      const overtaken = database.$extends({
+        query: {
+          student: {
+            async update({ args, query }) {
+              const data = { firstName: 'Samy' };
+              await harness.prisma.student.update({ where: { id: sami.id }, data });
+              return query(args);
+            },
+          },
+        },
+      }) as unknown as PrismaClient;
+
+      await expect(run({}, overtaken)).rejects.toMatchObject({
+        name: 'ImportRefusal',
+        message: expect.stringContaining("rien n'a été écrit"),
       });
 
-      const runs = await Promise.allSettled([run(), run()]);
-
-      expect(runs.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
-      expect(runs.find(({ status }) => status === 'rejected')).toMatchObject({
-        reason: { name: 'ImportRefusal', message: expect.stringContaining('en cours') },
-      });
-      expect((await rowsOf(school)).pupils).toHaveLength(4);
+      expect(await pupilNamed('Samy')).toMatchObject({ class: { name: 'Les Essais' } });
+      expect((await rowsOf(school)).pupils).toHaveLength(3);
     });
   });
 

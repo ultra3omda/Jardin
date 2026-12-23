@@ -44,7 +44,7 @@ main().catch((error: unknown) => {
   const reason =
     error instanceof ImportRefusal
       ? error.message
-      : `Échec (${errorKind(error)}) : rien n'a été écrit.`;
+      : `Échec (${errorKind(error)}). Un import est écrit en entier ou pas du tout : relancez-le, rien ne sera doublé.`;
   console.error(reason);
   process.exitCode = 1;
 });
