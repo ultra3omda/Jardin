@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
-  IsBoolean,
   IsEmail,
   IsOptional,
   IsString,
@@ -11,6 +10,8 @@ import {
   MinLength,
 } from 'class-validator';
 import { UserRole } from '@prisma/client';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 export class CreateTeacherDto {
   @ApiProperty({ example: 'ahmed.ben.ali@ecole.tn' })
@@ -36,7 +37,7 @@ export class UpdateTeacherDto {
   lastName?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsBoolean()
+  @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
 
@@ -64,7 +65,7 @@ export class UpdateStaffDto {
   lastName?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsBoolean()
+  @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
 
@@ -112,7 +113,7 @@ export class UpdateParentDto {
   phone?: string | null;
 
   @ApiPropertyOptional({ description: 'false closes the account, true reopens it' })
-  @IsOptional() @IsBoolean()
+  @IsOptional() @IsJsonBoolean()
   isActive?: boolean;
 }
 

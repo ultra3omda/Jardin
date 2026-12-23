@@ -76,7 +76,9 @@ export class AccountsHarness {
       }),
     );
     app.setGlobalPrefix('api', { exclude: ['health'] });
-    await app.init();
+    // Listening for good: otherwise supertest opens and closes the server for each
+    // request, which cuts off the others sent at the same moment.
+    await app.listen(0, '127.0.0.1');
 
     const scope = `${name}-${Date.now().toString(36)}`;
     return new AccountsHarness(app, moduleRef, moduleRef.get(PrismaService), outbox, scope);

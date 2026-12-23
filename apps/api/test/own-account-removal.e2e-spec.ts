@@ -52,10 +52,12 @@ describe('Closing one’s own account (e2e)', () => {
     return rows.map(({ action }) => action);
   }
 
-  it('ends every session and forgets the phone', async () => {
+  it('ends every session, forgets the phone and the links sent to choose a password', async () => {
     const parent = await harness.createAccount(school.id, UserRole.PARENT, {
       expoPushToken: PUSH_TOKEN,
     });
+    await harness.http.post('/api/auth/password/forgot').send({ email: parent.email }).expect(204);
+    await harness.tokenMailedTo(parent.email);
     const session = await harness.login(parent);
     const other = await harness.login(parent);
 
@@ -66,6 +68,8 @@ describe('Closing one’s own account (e2e)', () => {
     const row = await harness.prisma.user.findUniqueOrThrow({ where: { id: parent.id } });
     expect(row.deletedAt).not.toBeNull();
     expect(row.expoPushToken).toBeNull();
+    const linksLeft = { userId: parent.id, consumedAt: null };
+    expect(await harness.prisma.passwordResetToken.count({ where: linksLeft })).toBe(0);
     expect(await traceOf(parent)).toEqual(['users.soft_deleted']);
   });
 
@@ -89,7 +93,11 @@ describe('Closing one’s own account (e2e)', () => {
 
       expect(res.body.code).toBe('CURRENT_PASSWORD_INVALID');
       expect(await isOpen(teacher)).toBe(true);
-      expect(await traceOf(teacher)).toEqual(['users.password_refused']);
+      const trace = await harness.eventually(
+        () => traceOf(teacher),
+        (actions) => actions.length > 0,
+      );
+      expect(trace).toEqual(['users.password_refused']);
       await harness.refresh(session.refreshToken).expect(200);
     });
 
@@ -118,11 +126,12 @@ describe('Closing one’s own account (e2e)', () => {
       await harness.refresh(session.refreshToken).expect(200);
     });
 
-    it('is not counted among the teachers, the closed accounts or the other schools', async () => {
+    it('is alone among teachers, closed or never confirmed accounts, and other schools', async () => {
       const elsewhere = await harness.createSchool();
       const director = await harness.createAccount(school.id, UserRole.SCHOOL_ADMIN);
       await harness.createAccount(school.id, UserRole.TEACHER);
       await harness.createAccount(school.id, UserRole.SCHOOL_ADMIN, { deletedAt: new Date() });
+      await harness.createAccount(school.id, UserRole.SCHOOL_ADMIN, { emailVerifiedAt: null });
       await harness.createAccount(elsewhere.id, UserRole.SCHOOL_ADMIN);
 
       await leave(await harness.login(director)).expect(409);

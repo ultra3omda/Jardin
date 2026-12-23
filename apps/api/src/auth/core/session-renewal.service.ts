@@ -78,10 +78,13 @@ export class SessionRenewalService {
     meta: RequestMeta,
   ): Promise<RenewedSession | RefusedSession> {
     const refusal = await this.findRefusal(tx, token);
-    if (refusal) return { refused: refusal, token };
+    const lost =
+      refusal === RefusalReason.Stolen ? await this.findLostAnswer(tx, token, meta) : null;
+    if (refusal && !lost) return { refused: refusal, token };
 
     const next = await this.sessions.open(tx, token.user, meta);
-    const isWithinGrace = token.revokedAt !== null;
+    const isWithinGrace = token.revokedAt !== null && !lost;
+    if (lost) await this.strikeOut(tx, lost);
     if (!isWithinGrace) {
       await tx.refreshToken.update({
         where: { id: token.id },
@@ -103,6 +106,7 @@ export class SessionRenewalService {
     if (token.user.deletedAt || token.user.tenant?.deletedAt) return RefusalReason.AccountClosed;
     if (token.expiresAt < new Date()) return RefusalReason.Expired;
     if (!token.revokedAt) return null;
+    if (isStruckOut(token)) return RefusalReason.Stolen;
 
     // The session may go on under a later token. If that one is closed too there
     // is nothing left to protect: an old device replaying its token is not a
@@ -112,6 +116,33 @@ export class SessionRenewalService {
 
     const replacedForMs = Date.now() - token.revokedAt.getTime();
     return replacedForMs < GRACE_WINDOW_MS ? null : RefusalReason.Stolen;
+  }
+
+  /**
+   * The token that replaced this one, when it never reached the device: a phone
+   * in a tunnel, a laptop closed at the wrong moment. Nobody used it, and the
+   * device comes back, sometimes days later, with the one it still holds. Only
+   * the browser or phone that had asked for it is believed.
+   */
+  private async findLostAnswer(
+    tx: Prisma.TransactionClient,
+    { replacedByTokenId }: StoredToken,
+    { userAgent = null }: { userAgent?: string | null },
+  ): Promise<StoredToken | null> {
+    if (!replacedByTokenId) return null;
+    const next = await this.lockToken(tx, replacedByTokenId);
+    return next?.revokedAt === null && next.userAgent === userAgent ? next : null;
+  }
+
+  /**
+   * Closes a token that was lost on the way, as of its creation: it was never
+   * good for anything, so whoever turns up with it did not get it from us.
+   */
+  private async strikeOut(tx: Prisma.TransactionClient, lost: StoredToken): Promise<void> {
+    await tx.refreshToken.update({
+      where: { id: lost.id },
+      data: { revokedAt: lost.createdAt },
+    });
   }
 
   private mustCloseEverything(reason: RefusalReason): boolean {
@@ -126,4 +157,9 @@ export class SessionRenewalService {
       include: { user: { include: { tenant: true } } },
     });
   }
+}
+
+/** See {@link SessionRenewalService.strikeOut}. */
+function isStruckOut({ createdAt, revokedAt }: StoredToken): boolean {
+  return revokedAt?.getTime() === createdAt.getTime();
 }

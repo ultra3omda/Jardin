@@ -48,7 +48,9 @@ export async function register(values: RegisterFormValues): Promise<AuthSessionR
 }
 
 export async function refresh(): Promise<AuthSessionResponse> {
-  return apiPostPublic(`${PROXY_BASE}/refresh`);
+  // The server has used up the previous cookie by the time it answers: the
+  // browser must receive the next one even if the page is closed meanwhile.
+  return apiPostPublic(`${PROXY_BASE}/refresh`, undefined, { keepalive: true });
 }
 
 export async function logout(): Promise<void> {

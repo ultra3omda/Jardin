@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 
 import { Benefits } from '@/components/landing/benefits';
@@ -14,18 +13,13 @@ import { SchoolSegments } from '@/components/landing/school-segments';
 import { Stats } from '@/components/landing/stats';
 import { TopNav } from '@/components/landing/top-nav';
 import { Trust } from '@/components/landing/trust';
-
-export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = {
-  title: "Klasso — L'école à l'ère numérique",
-  description:
-    "Plateforme SaaS pensée pour les écoles tunisiennes — élèves, parents, enseignants, finances. En un seul tableau de bord.",
-};
+import { landingMetadata } from '@/lib/seo/public-metadata';
 
 interface Props {
   params: { locale: string };
 }
+
+export const generateMetadata = ({ params: { locale } }: Props) => landingMetadata(locale);
 
 /**
  * V0.5 Landing — Tunisian Editorial composition (12 sections).

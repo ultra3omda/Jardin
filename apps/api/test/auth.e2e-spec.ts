@@ -167,6 +167,13 @@ describe('Auth (e2e)', () => {
       .expect(200);
     expect(refreshRes.body.refreshToken).not.toBe(refreshToken);
 
+    // Used in turn, the new token proves that the answer above was received:
+    // whoever still sends the old one is not the device that asked for it.
+    const secondRefreshRes = await request(app.getHttpServer())
+      .post('/api/auth/refresh')
+      .send({ refreshToken: refreshRes.body.refreshToken })
+      .expect(200);
+
     // Reusing the OLD refresh token within the 30s grace window now SUCCEEDS
     // (legitimate concurrent rotation race — see Test A for full assertions).
     // To test the original reuse-defense semantics, we push revokedAt outside
@@ -184,7 +191,7 @@ describe('Auth (e2e)', () => {
     // The newly issued refresh token is also revoked by the chain wipe
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .send({ refreshToken: refreshRes.body.refreshToken })
+      .send({ refreshToken: secondRefreshRes.body.refreshToken })
       .expect(401);
   });
 
@@ -314,7 +321,12 @@ describe('Auth (e2e)', () => {
       .post('/api/auth/refresh')
       .send({ refreshToken: tokenA })
       .expect(200);
-    const tokenB: string = refreshOneRes.body.refreshToken;
+    // …and B → C: B was received, so A coming back is not a lost answer
+    const refreshTwoRes = await request(app.getHttpServer())
+      .post('/api/auth/refresh')
+      .send({ refreshToken: refreshOneRes.body.refreshToken })
+      .expect(200);
+    const latestToken: string = refreshTwoRes.body.refreshToken;
 
     // Force A's revokedAt to be 31 seconds in the past (outside grace window)
     await prisma.refreshToken.update({
@@ -338,17 +350,17 @@ describe('Auth (e2e)', () => {
     });
     expect(reuseLogs.length).toBeGreaterThanOrEqual(1);
 
-    // All user refresh tokens are now revoked (including B)
+    // All user refresh tokens are now revoked (including the latest)
     const liveTokens = await prisma.refreshToken.findMany({
       where: { userId: userRow!.id, revokedAt: null },
     });
     expect(liveTokens).toHaveLength(0);
 
-    // B is also revoked specifically
-    const bRow = await prisma.refreshToken.findUnique({
-      where: { tokenHash: hashRefreshToken(tokenB) },
+    // The latest is also revoked specifically
+    const latestRow = await prisma.refreshToken.findUnique({
+      where: { tokenHash: hashRefreshToken(latestToken) },
     });
-    expect(bRow?.revokedAt).not.toBeNull();
+    expect(latestRow?.revokedAt).not.toBeNull();
   });
 
   it('a revoked token that was never rotated is refused without ending the other sessions', async () => {

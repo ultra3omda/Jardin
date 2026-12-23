@@ -40,7 +40,8 @@ done
   # Another project of the same server, whose application is down.
   printf '\nhttp://other.example {\n\treverse_proxy 127.0.0.1:9\n}\n'
 } > "$work/Caddyfile"
-# Stands for every container but the production web, which starts later.
+# Stands for every container but the production web, which starts later. Repeats
+# what it is sent: it has to read all of it before it answers.
 cat > "$work/upstreams" <<'UPSTREAMS'
 {
 	auto_https off
@@ -49,7 +50,7 @@ cat > "$work/upstreams" <<'UPSTREAMS'
 
 http://:3400, http://:4200, http://:4100 {
 	bind 127.0.0.1
-	respond "ok"
+	respond "{http.request.body}"
 }
 UPSTREAMS
 
@@ -127,6 +128,15 @@ assert_eq 'the production app is not hidden' '' "$(header_of "$(fetch app.klasso
 www="$(fetch www.klasso.tn '/fr/tarifs?ref=a')"
 assert_eq 'www redirects for good' 301 "$(status_of "$www")"
 assert_eq 'www keeps the path and the query' 'https://klasso.tn/fr/tarifs?ref=a' "$(header_of "$www" location)"
+
+echo 'klasso.caddy: what an application is sent'
+send() { # megabytes, curl options... -> status and size of what came back
+  head -c "${1}MB" /dev/zero | curl --silent --output /dev/null --max-time 30 --write-out '%{http_code} %{size_download}' \
+    --request POST -H 'Host: api.klasso.tn' "${@:2}" "http://127.0.0.1:$PORT/api/imports/students"
+}
+assert_eq 'the largest file an import accepts goes through' '200 9000000' "$(send 9 --data-binary @-)"
+assert_eq 'a larger one is refused as such' '413 0' "$(send 11 --data-binary @-)"
+assert_not_contains 'and does not go through by hiding its size' "$(send 11 --upload-file -)" 11000000
 
 echo 'klasso.caddy: the other projects of the server'
 assert_eq 'another project that is down answers as such' 502 "$(status_of "$(fetch other.example /)")"

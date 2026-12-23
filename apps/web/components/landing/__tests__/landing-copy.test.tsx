@@ -1,5 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CookieConsent } from '@/components/CookieConsent';
@@ -17,7 +18,7 @@ import { SchoolSegments } from '../school-segments';
 import { Stats } from '../stats';
 import { TopNav } from '../top-nav';
 import { Trust } from '../trust';
-import { latinWords, LOCALES, MESSAGES, renderInLocale } from './render-in-locale';
+import { inLocale, latinWords, LOCALES, MESSAGES, renderInLocale } from './render-in-locale';
 
 vi.mock('@/i18n/routing', () => ({
   Link: ({ children, locale: _locale, ...props }: { children: ReactNode; locale?: string }) => (
@@ -96,6 +97,15 @@ const SECTIONS: [name: string, section: ReactElement][] = [
   ['footer', <Footer key="footer" />],
   ['cookie notice', <CookieConsent key="cookies" />],
 ];
+
+describe('the top of the page', () => {
+  it('can be read before any script has run', () => {
+    const page = renderToString(inLocale(<Hero />, 'fr'));
+
+    expect(page).toContain(MESSAGES.fr.landing.hero.title.replace(/'/g, '&#x27;'));
+    expect(page).not.toContain('opacity:0');
+  });
+});
 
 describe('Arabic site', () => {
   it.each(SECTIONS)('%s has no French left', (_, section) => {

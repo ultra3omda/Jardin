@@ -37,6 +37,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     LoginAttemptsService,
     PasswordRecoveryService,
   ],
-  exports: [AuthService, EmailVerificationService, PasswordRecoveryService],
+  // JwtModule: RateLimitGuard reads who the token belongs to.
+  exports: [AuthService, EmailVerificationService, JwtModule, PasswordRecoveryService],
 })
 export class AuthModule {}

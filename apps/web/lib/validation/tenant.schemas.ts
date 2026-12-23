@@ -1,12 +1,8 @@
+import { RESERVED_SLUGS } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
-
-const RESERVED_SLUGS = new Set([
-  'www', 'app', 'api', 'admin', 'assets', 'docs',
-  'status', 'mail', 'support', 'dashboard',
-]);
 
 export const createTenantSchema = z.object({
   name: z.string().min(2, 'Nom trop court').max(100),

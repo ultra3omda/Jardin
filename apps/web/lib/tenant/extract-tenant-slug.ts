@@ -1,3 +1,5 @@
+import { RESERVED_SLUGS } from '@ecole-saas/shared';
+
 /**
  * V1.7-A — Helper: extract tenant slug from host header.
  *
@@ -7,20 +9,6 @@
  * Pattern attendu : <slug>.<baseDomain>
  * Ex : mon-ecole.klasso.tn → 'mon-ecole'
  */
-
-/** Slugs réservés — jamais mappés à un tenant */
-export const RESERVED_SLUGS = new Set([
-  'www',
-  'app',
-  'api',
-  'admin',
-  'assets',
-  'docs',
-  'status',
-  'mail',
-  'support',
-  'dashboard',
-]);
 
 /** Regex pour valider un slug tenant : lowercase, chiffres, tirets */
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$|^[a-z0-9]$/;

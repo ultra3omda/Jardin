@@ -12,6 +12,7 @@ import { detectLocale, stripLocalePrefix } from '@/lib/i18n/locale-path';
 
 import { loginPath, type LoginNotice } from './login-redirect';
 import { hardNavigate } from './navigation';
+import { forgetSignOut, noteSignOut } from './pending-sign-out';
 import type { AuthSessionResponse } from './types';
 import { useAuthStore } from './use-auth-store';
 
@@ -56,12 +57,24 @@ export function endSession(message?: LoginNotice): Promise<void> {
   return signOutTo(loginPath(currentLocale(), { message }));
 }
 
-/** Signs out, then opens another address than the login page. */
+/**
+ * Signs out, then opens another address than the login page.
+ *
+ * When the server cannot be told, the person stays signed in on this device:
+ * the page says so instead of leaving, and the sign-out is finished later.
+ */
 export async function signOutTo(path: string): Promise<void> {
   useAuthStore.getState().clear();
+  noteSignOut();
   // The answer to a renewal under way would put the cookie back.
   await renewal?.catch(() => undefined);
-  await logout().catch(() => undefined);
+  try {
+    await logout();
+  } catch (error) {
+    useAuthStore.setState({ signOutFailure: error });
+    return;
+  }
+  forgetSignOut();
   leaveFor(path);
 }
 

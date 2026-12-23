@@ -69,7 +69,6 @@ describe('MessagingService', () => {
   });
 
   it('createOrGetConversation returns existing conversation when one exists between users', async () => {
-    prisma.user.findFirst.mockResolvedValueOnce({ id: userB.id });
     prisma.conversation.findFirst.mockResolvedValueOnce({
       id: 'conv_1',
       tenantId: tenantA,

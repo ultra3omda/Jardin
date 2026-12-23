@@ -23,6 +23,8 @@
       "CURRENT_PASSWORD_INVALID": "La contraseña actual es incorrecta.",
       "NEW_PASSWORD_SAME_AS_CURRENT": "La nueva contraseña debe ser distinta de la actual.",
       "DEMO_ACCOUNTS_DISABLED": "Las cuentas de demostración no están disponibles.",
+      "DEMO_ACCOUNT_SHARED": "Esta cuenta de demostración la comparten los visitantes: sus datos no se pueden exportar.",
+      "DEMO_SCHOOL_LIMIT": "El centro de demostración solo admite archivos pequeños. Deja unas diez personas y vuelve a intentarlo.",
       "INVITE_TOKEN_UNKNOWN": "Este enlace de invitación no es válido. Solicita uno nuevo.",
       "INVITE_TOKEN_EXPIRED": "Este enlace de invitación ha caducado. Solicita uno nuevo.",
       "INVITE_TOKEN_CONSUMED": "Este enlace de invitación ya se ha utilizado. Inicia sesión con la cuenta creada.",
@@ -30,6 +32,7 @@
       "INVITE_EMAIL_MISMATCH": "Esta invitación es para otra dirección de correo. Usa la dirección que la recibió.",
       "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Esta invitación no permite crear un centro. Ponte en contacto con quien te la envió.",
       "TENANT_DETAILS_REQUIRED": "Completa los datos del centro para aceptar esta invitación.",
+      "SLUG_RESERVED": "Esta dirección está reservada a Klasso. Elige otra.",
       "TENANT_SLUG_TAKEN": "Este identificador ya está en uso. Elige otro.",
       "PASSWORD_RESET_TOKEN_UNKNOWN": "Este enlace de restablecimiento no es válido. Solicita uno nuevo.",
       "PASSWORD_RESET_TOKEN_EXPIRED": "Este enlace de restablecimiento ha caducado. Solicita uno nuevo.",
@@ -88,6 +91,7 @@
     },
     "session": {
       "title": "No se puede acceder a Klasso",
+      "stillSignedIn": "Tu sesión sigue abierta en este dispositivo",
       "kept": "Tu sesión se mantiene.",
       "signOut": "Cerrar sesión"
     },
@@ -120,6 +124,26 @@
     "text": "Klasso solo usa cookies necesarias: tu inicio de sesión y el idioma elegido. Ninguna cookie publicitaria ni de medición de audiencia.",
     "more": "Más información sobre las cookies",
     "dismiss": "Entendido"
+  },
+  "onboarding": {
+    "title": "Personaliza tu centro",
+    "intro": "Te damos la bienvenida a Klasso. Comprueba el nombre de tu centro: aparece en los boletines, las facturas y los mensajes enviados a las familias.",
+    "name": "Nombre del centro",
+    "nameTooShort": "Indica el nombre del centro, con dos caracteres como mínimo.",
+    "look": "Colores y logotipo",
+    "lookHint": "Opcional: podrás cambiarlos más adelante en los ajustes.",
+    "primaryColor": "Color principal",
+    "secondaryColor": "Color secundario",
+    "colorPicker": "{color}, elegido en una paleta",
+    "invalidColor": "Escribe el color con la forma #1A2B3C, o elígelo en la paleta.",
+    "logo": "Logotipo",
+    "logoHint": "Imagen PNG, JPEG o SVG.",
+    "logoSending": "Enviando el logotipo…",
+    "logoReady": "Logotipo añadido.",
+    "logoLater": "Puedes continuar sin logotipo y añadirlo más adelante.",
+    "submit": "Abrir mi aplicación",
+    "saving": "Guardando…",
+    "loadFailed": "No se ha podido abrir la configuración"
   },
   "landing": {
     "nav": {
@@ -386,7 +410,7 @@
       "success": {
         "title": "Solicitud enviada",
         "description": "Una persona de nuestro equipo te contactará por correo electrónico o por teléfono para acordar una cita y enseñarte Klasso. No tienes que preparar nada.",
-        "confirmation": "Acabamos de enviarte un correo de confirmación. Si no llega, mira en la carpeta de correo no deseado.",
+        "confirmation": "Te hemos enviado un correo de confirmación. Si no llega, mira en la carpeta de correo no deseado.",
         "reference": "Referencia de la solicitud:"
       },
       "errors": {
@@ -450,7 +474,8 @@
         "privacy": "Privacidad",
         "terms": "Condiciones",
         "legalNotice": "Aviso legal",
-        "cookies": "Cookies"
+        "cookies": "Cookies",
+        "inFrench": "Este documento está redactado en francés, y la versión francesa es la que se aplica."
       },
       "language": "Idioma",
       "copyright": "© Klasso. Todos los derechos reservados."

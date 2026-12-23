@@ -4,6 +4,8 @@ import { Locale, TenantType, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { PushTokensService } from '../common/push/push-tokens.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -367,19 +369,25 @@ describe('UsersService', () => {
 // ---------------------------------------------------------------------------
 
 describe('SessionsService', () => {
+  const OWNER = { id: 'user-1', tenantId: 'school-1' };
   let service: SessionsService;
   let prisma: PrismaMock;
   let close: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
-    close = vi.fn().mockResolvedValue(true);
+    close = vi.fn(async (_token: unknown, trace: (tx: PrismaMock) => Promise<void>) => {
+      await trace(prisma);
+      return true;
+    });
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         SessionsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AccountSessionsService, useValue: { close } },
+        { provide: DemoSchoolsService, useValue: { isDemo: () => Promise.resolve(false) } },
+        AuditTrailService,
       ],
     }).compile();
 
@@ -402,7 +410,7 @@ describe('SessionsService', () => {
         },
       ]);
 
-      const result = await service.list('user-1');
+      const result = await service.list(OWNER, META);
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('rt-1');
@@ -417,7 +425,7 @@ describe('SessionsService', () => {
     it('queries only non-revoked, non-expired sessions', async () => {
       prisma.refreshToken.findMany.mockResolvedValueOnce([]);
 
-      await service.list('user-1');
+      await service.list(OWNER, META);
 
       expect(prisma.refreshToken.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -433,7 +441,7 @@ describe('SessionsService', () => {
     it('orders sessions newest first', async () => {
       prisma.refreshToken.findMany.mockResolvedValueOnce([]);
 
-      await service.list('user-1');
+      await service.list(OWNER, META);
 
       expect(prisma.refreshToken.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ orderBy: { createdAt: 'desc' } }),
@@ -443,7 +451,7 @@ describe('SessionsService', () => {
     it('returns an empty array when no active sessions exist', async () => {
       prisma.refreshToken.findMany.mockResolvedValueOnce([]);
 
-      const result = await service.list('user-1');
+      const result = await service.list(OWNER, META);
 
       expect(result).toEqual([]);
     });
@@ -454,7 +462,7 @@ describe('SessionsService', () => {
         { id: 'rt-2', ip: null, userAgent: null, createdAt: new Date(), expiresAt: future },
       ]);
 
-      const result = await service.list('user-1');
+      const result = await service.list(OWNER, META);
 
       expect(result[0].ip).toBeNull();
       expect(result[0].userAgent).toBeNull();
@@ -469,19 +477,19 @@ describe('SessionsService', () => {
       const listed = { id: 'rt-abc', userId: 'user-1' };
       prisma.refreshToken.findFirst.mockResolvedValueOnce(listed);
 
-      await service.revoke('user-1', 'rt-abc', META);
+      await service.revoke(OWNER, 'rt-abc', META);
 
       expect(prisma.refreshToken.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'rt-abc', userId: 'user-1' } }),
       );
-      expect(close).toHaveBeenCalledWith(listed);
+      expect(close).toHaveBeenCalledWith(listed, expect.any(Function));
     });
 
     it('answers SESSION_NOT_FOUND_OR_ALREADY_REVOKED when the session was closed already', async () => {
       prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-abc', userId: 'user-1' });
       close.mockResolvedValueOnce(false);
 
-      const err = await service.revoke('user-1', 'rt-abc', META).catch((e) => e);
+      const err = await service.revoke(OWNER, 'rt-abc', META).catch((e) => e);
 
       expect(err).toBeInstanceOf(NotFoundException);
       expect((err as NotFoundException).getResponse()).toMatchObject({
@@ -494,7 +502,7 @@ describe('SessionsService', () => {
       prisma.refreshToken.findFirst.mockResolvedValueOnce(null);
 
       await expect(
-        service.revoke('user-2', 'rt-owned-by-user-1', META),
+        service.revoke({ ...OWNER, id: 'user-2' }, 'rt-owned-by-user-1', META),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(close).not.toHaveBeenCalled();
     });
@@ -502,24 +510,17 @@ describe('SessionsService', () => {
     it('writes an audit log with sessionId in metadata', async () => {
       prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-xyz', userId: 'user-1' });
 
-      await service.revoke('user-1', 'rt-xyz', META);
+      await service.revoke(OWNER, 'rt-xyz', META);
 
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             action: 'users.session_revoked',
+            tenantId: OWNER.tenantId,
             metadata: expect.objectContaining({ sessionId: 'rt-xyz' }),
           }),
         }),
       );
-    });
-
-    it('does not propagate an audit log write failure (graceful degradation)', async () => {
-      prisma.refreshToken.findFirst.mockResolvedValueOnce({ id: 'rt-1', userId: 'user-1' });
-      prisma.auditLog.create.mockRejectedValueOnce(new Error('DB unavailable'));
-
-      // Revoke should still resolve; only the audit is lost
-      await expect(service.revoke('user-1', 'rt-1', META)).resolves.toBeUndefined();
     });
   });
 });

@@ -191,6 +191,21 @@ describe('Accounts created by a school (e2e)', () => {
     });
   });
 
+  it('does not take the text "false" for a yes', async () => {
+    const teacher = await harness.createAccount(school.id, UserRole.TEACHER, {
+      deletedAt: new Date(),
+    });
+
+    await harness.http
+      .patch(`/api/users/teachers/${teacher.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: 'false' })
+      .expect(400);
+
+    const row = await harness.prisma.user.findUniqueOrThrow({ where: { id: teacher.id } });
+    expect(row.deletedAt).not.toBeNull();
+  });
+
   describe('welcome mail', () => {
     it('names the school and gives the login address, without the password', async () => {
       const body = person({ firstName: 'Leïla' });

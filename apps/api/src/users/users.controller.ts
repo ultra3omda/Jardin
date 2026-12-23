@@ -116,8 +116,11 @@ export class UsersController {
   @Get('me/sessions')
   @ApiOperation({ summary: 'List active refresh-token sessions for the user' })
   @ApiResponse({ status: 200 })
-  async listSessions(@CurrentUser() user: AuthenticatedUser): Promise<SessionListItem[]> {
-    return this.sessions.list(user.id);
+  async listSessions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ): Promise<SessionListItem[]> {
+    return this.sessions.list(user, getRequestMeta(req));
   }
 
   @Delete('me/sessions/:id')
@@ -129,7 +132,7 @@ export class UsersController {
     @Param('id') id: string,
     @Req() req: Request,
   ): Promise<void> {
-    await this.sessions.revoke(user.id, id, getRequestMeta(req));
+    await this.sessions.revoke(user, id, getRequestMeta(req));
   }
 
   // Not a DELETE: it carries the password, and proxies drop the body of a DELETE.
@@ -163,6 +166,7 @@ export class UsersController {
       'Builds a ZIP of all data stored about the user, uploads it to R2, returns a pre-signed download URL valid 24h, and emails the URL to the user. Throws 503 R2_NOT_CONFIGURED if object storage is not provisioned.',
   })
   @ApiResponse({ status: 200 })
+  @ApiResponse({ status: 403, description: 'DEMO_ACCOUNT_SHARED' })
   async exportData(
     @CurrentUser() user: AuthenticatedUser,
     @Req() req: Request,

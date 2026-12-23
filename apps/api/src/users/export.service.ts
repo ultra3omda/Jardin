@@ -1,10 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import archiver from 'archiver';
 import { createElement } from 'react';
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { R2Service } from '../common/r2/r2.service';
 import { ResendService } from '../common/email/resend.service';
 import { ExportReadyEmail } from '../common/email/templates/export-ready';
@@ -32,6 +33,7 @@ export class ExportService {
     private readonly config: ConfigService,
     private readonly r2: R2Service,
     private readonly resend: ResendService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {}
 
   /**
@@ -46,6 +48,15 @@ export class ExportService {
     });
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+    // The visitors of a demo school share its accounts: the archive would tell
+    // each of them where all the others connected from.
+    if (await this.demoSchools.isDemo(user.tenantId)) {
+      throw new ForbiddenException({
+        code: 'DEMO_ACCOUNT_SHARED',
+        message:
+          'Ce compte de démonstration est partagé entre les visiteurs : l’export de ses données n’est pas disponible.',
+      });
     }
 
     const profile = {

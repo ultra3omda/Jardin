@@ -211,11 +211,61 @@ describe('Refresh-token rotation (e2e)', () => {
     });
   });
 
+  describe('an answer that never reached the device', () => {
+    it('does not sign its owner out, however long after it asks again', async () => {
+      const phone = await harness.login(user);
+      const laptop = await harness.login(user);
+      await renew(phone.refreshToken);
+      await ageRotation(phone.refreshToken);
+
+      const again = await renew(phone.refreshToken);
+
+      await renew(again);
+      await renew(laptop.refreshToken);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+    });
+
+    it('raises the alarm when somebody does hold the token that was lost', async () => {
+      const phone = await harness.login(user);
+      const intercepted = await renew(phone.refreshToken);
+      await ageRotation(phone.refreshToken);
+      const again = await renew(phone.refreshToken);
+      expect(await liveSessions()).toBe(1);
+
+      await harness.refresh(intercepted).expect(401);
+
+      await harness.refresh(again).expect(401);
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('serves every page that comes back at the same moment', async () => {
+      const browser = await harness.login(user);
+      await renew(browser.refreshToken);
+      await ageRotation(browser.refreshToken);
+
+      const pages = await Promise.all([1, 2, 3].map(() => renew(browser.refreshToken)));
+
+      for (const token of pages) await renew(token);
+    });
+
+    it('may be lost several times in a row', async () => {
+      const phone = await harness.login(user);
+      for (let round = 0; round < 3; round += 1) {
+        await renew(phone.refreshToken);
+        await ageRotation(phone.refreshToken);
+      }
+
+      await renew(await renew(phone.refreshToken));
+
+      expect(await liveSessions()).toBe(1);
+    });
+  });
+
   describe('a stolen token', () => {
     it('closes every session when it comes back after the real one moved on', async () => {
       const session = await harness.login(user);
       const other = await harness.login(user);
-      const renewed = await renew(session.refreshToken);
+      const renewed = await renew(await renew(session.refreshToken));
       await ageRotation(session.refreshToken);
 
       await harness.refresh(session.refreshToken).expect(401);
@@ -224,6 +274,20 @@ describe('Refresh-token rotation (e2e)', () => {
       await harness.refresh(renewed).expect(401);
       await harness.refresh(other.refreshToken).expect(401);
       expect(await auditCount('auth.token_reuse_detected')).toBe(1);
+    });
+
+    it('closes every session when another device had it replaced', async () => {
+      const session = await harness.login(user);
+      const theirs = await harness
+        .refresh(session.refreshToken)
+        .set('User-Agent', 'somebody else')
+        .expect(200);
+      await ageRotation(session.refreshToken);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      await harness.refresh(theirs.body.refreshToken).expect(401);
+      expect(await liveSessions()).toBe(0);
     });
 
     it('is recognised however far behind it is', async () => {
@@ -240,7 +304,7 @@ describe('Refresh-token rotation (e2e)', () => {
 
     it('cannot sign its owner out again once everything was closed', async () => {
       const session = await harness.login(user);
-      await renew(session.refreshToken);
+      await renew(await renew(session.refreshToken));
       await ageRotation(session.refreshToken);
       await harness.refresh(session.refreshToken).expect(401);
       const newSession = await harness.login(user);

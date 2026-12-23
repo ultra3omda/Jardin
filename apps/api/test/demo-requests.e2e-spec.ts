@@ -56,7 +56,7 @@ async function bootApp(): Promise<INestApplication> {
 async function removeRequestsOfThisSuite(app: INestApplication): Promise<void> {
   await app.get(PrismaService).auditLog.deleteMany({
     where: {
-      action: 'demo.requested',
+      action: { in: ['demo.requested', 'demo.confirmed'] },
       metadata: { path: ['email'], string_ends_with: EMAIL_DOMAIN },
     },
   });
@@ -153,13 +153,26 @@ describe('POST /public/demo-request (e2e)', () => {
     },
   );
 
-  it('confirms only once a day to the same address', async () => {
+  it('confirms once a day to the same address, and does not tell that it already did', async () => {
     const body = { ...BODY, email: `twice@${EMAIL_DOMAIN}` };
+    const ask = async () => request(app.getHttpServer()).post(ENDPOINT).send(body).expect(200);
+
+    const first = await ask();
+    const second = await ask();
+
+    expect(second.body).toEqual({ ...first.body, requestId: second.body.requestId });
+    expect(send.mock.calls.filter(([mail]) => mail.to === body.email)).toHaveLength(1);
+  });
+
+  it('confirms the second time when the first mail could not leave', async () => {
+    const body = { ...BODY, email: `later@${EMAIL_DOMAIN}` };
+    send.mockResolvedValue({ success: false, error: 'provider down' });
     await request(app.getHttpServer()).post(ENDPOINT).send(body).expect(200);
+    send.mockResolvedValue({ success: true, id: 'mail-2' });
 
     const res = await request(app.getHttpServer()).post(ENDPOINT).send(body).expect(200);
 
-    expect(res.body).toMatchObject({ success: true, confirmationSent: false });
+    expect(res.body).toMatchObject({ success: true, confirmationSent: true });
   });
 
   it.each([

@@ -1,66 +1,19 @@
 import type { DemoPersona } from './api/demo-login';
 
-export interface MobilePersona {
-  persona: DemoPersona;
-  label: string;
-  email: string;
-  description: string;
-}
-
-/** École primaire (tenant `demo-ecole`) demo personas. */
-export const PRIMARY_DEMO_PERSONAS: MobilePersona[] = [
-  {
-    persona: 'admin-primary',
-    label: 'Direction école',
-    email: 'admin@demo-ecole.klasso.tn',
-    description: 'École primaire — administration',
-  },
-  {
-    persona: 'teacher-primary',
-    label: 'Enseignant',
-    email: 'prof@demo-ecole.klasso.tn',
-    description: 'École primaire — saisie notes',
-  },
-  {
-    persona: 'parent-primary',
-    label: 'Parent école',
-    email: 'parent@demo-ecole.klasso.tn',
-    description: 'École primaire — bulletins enfants',
-  },
-  {
-    persona: 'staff',
-    label: 'Staff école',
-    email: 'staff@demo-ecole.klasso.tn',
-    description: 'École primaire — personnel',
-  },
+/** École primaire (tenant `demo-ecole`); labels are in `auth.demo.*`. */
+const PRIMARY_DEMO_PERSONAS: readonly DemoPersona[] = [
+  'admin-primary',
+  'teacher-primary',
+  'parent-primary',
+  'staff',
 ];
 
-/** Jardin d'enfants (tenant `demo-maternelle`) demo personas. */
-export const KINDERGARTEN_DEMO_PERSONAS: MobilePersona[] = [
-  {
-    persona: 'admin-kindergarten',
-    label: 'Direction JE',
-    email: 'admin@demo-maternelle.klasso.tn',
-    description: "Jardin d'enfants — administration",
-  },
-  {
-    persona: 'teacher-kindergarten',
-    label: 'Animatrice',
-    email: 'anim@demo-maternelle.klasso.tn',
-    description: "Jardin d'enfants — vie de classe",
-  },
-  {
-    persona: 'parent-kindergarten',
-    label: 'Parent JE',
-    email: 'parent@demo-maternelle.klasso.tn',
-    description: "Jardin d'enfants — photos du jour",
-  },
-  {
-    persona: 'staff-kindergarten',
-    label: 'Staff JE',
-    email: 'staff@demo-maternelle.klasso.tn',
-    description: "Jardin d'enfants — personnel",
-  },
+/** Jardin d'enfants (tenant `demo-maternelle`). */
+const KINDERGARTEN_DEMO_PERSONAS: readonly DemoPersona[] = [
+  'admin-kindergarten',
+  'teacher-kindergarten',
+  'parent-kindergarten',
+  'staff-kindergarten',
 ];
 
 /**
@@ -69,6 +22,6 @@ export const KINDERGARTEN_DEMO_PERSONAS: MobilePersona[] = [
  * tenant uses the `demo-maternelle` slug; everything else falls back to the
  * primary-school set.
  */
-export function getDemoPersonas(tenantSlug: string | null | undefined): MobilePersona[] {
+export function getDemoPersonas(tenantSlug: string | null | undefined): readonly DemoPersona[] {
   return tenantSlug === 'demo-maternelle' ? KINDERGARTEN_DEMO_PERSONAS : PRIMARY_DEMO_PERSONAS;
 }

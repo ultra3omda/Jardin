@@ -7,6 +7,8 @@ import { LEGAL_NOTICE } from '@/lib/legal/content';
 export const metadata: Metadata = {
   title: 'Mentions légales — Klasso',
   description: "Informations légales sur l'éditeur du service Klasso.",
+  // The same French text under every language: one address for search engines.
+  alternates: { canonical: '/fr/legal/legal-notice' },
 };
 
 export default function LegalNoticePage({ params: { locale } }: { params: { locale: string } }) {

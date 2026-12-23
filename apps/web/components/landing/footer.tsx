@@ -1,18 +1,11 @@
 ﻿import { useTranslations } from 'next-intl';
-import type { Route } from 'next';
 
 import { Link } from '@/i18n/routing';
 
 import { LanguageSwitcher } from './language-switcher';
+import { LEGAL_LINKS } from './legal-links';
 import { PAGE_SECTIONS } from './page-sections';
 import { SupportEmailLink } from './support-email-link';
-
-const LEGAL_LINKS: ReadonlyArray<{ key: string; href: Route }> = [
-  { key: 'privacy', href: '/legal/privacy' as Route },
-  { key: 'terms', href: '/legal/terms' as Route },
-  { key: 'legalNotice', href: '/legal/legal-notice' as Route },
-  { key: 'cookies', href: '/legal/cookies' as Route },
-];
 
 const TITLE_CLASS = 'font-display text-sm font-semibold uppercase tracking-wider text-ink';
 

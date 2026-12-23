@@ -43,6 +43,9 @@ export class R2Service {
       region: 'auto',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId, secretAccessKey },
+      // By default the SDK puts a checksum in the links given to browsers: the one
+      // of an empty file, since it does not have the real one.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     });
     this.enabled = true;
     this.logger.log(`R2Service: configured for bucket "${this.bucketName}"`);

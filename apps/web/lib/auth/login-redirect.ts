@@ -5,6 +5,12 @@ import { stripLocalePrefix } from '@/lib/i18n/locale-path';
 /** Why someone is sent to the login page; the page says it (`?message=`). */
 export type LoginNotice = keyof ErrorTexts['notice'];
 
+const NOTICES: Record<LoginNotice, true> = {
+  'session-expired': true,
+  'password-changed': true,
+  'account-deleted': true,
+};
+
 const DEFAULT_PAGE = '/dashboard';
 
 /** Never contacted: only there to see whether an address leaves the site. */
@@ -20,6 +26,11 @@ export function loginPath(
     ...(next && { next }),
   }).toString();
   return `/${locale}/login${query && `?${query}`}`;
+}
+
+/** Anybody can write another reason in the address. */
+export function isLoginNotice(message: string | null): message is LoginNotice {
+  return message !== null && Object.keys(NOTICES).includes(message);
 }
 
 /**

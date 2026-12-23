@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { safeNextPath } from '@/lib/auth/login-redirect';
+import { isLoginNotice, safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 
@@ -63,8 +63,7 @@ function LoginPageContent() {
     }
   }
 
-  // The notices of `loginPath()`; anybody can write another one in the address.
-  const notice = params.get('message') ?? '';
+  const notice = params.get('message');
   const code = error instanceof ApiError ? error.code : undefined;
 
   return (
@@ -74,7 +73,7 @@ function LoginPageContent() {
         <p className="mt-1 text-sm text-ink-500">Connectez-vous à votre espace</p>
       </header>
 
-      {!error && tNotice.has(notice) && (
+      {!error && isLoginNotice(notice) && (
         <Alert role="status">
           <Info className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>{tNotice(notice)}</AlertDescription>

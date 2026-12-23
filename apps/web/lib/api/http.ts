@@ -112,10 +112,13 @@ export async function apiPost<T>(path: string, token: string, body?: unknown): P
 }
 
 /** POST made without an access token: sign-in, password recovery, session renewal. */
-export async function apiPostPublic<T>(path: string, body?: unknown): Promise<T> {
-  return apiOk<T>(
-    await send(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) }),
-  );
+export async function apiPostPublic<T>(
+  path: string,
+  body?: unknown,
+  options?: Pick<RequestInit, 'keepalive'>,
+): Promise<T> {
+  const init = { ...options, method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) };
+  return apiOk<T>(await send(path, init));
 }
 
 export async function apiPatch<T>(path: string, token: string, body: unknown): Promise<T> {
