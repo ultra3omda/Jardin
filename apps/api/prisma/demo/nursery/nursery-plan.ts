@@ -1,5 +1,5 @@
 /** Who lives in the demo kindergarten. Every name is invented. */
-import { UserRole } from '@prisma/client';
+import { TenantType, UserRole } from '@prisma/client';
 
 import type { FamilyPlan, SchoolPlan } from '../demo-school';
 
@@ -31,6 +31,7 @@ const FAMILIES: FamilyPlan[] = [
 ];
 
 export const NURSERY_PLAN: SchoolPlan = {
+  type: TenantType.KINDERGARTEN,
   classes: [
     { key: 'ps', name: 'Petite Section', level: 'PS', room: 'Salle des petits', teacher: 'anim' },
     { key: 'gs', name: 'Grande Section', level: 'GS', room: 'Salle des grands', teacher: 'educ' },

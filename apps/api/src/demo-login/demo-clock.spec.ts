@@ -21,16 +21,16 @@ const EVERY_DAY = Array.from({ length: 731 }, (_, i) => addDays('2027-08-01', i)
 
 describe('The day the demo schools live in', () => {
   it.each([
-    ['2026-12-23', '2026-2027', 'T1'],
-    ['2026-08-31', '2026-2027', 'T1'],
-    ['2026-09-01', '2026-2027', 'T1'],
-    ['2026-12-31', '2026-2027', 'T1'],
-    ['2027-01-02', '2026-2027', 'T1'],
-    ['2027-01-04', '2026-2027', 'T2'],
-    ['2027-03-10', '2026-2027', 'T2'],
-    ['2027-05-20', '2026-2027', 'T3'],
-    ['2027-07-14', '2026-2027', 'T3'],
-    ['2027-08-01', '2027-2028', 'T1'],
+    ['2026-12-23', '2026-2027', 'Trimestre 1'],
+    ['2026-08-31', '2026-2027', 'Trimestre 1'],
+    ['2026-09-01', '2026-2027', 'Trimestre 1'],
+    ['2026-12-31', '2026-2027', 'Trimestre 1'],
+    ['2027-01-02', '2026-2027', 'Trimestre 1'],
+    ['2027-01-04', '2026-2027', 'Trimestre 2'],
+    ['2027-03-10', '2026-2027', 'Trimestre 2'],
+    ['2027-05-20', '2026-2027', 'Trimestre 3'],
+    ['2027-07-14', '2026-2027', 'Trimestre 3'],
+    ['2027-08-01', '2027-2028', 'Trimestre 1'],
   ])('on %s is in the year %s, in the term %s', (day, schoolYear, term) => {
     const clock = clockOn(day);
 
@@ -49,7 +49,7 @@ describe('The day the demo schools live in', () => {
       const { terms, term } = clockOn(day);
       const running = terms.indexOf(term);
 
-      expect(terms.map(({ name }) => name)).toEqual(['T1', 'T2', 'T3']);
+      expect(terms.map(({ name }) => name)).toEqual(['Trimestre 1', 'Trimestre 2', 'Trimestre 3']);
       expect(terms[1].startDate).toBe(addDays(terms[0].endDate, 1));
       expect(terms[2].startDate).toBe(addDays(terms[1].endDate, 1));
       expect(terms.map(({ isClosed }) => isClosed)).toEqual([0, 1, 2].map((i) => i < running));

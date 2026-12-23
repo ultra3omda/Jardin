@@ -3,10 +3,18 @@ import { TenantType, type SubscriptionPlan } from '@prisma/client';
 
 import { DEMO_TENANT_MAP } from '../../src/demo-login/demo-login.tenants';
 import type { DemoSchool, SchoolPlan } from './demo-school';
+import { nurseryLifeRows } from './nursery/nursery-life';
 import { NURSERY_PLAN } from './nursery/nursery-plan';
+import { routineRows } from './nursery/routine';
+import { disciplineRows } from './primary/discipline';
+import { homeworkRows } from './primary/homework';
+import { markRows } from './primary/marks';
+import { primaryLifeRows } from './primary/primary-life';
 import { PRIMARY_PLAN } from './primary/primary-plan';
+import { subjectRows } from './primary/subjects';
 import { mergeRows, type SchoolRows } from './school-rows';
 import { peopleRows } from './shared/people';
+import { registerRows } from './shared/presence';
 
 export interface ContentSettings {
   /** What Klasso sells to the school. */
@@ -15,9 +23,34 @@ export interface ContentSettings {
   passwordHash: string;
 }
 
-export const planOf = (slug: DemoSchool['slug']): SchoolPlan =>
-  DEMO_TENANT_MAP[slug].type === TenantType.KINDERGARTEN ? NURSERY_PLAN : PRIMARY_PLAN;
+const PLANS = [PRIMARY_PLAN, NURSERY_PLAN];
+
+export function planOf(slug: DemoSchool['slug']): SchoolPlan {
+  const { type } = DEMO_TENANT_MAP[slug];
+  const plan = PLANS.find((candidate) => candidate.type === type);
+  if (!plan) throw new Error(`No demo school is written for the type ${type}`);
+  return plan;
+}
 
 export function schoolRows(school: DemoSchool, settings: ContentSettings): SchoolRows {
-  return mergeRows(peopleRows(school, settings.passwordHash));
+  return mergeRows(
+    peopleRows(school, settings.passwordHash),
+    registerRows(school),
+    ...(school.plan.type === TenantType.KINDERGARTEN ? nurseryRows(school) : primaryRows(school)),
+  );
+}
+
+/** A kindergarten has no marks, no homework and no sanctions. */
+function nurseryRows(school: DemoSchool): SchoolRows[] {
+  return [routineRows(school), nurseryLifeRows(school)];
+}
+
+function primaryRows(school: DemoSchool): SchoolRows[] {
+  return [
+    subjectRows(school),
+    markRows(school),
+    homeworkRows(school),
+    primaryLifeRows(school),
+    disciplineRows(school),
+  ];
 }

@@ -134,7 +134,7 @@ function termsOf(schoolYear: string, today: string): { terms: DemoTerm[]; runnin
     return start;
   });
   const terms = starts.slice(0, 3).map((startDate, i) => ({
-    name: `T${i + 1}`,
+    name: `Trimestre ${i + 1}`,
     startDate,
     endDate: addDays(starts[i + 1], -1),
     isClosed: i < running,

@@ -1,5 +1,5 @@
 /** One demo school as its content files see it: its people, its classes, its day. */
-import type { Sex, UserRole } from '@prisma/client';
+import type { Sex, TenantType, UserRole } from '@prisma/client';
 
 import type { DemoSchoolSlug } from '../../src/demo-login/demo-login.tenants';
 import type { DemoClock } from './demo-clock';
@@ -35,6 +35,7 @@ export interface FamilyPlan {
 
 /** Who lives in a demo school. The first family is the one of the demo parent. */
 export interface SchoolPlan {
+  type: TenantType;
   classes: ClassPlan[];
   /** The team and the demo parent; the others come with their families. */
   team: TeamMember[];
@@ -43,6 +44,8 @@ export interface SchoolPlan {
 
 export interface DemoPupil {
   id: string;
+  /** What the ids of everything about this child contain: `lina_ben_ali`. */
+  key: string;
   firstName: string;
   lastName: string;
   fullName: string;
@@ -99,6 +102,7 @@ export function describeSchool(
         .filter(({ classKey }) => classKey === planned.key)
         .map(({ firstName, sex }) => ({
           id: rowId('stu', firstName, family.lastName),
+          key: inId(`${firstName} ${family.lastName}`),
           firstName,
           lastName: family.lastName,
           fullName: `${firstName} ${family.lastName}`,
@@ -114,6 +118,19 @@ export function describeSchool(
   const pupils = classes.flatMap((group) => group.pupils);
   const children = pupils.filter(({ motherId }) => motherId === accountId(DEMO_PARENT));
   return { ...about, classes, pupils, children, rowId, accountId };
+}
+
+/** A child whom the texts of the demo name. */
+export function pupilNamed({ pupils }: DemoSchool, fullName: string): DemoPupil {
+  const pupil = pupils.find((candidate) => candidate.fullName === fullName);
+  if (!pupil) throw new Error(`Nobody is called ${fullName} in this demo school`);
+  return pupil;
+}
+
+export function classOf({ classes }: DemoSchool, key: string): DemoClass {
+  const group = classes.find((candidate) => candidate.key === key);
+  if (!group) throw new Error(`This demo school has no class ${key}`);
+  return group;
 }
 
 /** The account of a mother: the demo parent for the first family. */
