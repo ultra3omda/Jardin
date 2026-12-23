@@ -79,6 +79,8 @@ export class StudentsBulkImportService {
         columns: true,
         skip_empty_lines: true,
         trim: true,
+        // One too many is enough to refuse the file, however many follow.
+        to: MAX_ROWS + 1,
       }) as Record<string, string>[];
     } catch (err) {
       return {
