@@ -29,7 +29,6 @@ const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/evaluations/page.tsx',
   'app/[locale]/(app)/notes/page.tsx',
   'app/[locale]/(app)/notifications/notifications-client.tsx',
-  'app/[locale]/(app)/observations/create-observation-modal.tsx',
   'app/[locale]/(app)/payments/[id]/page.tsx',
   'app/[locale]/(app)/payments/page.tsx',
   'app/[locale]/(app)/schedule/page.tsx',
