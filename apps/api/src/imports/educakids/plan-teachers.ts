@@ -129,7 +129,10 @@ function toPerson(row: ExportedTeacher): Person {
   };
 }
 
-/** What names a person without telling anybody who reads the database their identity number. */
+/**
+ * Names a person without writing their identity number down. Out of sight, not secret:
+ * somebody who has the database can try the hundred million numbers.
+ */
 function refOf(...identity: readonly string[]): string {
   const print = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
   return PRINT_REF + print.slice(0, PRINT_LENGTH);
