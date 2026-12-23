@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IncidentStatus, SecurityIncidentType, SecuritySeverity } from '@prisma/client';
-import { IsEnum, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+import { IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateSecurityIncidentDto {
   @ApiProperty({ enum: SecurityIncidentType })
@@ -13,7 +15,7 @@ export class CreateSecurityIncidentDto {
   severity?: SecuritySeverity;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(160) location?: string;
-  @ApiProperty({ example: '2026-05-30T10:30:00.000Z' }) @IsISO8601() occurredAt!: string;
+  @ApiProperty({ example: '2026-05-30T10:30:00.000Z' }) @IsInstant() occurredAt!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(5000) description!: string;
 }
 
@@ -30,8 +32,8 @@ export class UpdateSecurityIncidentDto {
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(160) location?: string;
   @ApiPropertyOptional({ example: '2026-05-30T10:30:00.000Z' })
-  @IsOptional()
-  @IsISO8601()
+  @MayBeLeftOut()
+  @IsInstant()
   occurredAt?: string;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(5000) description?: string;

@@ -111,7 +111,7 @@ export class TransportAssignmentsService {
       routeId: dto.routeId,
       direction: dto.direction ?? TransportDirection.BOTH,
     };
-    const stopId = dto.stopId || null;
+    const stopId = dto.stopId ?? null;
     const row = await this.prisma.$transaction(async (tx) =>
       createOrRevive({
         duplicateCode: DUPLICATE_CODE,

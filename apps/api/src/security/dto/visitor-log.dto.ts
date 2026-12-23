@@ -1,14 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+import { BlankToNull, IsInstant, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateVisitorLogDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(160) visitorName!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) reason?: string;
-  @ApiProperty({ example: '2026-05-30T08:15:00.000Z' }) @IsISO8601() checkInAt!: string;
-  @ApiPropertyOptional({ example: '2026-05-30T09:00:00.000Z' })
+  @ApiProperty({ example: '2026-05-30T08:15:00.000Z' }) @IsInstant() checkInAt!: string;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-05-30T09:00:00.000Z' })
   @IsOptional()
-  @IsISO8601()
-  checkOutAt?: string;
+  @BlankToNull()
+  @IsInstant()
+  checkOutAt?: string | null;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) badgeNumber?: string;
 }
@@ -17,14 +20,15 @@ export class UpdateVisitorLogDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(160) visitorName?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) reason?: string;
   @ApiPropertyOptional({ example: '2026-05-30T08:15:00.000Z' })
-  @IsOptional()
-  @IsISO8601()
+  @MayBeLeftOut()
+  @IsInstant()
   checkInAt?: string;
 
-  @ApiPropertyOptional({ example: '2026-05-30T09:00:00.000Z' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-05-30T09:00:00.000Z' })
   @IsOptional()
-  @IsISO8601()
-  checkOutAt?: string;
+  @BlankToNull()
+  @IsInstant()
+  checkOutAt?: string | null;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) badgeNumber?: string;
 }

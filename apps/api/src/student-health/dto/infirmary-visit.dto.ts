@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InfirmaryOutcome } from '@prisma/client';
 import {
   IsEnum,
-  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -12,9 +11,11 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { IsInstant, MayBeLeftOut } from '../shared/request-fields';
+
 export class CreateInfirmaryVisitDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
-  @ApiProperty({ example: '2026-05-30T09:30:00.000Z' }) @IsISO8601() visitedAt!: string;
+  @ApiProperty({ example: '2026-05-30T09:30:00.000Z' }) @IsInstant() visitedAt!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(2000) reason!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) treatment?: string;
   @ApiPropertyOptional({ minimum: 30, maximum: 45 })
@@ -32,8 +33,8 @@ export class CreateInfirmaryVisitDto {
 
 export class UpdateInfirmaryVisitDto {
   @ApiPropertyOptional({ example: '2026-05-30T09:30:00.000Z' })
-  @IsOptional()
-  @IsISO8601()
+  @MayBeLeftOut()
+  @IsInstant()
   visitedAt?: string;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) reason?: string;

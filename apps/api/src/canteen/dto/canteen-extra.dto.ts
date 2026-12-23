@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ReservationStatus } from '@prisma/client';
 import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
-import { IsCalendarDay } from '../../student-health/shared/calendar-day';
+import { IsCalendarDay } from '../../student-health/shared/request-fields';
 
 export class CreateDishDto {
   @ApiProperty() @IsString() @MaxLength(120) name!: string;
