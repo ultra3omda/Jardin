@@ -33,6 +33,13 @@ import { MessagingGateway } from './messaging.gateway';
 /** Unread messages less than this apart are one exchange, announced once. */
 const SAME_EXCHANGE_MS = 60 * 60_000;
 
+/** Families write to the teachers and the direction, never to each other. */
+function rolesToWriteTo(role: UserRole): UserRole[] {
+  return role === UserRole.PARENT
+    ? [UserRole.TEACHER, UserRole.SCHOOL_ADMIN]
+    : [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT];
+}
+
 /**
  * V3-B — Messaging 1:1 service.
  *
@@ -65,14 +72,8 @@ export class MessagingService {
     if (dto.recipientUserId === user.id) {
       throw new BadRequestException({ code: 'CANNOT_MESSAGE_SELF' });
     }
-    const recipient = await this.prisma.user.findFirst({
-      where: { id: dto.recipientUserId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!recipient) {
-      throw new NotFoundException({ code: 'RECIPIENT_NOT_FOUND' });
-    }
 
+    // Looked up first: a family may go on with whoever wrote to it.
     const existing = await this.prisma.conversation.findFirst({
       where: {
         tenantId: user.tenantId,
@@ -85,6 +86,19 @@ export class MessagingService {
     });
     if (existing) {
       return this.toConversationResponse(existing, user.id);
+    }
+
+    const recipient = await this.prisma.user.findFirst({
+      where: {
+        id: dto.recipientUserId,
+        tenantId: user.tenantId,
+        role: { in: rolesToWriteTo(user.role) },
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!recipient) {
+      throw new NotFoundException({ code: 'RECIPIENT_NOT_FOUND' });
     }
 
     const conversation = await this.prisma.conversation.create({
@@ -117,27 +131,17 @@ export class MessagingService {
     };
   }
 
-  /**
-   * Users the caller may start a 1:1 conversation with, scoped by role:
-   *  - PARENT → teachers & school admins only
-   *  - TEACHER / STAFF / SCHOOL_ADMIN → everyone in the tenant (minus self)
-   * Self and soft-deleted users are always excluded.
-   */
+  /** Users the caller may start a 1:1 conversation with. Neither self nor closed accounts. */
   async listContacts(user: AuthenticatedUser): Promise<ContactsResponseDto> {
     if (!user.tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
-    const targetRoles: UserRole[] =
-      user.role === UserRole.PARENT
-        ? [UserRole.TEACHER, UserRole.SCHOOL_ADMIN]
-        : [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT];
-
     const users = await this.prisma.user.findMany({
       where: {
         tenantId: user.tenantId,
         deletedAt: null,
         id: { not: user.id },
-        role: { in: targetRoles },
+        role: { in: rolesToWriteTo(user.role) },
       },
       select: { id: true, firstName: true, lastName: true, email: true, role: true },
       orderBy: [{ role: 'asc' }, { lastName: 'asc' }],
