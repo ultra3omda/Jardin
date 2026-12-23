@@ -145,7 +145,7 @@ describe('Appointments (e2e)', () => {
       .get('/api/appointments')
       .set('Authorization', `Bearer ${adminB.accessToken}`)
       .expect(200);
-    expect(res.body.length).toBe(0);
+    expect(res.body).toMatchObject({ items: [], total: 0 });
   });
 });
 

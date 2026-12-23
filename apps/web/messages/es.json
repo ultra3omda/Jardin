@@ -121,9 +121,17 @@
       "ANNOUNCEMENT_NOT_FOUND": "Este anuncio no existe o ha sido eliminado.",
       "ANNOUNCEMENT_NOT_YOURS": "Solo el autor de este anuncio y la dirección pueden modificarlo o eliminarlo.",
       "CIRCULAR_NEEDS_DOCUMENT": "Adjunta el documento PDF de la circular.",
-      "RECIPIENT_NOT_FOUND": "No puede escribir a esta persona.",
-      "RECIPIENT_INACTIVE": "Esta persona ya no está en el centro y no leería su mensaje.",
-      "CONVERSATION_NOT_FOUND": "Esta conversación no existe."
+      "RECIPIENT_NOT_FOUND": "No puedes escribir a esta persona.",
+      "RECIPIENT_INACTIVE": "Esta persona ya no está en el centro y no leería tu mensaje.",
+      "CONVERSATION_NOT_FOUND": "Esta conversación no existe.",
+      "APPOINTMENT_STAFF_NOT_FOUND": "Esta persona no forma parte del equipo o su cuenta está cerrada.",
+      "SLOT_NOT_YOURS": "Solo puedes abrir tus propias franjas horarias.",
+      "SLOT_OVERLAP": "Esta persona ya tiene una franja horaria a esa hora.",
+      "SLOT_BOOKED": "Esta franja horaria está reservada: cancela primero la cita.",
+      "APPOINTMENT_TYPE_NOT_FOUND": "Este motivo de cita ya no está disponible. Elige otro.",
+      "APPOINTMENT_NOT_FOUND": "Esta cita ya no existe.",
+      "APPOINTMENT_PAST": "Esta cita ya ha pasado: no se puede cancelar.",
+      "APPOINTMENT_CLOSED": "Esta cita ya ha terminado o se ha cancelado. Actualiza la página."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

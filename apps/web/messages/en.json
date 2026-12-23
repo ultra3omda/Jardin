@@ -123,7 +123,15 @@
       "CIRCULAR_NEEDS_DOCUMENT": "Attach the PDF document of the circular.",
       "RECIPIENT_NOT_FOUND": "You can't write to this person.",
       "RECIPIENT_INACTIVE": "This person has left the school and would not read your message.",
-      "CONVERSATION_NOT_FOUND": "This conversation does not exist."
+      "CONVERSATION_NOT_FOUND": "This conversation does not exist.",
+      "APPOINTMENT_STAFF_NOT_FOUND": "This person is not part of the team, or their account is closed.",
+      "SLOT_NOT_YOURS": "You can only open time slots of your own.",
+      "SLOT_OVERLAP": "This person already has a slot at that time.",
+      "SLOT_BOOKED": "This time slot is booked: cancel the appointment first.",
+      "APPOINTMENT_TYPE_NOT_FOUND": "This reason is no longer offered. Choose another one.",
+      "APPOINTMENT_NOT_FOUND": "This appointment no longer exists.",
+      "APPOINTMENT_PAST": "This appointment is in the past: it can no longer be cancelled.",
+      "APPOINTMENT_CLOSED": "This appointment is already over or cancelled. Refresh the page."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

@@ -123,7 +123,15 @@
       "CIRCULAR_NEEDS_DOCUMENT": "Joignez le document PDF de la circulaire.",
       "RECIPIENT_NOT_FOUND": "Vous ne pouvez pas écrire à cette personne.",
       "RECIPIENT_INACTIVE": "Cette personne n'est plus dans l'établissement : elle ne lirait pas votre message.",
-      "CONVERSATION_NOT_FOUND": "Cette conversation n'existe pas."
+      "CONVERSATION_NOT_FOUND": "Cette conversation n'existe pas.",
+      "APPOINTMENT_STAFF_NOT_FOUND": "Cette personne ne fait pas partie de l'équipe, ou son compte est fermé.",
+      "SLOT_NOT_YOURS": "Vous ne pouvez ouvrir que vos propres créneaux.",
+      "SLOT_OVERLAP": "Cette personne a déjà un créneau à cette heure-là.",
+      "SLOT_BOOKED": "Ce créneau est réservé : annulez d'abord le rendez-vous.",
+      "APPOINTMENT_TYPE_NOT_FOUND": "Ce motif de rendez-vous n'est plus proposé. Choisissez-en un autre.",
+      "APPOINTMENT_NOT_FOUND": "Ce rendez-vous n'existe plus.",
+      "APPOINTMENT_PAST": "Ce rendez-vous est passé : il ne peut plus être annulé.",
+      "APPOINTMENT_CLOSED": "Ce rendez-vous est déjà terminé ou annulé. Actualisez la page."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

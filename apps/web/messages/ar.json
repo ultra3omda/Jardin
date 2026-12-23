@@ -123,7 +123,15 @@
       "CIRCULAR_NEEDS_DOCUMENT": "أرفق ملف PDF الخاص بالمنشور.",
       "RECIPIENT_NOT_FOUND": "لا يمكنك مراسلة هذا الشخص.",
       "RECIPIENT_INACTIVE": "هذا الشخص لم يعد في المؤسسة ولن يقرأ رسالتك.",
-      "CONVERSATION_NOT_FOUND": "هذه المحادثة غير موجودة."
+      "CONVERSATION_NOT_FOUND": "هذه المحادثة غير موجودة.",
+      "APPOINTMENT_STAFF_NOT_FOUND": "هذا الشخص ليس ضمن فريق المؤسسة، أو أن حسابه مغلق.",
+      "SLOT_NOT_YOURS": "لا يمكنك فتح سوى فتراتك الزمنية الخاصة.",
+      "SLOT_OVERLAP": "لدى هذا الشخص فترة زمنية أخرى في هذا الوقت.",
+      "SLOT_BOOKED": "هذه الفترة الزمنية محجوزة: ألغِ الموعد أولًا.",
+      "APPOINTMENT_TYPE_NOT_FOUND": "لم يعد سبب الموعد هذا متاحًا. اختر سببًا آخر.",
+      "APPOINTMENT_NOT_FOUND": "لم يعد هذا الموعد موجودًا.",
+      "APPOINTMENT_PAST": "انقضى هذا الموعد: لم يعد بالإمكان إلغاؤه.",
+      "APPOINTMENT_CLOSED": "انتهى هذا الموعد أو أُلغي بالفعل. حدّث الصفحة."
     },
     "notice": {
       "session-expired": "انتهت جلستك، سجّل الدخول من جديد.",
