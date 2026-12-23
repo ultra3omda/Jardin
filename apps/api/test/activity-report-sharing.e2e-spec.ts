@@ -172,6 +172,14 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
       expect(await toldAbout(mother)).toEqual(['Rapport : Sortie cachée']);
     });
 
+    it('never leave because of the text "false"', async () => {
+      const outing = await createActivity('Sortie ambiguë', lina);
+
+      await write(outing, { visibleToParent: 'false' }).expect(400);
+
+      expect(await toldAbout(mother)).toEqual([]);
+    });
+
     it('are not waited for by the teacher', async () => {
       const outing = await createActivity('Sortie en forêt', lina);
       const fanout = harness.moduleRef.get(NotificationFanoutService);

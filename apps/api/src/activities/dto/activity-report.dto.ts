@@ -1,13 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 /** Each of them is fetched every time the report is printed. */
 export const MAX_PHOTOS = 20;
@@ -22,7 +16,7 @@ export class UpsertReportDto {
   @IsString({ each: true })
   @MaxLength(1000, { each: true })
   photoUrls?: string[];
-  @ApiPropertyOptional() @IsOptional() @IsBoolean() visibleToParent?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsJsonBoolean() visibleToParent?: boolean;
 }
 
 export class ActivityReportResponseDto {

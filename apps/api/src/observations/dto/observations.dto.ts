@@ -5,7 +5,6 @@ import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
-  IsBoolean,
   IsEnum,
   IsInt,
   IsISO8601,
@@ -18,6 +17,7 @@ import {
 } from 'class-validator';
 
 import { IsNotBlank } from '../../attendance/classroom/not-blank';
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 20;
@@ -62,7 +62,7 @@ export class ObservationWordsDto {
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   visibleToParent?: boolean;
 
   @ApiPropertyOptional({ type: [ObservationMediaRefDto] })
@@ -109,7 +109,7 @@ export class UpdateObservationDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsBoolean()
+  @IsJsonBoolean()
   visibleToParent?: boolean;
 }
 

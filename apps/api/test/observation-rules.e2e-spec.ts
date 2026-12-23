@@ -144,6 +144,23 @@ describe('Observations of a school (e2e)', () => {
       expect(await titled('Étrangère')).toEqual([]);
     });
 
+    it('never takes the text "false" for a yes to show it to the parents', async () => {
+      const { child } = await childWithParent('Dorra');
+      const kept = await createObservation(child, { title: 'Pour nous seuls' });
+      const visibleToParent = 'false';
+
+      await write({ ...words('Ambiguë'), studentId: child.id, visibleToParent }).expect(400);
+      await writeForGroup({
+        ...words('Ambiguë'),
+        studentIds: [child.id],
+        visibleToParent,
+      }).expect(400);
+      await change(teacherToken, kept, { visibleToParent }).expect(400);
+
+      expect(await titled('Ambiguë')).toEqual([]);
+      expect(await stored(kept)).toMatchObject({ visibleToParent: false });
+    });
+
     it('records a group observation once for each pupil, even sent twice at the same time', async () => {
       const [aziz, baya] = [await childWithParent('Aziz'), await childWithParent('Baya')];
       const studentIds = [aziz.child.id, baya.child.id, aziz.child.id];
