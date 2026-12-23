@@ -120,7 +120,10 @@
       "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro.",
       "ANNOUNCEMENT_NOT_FOUND": "Este anuncio no existe o ha sido eliminado.",
       "ANNOUNCEMENT_NOT_YOURS": "Solo el autor de este anuncio y la dirección pueden modificarlo o eliminarlo.",
-      "CIRCULAR_NEEDS_DOCUMENT": "Adjunta el documento PDF de la circular."
+      "CIRCULAR_NEEDS_DOCUMENT": "Adjunta el documento PDF de la circular.",
+      "RECIPIENT_NOT_FOUND": "No puede escribir a esta persona.",
+      "RECIPIENT_INACTIVE": "Esta persona ya no está en el centro y no leería su mensaje.",
+      "CONVERSATION_NOT_FOUND": "Esta conversación no existe."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

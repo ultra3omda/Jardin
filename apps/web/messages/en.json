@@ -120,7 +120,10 @@
       "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
       "ANNOUNCEMENT_NOT_FOUND": "This announcement does not exist or has been deleted.",
       "ANNOUNCEMENT_NOT_YOURS": "Only the author of this announcement and the school management can edit or delete it.",
-      "CIRCULAR_NEEDS_DOCUMENT": "Attach the PDF document of the circular."
+      "CIRCULAR_NEEDS_DOCUMENT": "Attach the PDF document of the circular.",
+      "RECIPIENT_NOT_FOUND": "You can't write to this person.",
+      "RECIPIENT_INACTIVE": "This person has left the school and would not read your message.",
+      "CONVERSATION_NOT_FOUND": "This conversation does not exist."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

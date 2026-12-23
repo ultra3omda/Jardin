@@ -120,7 +120,10 @@
       "MEAL_PLAN_ALREADY_EXISTS": "لهذا التلميذ نظام غذائي بالفعل. عدّله بدل إنشاء نظام آخر.",
       "ANNOUNCEMENT_NOT_FOUND": "هذا الإعلان غير موجود أو تم حذفه.",
       "ANNOUNCEMENT_NOT_YOURS": "لا يمكن تعديل هذا الإعلان أو حذفه إلا من قبل كاتبه أو الإدارة.",
-      "CIRCULAR_NEEDS_DOCUMENT": "أرفق ملف PDF الخاص بالمنشور."
+      "CIRCULAR_NEEDS_DOCUMENT": "أرفق ملف PDF الخاص بالمنشور.",
+      "RECIPIENT_NOT_FOUND": "لا يمكنك مراسلة هذا الشخص.",
+      "RECIPIENT_INACTIVE": "هذا الشخص لم يعد في المؤسسة ولن يقرأ رسالتك.",
+      "CONVERSATION_NOT_FOUND": "هذه المحادثة غير موجودة."
     },
     "notice": {
       "session-expired": "انتهت جلستك، سجّل الدخول من جديد.",

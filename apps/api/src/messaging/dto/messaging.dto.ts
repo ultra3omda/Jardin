@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { UserRole } from '@prisma/client';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+
+import { PageDto } from '../../student-health/shared/list-page';
 
 /**
  * V3-B — Messaging DTOs (Socket.IO + REST).
@@ -43,20 +46,29 @@ export class ListMessagesQueryDto {
   limit?: number;
 }
 
-export interface ParticipantSummary {
-  userId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
+export class ParticipantSummary {
+  @ApiProperty() userId!: string;
+  @ApiProperty() firstName!: string;
+  @ApiProperty() lastName!: string;
+  @ApiProperty({ enum: UserRole }) role!: UserRole;
+  @ApiProperty({ description: 'false once they have left the school: nobody would read them' })
+  active!: boolean;
+}
+
+export class MessagePreview {
+  @ApiProperty() id!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty() senderId!: string;
+  @ApiProperty() createdAt!: Date;
 }
 
 export class ConversationResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
-  @ApiProperty({ type: [Object] }) participants!: ParticipantSummary[];
-  @ApiPropertyOptional({ description: "Dernier message (preview, si présent)" })
-  lastMessage?: { id: string; body: string; senderId: string; createdAt: Date };
+  @ApiProperty({ type: [ParticipantSummary] }) participants!: ParticipantSummary[];
+  @ApiPropertyOptional({ type: MessagePreview, description: 'Dernier message, s’il y en a un' })
+  lastMessage?: MessagePreview;
   @ApiProperty({ description: "Nombre de messages non lus pour l'utilisateur courant" })
   unreadCount!: number;
 }
@@ -70,7 +82,7 @@ export class MessageResponseDto {
   @ApiPropertyOptional() readAt?: Date | null;
 }
 
-export class ListConversationsResponseDto {
+export class ListConversationsResponseDto extends PageDto {
   @ApiProperty({ type: [ConversationResponseDto] })
   items!: ConversationResponseDto[];
 }
@@ -87,12 +99,15 @@ export class ContactDto {
   @ApiProperty() userId!: string;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;
-  @ApiProperty() email!: string;
-  @ApiProperty({ description: "Rôle du contact (TEACHER, PARENT, …)" })
-  role!: string;
+  @ApiProperty({ enum: UserRole }) role!: UserRole;
+  @ApiProperty({
+    type: [String],
+    description: 'Who they are to the reader: the children of a parent, the classes of a teacher',
+  })
+  about!: string[];
 }
 
-export class ContactsResponseDto {
+export class ContactsResponseDto extends PageDto {
   @ApiProperty({ type: [ContactDto] })
   items!: ContactDto[];
 }
