@@ -4,7 +4,11 @@ import { Bell } from 'lucide-react';
 import { useState } from 'react';
 
 import { NotificationRow } from '@/components/notifications/notification-row';
-import { useMarkAsRead, useNotifications } from '@/components/notifications/use-notifications';
+import {
+  useMarkAsRead,
+  useNotifications,
+  useOpenNotification,
+} from '@/components/notifications/use-notifications';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { cn } from '@/lib/utils';
@@ -17,7 +21,8 @@ export function NotificationsClient() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { data, isError, isFetching, refetch } = useNotifications({ limit, unreadOnly });
-  const { markRead, markAllRead } = useMarkAsRead();
+  const { markAllRead } = useMarkAsRead();
+  const open = useOpenNotification();
   const unread = data?.unreadCount ?? 0;
 
   function show(onlyUnread: boolean) {
@@ -59,12 +64,7 @@ export function NotificationsClient() {
         <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
           {data.items.map((notification) => (
             <li key={notification.id}>
-              <NotificationRow
-                notification={notification}
-                onOpen={() => {
-                  if (!notification.readAt) markRead(notification.id);
-                }}
-              />
+              <NotificationRow notification={notification} onOpen={() => open(notification)} />
             </li>
           ))}
         </ul>

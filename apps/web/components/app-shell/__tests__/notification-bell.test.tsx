@@ -1,10 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeNotifications } from '@/components/notifications/__tests__/fake-notifications';
+import {
+  fakeNotifications,
+  LEADS_NOWHERE,
+} from '@/components/notifications/__tests__/fake-notifications';
 import {
   browserTab,
   closeSchool,
@@ -16,7 +18,7 @@ import fr from '@/messages/fr.json';
 
 import { NotificationBell } from '../notification-bell';
 
-vi.mock('@/i18n/routing', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 type Fake = ReturnType<typeof fakeNotifications>;
 
@@ -35,7 +37,7 @@ function showBell(notifications: Fake) {
 
 const bell = () => screen.getByRole('button', { name: /^Notifications/ });
 const panel = () => screen.queryByRole('region', { name: 'Notifications' });
-const row = (title: string) => within(panel()!).getByRole('button', { name: new RegExp(title) });
+const row = (title: string) => within(panel()!).getByRole('link', { name: new RegExp(title) });
 
 afterEach(() => {
   closeSchool();
@@ -48,20 +50,35 @@ describe('NotificationBell', () => {
     await waitFor(() => expect(bell()).toHaveAccessibleName('Notifications (2 non lues)'));
   });
 
-  it('opens the latest ones, and marks a chosen one as read at once', async () => {
+  it('opens the latest ones; a chosen one is read, and leads to what it is about', async () => {
     const notifications = fakeNotifications(['Fermeture', 'Réunion']);
     const { user } = showBell(notifications);
     await user.click(bell());
     expect(bell()).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByText('Fermeture')).toBeInTheDocument();
     expect(row('Fermeture')).toHaveAccessibleName(/Non lue/);
+    expect(row('Fermeture')).toHaveAttribute('href', '/announcements');
 
     await user.click(row('Fermeture'));
 
-    expect(row('Fermeture')).not.toHaveAccessibleName(/Non lue/);
-    expect(row('Réunion')).toHaveAccessibleName(/Non lue/);
+    // The panel would hide the page that has just opened.
+    expect(panel()).toBeNull();
     await waitFor(() => expect(bell()).toHaveAccessibleName('Notifications (1 non lue)'));
     expect(notifications.unread()).toBe(1);
+    await user.click(bell());
+    await waitFor(() => expect(row('Fermeture')).not.toHaveAccessibleName(/Non lue/));
+    expect(row('Réunion')).toHaveAccessibleName(/Non lue/);
+  });
+
+  it('reads one that leads nowhere without closing the others', async () => {
+    const { user } = showBell(fakeNotifications([LEADS_NOWHERE, 'Réunion']));
+    await user.click(bell());
+    const information = await screen.findByRole('button', { name: /Information/ });
+
+    await user.click(information);
+
+    expect(information).not.toHaveAccessibleName(/Non lue/);
+    expect(row('Réunion')).toBeInTheDocument();
   });
 
   it('marks them all as read', async () => {
@@ -85,6 +102,7 @@ describe('NotificationBell', () => {
 
     await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
     expect(useToastStore.getState().toasts[0].variant).toBe('error');
+    await user.click(bell());
     await waitFor(() => expect(row('Fermeture')).toHaveAccessibleName(/Non lue/));
   });
 

@@ -8,6 +8,8 @@ export interface AppNotification {
   title: string;
   body: string;
   data?: Record<string, unknown> | null;
+  /** The page of what it is about; null when this reader has none. */
+  destination: { web: string } | null;
   readAt: string | null;
   createdAt: string;
 }
