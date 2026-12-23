@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { InfirmaryVisitForm } from '@/components/crud/infirmary-visit-form';
 import {
@@ -52,6 +53,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<InfirmaryVisit | null>(null);
+  const [deleting, setDeleting] = useState<InfirmaryVisit | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VISITS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -88,14 +90,6 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteInfirmaryVisit(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Passage supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -149,12 +143,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                           <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
                             Modifier
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => deleteMut.mutate(v.id)}
-                            disabled={deleteMut.isPending}
-                          >
+                          <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
                             Supprimer
                           </Button>
                         </div>
@@ -189,6 +178,18 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) => `Supprimer le passage de ${v.studentName} ?`}
+        consequence={(v) =>
+          `Le passage du ${clock.show(v.visitedAt)} disparaîtra du registre de l'infirmerie, pour l'école et pour les parents.`
+        }
+        remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
+        done="Passage supprimé."
+        refresh={[VISITS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

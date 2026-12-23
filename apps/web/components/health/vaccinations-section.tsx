@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
 import {
@@ -42,6 +43,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Vaccination | null>(null);
+  const [deleting, setDeleting] = useState<Vaccination | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VACCINATIONS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -77,14 +79,6 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteVaccination(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Vaccination supprimée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -138,12 +132,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                         <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
                           Modifier
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(v.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
                           Supprimer
                         </Button>
                       </div>
@@ -177,6 +166,18 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) => `Supprimer le vaccin ${v.vaccineName} de ${v.studentName} ?`}
+        consequence={() =>
+          "Il disparaîtra du carnet de vaccination, pour l'école et pour les parents."
+        }
+        remove={(token, v) => deleteVaccination(token, v.id)}
+        done="Vaccination supprimée."
+        refresh={[VACCINATIONS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

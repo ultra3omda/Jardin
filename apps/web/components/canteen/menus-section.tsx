@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { CanteenMenuForm } from '@/components/crud/canteen-menu-form';
 import {
@@ -17,9 +18,12 @@ import {
   deleteCanteenMenu,
   type CanteenMenu,
 } from '@/lib/api/canteen';
+import { formatDay } from '@/lib/api/school-clock';
 import type { CanteenMenuValues } from '@/lib/validation/canteen.schemas';
 
 const MENUS_KEY = ['canteen-menus', 'list'] as const;
+
+const FULL_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
 
 function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
   return {
@@ -41,6 +45,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<CanteenMenu | null>(null);
+  const [deleting, setDeleting] = useState<CanteenMenu | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: MENUS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -72,14 +77,6 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteCanteenMenu(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Menu supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -101,11 +98,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
           {menus.map((m) => (
             <div key={m.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
               <h3 className="border-b pb-2 font-semibold text-navy-900">
-                {new Date(m.date).toLocaleDateString('fr-FR', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'short',
-                })}
+                {formatDay(m.date, FULL_DAY)}
               </h3>
               <div className="space-y-2 text-sm">
                 <div>
@@ -132,12 +125,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
                   <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
                     Modifier
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteMut.mutate(m.id)}
-                    disabled={deleteMut.isPending}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setDeleting(m)}>
                     Supprimer
                   </Button>
                 </div>
@@ -169,6 +157,18 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(m) => `Supprimer le menu du ${formatDay(m.date, FULL_DAY)} ?`}
+        consequence={() =>
+          'Les parents ne le verront plus. Les réservations de ce jour sont gardées.'
+        }
+        remove={(token, m) => deleteCanteenMenu(token, m.id)}
+        done="Menu supprimé."
+        refresh={[MENUS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

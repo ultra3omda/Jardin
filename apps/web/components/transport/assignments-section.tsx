@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { TransportAssignmentForm } from '@/components/crud/transport-assignment-form';
 import {
@@ -15,6 +16,7 @@ import {
   createTransportAssignment,
   deleteTransportAssignment,
   listBusRoutes,
+  type TransportAssignment,
   type TransportDirection,
 } from '@/lib/api/transport';
 import type { TransportAssignmentValues } from '@/lib/validation/transport.schemas';
@@ -43,8 +45,13 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
   const routes = routesData?.items ?? [];
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [deleting, setDeleting] = useState<TransportAssignment | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_KEY });
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ASSIGNMENTS_KEY });
+    // The lines show how many pupils they carry.
+    void queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
+  };
   const errMsg = (err: unknown, fallback: string) =>
     err instanceof Error ? err.message : fallback;
 
@@ -64,14 +71,6 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteTransportAssignment(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Affectation supprimée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -113,12 +112,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => deleteMut.mutate(a.id)}
-                        disabled={deleteMut.isPending}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => setDeleting(a)}>
                         Supprimer
                       </Button>
                     </td>
@@ -139,6 +133,18 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(a) => `Supprimer l'affectation de ${a.studentName} ?`}
+        consequence={(a) =>
+          `L'élève n'aura plus de place sur « ${a.routeName} » (${DIRECTION_LABELS[a.direction].toLowerCase()}).`
+        }
+        remove={(token, a) => deleteTransportAssignment(token, a.id)}
+        done="Affectation supprimée."
+        refresh={[ASSIGNMENTS_KEY, ROUTES_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

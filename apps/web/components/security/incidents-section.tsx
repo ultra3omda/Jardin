@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
 import {
@@ -59,6 +60,7 @@ export function IncidentsSection() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SecurityIncident | null>(null);
+  const [deleting, setDeleting] = useState<SecurityIncident | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -101,14 +103,6 @@ export function IncidentsSection() {
     onError: (err) => toast.error(errMsg(err, 'Résolution impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteSecurityIncident(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Incident supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -181,12 +175,7 @@ export function IncidentsSection() {
                             Résoudre
                           </Button>
                         )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(inc.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(inc)}>
                           Supprimer
                         </Button>
                       </div>
@@ -220,6 +209,20 @@ export function IncidentsSection() {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(inc) => `Supprimer l'incident « ${TYPE_LABELS[inc.type]} » ?`}
+        consequence={(inc) =>
+          `L'incident du ${clock.show(inc.occurredAt)} disparaîtra du registre de sécurité.${
+            inc.status === 'OPEN' ? " S'il est traité, utilisez plutôt « Résoudre »." : ''
+          }`
+        }
+        remove={(token, inc) => deleteSecurityIncident(token, inc.id)}
+        done="Incident supprimé."
+        refresh={[INCIDENTS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

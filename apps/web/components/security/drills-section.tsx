@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
 import {
@@ -50,6 +51,7 @@ export function DrillsSection() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SafetyDrill | null>(null);
+  const [deleting, setDeleting] = useState<SafetyDrill | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: DRILLS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -84,14 +86,6 @@ export function DrillsSection() {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteSafetyDrill(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Exercice supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -134,12 +128,7 @@ export function DrillsSection() {
                       <Button variant="outline" size="sm" onClick={() => setEditing(d)}>
                         Modifier
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => deleteMut.mutate(d.id)}
-                        disabled={deleteMut.isPending}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => setDeleting(d)}>
                         Supprimer
                       </Button>
                     </div>
@@ -172,6 +161,18 @@ export function DrillsSection() {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(d) => `Supprimer l'exercice « ${TYPE_LABELS[d.type]} » ?`}
+        consequence={(d) =>
+          `L'exercice du ${clock.show(d.conductedAt)} disparaîtra du registre de sécurité.`
+        }
+        remove={(token, d) => deleteSafetyDrill(token, d.id)}
+        done="Exercice supprimé."
+        refresh={[DRILLS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

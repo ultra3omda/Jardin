@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
 import {
@@ -50,6 +51,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<MealPlan | null>(null);
+  const [deleting, setDeleting] = useState<MealPlan | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -81,14 +83,6 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteMealPlan(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Régime supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -142,12 +136,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                         <Button variant="outline" size="sm" onClick={() => setEditing(p)}>
                           Modifier
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(p.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(p)}>
                           Supprimer
                         </Button>
                       </div>
@@ -182,6 +171,18 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(p) => `Supprimer le régime de ${p.studentName} ?`}
+        consequence={() =>
+          'La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées.'
+        }
+        remove={(token, p) => deleteMealPlan(token, p.id)}
+        done="Régime supprimé."
+        refresh={[PLANS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

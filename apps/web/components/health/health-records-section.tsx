@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { HealthRecordForm } from '@/components/crud/health-record-form';
 import {
@@ -47,6 +48,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<HealthRecord | null>(null);
+  const [deleting, setDeleting] = useState<HealthRecord | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: RECORDS_KEY });
   const errMsg = (err: unknown, fallback: string) =>
@@ -77,14 +79,6 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
     onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteHealthRecord(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Dossier supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
 
   return (
     <>
@@ -145,12 +139,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                   <Button variant="outline" size="sm" onClick={() => setEditing(r)}>
                     Modifier
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deleteMut.mutate(r.id)}
-                    disabled={deleteMut.isPending}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setDeleting(r)}>
                     Supprimer
                   </Button>
                 </div>
@@ -182,6 +171,18 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(r) => `Supprimer le dossier médical de ${r.studentName} ?`}
+        consequence={() =>
+          "Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver."
+        }
+        remove={(token, r) => deleteHealthRecord(token, r.id)}
+        done="Dossier supprimé."
+        refresh={[RECORDS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }
