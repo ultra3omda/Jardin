@@ -193,6 +193,51 @@ describe('Students (e2e)', () => {
     expect(link?.isPrimaryContact).toBe(true);
   });
 
+  it('creates a parent, then their child, with what the mobile app sends', async () => {
+    const schoolClass = await prisma.class.create({
+      data: {
+        id: createId(),
+        tenantId: tenantAId,
+        name: 'CE2-M',
+        level: 'CE2',
+        schoolYear: '2026-2027',
+      },
+    });
+    const parent = await request(app.getHttpServer())
+      .post('/api/users/parents')
+      .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+      .send({
+        firstName: 'Nadia',
+        lastName: 'Zouari',
+        email: `nadia@${EMAIL_DOMAIN}`,
+        phone: '+216 22 345 678',
+      })
+      .expect(201);
+    expect(parent.body.tempPassword).toEqual(expect.any(String));
+
+    const child = await request(app.getHttpServer())
+      .post('/api/students')
+      .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+      .send({
+        firstName: 'Ali',
+        lastName: 'Zouari',
+        dateOfBirth: '2018-09-15',
+        sex: Sex.M,
+        classId: schoolClass.id,
+        classroom: schoolClass.name,
+        parentEmail: parent.body.email,
+        parentRelationType: 'MOTHER',
+        siblingsCount: 0,
+      })
+      .expect(201);
+
+    const links = await prisma.parentStudent.findMany({
+      where: { tenantId: tenantAId, studentId: child.body.id },
+      select: { parentUserId: true },
+    });
+    expect(links).toEqual([{ parentUserId: parent.body.id }]);
+  });
+
   it('rejects creation when the parent account does not exist (400)', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/students')

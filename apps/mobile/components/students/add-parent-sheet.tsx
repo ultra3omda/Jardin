@@ -17,7 +17,7 @@ const PHONE_RE = /^[+0-9 ().-]{8,40}$/;
 
 /**
  * Inline parent-account creation from the student form (admin). Mirrors the
- * web "Ajouter un parent" flow: firstName/lastName/email → POST /api/parents.
+ * web "Ajouter un parent" flow: firstName/lastName/email → POST /api/users/parents.
  * The API mints a one-time temp password — it is displayed here ONCE so the
  * admin can hand it to the parent (it cannot be retrieved later).
  */
