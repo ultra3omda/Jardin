@@ -13,9 +13,12 @@ export type RelationType = 'FATHER' | 'MOTHER' | 'LEGAL_GUARDIAN' | 'OTHER';
 
 export interface ParentSummary {
   id: string;
-  email: string;
   firstName: string;
   lastName: string;
+  /** `false` once the account is closed: the parent reads nothing any more. */
+  isActive: boolean;
+  /** Left out for a teacher. */
+  email?: string;
 }
 
 export interface StudentSummary {
@@ -42,9 +45,7 @@ export interface ListParentRelationsResponse {
 }
 
 export interface CreateParentRelationPayload {
-  /** Provide parentUserId (cuid2) OR parentEmail — backend resolves the email lookup. */
-  parentUserId?: string;
-  parentEmail?: string;
+  parentUserId: string;
   studentId: string;
   relationType: RelationType;
   isPrimaryContact?: boolean;

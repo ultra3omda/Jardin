@@ -1,347 +1,169 @@
 'use client';
-import type * as React from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
-import { Link } from '@/i18n/routing';
-import { useRouter } from '@/i18n/routing';
 import { useState } from 'react';
-import { useForm, type UseFormReturn } from 'react-hook-form';
 
-import {
-  deleteStudent,
-  getStudent,
-  updateStudent,
-  type StudentFile,
-} from '@/lib/api/students';
-import { listClasses } from '@/lib/api/classes';
+import { StudentAvatar } from '@/components/students/student-avatar';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { Link, useRouter } from '@/i18n/routing';
+import { ApiError } from '@/lib/api/http';
+import { deleteStudent, getStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
+import { useErrorMessage } from '@/lib/api/use-error-message';
+import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
+import { formatEventDay } from '@/lib/ui/format-day';
+import { useToast } from '@/lib/ui/use-toast';
 
+import { EditStudentForm } from './edit-student-form';
 import { ParentsSection } from './parents-section';
-import {
-  updateStudentSchema,
-  type UpdateStudentFormValues,
-} from '@/lib/validation/student.schemas';
+import { StudentFilePanels } from './student-file';
 
-interface Props {
-  id: string;
-}
+const PORTRAIT_SIDE = 64;
+const NOT_FOUND = 404;
 
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm">
-        {value !== null && value !== undefined && value !== '' ? (
-          value
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-      </dd>
-    </div>
-  );
-}
-
-export function StudentDetail({ id }: Props) {
-  const router = useRouter();
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const user = useAuthStore((s) => s.user);
-  const canWrite = user?.role === 'SCHOOL_ADMIN';
-  const qc = useQueryClient();
-
-  const [editing, setEditing] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
+/** V2 — Module Élèves : la fiche d'un élève, et ce que la direction peut y changer. */
+export function StudentDetail({ id }: { id: string }) {
+  const terms = useSchoolTerms();
+  const isDirection = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
+  const [isEditing, setIsEditing] = useState(false);
   const {
-    data: apiStudent,
+    data: student,
     isLoading,
-  } = useQuery({
-    queryKey: ['student', id],
-    queryFn: () => getStudent(accessToken!, id),
-    enabled: !!accessToken,
-  });
+    error,
+    refetch,
+  } = useResource(['student', id], (token) => getStudent(token, id));
 
-  const student = apiStudent;
-
-  const form = useForm<UpdateStudentFormValues>({
-    resolver: zodResolver(updateStudentSchema),
-  });
-
-  const updateMut = useMutation({
-    mutationFn: ({ classroom: _copy, ...values }: UpdateStudentFormValues) =>
-      updateStudent(accessToken!, id, {
-        ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')),
-        classId: values.classId || null,
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['student', id] });
-      qc.invalidateQueries({ queryKey: ['students'] });
-      setEditing(false);
-    },
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: () => deleteStudent(accessToken!, id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['students'] });
-      router.push('/students' as Route);
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <p className="text-sm text-muted-foreground" role="status">
-        Chargement…
-      </p>
+  if (isLoading) return <TableSkeleton rows={6} cols={2} />;
+  if (!student) {
+    return error instanceof ApiError && error.status === NOT_FOUND ? (
+      <p className="text-sm text-muted-foreground">{terms.student} introuvable.</p>
+    ) : (
+      <ErrorRetry message="Impossible de charger la fiche." onRetry={refetch} />
     );
   }
-  if (!student) {
-    return <p className="text-sm text-muted-foreground">Élève introuvable.</p>;
-  }
 
+  const canChange = isDirection && !isEditing && !student.archivedAt;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="space-y-2">
           <Link
             href={'/students' as Route}
             className="text-sm text-muted-foreground hover:underline"
           >
-            ← Élèves
+            ← {terms.students}
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            {student.firstName} {student.lastName}
-          </h1>
-          <p className="text-sm text-muted-foreground">Classe {student.classroom}</p>
+          <div className="flex items-center gap-4">
+            <StudentAvatar student={student} size={PORTRAIT_SIDE} />
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">
+                {student.firstName} {student.lastName}
+              </h1>
+              <p className="text-sm text-muted-foreground">{placeOf(student, terms)}</p>
+            </div>
+          </div>
         </div>
-        {canWrite && !editing && (
+        {canChange && (
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                form.reset(asFormValues(student));
-                setEditing(true);
-              }}
-              className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
               Modifier
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex h-9 items-center rounded-md border border-rose-300 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
-            >
-              Supprimer
-            </button>
+            </Button>
+            <ArchiveButton student={student} />
           </div>
         )}
       </header>
 
-      {editing ? (
-        <EditPanel
-          form={form}
-          onCancel={() => setEditing(false)}
-          onSubmit={(v) => updateMut.mutate(v)}
-          pending={updateMut.isPending}
-          error={updateMut.error ? (updateMut.error as Error).message : null}
-        />
+      {student.archivedAt && <ArchivedNotice student={student} canRestore={isDirection} />}
+      {isEditing ? (
+        <EditStudentForm student={student} onClose={() => setIsEditing(false)} />
       ) : (
-        <ReadOnlyPanel student={student} />
-      )}
-
-      {!editing && <ParentsSection studentId={id} />}
-
-      {confirmDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-        >
-          <div className="w-full max-w-md rounded-lg bg-card p-6 shadow-lg">
-            <h2 id="confirm-delete-title" className="text-lg font-semibold">
-              Confirmer la suppression
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {student.firstName} {student.lastName} sera marqué comme supprimé. Les
-              historiques (notes, paiements) seront préservés.
-            </p>
-            {deleteMut.error && (
-              <p className="mt-2 text-xs text-rose-600">
-                Erreur : {(deleteMut.error as Error).message}
-              </p>
-            )}
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="h-9 rounded-md border px-3 text-sm"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => deleteMut.mutate()}
-                disabled={deleteMut.isPending}
-                className="h-9 rounded-md bg-rose-600 px-3 text-sm font-medium text-white disabled:opacity-50"
-              >
-                {deleteMut.isPending ? 'Suppression…' : 'Supprimer'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <>
+          <StudentFilePanels student={student} />
+          <ParentsSection student={student} />
+        </>
       )}
     </div>
   );
 }
 
-function asFormValues(s: StudentFile): UpdateStudentFormValues {
-  return {
-    firstName: s.firstName,
-    lastName: s.lastName,
-    dateOfBirth: s.dateOfBirth,
-    sex: s.sex,
-    nationality: s.nationality ?? '',
-    classId: s.classId ?? '',
-    classroom: s.classroom,
-    enrollmentDate: s.enrollmentDate,
-    previousSchooling: s.previousSchooling ?? '',
-    parentEmail: s.parentEmail,
-    siblingsCount: s.siblingsCount,
-    addressLine: s.addressLine ?? '',
-    city: s.city ?? '',
-    postalCode: s.postalCode ?? '',
-    country: s.country ?? '',
-    motherTongue: s.motherTongue ?? '',
-    medicalNotes: s.medicalNotes ?? '',
-    photoUrl: s.photoUrl ?? '',
-  };
+function placeOf({ status, classroom }: StudentFile, terms: SchoolTerms): string {
+  if (status === 'ALUMNI') return terms.isKindergarten ? 'Enfant parti' : 'Ancien élève';
+  return classroom ? `${terms.class} ${classroom}` : `Sans ${terms.class.toLowerCase()}`;
 }
 
-function ReadOnlyPanel({ student }: { student: StudentFile }) {
-  return (
-    <div className="space-y-6">
-      <section className="rounded-lg border bg-card p-6">
-        <h2 className="mb-4 text-lg font-semibold">Identité</h2>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Date de naissance" value={student.dateOfBirth} />
-          <Field label="Sexe" value={student.sex === 'M' ? 'Masculin' : 'Féminin'} />
-          <Field label="Nationalité" value={student.nationality} />
-          <Field label="Langue maternelle" value={student.motherTongue} />
-        </dl>
-      </section>
-      <section className="rounded-lg border bg-card p-6">
-        <h2 className="mb-4 text-lg font-semibold">Scolarité</h2>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Classe" value={student.classroom} />
-          <Field label="Inscription" value={student.enrollmentDate} />
-          <Field label="Antécédents" value={student.previousSchooling} />
-        </dl>
-      </section>
-      <section className="rounded-lg border bg-card p-6">
-        <h2 className="mb-4 text-lg font-semibold">Famille &amp; Contact</h2>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Parent" value={student.parentEmail} />
-          <Field label="Frères/sœurs" value={student.siblingsCount} />
-          <Field label="Adresse" value={student.addressLine} />
-          <Field label="Ville" value={student.city} />
-          <Field label="Code postal" value={student.postalCode} />
-          <Field label="Pays" value={student.country} />
-        </dl>
-      </section>
-      {student.medicalNotes && (
-        <section className="rounded-lg border-2 border-amber-300 bg-amber-50 p-6">
-          <h2 className="mb-2 text-lg font-semibold text-amber-900">
-            ⚠️ Notes médicales (RGPD)
-          </h2>
-          <p className="whitespace-pre-wrap text-sm text-amber-900">
-            {student.medicalNotes}
-          </p>
-        </section>
-      )}
-    </div>
-  );
-}
-
-function EditPanel(props: {
-  form: UseFormReturn<UpdateStudentFormValues>;
-  onCancel: () => void;
-  onSubmit: (v: UpdateStudentFormValues) => void;
-  pending: boolean;
-  error: string | null;
-}) {
-  const { form, onCancel, onSubmit, pending, error } = props;
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const { data: classesData } = useQuery({
-    queryKey: ['classes', 'options'],
-    queryFn: () => listClasses(accessToken!),
-    enabled: !!accessToken,
+function ArchiveButton({ student }: { student: StudentFile }) {
+  const router = useRouter();
+  const terms = useSchoolTerms();
+  const [isAsking, setIsAsking] = useState(false);
+  const archive = useFileAction(deleteStudent, {
+    onSuccess: () => router.push('/students' as Route),
+    onSettled: () => setIsAsking(false),
   });
-  const classOptions = classesData?.items ?? [];
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="space-y-4 rounded-lg border bg-card p-6"
-    >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium">Prénom</span>
-          <input
-            {...form.register('firstName')}
-            className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
-          />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Nom</span>
-          <input
-            {...form.register('lastName')}
-            className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
-          />
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Classe</span>
-          <select
-            {...form.register('classId')}
-            className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
-          >
-            <option value="">— Non assigné —</option>
-            {classOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.level})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Email parent</span>
-          <input
-            type="email"
-            {...form.register('parentEmail')}
-            className="mt-1 h-10 w-full rounded-md border px-3 text-sm"
-          />
-        </label>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Édition rapide des champs courants.
-      </p>
-      {error && (
-        <p className="text-sm text-rose-600" role="alert">
-          Erreur : {error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="h-9 rounded-md border px-3 text-sm">
-          Annuler
-        </button>
-        <button
-          type="submit"
-          disabled={pending}
-          className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {pending ? 'Enregistrement…' : 'Enregistrer'}
-        </button>
-      </div>
-    </form>
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => setIsAsking(true)}>
+        Archiver
+      </Button>
+      <ConfirmDialog
+        open={isAsking}
+        title={`Archiver ${student.firstName} ${student.lastName} ?`}
+        description={`La fiche quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
+        confirmLabel="Archiver"
+        destructive
+        loading={archive.isPending}
+        onConfirm={() => archive.mutate(student.id)}
+        onCancel={() => setIsAsking(false)}
+      />
+    </>
   );
+}
+
+function ArchivedNotice({ student, canRestore }: { student: StudentFile; canRestore: boolean }) {
+  const timeZone = useAuthStore((s) => s.tenant?.timezone);
+  const queryClient = useQueryClient();
+  const restore = useFileAction(restoreStudent, {
+    onSuccess: (restored) => queryClient.setQueryData(['student', student.id], restored),
+  });
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
+      <p>Fiche archivée le {formatEventDay(student.archivedAt!, timeZone)}.</p>
+      {canRestore && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={restore.isPending}
+          onClick={() => restore.mutate(student.id)}
+        >
+          Restaurer
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Archives or restores the file, then refreshes the lists it leaves or enters. */
+function useFileAction<T>(
+  send: (token: string, id: string) => Promise<T>,
+  { onSuccess, onSettled }: { onSuccess: (answer: T) => void; onSettled?: () => void },
+) {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const errorText = useErrorMessage();
+  return useMutation({
+    mutationFn: (id: string) => send(requireToken(accessToken), id),
+    onSuccess: (answer) => {
+      void queryClient.invalidateQueries({ queryKey: ['students'] });
+      onSuccess(answer);
+    },
+    onError: (error) => toast.error(errorText(error)),
+    onSettled,
+  });
 }

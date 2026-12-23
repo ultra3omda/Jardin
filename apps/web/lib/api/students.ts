@@ -2,7 +2,7 @@
 
 import type { CreateStudentFormValues } from '@/lib/validation/student.schemas';
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from './http';
+import { apiDelete, apiGet, apiPatch, apiPost, apiUpload, uploadToStorage } from './http';
 
 /**
  * V2 — Module Élèves : API client web.
@@ -86,7 +86,7 @@ export interface BulkImportResponse {
   ignoredColumns: string[];
 }
 
-export interface PhotoUploadResponse {
+interface PhotoUploadResponse {
   uploadUrl: string;
   finalUrl: string;
   expiresIn: number;
@@ -209,12 +209,18 @@ export async function bulkImportStudents(
   return apiUpload(`${BASE}/bulk-import?dryRun=${dryRun ? 'true' : 'false'}`, token, fd);
 }
 
-export async function getPhotoUploadUrl(
-  token: string,
-  id: string,
-  contentType: 'image/jpeg' | 'image/png' | 'image/webp',
-): Promise<PhotoUploadResponse> {
-  return apiPost(`${BASE}/${id}/photo-upload-url`, token, { contentType });
+/**
+ * Sends the photo to the storage and returns its address. The file of the pupil only shows
+ * it once `updateStudent` has written that address.
+ */
+export async function uploadStudentPhoto(token: string, id: string, photo: File): Promise<string> {
+  const { uploadUrl, finalUrl } = await apiPost<PhotoUploadResponse>(
+    `${BASE}/${id}/photo-upload-url`,
+    token,
+    { contentType: photo.type },
+  );
+  await uploadToStorage(uploadUrl, photo);
+  return finalUrl;
 }
 
 /** A new file only carries what was filled in: the API has its own defaults for the rest. */
