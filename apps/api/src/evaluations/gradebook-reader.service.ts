@@ -65,9 +65,12 @@ export class GradebookReaderService {
       gradePeriodId,
       subjectId,
       ...(schoolYear ? { gradePeriod: { schoolYear } } : {}),
-      ...(user.role === UserRole.TEACHER
-        ? { class: { teachers: { some: { teacherUserId: user.id } } } }
-        : {}),
+      class: {
+        deletedAt: null,
+        ...(user.role === UserRole.TEACHER
+          ? { teachers: { some: { teacherUserId: user.id } } }
+          : {}),
+      },
     };
     const [items, total] = await Promise.all([
       this.prisma.evaluation.findMany({

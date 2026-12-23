@@ -143,6 +143,20 @@ describe('Reading the gradebook (e2e)', () => {
       expect((await list(teacher, `?classId=${other.id}`)).items).toEqual([]);
       expect((await list(staff)).total).toBe(2);
     });
+
+    it('leaves out the tests of a class that was removed', async () => {
+      const mistake = await book.addClass('CE2-C');
+      await book.addTest(mistake, maths, { title: 'Sans classe' });
+      await book.addTest(klass, maths, { title: 'Le mien' });
+      const teacher = await book.addTeacher({ klass: mistake, subject: maths.name });
+      await harness.prisma.class.update({
+        where: { id: mistake.id },
+        data: { deletedAt: new Date() },
+      });
+
+      expect(await list(book.director)).toMatchObject({ total: 1, items: [{ title: 'Le mien' }] });
+      expect(await list(teacher)).toMatchObject({ total: 0, items: [] });
+    });
   });
 
   describe('the grade sheet of a class', () => {
