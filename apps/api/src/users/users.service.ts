@@ -10,6 +10,8 @@ import { createId } from '@paralleldrive/cuid2';
 import { Tenant, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
+import { AccountSessionsService } from '../auth/core/account-sessions.service';
+import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -26,6 +28,8 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly accountSessions: AccountSessionsService,
+    private readonly passwordLinks: PasswordLinksService,
   ) {}
 
   /** Reads the authenticated user's profile (with tenant). */
@@ -71,7 +75,8 @@ export class UsersService {
   /**
    * Changes the user's password after re-authenticating via currentPassword.
    * On success, revokes ALL active refresh tokens for the user — every
-   * existing session (including the current one) must log in again.
+   * existing session (including the current one) must log in again — and
+   * ends the reset links that were sent before.
    */
   async changePassword(userId: string, dto: ChangePasswordDto, meta: RequestMeta): Promise<void> {
     const user = await this.prisma.user.findFirst({
@@ -104,17 +109,13 @@ export class UsersService {
 
     const rounds = this.config.get<number>('bcryptRounds', 12);
     const passwordHash = await bcrypt.hash(dto.newPassword, rounds);
-    const now = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
       await tx.user.update({
         where: { id: userId },
-        data: { passwordHash, passwordChangedAt: now },
+        data: { passwordHash, passwordChangedAt: closedAt },
       });
-      await tx.refreshToken.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: now },
-      });
+      await this.passwordLinks.endAll(tx, userId, closedAt);
     });
 
     await this.writeAudit('users.password_changed', {
@@ -127,7 +128,8 @@ export class UsersService {
   }
 
   /**
-   * Soft-delete the account. Sets `deletedAt` + revokes all active sessions.
+   * Soft-delete the account. Sets `deletedAt`, revokes all active sessions and
+   * forgets the phone, which must stop receiving news about the children.
    * The user record is preserved for audit / RGPD obligations.
    */
   async softDelete(userId: string, meta: RequestMeta): Promise<void> {
@@ -138,17 +140,12 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({
+    await this.accountSessions.closeAllWith(userId, (tx, closedAt) =>
+      tx.user.update({
         where: { id: userId },
-        data: { deletedAt: now },
-      });
-      await tx.refreshToken.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: now },
-      });
-    });
+        data: { deletedAt: closedAt, expoPushToken: null },
+      }),
+    );
 
     await this.writeAudit('users.soft_deleted', {
       userId,

@@ -8,22 +8,31 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
-import * as bcrypt from 'bcrypt';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { SchoolAccountRole } from './accounts/school-account.roles';
+import { SchoolAccountsService } from './accounts/school-accounts.service';
 import {
   CreateTeacherDto,
   UpdateTeacherDto,
   CreateParentDto,
+  UpdateParentDto,
   CreateStaffDto,
   UpdateStaffDto,
   StaffUserResponseDto,
@@ -32,51 +41,52 @@ import {
   TeacherSubjectDto,
 } from './dto/staff.dto';
 
+const INCLUDE_INACTIVE_QUERY = {
+  name: 'includeInactive',
+  required: false,
+  enum: ['true', 'false'],
+  description: 'Also list the closed accounts (their deletedAt is set).',
+};
+
+const ADDRESS_CONFLICT =
+  'EMAIL_ALREADY_USED, or ACCOUNT_DEACTIVATED with the accountId and role to reopen';
+
+function tenantOf(user: AuthenticatedUser): string {
+  if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
+  return user.tenantId;
+}
+
 @ApiTags('staff')
 @ApiBearerAuth('access-token')
 @Controller('users')
 export class StaffController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounts: SchoolAccountsService,
+  ) {}
 
   // ── Teachers ──────────────────────────────────────────────────────────────
 
   @Get('teachers')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'List teachers for the tenant (V9)' })
-  async listTeachers(@CurrentUser() user: AuthenticatedUser): Promise<ListStaffResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const items = await this.prisma.user.findMany({
-      where: { tenantId: user.tenantId, role: UserRole.TEACHER, deletedAt: null },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { items, total: items.length };
+  @ApiQuery(INCLUDE_INACTIVE_QUERY)
+  async listTeachers(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('includeInactive') includeInactive?: string,
+  ): Promise<ListStaffResponseDto> {
+    return this.list(user, UserRole.TEACHER, includeInactive);
   }
 
   @Post('teachers')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Create a teacher account (V9)' })
+  @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createTeacher(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateTeacherDto,
   ): Promise<StaffUserResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const tempPassword = `${dto.firstName.toLowerCase().replace(/\s/g, '')}${rand}`;
-    const passwordHash = await bcrypt.hash(tempPassword, 12);
-    const created = await this.prisma.user.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        email: dto.email.toLowerCase().trim(),
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        passwordHash,
-        role: UserRole.TEACHER,
-      },
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { ...created, tempPassword };
+    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.TEACHER });
   }
 
   @Patch('teachers/:id')
@@ -87,22 +97,7 @@ export class StaffController {
     @Param('id') id: string,
     @Body() dto: UpdateTeacherDto,
   ): Promise<StaffUserResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.user.findFirst({
-      where: { id, tenantId: user.tenantId, role: UserRole.TEACHER },
-    });
-    if (!existing) throw new NotFoundException('Teacher not found');
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: {
-        ...(dto.firstName !== undefined && { firstName: dto.firstName }),
-        ...(dto.lastName !== undefined && { lastName: dto.lastName }),
-        ...(dto.isActive === false && { deletedAt: new Date() }),
-        ...(dto.isActive === true && { deletedAt: null }),
-      },
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return updated;
+    return this.accounts.update(tenantOf(user), UserRole.TEACHER, id, dto);
   }
 
   @Delete('teachers/:id')
@@ -113,12 +108,7 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.user.findFirst({
-      where: { id, tenantId: user.tenantId, role: UserRole.TEACHER },
-    });
-    if (!existing) throw new NotFoundException('Teacher not found');
-    await this.prisma.user.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.accounts.deactivate(tenantOf(user), UserRole.TEACHER, id);
   }
 
   // ── Staff (T2c V1) ──────────────────────────────────────────────────────────
@@ -126,40 +116,23 @@ export class StaffController {
   @Get('staff')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'List staff (non-teaching employees) for the tenant (T2c)' })
-  async listStaff(@CurrentUser() user: AuthenticatedUser): Promise<ListStaffResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const items = await this.prisma.user.findMany({
-      where: { tenantId: user.tenantId, role: UserRole.STAFF, deletedAt: null },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { items, total: items.length };
+  @ApiQuery(INCLUDE_INACTIVE_QUERY)
+  async listStaff(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('includeInactive') includeInactive?: string,
+  ): Promise<ListStaffResponseDto> {
+    return this.list(user, UserRole.STAFF, includeInactive);
   }
 
   @Post('staff')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Create a staff account (T2c)' })
+  @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createStaff(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateStaffDto,
   ): Promise<StaffUserResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const tempPassword = `${dto.firstName.toLowerCase().replace(/\s/g, '')}${rand}`;
-    const passwordHash = await bcrypt.hash(tempPassword, 12);
-    const created = await this.prisma.user.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        email: dto.email.toLowerCase().trim(),
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        passwordHash,
-        role: UserRole.STAFF,
-      },
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { ...created, tempPassword };
+    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.STAFF });
   }
 
   @Patch('staff/:id')
@@ -170,22 +143,7 @@ export class StaffController {
     @Param('id') id: string,
     @Body() dto: UpdateStaffDto,
   ): Promise<StaffUserResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.user.findFirst({
-      where: { id, tenantId: user.tenantId, role: UserRole.STAFF },
-    });
-    if (!existing) throw new NotFoundException('Staff member not found');
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: {
-        ...(dto.firstName !== undefined && { firstName: dto.firstName }),
-        ...(dto.lastName !== undefined && { lastName: dto.lastName }),
-        ...(dto.isActive === false && { deletedAt: new Date() }),
-        ...(dto.isActive === true && { deletedAt: null }),
-      },
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return updated;
+    return this.accounts.update(tenantOf(user), UserRole.STAFF, id, dto);
   }
 
   @Delete('staff/:id')
@@ -193,12 +151,7 @@ export class StaffController {
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Soft-delete a staff member (T2c)' })
   async deleteStaff(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const existing = await this.prisma.user.findFirst({
-      where: { id, tenantId: user.tenantId, role: UserRole.STAFF },
-    });
-    if (!existing) throw new NotFoundException('Staff member not found');
-    await this.prisma.user.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.accounts.deactivate(tenantOf(user), UserRole.STAFF, id);
   }
 
   // ── Parents ───────────────────────────────────────────────────────────────
@@ -206,41 +159,45 @@ export class StaffController {
   @Get('parents')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'List parent accounts for the tenant (V9)' })
-  async listParents(@CurrentUser() user: AuthenticatedUser): Promise<ListStaffResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const items = await this.prisma.user.findMany({
-      where: { tenantId: user.tenantId, role: UserRole.PARENT, deletedAt: null },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-      select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { items, total: items.length };
+  @ApiQuery(INCLUDE_INACTIVE_QUERY)
+  async listParents(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('includeInactive') includeInactive?: string,
+  ): Promise<ListStaffResponseDto> {
+    return this.list(user, UserRole.PARENT, includeInactive);
   }
 
   @Post('parents')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Create a parent account (V9)' })
+  @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createParent(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateParentDto,
   ): Promise<StaffUserResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException('TENANT_REQUIRED');
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const tempPassword = `${dto.firstName.toLowerCase().replace(/\s/g, '')}${rand}`;
-    const passwordHash = await bcrypt.hash(tempPassword, 12);
-    const created = await this.prisma.user.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        email: dto.email.toLowerCase().trim(),
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        phone: dto.phone?.trim() || null,
-        passwordHash,
-        role: UserRole.PARENT,
-      },
-      select: { id: true, email: true, firstName: true, lastName: true, phone: true, role: true, createdAt: true, deletedAt: true },
-    });
-    return { ...created, tempPassword };
+    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.PARENT });
+  }
+
+  @Patch('parents/:id')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Update a parent, or reopen their account with isActive' })
+  async updateParent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateParentDto,
+  ): Promise<StaffUserResponseDto> {
+    return this.accounts.update(tenantOf(user), UserRole.PARENT, id, dto);
+  }
+
+  @Delete('parents/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Close a parent account' })
+  async deleteParent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ): Promise<void> {
+    await this.accounts.deactivate(tenantOf(user), UserRole.PARENT, id);
   }
 
   // ── Teacher ↔ Subjects (affectations) ───────────────────────────────────────
@@ -308,6 +265,17 @@ export class StaffController {
     ]);
 
     return this.listTeacherSubjects(user, teacherId);
+  }
+
+  private async list(
+    user: AuthenticatedUser,
+    role: SchoolAccountRole,
+    includeInactive: string | undefined,
+  ): Promise<ListStaffResponseDto> {
+    const items = await this.accounts.list(tenantOf(user), role, {
+      includeInactive: includeInactive === 'true',
+    });
+    return { items, total: items.length };
   }
 
   private async assertTeacher(teacherId: string, tenantId: string): Promise<void> {

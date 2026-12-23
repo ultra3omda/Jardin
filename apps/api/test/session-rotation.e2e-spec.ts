@@ -1,0 +1,311 @@
+/**
+ * Refresh-token rotation: telling a session its owner closed from a stolen one.
+ *
+ * Closing sessions must really close them, whatever runs at the same moment;
+ * but an old phone waking up with the token of a closed session is not a thief,
+ * and must not sign its owner out of the computer they are working on.
+ */
+import { UserRole, type User } from '@prisma/client';
+import { render } from '@react-email/render';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { hashRefreshToken } from '../src/auth/utils/token.utils';
+import { AccountsHarness, FIXTURE_PASSWORD, type TestSession } from './support/accounts-harness';
+
+const NEW_PASSWORD = 'Another-Secret-2026';
+/** Past the 30 s during which a late tab may still use the token it held. */
+const PAST_GRACE_MS = 31_000;
+/** Enough rounds for a race between two requests to show up. */
+const RACE_ROUNDS = 8;
+const TIME_TO_REACH_THE_LOCK_MS = 300;
+
+describe('Refresh-token rotation (e2e)', () => {
+  let harness: AccountsHarness;
+  let user: User;
+
+  beforeAll(async () => {
+    harness = await AccountsHarness.start('session-rotation');
+  });
+
+  afterAll(async () => {
+    await harness.stop();
+  });
+
+  beforeEach(async () => {
+    const school = await harness.createSchool();
+    user = await harness.createAccount(school.id, UserRole.SCHOOL_ADMIN);
+  });
+
+  /** Refreshes once and returns the token the session goes on with. */
+  async function renew(refreshToken: string): Promise<string> {
+    const res = await harness.refresh(refreshToken).expect(200);
+    return res.body.refreshToken;
+  }
+
+  async function ageRotation(refreshToken: string): Promise<void> {
+    await harness.prisma.refreshToken.update({
+      where: { tokenHash: hashRefreshToken(refreshToken) },
+      data: { revokedAt: new Date(Date.now() - PAST_GRACE_MS) },
+    });
+  }
+
+  function changePassword(session: TestSession) {
+    return harness.http
+      .post('/api/users/me/password')
+      .set('Authorization', `Bearer ${session.accessToken}`)
+      .send({ currentPassword: FIXTURE_PASSWORD, newPassword: NEW_PASSWORD });
+  }
+
+  function revokeSession(by: TestSession, sessionId: string) {
+    return harness.http
+      .delete(`/api/users/me/sessions/${sessionId}`)
+      .set('Authorization', `Bearer ${by.accessToken}`);
+  }
+
+  async function sessionId(refreshToken: string): Promise<string> {
+    const row = await harness.prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashRefreshToken(refreshToken) },
+    });
+    return row.id;
+  }
+
+  function liveSessions(): Promise<number> {
+    return harness.prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } });
+  }
+
+  function auditCount(action: string): Promise<number> {
+    return harness.prisma.auditLog.count({ where: { userId: user.id, action } });
+  }
+
+  describe('a session its owner closed', () => {
+    it('gets a plain 401 after being revoked from another device', async () => {
+      const phone = await harness.login(user);
+      const laptop = await harness.login(user);
+      await revokeSession(laptop, await sessionId(phone.refreshToken)).expect(204);
+
+      await harness.refresh(phone.refreshToken).expect(401);
+      await harness.refresh(phone.refreshToken).expect(401);
+
+      await harness.refresh(laptop.refreshToken).expect(200);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+      expect(await auditCount('auth.refresh.revoked_token')).toBe(2);
+    });
+
+    it('does not disturb the new session after a password change', async () => {
+      const phone = await harness.login(user);
+      const laptop = await harness.login(user);
+      await changePassword(laptop).expect(204);
+      const newSession = await harness.login(user, NEW_PASSWORD);
+
+      // The phone keeps its old token and replays it at every start.
+      await harness.refresh(phone.refreshToken).expect(401);
+      await harness.refresh(phone.refreshToken).expect(401);
+
+      await harness.refresh(newSession.refreshToken).expect(200);
+    });
+
+    it('does not disturb the new session after a password reset', async () => {
+      const phone = await harness.login(user);
+      await harness.http.post('/api/auth/password/forgot').send({ email: user.email }).expect(204);
+      const [mail] = await harness.eventually(
+        () => harness.mailsTo(user.email),
+        (mails) => mails.length > 0,
+      );
+      const text = await render(mail!.template, { plainText: true });
+      const token = /token=([A-Za-z0-9_-]+)/.exec(text)?.[1];
+      await harness.http
+        .post('/api/auth/password/reset')
+        .send({ token, newPassword: NEW_PASSWORD })
+        .expect(200);
+      const newSession = await harness.login(user, NEW_PASSWORD);
+
+      await harness.refresh(phone.refreshToken).expect(401);
+
+      await harness.refresh(newSession.refreshToken).expect(200);
+    });
+
+    it('stays closed for a device that is one rotation behind', async () => {
+      // The answer to its last refresh never reached the phone.
+      const phone = await harness.login(user);
+      const lost = await renew(phone.refreshToken);
+      await ageRotation(phone.refreshToken);
+      const laptop = await harness.login(user);
+      await revokeSession(laptop, await sessionId(lost)).expect(204);
+
+      await harness.refresh(phone.refreshToken).expect(401);
+
+      await harness.refresh(laptop.refreshToken).expect(200);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+    });
+
+    it('can be revoked from a list loaded before it was renewed', async () => {
+      const phone = await harness.login(user);
+      const laptop = await harness.login(user);
+      const listedId = await sessionId(phone.refreshToken);
+      const renewed = await renew(await renew(phone.refreshToken));
+
+      await revokeSession(laptop, listedId).expect(204);
+
+      await harness.refresh(renewed).expect(401);
+      await revokeSession(laptop, listedId).expect(404);
+    });
+
+    it('cannot be closed by somebody else', async () => {
+      const mine = await harness.login(user);
+      const colleague = await harness.createAccount(user.tenantId, UserRole.SCHOOL_ADMIN);
+      const theirs = await harness.login(colleague);
+
+      await revokeSession(theirs, await sessionId(mine.refreshToken)).expect(404);
+
+      await harness.refresh(mine.refreshToken).expect(200);
+    });
+  });
+
+  describe('the grace window', () => {
+    it('does not reopen a session closed by a password change', async () => {
+      const session = await harness.login(user);
+      await renew(session.refreshToken);
+      await changePassword(session).expect(204);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('does not reopen a session closed by its owner', async () => {
+      const phone = await harness.login(user);
+      const laptop = await harness.login(user);
+      const renewed = await renew(phone.refreshToken);
+      await revokeSession(laptop, await sessionId(renewed)).expect(204);
+
+      await harness.refresh(phone.refreshToken).expect(401);
+
+      expect(await liveSessions()).toBe(1);
+    });
+
+    it('does not reopen a session after logout', async () => {
+      const session = await harness.login(user);
+      const renewed = await renew(session.refreshToken);
+      await harness.http.post('/api/auth/logout').send({ refreshToken: renewed }).expect(204);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('serves two tabs refreshing at the same moment', async () => {
+      for (let round = 0; round < RACE_ROUNDS; round += 1) {
+        const session = await harness.login(user);
+
+        const [first, second] = await Promise.all([
+          harness.refresh(session.refreshToken).then((res) => res),
+          harness.refresh(session.refreshToken).then((res) => res),
+        ]);
+
+        expect([first.status, second.status]).toEqual([200, 200]);
+        expect(first.body.refreshToken).not.toBe(second.body.refreshToken);
+        await renew(first.body.refreshToken);
+        await renew(second.body.refreshToken);
+      }
+      expect(await auditCount('auth.token_reuse_detected')).toBe(0);
+    });
+  });
+
+  describe('a stolen token', () => {
+    it('closes every session when it comes back after the real one moved on', async () => {
+      const session = await harness.login(user);
+      const other = await harness.login(user);
+      const renewed = await renew(session.refreshToken);
+      await ageRotation(session.refreshToken);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      expect(await liveSessions()).toBe(0);
+      await harness.refresh(renewed).expect(401);
+      await harness.refresh(other.refreshToken).expect(401);
+      expect(await auditCount('auth.token_reuse_detected')).toBe(1);
+    });
+
+    it('is recognised however far behind it is', async () => {
+      const session = await harness.login(user);
+      let latest = session.refreshToken;
+      for (let hop = 0; hop < 12; hop += 1) latest = await renew(latest);
+      await ageRotation(session.refreshToken);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      await harness.refresh(latest).expect(401);
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('cannot sign its owner out again once everything was closed', async () => {
+      const session = await harness.login(user);
+      await renew(session.refreshToken);
+      await ageRotation(session.refreshToken);
+      await harness.refresh(session.refreshToken).expect(401);
+      const newSession = await harness.login(user);
+
+      await harness.refresh(session.refreshToken).expect(401);
+
+      await harness.refresh(newSession.refreshToken).expect(200);
+    });
+  });
+
+  describe('closing while a refresh is in flight', () => {
+    it('makes the refresh wait for a closing already under way', async () => {
+      const session = await harness.login(user);
+      let commit: () => void = () => undefined;
+      const untilReleased = new Promise<void>((resolve) => (commit = resolve));
+      const closing = harness.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        await tx.user.update({ where: { id: user.id }, data: { passwordChangedAt: now } });
+        await tx.refreshToken.updateMany({
+          where: { userId: user.id, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        await untilReleased;
+      });
+
+      const refresh = harness.refresh(session.refreshToken).then((res) => res);
+      await new Promise((resolve) => setTimeout(resolve, TIME_TO_REACH_THE_LOCK_MS));
+      commit();
+      await closing;
+
+      expect((await refresh).status).toBe(401);
+      expect(await liveSessions()).toBe(0);
+    });
+
+    it('leaves nothing alive after a logout', async () => {
+      for (let round = 0; round < RACE_ROUNDS; round += 1) {
+        const session = await harness.login(user);
+
+        await Promise.all([
+          harness.refresh(session.refreshToken).then((res) => res),
+          harness.http.post('/api/auth/logout').send({ refreshToken: session.refreshToken }),
+        ]);
+
+        expect(await liveSessions()).toBe(0);
+      }
+    });
+
+    it('leaves nothing alive after a password change', async () => {
+      let password = FIXTURE_PASSWORD;
+      for (let round = 0; round < RACE_ROUNDS; round += 1) {
+        const session = await harness.login(user, password);
+        const next = `${NEW_PASSWORD}-${round}`;
+
+        const [changed] = await Promise.all([
+          harness.http
+            .post('/api/users/me/password')
+            .set('Authorization', `Bearer ${session.accessToken}`)
+            .send({ currentPassword: password, newPassword: next }),
+          harness.refresh(session.refreshToken).then((res) => res),
+        ]);
+        expect(changed.status).toBe(204);
+        password = next;
+
+        expect(await liveSessions()).toBe(0);
+      }
+    });
+  });
+});

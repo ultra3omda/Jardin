@@ -18,6 +18,7 @@ import type { AuthenticatedUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { AuthResponseDto, MeResponseDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
+import { LogoutDto } from './dto/logout.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -69,12 +70,17 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken, getRequestMeta(req));
   }
 
+  @Public()
   @Post('logout')
-  @ApiBearerAuth('access-token')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Revoke a refresh token' })
+  @ApiOperation({
+    summary: 'Close the session a refresh token belongs to',
+    description:
+      'Public: holding the refresh token is the proof. Always answers 204, including for an unknown, expired or already closed session.',
+  })
   @ApiResponse({ status: 204 })
-  async logout(@Body() dto: RefreshDto, @Req() req: Request): Promise<void> {
+  async logout(@Body() dto: LogoutDto, @Req() req: Request): Promise<void> {
     return this.auth.logout(dto.refreshToken, getRequestMeta(req));
   }
 

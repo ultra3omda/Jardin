@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 
+import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 
@@ -16,7 +17,10 @@ export interface SessionListItem {
 export class SessionsService {
   private readonly logger = new Logger(SessionsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accountSessions: AccountSessionsService,
+  ) {}
 
   /**
    * Returns active sessions for the user — newest first.
@@ -39,16 +43,17 @@ export class SessionsService {
   }
 
   /**
-   * Revoke a specific session. Uses updateMany scoped by userId so a user
-   * can never revoke another user's session (defense-in-depth on top of
-   * the tenant extension).
+   * Revoke a specific session. The lookup is scoped by userId so a user can
+   * never revoke another user's session (defense-in-depth on top of the tenant
+   * extension). The session may have been renewed since the list was loaded:
+   * it is its current token that gets revoked.
    */
   async revoke(userId: string, sessionId: string, meta: RequestMeta): Promise<void> {
-    const result = await this.prisma.refreshToken.updateMany({
-      where: { id: sessionId, userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+    const listed = await this.prisma.refreshToken.findFirst({
+      where: { id: sessionId, userId },
+      select: { id: true, userId: true },
     });
-    if (result.count === 0) {
+    if (!listed || !(await this.accountSessions.close(listed))) {
       throw new NotFoundException({ code: 'SESSION_NOT_FOUND_OR_ALREADY_REVOKED' });
     }
     await this.writeAudit('users.session_revoked', { userId, metadata: { sessionId }, ...meta });

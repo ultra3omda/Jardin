@@ -14,6 +14,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module';
+import { ResendService } from '../src/common/email/resend.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 
 const SLUG = 'imports-e2e';
@@ -28,7 +29,10 @@ describe('Imports engine (e2e)', () => {
   let tenantId = '';
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ResendService)
+      .useValue({ send: () => Promise.resolve({ success: true }) })
+      .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     app.setGlobalPrefix('api', { exclude: ['health'] });

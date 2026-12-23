@@ -1,8 +1,7 @@
-import { createId } from '@paralleldrive/cuid2';
-import { Locale, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { UserRole } from '@prisma/client';
 import { z } from 'zod';
 
+import type { SchoolAccountRole } from '../../users/accounts/school-account.roles';
 import type { ImportEntityDef } from '../import-types';
 
 const emailRow = z.object({
@@ -12,15 +11,25 @@ const emailRow = z.object({
 });
 type PersonRow = z.infer<typeof emailRow>;
 
+/** An entity whose rows are people: each one opens an account of that role. */
+export interface PeopleEntityDef extends ImportEntityDef<PersonRow> {
+  accountRole: SchoolAccountRole;
+}
+
+export function isPeopleEntity(entity: ImportEntityDef): entity is PeopleEntityDef & ImportEntityDef {
+  return 'accountRole' in entity;
+}
+
 /** Builds a User-account import entity (parent / teacher / staff). */
 function peopleEntity(
   id: string,
   label: string,
-  role: UserRole,
-): ImportEntityDef<PersonRow> {
+  role: SchoolAccountRole,
+): PeopleEntityDef {
   return {
     id,
     label,
+    accountRole: role,
     roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN],
     columns: [
       { key: 'firstName', label: 'Prénom', required: true, example: 'Sami' },
@@ -34,33 +43,10 @@ function peopleEntity(
       },
     ],
     rowSchema: emailRow,
-    async insert(rows, { tenantId, tx }) {
-      let imported = 0;
-      for (const r of rows) {
-        const email = r.email.trim().toLowerCase();
-        const existing = await tx.user.findFirst({ where: { tenantId, email } });
-        if (existing) continue; // idempotent: skip duplicates
-        const rand = Math.floor(1000 + Math.random() * 9000);
-        const passwordHash = await bcrypt.hash(
-          `${r.firstName.toLowerCase().replace(/\s/g, '')}${rand}`,
-          12,
-        );
-        await tx.user.create({
-          data: {
-            id: createId(),
-            tenantId,
-            email,
-            firstName: r.firstName.trim(),
-            lastName: r.lastName.trim(),
-            passwordHash,
-            role,
-            locale: Locale.fr,
-          },
-        });
-        imported += 1;
-      }
-      return imported;
-    },
+    // Each account gets a password of its own, and hashing a whole school takes
+    // minutes: ImportsService hands these rows to BulkAccountsService, which
+    // does it before opening the transaction this method would run in.
+    insert: () => Promise.reject(new Error(`"${id}" rows go through BulkAccountsService.`)),
   };
 }
 
