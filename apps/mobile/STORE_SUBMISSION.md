@@ -26,7 +26,7 @@ Pas besoin de Mac : **EAS Cloud** compile iOS pour toi.
 
 ```bash
 cp apps/mobile/.env.example apps/mobile/.env
-# .env →  EXPO_PUBLIC_API_URL=https://api.klasso.tn   (API prod déployée)
+# .env →  EXPO_PUBLIC_API_URL=https://api-preprod.klasso.tn   (préprod : données fictives)
 pnpm install
 pnpm --filter=@klasso/mobile start --tunnel
 ```
@@ -39,8 +39,8 @@ navigation **par rôle**, le changement de langue. ⚠️ Les **push notificatio
 ne fonctionnent pas dans Expo Go — c'est attendu (elles marcheront dans un build
 EAS *development*/*preview*).
 
-> Prérequis : `https://api.klasso.tn/health` répond `200`. Sinon l'app affiche
-> « Network request failed ».
+> Prérequis : `https://api-preprod.klasso.tn/health` répond `200`. Sinon l'app
+> affiche « Network request failed ».
 
 ---
 
@@ -60,8 +60,9 @@ echo "EAS_PROJECT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" >> apps/mobile/.env
 ```
 
 `eas.json` est déjà configuré :
-- `preview` → APK Android *internal* + `EXPO_PUBLIC_API_URL=https://api.klasso.tn`
-- `production` → build store, `autoIncrement` des numéros de build (source **remote** : EAS gère les versions).
+- `development` et `preview` → builds de test, reliés à la **préprod**
+  (`https://api-preprod.klasso.tn`) : rien de ce qui y est saisi n'atteint une vraie école.
+- `production` → build store, relié à `https://api.klasso.tn`, `autoIncrement` des numéros de build (source **remote** : EAS gère les versions).
 
 ---
 
@@ -77,6 +78,10 @@ eas build --profile preview --platform ios
 
 EAS génère/garde les **credentials** (keystore Android, certificats iOS)
 automatiquement la 1ʳᵉ fois (réponds *yes* pour qu'EAS les gère).
+
+⚠️ Ce build porte le même identifiant que l'app des stores (`tn.klasso.app`) :
+l'installer **remplace** l'app publiée sur le téléphone, et il faut s'y
+reconnecter avec un compte de la préprod.
 
 ---
 
@@ -119,9 +124,12 @@ automatiquement la 1ʳᵉ fois (réponds *yes* pour qu'EAS les gère).
 
 ## 6. Mises à jour ultérieures
 
-- **JS/UI uniquement** (pas de natif) → **OTA** : `eas update` (mise à jour
-  instantanée sans repasser par la review).
-- **Natif** (nouveau module, permission, version Expo) → nouveau build + submit.
+- Toute correction passe par un nouveau build, une nouvelle soumission et une
+  nouvelle review : les mises à jour à distance (`eas update`) ne sont **pas**
+  installées dans l'app.
+- Pour les avoir (corrections JS/UI sans review) : installer `expo-updates` et
+  donner un canal à chaque profil, **avant** la première publication. Une app
+  déjà installée ne peut pas les recevoir après coup.
 
 ---
 
