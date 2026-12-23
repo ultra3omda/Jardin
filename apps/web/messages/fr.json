@@ -105,15 +105,17 @@
     },
     "demoForm": {
       "title": "Demander une démo",
-      "subtitle": "Un membre de notre équipe vous contactera sous 24 heures ouvrées.",
+      "subtitle": "Laissez-nous vos coordonnées. Un membre de notre équipe vous recontactera pour fixer un rendez-vous et vous montrer Klasso.",
+      "requiredHint": "Les champs marqués d'un * sont obligatoires.",
       "fields": {
         "firstName": "Prénom",
         "lastName": "Nom",
-        "email": "Email professionnel",
-        "phone": "Téléphone (optionnel)",
+        "email": "Adresse e-mail",
+        "phone": "Téléphone (facultatif)",
         "schoolName": "Nom de l'établissement",
         "studentsCount": "Nombre approximatif d'élèves",
-        "message": "Message (optionnel)"
+        "message": "Message (facultatif)",
+        "website": "Laissez ce champ vide"
       },
       "studentsCountOptions": {
         "lt50": "Moins de 50",
@@ -121,18 +123,29 @@
         "200to500": "Entre 200 et 500",
         "gt500": "Plus de 500"
       },
+      "fieldErrors": {
+        "required": "Ce champ est obligatoire.",
+        "email": "Cette adresse e-mail semble incomplète. Vérifiez-la.",
+        "phone": "Ce numéro n'est pas reconnu : il faut au moins 8 chiffres, avec ou sans indicatif.",
+        "tooLong": "Ce texte est trop long."
+      },
       "submit": "Envoyer la demande",
       "submitting": "Envoi en cours…",
+      "privacy": "Ces informations nous servent à répondre à votre demande. <link>Politique de confidentialité</link>",
+      "contact": "Vous pouvez aussi nous écrire à <email></email>.",
       "success": {
-        "title": "Demande reçue ✓",
-        "description": "Vous allez recevoir une confirmation par email. Un membre de notre équipe vous contactera dans les 24 heures ouvrées."
+        "title": "Demande envoyée",
+        "description": "Un membre de notre équipe vous recontactera par e-mail ou par téléphone pour fixer un rendez-vous et vous montrer Klasso. Vous n'avez rien à préparer.",
+        "confirmation": "Un e-mail de confirmation vient de vous être envoyé. S'il n'arrive pas, regardez dans les courriers indésirables.",
+        "reference": "Référence de la demande :"
       },
       "errors": {
-        "validation": "Veuillez vérifier les champs en rouge.",
-        "turnstile": "Vérification anti-spam échouée. Veuillez réessayer.",
-        "rateLimit": "Trop de demandes. Réessayez dans une heure.",
-        "network": "Erreur réseau. Vérifiez votre connexion.",
-        "generic": "Une erreur est survenue. Réessayez."
+        "validation": "La demande n'est pas partie. Corrigez les champs signalés, puis renvoyez-la.",
+        "turnstile": "La vérification anti-spam n'est pas terminée. Patientez quelques secondes, puis renvoyez la demande.",
+        "spam": "Cet envoi a été pris pour un envoi automatique. Patientez quelques secondes, puis renvoyez la demande.",
+        "rateLimit": "Trop de demandes ont été envoyées depuis cette connexion. Réessayez dans une heure ou écrivez-nous.",
+        "network": "La demande n'est pas partie. Vérifiez votre connexion internet, puis renvoyez-la.",
+        "unavailable": "La demande n'a pas pu être enregistrée. Réessayez dans un instant ou écrivez-nous."
       }
     },
     "faq": {
