@@ -18,6 +18,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const TIME_TO_SEND_MS = 200;
 /** Links the same person can be sent within some hours. */
 const LINKS_ON_REQUEST = 5;
+/** And within a day, whether they use them or not. */
+const LINKS_IN_A_DAY = 10;
 
 describe('Single-use links (e2e)', () => {
   let harness: AccountsHarness;
@@ -99,6 +101,30 @@ describe('Single-use links (e2e)', () => {
         expect(res.status).toBe(200);
       }
 
+      await expect(receiveLink()).resolves.toBeTruthy();
+    });
+
+    it('stops after ten in a day, or using them would let anybody empty the mail quota', async () => {
+      const used = (hoursAgo: number) => ({
+        id: createId(),
+        userId: user.id,
+        tokenHash: hashRefreshToken(generateRefreshToken()),
+        expiresAt: new Date(),
+        consumedAt: new Date(),
+        createdAt: new Date(Date.now() - (hoursAgo / 24) * DAY_MS),
+      });
+      await harness.prisma.passwordResetToken.createMany({
+        data: Array.from({ length: LINKS_IN_A_DAY }, (_, index) => used(index)),
+      });
+
+      await askForLink(user.email);
+      await new Promise((resolve) => setTimeout(resolve, TIME_TO_SEND_MS));
+      expect(harness.mailsTo(user.email)).toEqual([]);
+
+      await harness.prisma.passwordResetToken.updateMany({
+        where: { userId: user.id },
+        data: { createdAt: new Date(Date.now() - DAY_MS) },
+      });
       await expect(receiveLink()).resolves.toBeTruthy();
     });
 
