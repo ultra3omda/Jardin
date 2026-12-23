@@ -10,6 +10,16 @@ const SECTIONS = [
     items: [{ id: 'dashboard', label: 'Tableau de bord', href: '/dashboard' }],
   },
   {
+    id: 'scolarite',
+    label: 'Scolarité',
+    items: [
+      { id: 'students', label: 'Élèves', href: '/students' },
+      { id: 'classes', label: 'Classes', href: '/classes' },
+      { id: 'notes', label: 'Notes', href: '/notes' },
+      { id: 'bulletins', label: 'Bulletins', href: '/bulletins' },
+    ],
+  },
+  {
     id: 'vieEcole',
     label: 'Vie école',
     items: [
@@ -35,6 +45,13 @@ describe('currentPage', () => {
 
   it('finds nothing for a page that is not in the menu', () => {
     expect(currentPage(SECTIONS, '/fr/notifications')).toBeUndefined();
+  });
+
+  it('puts the marks of a class and the report card of a pupil where they are opened from', () => {
+    expect(currentPage(SECTIONS, '/fr/classes/c1/grades')?.item.label).toBe('Notes');
+    expect(currentPage(SECTIONS, '/ar/students/s1/bulletin')?.item.label).toBe('Bulletins');
+    expect(currentPage(SECTIONS, '/fr/classes/c1')?.item.label).toBe('Classes');
+    expect(currentPage(SECTIONS, '/fr/students/s1')?.item.label).toBe('Élèves');
   });
 });
 

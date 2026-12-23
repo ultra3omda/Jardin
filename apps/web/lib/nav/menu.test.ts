@@ -70,13 +70,29 @@ describe('getNavForUser', () => {
     expect(items.find((i) => i.id === 'hrPayroll')).toBeUndefined();
   });
 
-  it('PARENT on PRIMARY sees mesEnfants + finance.payments', () => {
+  it('PARENT on PRIMARY sees mesEnfants, their incidents and finance.payments', () => {
     const sections = getNavForUser(baseUser({ role: 'PARENT' }), tenant('PRIMARY_SCHOOL'));
     const sectionIds = sections.map((s) => s.id);
     expect(sectionIds).toContain('mesEnfants');
     const items = sections.flatMap((s) => s.items);
     expect(items.find((i) => i.id === 'payments')).toBeDefined();
-    expect(items.find((i) => i.id === 'discipline')).toBeUndefined();
+    // They are told of each incident of their children: the page they are sent to is theirs.
+    expect(items.find((i) => i.id === 'discipline')).toBeDefined();
+  });
+
+  it('gives a MIXED school the menu of a nursery and the one of a primary school', () => {
+    for (const role of ['SCHOOL_ADMIN', 'TEACHER', 'PARENT'] as const) {
+      const ids = getNavForUser(baseUser({ role }), tenant('MIXED')).flatMap((s) =>
+        s.items.map((i) => i.id),
+      );
+      expect(ids).toEqual(expect.arrayContaining(['journal', 'notes', 'bulletins']));
+    }
+  });
+
+  it('leaves out a domain that has nothing for the school', () => {
+    const ids = getNavForUser(baseUser({ role: 'STAFF' }), tenant('KINDERGARTEN')).map((s) => s.id);
+    expect(ids).toContain('vieEcole');
+    expect(ids).not.toContain('pedagogie');
   });
 
   it('COMMERCIAL sees only the commercial back-office, no tenant data', () => {
