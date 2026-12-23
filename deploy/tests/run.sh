@@ -24,6 +24,7 @@ test_deploy_outdated_files
 test_deploy_survives_the_connection
 test_mobile
 test_maintenance
+test_import
 test_backup
 test_backup_offsite
 test_restore
