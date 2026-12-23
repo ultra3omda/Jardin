@@ -47,14 +47,17 @@ interface School {
   resolvedCount?: number;
   /** An answer other than the usual one to what is written. */
   onWrite?: () => unknown;
+  /** An answer other than the usual one for the second page. */
+  onSecondPage?: () => unknown;
 }
 
-function openSchool({ items = [CHAT, RESOLVED], onWrite, ...counts }: School = {}) {
+function openSchool({ items = [CHAT, RESOLVED], onWrite, onSecondPage, ...counts }: School = {}) {
   const { openCount = 1, resolvedCount = 1 } = counts;
   return fakeSchoolApi({
-    '/api/discipline': (url, init) => {
+    '/api/discipline': ({ searchParams }, init) => {
       if (init?.method === 'POST') return onWrite?.() ?? CHAT;
-      const status = new URL(url, 'https://klasso.test').searchParams.get('status');
+      if (onSecondPage && searchParams.get('page') === '2') return onSecondPage();
+      const status = searchParams.get('status');
       const total =
         status === 'OPEN' ? openCount : status ? resolvedCount : openCount + resolvedCount;
       const shown = items.filter((one) => !status || one.status === status);
@@ -126,6 +129,18 @@ describe('The incidents of the school', () => {
     await press('Suivant');
 
     await waitFor(() => expect(requested.at(-1)).toMatch(/[?&]page=2(&|$)/));
+  });
+
+  it('keep their totals in view while another page loads', async () => {
+    const neverAnswers = () => new Promise(() => undefined);
+    openSchool({ openCount: 31, resolvedCount: 40, onSecondPage: neverAnswers });
+    openPage();
+    await screen.findByText('71 incidents');
+
+    await press('Suivant');
+
+    await waitFor(() => expect(screen.queryByText('Lina Ben Ali')).toBeNull());
+    expect(screen.getByText('31 incidents en cours, 40 résolus.')).toBeTruthy();
   });
 
   it('are found by status, from the first page', async () => {

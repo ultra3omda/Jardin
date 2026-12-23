@@ -27,23 +27,28 @@ const PAGE_SIZE = 25;
 
 const STATUSES: Record<IncidentStatus, string> = { OPEN: 'En cours', RESOLVED: 'Résolus' };
 
+interface Shown {
+  status: IncidentStatus | '';
+  page: number;
+}
+
 /** The incidents of the school; for a parent, those of their children. */
 export default function DisciplinePage() {
   const role = useAuthStore((s) => s.user?.role);
   const isDirection = role === 'SCHOOL_ADMIN';
   const canReport = isDirection || role === 'TEACHER';
-  const [status, setStatus] = useState<IncidentStatus | ''>('');
-  const [page, setPage] = useState(1);
+  const [{ status, page }, setShown] = useState<Shown>({ status: '', page: 1 });
   const [isReporting, setReporting] = useState(false);
   const { data, isLoading, refetch } = useResource([...DISCIPLINE_KEY, status, page], (token) =>
     listDiscipline(token, { status, page, pageSize: PAGE_SIZE }),
   );
+  const summary = useLastKnown(data && summaryOf(data));
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Discipline"
-        description={data && summaryOf(data)}
+        description={summary}
         actions={
           canReport && <Button onClick={() => setReporting(true)}>Signaler un incident</Button>
         }
@@ -53,10 +58,7 @@ export default function DisciplinePage() {
         value={status}
         all="Tous les statuts"
         options={STATUSES}
-        onChange={(chosen) => {
-          setStatus(chosen);
-          setPage(1);
-        }}
+        onChange={(chosen) => setShown({ status: chosen, page: 1 })}
       />
       {isLoading ? (
         <TableSkeleton rows={5} cols={6} />
@@ -72,13 +74,20 @@ export default function DisciplinePage() {
             pageSize={PAGE_SIZE}
             total={data.total}
             noun={data.total > 1 ? 'incidents' : 'incident'}
-            onPage={setPage}
+            onPage={(next) => setShown({ status, page: next })}
           />
         </>
       )}
       {isReporting && <IncidentDialog onClose={() => setReporting(false)} />}
     </div>
   );
+}
+
+/** What was last said stays in view while something else is loading. */
+function useLastKnown(text: string | undefined): string | undefined {
+  const [known, setKnown] = useState(text);
+  if (text !== undefined && text !== known) setKnown(text);
+  return text ?? known;
 }
 
 function summaryOf({ openCount, resolvedCount }: IncidentPage): string {
