@@ -12,7 +12,7 @@ import {
   type ObservationMediaInput,
 } from '@/lib/api/observations';
 import type { SchoolClass } from '@/lib/api/classes';
-import type { StudentSummary } from '@/lib/api/students';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useToast } from '@/lib/ui/use-toast';
 import { OBSERVATION_CATEGORIES } from '@/lib/validation/observations.schemas';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
@@ -21,7 +21,6 @@ interface Props {
   open: boolean;
   onClose: () => void;
   classes: SchoolClass[];
-  students: StudentSummary[];
 }
 
 type Mode = 'single' | 'bulk';
@@ -37,7 +36,7 @@ function nowLocalInput(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function CreateObservationModal({ open, onClose, classes, students }: Props) {
+export function CreateObservationModal({ open, onClose, classes }: Props) {
   const toast = useToast();
   const createMutation = useCreateObservation();
   const bulkMutation = useBulkObservation();
@@ -56,6 +55,8 @@ export function CreateObservationModal({ open, onClose, classes, students }: Pro
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const studentsQuery = useStudentDirectory();
+  const students = useMemo(() => studentsQuery.data ?? [], [studentsQuery.data]);
   const classStudents = useMemo(
     () => students.filter((s) => (classId ? s.classId === classId : false)),
     [students, classId],
@@ -227,6 +228,19 @@ export function CreateObservationModal({ open, onClose, classes, students }: Pro
           </div>
 
           <div className="space-y-4">
+            {studentsQuery.isError && (
+              <p role="alert" className="text-sm text-rose-600">
+                Impossible de charger les élèves.{' '}
+                <button
+                  type="button"
+                  onClick={studentsQuery.refetch}
+                  className="font-medium underline"
+                >
+                  Réessayer
+                </button>
+              </p>
+            )}
+
             {/* Target: single student */}
             {mode === 'single' ? (
               <div>
@@ -237,9 +251,12 @@ export function CreateObservationModal({ open, onClose, classes, students }: Pro
                   id="obs-student"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
+                  disabled={!studentsQuery.data}
                   className={INPUT}
                 >
-                  <option value="">Sélectionner un élève…</option>
+                  <option value="">
+                    {studentsQuery.isLoading ? 'Chargement des élèves…' : 'Sélectionner un élève…'}
+                  </option>
                   {students.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.firstName} {s.lastName}
@@ -256,6 +273,7 @@ export function CreateObservationModal({ open, onClose, classes, students }: Pro
                   <select
                     id="obs-class"
                     value={classId}
+                    disabled={!studentsQuery.data}
                     onChange={(e) => {
                       const newClassId = e.target.value;
                       setClassId(newClassId);
