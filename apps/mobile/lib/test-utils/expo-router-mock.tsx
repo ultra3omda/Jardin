@@ -77,16 +77,29 @@ export function Redirect({ href }: { href: unknown }) {
 }
 
 let onTabFocus: (() => void) | undefined;
+let page: ReactNode = null;
+
+/** What the displayed tab contains, for a test of the frame around it. */
+export function openInTab(content: ReactNode): void {
+  page = content;
+}
 
 export function Tabs({
   children,
   screenListeners,
+  screenLayout,
 }: {
   children?: ReactNode;
   screenListeners?: { focus?: () => void };
+  screenLayout?: (props: { children: ReactNode }) => ReactNode;
 }) {
   onTabFocus = screenListeners?.focus;
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {screenLayout ? screenLayout({ children: page }) : page}
+    </>
+  );
 }
 
 /** A tap on another tab, as the navigator reports it. */

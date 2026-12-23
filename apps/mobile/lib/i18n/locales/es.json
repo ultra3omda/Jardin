@@ -1,12 +1,16 @@
 {
   "onboarding": {
-    "title": "Bienvenido a Klasso",
-    "subtitle": "Introduce el código de tu centro",
-    "placeholder": "Código de escuela (ej.: victor-hugo)",
+    "title": "Código de tu centro",
+    "subtitle": "Te lo ha dado tu centro. La página de acceso muestra entonces su nombre y sus colores.",
+    "code": "Código del centro",
+    "placeholder": "p. ej.: mi-escuela",
     "continue": "Continuar",
-    "loading": "Verificando...",
-    "errorNotFound": "Centro no encontrado. Comprueba el código.",
-    "errorNetwork": "Error de red. Inténtalo de nuevo."
+    "withoutCode": "Iniciar sesión sin código",
+    "demo": "Centros de demostración",
+    "demo-ecole": "Escuela primaria",
+    "demo-maternelle": "Jardín de infancia",
+    "errorNotFound": "Ningún centro tiene este código. Compruébalo o inicia sesión sin código.",
+    "errorNetwork": "No se puede acceder a Klasso. Comprueba tu conexión a internet e inténtalo de nuevo."
   },
   "auth": {
     "tagline": "La escuela en la era digital",
@@ -21,11 +25,14 @@
     "submit": "Iniciar sesión",
     "forgotPassword": "¿Has olvidado tu contraseña?",
     "schoolCode": "Introducir el código del centro",
+    "otherSchoolCode": "Cambiar el código del centro",
+    "searchElsewhere": "Buscar mi cuenta en otro centro",
     "privacy": "Privacidad",
     "terms": "Condiciones de uso",
     "sessionExpired": "Tu sesión ha caducado, inicia sesión de nuevo.",
     "failures": {
       "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
+      "notInSchool": "Correo electrónico o contraseña incorrectos para {{school}}.",
       "locked": "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos o elige una nueva contraseña.",
       "emailNotVerified": "Tu dirección de correo aún no está confirmada. Abre el enlace de confirmación que recibiste por correo.",
       "tooManyTries": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
@@ -59,6 +66,8 @@
   "common": {
     "loading": "Cargando...",
     "error": "Se produjo un error.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "brokenPage": "No se ha podido mostrar esta página.",
+    "brokenApp": "No se ha podido abrir Klasso. Inténtalo de nuevo; si nada cambia, cierra la aplicación y vuelve a abrirla."
   }
 }

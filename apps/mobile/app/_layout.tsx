@@ -12,6 +12,8 @@ import { PageDirection } from '@/components/ui/page-direction';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
 
+export { AppCrash as ErrorBoundary } from '@/components/ui/app-crash';
+
 // Keep the splash up until the brand fonts are ready (or fail) so headings
 // never flash in the fallback face first.
 SplashScreen.preventAutoHideAsync().catch(() => {

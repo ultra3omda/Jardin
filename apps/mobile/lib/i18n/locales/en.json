@@ -1,12 +1,16 @@
 {
   "onboarding": {
-    "title": "Welcome to Klasso",
-    "subtitle": "Enter your school code",
-    "placeholder": "School code (e.g. victor-hugo)",
+    "title": "Your school's code",
+    "subtitle": "Your school gave it to you. The sign-in page then shows its name and colours.",
+    "code": "School code",
+    "placeholder": "e.g. my-school",
     "continue": "Continue",
-    "loading": "Checking...",
-    "errorNotFound": "School not found. Check the code.",
-    "errorNetwork": "Network error. Try again."
+    "withoutCode": "Sign in without a code",
+    "demo": "Demonstration schools",
+    "demo-ecole": "Primary school",
+    "demo-maternelle": "Kindergarten",
+    "errorNotFound": "No school has this code. Check it, or sign in without a code.",
+    "errorNetwork": "Klasso cannot be reached. Check your internet connection, then try again."
   },
   "auth": {
     "tagline": "School in the digital age",
@@ -21,11 +25,14 @@
     "submit": "Sign in",
     "forgotPassword": "Forgot your password?",
     "schoolCode": "Enter a school code",
+    "otherSchoolCode": "Change the school code",
+    "searchElsewhere": "Look for my account in another school",
     "privacy": "Privacy",
     "terms": "Terms of use",
     "sessionExpired": "Your session has expired, sign in again.",
     "failures": {
       "invalidCredentials": "Incorrect email or password.",
+      "notInSchool": "Incorrect email or password for {{school}}.",
       "locked": "Too many sign-in attempts. Try again in a few minutes or choose a new password.",
       "emailNotVerified": "Your email address is not confirmed yet. Open the confirmation link you received by email.",
       "tooManyTries": "Too many attempts. Wait a minute, then try again.",
@@ -59,6 +66,8 @@
   "common": {
     "loading": "Loading...",
     "error": "An error occurred.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "brokenPage": "This page could not be displayed.",
+    "brokenApp": "Klasso could not open. Try again; if nothing changes, close the app and open it again."
   }
 }

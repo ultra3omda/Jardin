@@ -1,12 +1,16 @@
 {
   "onboarding": {
-    "title": "Bienvenue sur Klasso",
-    "subtitle": "Saisissez le code de votre établissement",
-    "placeholder": "Code école (ex: victor-hugo)",
+    "title": "Code de votre établissement",
+    "subtitle": "Votre établissement vous l'a donné. La connexion affiche alors son nom et ses couleurs.",
+    "code": "Code établissement",
+    "placeholder": "ex. : mon-ecole",
     "continue": "Continuer",
-    "loading": "Vérification...",
-    "errorNotFound": "Établissement introuvable. Vérifiez le code.",
-    "errorNetwork": "Erreur réseau. Réessayez."
+    "withoutCode": "Se connecter sans code",
+    "demo": "Établissements de démonstration",
+    "demo-ecole": "École primaire",
+    "demo-maternelle": "Jardin d'enfants",
+    "errorNotFound": "Aucun établissement avec ce code. Vérifiez-le, ou connectez-vous sans code.",
+    "errorNetwork": "Klasso est injoignable. Vérifiez votre connexion internet, puis réessayez."
   },
   "auth": {
     "tagline": "L'école à l'ère numérique",
@@ -21,11 +25,14 @@
     "submit": "Se connecter",
     "forgotPassword": "Mot de passe oublié ?",
     "schoolCode": "Saisir un code établissement",
+    "otherSchoolCode": "Changer de code établissement",
+    "searchElsewhere": "Chercher mon compte dans un autre établissement",
     "privacy": "Confidentialité",
     "terms": "Conditions d'utilisation",
     "sessionExpired": "Votre session a expiré, reconnectez-vous.",
     "failures": {
       "invalidCredentials": "Email ou mot de passe incorrect.",
+      "notInSchool": "Email ou mot de passe incorrect pour {{school}}.",
       "locked": "Trop de tentatives de connexion. Réessayez dans quelques minutes ou choisissez un nouveau mot de passe.",
       "emailNotVerified": "Votre adresse email n'est pas encore confirmée. Ouvrez le lien de confirmation reçu par email.",
       "tooManyTries": "Trop de tentatives. Patientez une minute, puis réessayez.",
@@ -59,6 +66,8 @@
   "common": {
     "loading": "Chargement...",
     "error": "Une erreur est survenue.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "brokenPage": "Cette page n'a pas pu s'afficher.",
+    "brokenApp": "Klasso n'a pas pu s'ouvrir. Réessayez ; si rien ne change, fermez l'application puis rouvrez-la."
   }
 }

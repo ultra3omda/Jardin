@@ -5,6 +5,7 @@ import { usePushNotifications } from '@/lib/notifications/use-push-notifications
 import { refetchStaleQueries } from '@/lib/query-client';
 import { SessionGate } from '@/components/auth/session-gate';
 import { MobileTabBar } from '@/components/tab-bar';
+import { ScreenBoundary } from '@/components/ui/screen-boundary';
 
 /** Tabs stay mounted: reload what is out of date each time one is displayed. */
 const RELOAD_ON_DISPLAY = { focus: () => void refetchStaleQueries() };
@@ -30,6 +31,7 @@ function AppTabs() {
     <Tabs
       tabBar={(props) => <MobileTabBar {...props} />}
       screenListeners={RELOAD_ON_DISPLAY}
+      screenLayout={({ children }) => <ScreenBoundary>{children}</ScreenBoundary>}
       screenOptions={{ headerShown: false, animation: 'shift' }}
     >
       {[...ALL_TAB_NAMES, ...NON_TAB_ROUTES].map((name) => (
