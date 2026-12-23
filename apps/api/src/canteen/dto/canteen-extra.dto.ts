@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ReservationStatus } from '@prisma/client';
-import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsArray, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 import { IsCalendarDay, MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateDishDto {
@@ -20,7 +21,7 @@ export class CreateDishDto {
 
 export class UpdateDishDto {
   @ApiPropertyOptional() @MayBeLeftOut() @IsString() @MaxLength(120) name?: string;
-  @ApiPropertyOptional() @MayBeLeftOut() @IsBoolean() active?: boolean;
+  @ApiPropertyOptional() @MayBeLeftOut() @IsJsonBoolean() active?: boolean;
   @ApiPropertyOptional({ type: [String] })
   @MayBeLeftOut()
   @IsArray()

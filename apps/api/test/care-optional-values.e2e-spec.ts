@@ -136,6 +136,24 @@ describe('Optional values and times of the care modules (e2e)', () => {
     });
   });
 
+  it.each(['false', null])('never takes %o for a yes or a no', async (active) => {
+    const { staff, child, classmate } = school;
+    const dish = await staff.post('/canteen/dishes', { name: 'Lablabi' }).expect(201);
+    const diet = await staff.post('/meal-plans', { studentId: child.id }).expect(201);
+
+    await staff.patch(`/canteen/dishes/${dish.body.id}`, { active }).expect(400);
+    await staff.patch(`/meal-plans/${diet.body.id}`, { active }).expect(400);
+    await staff.post('/meal-plans', { studentId: classmate.id, active: 'false' }).expect(400);
+
+    const { body: dishes } = await staff.get('/canteen/dishes').expect(200);
+    expect(dishes).toContainEqual(expect.objectContaining({ id: dish.body.id, active: true }));
+    const { body: diets } = await staff.get('/meal-plans').expect(200);
+    expect(diets.items).toEqual([diet.body]);
+    const no = await staff.patch(`/meal-plans/${diet.body.id}`, { active: false }).expect(200);
+    expect(no.body.active).toBe(false);
+    await staff.delete(`/meal-plans/${diet.body.id}`).expect(204);
+  });
+
   it.each([
     ['/canteen-menus', { date: '2027-02-30', main: 'Couscous' }],
     ['/vaccinations', { vaccineName: 'ROR', administeredAt: '2026-02-30' }],
