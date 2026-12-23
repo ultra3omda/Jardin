@@ -48,7 +48,7 @@
 
 - [ ] **Step 1: Tests qui échouent** dans `upstream.test.ts` :
   - `resolveUpstreamUrl` : préfère l'adresse interne, puis la publique, puis l'ancienne `API_URL`, puis `http://localhost:4000` ; ignore les chaînes vides ; lève une erreur pour une adresse non absolue ;
-  - `upstreamFetch` : ajoute `X-Forwarded-For` depuis la requête entrante ; se rabat sur `x-real-ip` ; n'ajoute rien sans les deux ; conserve `Authorization` et `Content-Type` ; ne remplace pas un `X-Forwarded-For` déjà fourni ; transmet méthode et corps ;
+  - `upstreamFetch` : ajoute `X-Forwarded-For` depuis la requête entrante ; ignore `x-real-ip`, que le client peut fournir ; répond `502` si l'API est injoignable ; conserve `Authorization` et `Content-Type` ; ne remplace pas un `X-Forwarded-For` déjà fourni ; transmet méthode et corps ;
   - garde sur les sources : aucun `route.ts` sous `app/api` (hors `health`) ne contient `process.env.NEXT_PUBLIC_API_URL` ni d'appel `fetch(` nu.
 - [ ] **Step 2: Lancer** `pnpm --filter @ecole-saas/web exec vitest run lib/api/upstream.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implémenter `upstream.ts`.**

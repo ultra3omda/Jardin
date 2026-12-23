@@ -64,12 +64,25 @@ describe('upstreamFetch', () => {
     expect(sentHeaders(fetchMock).get('x-forwarded-for')).toBe(VISITOR);
   });
 
-  it('falls back to x-real-ip', async () => {
+  it('ignores x-real-ip, which the reverse proxy does not control', async () => {
     incoming = new Headers({ 'x-real-ip': VISITOR });
 
     await upstreamFetch(TARGET);
 
-    expect(sentHeaders(fetchMock).get('x-forwarded-for')).toBe(VISITOR);
+    expect(sentHeaders(fetchMock).has('x-forwarded-for')).toBe(false);
+  });
+
+  it('answers 502 instead of throwing when the API cannot be reached', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+
+    const response = await upstreamFetch(TARGET);
+
+    expect(response.status).toBe(502);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    await expect(response.json()).resolves.toEqual({
+      code: 'UPSTREAM_UNAVAILABLE',
+      message: 'The API is temporarily unavailable.',
+    });
   });
 
   it('adds nothing when the request carries no visitor address', async () => {
@@ -131,6 +144,7 @@ describe('API proxy routes', () => {
 
     expect(source).not.toMatch(/process\.env\.NEXT_PUBLIC_API_URL/);
     expect(source).not.toMatch(/(?<![A-Za-z.])fetch\(/);
-    expect(source).toContain("from '@/lib/api/upstream'");
+    expect(source).not.toMatch(/globalThis\.fetch|fetch\s+\(/);
+    expect(source).toContain('upstreamFetch(');
   });
 });

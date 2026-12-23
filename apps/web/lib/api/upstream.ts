@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 
 const LOCAL_API_URL = 'http://localhost:4000';
 const FORWARDED_FOR = 'x-forwarded-for';
-const REAL_IP = 'x-real-ip';
+const BAD_GATEWAY = 502;
 
 /**
  * Base address the server side of the web app uses to reach the API.
@@ -39,13 +39,25 @@ export const API_URL = resolveUpstreamUrl(
  * Without it the API sees every visitor of the site as one client — the web
  * server — and they all share a single rate-limit counter and audit address.
  * Only for code that runs inside a request (route handlers, dynamic rendering).
+ *
+ * `x-forwarded-for` is the only header read: the reverse proxy overwrites it,
+ * whereas a client can send its own `x-real-ip`.
+ *
+ * When the API cannot be reached at all (restarting, network), the answer is a
+ * 502 the caller relays like any other upstream status, not an exception.
  */
 export async function upstreamFetch(input: string | URL, init?: RequestInit): Promise<Response> {
   const outgoing = new Headers(init?.headers);
   if (!outgoing.has(FORWARDED_FOR)) {
-    const incoming = headers();
-    const visitor = incoming.get(FORWARDED_FOR) ?? incoming.get(REAL_IP);
+    const visitor = headers().get(FORWARDED_FOR);
     if (visitor) outgoing.set(FORWARDED_FOR, visitor);
   }
-  return fetch(input, { ...init, headers: outgoing });
+  try {
+    return await fetch(input, { ...init, headers: outgoing });
+  } catch {
+    return Response.json(
+      { code: 'UPSTREAM_UNAVAILABLE', message: 'The API is temporarily unavailable.' },
+      { status: BAD_GATEWAY },
+    );
+  }
 }
