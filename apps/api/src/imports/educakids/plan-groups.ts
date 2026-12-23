@@ -48,27 +48,32 @@ export function planGroups(
   const groups = groupsOf(pupils);
   const open = school.classes.filter(({ isDeleted }) => !isDeleted);
   const named = new Map(groups.map((group) => [group.id, matchClass(open, group.name)]));
+  const others = groups.filter(({ id }) => !named.get(id));
   const renamed = renamedClasses(
-    groups.filter(({ id }) => !named.get(id)),
+    sharingAClass(others),
     open.filter((schoolClass) => ![...named.values()].includes(schoolClass)),
     pupilsIn(pupils, school.pupils),
   );
-  const missing = groups.filter(({ id }) => !named.get(id) && !renamed.has(id));
-  const create = [...groupBy(missing, ({ name }) => foldName(name)).values()].flatMap(([group]) =>
-    group ? [{ id: newId(), name: group.name, level: group.level }] : [],
-  );
+  const missing = others.filter(({ name }) => !renamed.has(foldName(name)));
+  const create = sharingAClass(missing).map(({ name, level }) => ({ id: newId(), name, level }));
 
-  const classOf = (groupId: string): KnownClass | NewClass | null =>
-    named.get(groupId) ??
-    renamed.get(groupId) ??
-    matchClass(create, groups.find(({ id }) => id === groupId)?.name ?? '');
+  const classes = new Map(
+    groups.map(({ id, name }): [string, KnownClass | NewClass | null] => [
+      id,
+      named.get(id) ?? renamed.get(foldName(name)) ?? matchClass(create, name),
+    ]),
+  );
+  const classOf = (groupId: string) => classes.get(groupId) ?? null;
   const refsOf = (some: readonly Group[]) => some.map(({ id }) => groupRef(id));
   return {
     create,
     classOf: (groupId) => toRef(classOf(groupId)),
     remarks: [
       ...remarksOn('deleted-classes', refsOf(missing.filter(wasDeletedIn(school.classes)))),
-      ...remarksOn('renamed-classes', refsOf(groups.filter(({ id }) => renamed.has(id)))),
+      ...remarksOn(
+        'renamed-classes',
+        refsOf(others.filter(({ name }) => renamed.has(foldName(name)))),
+      ),
       ...remarksOn(
         'groups-without-educator',
         refsOf(groups.filter(({ id }) => !hasEducator(classOf(id)))),
@@ -96,6 +101,14 @@ function groupsOf(pupils: readonly ExportedPupil[]): Group[] {
   });
 }
 
+/** One group for each class: those that nothing tells apart are in the same one. */
+function sharingAClass(groups: readonly Group[]): Group[] {
+  return [...groupBy(groups, ({ name }) => foldName(name)).values()].flatMap((some) => {
+    const pupilIds = new Set(some.flatMap((group) => [...group.pupilIds]));
+    return some.slice(0, 1).map((group) => ({ ...group, pupilIds }));
+  });
+}
+
 /** The pupils of the export who are in Klasso, and the class they are in there. */
 function pupilsIn(rows: readonly ExportedPupil[], known: School['pupils']): School['pupils'] {
   const exported = new Set(rows.map(({ ekId }) => ekId));
@@ -106,31 +119,32 @@ function pupilsIn(rows: readonly ExportedPupil[], known: School['pupils']): Scho
  * The classes whose group has another name now, changed in Klasso or in EducaKids. Pupils
  * tell: most of one are in the other, or some of them are and the level is the same.
  * Without this the group would come back beside its class, and take the pupils out of it.
- * A class goes to the group that has the most of them.
+ * A class goes to the group that has the most of them; the key is the name of that group.
  */
 function renamedClasses(
   groups: readonly Group[],
   free: readonly KnownClass[],
   pupils: School['pupils'],
 ): ReadonlyMap<string, KnownClass> {
-  const pairs = groups.flatMap(({ id, level, pupilIds }) => {
+  const pairs = groups.flatMap(({ name, level, pupilIds }) => {
     const members = pupils.filter(({ ekId }) => ekId !== null && pupilIds.has(ekId));
     return free.map((schoolClass) => {
       const isInside = ({ classId }: School['pupils'][number]) => classId === schoolClass.id;
       const common = members.filter(isInside).length;
       const isMost = common > members.length / 2 || common > pupils.filter(isInside).length / 2;
       const isSameLevel = foldName(schoolClass.level) === foldName(level);
-      return { id, schoolClass, common, isLikely: isMost || (common > 0 && isSameLevel) };
+      const isLikely = isMost || (common > 0 && isSameLevel);
+      return { key: foldName(name), schoolClass, common, isLikely };
     });
   });
   return pairs
     .filter(({ isLikely }) => isLikely)
     .sort((one, other) => other.common - one.common)
     .reduce<ReadonlyMap<string, KnownClass>>(
-      (found, { id, schoolClass }) =>
-        found.has(id) || [...found.values()].includes(schoolClass)
+      (found, { key, schoolClass }) =>
+        found.has(key) || [...found.values()].includes(schoolClass)
           ? found
-          : new Map([...found, [id, schoolClass]]),
+          : new Map([...found, [key, schoolClass]]),
       new Map(),
     );
 }

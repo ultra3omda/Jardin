@@ -108,6 +108,23 @@ describe('planGroups', () => {
     expect(codes(groups)).toEqual(['renamed-classes groupe#710']);
   });
 
+  it('recognises it for every group that shares it', () => {
+    const groups = plan(
+      [
+        ...['1', '2'].map((ekId) => pupil(ekId, '710', 'Jardin 3 ans: Groupe A')),
+        pupil('3', '711', 'Jardin 3 ans: Groupe A'),
+      ],
+      {
+        classes: [schoolClass('c1', 'Les Papillons')],
+        pupils: ['1', '2', '3'].map((ekId) => inClass(ekId, 'c1')),
+      },
+    );
+
+    expect(groups.create).toEqual([]);
+    expect(groups.classOf('711')).toEqual({ id: 'c1', name: 'Les Papillons' });
+    expect(codes(groups)).toEqual(['renamed-classes groupe#710', 'renamed-classes groupe#711']);
+  });
+
   it('recognises it too when as many pupils have joined those who were in it', () => {
     const groups = plan(
       [
