@@ -77,7 +77,7 @@ function openClassroom({ lines = [AYA, YASSINE], onRecord = withLine }: Classroo
   return recorded;
 }
 
-const statusOf = (name: string) => screen.getByLabelText<HTMLSelectElement>(`Statut de ${name}`);
+const statusOf = (name: string) => screen.getByLabelText<HTMLSelectElement>(`Statut : ${name}`);
 const commentFor = (name: string) =>
   screen.getByLabelText<HTMLInputElement>(`Commentaire pour ${name}`);
 const rowOf = (name: string) => within(screen.getByRole('row', { name: new RegExp(name) }));
@@ -110,7 +110,7 @@ describe('Following what is handed in', () => {
         });
       },
     });
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
 
     await userEvent.selectOptions(statusOf('Aya Ben Ali'), 'SUBMITTED');
     await userEvent.selectOptions(statusOf('Yassine Trabelsi'), 'LATE');
@@ -129,7 +129,7 @@ describe('Following what is handed in', () => {
 
   it('says when a status is not saved, and shows the one that is', async () => {
     openClassroom({ onRecord: () => refuse(503) });
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
 
     await userEvent.selectOptions(statusOf('Aya Ben Ali'), 'SUBMITTED');
 
@@ -141,7 +141,7 @@ describe('Following what is handed in', () => {
 
   it('removes a comment that was emptied, and leaves the status alone', async () => {
     const recorded = openClassroom();
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
     expect(screen.queryByRole('button', { name: /^Enregistrer/ })).toBeNull();
 
     typeComment('Yassine Trabelsi', '');
@@ -155,7 +155,7 @@ describe('Following what is handed in', () => {
 
   it('keeps a comment being written while a status is recorded', async () => {
     const recorded = openClassroom();
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
 
     typeComment('Aya Ben Ali', 'À revoir');
     await userEvent.selectOptions(statusOf('Aya Ben Ali'), 'LATE');
@@ -172,7 +172,7 @@ describe('Following what is handed in', () => {
 
   it('keeps a comment that is not saved, with the reason', async () => {
     openClassroom({ onRecord: () => refuse(503) });
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
 
     typeComment('Aya Ben Ali', 'À revoir');
     await userEvent.click(
@@ -187,7 +187,7 @@ describe('Following what is handed in', () => {
 
   it('tells apart the pupils who left the class, and says when nobody is in it', async () => {
     openClassroom({ lines: [AYA, line('s3', 'Zied Mejri', { inClass: false })] });
-    await screen.findByLabelText('Statut de Aya Ben Ali');
+    await screen.findByLabelText('Statut : Aya Ben Ali');
     expect(rowOf('Zied').getByText("N'est plus dans la classe")).toBeTruthy();
     expect(rowOf('Aya').queryByText("N'est plus dans la classe")).toBeNull();
 

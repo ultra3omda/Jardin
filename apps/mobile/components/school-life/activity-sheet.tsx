@@ -164,8 +164,8 @@ function EnrolmentFields({
   return (
     <>
       <Text style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20, marginBottom: 14 }}>
-        « {activity.name} » : les élèves de {activity.className ?? 'la classe'} venus ce jour-là
-        sont inscrits, même ceux arrivés en retard.
+        « {activity.name} » : les élèves de la classe {activity.className} venus ce jour-là sont
+        inscrits, même ceux arrivés en retard.
       </Text>
       <FormField
         label="Jour de l'appel"

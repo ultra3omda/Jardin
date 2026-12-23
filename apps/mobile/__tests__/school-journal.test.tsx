@@ -348,7 +348,7 @@ describe('the journal of a family', () => {
 
     expect(screen.shows('jeudi 15 octobre 2026')).toBe(true);
     expect(screen.shows('mardi 13 octobre 2026')).toBe(true);
-    const photos = screen.allByRole('image', 'Photo de Aziz Ayari, jeudi 15 octobre 2026');
+    const photos = screen.allByRole('image', 'Photo du jour : Aziz Ayari, jeudi 15 octobre 2026');
     expect(photos).toHaveLength(1);
     expect(screen.texts()).toEqual(expect.arrayContaining(['Peinture', 'Deux fois']));
     expect(screen.allByRole('button')).toEqual([]);

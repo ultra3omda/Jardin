@@ -59,7 +59,7 @@ export function SubmissionRow({ homeworkId, submission }: SubmissionRowProps) {
         <select
           value={status}
           onChange={(event) => recording.mutate({ status: event.target.value as SubmissionStatus })}
-          aria-label={`Statut de ${studentName}`}
+          aria-label={`Statut : ${studentName}`}
           className="h-9 rounded-md border bg-white px-2 text-sm"
         >
           {STATUSES.map((value) => (

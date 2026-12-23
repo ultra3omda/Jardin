@@ -158,7 +158,7 @@ describe('Journal of the day, for the staff', () => {
 
     const lina = await card('Lina Bouzid');
     expect(
-      within(lina).getByRole('img', { name: 'Photo de Lina Bouzid, jeudi 15 octobre 2026' }),
+      within(lina).getByRole('img', { name: 'Photo du jour : Lina Bouzid, jeudi 15 octobre 2026' }),
     ).toHaveAttribute('src', photoUrl);
     expect(lina).toHaveTextContent('2 fois');
     expect(lina).toHaveTextContent('Peinture au doigt');

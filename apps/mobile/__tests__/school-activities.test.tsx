@@ -261,8 +261,8 @@ describe('the activities a parent reads', () => {
 
     expect(screen.shows('mercredi 14 octobre 2026 à 14:30')).toBe(true);
     expect(screen.shows('Les enfants ont vu les lions.')).toBe(true);
-    expect(screen.allByRole('button', 'Voir le rapport PDF de Sortie au zoo')).toHaveLength(1);
-    expect(screen.allByRole('button', 'Voir le rapport PDF de Atelier 0')).toEqual([]);
+    expect(screen.allByRole('button', 'Voir le rapport PDF : Sortie au zoo')).toHaveLength(1);
+    expect(screen.allByRole('button', 'Voir le rapport PDF : Atelier 0')).toEqual([]);
     expect(api.calls).toHaveLength(1);
 
     expect(screen.shows('Atelier 48')).toBe(false);

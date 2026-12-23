@@ -253,7 +253,7 @@ describe('the observations the staff reads', () => {
     const screen = await open(<ManageObservationsScreen />, TEACHER);
 
     await screen.press('Rendre visible aux parents : Reconnaît les couleurs');
-    expect(screen.shows('Les parents de Lina Ben Ali sont prévenus tout de suite')).toBe(true);
+    expect(screen.shows('sur Lina Ben Ali : ses parents sont prévenus tout de suite')).toBe(true);
     expect(api.callsTo(CHANGE)).toEqual([]);
     await screen.press('Rendre visible');
 

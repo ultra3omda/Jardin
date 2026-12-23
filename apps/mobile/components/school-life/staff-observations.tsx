@@ -95,17 +95,17 @@ interface QuestionProps {
 
 /** Asks before the parents are told about an observation: that cannot be taken back. */
 function Sharing({ observation, onClose }: QuestionProps) {
-  const { id, studentName, visibleToParent: isShared } = observation;
+  const { id, title, studentName, visibleToParent: isShared } = observation;
   const texts = isShared
     ? {
         title: 'Masquer cette observation aux parents ?',
-        message: `Les parents de ${studentName} ne pourront plus la lire.`,
+        message: `« ${title} », sur ${studentName} : ses parents ne pourront plus la lire.`,
         confirmLabel: 'Masquer',
         notDone: 'Les parents voient toujours cette observation.',
       }
     : {
         title: 'Rendre cette observation visible aux parents ?',
-        message: `Les parents de ${studentName} sont prévenus tout de suite et peuvent la lire.`,
+        message: `« ${title} », sur ${studentName} : ses parents sont prévenus tout de suite et peuvent la lire.`,
         confirmLabel: 'Rendre visible',
         notDone: "L'observation reste réservée à l'équipe.",
       };

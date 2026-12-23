@@ -61,7 +61,7 @@ function JournalPhoto({ entry: { photoUrl, studentName, date } }: { entry: Daily
       {/* eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known */}
       <img
         src={photoUrl}
-        alt={`Photo de ${studentName}, ${formatDay(date, 'full')}`}
+        alt={`Photo du jour : ${studentName}, ${formatDay(date, 'full')}`}
         loading="lazy"
         className="aspect-[4/3] w-full bg-paper-100 object-cover"
       />

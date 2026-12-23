@@ -106,7 +106,7 @@ function Report({ activity, report }: { activity: Activity; report: ActivityRepo
               source={{ uri: url }}
               accessible
               accessibilityRole="image"
-              accessibilityLabel={`Photo ${index + 1} de ${activity.name}`}
+              accessibilityLabel={`Photo ${index + 1} : ${activity.name}`}
               style={{
                 width: THUMB_SIZE,
                 height: THUMB_SIZE,
@@ -146,7 +146,7 @@ function PdfButton({ activity }: { activity: Activity }) {
         disabled={isOpening}
         accessibilityRole="button"
         aria-busy={isOpening}
-        accessibilityLabel={`Voir le rapport PDF de ${activity.name}`}
+        accessibilityLabel={`Voir le rapport PDF : ${activity.name}`}
         style={{
           flexDirection: 'row',
           alignItems: 'center',

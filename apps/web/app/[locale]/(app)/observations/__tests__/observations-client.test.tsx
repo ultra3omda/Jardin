@@ -215,7 +215,7 @@ describe('An observation already written', () => {
     openSchool({ onWrite: () => TALE });
     openPage();
     await open('Rendre visible aux parents : Raconte une histoire');
-    expect(inDialog().getByText(/les parents de Lina Ben Ali sont prévenus/i)).toBeTruthy();
+    expect(inDialog().getByText(/sur Lina Ben Ali : ses parents sont prévenus/)).toBeTruthy();
     expect(sent()).toEqual([]);
 
     await press('Rendre visible');

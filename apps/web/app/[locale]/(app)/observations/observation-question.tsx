@@ -39,18 +39,18 @@ export function ObservationRemoval({ observation, onDone, onCancel }: Observatio
 
 /** Asks before the parents are told about an observation: that cannot be taken back. */
 export function ObservationSharing({ observation, onDone, onCancel }: ObservationQuestionProps) {
-  const { id, studentName, visibleToParent: isShared } = observation;
+  const { id, title, studentName, visibleToParent: isShared } = observation;
   const texts = isShared
     ? {
         title: 'Masquer cette observation aux parents ?',
-        description: `Les parents de ${studentName} ne pourront plus la lire.`,
+        description: `« ${title} », sur ${studentName} : ses parents ne pourront plus la lire.`,
         confirmLabel: 'Masquer',
         done: 'Observation masquée aux parents.',
         notDone: 'Les parents voient toujours cette observation.',
       }
     : {
         title: 'Rendre cette observation visible aux parents ?',
-        description: `Les parents de ${studentName} sont prévenus tout de suite et peuvent la lire.`,
+        description: `« ${title} », sur ${studentName} : ses parents sont prévenus tout de suite et peuvent la lire.`,
         confirmLabel: 'Rendre visible',
         done: 'Observation visible par les parents.',
         notDone: "L'observation reste réservée à l'équipe.",

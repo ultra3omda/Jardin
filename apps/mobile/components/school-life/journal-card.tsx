@@ -48,7 +48,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
           source={{ uri: entry.photoUrl }}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Photo de ${entry.studentName}, ${formatLongDay(entry.date)}`}
+          accessibilityLabel={`Photo du jour : ${entry.studentName}, ${formatLongDay(entry.date)}`}
           style={{
             width: '100%',
             aspectRatio: 4 / 3,

@@ -43,7 +43,7 @@ function HomeworkCard({ homework }: { homework: Homework }) {
     <Pressable
       onPress={() => router.push({ pathname: '/(app)/pedagogy/homework/[id]', params: { id } })}
       accessibilityRole="button"
-      accessibilityLabel={`Suivi de ${title}, ${className}`}
+      accessibilityLabel={`Suivi : ${title}, ${className}`}
       style={{
         backgroundColor: colors.white,
         borderRadius: radius.lg,
