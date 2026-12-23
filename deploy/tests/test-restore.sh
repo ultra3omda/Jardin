@@ -58,6 +58,16 @@ test_restore() {
     "$([[ "$restored" -gt 0 && "$stopped" -gt "$restored" && "$renamed" -gt "$stopped" && "$migrated" -gt "$renamed" && "$started" -gt "$migrated" ]] && echo yes || echo "$restored $stopped $renamed $migrated $started")"
   assert_not_contains 'never drops the replaced database' "$(cat "$STUB_LOG")" 'dropdb'
   assert_contains 'says where the replaced database is' "$(cat "$SANDBOX/restore.out")" '_before_'
+  # The monthly trial takes the most recent dump by itself.
+  : > "$STUB_LOG"
+  mkdir -p "$KLASSO_ROOT/prod/backups/daily"
+  echo older > "$KLASSO_ROOT/prod/backups/daily/klasso-prod-20260101T020000Z.dump"
+  echo newer > "$KLASSO_ROOT/prod/backups/daily/klasso-prod-20260102T020000Z.dump"
+  run_restore prod latest
+  assert_eq '"latest" restores the most recent dump' '0 newer' "$RESTORE_CODE $(cat "$STUB_LOG.restored")"
+  rm "$KLASSO_ROOT"/prod/backups/daily/*
+  run_restore prod latest
+  assert_eq '"latest" without any dump fails' 64 "$RESTORE_CODE"
   local schema table unknown=''
   schema="$TESTS_DIR/../../apps/api/prisma/schema.prisma"
   for table in $(grep -oE 'count_rows [A-Za-z_]+' "$BIN_DIR/restore.sh" | cut -d ' ' -f 2 | sort -u); do

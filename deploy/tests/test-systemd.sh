@@ -33,4 +33,35 @@ test_systemd() {
   assert_eq 'the timer is enabled through timers.target' 'timers.target' "$(unit_value "$timer" WantedBy)"
   assert_eq 'the timer starts the service of the same instance' \
     'klasso-backup@%i.service' "$(unit_value "$timer" Unit)"
+  assert_eq 'a failed backup writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
+
+  local name
+  for name in klasso-stack@ klasso-watch klasso-alert@ klasso-restore-check@; do
+    service="$unit_dir/$name.service"
+    assert_eq "$name: runs once per activation" 'oneshot' "$(unit_value "$service" Type)"
+    assert_eq "$name: runs as the deployment user" 'klasso-deploy' "$(unit_value "$service" User)"
+    assert_eq "$name: cannot gain rights" 'true' "$(unit_value "$service" NoNewPrivileges)"
+    assert_eq "$name: a run that hangs is stopped" 'yes' "$([[ -n "$(unit_value "$service" TimeoutStartSec)" ]] && echo yes || echo no)"
+    assert_eq "$name: runs a script that exists" 'yes' \
+      "$([[ -x "$BIN_DIR/$(unit_value "$service" ExecStart | sed 's#^/mnt/klasso/bin/##; s/ .*//')" ]] && echo yes || echo no)"
+  done
+
+  service="$unit_dir/klasso-stack@.service"
+  assert_eq 'the containers start once the data disk is mounted' '/mnt/klasso' "$(unit_value "$service" RequiresMountsFor)"
+  assert_eq 'and once Docker runs' 'docker.service' "$(unit_value "$service" After)"
+  assert_contains 'at boot, and when the disk comes back later' "$(unit_value "$service" WantedBy)" 'mnt-klasso.mount'
+  assert_contains 'at boot' "$(unit_value "$service" WantedBy)" 'multi-user.target'
+
+  # An alert about a failed alert would never end.
+  assert_eq 'the alert has no alert of its own' '' "$(unit_value "$unit_dir/klasso-alert@.service" OnFailure)"
+  assert_contains 'the alert can read the journal of the failed unit' \
+    "$(unit_value "$unit_dir/klasso-alert@.service" SupplementaryGroups)" 'systemd-journal'
+
+  assert_eq 'the watch runs every five minutes' '*:0/5' "$(unit_value "$unit_dir/klasso-watch.timer" OnCalendar)"
+  assert_eq 'a backup is tried every month' 'monthly' "$(unit_value "$unit_dir/klasso-restore-check@.timer" OnCalendar)"
+  assert_eq 'a failed trial writes to the owner' 'klasso-alert@%n.service' \
+    "$(unit_value "$unit_dir/klasso-restore-check@.service" OnFailure)"
+  for timer in "$unit_dir"/*.timer; do
+    assert_eq "$(basename "$timer") can be enabled" 'timers.target' "$(unit_value "$timer" WantedBy)"
+  done
 }

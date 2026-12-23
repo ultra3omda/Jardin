@@ -5,6 +5,9 @@
 #   restore.sh <env> <dump>             trial: restores beside the database in
 #                                       service, counts what came back, removes
 #                                       the copy. Nothing changes for visitors.
+#                                       `latest` stands for the last daily dump;
+#                                       klasso-restore-check@.timer does this
+#                                       every month.
 #   restore.sh <env> <dump> --replace   same, then puts the copy in service. The
 #                                       replaced database is kept, renamed.
 set -euo pipefail
@@ -17,6 +20,9 @@ env="${1:-}"
 dump="${2:-}"
 mode="${3:-trial}"
 require_env "$env"
+if [[ "$dump" == 'latest' ]]; then
+  dump="$(find "$(env_dir "$env")/backups/daily" -maxdepth 1 -type f -name '*.dump' 2> /dev/null | sort | tail -n 1)"
+fi
 [[ -f "$dump" && -s "$dump" ]] || die "$EXIT_USAGE" 'usage: restore.sh <env> <dump file> [--replace]'
 case "$mode" in
   trial | --replace) ;;

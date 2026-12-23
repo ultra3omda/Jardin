@@ -1,0 +1,13 @@
+# Runs klasso-restore-check@<env>.service once a month.
+#   systemctl enable --now klasso-restore-check@prod.timer
+[Unit]
+Description=Monthly Klasso restoration trial (%i)
+
+[Timer]
+OnCalendar=monthly
+RandomizedDelaySec=6h
+Persistent=true
+Unit=klasso-restore-check@%i.service
+
+[Install]
+WantedBy=timers.target
