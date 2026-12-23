@@ -128,7 +128,8 @@
       "ORGANIZATION_NOT_FOUND": "Este centro no existe o ya no existe.",
       "ORGANIZATION_NOT_OWNED": "Otra persona se ocupa de este centro.",
       "CONTRACT_FILE_UNKNOWN": "El archivo del contrato no ha llegado. Elígelo y envíalo de nuevo.",
-      "CONTRACT_NOT_FOUND": "No se encuentra este contrato."
+      "CONTRACT_NOT_FOUND": "No se encuentra este contrato.",
+      "IMPORT_BUSY": "Se está leyendo otro archivo. Vuelve a intentarlo dentro de un minuto."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

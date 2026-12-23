@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import type { NewAccount } from '@/lib/api/imports';
 import { downloadCsv, toCsv } from '@/lib/ui/export-csv';
 
-const TITLE = 'Mots de passe provisoires';
+const TITLE = 'Mots de passe temporaires';
 const HEAD = 'px-3 py-2 text-start text-xs font-semibold text-muted-foreground';
 
 const save = (accounts: NewAccount[], listId: string) =>
@@ -12,7 +12,7 @@ const save = (accounts: NewAccount[], listId: string) =>
       { header: 'Prénom', value: ({ firstName }) => firstName },
       { header: 'Nom', value: ({ lastName }) => lastName },
       { header: 'Email', value: ({ email }) => email },
-      { header: 'Mot de passe provisoire', value: ({ tempPassword }) => tempPassword },
+      { header: 'Mot de passe temporaire', value: ({ tempPassword }) => tempPassword },
     ]),
   );
 

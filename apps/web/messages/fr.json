@@ -128,7 +128,8 @@
       "ORGANIZATION_NOT_FOUND": "Cet établissement n'existe pas ou n'existe plus.",
       "ORGANIZATION_NOT_OWNED": "Cet établissement est suivi par quelqu'un d'autre.",
       "CONTRACT_FILE_UNKNOWN": "Le fichier du contrat n'a pas été reçu. Choisissez-le et envoyez-le à nouveau.",
-      "CONTRACT_NOT_FOUND": "Ce contrat est introuvable."
+      "CONTRACT_NOT_FOUND": "Ce contrat est introuvable.",
+      "IMPORT_BUSY": "Un autre fichier est en cours de lecture. Réessayez dans une minute."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

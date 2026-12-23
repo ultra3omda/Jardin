@@ -164,7 +164,7 @@ describe('Importing a list', () => {
     expect(screen.getByRole('row', { name: /^4 .*lina@ecole.*une autre ligne/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Importer 1 ligne' }));
 
-    const accounts = await screen.findByRole('table', { name: 'Mots de passe provisoires' });
+    const accounts = await screen.findByRole('table', { name: 'Mots de passe temporaires' });
     expect(within(accounts).getByRole('row', { name: /Lina Ben Ali.*abc-def/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Télécharger ces mots de passe' }));
     expect(save).toHaveBeenCalledWith('comptes-parents.csv', expect.stringContaining('abc-def'));
@@ -185,6 +185,14 @@ describe('Importing a list', () => {
 
     expect(await screen.findByRole('button', { name: 'Importer 2 lignes' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says to wait when another file is being read', async () => {
+    await send({ [DIETS]: () => refuseWith(503, 'IMPORT_BUSY') });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Un autre fichier est en cours de lecture. Réessayez dans une minute.',
+    );
   });
 
   it('forgets the file when another list is chosen: it was not checked for that one', async () => {

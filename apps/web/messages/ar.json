@@ -128,7 +128,8 @@
       "ORGANIZATION_NOT_FOUND": "هذه المؤسسة غير موجودة أو لم تعد موجودة.",
       "ORGANIZATION_NOT_OWNED": "يتابع هذه المؤسسة شخص آخر.",
       "CONTRACT_FILE_UNKNOWN": "لم يصل ملف العقد. اختره وأرسله من جديد.",
-      "CONTRACT_NOT_FOUND": "تعذّر العثور على هذا العقد."
+      "CONTRACT_NOT_FOUND": "تعذّر العثور على هذا العقد.",
+      "IMPORT_BUSY": "تجري قراءة ملف آخر. أعد المحاولة بعد دقيقة."
     },
     "notice": {
       "session-expired": "انتهت جلستك، سجّل الدخول من جديد.",

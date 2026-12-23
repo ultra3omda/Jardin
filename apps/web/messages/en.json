@@ -128,7 +128,8 @@
       "ORGANIZATION_NOT_FOUND": "This school does not exist, or no longer does.",
       "ORGANIZATION_NOT_OWNED": "Someone else looks after this school.",
       "CONTRACT_FILE_UNKNOWN": "The contract file did not arrive. Choose it and send it again.",
-      "CONTRACT_NOT_FOUND": "This contract cannot be found."
+      "CONTRACT_NOT_FOUND": "This contract cannot be found.",
+      "IMPORT_BUSY": "Another file is being read. Try again in a minute."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
