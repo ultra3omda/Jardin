@@ -178,12 +178,14 @@ describe('Removing a bus line', () => {
   });
 
   it('says that the line is still there when it could not be removed', async () => {
-    const { screen } = await openLines(1, () => json(503, { message: 'Service indisponible.' }));
+    const { screen } = await openLines(1, () => json(503, {}));
 
     await screen.press('Supprimer Ligne Nord');
     await screen.press('Supprimer');
 
-    expect(screen.texts()).toContain("Rien n'est supprimé. Service indisponible.");
+    expect(screen.texts()).toContain(
+      "Rien n'est supprimé. Le serveur ne répond pas correctement. Réessayez dans quelques instants.",
+    );
     expect(screen.texts()).toContain('Ligne Nord');
   });
 });

@@ -345,7 +345,8 @@ describe('the sheet', () => {
   it('says in colours that can be read what is saved, what is not, and why', async () => {
     let isRefused = true;
     installSheet({
-      [PUT]: (call) => (isRefused ? json(400, { message: 'Refusée.' }) : record(call)),
+      [PUT]: (call) =>
+        isRefused ? json(400, { code: 'PERIOD_CLOSED', message: 'Refusée.' }) : record(call),
     });
     const screen = await openSheet();
     const { placeholderTextColor } = screen.field('Note de Lina Ben Ali').props;

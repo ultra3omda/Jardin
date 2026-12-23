@@ -7,6 +7,8 @@
  */
 import { readAccessToken } from '@/lib/auth/access-token';
 
+import { refusalText } from './refusal-text';
+
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 /** Enough for a slow 3G answer, without leaving a screen waiting forever. */
@@ -97,18 +99,11 @@ function networkError(httpStatus = 0): ApiError {
 }
 
 async function errorFrom(response: Response): Promise<ApiError> {
-  const body = (await response.json().catch(() => null)) as {
-    message?: string | string[];
+  const body = ((await response.json().catch(() => null)) ?? {}) as {
     code?: string;
     [key: string]: unknown;
-  } | null;
-  const message = Array.isArray(body?.message) ? body.message.join('. ') : body?.message;
-  return new ApiError(
-    response.status,
-    message ?? 'Le serveur ne répond pas correctement. Réessayez dans quelques instants.',
-    body?.code,
-    body ?? {},
-  );
+  };
+  return new ApiError(response.status, refusalText(response.status, body), body.code, body);
 }
 
 /** An endpoint that answers `null` sends no body at all: that is a value, not a parse error. */

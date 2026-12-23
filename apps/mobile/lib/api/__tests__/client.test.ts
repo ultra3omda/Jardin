@@ -36,24 +36,36 @@ describe('fetchApi errors', () => {
     expect(error.details?.availableTenantSlugs).toEqual(['smiley', 'demo-ecole']);
   });
 
-  it('keeps message and status, and leaves code undefined for plain errors', async () => {
-    installFakeApi({ 'GET /x': () => json(401, { message: 'Invalid credentials' }) });
-
-    const error = await errorOf(fetchApi('/x', {}, false));
-
-    expect(error.status).toBe(401);
-    expect(error.message).toBe('Invalid credentials');
-    expect(error.code).toBeUndefined();
-  });
-
-  it('reads the list of messages sent by a validation error', async () => {
+  it('says a refusal in the words of the server when they are meant for users', async () => {
+    const message = 'Ce palier est limité à 50 élèves.';
     installFakeApi({
-      'POST /x': () => json(400, { message: ['Le nom est requis', 'La date est invalide'] }),
+      'POST /x': () => json(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message }),
     });
 
     const error = await errorOf(fetchApi('/x', { method: 'POST' }, false));
 
-    expect(error.message).toBe('Le nom est requis. La date est invalide');
+    expect(error.message).toBe(message);
+  });
+
+  it.each([
+    [400, { message: ['title must be longer than or equal to 3 characters'] }, /pas valides/],
+    [400, { code: 'STUDENT_REQUIRED' }, /pas valides/],
+    [401, { message: 'Invalid credentials' }, /reconnectez-vous/],
+    [403, { message: 'Requires one of roles: SCHOOL_ADMIN' }, /droits/],
+    [404, { code: 'CLASS_NOT_FOUND' }, /introuvable/],
+    [409, { code: 'IN_USE', message: 'IN_USE' }, /données existantes/],
+    [413, { message: 'request entity too large' }, /trop volumineux/],
+    [429, { message: 'ThrottlerException: Too Many Requests' }, /Patientez/],
+    [500, { message: 'Internal server error' }, /ne répond pas correctement/],
+    [418, null, /ne répond pas correctement/],
+  ])('never shows the technical text of a %i', async (status, body, sentence) => {
+    installFakeApi({ 'GET /x': () => json(status, body) });
+
+    const error = await errorOf(fetchApi('/x', {}, false));
+
+    expect(error.status).toBe(status);
+    expect(error.message).toMatch(sentence);
+    expect(error.code).toBe(body && 'code' in body ? body.code : undefined);
   });
 
   it('stays readable when an error has no JSON body', async () => {
@@ -135,7 +147,10 @@ describe('fetchApiBlob', () => {
   });
 
   it('fails with the API message, not with an unreadable file', async () => {
-    installFakeApi({ 'GET /report.pdf': () => json(404, { message: 'Bulletin introuvable' }) });
+    installFakeApi({
+      'GET /report.pdf': () =>
+        json(404, { code: 'BULLETIN_NOT_ISSUED', message: 'Bulletin introuvable' }),
+    });
 
     const error = await errorOf(fetchApiBlob('/report.pdf'));
 
