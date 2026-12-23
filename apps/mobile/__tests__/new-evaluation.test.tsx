@@ -143,11 +143,22 @@ describe('a new evaluation', () => {
       'Matière requise',
       'Période requise',
       'Titre requis',
-      "Ce jour n'existe pas (AAAA-MM-JJ).",
+      "Ce jour n'existe pas.",
       'Le barème va de 0,01 à 1000.',
     ]) {
       expect(screen.shows(problem)).toBe(true);
     }
+  });
+
+  it('tells how to write a date typed the French way, as the other forms do', async () => {
+    installForm();
+    const screen = await openForm();
+
+    await screen.type('Date', '21/12/2026');
+    await screen.press('Créer');
+
+    expect(screen.shows('Format AAAA-MM-JJ')).toBe(true);
+    expect(screen.shows("Ce jour n'existe pas")).toBe(false);
   });
 
   it('never says that a school has no class when they could not be loaded', async () => {

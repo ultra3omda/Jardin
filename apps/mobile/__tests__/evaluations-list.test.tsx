@@ -124,13 +124,13 @@ describe('the list of evaluations', () => {
     const api = installList([test('1')]);
     const screen = await openList();
 
-    await screen.press('Période. Toutes les périodes');
+    await screen.press('Période. Toutes');
     await screen.press('Trimestre 2');
-    await screen.press('Classe. Toutes les classes');
+    await screen.press('Classe. Toutes');
     await screen.press('CP-A (2025-2026)');
     expect(asked(api).at(-1)).toEqual({ page: '1', classId: 'c-old' });
 
-    await screen.press('Période. Toutes les périodes');
+    await screen.press('Période. Toutes');
     expect(screen.allByRole('button', 'Trimestre 2')).toHaveLength(0);
     await screen.press('Trimestre 1 (2025-2026)');
     expect(asked(api).at(-1)).toEqual({ page: '1', classId: 'c-old', gradePeriodId: 't-old' });

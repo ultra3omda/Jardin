@@ -7,6 +7,9 @@ import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useAuthStore } from '@/lib/auth/store';
 import { useYearlyChoices } from '@/lib/grades/school-terms';
 
+/** Short: each field is half as wide as the phone, under its own label. */
+const EVERYTHING = { value: '', label: 'Toutes' };
+
 interface EvaluationFilterBarProps {
   filters: EvaluationFilters;
   onChange: (filters: EvaluationFilters) => void;
@@ -35,7 +38,7 @@ export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarPr
           label="Classe"
           value={filters.classId ?? ''}
           onChange={chooseClass}
-          options={[{ value: '', label: 'Toutes les classes' }, ...choices.ofClasses(classes)]}
+          options={[EVERYTHING, ...choices.ofClasses(classes)]}
         />
       </View>
       <View style={{ flex: 1 }}>
@@ -43,10 +46,7 @@ export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarPr
           label="Période"
           value={filters.gradePeriodId ?? ''}
           onChange={(gradePeriodId) => onChange({ ...filters, gradePeriodId })}
-          options={[
-            { value: '', label: 'Toutes les périodes' },
-            ...choices.ofTerms(termsOf(filters.classId)),
-          ]}
+          options={[EVERYTHING, ...choices.ofTerms(termsOf(filters.classId))]}
         />
       </View>
     </View>

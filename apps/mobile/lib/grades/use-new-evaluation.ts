@@ -42,7 +42,8 @@ function problemsOf(values: NewEvaluationValues): Problems {
     ['subjectId', values.subjectId !== '', 'Matière requise'],
     ['gradePeriodId', values.gradePeriodId !== '', 'Période requise'],
     ['title', values.title.trim() !== '', 'Titre requis'],
-    ['date', isCalendarDay(values.date), "Ce jour n'existe pas (AAAA-MM-JJ)."],
+    ['date', ISO_DAY.test(values.date), 'Format AAAA-MM-JJ'],
+    ['date', !ISO_DAY.test(values.date) || isCalendarDay(values.date), "Ce jour n'existe pas."],
     ['maxScore', isScale(values.maxScore), 'Le barème va de 0,01 à 1000.'],
   ];
   return Object.fromEntries(

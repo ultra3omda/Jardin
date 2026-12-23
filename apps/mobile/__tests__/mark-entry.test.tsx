@@ -301,7 +301,7 @@ describe('a mark that is cleared', () => {
     expect(screen.shows('Supprimer 1 note ?')).toBe(true);
     expect(screen.shows('BEN ALI Lina (12/20)')).toBe(true);
     expect(api.callsTo(removalOf('lina'))).toHaveLength(0);
-    await screen.press('Supprimer et enregistrer');
+    await screen.press('Supprimer');
     await screen.settle();
 
     expect(api.callsTo(removalOf('lina'))).toHaveLength(1);
@@ -334,7 +334,7 @@ describe('a mark that is cleared', () => {
 
     await screen.type('Note de Lina Ben Ali', '');
     await screen.press(SAVE);
-    await screen.press('Supprimer et enregistrer');
+    await screen.press('Supprimer');
     await screen.settle();
 
     expect(screen.shows('Notes enregistrées')).toBe(true);

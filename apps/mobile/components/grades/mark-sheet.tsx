@@ -54,7 +54,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
         visible={asksRemoval}
         title={`Supprimer ${removals.length} note${removals.length > 1 ? 's' : ''} ?`}
         message={removalText(removals, evaluation.maxScore)}
-        confirmLabel="Supprimer et enregistrer"
+        confirmLabel="Supprimer"
         destructive
         onConfirm={() => {
           setAsksRemoval(false);
