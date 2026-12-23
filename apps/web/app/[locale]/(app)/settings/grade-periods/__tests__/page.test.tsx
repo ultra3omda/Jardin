@@ -1,0 +1,217 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { closeSchool, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  accepts,
+  fakeGradebook,
+  gradebookTab,
+  refuses,
+  TERMS,
+  todayIs,
+} from '@/lib/grades/__tests__/fake-gradebook';
+import GradePeriodsSettingsPage from '../page';
+
+const replace = vi.fn();
+vi.mock('@/i18n/routing', () => ({
+  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
+  useRouter: () => ({ replace }),
+}));
+
+const LIST = '/api/grade-periods';
+const terms = { [LIST]: () => ({ items: TERMS, total: TERMS.length }) };
+
+const open = () => {
+  render(<GradePeriodsSettingsPage />, { wrapper: gradebookTab() });
+  return userEvent.setup();
+};
+const press = async (user: UserEvent, name: string | RegExp) =>
+  user.click(await screen.findByRole('button', { name }));
+const answer = (user: UserEvent, name: string) =>
+  user.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+async function fill(user: UserEvent, label: RegExp, value: string) {
+  await user.clear(screen.getByLabelText(label));
+  if (value) await user.type(screen.getByLabelText(label), value);
+}
+
+beforeEach(() => {
+  todayIs('2027-02-10');
+  signIn('SCHOOL_ADMIN');
+});
+afterEach(() => {
+  closeSchool();
+  vi.useRealTimers();
+  replace.mockClear();
+});
+
+describe('the terms of a school', () => {
+  it('say which year they belong to, and which one runs', async () => {
+    fakeGradebook(terms);
+    open();
+
+    const rows = (await screen.findAllByRole('row')).slice(1).map((row) => row.textContent);
+    expect(rows).toEqual([
+      expect.stringContaining('Trimestre 12026-202715/09/202619/12/2026Clôturée'),
+      expect.stringContaining('Trimestre 22026-202704/01/202720/03/2027En cours'),
+      expect.stringContaining('Trimestre 32026-202705/04/202730/06/2027Ouverte'),
+      expect.stringContaining('Trimestre 32025-202606/04/202630/06/2026Ouverte'),
+    ]);
+  });
+
+  it('are closed once confirmed', async () => {
+    const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t2`]: accepts() });
+    const user = open();
+
+    await press(user, 'Clôturer Trimestre 2 2026-2027');
+    expect(screen.getByRole('dialog')).toHaveTextContent('ne pourront plus être modifiées');
+    expect(sent).toEqual([]);
+    await answer(user, 'Clôturer');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sent.map(({ body }) => body)).toEqual([{ isClosed: true }]);
+  });
+
+  it('can be reopened, knowing that it leaves a trace', async () => {
+    const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t1`]: accepts() });
+    const user = open();
+    expect(await screen.findByRole('row', { name: /Trimestre 1/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Clôturer Trimestre 1/ })).not.toBeInTheDocument();
+
+    await press(user, 'Rouvrir Trimestre 1 2026-2027');
+    expect(screen.getByRole('dialog')).toHaveTextContent('enregistrée à votre nom');
+    await answer(user, 'Rouvrir');
+
+    await waitFor(() => expect(sent.map(({ body }) => body)).toEqual([{ isClosed: false }]));
+  });
+
+  it('are kept when they contain tests, with the reason', async () => {
+    fakeGradebook(terms, { [`DELETE ${LIST}/t3`]: refuses(400, 'PERIOD_IN_USE') });
+    const user = open();
+
+    await press(user, 'Supprimer Trimestre 3 2026-2027');
+    await answer(user, 'Supprimer');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cette période contient des évaluations ou des bulletins',
+    );
+  });
+
+  it('are not said to be missing when they could not be loaded', async () => {
+    let isDown = true;
+    fakeGradebook({ [LIST]: () => (isDown ? refuse(503) : { items: TERMS }) });
+    const user = open();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger');
+    expect(screen.queryByText(/Aucune période/)).not.toBeInTheDocument();
+
+    isDown = false;
+    await press(user, 'Réessayer');
+
+    expect(await screen.findByRole('row', { name: /Trimestre 1/ })).toBeInTheDocument();
+  });
+
+  it('are settings for the direction only', async () => {
+    signIn('TEACHER');
+    const { requested } = fakeGradebook(terms);
+    open();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
+    expect(requested).toEqual([]);
+  });
+});
+
+describe('the term form', () => {
+  it('says which school year the dates are in', async () => {
+    const { sent } = fakeGradebook(terms, { [`POST ${LIST}`]: accepts() });
+    const user = open();
+
+    await press(user, 'Nouveau trimestre');
+    await fill(user, /Nom/, 'Trimestre 1');
+    await fill(user, /Date de début/, '2027-08-30');
+    expect(screen.getByText('Année scolaire 2027-2028')).toBeInTheDocument();
+    await fill(user, /Date de fin/, '2027-12-18');
+    await press(user, 'Créer');
+
+    await waitFor(() =>
+      expect(sent.map(({ body }) => body)).toEqual([
+        { name: 'Trimestre 1', startDate: '2027-08-30', endDate: '2027-12-18' },
+      ]),
+    );
+  });
+
+  it('starts from the term it was opened for, and does not move it to another year', async () => {
+    const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t1`]: accepts() });
+    const user = open();
+
+    await press(user, 'Modifier Trimestre 3 2025-2026');
+    await press(user, 'Annuler');
+    await press(user, 'Modifier Trimestre 1 2026-2027');
+    expect(screen.getByLabelText(/Nom/)).toHaveValue('Trimestre 1');
+    expect(screen.getByLabelText(/Date de début/)).toHaveValue('2026-09-15');
+
+    await fill(user, /Date de début/, '2027-09-15');
+    await fill(user, /Date de fin/, '2027-12-18');
+    await press(user, 'Enregistrer');
+    expect(
+      await screen.findByText(/pas dans l'année 2026-2027 : créez plutôt une nouvelle période/),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([]);
+
+    await fill(user, /Date de début/, '2026-09-20');
+    await fill(user, /Date de fin/, '2026-12-19');
+    await press(user, 'Enregistrer');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toEqual({
+      name: 'Trimestre 1',
+      startDate: '2026-09-20',
+      endDate: '2026-12-19',
+    });
+  });
+
+  it('waits for a whole date: a year can be typed with five digits', async () => {
+    const { sent } = fakeGradebook(terms);
+    const user = open();
+
+    await press(user, 'Nouveau trimestre');
+    await fill(user, /Nom/, 'Trimestre 1');
+    fireEvent.change(screen.getByLabelText(/Date de début/), { target: { value: '20277-09-15' } });
+    fireEvent.change(screen.getByLabelText(/Date de fin/), { target: { value: '20277-12-18' } });
+    await press(user, 'Créer');
+
+    expect(await screen.findByText('Choisissez la date de début.')).toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
+
+  it('refuses dates that are missing or in the wrong order', async () => {
+    const { sent } = fakeGradebook(terms);
+    const user = open();
+
+    await press(user, 'Nouveau trimestre');
+    await press(user, 'Créer');
+    expect(await screen.findByText('Donnez un nom à la période.')).toBeInTheDocument();
+    expect(screen.getByText('Choisissez la date de début.')).toBeInTheDocument();
+    expect(screen.getByText('Choisissez la date de fin.')).toBeInTheDocument();
+
+    await fill(user, /Nom/, 'Trimestre 1');
+    await fill(user, /Date de début/, '2027-12-18');
+    await fill(user, /Date de fin/, '2027-09-15');
+    await press(user, 'Créer');
+
+    expect(
+      await screen.findByText('La date de fin doit être après la date de début.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
+
+  it('keeps what was typed when the name is taken', async () => {
+    fakeGradebook(terms, { [`PATCH ${LIST}/t2`]: refuses(400, 'PERIOD_ALREADY_EXISTS') });
+    const user = open();
+
+    await press(user, 'Modifier Trimestre 2 2026-2027');
+    await fill(user, /Nom/, 'Trimestre 1');
+    await press(user, 'Enregistrer');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une période porte déjà ce nom');
+    expect(screen.getByLabelText(/Nom/)).toHaveValue('Trimestre 1');
+  });
+});

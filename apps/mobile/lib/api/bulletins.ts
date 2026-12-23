@@ -14,6 +14,8 @@ export interface ChildBulletinEntry {
   gradePeriodId: string;
   gradePeriodName: string;
   schoolYear: string;
+  /** The class written on the card: the one of that year, not of today. */
+  className: string | null;
   generatedAt: string;
 }
 
@@ -33,9 +35,11 @@ export function useMyChildrenBulletins() {
   });
 }
 
-export const canDownloadBulletin = Platform.OS === 'web';
-
-/** Web-only : récupère le PDF (authentifié) et déclenche le téléchargement. */
+/**
+ * Web-only : récupère le PDF (authentifié) et déclenche le téléchargement.
+ * L'adresse du fichier reste valable jusqu'à la fermeture de la page : Safari
+ * ne lit le fichier qu'après le clic, et un bulletin ne pèse que quelques dizaines de Ko.
+ */
 export async function downloadBulletinPdf(
   studentId: string,
   gradePeriodId: string,
@@ -45,12 +49,8 @@ export async function downloadBulletinPdf(
   const blob = await fetchApiBlob(
     `/api/bulletins/${encodeURIComponent(studentId)}/${encodeURIComponent(gradePeriodId)}/pdf`,
   );
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w: any = globalThis;
-  const url = w.URL.createObjectURL(blob);
-  const a = w.document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  w.URL.revokeObjectURL(url);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  link.click();
 }

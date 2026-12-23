@@ -108,7 +108,14 @@
       "TEACHER_NOT_FOUND": "This teacher does not exist or their account is closed.",
       "STUDENT_NOT_OWNED_BY_PARENT": "This student is not linked to your account.",
       "PARENT_USER_NOT_FOUND": "This parent account does not exist or has been deactivated.",
-      "PARENT_RELATION_NOT_FOUND": "This link between the parent and the student no longer exists."
+      "PARENT_RELATION_NOT_FOUND": "This link between the parent and the student no longer exists.",
+      "EVALUATION_HAS_GRADES": "Marks have already been entered: the maximum mark can no longer change. Delete these marks first, or create another assessment with the right maximum mark.",
+      "PERIOD_YEAR_MISMATCH": "The class and the term are not from the same school year. Choose a term from the year of the class.",
+      "SUBJECT_IN_USE": "This subject is already used by assessments or homework: you can archive it, but not delete it.",
+      "NO_GRADES_IN_PERIOD": "This student has no mark in this term: there is no report card to generate.",
+      "BULLETIN_NOT_ISSUED": "This report card is not available yet: the school has not issued it.",
+      "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
+      "NOT_YOUR_CHILD": "This student is not linked to your account."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

@@ -1,6 +1,6 @@
 import { BulletinClient } from './bulletin-client';
 
-/** V6 — `/students/[id]/bulletin` — generate + download PDF. */
+/** V6 — `/students/[id]/bulletin` — the report card of one pupil. */
 export const dynamic = 'force-dynamic';
 
 interface PageProps {

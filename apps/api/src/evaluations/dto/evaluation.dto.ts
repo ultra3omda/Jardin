@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, type TransformFnParams } from 'class-transformer';
 import {
   IsDateString,
   IsNumber,
@@ -70,7 +71,9 @@ export class UpsertGradeDto {
   @MinLength(1)
   studentId!: string;
 
+  /** As it was sent: the validation pipe would read an empty text as 0, a real mark. */
   @ApiProperty({ example: 14.5, minimum: 0 })
+  @Transform(({ obj }: TransformFnParams): unknown => (obj as { score?: unknown }).score)
   @IsNumber()
   @Min(0)
   score!: number;
@@ -98,23 +101,25 @@ export class GradeResponseDto {
   @ApiProperty() updatedAt!: Date;
 }
 
-export class ListEvaluationsResponseDto {
-  @ApiProperty({ type: [EvaluationResponseDto] })
-  items!: EvaluationResponseDto[];
-  @ApiProperty()
-  total!: number;
-}
-
-export class EvaluationWithGradesResponseDto {
-  @ApiProperty({ type: EvaluationResponseDto })
-  evaluation!: EvaluationResponseDto;
-  @ApiProperty({ type: [GradeResponseDto] })
-  grades!: GradeResponseDto[];
-}
-
 // ─── Mobile aggregation DTOs ───────────────────────────────────────────────
 
+export class MyGradesQueryDto {
+  @ApiPropertyOptional({ description: 'Term to read; the current one by default' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  gradePeriodId?: string;
+}
+
+/** The term a figure is about: always shown with it. */
+export class TermDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'Trimestre 1' }) name!: string;
+  @ApiProperty({ example: '2026-2027' }) schoolYear!: string;
+}
+
 export class SubjectGradeDto {
+  @ApiProperty() subjectId!: string;
   @ApiProperty() subjectName!: string;
   @ApiPropertyOptional() subjectEmoji?: string;
   @ApiPropertyOptional({ type: Number, nullable: true }) grade!: number | null;
@@ -123,23 +128,31 @@ export class SubjectGradeDto {
 }
 
 export class ChildGradesDto {
+  @ApiProperty() studentId!: string;
   @ApiProperty() childName!: string;
   @ApiProperty() className!: string;
+  @ApiPropertyOptional({ type: TermDto, nullable: true }) period!: TermDto | null;
   @ApiProperty({ type: [SubjectGradeDto] }) subjects!: SubjectGradeDto[];
   @ApiPropertyOptional({ type: Number, nullable: true }) average!: number | null;
 }
 
 export class ClassEvalStatsDto {
+  @ApiProperty() classId!: string;
   @ApiProperty() className!: string;
   @ApiProperty() subjectName!: string;
+  @ApiProperty({ type: TermDto }) period!: TermDto;
   @ApiPropertyOptional({ type: Number, nullable: true }) average!: number | null;
-  @ApiProperty() studentCount!: number;
-  @ApiProperty() doneCount!: number;
+  @ApiProperty({ description: 'Pupils of the class today' }) studentCount!: number;
+  @ApiProperty({ description: 'Of these pupils, those with a grade in the subject this term' })
+  doneCount!: number;
 }
 
 export class AdminClassPerfDto {
+  @ApiProperty() classId!: string;
   @ApiProperty() className!: string;
+  @ApiProperty({ type: TermDto }) period!: TermDto;
   @ApiPropertyOptional({ type: Number, nullable: true }) overall!: number | null;
-  @ApiProperty() topSubject!: string;
-  @ApiProperty() studentCount!: number;
+  @ApiProperty({ description: 'Best subject and its average; empty without any grade' })
+  topSubject!: string;
+  @ApiProperty({ description: 'Pupils of the class today' }) studentCount!: number;
 }

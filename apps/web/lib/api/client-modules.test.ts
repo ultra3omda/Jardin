@@ -22,23 +22,12 @@ const DOORS = new Set([
 const NOT_MOVED_YET = new Set([
   'app/[locale]/(app)/absences/page.tsx',
   'app/[locale]/(app)/announcements/page.tsx',
-  'app/[locale]/(app)/bulletins/page.tsx',
-  'app/[locale]/(app)/children/[id]/child-detail.tsx',
-  'app/[locale]/(app)/classes/[id]/class-detail.tsx',
-  'app/[locale]/(app)/classes/[id]/grades/grades-client.tsx',
   'app/[locale]/(app)/commercial/new/create-organization-form.tsx',
-  'app/[locale]/(app)/evaluations/page.tsx',
-  'app/[locale]/(app)/notes/page.tsx',
   'app/[locale]/(app)/observations/create-observation-modal.tsx',
   'app/[locale]/(app)/payments/[id]/page.tsx',
   'app/[locale]/(app)/payments/page.tsx',
-  'app/[locale]/(app)/schedule/page.tsx',
   'app/[locale]/(app)/settings/branding/logo-uploader.tsx',
   'app/[locale]/(app)/settings/establishment/page.tsx',
-  'app/[locale]/(app)/settings/grade-periods/page.tsx',
-  'app/[locale]/(app)/settings/subjects/page.tsx',
-  'app/[locale]/(app)/students/[id]/bulletin/bulletin-client.tsx',
-  'app/[locale]/(app)/students/components/photo-upload.tsx',
 ]);
 
 /** The files, but those of a list, whose code matches. */

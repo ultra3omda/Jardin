@@ -108,7 +108,14 @@
       "TEACHER_NOT_FOUND": "Este profesor no existe o su cuenta está cerrada.",
       "STUDENT_NOT_OWNED_BY_PARENT": "Este alumno no está vinculado a tu cuenta.",
       "PARENT_USER_NOT_FOUND": "Esta cuenta de padre o madre no existe o se ha desactivado.",
-      "PARENT_RELATION_NOT_FOUND": "Este vínculo entre el padre o la madre y el alumno ya no existe."
+      "PARENT_RELATION_NOT_FOUND": "Este vínculo entre el padre o la madre y el alumno ya no existe.",
+      "EVALUATION_HAS_GRADES": "Ya se han introducido notas: la nota máxima ya no se puede cambiar. Elimina primero esas notas o crea otra evaluación con la nota máxima correcta.",
+      "PERIOD_YEAR_MISMATCH": "La clase y el periodo no son del mismo año escolar. Elige un periodo del año de la clase.",
+      "SUBJECT_IN_USE": "Esta asignatura ya se usa en evaluaciones o deberes: puedes archivarla, pero no eliminarla.",
+      "NO_GRADES_IN_PERIOD": "Este alumno no tiene ninguna nota en este periodo: no hay boletín que generar.",
+      "BULLETIN_NOT_ISSUED": "Este boletín todavía no está disponible: el centro aún no lo ha emitido.",
+      "BULLETIN_UNREADABLE": "Este boletín ya no se puede mostrar. El centro debe emitirlo de nuevo.",
+      "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

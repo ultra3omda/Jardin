@@ -1,286 +1,152 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
-import { UserRole } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
+import { type Bulletin, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { BulletinPdfService } from './bulletin-pdf.service';
+import { schoolOf } from '../evaluations/gradebook-access';
+import { refuse } from '../evaluations/gradebook-refusals';
+import { BulletinDraftsService } from './bulletin-drafts.service';
+import { BulletinIssuerService } from './bulletin-issuer.service';
+import { BulletinPrinterService } from './bulletin-printer.service';
+import { refuseCard } from './bulletin-refusals';
+import { readSnapshot } from './bulletin-snapshot';
 import type {
   BulletinResponseDto,
-  BulletinSnapshotDto,
-  BulletinSubjectEntryDto,
   ChildBulletinsDto,
   GenerateBulletinDto,
 } from './dto/bulletin.dto';
 
-interface EvaluationWithSubjectAndGrade {
-  id: string;
-  subjectId: string;
-  maxScore: number;
-  title: string;
-  date: Date;
-  subject: { id: string; name: string };
-  grades: Array<{ id: string; studentId: string; score: number }>;
-}
+const toResponse = (bulletin: Bulletin): BulletinResponseDto => ({
+  id: bulletin.id,
+  studentId: bulletin.studentId,
+  gradePeriodId: bulletin.gradePeriodId,
+  generatedAt: bulletin.generatedAt,
+  generatedById: bulletin.generatedById,
+  pdfUrl: bulletin.pdfUrl,
+});
 
+/** The report card of one pupil. */
 @Injectable()
 export class BulletinsService {
-  private readonly logger = new Logger(BulletinsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly pdf: BulletinPdfService,
+    private readonly drafts: BulletinDraftsService,
+    private readonly issuer: BulletinIssuerService,
+    private readonly printer: BulletinPrinterService,
   ) {}
 
+  /** SCHOOL_ADMIN — issues the card, or issues it again after a correction, and prints it. */
   async generate(
-    dto: GenerateBulletinDto,
+    { studentId, gradePeriodId }: GenerateBulletinDto,
     user: AuthenticatedUser,
-  ): Promise<{ bulletin: BulletinResponseDto; snapshot: BulletinSnapshotDto; pdf: Buffer }> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    meta: RequestMeta = {},
+  ): Promise<{ bulletin: BulletinResponseDto; pdf: Buffer }> {
+    const tenantId = schoolOf(user);
+    const [draft] = await this.drafts.forPupils(tenantId, gradePeriodId, [studentId]);
+    if (!draft) throw refuse.studentNotFound();
+    if (draft.subjects.length === 0) throw refuseCard.noGrades();
 
-    const snapshot = await this.buildStudentSnapshot(dto.studentId, dto.gradePeriodId, user.tenantId);
-    const pdfBuffer = await this.renderSnapshot(snapshot);
-
-    const bulletin = await this.prisma.bulletin.upsert({
-      where: {
-        unique_bulletin_per_student_period: {
-          studentId: dto.studentId,
-          gradePeriodId: dto.gradePeriodId,
-        },
-      },
-      create: {
-        id: createId(),
-        tenantId: user.tenantId,
-        studentId: dto.studentId,
-        gradePeriodId: dto.gradePeriodId,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        data: snapshot as any,
-        generatedById: user.id,
-      },
-      update: {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        data: snapshot as any,
-        generatedById: user.id,
-        generatedAt: new Date(),
-      },
-    });
-
+    const [issued] = await this.issuer.issue([draft], user, meta);
+    if (!issued) throw refuseCard.notIssued();
     return {
-      bulletin: {
-        id: bulletin.id,
-        studentId: bulletin.studentId,
-        gradePeriodId: bulletin.gradePeriodId,
-        generatedAt: bulletin.generatedAt,
-        generatedById: bulletin.generatedById,
-        pdfUrl: bulletin.pdfUrl,
-      },
-      snapshot,
-      pdf: pdfBuffer,
+      bulletin: toResponse(issued.bulletin),
+      pdf: await this.printer.printIssued(tenantId, [issued.bulletin.data]),
     };
   }
 
   /**
-   * Read-only PDF for a (student, period). Used by parents to download their
-   * own child's bulletin without the SCHOOL_ADMIN-only `generate` write.
+   * The card as it was issued, for everyone. Before that, families and staff are
+   * told that it is not available; the direction and teachers get a preview.
    */
-  async getPdf(dto: GenerateBulletinDto, user: AuthenticatedUser): Promise<Buffer> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    if (user.role === UserRole.PARENT) {
-      const link = await this.prisma.parentStudent.findFirst({
-        where: { tenantId: user.tenantId, parentUserId: user.id, studentId: dto.studentId },
-        select: { id: true },
-      });
-      if (!link) throw new ForbiddenException({ code: 'NOT_YOUR_CHILD' });
+  async getPdf(
+    { studentId, gradePeriodId }: GenerateBulletinDto,
+    user: AuthenticatedUser,
+  ): Promise<Buffer> {
+    const tenantId = schoolOf(user);
+    await this.ensureMayRead(user, studentId);
+    const issued = await this.prisma.bulletin.findFirst({
+      where: { tenantId, studentId, gradePeriodId },
+      select: { data: true },
+    });
+    if (issued) return this.printer.printIssued(tenantId, [issued.data]);
+
+    if (user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.TEACHER) {
+      throw refuseCard.notIssued();
     }
-    const snapshot = await this.buildStudentSnapshot(dto.studentId, dto.gradePeriodId, user.tenantId);
-    return this.renderSnapshot(snapshot);
+    const drafts = await this.drafts.forPupils(tenantId, gradePeriodId, [studentId]);
+    if (drafts.length === 0) throw refuse.studentNotFound();
+    return this.printer.printPreview(tenantId, drafts);
   }
 
-  /** Fetch the student/period/grades and build the bulletin snapshot. */
-  private async buildStudentSnapshot(
-    studentId: string,
-    gradePeriodId: string,
-    tenantId: string,
-  ): Promise<BulletinSnapshotDto> {
-    const student = await this.prisma.student.findFirst({
-      where: { id: studentId, tenantId, deletedAt: null },
-      select: { id: true, firstName: true, lastName: true, classroom: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-
-    const period = await this.prisma.gradePeriod.findFirst({
-      where: { id: gradePeriodId, tenantId },
-      select: { id: true, name: true, schoolYear: true },
-    });
-    if (!period) throw new NotFoundException({ code: 'PERIOD_NOT_FOUND' });
-
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { name: true },
-    });
-
-    const evaluations = (await this.prisma.evaluation.findMany({
-      where: { tenantId, gradePeriodId: period.id },
-      include: {
-        subject: { select: { id: true, name: true } },
-        grades: {
-          where: { studentId: student.id },
-          select: { id: true, studentId: true, score: true },
-        },
-      },
-      orderBy: [{ subject: { name: 'asc' } }, { date: 'asc' }],
-    })) as unknown as EvaluationWithSubjectAndGrade[];
-
-    return this.buildSnapshot({
-      student,
-      period,
-      schoolName: tenant?.name ?? 'École',
-      evaluations,
-    });
-  }
-
-  /** Render a bulletin snapshot to a PDF buffer. */
-  private renderSnapshot(snapshot: BulletinSnapshotDto): Promise<Buffer> {
-    return this.pdf.render({
-      schoolName: snapshot.schoolName,
-      studentFirstName: snapshot.student.firstName,
-      studentLastName: snapshot.student.lastName,
-      studentClassroom: snapshot.student.classroom,
-      periodName: snapshot.period.name,
-      schoolYear: snapshot.period.schoolYear,
-      subjects: snapshot.subjects,
-      overallAverage: snapshot.overallAverage,
-      generatedAt: snapshot.generatedAt,
-    });
-  }
-
+  /** When and by whom the card was issued. Without one, the answer is the same as for the PDF. */
   async getLatest(
     studentId: string,
     gradePeriodId: string,
     user: AuthenticatedUser,
-  ): Promise<BulletinResponseDto | null> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    // A parent may only read the bulletins of their own children.
-    if (user.role === UserRole.PARENT) {
-      const link = await this.prisma.parentStudent.findFirst({
-        where: { tenantId: user.tenantId, parentUserId: user.id, studentId },
-        select: { id: true },
-      });
-      if (!link) throw new ForbiddenException({ code: 'NOT_YOUR_CHILD' });
-    }
-    const b = await this.prisma.bulletin.findFirst({
-      where: { tenantId: user.tenantId, studentId, gradePeriodId },
+  ): Promise<BulletinResponseDto> {
+    const tenantId = schoolOf(user);
+    await this.ensureMayRead(user, studentId);
+    const issued = await this.prisma.bulletin.findFirst({
+      where: { tenantId, studentId, gradePeriodId },
     });
-    if (!b) return null;
-    return {
-      id: b.id,
-      studentId: b.studentId,
-      gradePeriodId: b.gradePeriodId,
-      generatedAt: b.generatedAt,
-      generatedById: b.generatedById,
-      pdfUrl: b.pdfUrl,
-    };
+    if (!issued) throw refuseCard.notIssued();
+    return toResponse(issued);
   }
 
-  /**
-   * Parent view: each of the parent's children with the list of its officially
-   * generated bulletins (downloadable via GET /:studentId/:gradePeriodId/pdf).
-   */
+  /** PARENT — each of their children with the cards the school has issued, latest term first. */
   async listForMyChildren(user: AuthenticatedUser): Promise<ChildBulletinsDto[]> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-
+    const tenantId = schoolOf(user);
     const links = await this.prisma.parentStudent.findMany({
-      where: { tenantId: user.tenantId, parentUserId: user.id },
+      where: { tenantId, parentUserId: user.id, student: { deletedAt: null } },
       select: {
-        student: { select: { id: true, firstName: true, lastName: true, classroom: true } },
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            classroom: true,
+            class: { select: { name: true } },
+            bulletins: {
+              select: {
+                gradePeriodId: true,
+                generatedAt: true,
+                data: true,
+                gradePeriod: { select: { name: true, schoolYear: true } },
+              },
+              orderBy: { gradePeriod: { startDate: 'desc' } },
+            },
+          },
+        },
       },
+      orderBy: { student: { firstName: 'asc' } },
     });
-    const students = links
-      .map((l) => l.student)
-      .filter((s): s is NonNullable<typeof s> => !!s);
-    if (students.length === 0) return [];
-
-    const bulletins = await this.prisma.bulletin.findMany({
-      where: { tenantId: user.tenantId, studentId: { in: students.map((s) => s.id) } },
-      select: {
-        studentId: true,
-        gradePeriodId: true,
-        generatedAt: true,
-        gradePeriod: { select: { name: true, schoolYear: true } },
-      },
-      orderBy: { generatedAt: 'desc' },
-    });
-
-    return students.map((s) => ({
-      studentId: s.id,
-      studentName: `${s.firstName} ${s.lastName}`,
-      className: s.classroom,
-      bulletins: bulletins
-        .filter((b) => b.studentId === s.id)
-        .map((b) => ({
-          gradePeriodId: b.gradePeriodId,
-          gradePeriodName: b.gradePeriod?.name ?? '',
-          schoolYear: b.gradePeriod?.schoolYear ?? '',
-          generatedAt: b.generatedAt.toISOString(),
-        })),
+    return links.map(({ student }) => ({
+      studentId: student.id,
+      studentName: `${student.firstName} ${student.lastName}`,
+      className: student.class?.name ?? student.classroom,
+      bulletins: student.bulletins.map(({ gradePeriod, data, ...issued }) => ({
+        gradePeriodId: issued.gradePeriodId,
+        gradePeriodName: gradePeriod.name,
+        schoolYear: gradePeriod.schoolYear,
+        className: readSnapshot(data)?.student.classroom ?? null,
+        generatedAt: issued.generatedAt.toISOString(),
+      })),
     }));
   }
 
-  private buildSnapshot(args: {
-    student: { id: string; firstName: string; lastName: string; classroom: string };
-    period: { id: string; name: string; schoolYear: string };
-    schoolName: string;
-    evaluations: EvaluationWithSubjectAndGrade[];
-  }): BulletinSnapshotDto {
-    const bySubject = new Map<string, BulletinSubjectEntryDto>();
-
-    for (const e of args.evaluations) {
-      if (e.grades.length === 0) continue;
-      const grade = e.grades[0];
-      const scaled = (grade.score / e.maxScore) * 20;
-      const entry = bySubject.get(e.subjectId) ?? {
-        subjectId: e.subjectId,
-        subjectName: e.subject.name,
-        grades: [],
-        average: null,
-      };
-      entry.grades.push({
-        evalTitle: e.title,
-        date: e.date.toISOString(),
-        score: grade.score,
-        maxScore: e.maxScore,
-        scaledScore: scaled,
-      });
-      bySubject.set(e.subjectId, entry);
-    }
-
-    for (const entry of bySubject.values()) {
-      const sum = entry.grades.reduce((acc, g) => acc + g.scaledScore, 0);
-      entry.average = entry.grades.length > 0 ? sum / entry.grades.length : null;
-    }
-
-    const subjects = Array.from(bySubject.values()).sort((a, b) =>
-      a.subjectName.localeCompare(b.subjectName, 'fr'),
-    );
-
-    const validAverages = subjects.map((s) => s.average).filter((a): a is number => a !== null);
-    const overallAverage =
-      validAverages.length > 0
-        ? validAverages.reduce((a, b) => a + b, 0) / validAverages.length
-        : null;
-
-    return {
-      student: args.student,
-      period: args.period,
-      schoolName: args.schoolName,
-      subjects,
-      overallAverage,
-      generatedAt: new Date().toISOString(),
-    };
+  /** A parent only reads the cards of their own children. */
+  private async ensureMayRead(user: AuthenticatedUser, studentId: string): Promise<void> {
+    if (user.role !== UserRole.PARENT) return;
+    const link = await this.prisma.parentStudent.findFirst({
+      where: {
+        tenantId: schoolOf(user),
+        parentUserId: user.id,
+        studentId,
+        student: { deletedAt: null },
+      },
+      select: { id: true },
+    });
+    if (!link) throw refuseCard.notYourChild();
   }
 }
