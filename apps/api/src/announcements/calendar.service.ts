@@ -1,5 +1,10 @@
 import { isoDateIn, schoolYearFrom, schoolYearOf } from '@ecole-saas/shared';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 
@@ -17,6 +22,16 @@ const END_BEFORE_START = {
 const EVENT_NOT_FOUND = {
   code: 'EVENT_NOT_FOUND',
   message: "Cet événement n'existe plus : il a peut-être déjà été supprimé.",
+};
+
+const ONLY_PDF = {
+  code: 'ATTACHMENT_MUST_BE_PDF',
+  message: 'Seuls les fichiers PDF sont acceptés.',
+};
+/** The words of `R2Service` when there is no storage at all. */
+const NO_STORAGE = {
+  code: 'R2_NOT_CONFIGURED',
+  message: "L'envoi de fichiers n'est pas disponible pour le moment.",
 };
 
 /** Days are stored without an hour: they read the same in universal time. */
@@ -85,13 +100,14 @@ export class CalendarService {
   /** URL signée pour joindre un PDF de circulaire. */
   async attachmentUploadUrl(tenantId: string, contentType: string) {
     if (contentType !== 'application/pdf') {
-      throw new BadRequestException({ code: 'ATTACHMENT_MUST_BE_PDF' });
+      throw new BadRequestException(ONLY_PDF);
     }
-    const bucket = this.config.get<string>('r2.tenantAssetsBucket', 'ecole-saas-tenant-assets');
     const publicUrl = this.config.get<string>('r2.publicUrl');
+    // Without a public address the document could be sent, but never opened.
+    if (!publicUrl) throw new ServiceUnavailableException(NO_STORAGE);
+    const bucket = this.config.get<string>('r2.tenantAssetsBucket', 'ecole-saas-tenant-assets');
     const key = `circulars/${tenantId}/${createId()}.pdf`;
     const uploadUrl = await this.r2.signedPutUrl(key, contentType, ATTACHMENT_TTL_S, bucket);
-    const finalUrl = publicUrl ? `${publicUrl}/${key}` : `r2://${bucket}/${key}`;
-    return { uploadUrl, finalUrl, expiresIn: ATTACHMENT_TTL_S };
+    return { uploadUrl, finalUrl: `${publicUrl}/${key}`, expiresIn: ATTACHMENT_TTL_S };
   }
 }
