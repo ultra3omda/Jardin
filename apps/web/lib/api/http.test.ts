@@ -68,11 +68,14 @@ describe('apiOk', () => {
     expect(await apiOk(makeResponse(200, false))).toBe(false);
   });
 
-  it('throws ApiError with server message on 400', async () => {
-    await expect(apiOk(makeResponse(400, { message: 'Bad input' }))).rejects.toMatchObject({
+  it('throws an ApiError that a screen can show, with the server text kept aside', async () => {
+    const body = { message: ['title must be longer than or equal to 3 characters'] };
+
+    await expect(apiOk(makeResponse(400, body))).rejects.toMatchObject({
       name: 'ApiError',
       status: 400,
-      message: 'Bad input',
+      message: 'Certaines informations ne sont pas valides. Vérifiez votre saisie, puis réessayez.',
+      body,
     });
   });
 

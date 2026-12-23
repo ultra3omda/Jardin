@@ -5,6 +5,7 @@ import {
   NO_ANSWER_STATUS,
   UPLOAD_FAILED,
 } from './api-error';
+import { errorCode, failureMessage } from './error-message';
 
 /**
  * The only door to `/api/*`: no other client module calls `fetch` (a test
@@ -32,10 +33,8 @@ export function authHeaders(token: string): Record<string, string> {
 export async function apiOk<T>(res: Response): Promise<T> {
   const text = await res.text();
   const body = parseJson(text);
-  if (!res.ok) throw toApiError(res.status, body);
-  if (body === undefined) {
-    throw new ApiError(res.status, 'The server sent an unreadable answer.', INVALID_ANSWER, text);
-  }
+  if (!res.ok) throw failure(res.status, errorCode(body), body);
+  if (body === undefined) throw failure(res.status, INVALID_ANSWER, text);
   return body as T;
 }
 
@@ -49,15 +48,9 @@ function parseJson(text: string): unknown {
   }
 }
 
-function toApiError(status: number, body: unknown): ApiError {
-  const { code, message } = (body ?? {}) as { code?: unknown; message?: unknown };
-  const text = Array.isArray(message) ? message[0] : message;
-  return new ApiError(
-    status,
-    typeof text === 'string' ? text : `Request failed with status ${status}`,
-    typeof code === 'string' ? code : undefined,
-    body,
-  );
+/** The error of a failed call. Its `message` is a sentence that a screen can show as it is. */
+function failure(status: number, code?: string, body?: unknown): ApiError {
+  return new ApiError(status, failureMessage({ status, code, body }), code, body);
 }
 
 /** `fetch`, except that getting no answer at all is an `ApiError` too. */
@@ -65,7 +58,7 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch {
-    throw new ApiError(NO_ANSWER_STATUS, 'The server cannot be reached.', NETWORK_ERROR);
+    throw failure(NO_ANSWER_STATUS, NETWORK_ERROR);
   }
 }
 
@@ -140,5 +133,5 @@ export async function uploadToStorage(
     headers: { 'Content-Type': contentType },
     body: file,
   });
-  if (!res.ok) throw new ApiError(res.status, 'The file could not be sent.', UPLOAD_FAILED);
+  if (!res.ok) throw failure(res.status, UPLOAD_FAILED);
 }
