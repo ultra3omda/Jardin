@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type {
   CreateVaccinationDto,
@@ -11,8 +13,8 @@ import type {
   UpdateVaccinationDto,
   VaccinationResponseDto,
 } from './dto/vaccination.dto';
-
 import { currentPupilOrThrow } from './shared/current-pupil';
+import { changedFields, healthEvent } from './shared/entry-trace';
 import { pageOf } from './shared/list-page';
 import { assertMayRead, fullName, PUPIL_NAME, pupilFilter } from './shared/pupil-entries';
 
@@ -22,8 +24,10 @@ type Row = Prisma.VaccinationGetPayload<{ include: typeof WITH_PUPIL }>;
 
 @Injectable()
 export class VaccinationsService {
-  constructor(private readonly prisma: PrismaService) {}
-
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListVaccinationsQueryDto,
@@ -60,21 +64,31 @@ export class VaccinationsService {
     return this.toResponse(row);
   }
 
-  async create(dto: CreateVaccinationDto, user: AuthenticatedUser): Promise<VaccinationResponseDto> {
+  async create(
+    dto: CreateVaccinationDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<VaccinationResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    await currentPupilOrThrow(this.prisma, user.tenantId, dto.studentId);
-    const row = await this.prisma.vaccination.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        studentId: dto.studentId,
-        vaccineName: dto.vaccineName.trim(),
-        administeredAt: new Date(dto.administeredAt),
-        nextDueAt: dto.nextDueAt ? new Date(dto.nextDueAt) : null,
-        notes: dto.notes ?? null,
-        recordedById: user.id,
-      },
-      include: WITH_PUPIL,
+    const { tenantId } = user;
+    const { studentId } = dto;
+    await currentPupilOrThrow(this.prisma, tenantId, studentId);
+    const content = {
+      vaccineName: dto.vaccineName.trim(),
+      administeredAt: new Date(dto.administeredAt),
+      nextDueAt: dto.nextDueAt ? new Date(dto.nextDueAt) : null,
+      notes: dto.notes ?? null,
+    };
+    const row = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.vaccination.create({
+        data: { id: createId(), tenantId, studentId, ...content, recordedById: user.id },
+        include: WITH_PUPIL,
+      });
+      const event = healthEvent('vaccination', 'created', saved, {
+        fields: changedFields({}, content),
+      });
+      await this.audit.record(event, user, meta, tx);
+      return saved;
     });
     return this.toResponse(row);
   }
@@ -83,36 +97,48 @@ export class VaccinationsService {
     id: string,
     dto: UpdateVaccinationDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<VaccinationResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.vaccination.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
+      include: WITH_PUPIL,
     });
     if (!existing) throw new NotFoundException({ code: 'VACCINATION_NOT_FOUND' });
-    const row = await this.prisma.vaccination.update({
-      where: { id },
-      data: {
-        ...(dto.vaccineName !== undefined ? { vaccineName: dto.vaccineName.trim() } : {}),
-        ...(dto.administeredAt !== undefined
-          ? { administeredAt: new Date(dto.administeredAt) }
-          : {}),
-        ...(dto.nextDueAt !== undefined
-          ? { nextDueAt: dto.nextDueAt ? new Date(dto.nextDueAt) : null }
-          : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-      },
-      include: WITH_PUPIL,
+    const changes = {
+      ...(dto.vaccineName !== undefined ? { vaccineName: dto.vaccineName.trim() } : {}),
+      ...(dto.administeredAt !== undefined ? { administeredAt: new Date(dto.administeredAt) } : {}),
+      ...(dto.nextDueAt !== undefined
+        ? { nextDueAt: dto.nextDueAt ? new Date(dto.nextDueAt) : null }
+        : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const fields = changedFields(existing, changes);
+    if (fields.length === 0) return this.toResponse(existing);
+    const event = healthEvent('vaccination', 'updated', existing, {
+      previousAuthorId: existing.recordedById,
+      fields,
+    });
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(event, user, meta, tx);
+      return tx.vaccination.update({ where: { id }, data: changes, include: WITH_PUPIL });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.vaccination.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
     });
     if (!existing) throw new NotFoundException({ code: 'VACCINATION_NOT_FOUND' });
-    await this.prisma.vaccination.update({ where: { id }, data: { deletedAt: new Date() } });
+    const event = healthEvent('vaccination', 'deleted', existing, {
+      previousAuthorId: existing.recordedById,
+    });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.vaccination.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(event, user, meta, tx);
+    });
   }
 
   private toResponse(r: Row): VaccinationResponseDto {

@@ -3,6 +3,7 @@ import { UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NotificationFanoutService } from '../notifications/notification-fanout.service';
@@ -27,7 +28,7 @@ const visitRow = {
 };
 
 function makePrisma() {
-  return {
+  const models = {
     infirmaryVisit: {
       create: vi.fn().mockResolvedValue(visitRow),
       findMany: vi.fn().mockResolvedValue([]),
@@ -40,6 +41,8 @@ function makePrisma() {
     },
     student: { findFirst: vi.fn().mockResolvedValue({ id: 's1', firstName: 'A', lastName: 'B' }) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 function makeFanout() {
@@ -62,6 +65,7 @@ describe('InfirmaryVisitsService', () => {
           void Promise.resolve().then(fn).catch(() => undefined);
         },
       } as unknown as TenantContextService,
+      { record: vi.fn() } as unknown as AuditTrailService,
     );
   });
 

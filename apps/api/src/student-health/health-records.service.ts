@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type {
   CreateHealthRecordDto,
@@ -13,6 +15,7 @@ import type {
 } from './dto/health-record.dto';
 import { createOrRevive, TWIN_SELECT } from './shared/create-or-revive';
 import { currentPupilOrThrow } from './shared/current-pupil';
+import { changedFields, healthEvent } from './shared/entry-trace';
 import { inOrder } from './shared/list-page';
 import {
   assertMayRead,
@@ -26,9 +29,25 @@ const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
 
 type Row = Prisma.HealthRecordGetPayload<{ include: typeof WITH_PUPIL }>;
 
+const contentOf = (dto: CreateHealthRecordDto) => ({
+  bloodType: dto.bloodType ?? null,
+  allergies: dto.allergies ?? null,
+  chronicConditions: dto.chronicConditions ?? null,
+  medications: dto.medications ?? null,
+  dietaryRestrictions: dto.dietaryRestrictions ?? null,
+  doctorName: dto.doctorName ?? null,
+  doctorPhone: dto.doctorPhone ?? null,
+  emergencyContactName: dto.emergencyContactName ?? null,
+  emergencyContactPhone: dto.emergencyContactPhone ?? null,
+  notes: dto.notes ?? null,
+});
+
 @Injectable()
 export class HealthRecordsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListHealthRecordsQueryDto,
@@ -62,26 +81,16 @@ export class HealthRecordsService {
   async create(
     dto: CreateHealthRecordDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<HealthRecordResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
     const { studentId } = dto;
     await currentPupilOrThrow(this.prisma, tenantId, studentId);
-    const content = {
-      bloodType: dto.bloodType ?? null,
-      allergies: dto.allergies ?? null,
-      chronicConditions: dto.chronicConditions ?? null,
-      medications: dto.medications ?? null,
-      dietaryRestrictions: dto.dietaryRestrictions ?? null,
-      doctorName: dto.doctorName ?? null,
-      doctorPhone: dto.doctorPhone ?? null,
-      emergencyContactName: dto.emergencyContactName ?? null,
-      emergencyContactPhone: dto.emergencyContactPhone ?? null,
-      notes: dto.notes ?? null,
-      updatedById: user.id,
-    };
-    const row = await this.prisma.$transaction(async (tx) =>
-      createOrRevive({
+    const content = contentOf(dto);
+    const signed = { ...content, updatedById: user.id };
+    const row = await this.prisma.$transaction(async (tx) => {
+      const saved = await createOrRevive({
         duplicateCode: 'HEALTH_RECORD_ALREADY_EXISTS',
         twin: await tx.healthRecord.findFirst({
           where: { tenantId, studentId },
@@ -89,18 +98,23 @@ export class HealthRecordsService {
         }),
         create: () =>
           tx.healthRecord.create({
-            data: { id: createId(), tenantId, studentId, ...content },
+            data: { id: createId(), tenantId, studentId, ...signed },
             include: WITH_PUPIL,
           }),
         revive: (id) =>
           tx.healthRecord.updateMany({
             where: { id, tenantId, deletedAt: { not: null } },
-            data: { ...content, createdAt: new Date(), deletedAt: null },
+            data: { ...signed, createdAt: new Date(), deletedAt: null },
           }),
         read: (id) =>
           tx.healthRecord.findFirstOrThrow({ where: { id, tenantId }, include: WITH_PUPIL }),
-      }),
-    );
+      });
+      const event = healthEvent('health_record', 'created', saved, {
+        fields: changedFields({}, content),
+      });
+      await this.audit.record(event, user, meta, tx);
+      return saved;
+    });
     return this.toResponse(row);
   }
 
@@ -108,47 +122,63 @@ export class HealthRecordsService {
     id: string,
     dto: UpdateHealthRecordDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<HealthRecordResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.healthRecord.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
+      include: WITH_PUPIL,
     });
     if (!existing) throw new NotFoundException({ code: 'HEALTH_RECORD_NOT_FOUND' });
-    const row = await this.prisma.healthRecord.update({
-      where: { id },
-      data: {
-        ...(dto.bloodType !== undefined ? { bloodType: dto.bloodType } : {}),
-        ...(dto.allergies !== undefined ? { allergies: dto.allergies } : {}),
-        ...(dto.chronicConditions !== undefined
-          ? { chronicConditions: dto.chronicConditions }
-          : {}),
-        ...(dto.medications !== undefined ? { medications: dto.medications } : {}),
-        ...(dto.dietaryRestrictions !== undefined
-          ? { dietaryRestrictions: dto.dietaryRestrictions }
-          : {}),
-        ...(dto.doctorName !== undefined ? { doctorName: dto.doctorName } : {}),
-        ...(dto.doctorPhone !== undefined ? { doctorPhone: dto.doctorPhone } : {}),
-        ...(dto.emergencyContactName !== undefined
-          ? { emergencyContactName: dto.emergencyContactName }
-          : {}),
-        ...(dto.emergencyContactPhone !== undefined
-          ? { emergencyContactPhone: dto.emergencyContactPhone }
-          : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-        updatedById: user.id,
-      },
-      include: WITH_PUPIL,
+    const changes = {
+      ...(dto.bloodType !== undefined ? { bloodType: dto.bloodType } : {}),
+      ...(dto.allergies !== undefined ? { allergies: dto.allergies } : {}),
+      ...(dto.chronicConditions !== undefined ? { chronicConditions: dto.chronicConditions } : {}),
+      ...(dto.medications !== undefined ? { medications: dto.medications } : {}),
+      ...(dto.dietaryRestrictions !== undefined
+        ? { dietaryRestrictions: dto.dietaryRestrictions }
+        : {}),
+      ...(dto.doctorName !== undefined ? { doctorName: dto.doctorName } : {}),
+      ...(dto.doctorPhone !== undefined ? { doctorPhone: dto.doctorPhone } : {}),
+      ...(dto.emergencyContactName !== undefined
+        ? { emergencyContactName: dto.emergencyContactName }
+        : {}),
+      ...(dto.emergencyContactPhone !== undefined
+        ? { emergencyContactPhone: dto.emergencyContactPhone }
+        : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const fields = changedFields(existing, changes);
+    // Somebody who saves without changing a word does not sign for the words of others.
+    if (fields.length === 0) return this.toResponse(existing);
+    const event = healthEvent('health_record', 'updated', existing, {
+      previousAuthorId: existing.updatedById,
+      fields,
+    });
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(event, user, meta, tx);
+      return tx.healthRecord.update({
+        where: { id },
+        data: { ...changes, updatedById: user.id },
+        include: WITH_PUPIL,
+      });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.healthRecord.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
     });
     if (!existing) throw new NotFoundException({ code: 'HEALTH_RECORD_NOT_FOUND' });
-    await this.prisma.healthRecord.update({ where: { id }, data: { deletedAt: new Date() } });
+    const event = healthEvent('health_record', 'deleted', existing, {
+      previousAuthorId: existing.updatedById,
+    });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.healthRecord.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(event, user, meta, tx);
+    });
   }
 
   private toResponse(r: Row): HealthRecordResponseDto {

@@ -3,9 +3,12 @@ import { MealRegime, Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
+import { changedFields, healthEvent } from '../student-health/shared/entry-trace';
 import { inOrder } from '../student-health/shared/list-page';
 import {
   assertMayRead,
@@ -28,7 +31,10 @@ type Row = Prisma.MealPlanGetPayload<{ include: typeof WITH_PUPIL }>;
 
 @Injectable()
 export class MealPlansService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListMealPlansQueryDto,
@@ -59,7 +65,11 @@ export class MealPlansService {
     return this.toResponse(row);
   }
 
-  async create(dto: CreateMealPlanDto, user: AuthenticatedUser): Promise<MealPlanResponseDto> {
+  async create(
+    dto: CreateMealPlanDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<MealPlanResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
     const { studentId } = dto;
@@ -70,8 +80,8 @@ export class MealPlansService {
       active: dto.active ?? true,
       notes: dto.notes ?? null,
     };
-    const row = await this.prisma.$transaction(async (tx) =>
-      createOrRevive({
+    const row = await this.prisma.$transaction(async (tx) => {
+      const saved = await createOrRevive({
         duplicateCode: 'MEAL_PLAN_ALREADY_EXISTS',
         twin: await tx.mealPlan.findFirst({ where: { tenantId, studentId }, select: TWIN_SELECT }),
         create: () =>
@@ -86,8 +96,13 @@ export class MealPlansService {
           }),
         read: (id) =>
           tx.mealPlan.findFirstOrThrow({ where: { id, tenantId }, include: WITH_PUPIL }),
-      }),
-    );
+      });
+      const event = healthEvent('meal_plan', 'created', saved, {
+        fields: changedFields({}, content),
+      });
+      await this.audit.record(event, user, meta, tx);
+      return saved;
+    });
     return this.toResponse(row);
   }
 
@@ -95,32 +110,44 @@ export class MealPlansService {
     id: string,
     dto: UpdateMealPlanDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<MealPlanResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.mealPlan.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
+      include: WITH_PUPIL,
     });
     if (!existing) throw new NotFoundException({ code: 'MEAL_PLAN_NOT_FOUND' });
-    const row = await this.prisma.mealPlan.update({
-      where: { id },
-      data: {
-        ...(dto.regime !== undefined ? { regime: dto.regime } : {}),
-        ...(dto.allergies !== undefined ? { allergies: dto.allergies } : {}),
-        ...(dto.active !== undefined ? { active: dto.active } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-      },
-      include: WITH_PUPIL,
+    const changes = {
+      ...(dto.regime !== undefined ? { regime: dto.regime } : {}),
+      ...(dto.allergies !== undefined ? { allergies: dto.allergies } : {}),
+      ...(dto.active !== undefined ? { active: dto.active } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+    };
+    const fields = changedFields(existing, changes);
+    if (fields.length === 0) return this.toResponse(existing);
+    const row = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(
+        healthEvent('meal_plan', 'updated', existing, { fields }),
+        user,
+        meta,
+        tx,
+      );
+      return tx.mealPlan.update({ where: { id }, data: changes, include: WITH_PUPIL });
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.mealPlan.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
     });
     if (!existing) throw new NotFoundException({ code: 'MEAL_PLAN_NOT_FOUND' });
-    await this.prisma.mealPlan.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.mealPlan.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(healthEvent('meal_plan', 'deleted', existing, {}), user, meta, tx);
+    });
   }
 
   private toResponse(r: Row): MealPlanResponseDto {
