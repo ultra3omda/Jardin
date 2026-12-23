@@ -6,28 +6,39 @@ import { fetchApi } from './client';
  * l'admin peut aussi créer / modifier / supprimer un élève depuis le mobile.
  */
 
+/** What a list shows of a pupil: never the medical notes nor the address. */
 export interface StudentSummary {
   id: string;
-  tenantId: string;
   firstName: string;
   lastName: string;
   dateOfBirth: string;
   sex: 'M' | 'F';
-  nationality: string | null;
+  /** Copy of the name of the class; empty for a pupil without one. */
   classroom: string;
   classId: string | null;
   class: { id: string; name: string; level: string } | null;
   enrollmentDate: string;
-  previousSchooling: string | null;
-  parentEmail: string;
-  siblingsCount: number;
-  addressLine: string | null;
-  city: string | null;
-  postalCode: string | null;
-  country: string | null;
-  motherTongue: string | null;
-  medicalNotes: string | null;
   photoUrl: string | null;
+  /** `ALUMNI`: graduated or left the school. */
+  status: 'ACTIVE' | 'ALUMNI';
+  /** When the direction archived the file; `null` otherwise. */
+  archivedAt: string | null;
+  /** Left out for whoever may not read it. */
+  parentEmail?: string;
+}
+
+/** The file of a pupil. What the reader may not see is left out, not emptied. */
+export interface StudentFile extends StudentSummary {
+  tenantId: string;
+  nationality: string | null;
+  siblingsCount: number;
+  motherTongue: string | null;
+  previousSchooling?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  medicalNotes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -46,7 +57,6 @@ export interface CreateStudentInput {
   dateOfBirth: string;
   sex: 'M' | 'F';
   classId?: string;
-  classroom?: string;
   parentEmail: string;
   parentRelationType?: 'MOTHER' | 'FATHER' | 'LEGAL_GUARDIAN' | 'OTHER';
   enrollmentDate?: string;
@@ -58,7 +68,19 @@ export interface CreateStudentInput {
   medicalNotes?: string;
 }
 
-export type UpdateStudentInput = Partial<CreateStudentInput>;
+/** Champs acceptés par PATCH /students/:id : ceux qui changent, `null` pour en vider un. */
+export interface UpdateStudentInput {
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: string;
+  sex?: 'M' | 'F';
+  classId?: string | null;
+  enrollmentDate?: string;
+  siblingsCount?: number;
+  addressLine?: string | null;
+  city?: string | null;
+  medicalNotes?: string | null;
+}
 
 const authed = fetchApi;
 
@@ -74,11 +96,11 @@ export function listStudents(
   return authed(`/api/students${q ? `?${q}` : ''}`);
 }
 
-export function getStudent(id: string): Promise<StudentSummary> {
+export function getStudent(id: string): Promise<StudentFile> {
   return authed(`/api/students/${id}`);
 }
 
-/** Drop empty strings / undefined so the API doesn't treat them as explicit nulls. */
+/** A field left empty is not sent for a new pupil: the API gives it its default. */
 function stripEmpty<T extends object>(o: T): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(o)) {
@@ -88,15 +110,13 @@ function stripEmpty<T extends object>(o: T): Partial<T> {
   return out as Partial<T>;
 }
 
-export function createStudent(input: CreateStudentInput): Promise<StudentSummary> {
+export function createStudent(input: CreateStudentInput): Promise<StudentFile> {
   return authed('/api/students', { method: 'POST', body: JSON.stringify(stripEmpty(input)) });
 }
 
-export function updateStudent(id: string, input: UpdateStudentInput): Promise<StudentSummary> {
-  return authed(`/api/students/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(stripEmpty(input)),
-  });
+/** Sent as it is: a `null` that was dropped would keep what the school has erased. */
+export function updateStudent(id: string, changes: UpdateStudentInput): Promise<StudentFile> {
+  return authed(`/api/students/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
 export function deleteStudent(id: string): Promise<void> {

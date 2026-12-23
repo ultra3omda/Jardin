@@ -16,7 +16,7 @@ function Field({
   value,
 }: {
   label: string;
-  value: string | number | null;
+  value: string | number | null | undefined;
 }) {
   return (
     <View className="mb-2">

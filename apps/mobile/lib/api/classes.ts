@@ -18,7 +18,8 @@ export interface ClassSummary {
   id: string;
   name: string;
   level: string;
-  schoolYear?: string;
+  /** `2026-2027`: the same class names come back every year. */
+  schoolYear: string;
   studentCount?: number;
   subject?: string;
 }
