@@ -11,7 +11,7 @@ const MAX_CHILDREN_PER_GROUP = 500;
 /** What the application on phones shows at once: it asks for no page. */
 const MAX_PAGE_SIZE = 500;
 
-/** The content of an entry. An addition ignores empty fields; a correction erases them. */
+/** The content of an entry. Through POST /journal empty fields are ignored; elsewhere they are erased. */
 export class UpdateDailyLogDto {
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(200) meals?: string | null;
   @ApiPropertyOptional({ nullable: true }) @IsOptional() @IsString() @MaxLength(200) nap?: string | null;

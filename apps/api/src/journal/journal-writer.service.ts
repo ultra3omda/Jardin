@@ -26,6 +26,8 @@ import {
   filledFields,
   isEmpty,
   NO_CONTENT,
+  saysSomething,
+  sentFields,
   traceOf,
   type JournalContent,
 } from './journal-content';
@@ -70,6 +72,12 @@ export class JournalWriterService {
   ): Promise<DailyLogResponseDto> {
     const tenantId = schoolOf(author);
     const addition = { studentId, content: filledFields(content) };
+    if (isEmpty(addition.content)) {
+      throw new BadRequestException({
+        code: 'JOURNAL_ENTRY_EMPTY',
+        message: "Notez au moins une chose sur la journée de l'enfant.",
+      });
+    }
     const entry = await this.prisma.$transaction(async (tx) => {
       const pupil = await tx.student.findFirst({
         where: { id: studentId, tenantId, deletedAt: null },
@@ -87,11 +95,14 @@ export class JournalWriterService {
         include: WITH_PUPIL,
       });
     });
-    if (!isEmpty(addition.content)) this.notices.schedule(tenantId, day, [studentId]);
+    this.notices.schedule(tenantId, day, [studentId]);
     return toDailyLogDto(entry);
   }
 
-  /** Adds to the day of many children of a class at once: all of it is saved, or nothing. */
+  /**
+   * Writes the day of many children of a class at once: all of it is saved, or
+   * nothing. A field left out is kept as it is; one sent empty is erased.
+   */
   async saveGroup(
     { classId, date: day, entries }: GroupJournalDto,
     author: AuthenticatedUser,
@@ -99,24 +110,34 @@ export class JournalWriterService {
   ): Promise<ListJournalResponseDto> {
     const tenantId = schoolOf(author);
     const additions = entries
-      .map(({ studentId, ...content }) => ({ studentId, content: filledFields(content) }))
+      .map(({ studentId, ...content }) => ({ studentId, content: sentFields(content) }))
       .filter(({ content }) => !isEmpty(content));
     const studentIds = additions.map(({ studentId }) => studentId);
+    const described = additions.filter(({ content }) => saysSomething(content));
 
     const written = await this.prisma.$transaction(async (tx) => {
       await findClassOfSchool(tx, tenantId, classId);
       await this.assertPupilsOfClass(tx, tenantId, classId, studentIds);
       await this.write(tx, { tenantId, day, author, meta }, additions);
       return tx.dailyLogEntry.findMany({
-        where: { tenantId, date: toDateColumn(day), studentId: { in: studentIds } },
+        where: {
+          tenantId,
+          date: toDateColumn(day),
+          studentId: { in: studentIds },
+          deletedAt: null,
+        },
         include: WITH_PUPIL,
       });
     });
-    this.notices.schedule(tenantId, day, studentIds);
+    this.notices.schedule(
+      tenantId,
+      day,
+      described.map(({ studentId }) => studentId),
+    );
     return { items: written.map(toDailyLogDto), total: written.length };
   }
 
-  /** Corrects an entry: contrary to an addition, a field sent empty is erased. */
+  /** Corrects an entry: a field sent empty is erased. */
   async update(
     id: string,
     dto: UpdateDailyLogDto,
@@ -188,7 +209,7 @@ export class JournalWriterService {
     page: Page,
     additions: readonly Addition[],
   ): Promise<void> {
-    const { tenantId, day, author } = page;
+    const { tenantId, day } = page;
     await waitForTurn(tx, `journal:${tenantId}:${day}`);
     const stored = await tx.dailyLogEntry.findMany({
       where: {
@@ -202,25 +223,35 @@ export class JournalWriterService {
     const traces: Prisma.InputJsonObject[] = [];
     for (const { studentId, content } of additions) {
       const previous = storedOf.get(studentId);
-      const changes = previous ? changedFields(previous, content) : content;
-      this.assertPhotoIsOurs(tenantId, changes);
-      if (!previous) {
-        const whose = { id: createId(), tenantId, studentId, date: toDateColumn(day) };
-        await tx.dailyLogEntry.create({
-          data: { ...whose, ...NO_CONTENT, ...content, authorId: author.id },
-        });
-      } else if (previous.deletedAt) {
-        // Written again after a deletion: what was removed does not come back.
-        await tx.dailyLogEntry.update({
-          where: { id: previous.id, tenantId },
-          data: { ...NO_CONTENT, ...content, authorId: author.id, deletedAt: null },
-        });
-      } else if (!isEmpty(changes)) {
+      if (previous && !previous.deletedAt) {
+        const changes = changedFields(previous, content);
+        this.assertPhotoIsOurs(tenantId, changes);
+        if (isEmpty(changes)) continue;
         await tx.dailyLogEntry.update({ where: { id: previous.id, tenantId }, data: changes });
         traces.push(traceOf(previous, changes));
+      } else if (saysSomething(content)) {
+        this.assertPhotoIsOurs(tenantId, content);
+        await this.open(tx, page, { studentId, content }, previous?.id);
       }
     }
     if (traces.length > 0) await this.trace(tx, 'journal.updated', page, traces);
+  }
+
+  /** Written again after a deletion, the row is used again: what was removed does not come back. */
+  private async open(
+    tx: Prisma.TransactionClient,
+    { tenantId, day, author }: Page,
+    { studentId, content }: Addition,
+    deletedId: string | undefined,
+  ): Promise<void> {
+    const written = { ...NO_CONTENT, ...content, authorId: author.id };
+    if (deletedId) {
+      const data = { ...written, deletedAt: null };
+      await tx.dailyLogEntry.update({ where: { id: deletedId, tenantId }, data });
+      return;
+    }
+    const whose = { id: createId(), tenantId, studentId, date: toDateColumn(day) };
+    await tx.dailyLogEntry.create({ data: { ...whose, ...written } });
   }
 
   /** Only a new address is checked: entries written before the rule can still be corrected. */

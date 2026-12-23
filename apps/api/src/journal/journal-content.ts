@@ -41,7 +41,12 @@ export function filledFields(sent: Partial<JournalContent>): Partial<JournalCont
   return pick(sent, (value) => value !== null);
 }
 
-/** What really changes in an entry: here a field sent empty is erased. */
+/** What is said of a child, `null` for a field sent empty: it is to be erased. */
+export function sentFields(sent: Partial<JournalContent>): Partial<JournalContent> {
+  return pick(sent, () => true);
+}
+
+/** What really changes in an entry: here too a field sent empty is erased. */
 export function changedFields(
   stored: JournalContent,
   sent: Partial<JournalContent>,
@@ -51,6 +56,10 @@ export function changedFields(
 
 export function isEmpty(content: Partial<JournalContent>): boolean {
   return Object.keys(content).length === 0;
+}
+
+export function saysSomething(content: Partial<JournalContent>): boolean {
+  return Object.values(content).some((value) => value !== null);
 }
 
 /**

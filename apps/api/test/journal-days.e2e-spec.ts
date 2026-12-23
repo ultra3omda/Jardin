@@ -178,6 +178,16 @@ describe('Daily journal through the day (e2e)', () => {
       ]);
     });
 
+    it('erases what is sent empty, and leaves alone what is not sent', async () => {
+      await write({ studentId: aziz.id, meals: 'Rien', nap: '1 h', generalNote: 'Fatigué' });
+
+      await fillGroup([{ studentId: aziz.id, meals: null, nap: '2 h' }]).expect(201);
+
+      expect((await list({ date: day })).items).toEqual([
+        expect.objectContaining({ meals: null, nap: '2 h', generalNote: 'Fatigué' }),
+      ]);
+    });
+
     it('creates nothing for a child about whom nothing is said', async () => {
       await fillGroup([
         { studentId: aziz.id, meals: 'Tout mangé' },
@@ -226,6 +236,13 @@ describe('Daily journal through the day (e2e)', () => {
     const [first, second] = await Promise.all(pages);
     expect(first).toMatchObject({ total: 2, items: [{ studentId: aziz.id }] });
     expect(second).toMatchObject({ total: 2, items: [{ studentId: lina.id }] });
+  });
+
+  it('asks for something to say about the day', async () => {
+    const res = await write({ studentId: aziz.id, meals: ' ' }).expect(400);
+
+    expect(res.body).toMatchObject({ code: 'JOURNAL_ENTRY_EMPTY', message: expect.any(String) });
+    expect((await list({ date: day })).total).toBe(0);
   });
 
   it('refuses a day that does not exist', async () => {
