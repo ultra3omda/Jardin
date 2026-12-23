@@ -29,6 +29,9 @@ interface Attempt {
   from?: string;
 }
 
+/** Some of these tests sign in fifty times, and a password is slow to check on purpose. */
+const MANY_SIGN_INS_MS = 30_000;
+
 describe('Signing in (e2e)', () => {
   let harness: AccountsHarness;
 
@@ -198,7 +201,7 @@ describe('Signing in (e2e)', () => {
     });
   });
 
-  describe('repeated wrong passwords', () => {
+  describe('repeated wrong passwords', { timeout: MANY_SIGN_INS_MS }, () => {
     it('shut out the address they come from, and nobody else', async () => {
       const user = await createAdmin();
       await failFrom(ELSEWHERE, user.email, TRIES_PER_ADDRESS);
