@@ -6,6 +6,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { findCurrentTerm } from '../grade-periods/current-term';
 import {
   AVERAGE_SCALE,
+  averageText,
   computeAverages,
   roundAverage,
   type ScoredGrade,
@@ -191,7 +192,7 @@ export class GradeStatisticsService {
         className: name,
         period: toTerm(term),
         overall,
-        topSubject: best ? `${best.name} ${best.average}` : '',
+        topSubject: best ? `${best.name} ${averageText(best.average ?? 0)}` : '',
         studentCount: _count.students,
       };
     });

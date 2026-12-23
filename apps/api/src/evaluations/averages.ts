@@ -47,6 +47,11 @@ export function roundAverage(average: number | null): number | null {
   return average === null ? null : Math.round(average * 100) / 100;
 }
 
+/** An average as French texts write it: 12,50. */
+export function averageText(average: number): string {
+  return average.toFixed(2).replace('.', ',');
+}
+
 /**
  * The average of each subject and the general one, for a pupil or for a whole
  * class. Rounding comes last: the general average starts from the exact ones.

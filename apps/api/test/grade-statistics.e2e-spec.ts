@@ -265,19 +265,19 @@ describe('Grades read by families and by the school (e2e)', () => {
         await book.addTest(klass, maths),
         await book.addTest(klass, drawing),
       ];
-      // Maths: 4, 8 and 12 out of 20 → 8. Drawing: 18.
+      // Maths: 4, 8 and 12 out of 20 → 8. Drawing: 17.5.
       await book.grade(outOf10, pupils[0]!, 2);
       await book.grade(outOf10, pupils[1]!, 4);
       await book.grade(outOf20, pupils[0]!, 12);
-      await book.grade(picture, pupils[1]!, 18);
+      await book.grade(picture, pupils[1]!, 17.5);
       await book.grade(picture, removed, 0);
 
       expect(await read<ClassPerformance[]>(book.director, 'admin-perf')).toMatchObject([
         {
           className: 'CP-A',
           period: { name: 'Trimestre 1' },
-          overall: 9.67,
-          topSubject: 'Dessin 18',
+          overall: 9.58,
+          topSubject: 'Dessin 17,50',
           studentCount: 2,
         },
         { className: 'CP-B', overall: null, topSubject: '', studentCount: 0 },

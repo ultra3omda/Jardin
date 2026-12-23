@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeAverages, roundAverage, subjectAverage, weightedAverage } from './averages';
+import {
+  averageText,
+  computeAverages,
+  roundAverage,
+  subjectAverage,
+  weightedAverage,
+} from './averages';
 
 const outOf = (maxScore: number, ...scores: number[]) =>
   scores.map((score) => ({ score, maxScore }));
@@ -82,6 +88,12 @@ describe('computeAverages', () => {
     expect(subjects.map(({ average }) => average)).toEqual([6.67, 10]);
     // 7.2222…; starting from the 6.67 shown for the subject would give 7.23.
     expect(overall).toBe(7.22);
+  });
+});
+
+describe('averageText', () => {
+  it('writes an average the way the screens do', () => {
+    expect([12.5, 16, 9.67].map(averageText)).toEqual(['12,50', '16,00', '9,67']);
   });
 });
 

@@ -173,7 +173,7 @@ describe('the direction', () => {
     className: 'CP-A',
     period: T2,
     overall: 14.25,
-    topSubject: 'Calcul 16.2',
+    topSubject: 'Calcul 16,20',
     studentCount: 24,
   };
 
@@ -184,6 +184,7 @@ describe('the direction', () => {
 
     expect(screen.shows('Performance par classe · Trimestre 2')).toBe(true);
     expect(screen.texts()).toEqual(expect.arrayContaining(['CP-A', '14,25/20', 'CP-B', '—']));
+    expect(screen.shows('Meilleure : Calcul 16,20')).toBe(true);
   });
 
   it('is told when the classes could not be loaded, and can try again', async () => {
