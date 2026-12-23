@@ -12,6 +12,7 @@ import ParentObservationsScreen from '@/app/(app)/parent/observations';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
+import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -186,6 +187,16 @@ describe('writing an observation', () => {
     expect(screen.allByRole('button', 'Élève. Choisir un élève…')).toHaveLength(1);
   });
 
+  it('writes it once, even when the button is pressed twice in a row', async () => {
+    const api = openSchool([]);
+    const screen = await open(<ManageObservationsScreen />, TEACHER);
+    await fill(screen);
+
+    await pressTwice(screen, 'Créer');
+
+    expect(api.callsTo(WRITE)).toHaveLength(1);
+  });
+
   it('can be kept for the staff', async () => {
     const api = openSchool([]);
     const screen = await open(<ManageObservationsScreen />, TEACHER);
@@ -220,6 +231,22 @@ describe('writing an observation', () => {
     expect(first).toEqual(WRITTEN);
     expect(second).toEqual(first);
     expect(screen.shows('Observation créée.')).toBe(true);
+  });
+
+  it('keeps the moment of the first of two presses, for when it is sent again', async () => {
+    const api = openSchool([], { [WRITE]: () => json(503, { message: 'Service indisponible.' }) });
+    const screen = await open(<ManageObservationsScreen />, TEACHER);
+    await fill(screen);
+    // Each press reads the clock: the second one is a little later.
+    const readClock = jest.spyOn(Date.prototype, 'toISOString');
+    readClock.mockReturnValueOnce('2026-10-14T23:30:00.100Z');
+    readClock.mockReturnValueOnce('2026-10-14T23:30:00.200Z');
+    await pressTwice(screen, 'Créer');
+    readClock.mockRestore();
+    await screen.press('Créer');
+
+    const moments = api.callsTo(WRITE).map(({ body }) => (body as typeof WRITTEN).observedAt);
+    expect(moments).toEqual(['2026-10-14T23:30:00.100Z', '2026-10-14T23:30:00.100Z']);
   });
 
   it('names what is missing', async () => {

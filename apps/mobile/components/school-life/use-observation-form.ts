@@ -7,6 +7,7 @@ import {
   type NewObservation,
   type ObservationCategory,
 } from '@/lib/api/observations';
+import { useSendOnce } from '@/lib/api/use-send-once';
 
 type ObservationWords = Omit<NewObservation, 'observedAt'>;
 
@@ -47,6 +48,7 @@ export function useObservationForm() {
       return queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
     },
   });
+  const send = useSendOnce(saving.mutate);
 
   function change(said: Partial<ObservationWords>) {
     setWords((known) => ({ ...known, ...said }));
@@ -66,8 +68,8 @@ export function useObservationForm() {
       setErrors(found);
       if (Object.values(found).some(Boolean)) return;
       const observedAt = sentAt ?? new Date().toISOString();
-      setSentAt(observedAt);
-      saving.mutate({
+      setSentAt((known) => known ?? observedAt);
+      send({
         ...words,
         title: words.title.trim(),
         content: words.content.trim(),

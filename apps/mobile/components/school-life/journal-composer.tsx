@@ -15,6 +15,7 @@ import {
   type JournalTexts,
 } from '@/lib/api/journal';
 import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
+import { useSendOnce } from '@/lib/api/use-send-once';
 import { UsualAnswers } from './journal-answers';
 
 interface JournalComposerProps {
@@ -62,6 +63,7 @@ export function JournalComposer({
       onClose();
     },
   });
+  const send = useSendOnce(saving.mutate);
 
   function submit() {
     const changes = changesTo(stored, typed);
@@ -73,7 +75,7 @@ export function JournalComposer({
     };
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    saving.mutate({ entryId: stored?.id, studentId, date, changes });
+    send({ entryId: stored?.id, studentId, date, changes });
   }
 
   const failure = saving.error && `L'entrée n'est pas enregistrée. ${saving.error.message}`;

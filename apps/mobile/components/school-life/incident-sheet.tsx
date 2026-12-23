@@ -12,6 +12,7 @@ import {
   type DisciplineSeverity,
 } from '@/lib/api/discipline';
 import { isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { useSendOnce } from '@/lib/api/use-send-once';
 
 const DESCRIPTION_MAX = 5000;
 const SANCTION_MAX = 500;
@@ -49,12 +50,13 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
+  const send = useSendOnce(saving.mutate);
 
   function save() {
     const found = findErrors(texts);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    saving.mutate({
+    send({
       studentId: texts.studentId,
       type: texts.type as DisciplineSeverity,
       occurredAt: texts.day,

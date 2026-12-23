@@ -16,6 +16,7 @@ import ParentActivitiesScreen from '@/app/(app)/parent/activities';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
+import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -194,6 +195,16 @@ describe('recording an activity', () => {
       category: 'ART',
       classId: 'c1',
     });
+  });
+
+  it('is created once, even when the button is pressed twice in a row', async () => {
+    const api = openSchool([]);
+    const screen = await openActivities();
+    await screen.press('Nouvelle activité');
+    await screen.type('Nom', 'Chorale');
+    await pressTwice(screen, 'Créer');
+
+    expect(api.callsTo(ADD)).toHaveLength(1);
   });
 
   it('reads the hour as people write it, and refuses one that does not exist', async () => {

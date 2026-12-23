@@ -15,6 +15,7 @@ import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
+import { pressTwice } from '@/lib/test-utils/press-twice';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -136,6 +137,16 @@ describe('giving homework', () => {
     });
   });
 
+  it('is given once, even when the button is pressed twice in a row', async () => {
+    const api = openForm();
+    const screen = await open(<NewHomeworkScreen />);
+    await screen.type('Titre', 'Lecture');
+    await screen.type('Consigne', 'Lire la page 12.');
+    await pressTwice(screen, 'Créer');
+
+    expect(api.callsTo(GIVE)).toHaveLength(1);
+  });
+
   it('refuses a day that does not exist', async () => {
     const api = openForm();
     const screen = await open(<NewHomeworkScreen />);
@@ -182,7 +193,7 @@ describe('giving homework', () => {
   });
 
   it('keeps what was typed when it is not saved, and says why', async () => {
-    openForm({ [GIVE]: () => json(503, { message: 'Service indisponible.' }) });
+    const api = openForm({ [GIVE]: () => json(503, { message: 'Service indisponible.' }) });
     const screen = await open(<NewHomeworkScreen />);
     await screen.type('Titre', 'Lecture');
     await screen.type('Consigne', 'Lire la page 12.');
@@ -191,6 +202,9 @@ describe('giving homework', () => {
     expect(screen.shows("Le devoir n'est pas enregistré. Service indisponible.")).toBe(true);
     expect(screen.field('Titre').props.value).toBe('Lecture');
     expect(router.replace).not.toHaveBeenCalled();
+
+    await screen.press('Créer');
+    expect(api.callsTo(GIVE)).toHaveLength(2);
   });
 });
 

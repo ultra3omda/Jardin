@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTaughtClassChoices } from '@/lib/api/class-choices';
 import { HOMEWORK_KEY, createHomework, type Homework } from '@/lib/api/homework';
 import { dayAfter, isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
+import { useSendOnce } from '@/lib/api/use-send-once';
 
 /** What the form shows. A class left undefined is the only one of the teacher. */
 export interface HomeworkTexts {
@@ -51,6 +52,7 @@ export function useHomeworkForm(onSaved: (homework: Homework) => void) {
       onSaved(homework);
     },
   });
+  const send = useSendOnce(saving.mutate);
 
   return {
     texts,
@@ -62,7 +64,7 @@ export function useHomeworkForm(onSaved: (homework: Homework) => void) {
       const found = findErrors(texts);
       setErrors(found);
       if (Object.values(found).some(Boolean)) return;
-      saving.mutate({
+      send({
         classId: texts.classId,
         subjectId: texts.subjectId || undefined,
         title: texts.title.trim(),

@@ -9,6 +9,7 @@ import {
   type NewActivity,
 } from '@/lib/api/activities';
 import { clockTimeIn, isCalendarDay, readClockTime, useSchoolTimeZone } from '@/lib/api/school-day';
+import { useSendOnce } from '@/lib/api/use-send-once';
 
 /** What the form shows, as text. A class left undefined is the one of the teacher. */
 export interface ActivityTexts {
@@ -74,6 +75,7 @@ export function useActivityForm(ownClassId: string, onSaved: (activity: Activity
       onSaved(activity);
     },
   });
+  const send = useSendOnce(saving.mutate);
 
   function toActivity(): NewActivity {
     const { day } = texts;
@@ -97,7 +99,7 @@ export function useActivityForm(ownClassId: string, onSaved: (activity: Activity
     save: () => {
       const found = findErrors(texts);
       setErrors(found);
-      if (!Object.values(found).some(Boolean)) saving.mutate(toActivity());
+      if (!Object.values(found).some(Boolean)) send(toActivity());
     },
     isSaving: saving.isPending,
     saveError: saving.error,
