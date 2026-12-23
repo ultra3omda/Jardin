@@ -88,7 +88,7 @@ function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
       <Text style={{ fontSize: 13, color: colors.ink[900], fontWeight: '600', marginTop: 8 }}>
         Pour le {formatLongDay(homework.dueDate)}
       </Text>
-      {attachmentUrl ? <AttachmentLink address={attachmentUrl} /> : null}
+      <AttachmentLink address={attachmentUrl} />
     </View>
   );
 }

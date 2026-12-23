@@ -95,7 +95,7 @@ function Assignment({ homework }: { homework: Homework }) {
         }}
       >
         <Text style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20 }}>{instructions}</Text>
-        {attachmentUrl ? <AttachmentLink address={attachmentUrl} /> : null}
+        <AttachmentLink address={attachmentUrl} />
       </View>
     </>
   );

@@ -5,9 +5,7 @@ import { colors, radius } from '@klasso/ui-mobile';
 import type { DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
 import { MOODS } from './journal-answers';
-
-/** Until the storage has a public address, a photo is stored under a name that cannot be opened. */
-const WEB_ADDRESS = /^https?:\/\//;
+import { isWebAddress } from './web-address';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -45,7 +43,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLogEntry; actions?
         ) : null}
       </View>
 
-      {entry.photoUrl && WEB_ADDRESS.test(entry.photoUrl) ? (
+      {entry.photoUrl && isWebAddress(entry.photoUrl) ? (
         <Image
           source={{ uri: entry.photoUrl }}
           accessible

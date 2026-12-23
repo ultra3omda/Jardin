@@ -1,9 +1,11 @@
 import { Linking, Pressable, Text } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
+import { isWebAddress } from './web-address';
 
-/** Opens the file that goes with a homework. */
-export function AttachmentLink({ address }: { address: string }) {
+/** Opens the file that goes with a homework, when there is one that can be opened. */
+export function AttachmentLink({ address }: { address: string | null | undefined }) {
+  if (!address || !isWebAddress(address)) return null;
   return (
     <Pressable
       onPress={() => void Linking.openURL(address)}

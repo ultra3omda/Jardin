@@ -5,7 +5,7 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import type { ReactElement } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import ParentHomeworkScreen from '@/app/(app)/parent/homework';
 import HomeworkDetailScreen from '@/app/(app)/pedagogy/homework/[id]';
@@ -311,6 +311,23 @@ describe('the homework a parent reads', () => {
       'À rendre',
     ]);
     expect(screen.shows('Pour le jeudi 22 octobre 2026')).toBe(true);
+  });
+
+  it('opens its file, but never an address that is not one of a site', async () => {
+    installFakeApi({
+      [FAMILY]: () =>
+        page([
+          forChild('h1', 'Lecture', { attachmentUrl: 'https://assets.example.test/sheet.pdf' }),
+          forChild('h2', 'Dictée', { attachmentUrl: 'javascript:alert(1)' }),
+        ]),
+    });
+    const opening = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const screen = await open(<ParentHomeworkScreen />, PARENT);
+    expect(screen.shows('Dictée')).toBe(true);
+
+    await screen.press('Ouvrir la pièce jointe', 'link');
+
+    expect(opening.mock.calls).toEqual([['https://assets.example.test/sheet.pdf']]);
   });
 
   it('comes by pages, one line for each child', async () => {
