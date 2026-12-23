@@ -16,7 +16,7 @@ import type { AuthSessionResponse } from '@/lib/auth/types';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { empty, installFakeApi, json, networkDown } from '@/lib/test-utils/fake-api';
 import { resetSecureStore } from '@/lib/test-utils/memory-secure-store';
-import { render, type Screen } from '@/lib/test-utils/render';
+import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { SCHOOL, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 import { SessionGate } from '../session-gate';
 
@@ -117,7 +117,7 @@ describe('opening the app without network', () => {
   const ALL_ATTEMPTS_MS = 6_000;
 
   async function openOffline(): Promise<Screen> {
-    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    useFakeClock();
     await reload('refresh-token-stored');
     installFakeApi({ 'POST /api/auth/refresh': networkDown });
     const offline = await render(PAGE);

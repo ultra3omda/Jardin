@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 /**
  * Annonces de l'établissement. Lecture pour tous ; création/suppression
@@ -46,6 +47,7 @@ export function useAnnouncements() {
   return useQuery({
     queryKey: ANNOUNCEMENTS_KEY,
     queryFn: () => fetchApi<ListAnnouncementsResponse>('/api/announcements'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 /**
  * Lot 6 — Finances (admin). Factures & paiements.
@@ -76,6 +77,7 @@ export function useBillingStats() {
   return useQuery({
     queryKey: BILLING_KEYS.stats,
     queryFn: () => fetchApi<BillingStats>('/api/billing/stats'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
@@ -83,6 +85,7 @@ export function useInvoices() {
   return useQuery({
     queryKey: BILLING_KEYS.invoices,
     queryFn: () => fetchApi<ListInvoicesResponse>('/api/billing/invoices'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 

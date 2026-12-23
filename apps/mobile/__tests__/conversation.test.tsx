@@ -19,7 +19,7 @@ import {
   type FakeApi,
 } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
-import { render, type Screen } from '@/lib/test-utils/render';
+import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 
 const THREAD = 'GET /api/messaging/conversations/c1/messages';
@@ -78,11 +78,6 @@ const openThread = () =>
     </WithQueries>,
   );
 
-const wait = (screen: Screen, ms: number) =>
-  screen.run(async () => {
-    await jest.advanceTimersByTimeAsync(ms);
-  });
-
 interface MessageList {
   onContentSizeChange: (width: number, height: number) => void;
   onScroll: (event: unknown) => void;
@@ -113,7 +108,7 @@ function scrollThread(screen: Screen, y: number, contentHeight: number): void {
 }
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: NOW, doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+  useFakeClock(NOW);
   messages = [QUESTION, ANSWER];
   await openSession(sessionOf(PARENT, 'current'));
   visit('/messages/c1', { id: 'c1' });
@@ -129,7 +124,7 @@ describe('reading a conversation', () => {
     installThread();
 
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     const shown = screen.texts();
     expect(shown.indexOf(QUESTION.body)).toBeGreaterThan(-1);
@@ -140,7 +135,7 @@ describe('reading a conversation', () => {
     installThread();
 
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     expect(screen.allByRole('header', 'Amel Trabelsi')).toHaveLength(1);
   });
@@ -150,7 +145,7 @@ describe('reading a conversation', () => {
     installThread();
 
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     const shown = screen.texts();
     expect(shown).toContain('9 mars 2026');
@@ -162,7 +157,7 @@ describe('reading a conversation', () => {
   it('opens on the newest message', async () => {
     installThread();
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     expect(layOut(screen, 2000).scrollToEnd).toHaveBeenCalled();
   });
@@ -173,12 +168,12 @@ describe('reading a conversation', () => {
       [THREAD]: (call) => (call.query.before === 'm1' ? page([older]) : page(messages, true)),
     });
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
     layOut(screen, 1000);
     scrollThread(screen, 0, 1000);
 
     await screen.press('Voir les messages précédents');
-    await wait(screen, 0);
+    await screen.wait(0);
 
     expect(api.callsTo(THREAD).at(-1)?.query.before).toBe('m1');
     const shown = screen.texts();
@@ -196,11 +191,11 @@ describe('while a conversation is open', () => {
   it('shows an answer without any action, and marks it as read', async () => {
     const api = installThread();
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
     expect(api.callsTo(READ)).toHaveLength(1);
 
     messages = [QUESTION, ANSWER, REPLY];
-    await wait(screen, MINUTE);
+    await screen.wait(MINUTE);
 
     expect(screen.shows(REPLY.body)).toBe(true);
     expect(api.callsTo(READ)).toHaveLength(2);
@@ -209,12 +204,12 @@ describe('while a conversation is open', () => {
   it('does not move someone who is reading older messages', async () => {
     installThread();
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
     layOut(screen, 2000);
     scrollThread(screen, 200, 2000);
 
     messages = [QUESTION, ANSWER, REPLY];
-    await wait(screen, MINUTE);
+    await screen.wait(MINUTE);
 
     expect(layOut(screen, 2060).scrollToEnd).not.toHaveBeenCalled();
   });
@@ -223,7 +218,7 @@ describe('while a conversation is open', () => {
     const api = installThread();
     const screen = await openThread();
 
-    await wait(screen, 0);
+    await screen.wait(0);
 
     const routes = api.calls.map((call) => `${call.method} ${call.path}`);
     expect(routes.lastIndexOf(CONVERSATIONS)).toBeGreaterThan(routes.indexOf(READ));
@@ -232,17 +227,17 @@ describe('while a conversation is open', () => {
   it('stops asking the API when another screen is displayed, and catches up on return', async () => {
     const api = installThread();
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
     await screen.run(leaveScreen);
     const callsBefore = api.callsTo(THREAD).length;
 
     messages = [QUESTION, ANSWER, REPLY];
-    await wait(screen, 5 * MINUTE);
+    await screen.wait(5 * MINUTE);
     expect(api.callsTo(THREAD)).toHaveLength(callsBefore);
     expect(api.callsTo(READ)).toHaveLength(1);
 
     await screen.run(returnToScreen);
-    await wait(screen, 0);
+    await screen.wait(0);
     expect(screen.shows(REPLY.body)).toBe(true);
   });
 
@@ -252,10 +247,10 @@ describe('while a conversation is open', () => {
       [THREAD]: () => (isDown ? json(503, { message: 'Indisponible' }) : page(messages)),
     });
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     isDown = true;
-    await wait(screen, 5 * MINUTE);
+    await screen.wait(5 * MINUTE);
 
     expect(screen.shows(ANSWER.body)).toBe(true);
   });
@@ -271,13 +266,13 @@ describe('writing', () => {
       },
     });
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
     layOut(screen, 2000);
     scrollThread(screen, 0, 2000);
 
     await screen.type('Votre message', '  Merci beaucoup ');
     await screen.press('Envoyer');
-    await wait(screen, 0);
+    await screen.wait(0);
 
     expect(api.callsTo(SEND)[0]?.body).toEqual({ conversationId: 'c1', body: 'Merci beaucoup' });
     expect(screen.shows('Merci beaucoup')).toBe(true);
@@ -289,11 +284,11 @@ describe('writing', () => {
   it('keeps the text and says so when it could not be sent', async () => {
     installThread({ [SEND]: networkDown as unknown as () => Response });
     const screen = await openThread();
-    await wait(screen, 0);
+    await screen.wait(0);
 
     await screen.type('Votre message', 'Merci beaucoup');
     await screen.press('Envoyer');
-    await wait(screen, 0);
+    await screen.wait(0);
 
     expect(screen.byRole('alert').props.children).toBeTruthy();
     expect(screen.shows('Message non envoyé')).toBe(true);
@@ -305,11 +300,11 @@ it('offers to try again when the conversation cannot be loaded', async () => {
   let isDown = true;
   installThread({ [THREAD]: () => (isDown ? json(404, {}) : page(messages)) });
   const screen = await openThread();
-  await wait(screen, 0);
+  await screen.wait(0);
 
   isDown = false;
   await screen.press('Réessayer');
-  await wait(screen, 0);
+  await screen.wait(0);
 
   expect(screen.shows(ANSWER.body)).toBe(true);
 });

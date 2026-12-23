@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 // ---------------------------------------------------------------------------
 // T2b mobile reads — Journal (cahier de liaison), Activités, Cantine.
@@ -68,6 +69,7 @@ export function useJournal() {
   return useQuery({
     queryKey: SCHOOL_LIFE_KEYS.journal,
     queryFn: () => fetchApi<ListResponse<DailyLogEntry>>('/api/journal'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 

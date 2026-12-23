@@ -35,6 +35,8 @@ export interface Screen {
   press: (name: string, role?: string) => Promise<void>;
   /** Runs something that changes what is displayed, then lets it finish. */
   run: (action: () => void | Promise<void>) => Promise<void>;
+  /** Lets time pass; needs `useFakeClock()`. */
+  wait: (ms: number) => Promise<void>;
   /** Lets pending promises and effects finish. */
   settle: () => Promise<void>;
   update: (element: ReactElement) => Promise<void>;
@@ -51,6 +53,11 @@ afterEach(() => {
 
 /** Kept aside because a test may install fake timers. */
 const realSetTimeout = setTimeout;
+
+/** Time stands still until `screen.wait(ms)`. The fake API still answers. */
+export function useFakeClock(now?: number): void {
+  jest.useFakeTimers({ now, doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+}
 
 /** One turn of the event loop, timers included: TanStack Query notifies screens from a timer. */
 function nextTurn(): Promise<void> {
@@ -93,6 +100,11 @@ export async function render(element: ReactElement): Promise<Screen> {
       `field "${label}"`,
     );
 
+  const run = async (action: () => void | Promise<void>) => {
+    await act(async () => action());
+    await settle();
+  };
+
   return {
     get root() {
       return mounted.root;
@@ -113,10 +125,11 @@ export async function render(element: ReactElement): Promise<Screen> {
       await act(async () => (target.props.onClick as (event: unknown) => void)(event));
       await settle();
     },
-    run: async (action) => {
-      await act(async () => action());
-      await settle();
-    },
+    run,
+    wait: (ms) =>
+      run(async () => {
+        await jest.advanceTimersByTimeAsync(ms);
+      }),
     settle,
     update: async (next) => {
       await act(async () => mounted.update(next));

@@ -74,9 +74,24 @@ export function Redirect({ href }: { href: unknown }) {
   return null;
 }
 
-export function Tabs({ children }: { children?: ReactNode }) {
+let onTabFocus: (() => void) | undefined;
+
+export function Tabs({
+  children,
+  screenListeners,
+}: {
+  children?: ReactNode;
+  screenListeners?: { focus?: () => void };
+}) {
+  onTabFocus = screenListeners?.focus;
   return <>{children}</>;
 }
+
+/** A tap on another tab, as the navigator reports it. */
+export function switchTab(): void {
+  onTabFocus?.();
+}
+
 Tabs.Screen = function TabsScreen() {
   return null;
 };

@@ -10,7 +10,7 @@ import {
   networkDown,
   type FakeApi,
 } from '@/lib/test-utils/fake-api';
-import { render, type Screen } from '@/lib/test-utils/render';
+import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 import { endSession, openSession } from '../session';
 import { useSessionKeeper } from '../use-session-keeper';
@@ -35,7 +35,7 @@ async function start(lifetimeSec?: number): Promise<void> {
 }
 
 beforeEach(async () => {
-  jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+  useFakeClock();
   await moveAppTo('active');
 });
 
