@@ -38,11 +38,11 @@ function TermsSettings() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Périodes de notation"
+        title="Trimestres / Périodes de notation"
         description="Les dates décident de la période montrée d'abord aux enseignants et aux parents."
         actions={
           <Button variant="accent" onClick={() => open({ kind: 'edit' })}>
-            Nouvelle période
+            Nouveau trimestre
           </Button>
         }
       />

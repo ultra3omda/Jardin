@@ -125,12 +125,12 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms, { [`POST ${LIST}`]: accepts() });
     const user = open();
 
-    await press(user, 'Nouvelle période');
+    await press(user, 'Nouveau trimestre');
     await fill(user, /Nom/, 'Trimestre 1');
     await fill(user, /Date de début/, '2027-08-30');
     expect(screen.getByText('Année scolaire 2027-2028')).toBeInTheDocument();
     await fill(user, /Date de fin/, '2027-12-18');
-    await press(user, 'Ajouter');
+    await press(user, 'Créer');
 
     await waitFor(() =>
       expect(sent.map(({ body }) => body)).toEqual([
@@ -172,11 +172,11 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms);
     const user = open();
 
-    await press(user, 'Nouvelle période');
+    await press(user, 'Nouveau trimestre');
     await fill(user, /Nom/, 'Trimestre 1');
     fireEvent.change(screen.getByLabelText(/Date de début/), { target: { value: '20277-09-15' } });
     fireEvent.change(screen.getByLabelText(/Date de fin/), { target: { value: '20277-12-18' } });
-    await press(user, 'Ajouter');
+    await press(user, 'Créer');
 
     expect(await screen.findByText('Choisissez la date de début.')).toBeInTheDocument();
     expect(sent).toEqual([]);
@@ -186,8 +186,8 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms);
     const user = open();
 
-    await press(user, 'Nouvelle période');
-    await press(user, 'Ajouter');
+    await press(user, 'Nouveau trimestre');
+    await press(user, 'Créer');
     expect(await screen.findByText('Donnez un nom à la période.')).toBeInTheDocument();
     expect(screen.getByText('Choisissez la date de début.')).toBeInTheDocument();
     expect(screen.getByText('Choisissez la date de fin.')).toBeInTheDocument();
@@ -195,7 +195,7 @@ describe('the term form', () => {
     await fill(user, /Nom/, 'Trimestre 1');
     await fill(user, /Date de début/, '2027-12-18');
     await fill(user, /Date de fin/, '2027-09-15');
-    await press(user, 'Ajouter');
+    await press(user, 'Créer');
 
     expect(
       await screen.findByText('La date de fin doit être après la date de début.'),

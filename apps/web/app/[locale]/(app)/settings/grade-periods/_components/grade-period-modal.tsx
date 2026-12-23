@@ -49,7 +49,7 @@ function useTermForm({ term, onClose }: GradePeriodModalProps) {
   });
   const save = form.handleSubmit((values) => {
     if (term) update.mutate({ id: term.id, ...values }, then('Période modifiée.'));
-    else create.mutate(values, then('Période ajoutée.'));
+    else create.mutate(values, then('Période créée.'));
   });
   return {
     form,
@@ -76,7 +76,7 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
     >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <FormField label="Nom" error={errors.name?.message}>
-          <Input required placeholder="Trimestre 1" {...register('name')} />
+          <Input id="gp-name" required placeholder="Trimestre 1" {...register('name')} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
@@ -84,10 +84,10 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
             hint={schoolYear ? `Année scolaire ${schoolYear}` : undefined}
             error={errors.startDate?.message}
           >
-            <Input required type="date" {...register('startDate')} />
+            <Input id="gp-start" required type="date" {...register('startDate')} />
           </FormField>
           <FormField label="Date de fin" error={errors.endDate?.message}>
-            <Input required type="date" {...register('endDate')} />
+            <Input id="gp-end" required type="date" {...register('endDate')} />
           </FormField>
         </div>
         {error && (
@@ -100,7 +100,7 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
             Annuler
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Enregistrement…' : term ? 'Enregistrer' : 'Ajouter'}
+            {isSaving ? 'Enregistrement…' : term ? 'Enregistrer' : 'Créer'}
           </Button>
         </ModalActions>
       </form>

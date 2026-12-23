@@ -42,7 +42,7 @@ function useSubjectForm({ subject, onClose }: SubjectModalProps) {
   const save = form.handleSubmit((values) => {
     const input = { ...values, levels: levelsOf(values.levels) };
     if (subject) update.mutate({ id: subject.id, ...input }, then('Matière modifiée.'));
-    else create.mutate(input, then('Matière ajoutée.'));
+    else create.mutate(input, then('Matière créée.'));
   });
   return { form, save, isSaving: isPending, error: error && errorMessage(error) };
 }
@@ -71,7 +71,7 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
             Annuler
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Enregistrement…' : subject ? 'Enregistrer' : 'Ajouter'}
+            {isSaving ? 'Enregistrement…' : subject ? 'Enregistrer' : 'Créer'}
           </Button>
         </ModalActions>
       </form>
@@ -85,10 +85,10 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
   return (
     <>
       <FormField label="Nom" error={errors.name?.message}>
-        <Input required placeholder="Mathématiques" {...register('name')} />
+        <Input id="subject-name" required placeholder="Mathématiques" {...register('name')} />
       </FormField>
       <FormField label="Emoji" hint="Facultatif." error={errors.emoji?.message}>
-        <Input placeholder="📐" {...register('emoji')} />
+        <Input id="subject-emoji" placeholder="📐" {...register('emoji')} />
       </FormField>
       <FormField
         label="Coefficient"
@@ -96,6 +96,7 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
         error={errors.coefficient?.message}
       >
         <Input
+          id="subject-coeff"
           required
           type="number"
           min={1}
@@ -109,7 +110,7 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
         hint="Séparés par des virgules. Laissez vide pour tous les niveaux."
         error={errors.levels?.message}
       >
-        <Input placeholder="CP, CE1, CE2" {...register('levels')} />
+        <Input id="subject-levels" placeholder="CP, CE1, CE2" {...register('levels')} />
       </FormField>
     </>
   );

@@ -158,7 +158,7 @@ describe('the subject form', () => {
     await user.clear(screen.getByLabelText(/Coefficient/));
     await user.type(screen.getByLabelText(/Coefficient/), '2.5');
     await user.type(levels(), 'CP, CE1 ، CP,, CE2');
-    const add = screen.getByRole('button', { name: 'Ajouter' });
+    const add = screen.getByRole('button', { name: 'Créer' });
     await user.click(add);
     expect(add).toBeDisabled();
     await user.click(add);
@@ -192,7 +192,7 @@ describe('the subject form', () => {
     await press(user, 'Nouvelle matière');
     await user.clear(screen.getByLabelText(/Coefficient/));
     await user.type(screen.getByLabelText(/Coefficient/), '12');
-    await press(user, 'Ajouter');
+    await press(user, 'Créer');
 
     expect(await screen.findByText('Donnez un nom à la matière.')).toBeInTheDocument();
     expect(screen.getByText('Le coefficient va de 1 à 10.')).toBeInTheDocument();
