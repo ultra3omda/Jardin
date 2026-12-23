@@ -111,9 +111,12 @@ function OpenModal({
             </Button>
           )}
         </div>
-        {/* `scroll-pb-24` keeps a field reached with Tab from hiding behind the action bar. */}
-        <div ref={bodyRef} className="min-h-0 flex-1 scroll-pb-24 overflow-y-auto px-6 pb-6 pt-1">
-          {children}
+        {/* `scroll-pb-24` keeps a field reached with Tab from hiding behind the action bar.
+            The padding is on the inner element: on the scroller, it would lift that bar. */}
+        <div className="min-h-0 flex-1 scroll-pb-24 overflow-y-auto">
+          <div ref={bodyRef} className="px-6 pb-6 pt-1">
+            {children}
+          </div>
         </div>
       </div>
     </dialog>

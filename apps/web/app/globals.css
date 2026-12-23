@@ -132,6 +132,10 @@
   html {
     @apply overflow-x-hidden;
   }
+  /* While a dialog is open, scrolling belongs to it: the page behind must not move. */
+  html:has(dialog:modal) {
+    @apply overflow-hidden;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     max-width: 100%;
