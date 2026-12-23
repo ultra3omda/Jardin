@@ -175,12 +175,15 @@ export class StudentsService {
       ...visibleStudentsWhere(currentUser),
       ...(classId ? { classId } : {}),
       ...(classroom ? { classroom } : {}),
+      // Word by word: a full name spans two columns, whatever the order it is typed in.
       ...(search
         ? {
-            OR: [
-              { firstName: { contains: search, mode: 'insensitive' as const } },
-              { lastName: { contains: search, mode: 'insensitive' as const } },
-            ],
+            AND: search.split(/\s+/).map((word) => ({
+              OR: [
+                { firstName: { contains: word, mode: 'insensitive' as const } },
+                { lastName: { contains: word, mode: 'insensitive' as const } },
+              ],
+            })),
           }
         : {}),
     };

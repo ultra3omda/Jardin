@@ -265,6 +265,19 @@ describe('Students (e2e)', () => {
     expect(ids).not.toContain(studentInB);
   });
 
+  it.each(['Bob Other', 'other bob', 'oth bo'])(
+    'finds a student when first and last name are typed together (%s)',
+    async (search) => {
+      const res = await request(app.getHttpServer())
+        .get('/api/students')
+        .query({ search })
+        .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
+        .expect(200);
+      const ids = (res.body.items as Array<{ id: string }>).map((s) => s.id);
+      expect(ids).toEqual([studentInA_other]);
+    },
+  );
+
   it('PARENT only sees students with their parentEmail', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/students')
