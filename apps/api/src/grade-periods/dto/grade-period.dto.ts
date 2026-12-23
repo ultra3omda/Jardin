@@ -1,12 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsDateString,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsDateString, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 

@@ -97,7 +97,9 @@ export class EvaluationsController {
 
   @Get('my-grades')
   @Roles(UserRole.PARENT)
-  @ApiOperation({ summary: 'PARENT — averages of each child in a term (the current one by default)' })
+  @ApiOperation({
+    summary: 'PARENT — averages of each child in a term (the current one by default)',
+  })
   @ApiResponse({ status: 200, type: [ChildGradesDto] })
   myGrades(
     @CurrentUser() user: AuthenticatedUser,
