@@ -39,7 +39,7 @@ function MissingTokenCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Lien invalide</CardTitle>
+        <CardTitle as="h1">Lien invalide</CardTitle>
         <CardDescription>
           Ce lien de réinitialisation est incomplet ou tronqué.
         </CardDescription>
@@ -91,7 +91,7 @@ function ResetPasswordFormCard({ token }: { token: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Nouveau mot de passe</CardTitle>
+        <CardTitle as="h1">Nouveau mot de passe</CardTitle>
         <CardDescription>
           Choisissez un nouveau mot de passe. Toutes vos sessions actives seront
           déconnectées.
@@ -180,7 +180,7 @@ function ResetPasswordFallback() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
+        <CardTitle as="h1">Chargement…</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

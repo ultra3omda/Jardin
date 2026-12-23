@@ -132,13 +132,14 @@ function LoginPageContent() {
                     <Input
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
+                      className="pe-10"
                       {...field}
                     />
                   </FormControl>
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500 hover:text-ink-900"
+                    className="absolute end-0 top-0 flex h-10 w-10 items-center justify-center text-ink-500 hover:text-ink-900"
                     aria-label={showPassword ? 'Masquer la saisie' : 'Afficher la saisie'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

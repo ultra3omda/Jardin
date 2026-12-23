@@ -99,7 +99,7 @@ export function BrandingForm({ initial }: Props) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Couleurs</CardTitle>
+          <CardTitle as="h2">Couleurs</CardTitle>
           <CardDescription>
             Personnalisez l&apos;identité visuelle de votre école.
           </CardDescription>
@@ -153,7 +153,7 @@ export function BrandingForm({ initial }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Logo &amp; favicon</CardTitle>
+          <CardTitle as="h2">Logo &amp; favicon</CardTitle>
           <CardDescription>
             PNG ou SVG, 500 Ko max. Ne pas inclure de photos d&apos;élèves.
           </CardDescription>
@@ -176,7 +176,7 @@ export function BrandingForm({ initial }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Domaine personnalisé</CardTitle>
+          <CardTitle as="h2">Domaine personnalisé</CardTitle>
           <CardDescription>Disponible avec l&apos;offre premium.</CardDescription>
         </CardHeader>
         <CardContent>

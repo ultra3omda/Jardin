@@ -45,7 +45,7 @@ function NoInviteCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Inscription sur invitation</CardTitle>
+        <CardTitle as="h1">Inscription sur invitation</CardTitle>
         <CardDescription>
           La création d&apos;un établissement sur Klasso se fait uniquement sur
           invitation.
@@ -116,7 +116,7 @@ function RegisterFormCard({ inviteToken }: { inviteToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Créer un établissement</CardTitle>
+        <CardTitle as="h1">Créer un établissement</CardTitle>
         <CardDescription>
           Créez le compte de votre école et son premier administrateur.
         </CardDescription>
@@ -292,7 +292,7 @@ function RegisterFallback() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
+        <CardTitle as="h1">Chargement…</CardTitle>
         <CardDescription>Vérification de votre invitation.</CardDescription>
       </CardHeader>
       <CardContent>

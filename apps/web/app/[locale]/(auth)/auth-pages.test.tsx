@@ -8,10 +8,12 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import fr from '@/messages/fr.json';
 
 import ForgotPasswordPage from './forgot-password/page';
+import AuthLayout from './layout';
 import LoginPage from './login/page';
 import RegisterPage from './register/page';
 import ResetPasswordPage from './reset-password/page';
 import TenantLoginPage from './t/[slug]/login/page';
+import TenantNotFound from './t/[slug]/not-found';
 import VerifyEmailPage from './verify-email/page';
 
 const push = vi.fn();
@@ -63,6 +65,36 @@ afterEach(() => {
   cleanup();
   useAuthStore.getState().clear();
   vi.unstubAllGlobals();
+});
+
+describe('every page around the sign-in', () => {
+  const inFrame = (Page: ComponentType) =>
+    function FramedPage() {
+      return (
+        <AuthLayout>
+          <Page />
+        </AuthLayout>
+      );
+    };
+
+  it.each([
+    [LoginPage, '', 'Bienvenue'],
+    [ForgotPasswordPage, '', 'Mot de passe oublié'],
+    [RegisterPage, '', 'Inscription sur invitation'],
+    [RegisterPage, TOKEN, 'Créer un établissement'],
+    [ResetPasswordPage, '', 'Lien invalide'],
+    [ResetPasswordPage, TOKEN, 'Nouveau mot de passe'],
+    [TenantNotFound, '', 'École introuvable'],
+  ])('has the title of its form as only main title: %o %s', (Page, search, title) => {
+    show(inFrame(Page), search);
+    const titles = screen.getAllByRole('heading', { level: 1 });
+    expect(titles.map(({ textContent }) => textContent)).toEqual([title]);
+  });
+
+  it('tells about the cookies', () => {
+    show(inFrame(LoginPage));
+    expect(screen.getByRole('region', { name: fr.cookies.label })).toBeInTheDocument();
+  });
 });
 
 describe('the login page', () => {

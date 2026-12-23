@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mot de passe oublié</CardTitle>
+        <CardTitle as="h1">Mot de passe oublié</CardTitle>
         <CardDescription>
           Saisissez l&apos;adresse email associée à votre compte. Nous vous enverrons
           un lien pour choisir un nouveau mot de passe.

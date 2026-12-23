@@ -59,7 +59,7 @@ function VerifyEmailContent() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Confirmation en cours…</CardTitle>
+          <CardTitle as="h1">Confirmation en cours…</CardTitle>
           <CardDescription>Validation de votre adresse email.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -140,7 +140,7 @@ function VerifyEmailFallback() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
+        <CardTitle as="h1">Chargement…</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -8,12 +8,17 @@ import { CardTitle } from '@/components/ui/card';
  * says what happened.
  */
 export function ResultTitle({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => ref.current?.focus(), []);
 
   return (
-    <CardTitle ref={ref} tabIndex={-1} className="flex items-center gap-2 focus:outline-none">
+    <CardTitle
+      as="h1"
+      ref={ref}
+      tabIndex={-1}
+      className="flex items-center gap-2 focus:outline-none"
+    >
       {children}
     </CardTitle>
   );
