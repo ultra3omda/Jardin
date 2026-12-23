@@ -14,7 +14,7 @@ génération de bulletins PDF par élève + période.
 
 ### Models V6 (D32 lock — server-side PDF via @react-pdf/renderer)
 
-- **`Subject`** — matière référencée par tenant. Unique `(tenantId, name)`. Soft-delete via `deletedAt`.
+- **`Subject`** — matière référencée par tenant. Unique `(tenantId, name)`. Une matière qui a servi (évaluations, devoirs) ne se supprime pas (`SUBJECT_IN_USE`), elle s'archive (`deletedAt`) : plus proposée ni affectée à un enseignant, elle garde son nom à côté de ses notes et son poids dans les moyennes. Recréer une matière sous un nom archivé la restaure. Archivage, restauration, suppression et changement de coefficient sont tracés.
 - **`GradePeriod`** — période de notation (T1/T2/T3 ou S1/S2). Unique `(tenantId, schoolYear, name)`. `isClosed=true` fige les évaluations et les notes de la période (voir « Règles de saisie ») ; un bulletin peut encore être émis.
 - **`Evaluation`** — un contrôle / devoir d'une classe + matière dans une période. `maxScore` libre (échelle quelconque). **Pas de coefficient en V6** (V6-B pour pondération).
 - **`Grade`** — note d'un élève à une évaluation. Unique `(evaluationId, studentId)`. `0 ≤ score ≤ evaluation.maxScore`.
@@ -76,10 +76,10 @@ Un seul module calcule les moyennes, `apps/api/src/evaluations/averages.ts`. Le 
 ### API surface
 
 ```
-GET    /api/subjects                              list (RW SCHOOL_ADMIN, R TEACHER+STAFF)
+GET    /api/subjects                              list (RW SCHOOL_ADMIN, R TEACHER+STAFF) ; ?includeArchived=true pour les paramètres
 POST   /api/subjects                              create (SCHOOL_ADMIN)
-PATCH  /api/subjects/:id                          update
-DELETE /api/subjects/:id                          soft-delete
+PATCH  /api/subjects/:id                          update, archive ou restaure (archived: true | false)
+DELETE /api/subjects/:id                          delete, seulement si rien ne l'utilise
 
 GET    /api/grade-periods                         list (?schoolYear=)
 POST   /api/grade-periods                         create (SCHOOL_ADMIN)
