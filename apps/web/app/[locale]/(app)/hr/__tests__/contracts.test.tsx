@@ -1,0 +1,204 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  fakeSchoolRoutes,
+  frenchTab,
+  refuseWith,
+  type SentRequest,
+} from '@/lib/api/__tests__/fake-school-routes';
+import { useToastStore } from '@/lib/ui/use-toast';
+import HrPage from '../page';
+import { aContract, allOf, ofRim, peopleRoutes } from './staff-file';
+
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+type Routes = Parameters<typeof fakeSchoolRoutes>[0];
+
+function school(contracts = [aContract()], routes: Routes = {}): SentRequest[] {
+  return fakeSchoolRoutes({
+    ...peopleRoutes(),
+    'GET /api/hr/contracts': () => allOf(...contracts),
+    ...routes,
+  });
+}
+
+async function openContracts() {
+  const user = userEvent.setup();
+  render(<HrPage searchParams={{ tab: 'contracts' }} />, { wrapper: frenchTab() });
+  await screen.findByRole('table');
+  return user;
+}
+
+const rowOf = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
+const inRow = (name: string, button: string) =>
+  within(rowOf(name)).getByRole('button', { name: new RegExp(`^${button}`) });
+const inWindow = () => within(screen.getByRole('dialog'));
+const written = (sent: SentRequest[]) =>
+  sent
+    .filter(({ method }) => method !== 'GET')
+    .map(({ method, path, body }) => [method, path, body]);
+const toasts = () => useToastStore.getState().toasts.map(({ message }) => message);
+
+beforeEach(() => signIn('SCHOOL_ADMIN'));
+afterEach(() => {
+  closeSchool();
+  useToastStore.setState({ toasts: [] });
+});
+
+describe('the contracts of the staff', () => {
+  it('keep the name of who has left, the millimes and the days as they were written', async () => {
+    school([
+      aContract(),
+      aContract({ id: 'c2', ...ofRim, status: 'ENDED', endDate: '2026-11-30T00:00:00.000Z' }),
+    ]);
+    await openContracts();
+
+    expect(rowOf('Salma Gharbi')).toHaveTextContent(/1\s250,500 TND/);
+    expect(rowOf('Salma Gharbi')).toHaveTextContent('01/09/2026');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('01/09/2026 → 30/11/2026');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('Terminé');
+  });
+
+  it('are asked for one page at a time, and found by name', async () => {
+    const sent = school();
+    const user = await openContracts();
+
+    await user.type(screen.getByLabelText('Rechercher un employé'), 'gharbi');
+
+    await waitFor(() => {
+      const last = sent.filter(({ path }) => path === '/api/hr/contracts').at(-1);
+      expect([last?.query.get('search'), last?.query.get('page')]).toEqual(['gharbi', '1']);
+    });
+  });
+
+  it('start with an employee, a type, a salary and a day', async () => {
+    const sent = school([aContract()], { 'POST /api/hr/contracts': () => aContract() });
+    const user = await openContracts();
+
+    await user.click(screen.getByRole('button', { name: 'Nouveau contrat' }));
+    await waitFor(() =>
+      expect(inWindow().getByRole('option', { name: /Amine/ })).toBeInTheDocument(),
+    );
+    // Somebody who left cannot be hired without opening their account again.
+    expect(inWindow().queryByRole('option', { name: /Rim/ })).not.toBeInTheDocument();
+    await user.selectOptions(inWindow().getByLabelText('Employé'), 'amine');
+    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '980.750');
+    await user.type(inWindow().getByLabelText('Début'), '2027-01-04');
+    await user.click(inWindow().getByRole('button', { name: 'Créer le contrat' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(written(sent)).toEqual([
+      [
+        'POST',
+        '/api/hr/contracts',
+        {
+          userId: 'amine',
+          type: 'CDI',
+          baseSalary: 980.75,
+          startDate: '2027-01-04',
+          endDate: null,
+          weeklyHours: null,
+        },
+      ],
+    ]);
+    expect(toasts()).toEqual(['Contrat créé.']);
+  });
+
+  it('are not written without a salary', async () => {
+    const sent = school();
+    const user = await openContracts();
+
+    await user.click(screen.getByRole('button', { name: 'Nouveau contrat' }));
+    await user.click(inWindow().getByRole('button', { name: 'Créer le contrat' }));
+
+    expect(await inWindow().findByText('Indiquez le salaire de base.')).toBeInTheDocument();
+    expect(written(sent)).toEqual([]);
+  });
+
+  it('lose the end that is cleared, and nothing else is sent', async () => {
+    const fixedTerm = aContract({ type: 'CDD', endDate: '2027-06-30T00:00:00.000Z' });
+    const sent = school([fixedTerm], { 'PATCH /api/hr/contracts/contract-1': () => aContract() });
+    const user = await openContracts();
+
+    await user.click(inRow('Salma', 'Modifier'));
+    expect(inWindow().getByLabelText('Fin (optionnel)')).toHaveValue('2027-06-30');
+    await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
+    await user.clear(inWindow().getByLabelText('Fin (optionnel)'));
+    await user.clear(inWindow().getByLabelText('Heures / semaine (optionnel)'));
+    expect(inWindow().getByLabelText('Heures / semaine (optionnel)')).toHaveValue(null);
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(written(sent)).toEqual([
+        [
+          'PATCH',
+          '/api/hr/contracts/contract-1',
+          { type: 'CDI', endDate: null, weeklyHours: null },
+        ],
+      ]),
+    );
+  });
+
+  it('say in the window why a change is refused, and keep what was typed', async () => {
+    school([aContract()], {
+      'PATCH /api/hr/contracts/contract-1': () => refuseWith(400, 'END_BEFORE_START'),
+    });
+    const user = await openContracts();
+
+    await user.click(inRow('Salma', 'Modifier'));
+    await user.clear(inWindow().getByLabelText('Salaire de base (TND)'));
+    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '1300');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await inWindow().findByRole('alert')).toHaveTextContent(
+      /Le contrat n’est pas enregistré.*date de fin/,
+    );
+    expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveValue(1300);
+    expect(toasts()).toEqual([]);
+  });
+
+  it.each([
+    ['Clôturer', 'POST', '/api/hr/contracts/contract-1/end', 'Contrat clôturé.'],
+    ['Supprimer', 'DELETE', '/api/hr/contracts/contract-1', 'Contrat supprimé.'],
+  ])('%s: asks first, by name', async (button, method, path, done) => {
+    const sent = school([aContract()], { [`${method} ${path}`]: () => null });
+    const user = await openContracts();
+
+    await user.click(inRow('Salma', button));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(/Salma Gharbi/);
+    expect(written(sent)).toEqual([]);
+    await user.click(inWindow().getByRole('button', { name: button }));
+
+    await waitFor(() => expect(toasts()).toEqual([done]));
+    expect(written(sent).map(([m, p]) => [m, p])).toEqual([[method, path]]);
+  });
+});
+
+describe('the staff file', () => {
+  it('sends an employee to their own', async () => {
+    signIn('TEACHER');
+    school();
+    render(<HrPage />, { wrapper: frenchTab() });
+
+    expect(screen.getByRole('link', { name: 'Mon dossier' })).toHaveAttribute(
+      'href',
+      '/mon-dossier',
+    );
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('has one place for each thing, reached with the arrows', async () => {
+    school();
+    const user = await openContracts();
+
+    screen.getByRole('tab', { name: 'Contrats' }).focus();
+    await user.keyboard('{ArrowLeft}');
+
+    expect(screen.getByRole('tab', { name: 'Personnel' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Personnel');
+  });
+});

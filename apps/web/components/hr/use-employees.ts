@@ -1,0 +1,45 @@
+'use client';
+
+import { listStaffAccounts, type StaffUser } from '@/lib/api/staff';
+import { listTeacherAccounts } from '@/lib/api/teachers';
+import { useResource } from '@/lib/hooks/use-resource';
+
+import type { EmployeeOption } from './employee-select';
+
+/** The key of the accounts of the staff, those that are closed included. */
+export const STAFF_ACCOUNTS_KEY = ['staff', 'accounts'] as const;
+
+export interface Employees {
+  /** Those who work at the school, by name. */
+  active: StaffUser[];
+  /** Those who left: their last payslip is still to be made. */
+  former: StaffUser[];
+  isError: boolean;
+  refetch: () => void;
+}
+
+const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${lastName}`;
+
+/** The teachers and the rest of the staff: those who can have a contract. */
+export function useEmployees(): Employees {
+  const teachers = useResource(['teachers', 'accounts'], listTeacherAccounts);
+  const staff = useResource(STAFF_ACCOUNTS_KEY, listStaffAccounts);
+  const people = [...(teachers.data?.items ?? []), ...(staff.data?.items ?? [])].sort((a, b) =>
+    nameOf(a).localeCompare(nameOf(b), 'fr'),
+  );
+  return {
+    active: people.filter(({ deletedAt }) => !deletedAt),
+    former: people.filter(({ deletedAt }) => deletedAt),
+    isError: teachers.isError || staff.isError,
+    refetch: () => {
+      teachers.refetch();
+      staff.refetch();
+    },
+  };
+}
+
+/** The address tells two people of the same name apart. */
+export const employeeOption = (person: StaffUser): EmployeeOption => ({
+  id: person.id,
+  label: `${nameOf(person)} (${person.email})`,
+});

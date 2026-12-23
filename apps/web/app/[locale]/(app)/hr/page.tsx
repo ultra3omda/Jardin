@@ -1,77 +1,59 @@
 'use client';
 
-import { useState } from 'react';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { StaffSection } from '@/components/hr/staff-section';
+import { useState, type ComponentType } from 'react';
+
 import { ContractsSection } from '@/components/hr/contracts-section';
 import { LeavesSection } from '@/components/hr/leaves-section';
 import { PayrollSection } from '@/components/hr/payroll-section';
+import { StaffSection } from '@/components/hr/staff-section';
+import { PageHeader } from '@/components/ui/page-header';
+import { Tabs } from '@/components/ui/tabs';
+import { Link } from '@/i18n/routing';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-type HrTab = 'staff' | 'contracts' | 'leaves' | 'payroll';
+const SECTIONS: Record<string, { label: string; Section: ComponentType }> = {
+  staff: { label: 'Personnel', Section: StaffSection },
+  contracts: { label: 'Contrats', Section: ContractsSection },
+  leaves: { label: 'Congés', Section: LeavesSection },
+  payslips: { label: 'Fiches de paie', Section: PayrollSection },
+};
 
-const TABS: { key: HrTab; label: string }[] = [
-  { key: 'staff', label: 'Personnel' },
-  { key: 'contracts', label: 'Contrats' },
-  { key: 'leaves', label: 'Congés' },
-  { key: 'payroll', label: 'Paie' },
-];
+const TABS = Object.entries(SECTIONS).map(([id, { label }]) => ({ id, label }));
 
-export default function HrPage() {
-  const user = useAuthStore((s) => s.user);
-  const [tab, setTab] = useState<HrTab>('staff');
+interface Props {
+  /** `?tab=leaves` opens the page on the leave. */
+  searchParams?: { tab?: string };
+}
 
-  // RBAC (spec T2c §4.3) : la gestion RH est réservée à la direction.
-  const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'SUPER_ADMIN';
+/** The staff file of the school, kept by the direction. */
+export default function HrPage({ searchParams }: Props) {
+  const role = useAuthStore((s) => s.user?.role);
+  const asked = searchParams?.tab;
+  const [tab, setTab] = useState(asked && asked in SECTIONS ? asked : 'staff');
 
-  if (!canManage) {
-    return (
-      <div className="space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight text-navy-900">RH / Paie</h1>
-        </header>
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Accès non autorisé : la gestion RH est réservée à la direction.
-        </div>
-      </div>
-    );
-  }
-
+  if (role !== 'SCHOOL_ADMIN' && role !== 'SUPER_ADMIN') return <OwnFileElsewhere />;
+  const { Section } = SECTIONS[tab];
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900">RH / Paie</h1>
-        <p className="text-sm text-muted-foreground">
-          Personnel, contrats de travail, congés et paie.
-        </p>
-      </header>
+      <Tabs label="Dossier du personnel" tabs={TABS} active={tab} onChange={setTab}>
+        <Section />
+      </Tabs>
+    </div>
+  );
+}
 
-      <div
-        role="tablist"
-        aria-label="Sections RH"
-        className="flex flex-wrap gap-2 border-b border-slate-200"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
-              tab === t.key
-                ? 'border-navy-700 text-navy-900'
-                : 'border-transparent text-muted-foreground hover:text-navy-700'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'staff' && <StaffSection />}
-      {tab === 'contracts' && <ContractsSection />}
-      {tab === 'leaves' && <LeavesSection />}
-      {tab === 'payroll' && <PayrollSection />}
+function OwnFileElsewhere() {
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Personnel et paie" />
+      <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        Cette page est réservée à la direction. Votre contrat, vos congés et vos fiches de paie sont
+        dans{' '}
+        <Link href="/mon-dossier" className="font-medium underline">
+          Mon dossier
+        </Link>
+        .
+      </p>
     </div>
   );
 }

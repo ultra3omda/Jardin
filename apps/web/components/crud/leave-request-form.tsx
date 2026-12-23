@@ -1,46 +1,72 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
+
+import { EmployeeSelect, type EmployeeOption } from '@/components/hr/employee-select';
+import { LEAVE_TYPE_LABELS } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
-import { leaveRequestSchema, LEAVE_TYPES, type LeaveRequestValues } from '@/lib/validation/hr.schemas';
+import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
 
-const TYPE_LABELS: Record<(typeof LEAVE_TYPES)[number], string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
-};
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 
 export interface LeaveRequestFormProps {
-  defaultValues?: Partial<LeaveRequestValues>;
+  /** Whom it can be for, besides oneself. Left out, it is for oneself. */
+  employees?: EmployeeOption[];
+  /** What to say of the days somebody has left; empty is the person who is signed in. */
+  balanceOf?: (userId: string) => ReactNode;
   submitLabel: string;
   pending: boolean;
-  onSubmit: (values: LeaveRequestValues) => void;
+  /** Says above the buttons that the last attempt failed, and why. */
+  notSaved?: ReactNode;
+  onSubmit: (values: LeaveValues) => void;
   onCancel: () => void;
 }
 
 export function LeaveRequestForm({
-  defaultValues,
+  employees,
+  balanceOf,
   submitLabel,
   pending,
+  notSaved,
   onSubmit,
   onCancel,
 }: LeaveRequestFormProps) {
-  const form = useForm<LeaveRequestValues>({
-    resolver: zodResolver(leaveRequestSchema),
-    defaultValues: { type: 'PAID', startDate: '', endDate: '', reason: '', ...defaultValues },
+  const form = useForm<LeaveValues>({
+    resolver: zodResolver(leaveSchema),
+    defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        {employees && (
+          <FormField
+            control={form.control}
+            name="userId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pour</FormLabel>
+                <FormControl>
+                  <EmployeeSelect employees={employees} oneself="Moi-même" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+        {balanceOf?.(form.watch('userId'))}
         <FormField
           control={form.control}
           name="type"
@@ -48,10 +74,10 @@ export function LeaveRequestForm({
             <FormItem>
               <FormLabel>Type de congé</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'PAID'}>
-                  {LEAVE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABELS[t]}
+                <select className={SELECT_CLASS} {...field}>
+                  {Object.entries(LEAVE_TYPE_LABELS).map(([type, label]) => (
+                    <option key={type} value={type}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -68,7 +94,7 @@ export function LeaveRequestForm({
               <FormItem required>
                 <FormLabel>Début</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} value={field.value ?? ''} />
+                  <Input type="date" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -81,7 +107,7 @@ export function LeaveRequestForm({
               <FormItem required>
                 <FormLabel>Fin</FormLabel>
                 <FormControl>
-                  <Input type="date" {...field} value={field.value ?? ''} />
+                  <Input type="date" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -95,18 +121,19 @@ export function LeaveRequestForm({
             <FormItem>
               <FormLabel>Motif (optionnel)</FormLabel>
               <FormControl>
-                <Input placeholder="Congé annuel" {...field} value={field.value ?? ''} />
+                <textarea rows={2} className={TEXTAREA_CLASS} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
+        {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? 'Veuillez patienter…' : submitLabel}
           </Button>
         </ModalActions>
       </form>
