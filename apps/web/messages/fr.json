@@ -79,7 +79,19 @@
       "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
       "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",
       "CANNOT_MESSAGE_SELF": "Vous ne pouvez pas vous écrire à vous-même.",
-      "MESSAGE_TOO_LONG": "Ce message est trop long."
+      "MESSAGE_TOO_LONG": "Ce message est trop long.",
+      "CLASS_YEAR_LOCKED": "L'année de cette classe ne peut plus changer : elle a déjà des évaluations ou des présences.",
+      "STUDENT_ARCHIVE_FORBIDDEN": "Seule la direction peut consulter les élèves archivés.",
+      "FILE_REQUIRED": "Choisissez un fichier à importer.",
+      "EMPTY_FILE": "Ce fichier ne contient aucune ligne à importer sous les titres de colonnes.",
+      "IMPORT_FILE_UNREADABLE": "Ce fichier est illisible. Ouvrez-le dans votre tableur et enregistrez-le de nouveau, en Excel (.xlsx) ou en CSV.",
+      "CSV_TOO_LARGE": "Ce fichier est trop volumineux. Répartissez les élèves dans plusieurs fichiers.",
+      "NOTHING_TO_PROMOTE": "Aucun élève à faire passer dans les classes choisies. Revenez à la correspondance des classes.",
+      "SAME_SCHOOL_YEAR": "L'année de départ et l'année d'arrivée doivent être différentes.",
+      "TARGET_CLASS_NOT_FOUND": "Une classe d'arrivée n'existe plus. Aucun élève n'a changé de classe : revenez à la correspondance et choisissez-en une autre.",
+      "PROMOTION_NOT_FOUND": "Ce passage de classe est introuvable. Actualisez la page.",
+      "PROMOTION_ALREADY_UNDONE": "Ce passage de classe a déjà été annulé.",
+      "PROMOTION_NOT_TRACED": "Ce passage de classe est trop ancien pour être annulé : remettez les élèves dans leur classe depuis leur fiche."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

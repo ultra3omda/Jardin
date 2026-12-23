@@ -79,7 +79,19 @@
       "SLOT_IN_PAST": "This time slot has already passed. Choose another one.",
       "SLOT_NOT_AVAILABLE": "This time slot is no longer free. Choose another one.",
       "CANNOT_MESSAGE_SELF": "You cannot write to yourself.",
-      "MESSAGE_TOO_LONG": "This message is too long."
+      "MESSAGE_TOO_LONG": "This message is too long.",
+      "CLASS_YEAR_LOCKED": "The year of this class can no longer change: it already has assessments or attendance records.",
+      "STUDENT_ARCHIVE_FORBIDDEN": "Only the school management can see archived students.",
+      "FILE_REQUIRED": "Choose a file to import.",
+      "EMPTY_FILE": "This file has no line to import below the column titles.",
+      "IMPORT_FILE_UNREADABLE": "This file cannot be read. Open it in your spreadsheet and save it again, as Excel (.xlsx) or CSV.",
+      "CSV_TOO_LARGE": "This file is too large. Split the students into several files.",
+      "NOTHING_TO_PROMOTE": "There is no student to move in the classes you chose. Go back and choose others.",
+      "SAME_SCHOOL_YEAR": "The year the students leave and the year they go to must be different.",
+      "TARGET_CLASS_NOT_FOUND": "One of the target classes no longer exists. No student has moved: go back and choose another one.",
+      "PROMOTION_NOT_FOUND": "This class promotion cannot be found. Refresh the page.",
+      "PROMOTION_ALREADY_UNDONE": "This class promotion has already been undone.",
+      "PROMOTION_NOT_TRACED": "This class promotion is too old to be undone: put the students back in their class from their file."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
