@@ -21,11 +21,8 @@ const FIELDS: { name: GroupField; label: string }[] = [
   { name: 'activitiesNote', label: 'Activités' },
 ];
 
-/** The mood is the affair of each child: it is not given to a whole class. */
-const CLASS_FIELDS = FIELDS.filter(({ name }) => name !== 'mood');
-
 const ROW =
-  'grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[minmax(9rem,1.2fr)_9rem_9rem_9rem_minmax(12rem,2fr)] lg:items-center';
+  'grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 lg:grid lg:grid-cols-[minmax(9rem,1.2fr)_9rem_9rem_9rem_minmax(12rem,2fr)] lg:items-center';
 
 /** The usual answers of a field, by what is stored. `null` for a free text. */
 const USUAL: Record<GroupField, Record<string, string> | null> = {
@@ -64,6 +61,7 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
   const written = children.filter((child) => child.hasEntry).length;
   return (
     <div className="rounded-xl border bg-white shadow-sm">
+      <ColumnNames />
       <fieldset disabled={isSaving} className="min-w-0">
         <WholeClass onFill={group.fillEmpty} />
         <ul>
@@ -76,7 +74,8 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
         <NotSaved what="Le journal n'est pas enregistré." error={saveError} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-sm text-muted-foreground">
-            {written} enfants sur {children.length} ont une entrée.{' '}
+            {written > 1 ? `${written} enfants` : `${written} enfant`} sur {children.length}{' '}
+            {written > 1 ? 'ont' : 'a'} une entrée.{' '}
             {unsavedCount > 0 ? `${unsavedText(unsavedCount)}.` : 'Tout est enregistré.'}
           </p>
           <Button
@@ -93,25 +92,47 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
   );
 }
 
+/** Where there is room for one line per child, the cells do not repeat what they are about. */
+function ColumnNames() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${ROW} hidden rounded-t-xl border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700`}
+    >
+      <span>Enfant</span>
+      {FIELDS.map(({ name, label }) => (
+        <span key={name}>{label}</span>
+      ))}
+    </div>
+  );
+}
+
 function WholeClass({ onFill }: { onFill: (answers: Answers) => void }) {
   const [answers, setAnswers] = useState<Answers>({});
   return (
-    <div className="rounded-t-xl border-b bg-slate-50 py-1">
+    <div className="rounded-t-xl border-b bg-slate-50 py-1 lg:rounded-none">
       <div className={ROW}>
         <p className="col-span-2 text-sm font-semibold text-navy-900 lg:col-span-1">
           Toute la classe
         </p>
-        {CLASS_FIELDS.map(({ name, label }) => (
-          <Answer
-            key={name}
-            field={name}
-            label={label}
-            of="toute la classe"
-            text={answers[name] ?? ''}
-            className={name === 'activitiesNote' ? 'col-span-2' : undefined}
-            onAnswer={(text) => setAnswers({ ...answers, [name]: text })}
-          />
-        ))}
+        {FIELDS.map(({ name, label }) =>
+          name === 'mood' ? (
+            // The affair of each child: it is not given to a whole class.
+            <p key={name} className="hidden text-xs text-ink-500 lg:block">
+              Enfant par enfant
+            </p>
+          ) : (
+            <Answer
+              key={name}
+              field={name}
+              label={label}
+              of="toute la classe"
+              text={answers[name] ?? ''}
+              className={name === 'activitiesNote' ? 'col-span-2 lg:col-span-1' : undefined}
+              onAnswer={(text) => setAnswers({ ...answers, [name]: text })}
+            />
+          ),
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
         <Button type="button" variant="outline" size="sm" onClick={() => onFill(answers)}>

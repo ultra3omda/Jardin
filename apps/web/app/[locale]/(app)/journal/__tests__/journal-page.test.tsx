@@ -280,6 +280,16 @@ describe('Journal of a whole class', () => {
     return user;
   }
 
+  it('names the columns above the children, and says how many have an entry', async () => {
+    openSchool();
+    await openGrid();
+
+    expect(screen.getByText('Enfant').parentElement).toHaveTextContent(
+      'EnfantRepasSiesteHumeurActivités',
+    );
+    expect(screen.getByText('0 enfant sur 3 a une entrée.', { exact: false })).toBeVisible();
+  });
+
   it('fills what is empty for the children who are there, then saves with the exceptions', async () => {
     openSchool({
       entries: [entry('s1', { meals: 'Rien', generalNote: 'Fatigué' })],
