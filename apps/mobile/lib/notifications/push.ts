@@ -95,11 +95,15 @@ export async function savePushTokenToServer(token: string): Promise<void> {
 /**
  * Remove the device push token on the backend (`DELETE /api/users/me/push-token`).
  * Best-effort: logout must succeed even if this network call fails.
+ *
+ * Nothing to do on the web build: it registers no token, and the API keeps one
+ * per user, so the call would silence that person's phone.
  */
 export async function deletePushTokenFromServer(): Promise<void> {
+  if (Platform.OS === 'web') return;
   try {
     await fetchApi<void>('/api/users/me/push-token', { method: 'DELETE' });
   } catch {
-    // Intentionally ignored — a stale token is self-healed server-side.
+    // Offline: the next account to register this device takes the token over.
   }
 }

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { colors } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { needsOnboarding } from '@/lib/auth/onboarding-gate';
-import { refreshSession } from '@/lib/api/auth';
+import { restoreSession } from '@/lib/auth/session';
 
 /**
  * Boot router — Phase D (auto-tenant).
@@ -20,26 +20,20 @@ import { refreshSession } from '@/lib/api/auth';
  */
 export default function Index() {
   const router = useRouter();
-  const setSession = useAuthStore((s) => s.setSession);
   const setHydrated = useAuthStore((s) => s.setHydrated);
 
   useEffect(() => {
     async function boot() {
       // Tenter un refresh silencieux ; le tenant est résolu au login.
-      const session = await refreshSession();
-      setHydrated(true);
+      await restoreSession();
+      const { user, tenant } = useAuthStore.getState();
 
-      if (!session) {
+      if (!user) {
         router.replace('/(auth)/login');
         return;
       }
 
-      setSession({
-        accessToken: session.accessToken,
-        user: session.user,
-        tenant: session.tenant,
-      });
-      if (needsOnboarding(session.user, session.tenant)) {
+      if (needsOnboarding(user, tenant)) {
         router.replace('/(onboarding)/setup');
         return;
       }

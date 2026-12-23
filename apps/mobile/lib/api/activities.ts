@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
-import { ApiError, fetchApi, getAccessToken } from './client';
+import { ApiError, fetchApi, fetchApiBlob } from './client';
 
 /**
  * G5 — Rapports d'activité (cahier d'activités parents). Lecture parent :
@@ -14,7 +14,6 @@ import { ApiError, fetchApi, getAccessToken } from './client';
  * consomme tel quel. Le PDF est protégé par JWT : on le récupère avec l'en-tête
  * Authorization puis on l'ouvre (object URL web / data URL natif).
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export type ActivityCategory = 'ART' | 'MUSIC' | 'SPORT' | 'OUTING' | 'OTHER';
 
@@ -127,14 +126,7 @@ export function useActivityReport(activityId: string, enabled: boolean) {
  * Retourne false si l'ouverture échoue (le caller affiche un feedback).
  */
 export async function openActivityReportPdf(activityId: string): Promise<boolean> {
-  const token = getAccessToken();
-  const response = await fetch(`${BASE_URL}/api/activities/${activityId}/report/pdf`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!response.ok) {
-    throw new ApiError(response.status, response.statusText);
-  }
-  const blob = await response.blob();
+  const blob = await fetchApiBlob(`/api/activities/${activityId}/report/pdf`);
 
   if (Platform.OS === 'web' && typeof URL !== 'undefined' && 'createObjectURL' in URL) {
     const objectUrl = URL.createObjectURL(blob);
