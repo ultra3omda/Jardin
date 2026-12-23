@@ -26,6 +26,7 @@ Rejected — modèles plus granulaires (TermAverage, SubjectAverage tables maté
 
 - Bibliothèque retenue : `@react-pdf/renderer` ^4.x. Server-side, JSX-like, ~200KB, fonctionne sur Railway et Vercel runtime Node.
 - `BulletinPdfService.render(cards)` enveloppe `renderToBuffer()`, une page par bulletin. Template React dans `bulletins/templates/bulletin-document.tsx`.
+- Arabe : les primitives viennent de `loadReactPdf()` (`apps/api/src/common/pdf/react-pdf.ts`), partagé par tous les PDF, dont le `Text` prend une police arabe dès qu'un texte en contient. Un `Text` ne contient jamais un autre `Text`, et un nombre à deux parties (« 2026-2027 ») a sa propre ligne : à côté de l'arabe, il s'afficherait à l'envers.
 - Le PDF est retourné directement (`Content-Type: application/pdf`) dans la réponse `POST /bulletins/generate` — pas de stockage R2 obligatoire en V6 (V6-B).
 
 Rejected — `puppeteer` / `playwright` (lourd Chromium, problématique serverless), `pdfkit` (bas niveau, mauvais layout), wkhtmltopdf (binaire système).

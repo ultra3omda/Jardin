@@ -1,9 +1,7 @@
 import { formatDateTimeIn } from '@ecole-saas/shared';
 import React from 'react';
 
-// NOTE: `@react-pdf/renderer` v4 is pure ESM and cannot be statically imported
-// from this CJS-compiled NestJS code. Primitives + StyleSheet are passed in by
-// the caller (BulletinPdfService) after a dynamic import().
+import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
 
 export interface BulletinSubjectEntry {
   subjectId: string;
@@ -36,21 +34,6 @@ export interface BulletinDocumentProps {
   isPreview: boolean;
 }
 
-// Minimal structural typing of the @react-pdf/renderer primitives we use,
-// so this file has no runtime dependency on the package.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Primitive = React.ComponentType<any>;
-export interface ReactPdfPrimitives {
-  Document: Primitive;
-  Page: Primitive;
-  View: Primitive;
-  Text: Primitive;
-  StyleSheet: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    create: <T extends Record<string, any>>(styles: T) => T;
-  };
-}
-
 const PREVIEW_NOTICE = 'Aperçu, non émis';
 
 function formatAverage(v: number | null): string {
@@ -80,6 +63,8 @@ function createStyles({ StyleSheet }: ReactPdfPrimitives) {
     },
     schoolName: { fontSize: 18, fontWeight: 700 },
     periodLabel: { fontSize: 12, color: '#555' },
+    // `textAlign` has no effect in a block as wide as its longest line.
+    termBlock: { alignItems: 'flex-end' },
     studentBlock: {
       marginBottom: 18,
       padding: 12,
@@ -98,6 +83,8 @@ function createStyles({ StyleSheet }: ReactPdfPrimitives) {
     },
     tableRow: {
       flexDirection: 'row',
+      // A line of Arabic is taller than the figures beside it.
+      alignItems: 'center',
       padding: 6,
       borderBottom: '1px solid #eee',
     },
@@ -195,8 +182,9 @@ function cardHeader({ View, Text, styles }: Kit, card: BulletinDocumentProps) {
       ),
       e(
         View,
-        null,
-        e(Text, { style: styles.periodLabel }, `${card.periodName} — ${card.schoolYear}`),
+        { style: styles.termBlock },
+        e(Text, { style: styles.periodLabel }, card.periodName),
+        e(Text, { style: styles.periodLabel }, card.schoolYear),
       ),
     ),
     e(
@@ -245,9 +233,8 @@ function titleOf(cards: readonly BulletinDocumentProps[]): string {
 }
 
 /**
- * Build the React element tree of a bulletin PDF, one page per card.
- * Caller (BulletinPdfService) injects the @react-pdf/renderer primitives
- * after a runtime `await import('@react-pdf/renderer')`.
+ * Build the React element tree of a bulletin PDF, one page per card, with the
+ * primitives of `loadReactPdf()`: their `Text` writes Arabic by itself.
  */
 export function buildBulletinDocument(
   primitives: ReactPdfPrimitives,

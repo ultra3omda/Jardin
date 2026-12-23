@@ -2,11 +2,8 @@ import { render } from '@react-email/render';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import {
-  buildBulletinDocument,
-  type BulletinDocumentProps,
-  type ReactPdfPrimitives,
-} from './bulletin-document';
+import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
+import { buildBulletinDocument, type BulletinDocumentProps } from './bulletin-document';
 
 const box = (tag: string) =>
   function Box({ children }: { children?: ReactNode }) {
@@ -19,6 +16,7 @@ const primitives: ReactPdfPrimitives = {
   Page: box('section'),
   View: box('div'),
   Text: box('p'),
+  Image: box('img'),
   StyleSheet: { create: (styles) => styles },
 };
 
@@ -91,6 +89,13 @@ describe('the report card document', () => {
     expect(preview[0]).toBe('Aperçu, non émis');
     expect(preview.at(-1)).toContain('Aperçu, non émis');
     expect((await linesOf({})).join()).not.toContain('Aperçu');
+  });
+
+  // Beside Arabic, "2026-2027" would show as "2027-2026": the whole line reads from the right.
+  it('keeps the school year out of the line of an Arabic term', async () => {
+    const lines = await linesOf({ periodName: 'الثلاثي الأول' });
+
+    expect(lines).toEqual(expect.arrayContaining(['الثلاثي الأول', '2026-2027']));
   });
 
   it('gives each pupil of a class a page of their own', async () => {

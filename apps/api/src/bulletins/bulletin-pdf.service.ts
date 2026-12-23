@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { loadReactPdf } from './react-pdf';
+import { loadReactPdf } from '../common/pdf/react-pdf';
 import { buildBulletinDocument, type BulletinDocumentProps } from './templates/bulletin-document';
 
 @Injectable()

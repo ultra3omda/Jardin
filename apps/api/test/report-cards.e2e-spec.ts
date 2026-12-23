@@ -19,10 +19,14 @@ import { BulletinPdfService } from '../src/bulletins/bulletin-pdf.service';
 import { AccountsHarness } from './support/accounts-harness';
 import { Gradebook, LAST_YEAR } from './support/gradebook';
 
-// Vitest cannot run the loader of the API, which hides its import() from the compiler.
-vi.mock('../src/bulletins/react-pdf', () => ({
-  loadReactPdf: () => import('@react-pdf/renderer'),
-}));
+// Vitest cannot run the loader of the API, which hides its import() from the compiler. Loaded
+// here, the library does not take its seconds from the first test that prints a card.
+vi.mock('../src/common/pdf/react-pdf', async (original) => {
+  const { withArabic } = await original<typeof import('../src/common/pdf/react-pdf')>();
+  const library = await import('@react-pdf/renderer');
+  const pdf = withArabic(library as unknown as Parameters<typeof withArabic>[0]);
+  return { loadReactPdf: () => pdf };
+});
 
 interface ClassCards {
   className: string;
@@ -35,6 +39,12 @@ interface ClassCards {
     issuedAverage: number | null;
     generatedAt: string | null;
   }[];
+}
+
+/** The fonts a PDF draws with, without the prefix of those it holds only in part. */
+function fontsOf(pdf: Buffer): string[] {
+  const names = pdf.toString('latin1').matchAll(/\/BaseFont \/(?:[A-Z]{6}\+)?([\w-]+)/g);
+  return [...new Set([...names].map(([, name = '']) => name))].sort();
 }
 
 describe('Report cards (e2e)', () => {
@@ -94,6 +104,27 @@ describe('Report cards (e2e)', () => {
       expect(issued.status).toBe(200);
       expect(issued.headers['content-type']).toContain('application/pdf');
       expect(issued.body.subarray(0, 4).toString()).toBe('%PDF');
+    });
+
+    it('is written in Arabic as well as in French', async () => {
+      const name = 'مدرسة الأمل';
+      await harness.prisma.tenant.update({ where: { id: book.tenantId }, data: { name } });
+      const arabic = await book.addSubject('اللغة العربية', 5);
+      const sami = await book.addPupil(klass, { firstName: 'سامي', lastName: 'Ben Salah' });
+      await book.grade(await book.addTest(klass, arabic), sami, 15);
+      await issue(book.director, sami.id);
+
+      const card: Buffer = (await download(await book.addParentOf(sami), sami.id)).body;
+
+      // The built-in fonts of a PDF have no Arabic letter: they would print other signs.
+      expect(fontsOf(card)).toEqual(
+        expect.arrayContaining([
+          'Helvetica',
+          'Helvetica-Bold',
+          'KlassoArabic-Bold',
+          'KlassoArabic-Regular',
+        ]),
+      );
     });
 
     it('is listed with the class of its term, and not for a pupil record that was removed', async () => {
