@@ -73,7 +73,8 @@ export interface CreateInfirmaryVisitInput {
   visitedAt: string;
   reason: string;
   treatment?: string;
-  temperature?: number;
+  /** `null` removes it. */
+  temperature?: number | null;
   outcome?: InfirmaryOutcome;
 }
 export type UpdateInfirmaryVisitInput = Omit<Partial<CreateInfirmaryVisitInput>, 'studentId'>;
@@ -109,7 +110,8 @@ export interface CreateVaccinationInput {
   studentId: string;
   vaccineName: string;
   administeredAt: string;
-  nextDueAt?: string;
+  /** `null` removes it. */
+  nextDueAt?: string | null;
   notes?: string;
 }
 export type UpdateVaccinationInput = Omit<Partial<CreateVaccinationInput>, 'studentId'>;

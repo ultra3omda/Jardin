@@ -17,26 +17,17 @@ import {
   deleteVisitorLog,
   type VisitorLog,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { VisitorLogValues } from '@/lib/validation/security.schemas';
 
 const VISITORS_KEY = ['visitor-logs', 'list'] as const;
 
-function fmt(dt: string | null): string {
-  if (!dt) return '—';
-  return new Date(dt).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function toFormValues(v: VisitorLog): Partial<VisitorLogValues> {
+function toFormValues(v: VisitorLog, clock: SchoolClock): Partial<VisitorLogValues> {
   return {
     visitorName: v.visitorName,
     reason: v.reason ?? '',
-    checkInAt: v.checkInAt.slice(0, 16),
-    checkOutAt: v.checkOutAt ? v.checkOutAt.slice(0, 16) : '',
+    checkInAt: clock.toField(v.checkInAt),
+    checkOutAt: v.checkOutAt ? clock.toField(v.checkOutAt) : '',
     badgeNumber: v.badgeNumber ?? '',
   };
 }
@@ -45,6 +36,7 @@ export function VisitorsSection() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
   const { data, isLoading, isError, refetch } = useResource(VISITORS_KEY, listVisitorLogs);
   const visitors = data?.items ?? [];
@@ -56,16 +48,13 @@ export function VisitorsSection() {
   const errMsg = (err: unknown, fallback: string) =>
     err instanceof Error ? err.message : fallback;
 
-  const toPayload = (v: VisitorLogValues) => ({
-    visitorName: v.visitorName,
-    reason: v.reason,
-    checkInAt: v.checkInAt,
-    checkOutAt: v.checkOutAt || undefined,
-    badgeNumber: v.badgeNumber,
-  });
-
   const createMut = useMutation({
-    mutationFn: (values: VisitorLogValues) => createVisitorLog(requireToken(accessToken), toPayload(values)),
+    mutationFn: (values: VisitorLogValues) =>
+      createVisitorLog(requireToken(accessToken), {
+        ...values,
+        checkInAt: clock.toInstant(values.checkInAt),
+        checkOutAt: values.checkOutAt ? clock.toInstant(values.checkOutAt) : undefined,
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
@@ -75,8 +64,14 @@ export function VisitorsSection() {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: VisitorLogValues }) =>
-      updateVisitorLog(requireToken(accessToken), vars.id, toPayload(vars.values)),
+    mutationFn: ({ visitor, values }: { visitor: VisitorLog; values: VisitorLogValues }) =>
+      updateVisitorLog(requireToken(accessToken), visitor.id, {
+        ...values,
+        checkInAt: clock.toInstant(values.checkInAt, visitor.checkInAt),
+        checkOutAt: values.checkOutAt
+          ? clock.toInstant(values.checkOutAt, visitor.checkOutAt)
+          : null,
+      }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -127,8 +122,10 @@ export function VisitorsSection() {
                 <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{v.visitorName}</td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{v.reason ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{fmt(v.checkInAt)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{fmt(v.checkOutAt)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{clock.show(v.checkInAt)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {v.checkOutAt ? clock.show(v.checkOutAt) : '—'}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs">{v.badgeNumber ?? '—'}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
@@ -165,10 +162,10 @@ export function VisitorsSection() {
         {editing && (
           <VisitorLogForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ visitor: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

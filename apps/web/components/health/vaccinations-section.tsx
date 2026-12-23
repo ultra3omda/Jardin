@@ -17,6 +17,7 @@ import {
   deleteVaccination,
   type Vaccination,
 } from '@/lib/api/health';
+import { formatDay } from '@/lib/api/school-clock';
 import type { VaccinationValues } from '@/lib/validation/health.schemas';
 
 const VACCINATIONS_KEY = ['vaccinations', 'list'] as const;
@@ -47,7 +48,11 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
     err instanceof Error ? err.message : fallback;
 
   const createMut = useMutation({
-    mutationFn: (values: VaccinationValues) => createVaccination(requireToken(accessToken), values),
+    mutationFn: (values: VaccinationValues) =>
+      createVaccination(requireToken(accessToken), {
+        ...values,
+        nextDueAt: values.nextDueAt || undefined,
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
@@ -61,7 +66,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       updateVaccination(requireToken(accessToken), vars.id, {
         vaccineName: vars.values.vaccineName,
         administeredAt: vars.values.administeredAt,
-        nextDueAt: vars.values.nextDueAt,
+        nextDueAt: vars.values.nextDueAt || null,
         notes: vars.values.notes,
       }),
     onSuccess: () => {
@@ -122,10 +127,10 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                   <td className="px-4 py-3 font-medium">{v.studentName}</td>
                   <td className="px-4 py-3">{v.vaccineName}</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(v.administeredAt).toLocaleDateString('fr-FR')}
+                    {formatDay(v.administeredAt)}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {v.nextDueAt ? new Date(v.nextDueAt).toLocaleDateString('fr-FR') : '—'}
+                    {v.nextDueAt ? formatDay(v.nextDueAt) : '—'}
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">

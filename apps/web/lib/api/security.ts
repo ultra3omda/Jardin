@@ -69,7 +69,8 @@ export interface CreateVisitorLogInput {
   visitorName: string;
   reason?: string;
   checkInAt: string;
-  checkOutAt?: string;
+  /** `null` removes it. */
+  checkOutAt?: string | null;
   badgeNumber?: string;
 }
 export type UpdateVisitorLogInput = Partial<CreateVisitorLogInput>;
@@ -100,7 +101,8 @@ export interface ListSafetyDrillsResponse {
 export interface CreateSafetyDrillInput {
   type: DrillType;
   conductedAt: string;
-  durationMin?: number;
+  /** `null` removes it. */
+  durationMin?: number | null;
   notes?: string;
 }
 export type UpdateSafetyDrillInput = Partial<CreateSafetyDrillInput>;

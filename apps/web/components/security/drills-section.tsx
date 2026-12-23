@@ -18,6 +18,7 @@ import {
   type SafetyDrill,
   type DrillType,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { SafetyDrillValues } from '@/lib/validation/security.schemas';
 
 const DRILLS_KEY = ['safety-drills', 'list'] as const;
@@ -29,10 +30,10 @@ const TYPE_LABELS: Record<DrillType, string> = {
   OTHER: 'Autre',
 };
 
-function toFormValues(d: SafetyDrill): Partial<SafetyDrillValues> {
+function toFormValues(d: SafetyDrill, clock: SchoolClock): Partial<SafetyDrillValues> {
   return {
     type: d.type,
-    conductedAt: d.conductedAt.slice(0, 16),
+    conductedAt: clock.toField(d.conductedAt),
     durationMin: d.durationMin ?? undefined,
     notes: d.notes ?? '',
   };
@@ -42,6 +43,7 @@ export function DrillsSection() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
   const { data, isLoading, isError, refetch } = useResource(DRILLS_KEY, listSafetyDrills);
   const drills = data?.items ?? [];
@@ -54,7 +56,11 @@ export function DrillsSection() {
     err instanceof Error ? err.message : fallback;
 
   const createMut = useMutation({
-    mutationFn: (values: SafetyDrillValues) => createSafetyDrill(requireToken(accessToken), values),
+    mutationFn: (values: SafetyDrillValues) =>
+      createSafetyDrill(requireToken(accessToken), {
+        ...values,
+        conductedAt: clock.toInstant(values.conductedAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
@@ -64,8 +70,12 @@ export function DrillsSection() {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: SafetyDrillValues }) =>
-      updateSafetyDrill(requireToken(accessToken), vars.id, vars.values),
+    mutationFn: ({ drill, values }: { drill: SafetyDrill; values: SafetyDrillValues }) =>
+      updateSafetyDrill(requireToken(accessToken), drill.id, {
+        ...values,
+        conductedAt: clock.toInstant(values.conductedAt, drill.conductedAt),
+        durationMin: values.durationMin ?? null,
+      }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -114,14 +124,7 @@ export function DrillsSection() {
               {drills.map((d) => (
                 <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{TYPE_LABELS[d.type]}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(d.conductedAt).toLocaleString('fr-FR', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">{clock.show(d.conductedAt)}</td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {d.durationMin ? `${d.durationMin} min` : '—'}
                   </td>
@@ -161,10 +164,10 @@ export function DrillsSection() {
         {editing && (
           <SafetyDrillForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ drill: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

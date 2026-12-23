@@ -18,6 +18,7 @@ import {
   type InfirmaryVisit,
   type InfirmaryOutcome,
 } from '@/lib/api/health';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { InfirmaryVisitValues } from '@/lib/validation/health.schemas';
 
 const VISITS_KEY = ['infirmary-visits', 'list'] as const;
@@ -29,10 +30,10 @@ const OUTCOME_CONFIG: Record<InfirmaryOutcome, { label: string; color: string }>
   EMERGENCY: { label: 'Urgence', color: 'bg-red-100 text-red-800' },
 };
 
-function toFormValues(visit: InfirmaryVisit): Partial<InfirmaryVisitValues> {
+function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<InfirmaryVisitValues> {
   return {
     studentId: visit.studentId,
-    visitedAt: visit.visitedAt.slice(0, 16),
+    visitedAt: clock.toField(visit.visitedAt),
     reason: visit.reason,
     treatment: visit.treatment ?? '',
     temperature: visit.temperature ?? undefined,
@@ -44,6 +45,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
   const { data, isLoading, isError, refetch } = useResource(VISITS_KEY, listInfirmaryVisits);
   const visits = data?.items ?? [];
@@ -57,7 +59,10 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
   const createMut = useMutation({
     mutationFn: (values: InfirmaryVisitValues) =>
-      createInfirmaryVisit(requireToken(accessToken), values),
+      createInfirmaryVisit(requireToken(accessToken), {
+        ...values,
+        visitedAt: clock.toInstant(values.visitedAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
@@ -67,13 +72,13 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: InfirmaryVisitValues }) =>
-      updateInfirmaryVisit(requireToken(accessToken), vars.id, {
-        visitedAt: vars.values.visitedAt,
-        reason: vars.values.reason,
-        treatment: vars.values.treatment,
-        temperature: vars.values.temperature,
-        outcome: vars.values.outcome,
+    mutationFn: ({ visit, values }: { visit: InfirmaryVisit; values: InfirmaryVisitValues }) =>
+      updateInfirmaryVisit(requireToken(accessToken), visit.id, {
+        visitedAt: clock.toInstant(values.visitedAt, visit.visitedAt),
+        reason: values.reason,
+        treatment: values.treatment,
+        temperature: values.temperature ?? null,
+        outcome: values.outcome,
       }),
     onSuccess: () => {
       invalidate();
@@ -129,14 +134,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                 return (
                   <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(v.visitedAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{clock.show(v.visitedAt)}</td>
                     <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
                     <td className="px-4 py-3">
                       <span
@@ -183,10 +181,10 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         {editing && (
           <InfirmaryVisitForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ visit: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

@@ -79,7 +79,8 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
     mutationFn: (vars: { id: string; values: BusRouteValues }) =>
       updateBusRoute(requireToken(accessToken), vars.id, {
         ...vars.values,
-        returnTime: vars.values.returnTime || undefined,
+        returnTime: vars.values.returnTime || null,
+        capacity: vars.values.capacity ?? null,
       }),
     onSuccess: () => {
       invalidate();

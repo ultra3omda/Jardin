@@ -40,9 +40,10 @@ export interface CreateBusRouteInput {
   driverPhone?: string;
   vehiclePlate?: string;
   departureTime: string;
-  returnTime?: string;
+  /** `null` removes it, like the number of seats. */
+  returnTime?: string | null;
   status?: RouteStatus;
-  capacity?: number;
+  capacity?: number | null;
   stops?: CreateBusStopInput[];
 }
 export type UpdateBusRouteInput = Omit<Partial<CreateBusRouteInput>, 'stops'>;

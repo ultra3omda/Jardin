@@ -20,6 +20,7 @@ import {
   type SecurityIncidentType,
   type SecuritySeverity,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { SecurityIncidentValues } from '@/lib/validation/security.schemas';
 
 const INCIDENTS_KEY = ['security-incidents', 'list'] as const;
@@ -37,12 +38,12 @@ const SEVERITY_CONFIG: Record<SecuritySeverity, { label: string; color: string }
   HIGH: { label: 'Élevée', color: 'bg-red-100 text-red-800' },
 };
 
-function toFormValues(i: SecurityIncident): Partial<SecurityIncidentValues> {
+function toFormValues(i: SecurityIncident, clock: SchoolClock): Partial<SecurityIncidentValues> {
   return {
     type: i.type,
     severity: i.severity,
     location: i.location ?? '',
-    occurredAt: i.occurredAt.slice(0, 16),
+    occurredAt: clock.toField(i.occurredAt),
     description: i.description,
   };
 }
@@ -51,6 +52,7 @@ export function IncidentsSection() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
   const { data, isLoading, isError, refetch } = useResource(INCIDENTS_KEY, listSecurityIncidents);
   const incidents = data?.items ?? [];
@@ -64,7 +66,10 @@ export function IncidentsSection() {
 
   const createMut = useMutation({
     mutationFn: (values: SecurityIncidentValues) =>
-      createSecurityIncident(requireToken(accessToken), values),
+      createSecurityIncident(requireToken(accessToken), {
+        ...values,
+        occurredAt: clock.toInstant(values.occurredAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
@@ -74,8 +79,11 @@ export function IncidentsSection() {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: SecurityIncidentValues }) =>
-      updateSecurityIncident(requireToken(accessToken), vars.id, vars.values),
+    mutationFn: (vars: { incident: SecurityIncident; values: SecurityIncidentValues }) =>
+      updateSecurityIncident(requireToken(accessToken), vars.incident.id, {
+        ...vars.values,
+        occurredAt: clock.toInstant(vars.values.occurredAt, vars.incident.occurredAt),
+      }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -136,12 +144,7 @@ export function IncidentsSection() {
                 return (
                   <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(inc.occurredAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {clock.show(inc.occurredAt)}
                     </td>
                     <td className="px-4 py-3 font-medium">{TYPE_LABELS[inc.type]}</td>
                     <td className="px-4 py-3">
@@ -209,10 +212,10 @@ export function IncidentsSection() {
         {editing && (
           <SecurityIncidentForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ incident: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
