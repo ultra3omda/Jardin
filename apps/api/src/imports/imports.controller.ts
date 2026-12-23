@@ -77,6 +77,6 @@ export class ImportsController {
     if (!file) throw new BadRequestException({ code: 'FILE_REQUIRED', message: 'Fichier manquant.' });
     // Default to dry-run unless explicitly "false".
     const isDryRun = dryRun !== 'false';
-    return this.imports.run(entityId, file.buffer, file.originalname, isDryRun, user);
+    return this.imports.run(entityId, file, isDryRun, user);
   }
 }

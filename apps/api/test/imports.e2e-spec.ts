@@ -138,6 +138,20 @@ describe('Imports engine (e2e)', () => {
     expect(again.body.imported).toBe(0);
   });
 
+  it('takes the list as a French Excel saves it, accents included', async () => {
+    const csv = 'Nom;Code;Coefficient\r\nÉducation islamique;ÉI;2\r\n';
+
+    const { body } = await request(app.getHttpServer())
+      .post('/api/imports/subjects?dryRun=false')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from(csv, 'latin1'), 'matieres.csv')
+      .expect(201);
+
+    expect(body).toMatchObject({ total: 1, imported: 1, errors: [] });
+    const subject = await prisma.subject.findFirst({ where: { tenantId } });
+    expect(subject).toMatchObject({ name: 'Éducation islamique', code: 'ÉI', coefficient: 2 });
+  });
+
   it('students import fails atomically when a parent account is missing', async () => {
     // A class exists, but the parent email has no account → whole import rolls back.
     await prisma.class.create({
@@ -168,6 +182,7 @@ async function cleanup(prisma: PrismaService): Promise<void> {
   await prisma.parentStudent.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.student.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.class.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
+  await prisma.subject.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.auditLog.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.refreshToken.deleteMany({ where: { user: { email: { endsWith: `@${DOMAIN}` } } } }).catch(() => undefined);
   await prisma.user.deleteMany({ where: { email: { endsWith: `@${DOMAIN}` } } }).catch(() => undefined);

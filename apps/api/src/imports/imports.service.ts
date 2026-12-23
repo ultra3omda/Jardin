@@ -16,10 +16,11 @@ import {
   type AccountCredentials,
   type SkippedPerson,
 } from '../users/accounts/bulk-accounts.service';
-import { parseImportFile } from './file-parse.util';
 import type { ImportEntityDef, ImportResult, ImportRowError } from './import-types';
+import { readImportFile, type SentFile } from './read-import-file';
 import { getImportEntity, IMPORT_ENTITIES } from './registry';
 import { isPeopleEntity, type PeopleEntityDef } from './registry/people.entities';
+import type { Sheet } from './workbook/first-sheet';
 
 /** A file holds up to 2000 rows, and each may take several queries. */
 const IMPORT_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
@@ -75,15 +76,14 @@ export class ImportsService {
    */
   async run(
     entityId: string,
-    buffer: Buffer,
-    filename: string,
+    file: SentFile,
     dryRun: boolean,
     user: AuthenticatedUser,
   ): Promise<ImportResult | PeopleImportResult> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const entity = this.getEntityOrThrow(entityId, user);
     const school = await this.demoSchools.countedAs(user.tenantId);
-    const records = await parseImportFile(buffer, filename, school);
+    const records = byTitle(await readImportFile(file, school));
     if (isPeopleEntity(entity)) await this.assertDemoSize(user.tenantId, records.length);
 
     try {
@@ -226,4 +226,12 @@ export class ImportsService {
       this.logger.error(`audit import.completed failed: ${String(err)}`);
     }
   }
+}
+
+/** Each line by title. Of two columns of the same title, the first one counts. */
+function byTitle({ headers, lines }: Sheet): Record<string, string>[] {
+  const columns = headers.map((header, index) => [header, index] as const).reverse();
+  return lines.map(({ cells }) =>
+    Object.fromEntries(columns.map(([header, index]) => [header, cells[index] ?? ''])),
+  );
 }
