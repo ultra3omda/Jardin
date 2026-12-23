@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 
 import { MOODS } from '@/components/journal/choices';
-import { formatDay } from '@/lib/api/classroom';
+import { canBeShown, formatDay } from '@/lib/api/classroom';
 import type { DailyLog } from '@/lib/api/journal';
-
-/** Until the storage has a public address, a photo is stored under a name no browser can open. */
-const WEB_ADDRESS = /^https?:\/\//;
 
 /** The day of one child, as their parents read it too. */
 export function JournalCard({ entry, actions }: { entry: DailyLog; actions?: ReactNode }) {
@@ -52,7 +49,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLog; actions?: Rea
 }
 
 function JournalPhoto({ entry: { photoUrl, studentName, date } }: { entry: DailyLog }) {
-  if (!photoUrl || !WEB_ADDRESS.test(photoUrl)) return null;
+  if (!photoUrl || !canBeShown(photoUrl)) return null;
   return (
     // The full picture opens on its own, where it can be enlarged and kept.
     <a

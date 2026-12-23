@@ -1,6 +1,11 @@
 'use client';
 
-import { DEFAULT_TIME_ZONE, currentSchoolYear } from '@ecole-saas/shared';
+import {
+  DEFAULT_TIME_ZONE,
+  currentSchoolYear,
+  formatDateTimeIn,
+  isoDateIn,
+} from '@ecole-saas/shared';
 import { useMemo } from 'react';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -20,9 +25,25 @@ export function formatDay(day: string, dateStyle?: 'full'): string {
   return midnight.toLocaleDateString('fr-FR', { timeZone: 'UTC', dateStyle });
 }
 
+/** An instant as the value of a `datetime-local` field, on the clock of the school. */
+export function localDateTimeIn(timeZone: string, at: string): string {
+  const instant = new Date(at);
+  const time = formatDateTimeIn(timeZone, instant, 'fr', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  return `${isoDateIn(timeZone, instant)}T${time}`;
+}
+
+/** Until the storage has a public address, a photo is stored under a name no browser can open. */
+export function canBeShown(photoUrl: string): boolean {
+  return /^https?:\/\//.test(photoUrl);
+}
+
 export interface ClassGroup {
   label: string;
-  classes: SchoolClass[];
+  classes: Pick<SchoolClass, 'id' | 'name'>[];
 }
 
 /**

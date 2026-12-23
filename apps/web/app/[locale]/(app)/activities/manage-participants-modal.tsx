@@ -1,201 +1,229 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { isoDateIn } from '@ecole-saas/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { NotSaved } from '@/components/crud/not-saved';
+import { StudentPicker } from '@/components/pickers/student-picker';
+import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ModalActions } from '@/components/ui/modal';
 import {
   addParticipation,
   fillParticipationsFromAttendance,
   listParticipations,
   removeParticipation,
+  type Activity,
+  type ActivityParticipation,
+  type FilledParticipations,
 } from '@/lib/api/activities';
-import { listStudents } from '@/lib/api/students';
+import { useSchoolTimeZone } from '@/lib/api/classroom';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useToast } from '@/lib/ui/use-toast';
+import { useResource } from '@/lib/hooks/use-resource';
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
+const participantsKey = (activityId: string) => ['activity-participations', activityId] as const;
+
+/** Changes who takes part, then reads the list again, and the count on the card. */
+function useParticipantsChange<Input, Output>(
+  activityId: string,
+  change: (token: string, input: Input) => Promise<Output>,
+) {
+  const token = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input) => change(requireToken(token), input),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: participantsKey(activityId) }),
+        queryClient.invalidateQueries({ queryKey: ['activities'] }),
+      ]),
+  });
 }
 
 interface Props {
-  activity: { id: string; name: string; classId?: string | null; className?: string | null };
+  activity: Activity;
   onClose: () => void;
-  onChanged?: () => void;
 }
 
 /** Manage the students enrolled in an activity (add / remove). */
-export function ManageParticipantsModal({ activity, onClose, onChanged }: Props) {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [search, setSearch] = useState('');
-  const [fillDate, setFillDate] = useState(today());
-
-  const partKey = ['activity-participations', activity.id] as const;
-  const partQuery = useQuery({
-    queryKey: partKey,
-    queryFn: () => listParticipations(requireToken(accessToken), activity.id),
-    enabled: !!accessToken,
-  });
-
-  const studentsQuery = useQuery({
-    queryKey: ['students', 'search', search.trim()],
-    queryFn: () => listStudents(requireToken(accessToken), { search: search.trim(), pageSize: 8 }),
-    enabled: !!accessToken && search.trim().length >= 2,
-  });
-
-  const enrolledIds = useMemo(
-    () => new Set((partQuery.data ?? []).map((p) => p.studentId)),
-    [partQuery.data],
+export function ManageParticipantsModal({ activity, onClose }: Props) {
+  const participants = useResource(participantsKey(activity.id), (token) =>
+    listParticipations(token, activity.id),
   );
-
-  const settle = () => {
-    void qc.invalidateQueries({ queryKey: partKey });
-    onChanged?.();
-  };
-
-  const addMut = useMutation({
-    mutationFn: (studentId: string) =>
-      addParticipation(requireToken(accessToken), activity.id, studentId),
-    onSuccess: () => {
-      settle();
-      toast.success('Élève inscrit.');
-    },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Inscription impossible.'),
-  });
-
-  const removeMut = useMutation({
-    mutationFn: (studentId: string) =>
-      removeParticipation(requireToken(accessToken), activity.id, studentId),
-    onSuccess: () => {
-      settle();
-      toast.success('Élève retiré.');
-    },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Retrait impossible.'),
-  });
-
-  const fillMut = useMutation({
-    mutationFn: () =>
-      fillParticipationsFromAttendance(requireToken(accessToken), activity.id, fillDate),
-    onSuccess: (rows) => {
-      settle();
-      toast.success(`${rows.length} présent(s) inscrit(s).`);
-    },
-    onError: (e: unknown) =>
-      toast.error(e instanceof Error ? e.message : 'Remplissage impossible.'),
-  });
-
-  const participants = partQuery.data ?? [];
-  const results = (studentsQuery.data?.items ?? []).filter((s) => !enrolledIds.has(s.id));
+  const { data } = participants;
 
   return (
-    <CrudModal open title={`Participants — ${activity.name}`} onClose={onClose}>
+    <CrudModal open title={`Participants : ${activity.name}`} onClose={onClose}>
       <div className="space-y-6">
         {activity.classId ? (
-          <section className="rounded-lg border border-ambre-200 bg-ambre-50 p-3">
-            <p className="text-sm font-semibold text-navy-900">
-              Atelier rattaché à {activity.className ?? 'une classe'}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Inscris automatiquement les élèves présents au pointage du jour choisi.
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <Input
-                type="date"
-                value={fillDate}
-                onChange={(e) => setFillDate(e.target.value)}
-                className="h-9 w-auto"
-                aria-label="Date du pointage"
-              />
-              <Button size="sm" onClick={() => fillMut.mutate()} disabled={fillMut.isPending}>
-                {fillMut.isPending ? 'Remplissage…' : 'Remplir depuis les présents'}
-              </Button>
-            </div>
-          </section>
+          <FromRollCall activity={activity} />
         ) : (
           <p className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-            Rattachez une classe à cet atelier (formulaire d&apos;édition) pour inscrire
-            automatiquement les présents du jour.
+            Rattachez une classe à cette activité (bouton « Modifier ») pour inscrire en une fois
+            les élèves présents ce jour-là.
           </p>
         )}
-
-        <section>
-          <h3 className="mb-2 text-sm font-semibold text-navy-900">
-            Élèves inscrits ({participants.length})
-          </h3>
-          {partQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement…</p>
-          ) : participants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun élève inscrit.</p>
-          ) : (
-            <ul className="divide-y rounded-md border">
-              {participants.map((p) => (
-                <li key={p.id} className="flex items-center justify-between px-3 py-2 text-sm">
-                  <span className="font-medium text-navy-900">{p.studentName}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeMut.mutate(p.studentId)}
-                    disabled={removeMut.isPending}
-                    className="text-xs font-medium text-rose-600 hover:underline disabled:opacity-50"
-                  >
-                    Retirer
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section>
-          <h3 className="mb-2 text-sm font-semibold text-navy-900">Ajouter un élève</h3>
-          <Input
-            placeholder="Rechercher un élève (nom)…"
-            aria-label="Rechercher un élève"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+        {participants.isLoading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Chargement des participants…
+          </p>
+        ) : data ? (
+          <>
+            <Enrolled activityId={activity.id} participants={data} />
+            <AddPupil activityId={activity.id} participants={data} />
+          </>
+        ) : (
+          <ErrorRetry
+            message="Impossible de charger les participants."
+            onRetry={participants.refetch}
           />
-          <div className="mt-2">
-            {search.trim().length < 2 ? (
-              <p className="text-xs text-muted-foreground">Saisissez au moins 2 caractères.</p>
-            ) : studentsQuery.isLoading ? (
-              <p className="text-sm text-muted-foreground">Recherche…</p>
-            ) : results.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun élève disponible pour « {search} ».</p>
-            ) : (
-              <ul className="divide-y rounded-md border">
-                {results.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span>
-                      <span className="font-medium text-navy-900">
-                        {s.firstName} {s.lastName}
-                      </span>
-                      {s.classroom && (
-                        <span className="ml-2 text-xs text-muted-foreground">{s.classroom}</span>
-                      )}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => addMut.mutate(s.id)}
-                      disabled={addMut.isPending}
-                    >
-                      Inscrire
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <div className="flex justify-end">
-          <Button onClick={onClose}>Terminé</Button>
-        </div>
+        )}
+        <ModalActions>
+          <Button type="button" onClick={onClose}>
+            Terminé
+          </Button>
+        </ModalActions>
       </div>
     </CrudModal>
+  );
+}
+
+function filledText({ present, late }: FilledParticipations): string {
+  const came = present + late;
+  if (came === 0) return "Aucun élève n'était présent ce jour-là : personne n'est inscrit.";
+  const pupils = `${came} élève${came > 1 ? 's' : ''}`;
+  return `Inscription faite : ${pupils}${late > 0 ? `, dont ${late} en retard` : ''}.`;
+}
+
+/** The children who were there that day, those who came late included. */
+function FromRollCall({ activity }: { activity: Activity }) {
+  const dayId = useId();
+  const timeZone = useSchoolTimeZone();
+  const [day, setDay] = useState(() =>
+    isoDateIn(timeZone, activity.scheduledAt ? new Date(activity.scheduledAt) : undefined),
+  );
+  const filling = useParticipantsChange(activity.id, (token, date: string) =>
+    fillParticipationsFromAttendance(token, activity.id, date),
+  );
+
+  return (
+    <section className="space-y-3 rounded-lg border border-ambre-200 bg-ambre-50 p-3">
+      <p className="text-sm font-semibold text-navy-900">
+        Activité rattachée à {activity.className ?? 'une classe'}
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-2">
+          <Label htmlFor={dayId}>Jour de l&apos;appel</Label>
+          <Input
+            id={dayId}
+            type="date"
+            value={day}
+            onChange={(event) => {
+              setDay(event.target.value);
+              filling.reset();
+            }}
+            className="w-auto"
+          />
+        </div>
+        <Button
+          type="button"
+          onClick={() => filling.mutate(day)}
+          disabled={!day || filling.isPending}
+        >
+          {filling.isPending ? 'Inscription…' : 'Inscrire les présents'}
+        </Button>
+      </div>
+      {filling.data && (
+        <p role="status" className="text-sm text-navy-900">
+          {filledText(filling.data)}
+        </p>
+      )}
+      <NotSaved what="Les présents n'ont pas été inscrits." error={filling.error} />
+    </section>
+  );
+}
+
+interface ParticipantsProps {
+  activityId: string;
+  participants: ActivityParticipation[];
+}
+
+function Enrolled({ activityId, participants }: ParticipantsProps) {
+  const removal = useParticipantsChange(activityId, (token, studentId: string) =>
+    removeParticipation(token, activityId, studentId),
+  );
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-navy-900">
+        Élèves inscrits ({participants.length})
+      </h3>
+      {participants.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucun élève inscrit.</p>
+      ) : (
+        <ul className="divide-y rounded-md border">
+          {participants.map(({ studentId, studentName }) => (
+            <li key={studentId} className="flex items-center justify-between px-3 py-2 text-sm">
+              <span className="font-medium text-navy-900">{studentName}</span>
+              <button
+                type="button"
+                aria-label={`Retirer ${studentName}`}
+                onClick={() => removal.mutate(studentId)}
+                disabled={removal.isPending}
+                className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
+              >
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <NotSaved what="L'élève n'est pas retiré." error={removal.error} />
+    </section>
+  );
+}
+
+function AddPupil({ activityId, participants }: ParticipantsProps) {
+  const pickerId = useId();
+  const [studentId, setStudentId] = useState('');
+  const isEnrolled = participants.some((participant) => participant.studentId === studentId);
+  const adding = useParticipantsChange(activityId, (token, id: string) =>
+    addParticipation(token, activityId, id),
+  );
+
+  return (
+    <section className="space-y-2">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Label htmlFor={pickerId}>Ajouter un élève</Label>
+          <StudentPicker
+            id={pickerId}
+            value={studentId}
+            onChange={(id) => {
+              setStudentId(id);
+              adding.reset();
+            }}
+          />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!studentId || isEnrolled || adding.isPending}
+          onClick={() => adding.mutate(studentId, { onSuccess: () => setStudentId('') })}
+        >
+          Inscrire
+        </Button>
+      </div>
+      {isEnrolled && !adding.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Cet élève est déjà inscrit.
+        </p>
+      )}
+      <NotSaved what="L'élève n'est pas inscrit." error={adding.error} />
+    </section>
   );
 }

@@ -1,3 +1,5 @@
+import { forwardRef } from 'react';
+
 import type { ClassGroup } from '@/lib/api/classroom';
 import { cn } from '@/lib/utils';
 
@@ -12,10 +14,14 @@ export interface ClassSelectProps extends Omit<
 }
 
 /** Choice of a class, with the school year it belongs to. */
-export function ClassSelect({ groups, onChange, noClass, className, ...props }: ClassSelectProps) {
+export const ClassSelect = forwardRef<HTMLSelectElement, ClassSelectProps>(function ClassSelect(
+  { groups, onChange, noClass, className, ...props },
+  ref,
+) {
   return (
     <select
       {...props}
+      ref={ref}
       className={cn('h-10 rounded-md border bg-white px-3 text-sm', className)}
       onChange={(event) => onChange(event.target.value)}
     >
@@ -31,4 +37,4 @@ export function ClassSelect({ groups, onChange, noClass, className, ...props }: 
       ))}
     </select>
   );
-}
+});

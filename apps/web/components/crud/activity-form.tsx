@@ -1,11 +1,14 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ClassSelect } from '@/components/attendance/class-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import type { ClassGroup } from '@/lib/api/classroom';
 import { activitySchema, CATEGORIES, type ActivityValues } from '@/lib/validation/activities.schemas';
 
 const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
@@ -23,10 +26,12 @@ export interface ActivityFormProps {
   defaultValues?: Partial<ActivityValues>;
   submitLabel: string;
   pending: boolean;
+  /** Says above the buttons that the last attempt failed, and why. */
+  notSaved?: ReactNode;
   /** Teachers/staff selectable as the activity's responsible (animateur). */
-  responsibleOptions?: { id: string; firstName: string; lastName: string }[];
+  responsibleOptions?: { id: string; name: string }[];
   /** Classes selectable to auto-derive participants from attendance. */
-  classOptions?: { id: string; name: string; level: string }[];
+  classGroups?: ClassGroup[];
   onSubmit: (values: ActivityValues) => void;
   onCancel: () => void;
 }
@@ -35,8 +40,9 @@ export function ActivityForm({
   defaultValues,
   submitLabel,
   pending,
+  notSaved,
   responsibleOptions = [],
-  classOptions = [],
+  classGroups = [],
   onSubmit,
   onCancel,
 }: ActivityFormProps) {
@@ -47,6 +53,7 @@ export function ActivityForm({
       category: 'OTHER',
       description: '',
       scheduledAt: '',
+      durationMin: '',
       location: '',
       responsibleUserId: '',
       classId: '',
@@ -77,7 +84,7 @@ export function ActivityForm({
             <FormItem>
               <FormLabel>Catégorie</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? 'OTHER'}>
+                <select className={SELECT_CLASS} {...field}>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
                       {CATEGORY_LABELS[c]}
@@ -107,9 +114,9 @@ export function ActivityForm({
           name="scheduledAt"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Date & heure</FormLabel>
+              <FormLabel>Date et heure</FormLabel>
               <FormControl>
-                <Input type="datetime-local" {...field} value={field.value ?? ''} />
+                <Input type="datetime-local" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -122,19 +129,7 @@ export function ActivityForm({
             <FormItem>
               <FormLabel>Durée (minutes)</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
-                  min={1}
-                  max={1440}
-                  placeholder="60"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={field.value ?? ''}
-                  onChange={(e) =>
-                    field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)
-                  }
-                />
+                <Input type="number" min={1} max={1440} placeholder="60" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -160,11 +155,11 @@ export function ActivityForm({
             <FormItem>
               <FormLabel>Responsable / animateur</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? ''}>
+                <select className={SELECT_CLASS} {...field}>
                   <option value="">— Aucun —</option>
                   {responsibleOptions.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.firstName} {o.lastName}
+                      {o.name}
                     </option>
                   ))}
                 </select>
@@ -180,19 +175,18 @@ export function ActivityForm({
             <FormItem>
               <FormLabel>Classe (participants = présents du jour)</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? ''}>
-                  <option value="">— Aucune (inscription manuelle) —</option>
-                  {classOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.level})
-                    </option>
-                  ))}
-                </select>
+                <ClassSelect
+                  {...field}
+                  className={SELECT_CLASS}
+                  groups={classGroups}
+                  noClass="— Aucune (inscription manuelle) —"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
+        {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
