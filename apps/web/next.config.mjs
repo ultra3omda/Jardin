@@ -33,18 +33,9 @@ const nextConfig = {
       },
     ];
   },
-  // V0.7 — Allow Unsplash CDN for landing hero + trust accent photos.
-  // Vercel Image Optimizer handles resize/format on its end; we ship no local
-  // photo binary. CC0 license honored per ADR 0008 (Unsplash License).
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-        pathname: '/**',
-      },
-    ],
-  },
+  // Every picture is shipped at its final size, so nothing needs the image
+  // converter: this turns off its public address, /_next/image.
+  images: { unoptimized: true },
   experimental: {
     outputFileTracingRoot: MONOREPO_ROOT,
     // V1.6 — typedRoutes désactivé. Les re-exports thin `/t/[slug]/X` →

@@ -51,4 +51,10 @@ test.describe('Security headers', () => {
     expect(await upload('https://assets.account.r2.cloudflarestorage.com/photo.png')).toBe(true);
     expect(await upload('https://elsewhere.example/photo.png')).toBe(false);
   });
+
+  test('does not open an image converter to the public', async ({ request }) => {
+    const convert = await request.get('/_next/image?url=%2Fdemo%2Flogo-ecole.png&w=640&q=75');
+
+    expect(convert.status()).toBe(404);
+  });
 });
