@@ -52,9 +52,9 @@ function EvaluationRow(props: EvaluationRowProps): JSX.Element {
         {subjectEmoji ? `${subjectEmoji} ${subjectName}` : subjectName}
       </td>
       <td className="px-4 py-3 text-muted-foreground">
-        {evaluation.gradePeriodName}
+        <span className="whitespace-nowrap">{evaluation.gradePeriodName}</span>
         {isPeriodClosed && (
-          <span className="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
+          <span className="mt-0.5 block w-fit rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
             clôturée
           </span>
         )}

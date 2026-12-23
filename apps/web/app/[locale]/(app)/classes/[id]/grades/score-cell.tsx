@@ -41,10 +41,11 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {/* The margin keeps the field in focus above the notice at the bottom of the sheet. */}
       <Input
         inputMode="decimal"
         autoComplete="off"
-        className="h-9 w-24 text-end aria-[invalid=true]:border-destructive"
+        className="h-9 w-24 scroll-mb-28 text-end aria-[invalid=true]:border-destructive"
         aria-label={`Note de ${pupil.firstName} ${pupil.lastName.toUpperCase()}`}
         aria-invalid={cell.problem ? true : undefined}
         aria-describedby={statusId}

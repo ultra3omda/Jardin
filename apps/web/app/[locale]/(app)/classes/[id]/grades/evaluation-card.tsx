@@ -116,7 +116,7 @@ function MarkRow(props: MarkRowProps): JSX.Element {
       <th scope="row" className="py-2 pe-3 text-start font-normal text-ink-900">
         {pupilName(pupil)}
         {tellsLeft && (
-          <span className="ms-2 text-xs text-muted-foreground">a quitté la classe</span>
+          <span className="block text-xs text-muted-foreground">a quitté la classe</span>
         )}
       </th>
       <td className="py-2">

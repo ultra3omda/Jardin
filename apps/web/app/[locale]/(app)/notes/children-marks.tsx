@@ -108,12 +108,12 @@ function ChildMarks({ child }: { child: ChildGrades }): JSX.Element {
       <ul className="mt-2 divide-y divide-slate-100">
         {subjects.map(({ subjectId, subjectName, subjectEmoji, coefficient, grade, outOf }) => (
           <li key={subjectId} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="text-ink-900">
-              {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
-              {subjectName}
-              <span className="ms-2 text-xs text-muted-foreground">
-                coef. {scoreText(coefficient)}
+            <span className="flex flex-wrap items-baseline gap-x-2 text-ink-900">
+              <span>
+                {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
+                {subjectName}
               </span>
+              <span className="text-xs text-muted-foreground">coef. {scoreText(coefficient)}</span>
             </span>
             <GradeBadge value={grade} outOf={outOf} />
           </li>
