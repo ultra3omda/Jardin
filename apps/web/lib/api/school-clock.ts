@@ -53,6 +53,13 @@ export function useSchoolClock(): SchoolClock {
   return useMemo(() => schoolClock(timeZone), [timeZone]);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The calendar day (`YYYY-MM-DD`) so many days after another; before it with a negative number. */
+export function addDays(day: string, count: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** A calendar day (`YYYY-MM-DD`) as people write it. It has no hour, hence no time zone. */
 export function formatDay(day: string, options?: Intl.DateTimeFormatOptions): string {
   const midnight = new Date(`${day.slice(0, 10)}T00:00:00Z`);

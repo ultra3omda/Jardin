@@ -9,7 +9,7 @@ export default function CanteenStatsPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Statistiques cantine</h1>
         <p className="text-sm text-muted-foreground">
-          Repas réservés par jour et répartition par régime alimentaire sur une période.
+          Repas réservés ou servis sur une période, par jour et par régime alimentaire.
         </p>
       </header>
 

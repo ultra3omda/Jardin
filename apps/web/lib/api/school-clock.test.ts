@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDay, schoolClock } from './school-clock';
+import { addDays, formatDay, schoolClock } from './school-clock';
 
 /** Four hours ahead of UTC all year round: no computer of the team is on that time. */
 const dubai = schoolClock('Asia/Dubai');
@@ -32,6 +32,13 @@ describe('schoolClock', () => {
 
   it('writes an instant with its year, on the clock of the school', () => {
     expect(dubai.show('2026-12-23T04:30:00.000Z')).toMatch(/^23 déc\. 2026.* 08:30$/);
+  });
+});
+
+describe('addDays', () => {
+  it('counts on the calendar, across months and years', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
   });
 });
 

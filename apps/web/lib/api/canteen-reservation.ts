@@ -302,33 +302,3 @@ export function useSetReservationStatus() {
     },
   });
 }
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Today as a `YYYY-MM-DD` string (local time). */
-export function todayInput(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** `n` days from today as a `YYYY-MM-DD` string (local time). */
-export function dayOffsetInput(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
