@@ -1,3 +1,5 @@
+import { Paperclip } from 'lucide-react';
+
 import { canBeShown } from '@/lib/api/classroom';
 
 /** Opens the file that goes with a homework, when its address is the one of a file on the web. */
@@ -8,8 +10,9 @@ export function AttachmentLink({ address }: { address: string | null | undefined
       href={address}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-block rounded text-sm font-medium text-navy-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sky-300"
+      className="inline-flex w-fit items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-navy-900 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
+      <Paperclip className="h-3.5 w-3.5" aria-hidden />
       Ouvrir la pièce jointe
     </a>
   );
