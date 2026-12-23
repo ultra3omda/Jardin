@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ParentLinksService } from '../parent-relations/parent-links.service';
+import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
 
 /**
@@ -116,6 +117,7 @@ describe('StudentsService', () => {
         ParentLinksService,
         AuditTrailService,
         { provide: PrismaService, useValue: prisma },
+        { provide: StudentsPhotoService, useValue: { assertOwn: vi.fn() } },
       ],
     }).compile();
     service = mod.get(StudentsService);

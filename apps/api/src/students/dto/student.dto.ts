@@ -9,7 +9,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   Length,
   Max,
   MaxLength,
@@ -112,7 +111,7 @@ export class CreateStudentDto {
   @ApiPropertyOptional({
     enum: RelationType,
     default: RelationType.MOTHER,
-    description: "Nature du lien du parent rattaché (défaut : MÈRE).",
+    description: 'Nature du lien du parent rattaché (défaut : MÈRE).',
   })
   @IsOptional()
   @IsEnum(RelationType)
@@ -179,18 +178,6 @@ export class CreateStudentDto {
   @IsString()
   @MaxLength(2000)
   medicalNotes?: string | null;
-
-  // — Photo —
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    format: 'url',
-    description: 'R2 public URL. `null` retire la photo.',
-  })
-  @IsOptional()
-  @IsUrl()
-  @MaxLength(500)
-  photoUrl?: string | null;
 }
 
 /**
@@ -213,6 +200,17 @@ export class UpdateStudentDto extends PartialType(CreateStudentDto, { skipNullPr
   @IsNotEmptied()
   @IsDateString(REAL_DAY)
   enrollmentDate?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'The finalUrl given by POST /students/:id/photo-upload-url. `null` removes the photo.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  photoUrl?: string | null;
 
   @ApiPropertyOptional({ enum: RelationType })
   @IsNotEmptied()

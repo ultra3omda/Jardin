@@ -491,7 +491,7 @@ describe('Students (e2e)', () => {
       .expect(200);
     expect(res.body.uploadUrl).toMatch(/^https?:\/\//);
     expect(res.body.finalUrl).toContain(
-      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/photo-`,
+      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/`,
     );
     expect(res.body.finalUrl).toMatch(/\.jpg$/);
     expect(res.body.expiresIn).toBe(300);
