@@ -165,7 +165,7 @@ describe('giving homework', () => {
     let isDown = true;
     openForm({ 'GET /api/classes': () => (isDown ? json(403, {}) : page(CLASSES)) });
     const screen = await open(<NewHomeworkScreen />);
-    expect(screen.shows("Les classes n'ont pas pu être chargées.")).toBe(true);
+    expect(screen.shows('Impossible de charger les classes.')).toBe(true);
 
     isDown = false;
     await screen.press('Réessayer');
@@ -290,7 +290,7 @@ describe('following what is handed in', () => {
 
     const screen = await open(<HomeworkDetailScreen />);
 
-    expect(screen.shows('Aucun élève dans cette classe.')).toBe(true);
+    expect(screen.shows('Aucun élève dans cette classe')).toBe(true);
   });
 });
 

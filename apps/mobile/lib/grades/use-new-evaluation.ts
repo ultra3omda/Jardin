@@ -5,6 +5,9 @@ import { parseDecimal } from '@klasso/ui-mobile';
 import type { ClassSummary } from '@/lib/api/classes';
 import { createEvaluation, EVALUATIONS_KEYS } from '@/lib/api/evaluations';
 import type { GradePeriod } from '@/lib/api/grade-periods';
+import { isCalendarDay } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
+import { scoreText } from './marks';
 import { dayText, termForNewTest, useSchoolToday } from './school-terms';
 
 const USUAL_SCALE = '20';
@@ -24,27 +27,21 @@ interface NewEvaluationValues {
 
 type Problems = Partial<Record<keyof NewEvaluationValues, string>>;
 
-/** A day that is in the calendar: the 31st of February is not the 3rd of March. */
-function isCalendarDay(text: string): boolean {
-  if (!ISO_DAY.test(text)) return false;
-  const day = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
-}
-
 function isScale(text: string): boolean {
   const scale = parseDecimal(text);
   return scale !== null && scale >= MIN_SCALE && scale <= MAX_SCALE;
 }
 
 function problemsOf(values: NewEvaluationValues): Problems {
+  const dayProblem = ISO_DAY.test(values.date) ? 'fields.noSuchDay' : 'fields.writeDate';
+  const limits = { min: scoreText(MIN_SCALE), max: scoreText(MAX_SCALE) };
   const checks: [keyof NewEvaluationValues, boolean, string][] = [
-    ['classId', values.classId !== '', 'Classe requise'],
-    ['subjectId', values.subjectId !== '', 'Matière requise'],
-    ['gradePeriodId', values.gradePeriodId !== '', 'Période requise'],
-    ['title', values.title.trim() !== '', 'Titre requis'],
-    ['date', ISO_DAY.test(values.date), 'Format AAAA-MM-JJ'],
-    ['date', !ISO_DAY.test(values.date) || isCalendarDay(values.date), "Ce jour n'existe pas."],
-    ['maxScore', isScale(values.maxScore), 'Le barème va de 0,01 à 1000.'],
+    ['classId', values.classId !== '', i18n.t('fields.needed.class')],
+    ['subjectId', values.subjectId !== '', i18n.t('fields.needed.subject')],
+    ['gradePeriodId', values.gradePeriodId !== '', i18n.t('fields.needed.term')],
+    ['title', values.title.trim() !== '', i18n.t('fields.needed.title')],
+    ['date', isCalendarDay(values.date), i18n.t(dayProblem)],
+    ['maxScore', isScale(values.maxScore), i18n.t('evaluations.scaleLimits', limits)],
   ];
   return Object.fromEntries(
     checks.filter(([, isRight]) => !isRight).map(([field, , problem]) => [field, problem]),
@@ -54,7 +51,7 @@ function problemsOf(values: NewEvaluationValues): Problems {
 function dateHint(date: string, term: GradePeriod | null): string | undefined {
   const [start, end] = [term?.startDate ?? '', term?.endDate ?? ''].map((day) => day.slice(0, 10));
   if (!term || !isCalendarDay(date) || (date >= start && date <= end)) return undefined;
-  return `Cette date est en dehors de la période (${dayText(start)} – ${dayText(end)}).`;
+  return i18n.t('evaluations.outsideTerm', { start: dayText(start), end: dayText(end) });
 }
 
 interface NewEvaluationOptions {

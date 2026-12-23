@@ -8,5 +8,32 @@
   "noneInTerm": "No hay notas en este periodo.",
   "noTerm": "El centro aún no ha creado los periodos del curso.",
   "coefficient": "coef. {{value}}",
-  "inProgress": "En curso"
+  "inProgress": "En curso",
+  "entry": "Introducir notas",
+  "entered": "Notas introducidas",
+  "count": "{{count}} nota",
+  "count_plural": "{{count}} notas",
+  "notSaved": "Notas sin guardar",
+  "ofPupil": "Nota de {{name}}",
+  "leftClass": "Ha dejado la clase",
+  "outOf": "Nota sobre {{scale}}",
+  "closedTerm": "Este periodo está cerrado: sus notas ya no se pueden modificar. La dirección puede reabrirlo desde la web.",
+  "readOnly": "Puedes consultar estas notas, pero no modificarlas.",
+  "save": "Guardar las notas",
+  "saved": "Notas guardadas.",
+  "unsaved": "{{count}} nota aún no está guardada.",
+  "unsaved_plural": "{{count}} notas aún no están guardadas.",
+  "refused": "Nota no guardada: {{names}}.",
+  "refused_plural": "Notas no guardadas: {{names}}.",
+  "removeQuestion": "¿Eliminar {{count}} nota?",
+  "removeQuestion_plural": "¿Eliminar {{count}} notas?",
+  "removeText": "Dejará de contar para la media: {{marks}}.",
+  "removeLeavers": "Ha dejado la clase y ya no podrá recibir notas: {{names}}.",
+  "problem": {
+    "notNumber": "No guardada: escribe un número, por ejemplo {{example}}.",
+    "tooHigh": "No guardada: la nota va de 0 a {{max}}.",
+    "tooFine": "No guardada: dos decimales como máximo.",
+    "refused": "No guardada. {{reason}}",
+    "notRemoved": "No eliminada. {{reason}}"
+  }
 }

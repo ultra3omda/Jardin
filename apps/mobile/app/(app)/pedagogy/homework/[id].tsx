@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -9,6 +10,7 @@ import { formatLongDay } from '@/lib/api/school-day';
 
 /** Un devoir et ce que chaque élève en a rendu (enseignant, direction). */
 export default function HomeworkDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isLoading, refetch } = useHomeworkDetail(id);
 
@@ -31,7 +33,7 @@ export default function HomeworkDetailScreen() {
           justifyContent: 'center',
         }}
       >
-        <ErrorState message="Impossible de charger le devoir." onRetry={() => void refetch()} />
+        <ErrorState message={t('homework.oneNotLoaded')} onRetry={() => void refetch()} />
       </View>
     );
   }
@@ -53,10 +55,10 @@ export default function HomeworkDetailScreen() {
           marginBottom: 10,
         }}
       >
-        Suivi des rendus
+        {t('homework.handedIn')}
       </Text>
       {submissions.length === 0 ? (
-        <EmptyState icon="people-outline" title="Aucun élève dans cette classe." />
+        <EmptyState icon="people-outline" title={t('students.noneInClass')} />
       ) : (
         submissions.map((submission) => (
           <SubmissionCard
@@ -71,8 +73,10 @@ export default function HomeworkDetailScreen() {
 }
 
 function Assignment({ homework }: { homework: Homework }) {
+  const { t } = useTranslation();
   const { title, className, subjectName, dueDate, instructions, attachmentUrl } = homework;
-  const facts = [className, subjectName, `échéance ${formatLongDay(dueDate)}`];
+  const due = t('homework.dueOn', { day: formatLongDay(dueDate) });
+  const facts = [className, subjectName, due];
   return (
     <>
       <Text

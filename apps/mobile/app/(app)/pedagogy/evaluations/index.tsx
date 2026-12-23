@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Fab, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -11,6 +12,7 @@ import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** Liste des évaluations (admin + enseignant) : toucher pour les notes, + pour en créer une. */
 export default function EvaluationsListScreen() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<EvaluationFilters>({});
   const list = useEvaluations(filters);
   const refreshControl = useRefreshControl(list.refetch);
@@ -28,7 +30,7 @@ export default function EvaluationsListScreen() {
             <EvaluationFilterBar filters={filters} onChange={setFilters} />
             {total > 0 ? (
               <Text style={{ fontSize: 12, color: colors.ink[500], marginBottom: 10 }}>
-                {total} évaluation{total > 1 ? 's' : ''}
+                {t('evaluations.count', { count: total })}
               </Text>
             ) : null}
           </>
@@ -50,7 +52,7 @@ export default function EvaluationsListScreen() {
         )}
       />
       <Fab
-        label="Nouvelle évaluation"
+        label={t('evaluations.new')}
         extended
         onPress={() => router.push('/(app)/pedagogy/evaluations/new')}
       />
@@ -62,23 +64,20 @@ type EvaluationList = ReturnType<typeof useEvaluations>;
 
 /** Loading, failed or really empty: never one for another. */
 function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered: boolean }) {
+  const { t } = useTranslation();
   if (list.data) {
     return (
       <EmptyState
         icon="document-text-outline"
-        title="Aucune évaluation"
-        description={
-          isFiltered
-            ? 'Aucune évaluation ne correspond à ces choix.'
-            : 'Créez votre première évaluation avec le bouton +.'
-        }
+        title={t('evaluations.none')}
+        description={isFiltered ? t('evaluations.noneFound') : t('evaluations.createFirst')}
       />
     );
   }
   if (list.isError) {
     return (
       <ErrorState
-        message="Impossible de charger les évaluations."
+        message={t('evaluations.notLoaded')}
         onRetry={() => {
           void list.refetch();
         }}
@@ -89,7 +88,7 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
     <View
       style={{ gap: 10 }}
       accessibilityRole="progressbar"
-      accessibilityLabel="Chargement des évaluations"
+      accessibilityLabel={t('evaluations.loading')}
     >
       {[0, 1, 2, 3].map((i) => (
         <Skeleton key={i} height={76} radius={radius.lg} />
@@ -99,6 +98,7 @@ function NothingToList({ list, isFiltered }: { list: EvaluationList; isFiltered:
 }
 
 function OlderEvaluations({ list }: { list: EvaluationList }) {
+  const { t } = useTranslation();
   if (!list.hasNextPage) return null;
   return (
     <>
@@ -107,11 +107,11 @@ function OlderEvaluations({ list }: { list: EvaluationList }) {
           accessibilityRole="alert"
           style={{ fontSize: 13, color: PROBLEM_TEXT, textAlign: 'center' }}
         >
-          Impossible de charger la suite.
+          {t('common.moreNotLoaded')}
         </Text>
       ) : null}
       <Button
-        label="Voir les évaluations précédentes"
+        label={t('evaluations.earlier')}
         variant="ghost"
         onPress={() => void list.fetchNextPage()}
         loading={list.isFetchingNextPage}

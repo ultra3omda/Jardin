@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -22,6 +23,7 @@ interface SubmissionCardProps {
 
 /** What one pupil handed in: a touch records it at once. */
 export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) {
+  const { t } = useTranslation();
   const { studentId, studentName, inClass, feedback } = submission;
   const recording = useRecordStatus(homeworkId, studentId);
   // While it is being saved, the choice just made; after a failure, what is stored.
@@ -39,13 +41,13 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
       }}
     >
       <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{studentName}</Text>
-      {inClass ? null : <Detail text="N'est plus dans la classe" />}
+      {inClass ? null : <Detail text={t('homework.leftClass')} />}
       {feedback ? <Detail text={feedback} /> : null}
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
         {STATUSES.map(({ value, color }) => (
           <StatusChoice
             key={value}
-            name={`${studentName} : ${submissionLabel(value)}`}
+            name={t('common.labelled', { label: studentName, value: submissionLabel(value) })}
             label={submissionLabel(value)}
             color={color}
             isChosen={status === value}
@@ -58,8 +60,10 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
           accessibilityRole="alert"
           style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
         >
-          « {submissionLabel(recording.variables)} » n&apos;est pas enregistré.{' '}
-          {recording.error.message}
+          {t('homework.statusNotSaved', {
+            status: submissionLabel(recording.variables),
+            reason: recording.error.message,
+          })}
         </Text>
       ) : null}
     </View>

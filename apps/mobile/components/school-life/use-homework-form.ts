@@ -6,6 +6,7 @@ import { useTaughtClassChoices } from '@/lib/api/class-choices';
 import { HOMEWORK_KEY, createHomework, type Homework } from '@/lib/api/homework';
 import { dayAfter, isCalendarDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n from '@/lib/i18n';
 
 /** What the form shows. A class left undefined is the only one of the teacher. */
 export interface HomeworkTexts {
@@ -24,10 +25,10 @@ const USUAL_DELAY_DAYS = 7;
 
 function findErrors(texts: HomeworkTexts): HomeworkErrors {
   return {
-    classId: texts.classId ? undefined : 'Classe requise',
-    title: texts.title.trim() ? undefined : 'Titre requis',
-    instructions: texts.instructions.trim() ? undefined : 'Consigne requise',
-    dueDate: isCalendarDay(texts.dueDate) ? undefined : 'Écrivez la date ainsi : 2026-10-15',
+    classId: texts.classId ? undefined : i18n.t('fields.needed.class'),
+    title: texts.title.trim() ? undefined : i18n.t('fields.needed.title'),
+    instructions: texts.instructions.trim() ? undefined : i18n.t('fields.needed.instructions'),
+    dueDate: isCalendarDay(texts.dueDate) ? undefined : i18n.t('fields.writeDate'),
   };
 }
 

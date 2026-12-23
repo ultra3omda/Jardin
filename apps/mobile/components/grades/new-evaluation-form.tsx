@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
@@ -19,6 +20,7 @@ interface NewEvaluationFormProps {
 }
 
 export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluationFormProps) {
+  const { t } = useTranslation();
   const form = useNewEvaluation(props);
   const { values, problems, change, refusal } = form;
 
@@ -26,7 +28,7 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
     <>
       <ClassAndTerm form={form} classes={props.classes} />
       <Picker
-        label="Matière"
+        label={t('fields.subject')}
         required
         value={values.subjectId}
         onChange={(subjectId) => change({ subjectId })}
@@ -35,7 +37,7 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
           label: emoji ? `${emoji} ${name}` : name,
         }))}
         error={problems.subjectId}
-        placeholder={subjects.length ? 'Choisir une matière…' : 'Aucune matière'}
+        placeholder={subjects.length ? t('fields.chooseSubject') : t('fields.noSubject')}
         disabled={subjects.length === 0}
       />
       <Details form={form} />
@@ -49,10 +51,10 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Button label="Annuler" variant="secondary" onPress={onCancel} />
+          <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Créer" onPress={form.submit} loading={form.isSaving} />
+          <Button label={t('common.create')} onPress={form.submit} loading={form.isSaving} />
         </View>
       </View>
     </>
@@ -62,30 +64,31 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
 type Form = ReturnType<typeof useNewEvaluation>;
 
 function Details({ form: { values, problems, dateHint, change } }: { form: Form }) {
+  const { t } = useTranslation();
   return (
     <>
       <FormField
-        label="Titre"
+        label={t('fields.title')}
         required
         value={values.title}
         onChangeText={(title) => change({ title })}
         error={problems.title}
-        placeholder="Contrôle n°1"
+        placeholder={t('evaluations.titleExample')}
         maxLength={MAX_TITLE_LENGTH}
       />
       <FormField
-        label="Date"
+        label={t('fields.date')}
         required
         value={values.date}
         onChangeText={(date) => change({ date })}
         error={problems.date}
         hint={dateHint}
-        placeholder="AAAA-MM-JJ"
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />
       <FormField
-        label="Barème (note max)"
+        label={t('evaluations.scale')}
         required
         value={values.maxScore}
         onChangeText={(maxScore) => change({ maxScore })}
@@ -106,36 +109,36 @@ function ClassAndTerm({
   form: { values, problems, openTerms, change },
   classes,
 }: ClassAndTermProps) {
+  const { t } = useTranslation();
   const choices = useYearlyChoices();
   const hasNoTerm = values.classId !== '' && openTerms.length === 0;
-  const noTermText = hasNoTerm ? 'Aucune période ouverte' : "Choisissez d'abord la classe";
+  const noTermText = hasNoTerm ? t('evaluations.noOpenTerm') : t('evaluations.classFirst');
 
   return (
     <>
       <Picker
-        label="Classe"
+        label={t('fields.class')}
         required
         value={values.classId}
         onChange={(classId) => change({ classId })}
         options={choices.ofClasses(classes)}
         error={problems.classId}
-        placeholder={classes.length ? 'Choisir une classe…' : 'Aucune classe'}
+        placeholder={classes.length ? t('fields.chooseClass') : t('fields.noClass')}
         disabled={classes.length === 0}
       />
       <Picker
-        label="Période"
+        label={t('fields.term')}
         required
         value={values.gradePeriodId}
         onChange={(gradePeriodId) => change({ gradePeriodId })}
         options={choices.ofTerms(openTerms)}
         error={problems.gradePeriodId}
-        placeholder={openTerms.length ? 'Choisir une période…' : noTermText}
+        placeholder={openTerms.length ? t('fields.chooseTerm') : noTermText}
         disabled={openTerms.length === 0}
       />
       {hasNoTerm ? (
         <Text style={{ fontSize: 12, color: colors.ink[700], marginBottom: 12 }}>
-          Cette classe n&apos;a aucune période ouverte. La direction peut en créer une ou en rouvrir
-          une depuis le site.
+          {t('evaluations.noOpenTermHelp')}
         </Text>
       ) : null}
     </>

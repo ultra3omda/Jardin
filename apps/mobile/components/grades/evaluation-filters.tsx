@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Picker } from '@klasso/ui-mobile';
@@ -7,9 +8,6 @@ import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useAuthStore } from '@/lib/auth/store';
 import { useYearlyChoices } from '@/lib/grades/school-terms';
 
-/** Short: each field is half as wide as the phone, under its own label. */
-const EVERYTHING = { value: '', label: 'Toutes' };
-
 interface EvaluationFilterBarProps {
   filters: EvaluationFilters;
   onChange: (filters: EvaluationFilters) => void;
@@ -17,6 +15,7 @@ interface EvaluationFilterBarProps {
 
 /** Narrows the list to a class and a term. */
 export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarProps) {
+  const { t } = useTranslation();
   const isTeacher = useAuthStore((s) => s.user?.role === 'TEACHER');
   const classes = useMyClasses(isTeacher).data ?? [];
   const periods = useGradePeriods().data?.items ?? [];
@@ -31,22 +30,24 @@ export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarPr
     onChange({ classId, gradePeriodId: keepsTerm ? filters.gradePeriodId : '' });
   };
 
+  // Short: each field is half as wide as the phone, under its own label.
+  const everything = { value: '', label: t('fields.all') };
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <View style={{ flex: 1 }}>
         <Picker
-          label="Classe"
+          label={t('fields.class')}
           value={filters.classId ?? ''}
           onChange={chooseClass}
-          options={[EVERYTHING, ...choices.ofClasses(classes)]}
+          options={[everything, ...choices.ofClasses(classes)]}
         />
       </View>
       <View style={{ flex: 1 }}>
         <Picker
-          label="Période"
+          label={t('fields.term')}
           value={filters.gradePeriodId ?? ''}
           onChange={(gradePeriodId) => onChange({ ...filters, gradePeriodId })}
-          options={[EVERYTHING, ...choices.ofTerms(termsOf(filters.classId))]}
+          options={[everything, ...choices.ofTerms(termsOf(filters.classId))]}
         />
       </View>
     </View>

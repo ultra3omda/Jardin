@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -15,6 +16,7 @@ interface AttachmentFieldProps {
 
 /** A file that goes with the homework. */
 export function AttachmentField({ address, onChange, isSending, onSending }: AttachmentFieldProps) {
+  const { t } = useTranslation();
   const [failure, setFailure] = useState<string | null>(null);
 
   async function attach() {
@@ -33,7 +35,7 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
-        Pièce jointe
+        {t('homework.attachment')}
       </Text>
       {address ? (
         <Attached onRemove={() => onChange('')} />
@@ -53,30 +55,36 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
 }
 
 function Attached({ onRemove }: { onRemove: () => void }) {
+  const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ flex: 1, fontSize: 13, color: colors.success }}>📎 Fichier joint</Text>
+      <Text style={{ flex: 1, fontSize: 13, color: colors.success }}>
+        📎 {t('homework.attached')}
+      </Text>
       <Pressable
         onPress={onRemove}
         accessibilityRole="button"
-        accessibilityLabel="Retirer la pièce jointe"
+        accessibilityLabel={t('homework.detachFile')}
         style={{ minHeight: 44, justifyContent: 'center' }}
       >
-        <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>Retirer</Text>
+        <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
+          {t('homework.detach')}
+        </Text>
       </Pressable>
     </View>
   );
 }
 
 function AttachButton({ isSending, onPress }: { isSending: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
   const isPhoneApp = Platform.OS !== 'web';
-  const label = isPhoneApp ? 'Disponible sur le web' : '+ Joindre un fichier (PDF, image)';
+  const label = isPhoneApp ? t('common.onWebsite') : `+ ${t('homework.attachKinds')}`;
   return (
     <Pressable
       onPress={onPress}
       disabled={isSending || isPhoneApp}
       accessibilityRole="button"
-      accessibilityLabel="Joindre un fichier"
+      accessibilityLabel={t('homework.attach')}
       style={{
         minHeight: 44,
         justifyContent: 'center',
@@ -89,7 +97,7 @@ function AttachButton({ isSending, onPress }: { isSending: boolean; onPress: () 
       }}
     >
       <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
-        {isSending ? 'Envoi…' : label}
+        {isSending ? t('common.sending') : label}
       </Text>
     </Pressable>
   );

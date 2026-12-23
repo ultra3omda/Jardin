@@ -46,5 +46,17 @@
     "7": "Dom"
   },
   "labelled": "{{label}}: {{value}}",
-  "colon": "{{label}}:"
+  "colon": "{{label}}:",
+  "create": "Crear",
+  "stay": "Quedarse",
+  "deleteQuestion": "¿Eliminar {{name}}?",
+  "previousDay": "Día anterior",
+  "nextDay": "Día siguiente",
+  "stillShowing": "Aún estás viendo el {{day}}.",
+  "sending": "Enviando…",
+  "onWebsite": "Disponible en la web",
+  "unsaved": "{{count}} cambio sin guardar.",
+  "unsaved_plural": "{{count}} cambios sin guardar.",
+  "unsavedLost": "{{count}} cambio sin guardar: se perderá.",
+  "unsavedLost_plural": "{{count}} cambios sin guardar: se perderán."
 }

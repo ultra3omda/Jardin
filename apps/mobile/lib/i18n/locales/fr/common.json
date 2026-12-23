@@ -46,5 +46,17 @@
     "7": "Dim"
   },
   "labelled": "{{label}} : {{value}}",
-  "colon": "{{label}} :"
+  "colon": "{{label}} :",
+  "create": "Créer",
+  "stay": "Rester",
+  "deleteQuestion": "Supprimer {{name}} ?",
+  "previousDay": "Jour précédent",
+  "nextDay": "Jour suivant",
+  "stillShowing": "Vous voyez encore le {{day}}.",
+  "sending": "Envoi…",
+  "onWebsite": "Disponible sur le web",
+  "unsaved": "{{count}} modification n'est pas enregistrée.",
+  "unsaved_plural": "{{count}} modifications ne sont pas enregistrées.",
+  "unsavedLost": "{{count}} modification n'est pas enregistrée : elle sera perdue.",
+  "unsavedLost_plural": "{{count}} modifications ne sont pas enregistrées : elles seront perdues."
 }

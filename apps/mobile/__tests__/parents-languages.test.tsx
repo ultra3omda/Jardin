@@ -18,15 +18,20 @@ import ParentHomeworkScreen from '@/app/(app)/parent/homework';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
 import ParentPaymentsScreen from '@/app/(app)/parent/payments';
 import ParentScheduleScreen from '@/app/(app)/parent/schedule';
-import { TranslatedUi } from '@/components/ui/translated-ui';
-import { endSession, openSession } from '@/lib/auth/session';
-import i18n from '@/lib/i18n';
 import { visit } from '@/lib/test-utils/expo-router-mock';
-import { installFakeApi, json } from '@/lib/test-utils/fake-api';
+import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
-import { WithQueries } from '@/lib/test-utils/queries';
-import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
-import { PARENT, SCHOOL, sessionOf } from '@/lib/test-utils/sessions';
+import { useFakeClock } from '@/lib/test-utils/render';
+import { PARENT } from '@/lib/test-utils/sessions';
+import {
+  RETRY_IN_ARABIC,
+  backToFrench,
+  openFor,
+  outOfReach,
+  pageOf as page,
+  withNothing,
+  type Routes,
+} from './support/in-language';
 
 /** Half past ten on Thursday 15 October, at school. */
 const NOW = Date.parse('2026-10-15T09:30:00.000Z');
@@ -43,8 +48,6 @@ const LINA = {
 };
 const ADAM = { ...LINA, id: 'adam', firstName: 'آدم', classId: null, className: null };
 const LINA_NAME = 'لينا الطرابلسي';
-
-const page = (...items: object[]) => json(200, { items, total: items.length + 1 });
 
 const homework = (id: string, status: string, dueDate: string, recorded = true) => ({
   id,
@@ -154,7 +157,7 @@ const meal = (status: string, date: string, regime = 'NO_PORK') => ({
 
 const TERM = { id: 't1', name: 'الثلاثي الأول', schoolYear: '2026-2027' };
 
-const ROUTES = {
+const ROUTES: Routes = {
   'GET /api/students/my-children': () => json(200, [LINA, ADAM]),
   'GET /api/homework/my-children': () =>
     page(
@@ -241,31 +244,14 @@ const ROUTES = {
     ]),
 };
 
-type Routes = Parameters<typeof installFakeApi>[0];
-
-async function open(language: string, page: ReactElement, routes: Routes = {}): Promise<Screen> {
-  installFakeApi({ ...ROUTES, ...routes });
-  await i18n.changeLanguage(language);
-  await openSession({
-    ...sessionOf(PARENT, 'current'),
-    tenant: { ...SCHOOL, name: 'مدرسة الياسمين' },
-  });
-  return render(
-    <WithQueries>
-      <TranslatedUi>{page}</TranslatedUi>
-    </WithQueries>,
-  );
-}
+const open = (language: string, page: ReactElement, routes = ROUTES) =>
+  openFor({ language, user: PARENT }, page, routes);
 
 beforeEach(() => {
   useFakeClock(NOW);
   visit('/bulletin/lina', { id: 'lina' });
 });
-afterEach(async () => {
-  await endSession(null);
-  await i18n.changeLanguage('fr');
-  jest.useRealTimers();
-});
+afterEach(backToFrench);
 
 const SCREENS: [name: string, page: ReactElement][] = [
   ['homework', <ParentHomeworkScreen key="homework" />],
@@ -287,28 +273,16 @@ describe('in Arabic, no French word is left', () => {
   });
 
   it.each(SCREENS)('when there is nothing on the screen of the %s', async (_, page) => {
-    const nothing = Object.fromEntries(
-      Object.entries(ROUTES).map(([route, answer]) => [
-        route,
-        async () => {
-          const usual = (await answer().json()) as unknown;
-          return json(200, Array.isArray(usual) ? [] : { items: [], total: 0 });
-        },
-      ]),
-    );
-    const screen = await open('ar', page, nothing);
+    const screen = await open('ar', page, withNothing(ROUTES));
 
     expect(screen.texts().length).toBeGreaterThan(1);
     expect(latinWordsOn(screen)).toEqual([]);
   });
 
   it.each(SCREENS)('when the screen of the %s could not be loaded', async (_, page) => {
-    const down = Object.fromEntries(
-      Object.keys(ROUTES).map((route) => [route, () => json(400, {})]),
-    );
-    const screen = await open('ar', page, down);
+    const screen = await open('ar', page, outOfReach(ROUTES));
 
-    expect(screen.allByRole('button', 'إعادة المحاولة').length).toBeGreaterThan(0);
+    expect(screen.allByRole('button', RETRY_IN_ARABIC).length).toBeGreaterThan(0);
     expect(latinWordsOn(screen)).toEqual([]);
   });
 });

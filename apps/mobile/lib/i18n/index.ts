@@ -39,6 +39,11 @@ export function isRtlLocale(code: string): boolean {
   return LANGUAGES.find((l) => l.code === code)?.rtl ?? false;
 }
 
+/** Whether the screens now run from right to left. A phone only turns at its next launch. */
+export function isLayoutRtl(): boolean {
+  return Platform.OS === 'web' ? isRtlLocale(currentLanguage()) : I18nManager.isRTL;
+}
+
 function resolveDeviceLanguage(): AppLanguage {
   const deviceLang = Localization.getLocales()?.[0]?.languageCode;
   return isSupported(deviceLang) ? deviceLang : 'fr';

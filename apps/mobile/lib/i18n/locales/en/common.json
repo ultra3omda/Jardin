@@ -46,5 +46,17 @@
     "7": "Sun"
   },
   "labelled": "{{label}}: {{value}}",
-  "colon": "{{label}}:"
+  "colon": "{{label}}:",
+  "create": "Create",
+  "stay": "Stay",
+  "deleteQuestion": "Delete {{name}}?",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "stillShowing": "You are still seeing {{day}}.",
+  "sending": "Sending…",
+  "onWebsite": "Available on the website",
+  "unsaved": "{{count}} change is not saved.",
+  "unsaved_plural": "{{count}} changes are not saved.",
+  "unsavedLost": "{{count}} change is not saved: it will be lost.",
+  "unsavedLost_plural": "{{count}} changes are not saved: they will be lost."
 }

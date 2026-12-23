@@ -4,8 +4,11 @@ import auth from './auth.json';
 import calendar from './calendar.json';
 import canteen from './canteen.json';
 import children from './children.json';
+import classes from './classes.json';
 import common from './common.json';
 import errors from './errors.json';
+import evaluations from './evaluations.json';
+import fields from './fields.json';
 import health from './health.json';
 import homework from './homework.json';
 import journal from './journal.json';
@@ -13,12 +16,15 @@ import marks from './marks.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import payments from './payments.json';
+import pedagogy from './pedagogy.json';
 import profile from './profile.json';
 import reportCards from './reportCards.json';
+import rollCall from './rollCall.json';
 import schedule from './schedule.json';
 import security from './security.json';
 import setup from './setup.json';
 import shell from './shell.json';
+import students from './students.json';
 
 export default {
   activities,
@@ -27,8 +33,11 @@ export default {
   calendar,
   canteen,
   children,
+  classes,
   common,
   errors,
+  evaluations,
+  fields,
   health,
   homework,
   journal,
@@ -36,10 +45,13 @@ export default {
   observations,
   onboarding,
   payments,
+  pedagogy,
   profile,
   reportCards,
+  rollCall,
   schedule,
   security,
   setup,
   shell,
+  students,
 };

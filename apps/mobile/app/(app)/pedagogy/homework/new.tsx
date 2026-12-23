@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
@@ -12,6 +13,7 @@ const TITLE_MAX = 200;
 const INSTRUCTIONS_MAX = 5000;
 
 export default function NewHomeworkScreen() {
+  const { t } = useTranslation();
   const [isSending, setSending] = useState(false);
   const form = useHomeworkForm(({ id }) =>
     router.replace({ pathname: '/(app)/pedagogy/homework/[id]', params: { id } }),
@@ -26,31 +28,31 @@ export default function NewHomeworkScreen() {
     >
       <ClassAndSubject form={form} />
       <FormField
-        label="Titre"
+        label={t('fields.title')}
         required
         value={texts.title}
         onChangeText={change('title')}
         error={errors.title}
         maxLength={TITLE_MAX}
-        placeholder="Exercices p.42"
+        placeholder={t('homework.titleExample')}
       />
       <FormField
-        label="Consigne"
+        label={t('homework.instructions')}
         required
         value={texts.instructions}
         onChangeText={change('instructions')}
         error={errors.instructions}
         maxLength={INSTRUCTIONS_MAX}
         multiline
-        placeholder="Ce que l'élève doit faire…"
+        placeholder={t('homework.instructionsExample')}
       />
       <FormField
-        label="Échéance"
+        label={t('homework.dueDate')}
         required
         value={texts.dueDate}
         onChangeText={change('dueDate')}
         error={errors.dueDate}
-        placeholder="AAAA-MM-JJ"
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />
@@ -66,15 +68,20 @@ export default function NewHomeworkScreen() {
           accessibilityRole="alert"
           style={{ fontSize: 13, color: colors.danger, marginBottom: 6 }}
         >
-          Le devoir n&apos;est pas enregistré. {saveError.message}
+          {t('homework.notSaved', { reason: saveError.message })}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 14 }}>
         <View style={{ flex: 1 }}>
-          <Button label="Annuler" variant="secondary" onPress={() => router.back()} />
+          <Button label={t('common.cancel')} variant="secondary" onPress={() => router.back()} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Créer" onPress={form.save} loading={form.isSaving} disabled={isSending} />
+          <Button
+            label={t('common.create')}
+            onPress={form.save}
+            loading={form.isSaving}
+            disabled={isSending}
+          />
         </View>
       </View>
     </ScrollView>
@@ -82,6 +89,7 @@ export default function NewHomeworkScreen() {
 }
 
 function ClassAndSubject({ form: { texts, errors, classes, change } }: { form: HomeworkForm }) {
+  const { t } = useTranslation();
   const subjects = useSubjects();
   const subjectOptions = subjects.data?.items.map(({ id, name, emoji }) => ({
     value: id,
@@ -93,35 +101,35 @@ function ClassAndSubject({ form: { texts, errors, classes, change } }: { form: H
     <>
       {classes.isError ? (
         <ChoicesNotLoaded
-          message="Les classes n'ont pas pu être chargées."
+          message={t('fields.classesNotLoaded')}
           onRetry={() => void classes.refetch()}
         />
       ) : (
         <Picker
-          label="Classe"
+          label={t('fields.class')}
           required
           value={texts.classId}
           onChange={change('classId')}
           options={classes.options}
           error={errors.classId}
           placeholder={
-            isWithoutClass && !classes.isLoading ? 'Aucune classe' : 'Choisir une classe…'
+            isWithoutClass && !classes.isLoading ? t('fields.noClass') : t('fields.chooseClass')
           }
           disabled={isWithoutClass}
         />
       )}
       {subjects.isError && !subjects.data ? (
         <ChoicesNotLoaded
-          message="Les matières n'ont pas pu être chargées."
+          message={t('fields.subjectsNotLoaded')}
           onRetry={() => void subjects.refetch()}
         />
       ) : (
         <Picker
-          label="Matière"
+          label={t('fields.subject')}
           value={texts.subjectId}
           onChange={change('subjectId')}
           options={subjectOptions ?? []}
-          placeholder="Facultatif"
+          placeholder={t('fields.optional')}
         />
       )}
     </>

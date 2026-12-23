@@ -1,6 +1,7 @@
 import { formatDateTimeIn, isoDateIn } from '@ecole-saas/shared';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
@@ -13,21 +14,22 @@ import {
 } from '@/lib/api/attendance';
 import { DayField } from '@/components/school-life/day-field';
 import { StatusChoice } from '@/components/school-life/status-choice';
-import { unsavedText } from '@/components/school-life/unsaved-text';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
+import i18n, { currentLanguage } from '@/lib/i18n';
 
 /**
  * Lot 2 — Pointage de présence d'une classe pour une date (admin + enseignant).
  * Par défaut tout le monde est « présent » : on ne marque que les autres.
  */
-const STATUSES: { value: AttendanceStatus; label: string; color: string }[] = [
-  { value: 'PRESENT', label: 'Présent', color: colors.success },
-  { value: 'ABSENT', label: 'Absent', color: colors.danger },
-  { value: 'LATE', label: 'Retard', color: colors.action },
-  { value: 'EXCUSED', label: 'Excusé', color: colors.ink[500] },
+const STATUSES: { value: AttendanceStatus; color: string }[] = [
+  { value: 'PRESENT', color: colors.success },
+  { value: 'ABSENT', color: colors.danger },
+  { value: 'LATE', color: colors.action },
+  { value: 'EXCUSED', color: colors.ink[500] },
 ];
 
 export default function AttendanceScreen() {
+  const { t } = useTranslation();
   const { id: classId } = useLocalSearchParams<{ id: string }>();
   const timeZone = useSchoolTimeZone();
   const [chosenDate, setChosenDate] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export default function AttendanceScreen() {
       contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
     >
       <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink[900] }}>
-        {sheet?.className ?? 'Classe'}
+        {sheet?.className ?? t('fields.class')}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 16 }}>
         {sheet ? countsOf(rollCall, sheet) : ' '}
@@ -64,10 +66,10 @@ export default function AttendanceScreen() {
 
       <ConfirmDialog
         visible={pendingDate !== null}
-        title="Changer sans enregistrer l'appel ?"
-        message={`${unsavedText(unsavedCount)} : elles seront perdues.`}
-        confirmLabel="Changer sans enregistrer"
-        cancelLabel="Rester"
+        title={t('rollCall.leaveQuestion')}
+        message={t('common.unsavedLost', { count: unsavedCount })}
+        confirmLabel={t('rollCall.leave')}
+        cancelLabel={t('common.stay')}
         destructive
         onConfirm={() => pendingDate && moveTo(pendingDate)}
         onCancel={() => setPendingDate(null)}
@@ -78,39 +80,37 @@ export default function AttendanceScreen() {
 
 function countsOf({ statusOf }: RollCallState, { lines }: AttendanceSheet): string {
   const present = lines.filter((line) => statusOf(line) === 'PRESENT').length;
-  const plural = (count: number) => (count > 1 ? 's' : '');
-  return `${lines.length} élève${plural(lines.length)} · ${present} présent${plural(present)}`;
+  return [
+    i18n.t('students.count', { count: lines.length }),
+    i18n.t('rollCall.presentCount', { count: present }),
+  ].join(' · ');
 }
 
 /** Says at any moment whether what is on the screen is stored. */
 function stateOf(sheet: AttendanceSheet, unsavedCount: number, timeZone: string): string {
   const missing = sheet.lines.filter((line) => line.status === null).length;
-  if (missing === sheet.lines.length) return "L'appel n'a pas encore été enregistré.";
+  if (missing === sheet.lines.length) return i18n.t('rollCall.neverSaved');
 
-  const sentences = missing > 0 ? [`Élèves pas encore pointés : ${missing}.`] : [];
-  if (unsavedCount > 0) sentences.push(`${unsavedText(unsavedCount)}.`);
+  const sentences = missing > 0 ? [i18n.t('rollCall.notMarked', { number: missing })] : [];
+  if (unsavedCount > 0) sentences.push(i18n.t('common.unsaved', { count: unsavedCount }));
   else if (sheet.lastSaved) {
-    const at = formatDateTimeIn(timeZone, new Date(sheet.lastSaved.at), 'fr');
-    sentences.push(`Dernier enregistrement : ${at}, par ${sheet.lastSaved.by}.`);
+    const at = formatDateTimeIn(timeZone, new Date(sheet.lastSaved.at), currentLanguage());
+    sentences.push(i18n.t('rollCall.lastSaved', { at, by: sheet.lastSaved.by }));
   }
   return sentences.join(' ');
 }
 
 function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: string }) {
+  const { t } = useTranslation();
   const { sheet, isLoading, reload, statusOf, mark } = rollCall;
   const { unsavedCount, save, isSaving, saveError } = rollCall;
 
   if (isLoading) return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
   if (!sheet) {
-    return (
-      <ErrorState
-        message="L'appel de cette classe n'a pas pu être chargé."
-        onRetry={() => void reload()}
-      />
-    );
+    return <ErrorState message={t('rollCall.notLoaded')} onRetry={() => void reload()} />;
   }
   if (sheet.lines.length === 0) {
-    return <EmptyState icon="people-outline" title="Aucun élève dans cette classe" />;
+    return <EmptyState icon="people-outline" title={t('students.noneInClass')} />;
   }
 
   return (
@@ -130,7 +130,7 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
           accessibilityRole="alert"
           style={{ color: colors.danger, fontWeight: '600', marginVertical: 8 }}
         >
-          L'appel n'est pas enregistré. {saveError.message}
+          {t('rollCall.notSaved', { reason: saveError.message })}
         </Text>
       ) : null}
       <Text
@@ -139,7 +139,7 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
       >
         {stateOf(sheet, unsavedCount, timeZone)}
       </Text>
-      <Button label="Enregistrer l'appel" onPress={save} loading={isSaving} />
+      <Button label={t('rollCall.save')} onPress={save} loading={isSaving} />
     </View>
   );
 }
@@ -156,6 +156,7 @@ function PupilCard({
   isSaving: boolean;
   onMark: (status: AttendanceStatus) => void;
 }) {
+  const { t } = useTranslation();
   const name = `${line.lastName} ${line.firstName}`;
   return (
     <View
@@ -174,22 +175,28 @@ function PupilCard({
       ) : null}
       {line.recordedIn ? (
         <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 6 }}>
-          {STATUSES.find(({ value }) => value === status)?.label}, pointé en {line.recordedIn.name}{' '}
-          ({line.recordedIn.schoolYear})
+          {t('rollCall.markedIn', {
+            status: t(`rollCall.status.${status}`),
+            name: line.recordedIn.name,
+            year: line.recordedIn.schoolYear,
+          })}
         </Text>
       ) : (
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-          {STATUSES.map(({ value, label, color }) => (
-            <StatusChoice
-              key={value}
-              name={`${name} : ${label}`}
-              label={label}
-              color={color}
-              isChosen={status === value}
-              disabled={isSaving}
-              onChoose={() => onMark(value)}
-            />
-          ))}
+          {STATUSES.map(({ value, color }) => {
+            const label = t(`rollCall.status.${value}`);
+            return (
+              <StatusChoice
+                key={value}
+                name={t('common.labelled', { label: name, value: label })}
+                label={label}
+                color={color}
+                isChosen={status === value}
+                disabled={isSaving}
+                onChoose={() => onMark(value)}
+              />
+            );
+          })}
         </View>
       )}
     </View>

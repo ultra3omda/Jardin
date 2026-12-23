@@ -46,5 +46,25 @@
     "7": "الأحد"
   },
   "labelled": "{{label}}: {{value}}",
-  "colon": "{{label}}:"
+  "colon": "{{label}}:",
+  "create": "إنشاء",
+  "stay": "البقاء",
+  "deleteQuestion": "حذف {{name}}؟",
+  "previousDay": "اليوم السابق",
+  "nextDay": "اليوم التالي",
+  "stillShowing": "ما زلت ترى يوم {{day}}.",
+  "sending": "جارٍ الإرسال…",
+  "onWebsite": "متاح على الموقع",
+  "unsaved_0": "لا توجد تغييرات غير محفوظة.",
+  "unsaved_1": "تغيير واحد غير محفوظ.",
+  "unsaved_2": "تغييران غير محفوظين.",
+  "unsaved_3": "{{count}} تغييرات غير محفوظة.",
+  "unsaved_4": "{{count}} تغييرًا غير محفوظ.",
+  "unsaved_5": "{{count}} تغيير غير محفوظ.",
+  "unsavedLost_0": "لا توجد تغييرات غير محفوظة.",
+  "unsavedLost_1": "تغيير واحد غير محفوظ، سيضيع.",
+  "unsavedLost_2": "تغييران غير محفوظين، سيضيعان.",
+  "unsavedLost_3": "{{count}} تغييرات غير محفوظة، ستضيع.",
+  "unsavedLost_4": "{{count}} تغييرًا غير محفوظ، ستضيع.",
+  "unsavedLost_5": "{{count}} تغيير غير محفوظ، ستضيع."
 }

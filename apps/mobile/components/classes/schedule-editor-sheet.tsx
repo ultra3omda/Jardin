@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { FormSheet, colors } from '@klasso/ui-mobile';
@@ -14,18 +15,19 @@ interface ScheduleEditorSheetProps {
 
 /** Éditeur d'emploi du temps d'une classe (créneaux : ajout / suppression). */
 export function ScheduleEditorSheet({ schoolClass, onClose }: ScheduleEditorSheetProps) {
+  const { t } = useTranslation();
   const lesson = useNewLesson(schoolClass.id);
   return (
     <FormSheet
       visible
-      title={`Emploi du temps — ${schoolClass.name}`}
+      title={t('schedule.of', { name: schoolClass.name })}
       onClose={onClose}
       footer={
         <SheetButtons
-          label="Ajouter le créneau"
+          label={t('schedule.addLesson')}
           onSubmit={() => lesson.submit()}
           isSubmitting={lesson.isSending}
-          closeLabel="Fermer"
+          closeLabel={t('common.close')}
           onClose={onClose}
         />
       }
@@ -40,7 +42,7 @@ export function ScheduleEditorSheet({ schoolClass, onClose }: ScheduleEditorShee
         }}
       >
         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink[900], marginBottom: 8 }}>
-          Nouveau créneau
+          {t('schedule.newLesson')}
         </Text>
         <LessonFields lesson={lesson} />
       </View>

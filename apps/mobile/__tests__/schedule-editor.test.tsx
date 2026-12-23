@@ -164,7 +164,7 @@ describe('A new lesson', () => {
   });
 
   it.each([
-    ['a missing hour', '', '11:00', 'Format HH:MM'],
+    ['a missing hour', '', '11:00', "Écrivez l'heure ainsi : 14:30"],
     ['an end before the start', '11:00', '10:00', 'Doit être après le début'],
   ])('is not sent with %s', async (_what, start, end, expected) => {
     const { sent } = await openEditor();

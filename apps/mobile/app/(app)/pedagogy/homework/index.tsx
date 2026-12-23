@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Fab, colors, radius } from '@klasso/ui-mobile';
@@ -8,6 +9,7 @@ import { useHomeworkList, type Homework } from '@/lib/api/homework';
 import { formatDay } from '@/lib/api/school-day';
 
 export default function HomeworkListScreen() {
+  const { t } = useTranslation();
   const list = useHomeworkList();
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
@@ -15,19 +17,19 @@ export default function HomeworkListScreen() {
         <PagedCards
           list={list}
           keyOf={({ id }) => id}
-          failure="Impossible de charger les devoirs."
+          failure={t('homework.notLoaded')}
           empty={{
             icon: 'reader-outline',
-            title: 'Aucun devoir',
-            description: 'Donnez le premier avec « Nouveau devoir ».',
+            title: t('homework.none'),
+            description: t('homework.giveFirst'),
           }}
-          nextLabel="Voir les devoirs précédents"
+          nextLabel={t('homework.earlier')}
         >
           {(homework) => <HomeworkCard homework={homework} />}
         </PagedCards>
       </ScrollView>
       <Fab
-        label="Nouveau devoir"
+        label={t('homework.new')}
         extended
         onPress={() => router.push('/(app)/pedagogy/homework/new')}
       />
@@ -36,14 +38,16 @@ export default function HomeworkListScreen() {
 }
 
 function HomeworkCard({ homework }: { homework: Homework }) {
+  const { t } = useTranslation();
   const { id, title, className, subjectName, dueDate, submissionCount, submittedCount } = homework;
   const isDone = submissionCount > 0 && submittedCount === submissionCount;
-  const due = formatDay(dueDate, { day: '2-digit', month: 'short', year: 'numeric' });
+  const day = formatDay(dueDate, { day: '2-digit', month: 'short', year: 'numeric' });
+  const due = t('homework.dueOn', { day });
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/(app)/pedagogy/homework/[id]', params: { id } })}
       accessibilityRole="button"
-      accessibilityLabel={`Suivi : ${title}, ${className}`}
+      accessibilityLabel={t('homework.followOf', { title, class: className })}
       style={{
         backgroundColor: colors.white,
         borderRadius: radius.lg,
@@ -55,15 +59,17 @@ function HomeworkCard({ homework }: { homework: Homework }) {
     >
       <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3, marginBottom: 8 }}>
-        {[className, subjectName, `échéance ${due}`].filter(Boolean).join(' · ')}
+        {[className, subjectName, due].filter(Boolean).join(' · ')}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <StatusChip
-          label={`${submittedCount} rendu${submittedCount > 1 ? 's' : ''}`}
+          label={t('homework.handedInCount', { count: submittedCount })}
           color={isDone ? colors.success : colors.action}
         />
         {homework.attachmentUrl ? (
-          <Text style={{ fontSize: 12, color: colors.ink[500] }}>📎 pièce jointe</Text>
+          <Text style={{ fontSize: 12, color: colors.ink[500] }}>
+            📎 {t('homework.withAttachment')}
+          </Text>
         ) : null}
       </View>
     </Pressable>

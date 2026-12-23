@@ -1,0 +1,6 @@
+{
+  "count": "{{count}} student",
+  "count_plural": "{{count}} students",
+  "noneInClass": "No students in this class",
+  "none": "No students"
+}

@@ -157,11 +157,13 @@ describe('the list of evaluations', () => {
 
     await screen.press(OLDER);
     expect(screen.shows('Contrôle 1')).toBe(true);
-    expect(contrastOf(screen, 'Impossible de charger la suite.')).toBeGreaterThanOrEqual(READABLE);
+    expect(contrastOf(screen, "La suite n'a pas pu être chargée.")).toBeGreaterThanOrEqual(
+      READABLE,
+    );
 
     isDown = false;
     await screen.press(OLDER);
-    expect(screen.shows('Impossible de charger la suite.')).toBe(false);
+    expect(screen.shows("La suite n'a pas pu être chargée.")).toBe(false);
     expect(screen.allByRole('button', OLDER)).toHaveLength(0);
   });
 

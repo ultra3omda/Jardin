@@ -8,5 +8,32 @@
   "noneInTerm": "Aucune note dans cette période.",
   "noTerm": "L'établissement n'a pas encore créé les périodes de l'année.",
   "coefficient": "coef. {{value}}",
-  "inProgress": "En cours"
+  "inProgress": "En cours",
+  "entry": "Saisie des notes",
+  "entered": "Notes saisies",
+  "count": "{{count}} note",
+  "count_plural": "{{count}} notes",
+  "notSaved": "Notes non enregistrées",
+  "ofPupil": "Note de {{name}}",
+  "leftClass": "A quitté la classe",
+  "outOf": "Note sur {{scale}}",
+  "closedTerm": "Cette période est clôturée : ses notes ne sont plus modifiables. La direction peut la rouvrir depuis le site.",
+  "readOnly": "Vous pouvez lire ces notes, sans les modifier.",
+  "save": "Enregistrer les notes",
+  "saved": "Notes enregistrées.",
+  "unsaved": "{{count}} note n'est pas encore enregistrée.",
+  "unsaved_plural": "{{count}} notes ne sont pas encore enregistrées.",
+  "refused": "Note non enregistrée : {{names}}.",
+  "refused_plural": "Notes non enregistrées : {{names}}.",
+  "removeQuestion": "Supprimer {{count}} note ?",
+  "removeQuestion_plural": "Supprimer {{count}} notes ?",
+  "removeText": "Ne comptera plus dans la moyenne : {{marks}}.",
+  "removeLeavers": "A quitté la classe et ne pourra plus recevoir de note : {{names}}.",
+  "problem": {
+    "notNumber": "Non enregistrée : tapez un nombre, par exemple {{example}}.",
+    "tooHigh": "Non enregistrée : la note va de 0 à {{max}}.",
+    "tooFine": "Non enregistrée : deux chiffres au plus après la virgule.",
+    "refused": "Non enregistrée. {{reason}}",
+    "notRemoved": "Non supprimée. {{reason}}"
+  }
 }

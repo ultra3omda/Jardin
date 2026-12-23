@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, FormField, Picker } from '@klasso/ui-mobile';
@@ -12,6 +13,7 @@ const MAX_ROOM_LENGTH = 50;
 
 /** The fields of a new lesson. A room that is taken can be shared, once somebody says so. */
 export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesson> }) {
+  const { t } = useTranslation();
   const { values, errors, set } = lesson;
   // A nursery has activities rather than subjects: they are written as the school calls them.
   const isKindergarten = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
@@ -19,7 +21,7 @@ export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesso
   return (
     <>
       <Picker
-        label="Jour"
+        label={t('fields.day')}
         required
         value={values.day}
         onChange={(day) => set('day', day)}
@@ -27,14 +29,14 @@ export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesso
       />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <TimeField
-          label="Début"
+          label={t('schedule.start')}
           value={values.start}
           onChangeText={(start) => set('start', start)}
           error={errors.start}
           placeholder="08:00"
         />
         <TimeField
-          label="Fin"
+          label={t('schedule.end')}
           value={values.end}
           onChangeText={(end) => set('end', end)}
           error={errors.end}
@@ -43,13 +45,13 @@ export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesso
       </View>
       {isKindergarten ? (
         <FormField
-          label="Activité"
+          label={t('schedule.activity')}
           required
           value={values.subject}
           onChangeText={(subject) => set('subject', subject)}
           error={errors.subject}
           maxLength={MAX_SUBJECT_LENGTH}
-          placeholder="Motricité"
+          placeholder={t('schedule.activityExample')}
         />
       ) : (
         <SubjectPicker
@@ -61,20 +63,20 @@ export function LessonFields({ lesson }: { lesson: ReturnType<typeof useNewLesso
       <TeacherPicker
         value={values.teacherUserId}
         onChange={(teacherUserId) => set('teacherUserId', teacherUserId)}
-        nothing="Personne pour le moment"
+        nothing={t('schedule.nobodyYet')}
       />
       <FormField
-        label="Salle"
+        label={t('schedule.room')}
         value={values.room}
         onChangeText={(room) => set('room', room)}
         maxLength={MAX_ROOM_LENGTH}
-        placeholder="Salle B (optionnel)"
+        placeholder={t('schedule.roomExample')}
       />
       <Refusal error={lesson.refusal} />
       {lesson.isRoomTaken ? (
         <View style={{ marginTop: 12 }}>
           <Button
-            label="Partager la salle"
+            label={t('schedule.shareRoom')}
             variant="secondary"
             loading={lesson.isSending}
             onPress={() => lesson.submit(true)}

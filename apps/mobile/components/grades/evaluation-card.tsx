@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -14,17 +15,21 @@ interface EvaluationCardProps {
 
 /** One evaluation of the list; opens its marks. */
 export function EvaluationCard({ evaluation, onOpen }: EvaluationCardProps) {
+  const { t } = useTranslation();
   const { id, title, className, subjectName, maxScore, gradePeriodName, date } = evaluation;
   const { isPeriodClosed, gradeCount } = evaluation;
   const hasUnsaved = useMarkDrafts(({ drafts }) => Object.keys(drafts[id] ?? {}).length > 0);
-  const term = isPeriodClosed ? `${gradePeriodName} (clôturé)` : gradePeriodName;
+  const term = isPeriodClosed
+    ? t('evaluations.closedTerm', { term: gradePeriodName })
+    : gradePeriodName;
+  const opening = isPeriodClosed ? 'seeMarks' : 'enterMarks';
   const details = { fontSize: 12, color: colors.ink[500], marginTop: 3 } as const;
 
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${isPeriodClosed ? 'Voir' : 'Saisir'} les notes de ${title}, ${className}`}
+      accessibilityLabel={t(`evaluations.${opening}`, { title, class: className })}
       style={{
         backgroundColor: colors.white,
         borderRadius: radius.lg,
@@ -36,14 +41,14 @@ export function EvaluationCard({ evaluation, onOpen }: EvaluationCardProps) {
     >
       <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
       <Text style={details}>
-        {className} · {subjectName} · sur {scoreText(maxScore)}
+        {className} · {subjectName} · {t('evaluations.outOf', { scale: scoreText(maxScore) })}
       </Text>
       <Text style={details}>
-        {term} · {dayText(date)} · {gradeCount} note{gradeCount > 1 ? 's' : ''}
+        {term} · {dayText(date)} · {t('marks.count', { count: gradeCount })}
       </Text>
       {hasUnsaved ? (
         <Text style={{ ...details, fontWeight: '700', color: PROBLEM_TEXT }}>
-          Notes non enregistrées
+          {t('marks.notSaved')}
         </Text>
       ) : null}
     </Pressable>

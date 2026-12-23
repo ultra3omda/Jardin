@@ -1,8 +1,10 @@
 import { currentSchoolYear } from '@ecole-saas/shared';
 import type { PickerOption } from '@klasso/ui-mobile';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAuthStore } from '@/lib/auth/store';
+import i18n from '@/lib/i18n';
 import { useMyClasses, type ClassSummary } from './classes';
 import { useSchoolTimeZone } from './school-day';
 
@@ -28,7 +30,9 @@ export function classOptions(
   return byRank.flat().map((schoolClass) => ({
     value: schoolClass.id,
     label: schoolClass.name,
-    hint: mine.has(schoolClass.id) ? `Votre classe, ${yearOf(schoolClass)}` : yearOf(schoolClass),
+    hint: mine.has(schoolClass.id)
+      ? i18n.t('classes.yours', { year: yearOf(schoolClass) })
+      : yearOf(schoolClass),
   }));
 }
 
@@ -56,6 +60,7 @@ export function useTaughtClassChoices() {
 /** The classes to choose from in a classroom screen, and the one of the teacher. */
 export function useClassChoices() {
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
+  const { language } = useTranslation().i18n;
   const thisYear = currentSchoolYear(useSchoolTimeZone());
   const all = useMyClasses();
   // Only puts the classes of the teacher first: when it fails, they are among the others.
@@ -65,7 +70,8 @@ export function useClassChoices() {
   const mine = isTeacher ? own.data : undefined;
   const options = useMemo(
     () => classOptions(classes ?? [], new Set(mine?.map(({ id }) => id)), thisYear),
-    [classes, mine, thisYear],
+    // The words of the options are those of the language chosen.
+    [classes, mine, thisYear, language],
   );
 
   return {

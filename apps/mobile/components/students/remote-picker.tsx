@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, Picker } from '@klasso/ui-mobile';
@@ -24,23 +25,28 @@ export function RemotePicker({
   error,
   ...picker
 }: RemotePickerProps) {
+  const { t } = useTranslation();
   const isMissing = picker.options.length === 0;
   const isLoading = isMissing && source.isFetching;
   const hasFailed = isMissing && !isLoading && source.isError;
 
-  const missingPlaceholder = hasFailed ? 'Liste indisponible' : emptyPlaceholder;
+  const missingPlaceholder = hasFailed ? t('fields.listUnavailable') : emptyPlaceholder;
 
   return (
     <>
       <Picker
         {...picker}
-        placeholder={isLoading ? 'Chargement…' : isMissing ? missingPlaceholder : placeholder}
+        placeholder={isLoading ? t('fields.loading') : isMissing ? missingPlaceholder : placeholder}
         disabled={isMissing}
         error={hasFailed ? loadError : error}
       />
       {hasFailed ? (
         <View style={{ marginTop: -6, marginBottom: 14 }}>
-          <Button label="Réessayer" variant="secondary" onPress={() => void source.refetch()} />
+          <Button
+            label={t('common.retry')}
+            variant="secondary"
+            onPress={() => void source.refetch()}
+          />
         </View>
       ) : null}
     </>
