@@ -19,6 +19,7 @@ const ELSEWHERE = '203.0.113.20';
 const TRIES_PER_ADDRESS = 10;
 const TRIES_FROM_ANYWHERE = 50;
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+const WAIT_MS = 15 * 60 * 1000;
 const TIMED_ATTEMPTS = 5;
 const TIME_TO_REACH_THE_LOCK_MS = 300;
 
@@ -72,6 +73,20 @@ describe('Signing in (e2e)', () => {
   async function createAdmin(): Promise<User> {
     const school = await harness.createSchool();
     return harness.createAccount(school.id, UserRole.SCHOOL_ADMIN);
+  }
+
+  /** As if the tries made so far on an e-mail had been made that much earlier. */
+  async function ageTries(email: string, byMs: number): Promise<void> {
+    const tries = await harness.prisma.auditLog.findMany({
+      where: { action: 'auth.login.failed', metadata: { path: ['email'], equals: email } },
+      select: { id: true, createdAt: true },
+    });
+    for (const { id, createdAt } of tries) {
+      await harness.prisma.auditLog.update({
+        where: { id },
+        data: { createdAt: new Date(createdAt.getTime() - byMs) },
+      });
+    }
   }
 
   describe('before the password is right', () => {
@@ -302,6 +317,54 @@ describe('Signing in (e2e)', () => {
       ]);
 
       expect(answers.map(({ status }) => status)).toEqual([403, 403, 403]);
+    });
+
+    it('are not made good by somebody else whose account has the same e-mail', async () => {
+      const { email, slugs } = await createInSchools([FIXTURE_PASSWORD, OTHER_PASSWORD]);
+      const [school, schoolOfTheOther] = slugs;
+      await failFrom(ELSEWHERE, email, TRIES_PER_ADDRESS - 1);
+      expect((await signIn(email, { password: OTHER_PASSWORD, from: ELSEWHERE })).status).toBe(200);
+      await failFrom(ELSEWHERE, email, 1);
+
+      const plain = await signIn(email, { from: ELSEWHERE });
+      const named = await signIn(email, { tenantSlug: school, from: ELSEWHERE });
+      const theOther = await signIn(email, {
+        password: OTHER_PASSWORD,
+        tenantSlug: schoolOfTheOther,
+        from: ELSEWHERE,
+      });
+
+      expect(plain.status).toBe(401);
+      expect([named.status, named.body.code]).toEqual([403, 'ACCOUNT_TEMPORARILY_LOCKED']);
+      expect(theOther.status).toBe(200);
+    });
+
+    it('from everywhere, shut out a place that only the other account is used to', async () => {
+      const { email, slugs } = await createInSchools([FIXTURE_PASSWORD, OTHER_PASSWORD]);
+      expect((await signIn(email, { password: OTHER_PASSWORD, from: ELSEWHERE })).status).toBe(200);
+      for (let i = 0; i < TRIES_FROM_ANYWHERE / TRIES_PER_ADDRESS; i += 1) {
+        await failFrom(`203.0.113.${200 + i}`, email, TRIES_PER_ADDRESS);
+      }
+
+      const plain = await signIn(email, { from: ELSEWHERE });
+      const named = await signIn(email, { tenantSlug: slugs[0], from: ELSEWHERE });
+      const theOther = await signIn(email, { password: OTHER_PASSWORD, from: ELSEWHERE });
+
+      expect([plain.status, named.status, theOther.status]).toEqual([401, 403, 200]);
+    });
+
+    it('from a single address, never shut the person out elsewhere, and end up shutting it out for the day', async () => {
+      const user = await createAdmin();
+      for (let i = 0; i < TRIES_FROM_ANYWHERE / TRIES_PER_ADDRESS; i += 1) {
+        await failFrom(ELSEWHERE, user.email, TRIES_PER_ADDRESS);
+        await ageTries(user.email, WAIT_MS);
+      }
+
+      const there = await signIn(user.email, { from: ELSEWHERE });
+      const unusual = await signIn(user.email, { from: HOME });
+
+      expect([there.status, there.body.code]).toEqual([403, 'ACCOUNT_TEMPORARILY_LOCKED']);
+      expect(unusual.status).toBe(200);
     });
   });
 
