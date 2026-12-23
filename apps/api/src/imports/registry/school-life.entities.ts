@@ -2,27 +2,39 @@ import { createId } from '@paralleldrive/cuid2';
 import { MealRegime, RouteStatus, TransportDirection, UserRole } from '@prisma/client';
 import { z } from 'zod';
 
-import type { ImportEntityDef } from '../import-types';
+import { foldName } from '../../classes/class-lookup';
+import { TWIN_SELECT } from '../../student-health/shared/create-or-revive';
+import { CURRENT_STUDENT } from '../../students/student-roster';
+import type { ImportEntityDef, ImportInsertContext } from '../import-types';
 
 const ADMIN_STAFF = [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF];
 
-/** Resolve a student by "Prénom Nom" within the tenant. Throws if not unique. */
-async function resolveStudentByName(
-  tx: { student: { findMany: (args: unknown) => Promise<{ id: string }[]> } },
-  tenantId: string,
-  fullName: string,
-): Promise<string> {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length < 2) throw new Error(`Nom d'élève invalide : "${fullName}" (Prénom Nom attendu).`);
-  const firstName = parts[0];
-  const lastName = parts.slice(1).join(' ');
-  const matches = await tx.student.findMany({
-    where: { tenantId, firstName, lastName, deletedAt: null },
-    select: { id: true },
-  } as never);
-  if (matches.length === 0) throw new Error(`Élève introuvable : "${fullName}".`);
-  if (matches.length > 1) throw new Error(`Plusieurs élèves nommés "${fullName}" — import ambigu.`);
-  return matches[0].id;
+/**
+ * Finds a pupil of today by « Prénom Nom ». Where the first name ends is
+ * unknown (« Mohamed Ali Ben Salah »), so the whole names are compared, whatever
+ * the case, the accents and the spaces. Throws unless exactly one matches.
+ */
+async function pupilsByName({
+  tx,
+  tenantId,
+}: ImportInsertContext): Promise<(typed: string) => string> {
+  const pupils = await tx.student.findMany({
+    where: { tenantId, ...CURRENT_STUDENT },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const idsOf = new Map<string, string[]>();
+  for (const { id, firstName, lastName } of pupils) {
+    const name = foldName(`${firstName} ${lastName}`);
+    idsOf.set(name, [...(idsOf.get(name) ?? []), id]);
+  }
+  return (typed) => {
+    const [id, ...namesakes] = idsOf.get(foldName(typed)) ?? [];
+    if (!id) throw new Error(`Élève introuvable : « ${typed.trim()} » (Prénom Nom attendu).`);
+    if (namesakes.length > 0) {
+      throw new Error(`Plusieurs élèves s'appellent « ${typed.trim()} » : saisissez leurs lignes à la main.`);
+    }
+    return id;
+  };
 }
 
 // ── Meal plans (cantine: régime + allergies par élève) ───────────────────────
@@ -51,20 +63,37 @@ export const MEAL_PLANS_ENTITY: ImportEntityDef<MealRow> = {
     { key: 'active', label: 'Actif', required: false, example: 'oui', hint: 'oui/non (défaut oui)' },
   ],
   rowSchema: mealRow,
-  async insert(rows, { tenantId, tx }) {
+  async insert(rows, context) {
+    const { tenantId, tx } = context;
+    const findPupil = await pupilsByName(context);
     let imported = 0;
     for (const r of rows) {
-      const studentId = await resolveStudentByName(tx as never, tenantId, r.student);
-      const active = !/^(non|no|false|0)$/i.test((r.active ?? '').trim());
-      const existing = await tx.mealPlan.findFirst({ where: { tenantId, studentId } });
-      if (existing) {
+      const studentId = findPupil(r.student);
+      const plan = {
+        regime: r.regime,
+        allergies: r.allergies || null,
+        active: !/^(non|no|false|0)$/i.test((r.active ?? '').trim()),
+      };
+      const twin = await tx.mealPlan.findFirst({
+        where: { tenantId, studentId },
+        select: TWIN_SELECT,
+      });
+      if (!twin) {
+        await tx.mealPlan.create({ data: { id: createId(), tenantId, studentId, ...plan } });
+      } else if (twin.deletedAt) {
         await tx.mealPlan.update({
-          where: { id: existing.id },
-          data: { regime: r.regime, allergies: r.allergies || null, active },
+          where: { id: twin.id },
+          data: { ...plan, notes: null, deletedAt: null },
         });
       } else {
-        await tx.mealPlan.create({
-          data: { id: createId(), tenantId, studentId, regime: r.regime, allergies: r.allergies || null, active },
+        await tx.mealPlan.update({
+          where: { id: twin.id },
+          data: {
+            regime: plan.regime,
+            // A column the file does not have says nothing: an allergy must not vanish.
+            ...(r.allergies === undefined ? {} : { allergies: plan.allergies }),
+            ...(r.active === undefined ? {} : { active: plan.active }),
+          },
         });
       }
       imported += 1;
@@ -144,23 +173,29 @@ export const TRANSPORT_ASSIGNMENTS_ENTITY: ImportEntityDef<TransportRow> = {
     { key: 'direction', label: 'Sens', required: false, example: 'BOTH', hint: 'MORNING, EVENING, BOTH (défaut BOTH)' },
   ],
   rowSchema: transportRow,
-  async insert(rows, { tenantId, tx }) {
+  async insert(rows, context) {
+    const { tenantId, tx } = context;
+    const findPupil = await pupilsByName(context);
     let imported = 0;
     for (const r of rows) {
-      const studentId = await resolveStudentByName(tx as never, tenantId, r.student);
+      const studentId = findPupil(r.student);
       const route = await tx.busRoute.findFirst({
         where: { tenantId, name: r.route.trim(), deletedAt: null },
         select: { id: true },
       });
       if (!route) throw new Error(`Ligne introuvable : "${r.route}".`);
       const direction = r.direction ?? TransportDirection.BOTH;
-      const existing = await tx.transportAssignment.findFirst({
-        where: { tenantId, studentId, routeId: route.id, direction },
-      });
-      if (existing) continue;
-      await tx.transportAssignment.create({
-        data: { id: createId(), tenantId, studentId, routeId: route.id, direction },
-      });
+      const seat = { tenantId, studentId, routeId: route.id, direction };
+      const twin = await tx.transportAssignment.findFirst({ where: seat, select: TWIN_SELECT });
+      if (twin && !twin.deletedAt) continue;
+      if (twin) {
+        await tx.transportAssignment.update({
+          where: { id: twin.id },
+          data: { stopId: null, createdAt: new Date(), deletedAt: null },
+        });
+      } else {
+        await tx.transportAssignment.create({ data: { id: createId(), ...seat } });
+      }
       imported += 1;
     }
     return imported;

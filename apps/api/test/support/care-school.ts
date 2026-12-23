@@ -36,6 +36,10 @@ export class Caller {
     return this.signed(this.harness.http.patch(`/api${path}`)).send(body);
   }
 
+  upload(path: string, file: Buffer, filename: string): request.Test {
+    return this.signed(this.harness.http.post(`/api${path}`)).attach('file', file, filename);
+  }
+
   delete(path: string): request.Test {
     return this.signed(this.harness.http.delete(`/api${path}`));
   }
