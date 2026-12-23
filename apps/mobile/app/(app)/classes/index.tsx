@@ -3,9 +3,11 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius } from '@klasso/ui-mobile';
+import { YearPicker } from '@/components/classes/year-picker';
 import { useAuthStore } from '@/lib/auth/store';
 import { useMyClasses as useMyClassesAPI, type ClassSummary } from '@/lib/api/classes';
 import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
+import { useClassesOfYear } from '@/lib/school/class-years';
 
 // ─── Level → left-border color map ───────────────────────────────────────────
 
@@ -179,8 +181,9 @@ function ClassCard({ cls, canRecord }: { cls: ClassSummary; canRecord: boolean }
 
 // ─── Teacher / Admin view ────────────────────────────────────────────────────
 
-function TeacherAdminView({ classes, isAdmin }: { classes: ClassSummary[]; isAdmin: boolean }) {
-  if (classes.length === 0) {
+function TeacherAdminView({ all, isAdmin }: { all: ClassSummary[]; isAdmin: boolean }) {
+  const { classes, year, years, showYear } = useClassesOfYear(all);
+  if (all.length === 0) {
     return (
       <EmptyState
         message={isAdmin ? 'Aucune classe dans cet établissement.' : 'Aucune classe assignée.'}
@@ -189,6 +192,7 @@ function TeacherAdminView({ classes, isAdmin }: { classes: ClassSummary[]; isAdm
   }
   return (
     <View>
+      <YearPicker years={years} value={year} onChange={showYear} />
       <SectionTitle>{isAdmin ? 'Toutes les classes' : 'Vos classes assignées'}</SectionTitle>
       {classes.map((cls) => (
         <ClassCard key={cls.id} cls={cls} canRecord />
@@ -202,7 +206,7 @@ function TeacherAdminContainer({ isAdmin }: { isAdmin: boolean }) {
   const { data, isLoading, isError, refetch } = useMyClassesAPI(!isAdmin);
   if (isLoading) return <SkeletonList />;
   if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  return <TeacherAdminView classes={data ?? []} isAdmin={isAdmin} />;
+  return <TeacherAdminView all={data ?? []} isAdmin={isAdmin} />;
 }
 
 // ─── Parent view ─────────────────────────────────────────────────────────────
