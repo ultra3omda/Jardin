@@ -10,7 +10,7 @@ import {
 
 const PAYMENT = {
   method: 'cash',
-  ekId: '101',
+  pupilId: 'pupil-1',
   label: 'Scolarité February',
   day: '2026-02-11',
   millimes: 150_000,
@@ -31,7 +31,7 @@ describe('paymentPrint', () => {
 
   it.each([
     { method: 'cheque' },
-    { ekId: '102' },
+    { pupilId: 'pupil-2' },
     { label: 'Scolarité March' },
     { day: '2026-02-12' },
     { millimes: 150_500 },

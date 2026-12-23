@@ -51,7 +51,7 @@ export interface KnownAccount {
 export interface KnownPayment {
   invoiceId: string;
   ref: string;
-  ekId: string | null;
+  pupilId: string | null;
   title: string;
   millimes: number;
   status: InvoiceStatus;
@@ -264,7 +264,7 @@ async function loadPayments(tx: Tx, tenantId: string): Promise<KnownPayment[]> {
       paidAt: true,
       dueDate: true,
       createdAt: true,
-      student: { select: { externalRef: true } },
+      studentId: true,
       payments: { select: { id: true, paidAt: true, notes: true } },
       _count: { select: { items: true } },
     },
@@ -273,7 +273,7 @@ async function loadPayments(tx: Tx, tenantId: string): Promise<KnownPayment[]> {
   return invoices.map((invoice) => ({
     invoiceId: invoice.id,
     ref: invoice.externalRef ?? '',
-    ekId: EK_STUDENT_REF.exec(invoice.student?.externalRef ?? '')?.[1] ?? null,
+    pupilId: invoice.studentId,
     title: invoice.title,
     millimes: invoice.amount.times(1000).toNumber(),
     status: invoice.status,

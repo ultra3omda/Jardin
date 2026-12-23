@@ -6,8 +6,8 @@ import type { PaymentMethod } from './payment-rows';
 /** What makes a payment itself, whatever its line in the spreadsheet. */
 export interface PaymentContent {
   method: PaymentMethod;
-  /** The id of the pupil in EducaKids. */
-  ekId: string;
+  /** The id of the pupil's file in Klasso: EducaKids may give a child another number. */
+  pupilId: string;
   /** The fee and the month as EducaKids writes them. */
   label: string;
   /** `YYYY-MM-DD`; for a cheque, the day written on it. */
@@ -26,10 +26,10 @@ const MISSING_CELL = new Set(['undefined', 'null']);
 export const PAYMENT_REF_PREFIX = 'ek-pay-';
 
 /** Two payments have the same print when nothing in the export tells them apart. */
-export function paymentPrint({ method, ekId, label, day, millimes }: PaymentContent): string {
+export function paymentPrint({ method, pupilId, label, day, millimes }: PaymentContent): string {
   const words = foldWords(label).filter((word) => !MISSING_CELL.has(word));
   return createHash('sha256')
-    .update(JSON.stringify([method, ekId, words, day, millimes]))
+    .update(JSON.stringify([method, pupilId, words, day, millimes]))
     .digest('hex')
     .slice(0, PRINT_LENGTH);
 }
