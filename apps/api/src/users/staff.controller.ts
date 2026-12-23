@@ -20,7 +20,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { type Prisma, UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -28,16 +28,11 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { TEACHER_NOT_FOUND } from '../classes/teacher-check';
-import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { ParentLinksService } from '../parent-relations/parent-links.service';
+import type { LinkAuthor } from '../parent-relations/parent-links.service';
 import type { SchoolAccountRole } from './accounts/school-account.roles';
-import {
-  type CreatedSchoolAccount,
-  type SchoolAccount,
-  type SchoolAccountChanges,
-  SchoolAccountsService,
-} from './accounts/school-accounts.service';
+import { SchoolAccountsService } from './accounts/school-accounts.service';
 import {
   CreateTeacherDto,
   UpdateTeacherDto,
@@ -67,6 +62,11 @@ function tenantOf(user: AuthenticatedUser): string {
   return user.tenantId;
 }
 
+const authorOf = (actor: AuthenticatedUser, req: Request): LinkAuthor => ({
+  actor,
+  meta: getRequestMeta(req),
+});
+
 @ApiTags('staff')
 @ApiBearerAuth('access-token')
 @Controller('users')
@@ -74,7 +74,6 @@ export class StaffController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: SchoolAccountsService,
-    private readonly parentLinks: ParentLinksService,
     private readonly audit: AuditTrailService,
   ) {}
 
@@ -100,7 +99,11 @@ export class StaffController {
     @Body() dto: CreateTeacherDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.open(user, UserRole.TEACHER, dto, req);
+    return this.accounts.create(
+      tenantOf(user),
+      { ...dto, role: UserRole.TEACHER },
+      authorOf(user, req),
+    );
   }
 
   @Patch('teachers/:id')
@@ -112,7 +115,7 @@ export class StaffController {
     @Body() dto: UpdateTeacherDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.change(user, UserRole.TEACHER, id, dto, req);
+    return this.accounts.update(tenantOf(user), UserRole.TEACHER, id, dto, authorOf(user, req));
   }
 
   @Delete('teachers/:id')
@@ -122,8 +125,9 @@ export class StaffController {
   async deleteTeacher(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<void> {
-    await this.accounts.deactivate(tenantOf(user), UserRole.TEACHER, id);
+    await this.accounts.deactivate(tenantOf(user), UserRole.TEACHER, id, authorOf(user, req));
   }
 
   // ── Staff (T2c V1) ──────────────────────────────────────────────────────────
@@ -148,7 +152,11 @@ export class StaffController {
     @Body() dto: CreateStaffDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.open(user, UserRole.STAFF, dto, req);
+    return this.accounts.create(
+      tenantOf(user),
+      { ...dto, role: UserRole.STAFF },
+      authorOf(user, req),
+    );
   }
 
   @Patch('staff/:id')
@@ -160,15 +168,19 @@ export class StaffController {
     @Body() dto: UpdateStaffDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.change(user, UserRole.STAFF, id, dto, req);
+    return this.accounts.update(tenantOf(user), UserRole.STAFF, id, dto, authorOf(user, req));
   }
 
   @Delete('staff/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'Soft-delete a staff member (T2c)' })
-  async deleteStaff(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    await this.accounts.deactivate(tenantOf(user), UserRole.STAFF, id);
+  async deleteStaff(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.accounts.deactivate(tenantOf(user), UserRole.STAFF, id, authorOf(user, req));
   }
 
   // ── Parents ───────────────────────────────────────────────────────────────
@@ -195,9 +207,11 @@ export class StaffController {
     @Body() dto: CreateParentDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    const account = await this.open(user, UserRole.PARENT, dto, req);
-    await this.linkChildren(user, account, req);
-    return account;
+    return this.accounts.create(
+      tenantOf(user),
+      { ...dto, role: UserRole.PARENT },
+      authorOf(user, req),
+    );
   }
 
   @Patch('parents/:id')
@@ -209,9 +223,7 @@ export class StaffController {
     @Body() dto: UpdateParentDto,
     @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    const account = await this.change(user, UserRole.PARENT, id, dto, req);
-    if (dto.isActive) await this.linkChildren(user, account, req);
-    return account;
+    return this.accounts.update(tenantOf(user), UserRole.PARENT, id, dto, authorOf(user, req));
   }
 
   @Delete('parents/:id')
@@ -221,8 +233,9 @@ export class StaffController {
   async deleteParent(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Req() req: Request,
   ): Promise<void> {
-    await this.accounts.deactivate(tenantOf(user), UserRole.PARENT, id);
+    await this.accounts.deactivate(tenantOf(user), UserRole.PARENT, id, authorOf(user, req));
   }
 
   // ── Teacher ↔ Subjects (affectations) ───────────────────────────────────────
@@ -253,64 +266,12 @@ export class StaffController {
     return this.prisma.$transaction(async (tx) => {
       const changes = await replaceSubjects(tx, teacher, dto.subjectIds);
       if (changes) {
-        await this.trace('users.subjects_changed', { accountId: teacherId, ...changes }, user, req, tx);
+        const metadata = { accountId: teacherId, ...changes };
+        const event = { action: 'users.subjects_changed', resource: 'user', metadata };
+        await this.audit.record(event, user, getRequestMeta(req), tx);
       }
       return { items: await subjectsOf(tx, teacher) };
     });
-  }
-
-  private async open(
-    user: AuthenticatedUser,
-    role: SchoolAccountRole,
-    dto: CreateTeacherDto | CreateStaffDto | CreateParentDto,
-    req: Request,
-  ): Promise<CreatedSchoolAccount> {
-    const account = await this.accounts.create(tenantOf(user), { ...dto, role });
-    await this.trace('users.account_opened', { accountId: account.id, role }, user, req);
-    return account;
-  }
-
-  /** `SchoolAccountsService` traces who closes and reopens; this adds who renames. */
-  private async change(
-    user: AuthenticatedUser,
-    role: SchoolAccountRole,
-    id: string,
-    dto: SchoolAccountChanges,
-    req: Request,
-  ): Promise<SchoolAccount> {
-    const before = await this.prisma.user.findFirst({
-      where: { id, tenantId: tenantOf(user), role },
-      select: { firstName: true, lastName: true, phone: true },
-    });
-    const account = await this.accounts.update(tenantOf(user), role, id, dto);
-    const changes =
-      before &&
-      describeChanges(before, account, { show: ['firstName', 'lastName'], hide: ['phone'] });
-    if (changes && changes.fields.length > 0) {
-      await this.trace('users.account_updated', { accountId: id, role, ...changes }, user, req);
-    }
-    return account;
-  }
-
-  private trace(
-    action: string,
-    metadata: Prisma.InputJsonObject,
-    user: AuthenticatedUser,
-    req: Request,
-    tx?: Prisma.TransactionClient,
-  ): Promise<void> {
-    return this.audit.record({ action, resource: 'user', metadata }, user, getRequestMeta(req), tx);
-  }
-
-  /** The file of a child often names a parent before their account is opened. */
-  private async linkChildren(
-    user: AuthenticatedUser,
-    { id, email }: Pick<SchoolAccount, 'id' | 'email'>,
-    req: Request,
-  ): Promise<void> {
-    const parent = { id, email, tenantId: tenantOf(user) };
-    const author = { actor: user, meta: getRequestMeta(req) };
-    await this.prisma.$transaction((tx) => this.parentLinks.openForAddress(tx, parent, author));
   }
 
   private async list(

@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { User } from '@prisma/client';
+import { type Prisma, UserRole, type User } from '@prisma/client';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { TenantContextService } from '../../common/tenant/tenant-context.service';
+import { ParentLinksService } from '../../parent-relations/parent-links.service';
 import { normalizeEmail, prepareAccount, type PreparedAccount } from './new-account';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
@@ -54,6 +56,8 @@ export class BulkAccountsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly welcomeMail: WelcomeMailService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   /** People of the list who cannot be added, and why. Writes nothing. */
@@ -151,12 +155,40 @@ export class BulkAccountsService {
     const data = prepared.map((account) => account.data);
     const inserted = await this.prisma.$transaction(async (tx) => {
       await tx.user.createMany({ data, skipDuplicates: true });
-      return tx.user.findMany({
+      const accounts = await tx.user.findMany({
         where: { tenantId, id: { in: data.map(({ id }) => id) } },
-        select: { id: true },
+        select: { id: true, email: true, role: true },
       });
+      const parents = accounts.filter(({ role }) => role === UserRole.PARENT);
+      if (parents.length > 0) await this.linkChildren(tx, tenantId, parents);
+      return accounts;
     }, INSERT_TRANSACTION);
     return new Set(inserted.map(({ id }) => id));
+  }
+
+  /** As when a parent is added one by one: the file of a child often names them already. */
+  private async linkChildren(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    parents: readonly Pick<User, 'id' | 'email'>[],
+  ): Promise<void> {
+    const pupils = await tx.student.findMany({
+      where: { tenantId, parentEmail: { not: '' } },
+      select: { parentEmail: true },
+    });
+    const named = new Set(pupils.map(({ parentEmail }) => normalizeEmail(parentEmail)));
+    const expected = parents.filter(({ email }) => named.has(email));
+    for (const { id, email } of expected) {
+      const author = { actor: { id: this.authorId(), tenantId } };
+      await this.parentLinks.openForAddress(tx, { id, email, tenantId }, author);
+    }
+  }
+
+  /** Whoever sent the list: a child is never opened to somebody without a name to answer for it. */
+  private authorId(): string {
+    const userId = this.tenantContext.get()?.userId;
+    if (!userId) throw new Error('Nobody is signed in: the children cannot be linked.');
+    return userId;
   }
 }
 

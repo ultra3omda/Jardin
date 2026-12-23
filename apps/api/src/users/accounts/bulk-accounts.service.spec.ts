@@ -3,6 +3,8 @@ import * as bcrypt from 'bcrypt';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
+import type { TenantContextService } from '../../common/tenant/tenant-context.service';
+import type { ParentLinksService } from '../../parent-relations/parent-links.service';
 import { BulkAccountsService, type PersonToAdd } from './bulk-accounts.service';
 import type { WelcomeMailService } from './welcome-mail.service';
 
@@ -44,6 +46,8 @@ describe('BulkAccountsService', () => {
       emptyDatabase(),
       { get: () => 4 } as unknown as ConfigService,
       { schedule: vi.fn() } as unknown as WelcomeMailService,
+      {} as ParentLinksService,
+      {} as TenantContextService,
     );
 
     const imports = await Promise.all([

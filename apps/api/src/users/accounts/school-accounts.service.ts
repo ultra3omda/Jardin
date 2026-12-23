@@ -1,23 +1,21 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createId } from '@paralleldrive/cuid2';
 import { Prisma, UserRole, type User } from '@prisma/client';
 
 import { AccountSessionsService } from '../../auth/core/account-sessions.service';
 import { PasswordLinksService } from '../../auth/core/password-links.service';
+import { EmailVerificationService } from '../../auth/email-verification.service';
+import { AuditTrailService, describeChanges } from '../../common/audit/audit-trail.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
-import {
-  normalizeEmail,
-  prepareAccount,
-  type NewSchoolAccount,
-  type PreparedAccount,
-} from './new-account';
-import { isSchoolAccountRole, type SchoolAccountRole } from './school-account.roles';
+import { closeStaffFile } from '../../hr/departure';
+import { type LinkAuthor, ParentLinksService } from '../../parent-relations/parent-links.service';
+import { assertEmailAvailable, refusingATakenAddress } from './address-conflict';
+import { normalizeEmail, prepareAccount, type NewSchoolAccount } from './new-account';
+import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
-const UNIQUE_VIOLATION = 'P2002';
 
 const ACCOUNT_SELECT = {
   id: true,
@@ -34,6 +32,8 @@ const ACCOUNT_SELECT = {
 export type SchoolAccount = Prisma.UserGetPayload<{ select: typeof ACCOUNT_SELECT }>;
 
 export interface SchoolAccountChanges {
+  /** What the person signs in with from now on. */
+  email?: string;
   firstName?: string;
   lastName?: string;
   phone?: string | null;
@@ -41,18 +41,20 @@ export interface SchoolAccountChanges {
   isActive?: boolean;
 }
 
-type AccountRef = Pick<User, 'id' | 'tenantId' | 'role' | 'deletedAt'>;
+type Tx = Prisma.TransactionClient;
+type StoredAccount = SchoolAccount & Pick<User, 'lastLoginAt'>;
+
+/** What a change comes down to, for an account in a given state. */
+interface Outcome {
+  details: Pick<Prisma.UserUpdateInput, 'email' | 'firstName' | 'lastName' | 'phone'>;
+  isClosing: boolean;
+  isReopening: boolean;
+  /** Signs in with another address. */
+  isMoving: boolean;
+}
 
 /** `tempPassword` leaves the server here and nowhere else. */
 export type CreatedSchoolAccount = SchoolAccount & { tempPassword: string };
-
-/** How each role is named to the administrator who adds or looks up somebody. */
-const ACCOUNT_LABELS: Partial<Record<UserRole, string>> = {
-  [UserRole.TEACHER]: 'un compte enseignant',
-  [UserRole.STAFF]: 'un compte du personnel',
-  [UserRole.PARENT]: 'un compte parent',
-  [UserRole.SCHOOL_ADMIN]: 'un compte de direction',
-};
 
 /**
  * The one place where a school opens, edits and closes the accounts of its
@@ -67,6 +69,9 @@ export class SchoolAccountsService {
     private readonly welcomeMail: WelcomeMailService,
     private readonly accountSessions: AccountSessionsService,
     private readonly passwordLinks: PasswordLinksService,
+    private readonly emailVerification: EmailVerificationService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly audit: AuditTrailService,
     private readonly tenantContext: TenantContextService,
   ) {}
 
@@ -82,141 +87,211 @@ export class SchoolAccountsService {
     });
   }
 
-  /** Opens an account the person can use at once, and tells them by e-mail. */
-  async create(tenantId: string, input: NewSchoolAccount): Promise<CreatedSchoolAccount> {
-    await this.assertEmailAvailable(tenantId, normalizeEmail(input.email));
+  /**
+   * Opens an account the person can use at once, and tells them by e-mail. A parent finds the
+   * children whose file names their address: it is often written before the account is opened.
+   */
+  async create(
+    tenantId: string,
+    input: NewSchoolAccount,
+    author: LinkAuthor,
+  ): Promise<CreatedSchoolAccount> {
+    await assertEmailAvailable(this.prisma, tenantId, normalizeEmail(input.email));
 
     const { data, tempPassword } = await prepareAccount(
       tenantId,
       input,
       this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS),
     );
-    const account = await this.insert(data);
+    const opening = this.prisma.$transaction(async (tx) => {
+      const account = await tx.user.create({ data, select: ACCOUNT_SELECT });
+      await this.trace(tx, 'users.account_opened', account, author);
+      await this.linkChildren(tx, tenantId, account, author);
+      return account;
+    });
+    const account = await refusingATakenAddress(opening);
 
     this.welcomeMail.schedule(tenantId, [account]);
     return { ...account, tempPassword };
   }
 
+  /**
+   * Whoever signed in with a former address, or was sent a link there, must not get in any more:
+   * every session ends when the address changes, as it does when the account closes.
+   */
   async update(
     tenantId: string,
     role: SchoolAccountRole,
     id: string,
     changes: SchoolAccountChanges,
+    author: LinkAuthor,
   ): Promise<SchoolAccount> {
     const account = await this.findOrThrow(tenantId, role, id);
-    const details = {
-      firstName: changes.firstName?.trim(),
-      lastName: changes.lastName?.trim(),
-      phone: changes.phone === undefined ? undefined : changes.phone?.trim() || null,
-    };
-    if (changes.isActive === false && !account.deletedAt) return this.close(account, details);
-
-    const isReopening = changes.isActive === true && account.deletedAt !== null;
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: { ...details, ...(isReopening && { deletedAt: null }) },
-      select: ACCOUNT_SELECT,
-    });
-    if (isReopening) await this.trace(this.prisma, 'users.account_reopened', account);
-    return updated;
+    const outcome = outcomeOf(account, changes);
+    if (outcome.isMoving) {
+      await assertEmailAvailable(this.prisma, tenantId, String(outcome.details.email));
+    }
+    const save = (tx: Tx, at: Date) => this.save(tx, tenantId, account, outcome, author, at);
+    const endsAccess = outcome.isClosing || outcome.isMoving;
+    const saved = await refusingATakenAddress(
+      endsAccess
+        ? this.accountSessions.closeAllWith(id, save)
+        : this.prisma.$transaction((tx) => save(tx, new Date())),
+    );
+    if (outcome.isMoving && !saved.deletedAt) this.sendWayIn(tenantId, account, saved, author);
+    return saved;
   }
 
-  async deactivate(tenantId: string, role: SchoolAccountRole, id: string): Promise<void> {
-    await this.update(tenantId, role, id, { isActive: false });
+  async deactivate(
+    tenantId: string,
+    role: SchoolAccountRole,
+    id: string,
+    author: LinkAuthor,
+  ): Promise<void> {
+    await this.update(tenantId, role, id, { isActive: false }, author);
+  }
+
+  private async save(
+    tx: Tx,
+    tenantId: string,
+    before: StoredAccount,
+    { details, isClosing, isReopening, isMoving }: Outcome,
+    author: LinkAuthor,
+    at: Date,
+  ): Promise<SchoolAccount> {
+    if (isClosing) await this.close(tx, tenantId, before, author);
+    if (isReopening) await this.trace(tx, 'users.account_reopened', before, author);
+    if (isClosing || isMoving) await this.endLinks(tx, before.id, at);
+
+    const saved = await tx.user.update({
+      where: { id: before.id, tenantId },
+      data: {
+        ...details,
+        ...(isMoving && { emailVerifiedAt: null }),
+        ...(isClosing && { deletedAt: at }),
+        ...(isReopening && { deletedAt: null }),
+      },
+      select: ACCOUNT_SELECT,
+    });
+    if (isMoving) await this.followOnFiles(tx, tenantId, before, saved.email);
+    if (isMoving || isReopening) await this.linkChildren(tx, tenantId, saved, author);
+
+    const changes = describeChanges<SchoolAccount>(before, saved, {
+      show: ['email', 'firstName', 'lastName'],
+      hide: ['phone'],
+    });
+    if (changes.fields.length > 0) {
+      await this.trace(tx, 'users.account_updated', before, author, changes);
+    }
+    return saved;
+  }
+
+  /** An access token already handed out runs out within minutes; an employee's file closes too. */
+  private async close(
+    tx: Tx,
+    tenantId: string,
+    account: StoredAccount,
+    author: LinkAuthor,
+  ): Promise<void> {
+    await this.trace(tx, 'users.account_closed', account, author);
+    if (account.role === UserRole.PARENT) return;
+    await closeStaffFile(tx, { id: account.id, tenantId }, (event) =>
+      this.audit.record(event, author.actor, author.meta, tx),
+    );
+  }
+
+  /** The links already sent would open the account to whoever kept them. */
+  private async endLinks(tx: Tx, userId: string, at: Date): Promise<void> {
+    await this.passwordLinks.endAll(tx, userId, at);
+    await tx.emailVerificationToken.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: at },
+    });
   }
 
   /**
-   * Every session ends with the account — an access token already handed out runs
-   * out within minutes — and the phone stops receiving news about the children.
-   * The links sent to choose a password end too: they would open the account
-   * again to whoever kept them, once it is reopened.
+   * The files of their children that name the former address: left there, it would link the
+   * children to whoever is given an account with it one day.
    */
-  private close(account: AccountRef, details: Prisma.UserUpdateInput): Promise<SchoolAccount> {
-    return this.accountSessions.closeAllWith(account.id, async (tx, closedAt) => {
-      await this.trace(tx, 'users.account_closed', account);
-      await this.passwordLinks.endAll(tx, account.id, closedAt);
-      return tx.user.update({
-        where: { id: account.id },
-        data: { ...details, deletedAt: closedAt },
-        select: ACCOUNT_SELECT,
-      });
+  private async followOnFiles(
+    tx: Tx,
+    tenantId: string,
+    { id, role, email }: StoredAccount,
+    newEmail: string,
+  ): Promise<void> {
+    if (role !== UserRole.PARENT) return;
+    await tx.student.updateMany({
+      where: {
+        tenantId,
+        parentEmail: { equals: email, mode: 'insensitive' },
+        parentRelations: { some: { parentUserId: id } },
+      },
+      data: { parentEmail: newEmail },
     });
   }
 
-  /** Who gave or took away an access. The author is whoever makes the request. */
-  private async trace(
-    db: Prisma.TransactionClient,
-    action: string,
-    account: AccountRef,
+  private async linkChildren(
+    tx: Tx,
+    tenantId: string,
+    { id, email, role, deletedAt }: SchoolAccount,
+    author: LinkAuthor,
   ): Promise<void> {
-    await db.auditLog.create({
-      data: {
-        id: createId(),
-        action,
-        resource: 'user',
-        tenantId: account.tenantId,
-        userId: this.tenantContext.get()?.userId ?? null,
-        metadata: { accountId: account.id, role: account.role },
-      },
-    });
+    if (role !== UserRole.PARENT || deletedAt) return;
+    await this.parentLinks.openForAddress(tx, { id, email, tenantId }, author);
+  }
+
+  /** Somebody who never came in needs a password; the others only confirm their new address. */
+  private sendWayIn(
+    tenantId: string,
+    { lastLoginAt }: StoredAccount,
+    saved: SchoolAccount,
+    { meta }: LinkAuthor,
+  ): void {
+    if (lastLoginAt) {
+      this.tenantContext.runDetached(() => this.emailVerification.mintAndSend(saved, meta));
+    } else {
+      this.welcomeMail.schedule(tenantId, [saved]);
+    }
+  }
+
+  private trace(
+    tx: Tx,
+    action: string,
+    { id, role }: Pick<User, 'id' | 'role'>,
+    { actor, meta }: LinkAuthor,
+    details: Prisma.InputJsonObject = {},
+  ): Promise<void> {
+    const metadata = { accountId: id, role, ...details };
+    return this.audit.record({ action, resource: 'user', metadata }, actor, meta, tx);
   }
 
   private async findOrThrow(
     tenantId: string,
     role: SchoolAccountRole,
     id: string,
-  ): Promise<AccountRef> {
+  ): Promise<StoredAccount> {
     const account = await this.prisma.user.findFirst({
       where: { id, tenantId, role },
-      select: { id: true, tenantId: true, role: true, deletedAt: true },
+      select: { ...ACCOUNT_SELECT, lastLoginAt: true },
     });
     if (!account) {
       throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Compte introuvable.' });
     }
     return account;
   }
-
-  private async assertEmailAvailable(tenantId: string, email: string): Promise<void> {
-    const holder = await this.prisma.user.findFirst({
-      where: { tenantId, email },
-      select: { id: true, role: true, deletedAt: true },
-    });
-    if (!holder) return;
-
-    const label = ACCOUNT_LABELS[holder.role] ?? 'un compte';
-    if (!holder.deletedAt) throw emailAlreadyUsed(label);
-
-    const wayOut = isSchoolAccountRole(holder.role)
-      ? "Réactivez-le au lieu d'en créer un nouveau."
-      : 'Contactez le support pour le rouvrir.';
-    throw new ConflictException({
-      code: 'ACCOUNT_DEACTIVATED',
-      message: `Cette adresse e-mail appartient à ${label} désactivé. ${wayOut}`,
-      accountId: holder.id,
-      role: holder.role,
-    });
-  }
-
-  /**
-   * Two administrators can add the same person at the same moment: both pass
-   * the lookup, and the unique index settles it. No query may follow a
-   * violation — it has aborted the transaction the request runs in.
-   */
-  private async insert(data: PreparedAccount['data']): Promise<SchoolAccount> {
-    try {
-      return await this.prisma.user.create({ data, select: ACCOUNT_SELECT });
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === UNIQUE_VIOLATION) {
-        throw emailAlreadyUsed('un compte');
-      }
-      throw err;
-    }
-  }
 }
 
-function emailAlreadyUsed(label: string): ConflictException {
-  return new ConflictException({
-    code: 'EMAIL_ALREADY_USED',
-    message: `Cette adresse e-mail est déjà utilisée par ${label} de votre école.`,
-  });
+function outcomeOf(account: StoredAccount, changes: SchoolAccountChanges): Outcome {
+  const email = changes.email === undefined ? undefined : normalizeEmail(changes.email);
+  return {
+    details: {
+      email,
+      firstName: changes.firstName?.trim(),
+      lastName: changes.lastName?.trim(),
+      phone: changes.phone === undefined ? undefined : changes.phone?.trim() || null,
+    },
+    isClosing: changes.isActive === false && account.deletedAt === null,
+    isReopening: changes.isActive === true && account.deletedAt !== null,
+    isMoving: email !== undefined && email !== account.email,
+  };
 }

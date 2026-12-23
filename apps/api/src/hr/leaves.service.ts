@@ -229,24 +229,28 @@ export class LeavesService {
     return row;
   }
 
-  /** Neither the kind of leave nor what was written about it: both can speak of health. */
   private trace(
     tx: Tx,
     action: string,
-    { id: leaveId, userId: employeeId, startDate, endDate }: Row,
+    leave: Row,
     details: Prisma.InputJsonObject,
     { actor, meta }: HrAuthor,
   ): Promise<void> {
-    const metadata = {
-      leaveId,
-      employeeId,
-      startDate: fromDateColumn(startDate),
-      endDate: fromDateColumn(endDate),
-      ...details,
-    };
+    const metadata = { ...tracedLeave(leave), ...details };
     return this.audit.record({ action, resource: 'leave', metadata }, actor, meta, tx);
   }
 }
+
+/**
+ * What the audit trail keeps of a leave. Neither its kind nor what was written about it: both can
+ * speak of health.
+ */
+export const tracedLeave = (leave: Pick<Row, 'id' | 'userId' | 'startDate' | 'endDate'>) => ({
+  leaveId: leave.id,
+  employeeId: leave.userId,
+  startDate: fromDateColumn(leave.startDate),
+  endDate: fromDateColumn(leave.endDate),
+});
 
 /**
  * The leave in a state, or all of them. An accepted leave that was cancelled still shows; a

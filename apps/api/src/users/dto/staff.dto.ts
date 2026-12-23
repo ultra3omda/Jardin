@@ -12,6 +12,7 @@ import {
 import { UserRole } from '@prisma/client';
 
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateTeacherDto {
   @ApiProperty({ example: 'ahmed.ben.ali@ecole.tn' })
@@ -28,6 +29,12 @@ export class CreateTeacherDto {
 }
 
 export class UpdateTeacherDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   firstName?: string;
@@ -56,6 +63,12 @@ export class CreateStaffDto {
 }
 
 export class UpdateStaffDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   firstName?: string;
@@ -98,6 +111,12 @@ export class CreateParentDto {
 }
 
 export class UpdateParentDto {
+  @ApiPropertyOptional({
+    description: 'The person is signed out everywhere, and written to at the new address',
+  })
+  @MayBeLeftOut() @IsEmail()
+  email?: string;
+
   @ApiPropertyOptional()
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100)
   firstName?: string;

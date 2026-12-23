@@ -30,6 +30,9 @@ const WITH_EMPLOYEE = { employee: EMPLOYEE } satisfies Prisma.EmploymentContract
 /** Kept in the trace of a change with both values; the notes are only named. */
 const TRACED = ['type', 'status', 'startDate', 'endDate', 'baseSalary', 'weeklyHours'] as const;
 
+/** Those who change the same contract wait for each other. */
+export const contractTurn = (id: string): string => `contract:${id}`;
+
 /** Contracts: kept by the direction, read by their employee, every change of salary recorded. */
 @Injectable()
 export class ContractsService {
@@ -125,7 +128,7 @@ export class ContractsService {
   async remove(id: string, author: HrAuthor): Promise<void> {
     assertHrAdmin(author.actor);
     await this.prisma.$transaction(async (tx) => {
-      await waitForTurn(tx, `contract:${id}`);
+      await waitForTurn(tx, contractTurn(id));
       const contract = await this.findOrThrow(tx, id, author.actor);
       await tx.employmentContract.update({
         where: { id, tenantId: contract.tenantId },
@@ -146,7 +149,7 @@ export class ContractsService {
     assertHrAdmin(actor);
     const timeZone = await timeZoneOf(this.prisma, schoolOf(actor));
     const row = await this.prisma.$transaction(async (tx) => {
-      await waitForTurn(tx, `contract:${id}`);
+      await waitForTurn(tx, contractTurn(id));
       const before = await this.findOrThrow(tx, id, actor);
       const data = changeOf(before, timeZone);
       const changes = describeChanges(before, data, { show: TRACED, hide: ['notes'] });
@@ -206,7 +209,8 @@ export function endedTerms(
   return { status: ContractStatus.ENDED, endDate: endDate && endDate < today ? endDate : today };
 }
 
-const termsOf = (row: Row) => ({
+/** A whole contract, for the trace of its first or its last day. */
+export const termsOf = (row: Omit<Terms, 'notes'>) => ({
   type: row.type,
   status: row.status,
   startDate: row.startDate.toISOString(),
