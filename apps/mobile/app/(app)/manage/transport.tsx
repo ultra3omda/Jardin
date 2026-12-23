@@ -4,7 +4,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
   Button,
-  ConfirmDialog,
   EmptyState,
   ErrorState,
   Fab,
@@ -14,8 +13,10 @@ import {
   colors,
   radius,
 } from '@klasso/ui-mobile';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
 import {
   BUS_ROUTES_KEY,
+  TRANSPORT_ASSIGNMENTS_KEY,
   createBusRoute,
   deleteBusRoute,
   useBusRoutes,
@@ -24,6 +25,13 @@ import {
 import { AssignStudentsSheet } from '@/components/transport/assign-students-sheet';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function lostSeats({ assignmentCount: count }: BusRoute): string {
+  if (count === 0) return "Aucun élève n'y est affecté. Ses arrêts seront supprimés avec elle.";
+  return count === 1
+    ? "1 élève est affecté à cette ligne et n'y aura plus de place."
+    : `${count} élèves sont affectés à cette ligne et n'y auront plus de place.`;
+}
 
 export default function ManageTransportScreen() {
   const qc = useQueryClient();
@@ -62,13 +70,6 @@ export default function ManageTransportScreen() {
     },
   });
 
-  const deleteM = useMutation({
-    mutationFn: (id: string) => deleteBusRoute(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: BUS_ROUTES_KEY });
-      setToDelete(null);
-    },
-  });
 
   function submit() {
     const e: Record<string, string> = {};
@@ -127,7 +128,7 @@ export default function ManageTransportScreen() {
                 {r.returnTime ? ` · retour ${r.returnTime}` : ''}
                 {r.driverName ? ` · ${r.driverName}` : ''}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.ink[300], marginTop: 2 }}>
+              <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
                 {r.assignmentCount} élève{r.assignmentCount > 1 ? 's' : ''} · {r.stops.length} arrêt
                 {r.stops.length > 1 ? 's' : ''}
               </Text>
@@ -198,16 +199,15 @@ export default function ManageTransportScreen() {
         ) : null}
       </FormSheet>
 
-      <ConfirmDialog
-        visible={!!toDelete}
-        title="Supprimer cette ligne ?"
-        message={`${toDelete?.name ?? ''} et ses affectations seront retirées.`}
-        confirmLabel="Supprimer"
-        destructive
-        loading={deleteM.isPending}
-        onConfirm={() => toDelete && deleteM.mutate(toDelete.id)}
-        onCancel={() => setToDelete(null)}
-      />
+      {toDelete ? (
+        <DeleteDialog
+          title={`Supprimer « ${toDelete.name} » ?`}
+          consequence={lostSeats(toDelete)}
+          remove={() => deleteBusRoute(toDelete.id)}
+          refresh={[BUS_ROUTES_KEY, TRANSPORT_ASSIGNMENTS_KEY]}
+          onClose={() => setToDelete(null)}
+        />
+      ) : null}
 
       {assignRoute ? (
         <AssignStudentsSheet route={assignRoute} onClose={() => setAssignRoute(null)} />

@@ -190,3 +190,19 @@ it.each(REMOVABLE)(
     expect(texts()).toContain(`2 ${many}`);
   },
 );
+
+it('says that an incident is still open when it could not be marked as resolved', async () => {
+  const incidents = REGISTERS.find(({ name }) => name === 'security incidents') as Register;
+  let isDown = true;
+  await openRegister(incidents, 1, {
+    [`POST ${incidents.path}/r0/resolve`]: () => (isDown ? refuse(503) : {}),
+  });
+
+  await press("Marquer résolu l'incident");
+  await press('Résoudre');
+  expect(texts().join()).toContain("L'incident reste ouvert.");
+
+  isDown = false;
+  await press('Résoudre');
+  expect(texts().join()).not.toContain("L'incident reste ouvert.");
+});

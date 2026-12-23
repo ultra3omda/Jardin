@@ -1,6 +1,7 @@
 /** Who rides on a bus line: what is saved, and what is said when a save stops halfway. */
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import ManageTransportScreen from '@/app/(app)/manage/transport';
 import { AssignStudentsSheet } from '@/components/transport/assign-students-sheet';
 import type { BusRoute, CreateTransportAssignmentInput } from '@/lib/api/transport';
 import { queryClient } from '@/lib/query-client';
@@ -135,4 +136,54 @@ it('frees both seats of a pupil who rides in the morning and in the evening', as
   await screen.press('Enregistrer');
   expect(seats).toEqual([]);
   expect(onClose).toHaveBeenCalled();
+});
+
+describe('Removing a bus line', () => {
+  const REMOVAL = 'DELETE /api/bus-routes/r1';
+
+  /** The lines of the school: one, with so many pupils, until it is removed. */
+  async function openLines(assignmentCount: number, removal: () => Response) {
+    let lines = [{ ...LINE, assignmentCount }];
+    const api = installFakeApi({
+      'GET /api/bus-routes': () => json(200, { items: lines, total: lines.length }),
+      [REMOVAL]: () => {
+        const answer = removal();
+        if (answer.ok) lines = [];
+        return answer;
+      },
+    });
+    const screen = await render(
+      <WithQueries>
+        <ManageTransportScreen />
+      </WithQueries>,
+    );
+    return { api, screen };
+  }
+
+  it.each([
+    [0, "Aucun élève n'y est affecté."],
+    [1, "1 élève est affecté à cette ligne et n'y aura plus de place."],
+    [12, "12 élèves sont affectés à cette ligne et n'y auront plus de place."],
+  ])('says what becomes of its %i pupils before anything is removed', async (count, lost) => {
+    const { api, screen } = await openLines(count, () => empty(204));
+
+    await screen.press('Supprimer Ligne Nord');
+    expect(screen.texts()).toContain('Supprimer « Ligne Nord » ?');
+    expect(screen.shows(lost)).toBe(true);
+    expect(api.callsTo(REMOVAL)).toEqual([]);
+
+    await screen.press('Supprimer');
+    expect(api.callsTo(REMOVAL)).toHaveLength(1);
+    expect(screen.texts()).toContain('Aucune ligne');
+  });
+
+  it('says that the line is still there when it could not be removed', async () => {
+    const { screen } = await openLines(1, () => json(503, { message: 'Service indisponible.' }));
+
+    await screen.press('Supprimer Ligne Nord');
+    await screen.press('Supprimer');
+
+    expect(screen.texts()).toContain("Rien n'est supprimé. Service indisponible.");
+    expect(screen.texts()).toContain('Ligne Nord');
+  });
 });

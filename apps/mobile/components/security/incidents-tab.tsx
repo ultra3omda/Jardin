@@ -55,7 +55,24 @@ export function IncidentsTab() {
 
       {open ? <IncidentSheet onClose={() => setOpen(false)} /> : null}
 
-      <ConfirmDialog visible={!!toResolve} title="Marquer comme résolu ?" message={toResolve ? INCIDENT_TYPE_LABELS[toResolve.type] : ''} confirmLabel="Résoudre" loading={resolveM.isPending} onConfirm={() => toResolve && resolveM.mutate(toResolve.id)} onCancel={() => setToResolve(null)} />
+      {toResolve ? (
+        <ConfirmDialog
+          visible
+          title="Marquer comme résolu ?"
+          message={
+            resolveM.error
+              ? `L'incident reste ouvert. ${resolveM.error.message}`
+              : INCIDENT_TYPE_LABELS[toResolve.type]
+          }
+          confirmLabel="Résoudre"
+          loading={resolveM.isPending}
+          onConfirm={() => resolveM.mutate(toResolve.id)}
+          onCancel={() => {
+            resolveM.reset();
+            setToResolve(null);
+          }}
+        />
+      ) : null}
       {toDelete ? (
         <DeleteDialog
           title={`Supprimer l'incident « ${INCIDENT_TYPE_LABELS[toDelete.type]} » ?`}

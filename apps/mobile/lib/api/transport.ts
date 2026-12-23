@@ -98,12 +98,14 @@ interface ListTransportAssignmentsResponse {
   total: number;
 }
 
+export const TRANSPORT_ASSIGNMENTS_KEY = ['transport-assignments'] as const;
+
 export const transportAssignmentsKey = (routeId: string) =>
-  ['transport-assignments', routeId] as const;
+  [...TRANSPORT_ASSIGNMENTS_KEY, routeId] as const;
 
 export function useTransportAssignments(routeId: string | null) {
   return useQuery({
-    queryKey: ['transport-assignments', routeId ?? 'none'] as const,
+    queryKey: transportAssignmentsKey(routeId ?? 'none'),
     queryFn: () =>
       fetchApi<ListTransportAssignmentsResponse>(
         `/api/transport-assignments?routeId=${encodeURIComponent(routeId as string)}`,
