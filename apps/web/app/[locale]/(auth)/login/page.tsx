@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, login } from '@/lib/api/client';
+import { safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 
@@ -38,9 +39,7 @@ function LoginPageContent() {
     try {
       const session = await login(values);
       setSession(session);
-      const next = params.get('next');
-      const target = next && next.startsWith('/') ? next : '/dashboard';
-      router.push(target as never);
+      router.push(safeNextPath(params.get('next')) as never);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === 'TENANT_SLUG_REQUIRED') {
