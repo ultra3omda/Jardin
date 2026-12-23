@@ -30,6 +30,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
+import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
 import {
   CreateStudentDto,
   ListStudentsQueryDto,
@@ -38,6 +39,7 @@ import {
   StudentResponseDto,
   UpdateStudentDto,
 } from './dto/student.dto';
+import { StudentDirectoryService } from './student-directory.service';
 import { StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
@@ -46,6 +48,7 @@ import { StudentsService } from './students.service';
  * V2 — Module Élèves : Controller REST.
  * RBAC :
  *  - GET    /students            → SCHOOL_ADMIN, TEACHER, PARENT (filtré), STAFF
+ *  - GET    /students/directory  → idem (même visibilité)
  *  - GET    /students/:id        → idem
  *  - POST   /students            → SCHOOL_ADMIN
  *  - PATCH  /students/:id        → SCHOOL_ADMIN
@@ -59,6 +62,7 @@ export class StudentsController {
     private readonly students: StudentsService,
     private readonly bulkImport: StudentsBulkImportService,
     private readonly photo: StudentsPhotoService,
+    private readonly studentDirectory: StudentDirectoryService,
   ) {}
 
   @Post('bulk-import')
@@ -105,6 +109,21 @@ export class StudentsController {
     @Query() query: ListStudentsQueryDto,
   ): Promise<ListStudentsResponseDto> {
     return this.students.list(query, user);
+  }
+
+  // Declared before ':id', which would otherwise take "directory" for a pupil id.
+  @Get('directory')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF)
+  @ApiOperation({
+    summary:
+      'Every current pupil the caller may see, unpaginated and with names only (pickers, rosters)',
+  })
+  @ApiResponse({ status: 200, type: StudentDirectoryResponseDto })
+  directory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: StudentDirectoryQueryDto,
+  ): Promise<StudentDirectoryResponseDto> {
+    return this.studentDirectory.list(query, user);
   }
 
   @Get('my-children')

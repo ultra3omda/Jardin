@@ -175,13 +175,17 @@ describe('StudentsService', () => {
       expect(callArgs.where.parentEmail).toBe('parent@example.tn');
     });
 
-    it('applies ILIKE search on firstName/lastName when search is provided', async () => {
-      await service.list({ search: '  ali  ' }, schoolAdmin);
+    it('searches every typed word on firstName/lastName with ILIKE', async () => {
+      await service.list({ search: '  zouari  ali ' }, schoolAdmin);
       const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.OR).toEqual([
-        { firstName: { contains: 'ali', mode: 'insensitive' } },
-        { lastName: { contains: 'ali', mode: 'insensitive' } },
-      ]);
+      expect(callArgs.where.AND).toEqual(
+        ['zouari', 'ali'].map((word) => ({
+          OR: [
+            { firstName: { contains: word, mode: 'insensitive' } },
+            { lastName: { contains: word, mode: 'insensitive' } },
+          ],
+        })),
+      );
     });
   });
 

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { Button, FormSheet, colors } from '@klasso/ui-mobile';
+import { Button, ErrorState, FormSheet, colors } from '@klasso/ui-mobile';
 import { StudentMultiSelect } from '@/components/students/student-multi-select';
-import { listStudents } from '@/lib/api/students';
+import { useStudentDirectory } from '@/lib/api/student-directory';
 import {
   BUS_ROUTES_KEY,
   createTransportAssignment,
@@ -30,14 +30,9 @@ export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsS
   const qc = useQueryClient();
   const routeId = route?.id ?? null;
 
-  const studentsQuery = useQuery({
-    queryKey: ['students', 'picker'] as const,
-    queryFn: () => listStudents({ pageSize: 200 }),
-    enabled: visible,
-  });
+  const studentsQuery = useStudentDirectory({ enabled: visible });
   const assignmentsQuery = useTransportAssignments(visible ? routeId : null);
 
-  const students = studentsQuery.data?.items ?? [];
   const currentIds = useMemo(
     () => (assignmentsQuery.data?.items ?? []).map((a) => a.studentId),
     [assignmentsQuery.data],
@@ -73,7 +68,10 @@ export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsS
     },
   });
 
-  const loading = studentsQuery.isLoading || assignmentsQuery.isLoading;
+  const students = studentsQuery.data;
+  // Saving compares the selection with the current passengers: it needs both lists.
+  const isReady = !!students && !!assignmentsQuery.data;
+  const isLoading = !isReady && (studentsQuery.isFetching || assignmentsQuery.isFetching);
 
   return (
     <FormSheet
@@ -86,13 +84,26 @@ export function AssignStudentsSheet({ route, visible, onClose }: AssignStudentsS
             <Button label="Annuler" variant="secondary" onPress={onClose} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Enregistrer" onPress={() => saveM.mutate()} loading={saveM.isPending} />
+            <Button
+              label="Enregistrer"
+              onPress={() => saveM.mutate()}
+              loading={saveM.isPending}
+              disabled={!isReady}
+            />
           </View>
         </View>
       }
     >
-      {loading ? (
+      {isLoading ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginVertical: 24 }} />
+      ) : !isReady ? (
+        <ErrorState
+          message="Impossible de charger les élèves de la ligne."
+          onRetry={() => {
+            void studentsQuery.refetch();
+            void assignmentsQuery.refetch();
+          }}
+        />
       ) : (
         <StudentMultiSelect
           students={students}

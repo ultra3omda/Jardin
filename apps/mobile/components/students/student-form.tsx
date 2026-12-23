@@ -10,8 +10,8 @@ import {
   type PickerOption,
 } from '@klasso/ui-mobile';
 import { useMyClasses } from '@/lib/api/classes';
-import { useParents } from '@/lib/api/parents';
-import { AddParentSheet } from '@/components/students/add-parent-sheet';
+import { ParentPicker } from '@/components/students/parent-picker';
+import { RemotePicker } from '@/components/students/remote-picker';
 import {
   createStudent,
   updateStudent,
@@ -21,8 +21,8 @@ import {
 
 /**
  * Formulaire élève partagé (création + édition), réservé à l'admin.
- * Reprend le parcours web : parent obligatoire (picker recherchable), classe
- * obligatoire (picker), identité + santé light. Pas de react-hook-form côté
+ * Reprend le parcours web : parent obligatoire à la création (picker recherchable),
+ * classe obligatoire (picker), identité + santé light. Pas de react-hook-form côté
  * mobile — état local + validation simple suffisent pour ce périmètre.
  */
 const SEX_OPTIONS: PickerOption[] = [
@@ -82,7 +82,6 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
   const qc = useQueryClient();
   const [form, setForm] = useState<FormState>(() => initialState(student));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
-  const [addParentOpen, setAddParentOpen] = useState(false);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -90,29 +89,24 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
   };
 
   // Admin → toutes les classes (mine=false) ; le picker liste tout le tenant.
-  const { data: classes } = useMyClasses(false);
-  const { data: parentsData } = useParents();
+  const classesQuery = useMyClasses(false);
+  const classes = classesQuery.data;
 
   const classOptions = useMemo<PickerOption[]>(
     () => (classes ?? []).map((c) => ({ value: c.id, label: c.name, hint: c.level })),
     [classes],
   );
-  const parentOptions = useMemo<PickerOption[]>(
-    () =>
-      (parentsData?.items ?? []).map((p) => ({
-        value: p.email,
-        label: `${p.firstName} ${p.lastName}`,
-        hint: p.email,
-      })),
-    [parentsData],
-  );
 
   const mutation = useMutation({
-    mutationFn: (payload: CreateStudentInput) => {
+    mutationFn: (payload: Omit<CreateStudentInput, 'parentEmail' | 'parentRelationType'>) => {
       const picked = (classes ?? []).find((c) => c.id === payload.classId);
       const body = { ...payload, classroom: picked?.name };
       return mode === 'create'
-        ? createStudent(body)
+        ? createStudent({
+            ...body,
+            parentEmail: form.parentEmail,
+            parentRelationType: form.parentRelationType as CreateStudentInput['parentRelationType'],
+          })
         : updateStudent(student!.id, body);
     },
     onSuccess: (s) => {
@@ -129,7 +123,7 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
     if (!DATE_RE.test(form.dateOfBirth)) e.dateOfBirth = 'Format AAAA-MM-JJ';
     if (!form.sex) e.sex = 'Sexe requis';
     if (!form.classId) e.classId = 'Classe requise';
-    if (!form.parentEmail) e.parentEmail = 'Parent requis';
+    if (mode === 'create' && !form.parentEmail) e.parentEmail = 'Parent requis';
     if (form.enrollmentDate && !DATE_RE.test(form.enrollmentDate))
       e.enrollmentDate = 'Format AAAA-MM-JJ';
     setErrors(e);
@@ -145,8 +139,6 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       dateOfBirth: form.dateOfBirth,
       sex: form.sex as 'M' | 'F',
       classId: form.classId,
-      parentEmail: form.parentEmail,
-      parentRelationType: form.parentRelationType as CreateStudentInput['parentRelationType'],
       enrollmentDate: form.enrollmentDate || undefined,
       siblingsCount: Number.isFinite(siblings) ? siblings : 0,
       addressLine: form.addressLine || undefined,
@@ -199,16 +191,18 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       />
 
       <SectionTitle>Scolarité</SectionTitle>
-      <Picker
+      <RemotePicker
         label="Classe"
         required
         value={form.classId}
         onChange={(v) => set('classId', v)}
+        source={classesQuery}
         options={classOptions}
         error={errors.classId}
-        placeholder={classOptions.length ? 'Choisir une classe…' : 'Aucune classe'}
+        placeholder="Choisir une classe…"
+        emptyPlaceholder="Aucune classe"
         emptyText="Aucune classe ne correspond."
-        disabled={classOptions.length === 0}
+        loadError="Impossible de charger les classes."
       />
       <FormField
         label="Date d'inscription"
@@ -221,35 +215,29 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
       />
 
       <SectionTitle>Famille & contact</SectionTitle>
-      <Picker
-        label="Parent / tuteur"
-        required
-        value={form.parentEmail}
-        onChange={(v) => set('parentEmail', v)}
-        options={parentOptions}
-        error={errors.parentEmail}
-        placeholder={parentOptions.length ? 'Rechercher un parent…' : 'Aucun parent'}
-        emptyText="Aucun parent ne correspond."
-        disabled={parentOptions.length === 0}
-      />
-      <View style={{ marginTop: -6, marginBottom: 14 }}>
-        <Button
-          label="+ Créer un nouveau parent"
-          variant="secondary"
-          onPress={() => setAddParentOpen(true)}
+      {mode === 'create' ? (
+        <>
+          <ParentPicker
+            value={form.parentEmail}
+            onChange={(v) => set('parentEmail', v)}
+            error={errors.parentEmail}
+          />
+          <Picker
+            label="Lien de parenté"
+            value={form.parentRelationType}
+            onChange={(v) => set('parentRelationType', v)}
+            options={RELATION_OPTIONS}
+          />
+        </>
+      ) : (
+        // Read only: saving another address here would not move the access to the pupil.
+        <FormField
+          label="Email du parent / tuteur"
+          value={form.parentEmail}
+          editable={false}
+          hint="Le parent se change sur le site web, depuis la fiche de l'élève."
         />
-      </View>
-      <AddParentSheet
-        visible={addParentOpen}
-        onClose={() => setAddParentOpen(false)}
-        onCreated={(email) => set('parentEmail', email)}
-      />
-      <Picker
-        label="Lien de parenté"
-        value={form.parentRelationType}
-        onChange={(v) => set('parentRelationType', v)}
-        options={RELATION_OPTIONS}
-      />
+      )}
       <FormField
         label="Nombre de frères / sœurs"
         value={form.siblingsCount}

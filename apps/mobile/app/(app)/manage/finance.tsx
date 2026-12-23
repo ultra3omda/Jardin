@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import {
@@ -13,6 +13,7 @@ import {
   radius,
   type PickerOption,
 } from '@klasso/ui-mobile';
+import { StudentPicker } from '@/components/students/student-picker';
 import {
   BILLING_KEYS,
   createInvoice,
@@ -24,7 +25,6 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from '@/lib/api/billing';
-import { listStudents } from '@/lib/api/students';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -53,10 +53,6 @@ export default function ManageFinanceScreen() {
   const qc = useQueryClient();
   const stats = useBillingStats();
   const { data, isLoading, isError } = useInvoices();
-  const { data: studentsData } = useQuery({
-    queryKey: ['students', 'finance-picker'],
-    queryFn: () => listStudents({ pageSize: 100 }),
-  });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [payFor, setPayFor] = useState<Invoice | null>(null);
@@ -74,15 +70,6 @@ export default function ManageFinanceScreen() {
   const [payErr, setPayErr] = useState<Record<string, string>>({});
 
   const invoices = data?.items ?? [];
-  const studentOptions = useMemo<PickerOption[]>(
-    () =>
-      (studentsData?.items ?? []).map((s) => ({
-        value: s.id,
-        label: `${s.lastName} ${s.firstName}`,
-        hint: s.classroom,
-      })),
-    [studentsData],
-  );
 
   const createM = useMutation({
     mutationFn: () =>
@@ -234,11 +221,9 @@ export default function ManageFinanceScreen() {
         }
       >
         <FormField label="Titre" required value={title} onChangeText={setTitle} error={errors.title} placeholder="Scolarité janvier" />
-        <Picker
-          label="Élève"
+        <StudentPicker
           value={studentId}
           onChange={setStudentId}
-          options={studentOptions}
           placeholder="(optionnel) rattacher un élève…"
         />
         <FormField label="Libellé de la ligne" required value={label} onChangeText={setLabel} error={errors.label} placeholder="Frais de scolarité" />

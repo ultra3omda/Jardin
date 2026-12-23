@@ -1,0 +1,96 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { JSX } from 'react';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+/** The first render of a file loads React Native itself, which is slow on a cold cache. */
+export const RENDER_TIMEOUT_MS = 60_000;
+
+let client: QueryClient | null = null;
+let mounted: ReactTestRenderer | null = null;
+
+/** Opens a screen with an empty cache and waits for its first requests to be answered. */
+export async function open(screen: JSX.Element): Promise<void> {
+  // Without `Infinity`, the clean-up timers of the cache keep the test process alive.
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { gcTime: Infinity },
+    },
+  });
+  const provider = <QueryClientProvider client={client}>{screen}</QueryClientProvider>;
+  await act(async () => {
+    mounted = create(provider);
+  });
+  await settle();
+}
+
+export async function close(): Promise<void> {
+  await act(async () => mounted?.unmount());
+  client?.clear();
+  mounted = null;
+}
+
+/** Lets the requests in flight be answered and the screen redraw. */
+async function settle(): Promise<void> {
+  await act(async () => {
+    do {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    } while (client?.isFetching() || client?.isMutating());
+  });
+}
+
+function root(): ReactTestInstance {
+  if (!mounted) throw new Error('No screen is open');
+  return mounted.root;
+}
+
+function textOf(node: ReactTestInstance | string): string {
+  return typeof node === 'string' ? node : node.children.map(textOf).join('');
+}
+
+/** Everything written on the screen, one entry per text element. */
+export function texts(): string[] {
+  return root()
+    .findAll((node) => node.type === 'Text')
+    .map(textOf);
+}
+
+/** What a screen reader announces: the label if there is one, the text otherwise. */
+function nameOf(node: ReactTestInstance): string {
+  const label = node.props.accessibilityLabel;
+  return typeof label === 'string' ? label : textOf(node);
+}
+
+function buttons(): ReactTestInstance[] {
+  return root().findAll((node) => typeof node.props.onPress === 'function');
+}
+
+/** The names of everything that can be pressed. */
+export function buttonNames(): string[] {
+  return buttons().map(nameOf);
+}
+
+/** Presses the button whose name starts with `name`, like a finger would: not when it is disabled. */
+export async function press(name: string): Promise<void> {
+  const button = buttons()
+    .filter((node) => nameOf(node).startsWith(name))
+    .at(-1);
+  if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
+  if (button.props.disabled) throw new Error(`The button "${name}" is disabled`);
+  const onPress = button.props.onPress as () => void;
+  await act(async () => onPress());
+  await settle();
+}
+
+/** Types in the field with this exact label. */
+export async function type(label: string, text: string): Promise<void> {
+  const field = root()
+    .findAll(
+      ({ props }) => props.accessibilityLabel === label && typeof props.onChangeText === 'function',
+    )
+    .at(-1);
+  if (!field) throw new Error(`No field "${label}"`);
+  const onChangeText = field.props.onChangeText as (value: string) => void;
+  await act(async () => onChangeText(text));
+  await settle();
+}
