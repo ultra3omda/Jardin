@@ -19,6 +19,8 @@ test_deploy_migrations() {
     "$([[ "$pull" -gt 0 && "$migrate" -gt "$pull" && "$up" -gt "$migrate" ]] && echo yes || echo "pull=$pull migrate=$migrate up=$up")"
   assert_contains 'migrates in a throwaway container' "$(grep 'prisma migrate deploy' "$STUB_LOG")" ' run --rm '
   assert_contains 'migrates with the new version, not the running one' "$(grep 'prisma migrate deploy' "$STUB_LOG")" 'images.next.env'
+  assert_contains 'says which migrations it applied' "$(cat "$SANDBOX/deploy.out")" '20260101000000_unique_email'
+  assert_eq 'a migration that worked leaves no details' 0 "$(find "$KLASSO_ROOT/preprod/logs" -name 'migration-*.log' | wc -l | tr -d ' ')"
   cleanup_sandbox
 
   new_sandbox
@@ -33,6 +35,15 @@ test_deploy_migrations() {
   assert_not_contains 'a failed migration never becomes the current version' "$(cat "$KLASSO_ROOT/preprod/images.env")" "$SHA_B"
   assert_eq 'a failed migration leaves no temporary file' 0 "$(find "$KLASSO_ROOT/preprod" -name 'images.next.env' | wc -l | tr -d ' ')"
   assert_contains 'a failed migration says that the site still runs' "$(cat "$SANDBOX/deploy.out")" 'still running'
+  # The CI prints this output in a public log, and PostgreSQL quotes the row
+  # that a migration stumbles on.
+  assert_not_contains 'a failed migration shows nobody'"'"'s data to the CI' "$(cat "$SANDBOX/deploy.out")" 'parent.prive'
+  assert_contains 'but says which one failed' "$(cat "$SANDBOX/deploy.out")" '20260101000000_unique_email'
+  local details
+  details="$(find "$KLASSO_ROOT/preprod/logs" -name 'migration-*.log')"
+  assert_eq 'and where its details are' 'yes' "$([[ -n "$details" && "$(cat "$SANDBOX/deploy.out")" == *"$details"* ]] && echo yes || echo no)"
+  assert_contains 'the details stay on the server' "$(cat "$details")" 'parent.prive'
+  assert_eq 'where only the deployment account reads them' 'private' "$(is_private "$details")"
   cleanup_sandbox
 
   new_sandbox

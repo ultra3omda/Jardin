@@ -1,11 +1,24 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
+import { errorKind } from '../logger/error-kind';
 import { EXPO_PUSH_TOKEN_RE, PushTokensService } from './push-tokens.service';
+
+export interface ExpoPushMessage {
+  /** The school the notification is sent for. */
+  tenantId: string;
+  /** Expo push token (`ExponentPushToken[...]`) of the phone, when it has one. */
+  to: string | null | undefined;
+  title: string;
+  body: string;
+  /** Delivered to the app, e.g. to open the right screen. */
+  data?: Record<string, unknown>;
+}
 
 export interface ExpoPushResult {
   success: boolean;
-  /** true when we deliberately did not attempt a send (no/invalid token) */
+  /** true when we deliberately did not attempt a send (no/invalid token, demo school) */
   skipped?: boolean;
   error?: string;
 }
@@ -50,6 +63,7 @@ export class ExpoPushService {
   constructor(
     private readonly config: ConfigService,
     private readonly pushTokens: PushTokensService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {
     this.accessToken = this.config.get<string>('push.expoAccessToken') || undefined;
   }
@@ -61,19 +75,10 @@ export class ExpoPushService {
 
   /**
    * Send a single push notification. Non-blocking by contract — always
-   * resolves, never rejects.
-   *
-   * @param token Expo push token (`ExponentPushToken[...]`) or null/undefined
-   * @param title Notification title
-   * @param body  Notification body
-   * @param data  Optional data payload delivered to the app (e.g. deep link)
+   * resolves, never rejects. The logs never hold its title, which often names a
+   * child.
    */
-  async send(
-    token: string | null | undefined,
-    title: string,
-    body: string,
-    data?: Record<string, unknown>,
-  ): Promise<ExpoPushResult> {
+  async send({ tenantId, to: token, title, body, data }: ExpoPushMessage): Promise<ExpoPushResult> {
     if (!token) {
       return { success: false, skipped: true, error: 'No push token' };
     }
@@ -93,6 +98,10 @@ export class ExpoPushService {
     }
 
     try {
+      if (await this.demoSchools.isDemo(tenantId)) {
+        this.logger.log('Push not sent, demo school');
+        return DEMO_SCHOOL_SKIP;
+      }
       const response = await fetch(EXPO_PUSH_ENDPOINT, {
         method: 'POST',
         headers,
@@ -111,7 +120,7 @@ export class ExpoPushService {
       if (ticket && ticket.status === 'error') {
         const errorCode = ticket.details?.error;
         this.logger.warn(
-          `Expo push rejected token=${this.mask(token)} error=${errorCode ?? ticket.message}`,
+          `Expo push rejected token=${this.mask(token)} error=${errorCode ?? 'unknown'}`,
         );
         if (errorCode === 'DeviceNotRegistered') {
           await this.clearToken(token);
@@ -119,7 +128,7 @@ export class ExpoPushService {
         return { success: false, error: ticket.message ?? errorCode ?? 'Unknown push error' };
       }
 
-      this.logger.log(`Push sent token=${this.mask(token)} title="${title}"`);
+      this.logger.log(`Push sent token=${this.mask(token)} id=${ticket?.id ?? 'unknown'}`);
       return { success: true };
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -137,8 +146,7 @@ export class ExpoPushService {
     try {
       await this.pushTokens.forget(token);
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to clear invalid push token: ${errMsg}`);
+      this.logger.error(`Failed to clear invalid push token: ${errorKind(err)}`);
     }
   }
 

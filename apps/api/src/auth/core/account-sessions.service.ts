@@ -4,9 +4,11 @@ import { createId } from '@paralleldrive/cuid2';
 import type { Prisma, User } from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { parseDurationMs } from '../utils/duration.utils';
 import type { RequestMeta } from '../utils/request-meta.utils';
 import { generateRefreshToken, hashRefreshToken } from '../utils/token.utils';
+import { LiveConnectionsService } from './live-connections.service';
 
 const DEFAULT_REFRESH_LIFE = '30d';
 
@@ -35,6 +37,8 @@ export class AccountSessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly liveConnections: LiveConnectionsService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   /** Issues the first token of a new session, or the next one of a session. */
@@ -66,10 +70,13 @@ export class AccountSessionsService {
    * Closes one session, given any token of its chain: the one we were handed
    * may have been replaced since.
    *
+   * The open pages of every device are hung up on, since nothing tells whose
+   * session they belong to. Those still signed in connect again by themselves.
+   *
    * @returns whether the session was still open.
    */
   async close(token: { id: string; userId: string }): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    const wasOpen = await this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, token.userId);
       const current = await this.findChainEnd(tx, token.id);
       if (!current || current.revokedAt) return false;
@@ -79,6 +86,8 @@ export class AccountSessionsService {
       });
       return true;
     });
+    if (wasOpen) this.hangUpOn(token.userId);
+    return wasOpen;
   }
 
   /** Closes every session of an account. */
@@ -99,16 +108,18 @@ export class AccountSessionsService {
     change: (tx: Prisma.TransactionClient, closedAt: Date) => Promise<T>,
   ): Promise<T> {
     const closedAt = new Date();
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, userId);
-      const result = await change(tx, closedAt);
+      const changed = await change(tx, closedAt);
       await tx.refreshToken.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: closedAt },
       });
       await tx.user.update({ where: { id: userId }, data: { expoPushToken: null } });
-      return result;
+      return changed;
     });
+    this.hangUpOn(userId);
+    return result;
   }
 
   /** Keeps the account from being closed until the transaction ends. */
@@ -130,6 +141,11 @@ export class AccountSessionsService {
       )
       SELECT "id", "revokedAt" FROM "chain" WHERE "replacedByTokenId" IS NULL`;
     return ends[0] ?? null;
+  }
+
+  /** Only once the change is committed: a page connecting again must see it. */
+  private hangUpOn(userId: string): void {
+    this.tenantContext.runDetached(async () => this.liveConnections.hangUpOn(userId));
   }
 
   private async lockAccount(tx: Prisma.TransactionClient, userId: string): Promise<void> {

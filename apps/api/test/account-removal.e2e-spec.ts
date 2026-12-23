@@ -148,24 +148,6 @@ describe('Removing an account (e2e)', () => {
       .expect(401);
   });
 
-  it('closing one’s own account ends every session and forgets the phone', async () => {
-    const parent = await harness.createAccount(school.id, UserRole.PARENT, {
-      expoPushToken: PUSH_TOKEN,
-    });
-    const session = await harness.login(parent);
-    const other = await harness.login(parent);
-
-    await harness.http
-      .delete('/api/users/me')
-      .set('Authorization', `Bearer ${session.accessToken}`)
-      .expect(204);
-
-    await harness.refresh(session.refreshToken).expect(401);
-    await harness.refresh(other.refreshToken).expect(401);
-    const row = await harness.prisma.user.findUniqueOrThrow({ where: { id: parent.id } });
-    expect(row.expoPushToken).toBeNull();
-  });
-
   describe('reopening an account', () => {
     it.each(KINDS)('lets the $role sign in again, with a new session only', async (kind) => {
       const person = await harness.createAccount(school.id, kind.role);

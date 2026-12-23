@@ -8,17 +8,13 @@ import { Link } from '@/i18n/routing';
 import {
   listMessages,
   markConversationRead,
-  sendMessageHttp,
+  sendMessage,
   type Message,
 } from '@/lib/api/messaging';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  connectMessagingSocket,
-  emitMarkRead,
-  emitSendMessage,
-  type MessageNewPayload,
-} from '@/lib/messaging/socket';
+import { listenToMessages } from '@/lib/messaging/live-messages';
 
 interface Props {
   conversationId: string;
@@ -27,7 +23,9 @@ interface Props {
 export function ConversationThread({ conversationId }: Props) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const currentUser = useAuthStore((s) => s.user);
+  const userId = currentUser?.id;
   const queryClient = useQueryClient();
+  const errorMessage = useErrorMessage();
 
   const [body, setBody] = useState('');
   const [liveMessages, setLiveMessages] = useState<Message[]>([]);
@@ -48,33 +46,21 @@ export function ConversationThread({ conversationId }: Props) {
   }, [data?.items, liveMessages]);
 
   useEffect(() => {
-    if (!accessToken || !currentUser) return;
-    const socket = connectMessagingSocket(accessToken);
-
-    const onMessageNew = (payload: MessageNewPayload) => {
-      if (payload.conversationId !== conversationId) return;
-      setLiveMessages((prev) => {
-        if (prev.find((m) => m.id === payload.message.id)) return prev;
-        return [...prev, payload.message];
-      });
-      queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
-    };
-
-    socket.on('message:new', onMessageNew);
-    socket.on('auth:error', (err: { code?: string }) => {
-      setError(`Connexion temps réel impossible (${err?.code ?? 'AUTH_FAILED'}). Repli REST.`);
+    if (!userId) return;
+    return listenToMessages({
+      onMessage: ({ conversationId: id, message }) => {
+        if (id === conversationId) setLiveMessages((prev) => withMessage(prev, message));
+        void queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
+      },
+      onConnect: () => {
+        void queryClient.invalidateQueries({ queryKey: ['messaging', 'thread', conversationId] });
+      },
     });
-
-    return () => {
-      socket.off('message:new', onMessageNew);
-    };
-  }, [accessToken, conversationId, currentUser, queryClient]);
+  }, [conversationId, queryClient, userId]);
 
   useEffect(() => {
     if (!accessToken) return;
     markConversationRead(accessToken, conversationId).catch(() => {});
-    const socket = connectMessagingSocket(accessToken);
-    emitMarkRead(socket, conversationId);
     queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
   }, [accessToken, conversationId, allMessages.length, queryClient]);
 
@@ -85,24 +71,14 @@ export function ConversationThread({ conversationId }: Props) {
   }, [allMessages.length]);
 
   const sendMutation = useMutation({
-    mutationFn: async (text: string) => {
-      if (!accessToken) throw new Error('NO_TOKEN');
-      const socket = connectMessagingSocket(accessToken);
-      if (socket.connected) {
-        return emitSendMessage(socket, { conversationId, body: text });
-      }
-      return sendMessageHttp(accessToken, conversationId, text);
-    },
+    mutationFn: (text: string) => sendMessage(accessToken!, conversationId, text),
     onSuccess: (message) => {
-      setLiveMessages((prev) => {
-        if (prev.find((m) => m.id === message.id)) return prev;
-        return [...prev, message];
-      });
+      setLiveMessages((prev) => withMessage(prev, message));
       setBody('');
       setError(null);
     },
     onError: (e) => {
-      setError(e instanceof Error ? e.message : 'SEND_FAILED');
+      setError(errorMessage(e));
     },
   });
 
@@ -200,4 +176,9 @@ export function ConversationThread({ conversationId }: Props) {
       </form>
     </div>
   );
+}
+
+/** The same message can come twice: as the answer to its sending, and live. */
+function withMessage(messages: Message[], message: Message): Message[] {
+  return messages.some(({ id }) => id === message.id) ? messages : [...messages, message];
 }

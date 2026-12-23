@@ -5,8 +5,11 @@
 # Failure injection:
 #   STUB_FAIL_PULL=1          every `compose … pull` fails
 #   STUB_FAIL_UP_COUNT=<n>    the first n `compose … up` calls fail
-#   STUB_FAIL_MIGRATE=1       `prisma migrate deploy` fails
+#   STUB_FAIL_MIGRATE=1       `prisma migrate deploy` fails, quoting a person's data
+#   STUB_HANG_UP=<text>       the caller's connection drops during the call whose
+#                             arguments contain this text
 #   STUB_FAIL_RESTORE=1       `pg_restore` fails
+#   STUB_FAIL_STOP=1          `compose … stop` fails
 #   STUB_DUMP=empty           `exec -T postgres` prints nothing
 #   STUB_LOCK_FILE=<file>     records, for each pg_dump, whether that lock is held
 #   STUB_RELEASE_FILES=<dir>  what the API image ships in /repo/deploy
@@ -14,6 +17,10 @@
 printf 'docker %s\n' "$*" >> "${STUB_LOG:?STUB_LOG must be set}"
 # Where each call was made from, for the tests that care about it.
 printf '%s\t%s\n' "$PWD" "$1" >> "${STUB_LOG}.cwd"
+
+if [[ -n "${STUB_HANG_UP:-}" && "$*" == *"$STUB_HANG_UP"* ]]; then
+  kill -HUP "$(cat "${STUB_LOG}.caller")"
+fi
 
 case " $* " in
   *' info '*)
@@ -27,7 +34,13 @@ case " $* " in
     cp -R "$STUB_RELEASE_FILES/." "${!#}"
     ;;
   *'prisma migrate deploy'*)
-    [[ "${STUB_FAIL_MIGRATE:-}" == '1' ]] && exit 1
+    # What Prisma prints, down to the row that PostgreSQL quotes.
+    printf 'Applying migration `20260101000000_unique_email`\n'
+    if [[ "${STUB_FAIL_MIGRATE:-}" == '1' ]]; then
+      printf 'Error: P3018\n\nMigration name: 20260101000000_unique_email\n\nDatabase error:\n' >&2
+      printf 'DETAIL: Key (email)=(parent.prive@example.com) is duplicated.\n' >&2
+      exit 1
+    fi
     ;;
   *' image rm '*)
     # Removing images frees space: the next `df` sees it.
@@ -43,7 +56,12 @@ case " $* " in
   *'SELECT count'*)
     printf '%s\n' "${STUB_COUNT:-12}"
     ;;
+  *' stop '*)
+    [[ "${STUB_FAIL_STOP:-}" == '1' ]] && exit 1
+    ;;
   *' exec -T postgres '*)
+    # Who else could read the file this output goes to.
+    [[ "$*" == *pg_dump* ]] && stat -L -c '%a' /proc/self/fd/1 > "${STUB_LOG}.dump-mode"
     if [[ -n "${STUB_LOCK_FILE:-}" ]]; then
       flock --nonblock "$STUB_LOCK_FILE" true && echo free >> "${STUB_LOG}.lock" || echo held >> "${STUB_LOG}.lock"
     fi

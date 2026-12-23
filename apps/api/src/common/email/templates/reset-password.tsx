@@ -17,7 +17,7 @@ export function ResetPasswordEmail({
   tenantName,
 }: ResetPasswordEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   return (
     <EmailLayout
       preview={`Réinitialisation de votre mot de passe ${name}`}

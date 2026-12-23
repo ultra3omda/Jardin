@@ -37,7 +37,7 @@ export function ExportReadyEmail({
   tenantName,
 }: ExportReadyEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   const expiresHuman = formatFrenchDateTime(expiresAtIso);
   return (
     <EmailLayout

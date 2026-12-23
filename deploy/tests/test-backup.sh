@@ -10,7 +10,7 @@ test_backup() {
   write_images prod "$SHA_A"
   local daily="$KLASSO_ROOT/prod/backups/daily"
   mkdir -p "$daily"
-  local day
+  local day hour
   for day in 01 02 03 04 05 06 07 08 09; do
     echo old > "$daily/klasso-prod-202601${day}T020000Z.dump"
   done
@@ -20,6 +20,20 @@ test_backup() {
   assert_eq 'the oldest dump is rotated out' 'no' "$([[ -e "$daily/klasso-prod-20260101T020000Z.dump" ]] && echo yes || echo no)"
   assert_eq 'the new dump is not empty' 'yes' "$([[ -n "$(find "$daily" -name '*.dump' -newer "$KLASSO_ROOT/.klasso-disk" -size +0)" ]] && echo yes || echo no)"
   assert_contains 'dumps through the postgres service' "$(cat "$STUB_LOG")" 'exec -T postgres'
+  assert_eq 'only the deployment account reads a dump' 'private' \
+    "$(is_private "$(find "$daily" -name '*.dump' | sort | tail -n 1)")"
+  assert_eq 'even while it is being written' '600' "$(cat "$STUB_LOG.dump-mode")"
+
+  # Someone who worries takes several in a row: the older days must remain.
+  local today
+  today="$(date -u +%Y%m%d)"
+  for hour in 01 02 03 04 05 06 07; do
+    echo 'by hand' > "$daily/klasso-prod-${today}T${hour}0000Z.dump"
+  done
+  with_stubs bash "$BIN_DIR/backup.sh" prod > "$SANDBOX/backup.out" 2>&1
+  assert_eq 'dumps taken by hand the same day do not push the other days out' \
+    '20260104 20260105 20260106 20260107 20260108 20260109' \
+    "$(find "$daily" -name '*.dump' ! -name "*-${today}T*" -printf '%f\n' | sort | sed -E 's/.*-([0-9]{8})T.*/\1/' | xargs)"
   cleanup_sandbox
 
   new_sandbox

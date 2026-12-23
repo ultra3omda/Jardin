@@ -165,8 +165,10 @@ sudo systemctl daemon-reload
 sudo systemctl enable klasso-stack@prod.service klasso-stack@preprod.service
 sudo systemctl enable --now klasso-backup@prod.timer klasso-restore-check@prod.timer klasso-watch.timer
 systemctl list-timers 'klasso-*'
+sudo systemctl start klasso-watch.service && journalctl -u klasso-watch.service -n 5
 ```
 
+La dernière ligne lance une première surveillance : elle doit se terminer sans erreur.
 `klasso-alert@` n'est jamais activée : les autres unités l'appellent quand elles échouent.
 
 ## Mettre à jour les fichiers du serveur
@@ -195,9 +197,13 @@ aussi être relancé à la main depuis l'onglet Actions.
 
 `deploy.sh` vérifie la place libre, récupère les images, **migre la base** dans un conteneur à part
 pendant que la version en service continue de répondre, remplace les conteneurs, puis sonde `/health`
-(API et base) et `/fr` (web). Pendant le remplacement, Caddy fait patienter les visiteurs au lieu de
-leur montrer une erreur. Une connexion coupée côté CI n'interrompt pas le déploiement : il va à son
-terme sur le serveur, et son journal est dans `/mnt/klasso/<env>/logs/`.
+(API et base) et `/fr` (web). Une connexion coupée côté CI n'interrompt pas le déploiement : il va à
+son terme sur le serveur, et son journal est dans `/mnt/klasso/<env>/logs/`.
+
+L'API est remplacée, puis le site une fois que l'API répond. Caddy fait patienter les visiteurs qui
+ouvrent une page à ce moment-là : 3 à 4 secondes d'ordinaire, une quinzaine au pire. Un formulaire
+envoyé pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est interrompu au
+bout de 5 secondes : éviter de déployer pendant un gros import.
 
 | Code | Signification                                                                 |
 | ---- | ----------------------------------------------------------------------------- |
@@ -217,7 +223,9 @@ la règle du projet, des migrations toujours rétro-compatibles.
 ### Une migration a échoué (code `5`)
 
 Le site tourne toujours sur l'ancienne version, mais Prisma refuse toute nouvelle migration tant que
-l'échec n'est pas réglé (`P3009` dans le journal). PostgreSQL annule en bloc une migration qui échoue,
+l'échec n'est pas réglé (`P3009` dans le journal). GitHub Actions affiche seulement le nom de la
+migration : l'erreur complète peut citer des données de familles, et ces journaux-là sont publics. Elle
+est sur le serveur, dans `/mnt/klasso/<env>/logs/migration-<date>-<commit>.log`. PostgreSQL annule en bloc une migration qui échoue,
 sauf si elle contient des instructions hors transaction (`CREATE INDEX CONCURRENTLY`,
 `ALTER TYPE … ADD VALUE`) : dans ce cas, vérifier d'abord à la main ce qui est resté. Puis, avec la
 commande `$C` de la section suivante :
@@ -250,8 +258,8 @@ La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` pa
 
 ## Sauvegardes
 
-`backup.sh <env>` produit un dump `pg_dump` au format personnalisé dans `backups/daily/` (7
-conservés), et une copie hebdomadaire le dimanche dans `backups/weekly/` (4 conservées). Si
+`backup.sh <env>` produit un dump `pg_dump` au format personnalisé dans `backups/daily/` (ceux des 7
+derniers jours), et une copie hebdomadaire le dimanche dans `backups/weekly/` (4 dimanches). Si
 `backup.env` existe, une copie **chiffrée** part vers le bucket indiqué.
 
 La minuterie `klasso-backup@prod.timer` la lance chaque nuit sous l'utilisateur `klasso-deploy`. Une
@@ -292,22 +300,65 @@ Cette première forme est un **essai** : le dump est restauré à côté de la b
 d'établissements, de comptes et d'élèves retrouvés s'affiche, puis la copie est supprimée. Rien ne
 change pour les visiteurs. `klasso-restore-check@prod.timer` fait cet essai chaque mois.
 
-Pour remettre réellement une sauvegarde en service, d'abord mettre l'état actuel de côté, puis
-ajouter `--replace` :
+Pour remettre réellement une sauvegarde en service, ajouter `--replace` :
 
 ```bash
-sudo systemctl start klasso-backup@prod.service
 sudo -u klasso-deploy /mnt/klasso/bin/restore.sh prod /mnt/klasso/prod/backups/daily/<fichier>.dump --replace
 ```
 
-Le site s'arrête quelques dizaines de secondes. Tout ce qui a été saisi depuis la sauvegarde disparaît
-de la base en service, mais l'ancienne base est conservée sous le nom `klasso_before_<date>` : on peut y
-relire ce qui manque. Quand tout est vérifié, la supprimer (commande `$C` de « Retour arrière
-manuel ») :
+Le site s'arrête quelques dizaines de secondes. Une connexion coupée n'interrompt rien : l'opération va
+à son terme, et son journal est dans `/mnt/klasso/<env>/logs/`. Tout ce qui a été saisi depuis la
+sauvegarde disparaît de la base en service, mais l'ancienne base est conservée sous le nom
+`klasso_before_<date>`, où l'on peut relire ce qui manque.
+
+Les commandes qui suivent utilisent `$C`, défini dans « Retour arrière manuel ». `klasso` y est le nom
+de la base en service : `POSTGRES_DB` dans `stack.env`.
+
+Quand tout est vérifié, supprimer l'ancienne base :
 
 ```bash
 $C exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" klasso_before_<date>'
 ```
+
+#### Revenir à la base remplacée
+
+La sauvegarde n'était pas la bonne, ou l'API ne démarre pas dessus :
+
+```bash
+$C stop web api
+$C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 --single-transaction' <<'SQL'
+ALTER DATABASE klasso RENAME TO klasso_ecartee;
+ALTER DATABASE klasso_before_<date> RENAME TO klasso;
+SQL
+$C up -d
+```
+
+#### Reprendre une partie des données
+
+Une classe effacée par erreur, une seule école touchée : remplacer la base effacerait aussi le travail
+de toutes les autres. Avec `--keep`, la copie reste à côté de la base en service, sous le nom affiché
+(`klasso_restored_<date>`) :
+
+```bash
+sudo -u klasso-deploy /mnt/klasso/bin/restore.sh prod /mnt/klasso/prod/backups/daily/<fichier>.dump --keep
+$C exec postgres sh -c 'psql -U "$POSTGRES_USER" -d klasso_restored_<date>'
+```
+
+Dans `psql`, sortir de la copie les lignes voulues, passer dans la base en service et les y ajouter, en
+commençant par les tables dont les autres dépendent. Par exemple, une classe puis ses élèves :
+
+```
+\copy (SELECT * FROM classes WHERE id = '<classe>') TO '/tmp/classes.copy'
+\copy (SELECT * FROM students WHERE "classId" = '<classe>') TO '/tmp/students.copy'
+\c klasso
+\copy classes FROM '/tmp/classes.copy'
+\copy students FROM '/tmp/students.copy'
+\! rm /tmp/*.copy
+```
+
+Supprimer ensuite la copie : `$C exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" klasso_restored_<date>'`.
+
+#### Depuis une copie distante
 
 Une copie distante se déchiffre avant d'être restaurée :
 
@@ -335,8 +386,8 @@ sudo nano /mnt/klasso/monitoring.env        # ALERT_EMAIL_TO
 echo 'Essai' | sudo -u klasso-deploy /mnt/klasso/bin/notify.sh 'Klasso : essai des alertes'
 ```
 
-Cette surveillance vit sur le serveur : elle ne peut pas signaler que le serveur lui-même est arrêté.
-Pour cela, un service extérieur doit appeler les adresses, voir
+Cette surveillance vit sur le serveur, et ses scripts sur le disque de données : elle ne peut signaler
+ni l'arrêt du serveur, ni l'absence de ce disque. Pour cela, un service extérieur doit appeler les adresses, voir
 [`monitoring.md`](../operations/monitoring.md).
 
 ## Mettre à jour PostgreSQL

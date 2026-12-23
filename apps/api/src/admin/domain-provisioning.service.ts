@@ -277,6 +277,8 @@ export class DomainProvisioningService {
 
     const brand = (tenant.brand as TenantBrand | null) ?? DEFAULT_BRAND;
     await this.resend.send({
+      tenantId: null,
+      kind: 'school-invite',
       to: admin.email,
       subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
       template: InviteEmail({

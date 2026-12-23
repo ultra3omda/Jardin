@@ -25,7 +25,7 @@ export interface WelcomeMailRecipient {
   firstName: string;
 }
 
-type School = Pick<Tenant, 'name' | 'slug' | 'brand'>;
+type School = Pick<Tenant, 'id' | 'name' | 'slug' | 'brand'>;
 
 /**
  * Tells people their school has opened an account for them, with a link to
@@ -61,7 +61,7 @@ export class WelcomeMailService implements OnModuleDestroy {
   ): Promise<void> {
     const school = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { name: true, slug: true, brand: true },
+      select: { id: true, name: true, slug: true, brand: true },
     });
     if (!school) return;
 
@@ -94,6 +94,8 @@ export class WelcomeMailService implements OnModuleDestroy {
       );
       const storedBrand = (school.brand ?? {}) as Partial<TenantBrand>;
       const result = await this.resend.send({
+        tenantId: school.id,
+        kind: 'welcome',
         to: recipient.email,
         subject: `${school.name} vous a ouvert un compte`,
         template: createElement(WelcomeAccountEmail, {

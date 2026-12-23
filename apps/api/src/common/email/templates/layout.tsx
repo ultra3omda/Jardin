@@ -15,9 +15,9 @@ import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
-  /** Tenant-specific branding. Defaults to indigo / "École SaaS" wordmark. */
+  /** Tenant-specific branding. Defaults to indigo / "Klasso" wordmark. */
   brand?: TenantBrand;
-  /** Display name of the tenant. Falls back to "École SaaS". */
+  /** Display name of the tenant. Falls back to "Klasso". */
   tenantName?: string;
 }
 
@@ -27,11 +27,11 @@ interface EmailLayoutProps {
  * Keep it minimal — gmail and outlook strip most CSS anyway.
  *
  * V1.6 — brand + tenantName are optional for backward compatibility.
- * V1.5 callers without those props get the indigo/"École SaaS" defaults.
+ * V1.5 callers without those props get the indigo/"Klasso" defaults.
  */
 export function EmailLayout({ preview, children, brand, tenantName }: EmailLayoutProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   return (
     <Html lang="fr">
       <Head />

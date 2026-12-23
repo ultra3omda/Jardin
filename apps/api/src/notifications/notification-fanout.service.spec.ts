@@ -66,15 +66,20 @@ describe('NotificationFanoutService', () => {
       expect(mocks.resend.send).toHaveBeenCalledWith(
         expect.objectContaining({ to: 'parent@demo.tn', subject: 'Nouveau message de Alice' }),
       );
-      expect(mocks.push.send).toHaveBeenCalledWith(
-        'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
-        'Nouveau message de Alice',
-        expect.any(String),
-        expect.objectContaining({
-          type: 'MESSAGE',
-          url: 'https://app.test/messages',
-          conversationId: 'conv1',
-        }),
+      expect(mocks.push.send).toHaveBeenCalledWith({
+        tenantId: 't1',
+        to: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
+        title: 'Nouveau message de Alice',
+        body: expect.any(String),
+        data: { type: 'MESSAGE', url: 'https://app.test/messages', conversationId: 'conv1' },
+      });
+    });
+
+    it('sends in the name of the school, which a demo school may not do', async () => {
+      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
+
+      expect(mocks.resend.send).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 't1', kind: 'notification-message' }),
       );
     });
 
@@ -114,12 +119,15 @@ describe('NotificationFanoutService', () => {
       expect(mocks.push.send).not.toHaveBeenCalled();
     });
 
-    it('still records the in-app notification but skips email/push when recipient is missing', async () => {
+    it('tells nothing to a closed account', async () => {
       mocks.prisma.user.findFirst.mockResolvedValue(null);
 
       await expect(service.fanoutMessage('t1', 'u1', 'Alice', 'conv1')).resolves.toBeUndefined();
 
-      expect(mocks.notifications.create).toHaveBeenCalledTimes(1);
+      expect(mocks.prisma.user.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'u1', tenantId: 't1', deletedAt: null } }),
+      );
+      expect(mocks.notifications.create).not.toHaveBeenCalled();
       expect(mocks.resend.send).not.toHaveBeenCalled();
       expect(mocks.push.send).not.toHaveBeenCalled();
     });
@@ -133,10 +141,11 @@ describe('NotificationFanoutService', () => {
       expect(mocks.push.send).toHaveBeenCalledTimes(1);
     });
 
-    it('returns early when recipient lookup itself rejects', async () => {
+    it('still records the in-app notification when the recipient cannot be read', async () => {
       mocks.prisma.user.findFirst.mockRejectedValue(new Error('connection lost'));
 
       await expect(service.fanoutMessage('t1', 'u1', 'Alice', 'conv1')).resolves.toBeUndefined();
+      expect(mocks.notifications.create).toHaveBeenCalledTimes(1);
       expect(mocks.resend.send).not.toHaveBeenCalled();
       expect(mocks.push.send).not.toHaveBeenCalled();
     });

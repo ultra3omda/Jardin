@@ -19,7 +19,7 @@
       "ACCOUNT_DEACTIVATED": "Un compte désactivé utilise déjà cette adresse email. Réactivez-le au lieu d'en créer un autre.",
       "TENANT_SLUG_REQUIRED": "Plusieurs comptes correspondent à cette adresse email. Indiquez votre établissement.",
       "EMAIL_ALREADY_USED": "Cette adresse email est déjà utilisée.",
-      "LAST_ADMIN": "Un établissement doit garder au moins un administrateur. Nommez-en un autre avant de retirer ce compte.",
+      "LAST_ADMIN": "Un établissement doit garder au moins un administrateur. Écrivez à support@klasso.tn pour en nommer un autre avant de supprimer ce compte.",
       "CURRENT_PASSWORD_INVALID": "Le mot de passe actuel est incorrect.",
       "NEW_PASSWORD_SAME_AS_CURRENT": "Le nouveau mot de passe doit être différent de l'actuel.",
       "DEMO_ACCOUNTS_DISABLED": "Les comptes de démonstration ne sont pas disponibles.",

@@ -51,10 +51,10 @@ describe('One-click demo (e2e)', () => {
 
   it('restores a persona after a visitor deleted the account', async () => {
     const visitor = await enter('parent-primary');
-    await harness.http
-      .delete('/api/users/me')
-      .set('Authorization', `Bearer ${visitor.accessToken}`)
-      .expect(204);
+    await harness.prisma.user.update({
+      where: { id: visitor.user.id },
+      data: { deletedAt: new Date() },
+    });
 
     const next = await enter('parent-primary');
 

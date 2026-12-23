@@ -17,6 +17,7 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { ResendService, type SendEmailOptions } from '../../src/common/email/resend.service';
 import { PrismaService } from '../../src/common/prisma/prisma.service';
+import { deleteSchools } from './delete-schools';
 
 /** Lowest bcrypt cost: these fixtures only need a valid hash, not a slow one. */
 const FIXTURE_BCRYPT_ROUNDS = 4;
@@ -48,17 +49,22 @@ export class AccountsHarness {
     readonly scope: string,
   ) {}
 
-  static async start(name: string): Promise<AccountsHarness> {
+  /**
+   * @param keepsMailer keeps the real mail service, for the specs that watch
+   * what goes out themselves, by standing in for `fetch`.
+   */
+  static async start(name: string, { keepsMailer = false } = {}): Promise<AccountsHarness> {
     const outbox: SendEmailOptions[] = [];
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(ResendService)
-      .useValue({
+    const builder = Test.createTestingModule({ imports: [AppModule] });
+    if (!keepsMailer) {
+      builder.overrideProvider(ResendService).useValue({
         send: (options: SendEmailOptions) => {
           outbox.push(options);
           return Promise.resolve({ success: true });
         },
-      })
-      .compile();
+      });
+    }
+    const moduleRef = await builder.compile();
 
     const app = moduleRef.createNestApplication();
     app.useGlobalPipes(
@@ -95,8 +101,8 @@ export class AccountsHarness {
         ],
       },
     });
+    await deleteSchools(this.prisma, tenantIds);
     await this.prisma.user.deleteMany({ where: owned });
-    await this.prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
     await this.app.close();
   }
 

@@ -53,14 +53,16 @@ export class EmailVerificationService {
     // V1.6 — pre-auth deep link routes through /t/[slug]/verify-email so the
     // landing page is branded with the tenant theme. Fallback to generic
     // /verify-email if the user has no tenantSlug (legacy super_admin).
-    const { brand, tenantName, tenantSlug } = await this.loadBrandForUser(user.id);
+    const { brand, tenantId, tenantName, tenantSlug } = await this.loadBrandForUser(user.id);
     const verifyUrl = tenantSlug
       ? `${baseUrl}/t/${tenantSlug}/verify-email?token=${plaintext}`
       : `${baseUrl}/verify-email?token=${plaintext}`;
 
     const result = await this.resend.send({
+      tenantId,
+      kind: 'email-verification',
       to: user.email,
-      subject: `Confirmez votre adresse email — ${tenantName ?? 'École SaaS'}`,
+      subject: `Confirmez votre adresse email — ${tenantName ?? 'Klasso'}`,
       template: createElement(VerifyEmail, {
         firstName: user.firstName,
         verifyUrl,
@@ -154,17 +156,19 @@ export class EmailVerificationService {
    */
   private async loadBrandForUser(userId: string): Promise<{
     brand: TenantBrand;
+    tenantId: string | null;
     tenantName?: string;
     tenantSlug?: string;
   }> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { tenant: { select: { name: true, slug: true, brand: true } } },
+      select: { tenant: { select: { id: true, name: true, slug: true, brand: true } } },
     });
-    if (!u?.tenant) return { brand: DEFAULT_BRAND };
+    if (!u?.tenant) return { brand: DEFAULT_BRAND, tenantId: null };
     const stored = (u.tenant.brand ?? {}) as Partial<TenantBrand>;
     return {
       brand: { ...DEFAULT_BRAND, ...stored },
+      tenantId: u.tenant.id,
       tenantName: u.tenant.name,
       tenantSlug: u.tenant.slug,
     };

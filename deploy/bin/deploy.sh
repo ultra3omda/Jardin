@@ -30,8 +30,6 @@ readonly API_PROBE_PATH='/health'
 # Room for one more set of images, unpacked, plus what the rest of the server
 # needs to keep working: the disk is shared with other projects.
 readonly MIN_FREE_GB="${KLASSO_MIN_FREE_GB:-4}"
-readonly LOGS_TO_KEEP=20
-readonly LOG_POLL_SECONDS=0.2
 readonly SYSTEMD_DIR="${KLASSO_SYSTEMD_DIR:-/etc/systemd/system}"
 readonly CADDYFILE="${KLASSO_CADDYFILE:-/etc/caddy/Caddyfile}"
 readonly EXIT_ROLLED_BACK=1
@@ -51,25 +49,6 @@ dir="$(env_dir "$env")"
 images_file="$dir/images.env"
 previous_file="$dir/images.prev.env"
 candidate_file="$dir/images.next.env"
-
-# A deployment must reach its end, or its rollback, even if the CI loses its
-# connection half-way. The work runs in a session of its own and writes to a
-# file; the process the CI started only follows that file.
-run_detached() {
-  local logs_dir="$dir/logs" log_file worker code=0 stale
-  mkdir -p "$logs_dir"
-  log_file="$logs_dir/deploy-$(date -u +%Y%m%dT%H%M%SZ)-${sha:0:7}.log"
-  : > "$log_file"
-  while IFS= read -r stale; do
-    rm -f "$logs_dir/$stale"
-  done < <(find "$logs_dir" -maxdepth 1 -type f -name 'deploy-*.log' -printf '%f\n' | sort -r | tail -n "+$((LOGS_TO_KEEP + 1))")
-
-  KLASSO_DETACHED=1 setsid bash "$BIN_DIR/deploy.sh" "$env" "$sha" > "$log_file" 2>&1 < /dev/null &
-  worker=$!
-  tail --pid="$worker" --sleep-interval="$LOG_POLL_SECONDS" -n +1 -f "$log_file" || true
-  wait "$worker" || code=$?
-  exit "$code"
-}
 
 render_images() {
   printf 'API_IMAGE=%s-api:%s\n' "$KLASSO_IMAGE_PREFIX" "$sha"
@@ -152,8 +131,29 @@ report_outdated_files() {
 
 # From the new image, in a container of its own, while the current version keeps
 # serving: a migration that fails must not take the site down.
+#
+# Its output stays on the server. When existing data stops a migration, PostgreSQL
+# quotes the row, and the CI shows what this script prints in a public log.
 migrate_database() {
-  KLASSO_IMAGES_FILE="$candidate_file" compose "$env" run --rm -T api node_modules/.bin/prisma migrate deploy
+  local details name
+  details="$(new_log "$env" migration "${sha:0:7}")"
+  if KLASSO_IMAGES_FILE="$candidate_file" compose "$env" run --rm -T api \
+    node_modules/.bin/prisma migrate deploy > "$details" 2>&1; then
+    while IFS= read -r name; do
+      log "applied the migration $name"
+    done < <(sed -nE 's/^Applying migration `([A-Za-z0-9_-]+)`.*/\1/p' "$details")
+    rm -f "$details"
+    return 0
+  fi
+  name="$(sed -nE 's/^Migration name: ([A-Za-z0-9_-]+)$/\1/p; s/^The `([A-Za-z0-9_-]+)` migration started .*/\1/p' "$details" | head -n 1)"
+  log "failed migration: ${name:-unknown}. Details, on the server only: $details"
+  return 1
+}
+
+# The API, then the site once the API answers. Replaced together, neither starts
+# again until both have stopped, and visitors wait twice as long.
+replace_containers() {
+  compose "$env" up -d --wait api && compose "$env" up -d --remove-orphans
 }
 
 probe() { # url
@@ -175,8 +175,10 @@ is_healthy() {
   probe "http://127.0.0.1:$api_port$API_PROBE_PATH" && probe "http://127.0.0.1:$web_port$WEB_PROBE_PATH"
 }
 
-if [[ "${KLASSO_DETACHED:-}" != '1' ]] && command -v setsid > /dev/null 2>&1; then
-  run_detached
+# A deployment must reach its end, or its rollback, even if the CI loses its
+# connection half-way.
+if ! is_detached; then
+  run_detached "$(new_log "$env" deploy "${sha:0:7}")" "$BIN_DIR/deploy.sh" "$env" "$sha"
 fi
 
 lock_environment "$env"
@@ -220,7 +222,7 @@ fi
 mv "$candidate_file" "$images_file"
 
 # 4. Start it. A stack that does not start is treated like failed probes.
-if compose "$env" up -d --remove-orphans && is_healthy; then
+if replace_containers && is_healthy; then
   log "deployed $sha on $env"
   prune_images
   exit 0
@@ -229,7 +231,7 @@ fi
 if [[ "$had_previous" == 'yes' && -f "$previous_file" ]]; then
   log "restoring the previous version on $env"
   cp "$previous_file" "$images_file"
-  compose "$env" up -d --remove-orphans || log "the previous version did not start either: manual action needed on $env"
+  replace_containers || log "the previous version did not start either: manual action needed on $env"
   exit "$EXIT_ROLLED_BACK"
 fi
 

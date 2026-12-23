@@ -27,6 +27,5 @@ import { MessagingService } from './messaging.service';
   ],
   controllers: [MessagingController],
   providers: [MessagingService, MessagingGateway],
-  exports: [MessagingService],
 })
 export class MessagingModule {}

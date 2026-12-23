@@ -23,7 +23,7 @@ const RECIPIENT_SELECT = {
   id: true,
   email: true,
   firstName: true,
-  tenant: { select: { name: true, slug: true, brand: true } },
+  tenant: { select: { id: true, name: true, slug: true, brand: true } },
 } satisfies Prisma.UserSelect;
 
 type Recipient = Prisma.UserGetPayload<{ select: typeof RECIPIENT_SELECT }>;
@@ -145,8 +145,10 @@ export class PasswordRecoveryService {
       );
       const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
       const result = await this.resend.send({
+        tenantId: tenant?.id ?? null,
+        kind: 'password-reset',
         to: email,
-        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'École SaaS'}`,
+        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'Klasso'}`,
         template: createElement(ResetPasswordEmail, {
           firstName,
           resetUrl,
