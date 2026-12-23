@@ -26,6 +26,13 @@ vi.mock('@testing-library/react', async (original) => {
 });
 
 /**
+ * The links and the router of the site need a mounted Next.js router. In a test a link is a
+ * plain one, without the language in its address, and the router goes nowhere: it remembers
+ * where it was sent. A test that wants something else writes its own `vi.mock` of the module.
+ */
+vi.mock('@/i18n/routing', () => import('./lib/api/__tests__/fake-navigation'));
+
+/**
  * jsdom has the <dialog> element and its `open` attribute, but none of its methods. This adds
  * what `components/ui/use-modal-dialog.ts` asks of the browser. Moving and returning the focus
  * or handling Escape is not faked here: tests must see our own code do it.

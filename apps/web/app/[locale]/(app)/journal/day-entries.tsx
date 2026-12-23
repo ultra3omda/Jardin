@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
@@ -26,6 +27,7 @@ export interface DayEntriesProps {
 
 /** What is written about the children for one day. */
 export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps) {
+  const t = useTranslations('journal');
   const [page, setPage] = useState(1);
   const [removing, setRemoving] = useState<DailyLog | null>(null);
   const { data, isLoading, isError, refetch } = useResource(
@@ -76,7 +78,7 @@ export function DayEntries({ classId, date, onEdit, onSeeDay }: DayEntriesProps)
         page={page}
         pageSize={PAGE_SIZE}
         total={total}
-        noun="entrée"
+        counted={t('count', { count: total })}
         onPage={setPage}
       />
       {removing && (

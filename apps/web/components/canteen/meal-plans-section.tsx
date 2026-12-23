@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -36,6 +37,7 @@ function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
 }
 
 export function MealPlansSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('canteen');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -86,7 +88,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         description="Un régime par élève (allergies, restrictions)."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
         list={list}
-        counted={['régime', 'régimes']}
+        counted={(count) => t('dietCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les régimes."
         emptyTitle="Aucun régime"

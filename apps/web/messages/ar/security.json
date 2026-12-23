@@ -1,0 +1,5 @@
+{
+  "drillCount": "{count, plural, zero {لا توجد تمارين} one {تمرين واحد} two {تمرينان} few {{count} تمارين} many {{count} تمرينًا} other {{count} تمرين}}",
+  "incidentCount": "{count, plural, zero {لا توجد حوادث} one {حادثة واحدة} two {حادثتان} few {{count} حوادث} many {{count} حادثة} other {{count} حادثة}}",
+  "visitCount": "{count, plural, zero {لا توجد زيارات} one {زيارة واحدة} two {زيارتان} few {{count} زيارات} many {{count} زيارة} other {{count} زيارة}}"
+}

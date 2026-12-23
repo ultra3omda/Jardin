@@ -10,6 +10,10 @@ import fr from '@/messages/fr/index';
 export const LOCALES: Locale[] = ['fr', 'en', 'es', 'ar'];
 export const MESSAGES = { fr, en, es, ar };
 
+function fail(error: Error): never {
+  throw error;
+}
+
 /** `ui` with the real texts of a language; a missing text fails the test. */
 export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
   return (
@@ -17,9 +21,7 @@ export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
       locale={locale}
       messages={MESSAGES[locale]}
       timeZone="Africa/Tunis"
-      onError={(error) => {
-        throw error;
-      }}
+      onError={fail}
     >
       {ui}
     </NextIntlClientProvider>

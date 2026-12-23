@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
@@ -22,6 +23,7 @@ function byDay(entries: DailyLog[]): [day: string, entries: DailyLog[]][] {
 
 /** Read-only view for parents: the last days of their children. */
 export function FamilyJournal() {
+  const t = useTranslations('journal');
   const userId = useAuthStore((s) => s.user?.id);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useResource(
@@ -59,7 +61,7 @@ export function FamilyJournal() {
           page={page}
           pageSize={PAGE_SIZE}
           total={data?.total ?? 0}
-          noun="entrée"
+          counted={t('count', { count: data?.total ?? 0 })}
           onPage={setPage}
         />
       </div>

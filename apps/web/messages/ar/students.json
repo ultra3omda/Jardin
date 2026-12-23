@@ -1,0 +1,12 @@
+{
+  "relations": {
+    "MOTHER": "الأم",
+    "FATHER": "الأب",
+    "LEGAL_GUARDIAN": "الوصيّ القانوني",
+    "OTHER": "آخر"
+  },
+  "searchByName": "ابحث بالاسم أو اللقب…",
+  "filterByClass": "{schoolType, select, kindergarten {التصفية حسب المجموعة} other {التصفية حسب القسم}}",
+  "allClasses": "{schoolType, select, kindergarten {كل المجموعات} other {كل الأقسام}}",
+  "withoutClass": "{schoolType, select, kindergarten {دون مجموعة} other {دون قسم}}"
+}

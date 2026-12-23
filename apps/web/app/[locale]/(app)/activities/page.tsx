@@ -1,6 +1,7 @@
 'use client';
 
 import { Inbox } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
@@ -28,6 +29,7 @@ interface Opened {
 }
 
 export default function ActivitiesPage() {
+  const t = useTranslations('activities');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const [search, setSearch] = useState('');
@@ -75,7 +77,7 @@ export default function ActivitiesPage() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun="activité"
+            counted={t('count', { count: data.total })}
             onPage={setPage}
           />
         </>

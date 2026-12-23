@@ -1,6 +1,7 @@
 'use client';
 import type * as React from 'react';
 
+import { useTranslations } from 'next-intl';
 import { Fragment, cloneElement, isValidElement, useId } from 'react';
 import type { InputHTMLAttributes, ReactElement, ReactNode } from 'react';
 import { Link } from '@/i18n/routing';
@@ -27,11 +28,12 @@ export function FormPage({
   onSubmit,
   submitting = false,
   error,
-  submitLabel = 'Enregistrer',
+  submitLabel,
   cancelHref,
   onCancel,
   children,
 }: FormPageProps) {
+  const t = useTranslations('common');
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       {title ? <PageHeader title={title} description={description} /> : null}
@@ -43,15 +45,15 @@ export function FormPage({
       <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-paper-50/90 px-2 py-3 backdrop-blur">
         {cancelHref ? (
           <Link href={cancelHref as never} className="text-sm font-medium text-muted-foreground hover:underline">
-            Annuler
+            {t('cancel')}
           </Link>
         ) : onCancel ? (
           <button type="button" onClick={onCancel} className="text-sm font-medium text-muted-foreground hover:underline">
-            Annuler
+            {t('cancel')}
           </button>
         ) : null}
         <Button type="submit" disabled={submitting}>
-          {submitting ? 'Veuillez patienter…' : submitLabel}
+          {submitting ? t('pleaseWait') : (submitLabel ?? t('save'))}
         </Button>
       </div>
     </form>
@@ -60,11 +62,12 @@ export function FormPage({
 
 /** Section de formulaire (légende + champs). */
 export function FormSection({ legend, optional, children }: { legend: string; optional?: boolean; children: ReactNode }) {
+  const t = useTranslations('common');
   return (
     <fieldset className="space-y-4">
       <legend className="text-sm font-semibold text-navy-900">
         {legend}
-        {optional ? <span className="ms-1 text-xs font-normal text-muted-foreground">(optionnel)</span> : null}
+        {optional ? <span className="ms-1 text-xs font-normal text-muted-foreground">{t('optional')}</span> : null}
       </legend>
       {children}
     </fieldset>

@@ -19,5 +19,20 @@
     "schoolYear": "اكتب السنة الدراسية هكذا: 2026-2027",
     "endBeforeStart": "يجب أن تكون النهاية بعد البداية.",
     "invalid": "تحقّق من هذه الخانة."
+  },
+  "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
+  "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
+  "chosenStudent": "{schoolType, select, kindergarten {الطفل المختار} other {التلميذ المختار}}",
+  "noStudent": "{schoolType, select, kindergarten {لا يوجد أطفال.} other {لا يوجد تلاميذ.}}",
+  "noStudentNamed": "{schoolType, select, kindergarten {لا يوجد طفل يطابق «{text}».} other {لا يوجد تلميذ يطابق «{text}».}}",
+  "studentsNotLoaded": "{schoolType, select, kindergarten {تعذّر تحميل قائمة الأطفال.} other {تعذّر تحميل قائمة التلاميذ.}}",
+  "chosenOf": "{label} ({chosen} من {total})",
+  "media": {
+    "photo": "الصورة {number}",
+    "film": "الفيديو {number}",
+    "removePhoto": "إزالة الصورة {number}",
+    "removeFilm": "إزالة الفيديو {number}",
+    "tooMany": "{label}: {max} على الأكثر. اختر {room} على الأكثر.",
+    "notSent": "لم يُرسَل أحد الملفات."
   }
 }

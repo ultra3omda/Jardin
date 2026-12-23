@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -44,6 +45,7 @@ function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<Infirm
 }
 
 export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('health');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -99,7 +101,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
           canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau passage</Button> : undefined
         }
         list={list}
-        counted={['passage', 'passages']}
+        counted={(count) => t('visitCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les passages."
         emptyTitle="Aucun passage à l'infirmerie"

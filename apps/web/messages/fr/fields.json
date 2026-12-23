@@ -19,5 +19,20 @@
     "schoolYear": "Écrivez l'année scolaire ainsi : 2026-2027",
     "endBeforeStart": "La fin doit être après le début.",
     "invalid": "Vérifiez ce champ."
+  },
+  "students": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
+  "searchStudent": "{schoolType, select, kindergarten {Rechercher un enfant} other {Rechercher un élève}}",
+  "chosenStudent": "{schoolType, select, kindergarten {Enfant sélectionné} other {Élève sélectionné}}",
+  "noStudent": "{schoolType, select, kindergarten {Aucun enfant.} other {Aucun élève.}}",
+  "noStudentNamed": "{schoolType, select, kindergarten {Aucun enfant pour « {text} ».} other {Aucun élève pour « {text} ».}}",
+  "studentsNotLoaded": "{schoolType, select, kindergarten {Impossible de charger les enfants.} other {Impossible de charger les élèves.}}",
+  "chosenOf": "{label} ({chosen} sur {total})",
+  "media": {
+    "photo": "Photo {number}",
+    "film": "Film {number}",
+    "removePhoto": "Retirer la photo {number}",
+    "removeFilm": "Retirer le film {number}",
+    "tooMany": "{label} : {max} au plus. Choisissez-en {room} au maximum.",
+    "notSent": "Un fichier n'est pas envoyé."
   }
 }

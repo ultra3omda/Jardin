@@ -1,6 +1,7 @@
 'use client';
 
 import { Eye } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
@@ -13,6 +14,7 @@ const PAGE_SIZE = 20;
 
 /** Read-only view for parents: what the educators noticed and shared about their children. */
 export function FamilyObservations() {
+  const t = useTranslations('observations');
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useResource(
     [...OBSERVATIONS_KEY, 'my-children', page],
@@ -44,7 +46,7 @@ export function FamilyObservations() {
           page={page}
           pageSize={PAGE_SIZE}
           total={total}
-          noun="observation"
+          counted={t('count', { count: total })}
           onPage={setPage}
         />
       </div>

@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { FormField } from '@/components/crud/form-page';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { RELATION_LABELS, RelationOptions } from '@/components/students/relation-options';
+import { RelationOptions } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -59,6 +60,7 @@ function Children({ parent }: Pick<Props, 'parent'>) {
     ['parent-relations', { parentUserId: parent.id }],
     (token) => listParentRelations(token, { parentUserId: parent.id }),
   );
+  const tRelation = useTranslations('students.relations');
 
   if (isError) return <ErrorRetry message="Impossible de charger les enfants." onRetry={refetch} />;
   if (!data) return <Skeleton className="h-16 w-full" />;
@@ -73,9 +75,7 @@ function Children({ parent }: Pick<Props, 'parent'>) {
             <span>
               <span className="font-medium text-navy-900">{nameOf(link)}</span>{' '}
               <span className="text-xs text-muted-foreground">
-                {[link.student?.classroom, RELATION_LABELS[link.relationType]]
-                  .filter(Boolean)
-                  .join(', ')}
+                {[link.student?.classroom, tRelation(link.relationType)].filter(Boolean).join(', ')}
               </span>
             </span>
             <Button

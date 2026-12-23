@@ -1,0 +1,12 @@
+{
+  "relations": {
+    "MOTHER": "Mother",
+    "FATHER": "Father",
+    "LEGAL_GUARDIAN": "Legal guardian",
+    "OTHER": "Other"
+  },
+  "searchByName": "Search by first or last name…",
+  "filterByClass": "{schoolType, select, kindergarten {Filter by group} other {Filter by class}}",
+  "allClasses": "{schoolType, select, kindergarten {All groups} other {All classes}}",
+  "withoutClass": "{schoolType, select, kindergarten {No group} other {No class}}"
+}

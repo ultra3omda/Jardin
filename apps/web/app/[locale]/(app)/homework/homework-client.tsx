@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
@@ -21,6 +22,7 @@ const PAGE_SIZE = 25;
 
 /** The homework of the classes someone follows: to give, to correct, to follow. */
 export function HomeworkClient() {
+  const t = useTranslations('homework');
   const [classId, setClassId] = useState('');
   const [page, setPage] = useState(1);
   const [isCreating, setCreating] = useState(false);
@@ -67,7 +69,7 @@ export function HomeworkClient() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun="devoir"
+            counted={t('count', { count: data.total })}
             onPage={setPage}
           />
         </>

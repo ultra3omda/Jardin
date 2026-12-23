@@ -1,6 +1,7 @@
 'use client';
 
 import { matchesSearch } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { forwardRef, useMemo, useState } from 'react';
 
 import { Combobox, type ComboboxFieldProps } from './combobox';
@@ -28,6 +29,7 @@ export const ComboPicker = forwardRef<HTMLButtonElement, Props>(function ComboPi
   { options, value, onChange, placeholder, emptyText, ...field },
   ref,
 ) {
+  const t = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -47,15 +49,15 @@ export const ComboPicker = forwardRef<HTMLButtonElement, Props>(function ComboPi
       value={value}
       onChange={onChange}
       valueLabel={selected?.label ?? value}
-      placeholder={placeholder ?? 'Sélectionner…'}
+      placeholder={placeholder ?? t('choose')}
       open={open}
       onOpenChange={setOpen}
       list={{
         search,
         onSearchChange: setSearch,
-        searchLabel: 'Rechercher',
+        searchLabel: t('search'),
         options: filtered,
-        message: filtered.length === 0 ? (emptyText ?? 'Aucun résultat.') : undefined,
+        message: filtered.length === 0 ? (emptyText ?? t('noResult')) : undefined,
       }}
     />
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { Inbox } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FilterSelect } from '@/components/crud/filter-select';
@@ -34,6 +35,7 @@ interface Shown {
 
 /** The incidents of the school; for a parent, those of their children. */
 export default function DisciplinePage() {
+  const t = useTranslations('discipline');
   const role = useAuthStore((s) => s.user?.role);
   const isDirection = role === 'SCHOOL_ADMIN';
   const canReport = isDirection || role === 'TEACHER';
@@ -73,7 +75,7 @@ export default function DisciplinePage() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun="incident"
+            counted={t('count', { count: data.total })}
             onPage={(next) => setShown({ status, page: next })}
           />
         </>

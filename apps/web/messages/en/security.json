@@ -1,0 +1,5 @@
+{
+  "drillCount": "{count, plural, one {{count} drill} other {{count} drills}}",
+  "incidentCount": "{count, plural, one {{count} incident} other {{count} incidents}}",
+  "visitCount": "{count, plural, one {{count} visit} other {{count} visits}}"
+}

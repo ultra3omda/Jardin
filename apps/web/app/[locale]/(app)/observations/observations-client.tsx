@@ -1,6 +1,7 @@
 'use client';
 
 import { Eye } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
@@ -35,6 +36,7 @@ type ObservationAction = 'share' | 'edit' | 'delete';
 
 /** What the staff reads about the pupils; the direction and the teachers write it. */
 export function ObservationsClient() {
+  const t = useTranslations('observations');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const [choice, setChoice] = useState(EVERYTHING);
@@ -82,7 +84,7 @@ export function ObservationsClient() {
             page={page}
             pageSize={PAGE_SIZE}
             total={data.total}
-            noun="observation"
+            counted={t('count', { count: data.total })}
             onPage={setPage}
           />
         </>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -51,6 +52,7 @@ function toFormValues(i: SecurityIncident, clock: SchoolClock): Partial<Security
 }
 
 export function IncidentsSection() {
+  const t = useTranslations('security');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -110,7 +112,7 @@ export function IncidentsSection() {
         description="Intrusions, vols, blessures et autres incidents."
         action={<Button onClick={() => setCreateOpen(true)}>Signaler un incident</Button>}
         list={list}
-        counted={['incident', 'incidents']}
+        counted={(count) => t('incidentCount', { count })}
         searchLabel="Rechercher un incident"
         errorMessage="Impossible de charger les incidents."
         emptyTitle="Aucun incident"

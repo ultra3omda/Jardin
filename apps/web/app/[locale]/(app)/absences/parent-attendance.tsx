@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarCheck } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
@@ -13,6 +14,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 
 /** Read-only view for parents: what was recorded for their children. */
 export function ParentAttendance() {
+  const t = useTranslations('rollCall');
   const userId = useAuthStore((s) => s.user?.id);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useResource(
@@ -68,7 +70,7 @@ export function ParentAttendance() {
         page={page}
         pageSize={HISTORY_PAGE_SIZE}
         total={data?.total ?? 0}
-        noun="pointage"
+        counted={t('count', { count: data?.total ?? 0 })}
         onPage={setPage}
       />
     </ResourceListPage>

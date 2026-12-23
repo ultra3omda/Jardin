@@ -1,21 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { ListPagination } from '../list-pagination';
 
 function List({ first = 1, totals }: { first?: number; totals: number[] }) {
+  const t = useTranslations('homework');
   const [page, setPage] = useState(first);
   const [step, setStep] = useState(0);
+  const total = totals[step] ?? 0;
   return (
     <>
       <button onClick={() => setStep(step + 1)}>Supprimer</button>
       <ListPagination
         page={page}
         pageSize={10}
-        total={totals[step] ?? 0}
-        noun="devoir"
+        total={total}
+        counted={t('count', { count: total })}
         onPage={setPage}
       />
     </>

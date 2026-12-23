@@ -1,0 +1,3 @@
+{
+  "assignmentCount": "{count, plural, zero {لا توجد تعيينات} one {تعيين واحد} two {تعيينان} few {{count} تعيينات} many {{count} تعيينًا} other {{count} تعيين}}"
+}

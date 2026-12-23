@@ -1,6 +1,8 @@
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { Tabs, type TabDef } from '@/components/ui/tabs';
@@ -17,7 +19,7 @@ interface Props {
   defaultTab?: string;
 }
 
-/** Gabarit de fiche : retour + header (+ avatar/actions) + onglets + contenu. */
+/** The page of one person or thing: the way back, its name, and what is known of it by tabs. */
 export function DetailPage({
   backHref,
   backLabel,
@@ -32,8 +34,12 @@ export function DetailPage({
   const [active, setActive] = useState(defaultTab ?? tabs[0]?.id ?? '');
   return (
     <div className="space-y-5">
-      <Link href={backHref as never} className="text-sm font-medium text-primary hover:underline">
-        ← {backLabel}
+      <Link
+        href={backHref as never}
+        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        {backLabel}
       </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-4">

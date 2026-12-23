@@ -22,11 +22,28 @@ const FORMS: Record<Locale, string> = {
 /** Written in the language of the other readers of the page. */
 const IN_ANOTHER_LANGUAGE = ['landing.hero.subtitleAr'];
 
-function textsOf(value: unknown, path = ''): [path: string, text: string][] {
+type Entry = [path: string, text: string];
+
+function textsOf(value: unknown, path = ''): Entry[] {
   if (typeof value !== 'object' || value === null) return [[path, String(value)]];
   return Object.entries(value).flatMap(([key, child]) =>
     textsOf(child, path ? `${path}.${key}` : key),
   );
+}
+
+const TWO_SCHOOLS = '{schoolType, select, kindergarten {';
+
+/** A text with words of its own for a kindergarten (`useSchoolTexts`) counts as two. */
+function sayingsOf(texts: object): Entry[] {
+  return textsOf(texts).flatMap(([path, text]): Entry[] => {
+    if (!text.startsWith(TWO_SCHOOLS)) return [[path, text]];
+    let [end, depth] = [TWO_SCHOOLS.length, 1];
+    for (; depth > 0; end += 1) depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0;
+    return [
+      [`${path} (kindergarten)`, text.slice(TWO_SCHOOLS.length, end - 1)],
+      [`${path} (school)`, text.slice(end + ' other {'.length, -2)],
+    ];
+  });
 }
 
 const variablesOf = (text: string) =>
@@ -37,9 +54,16 @@ const formsOf = (text: string) =>
     ? [...text.matchAll(/\b(zero|one|two|few|many|other) \{/g)].map(([, form]) => form).join()
     : 'none';
 
+/** More than one word: a single one may be the same in two languages, as « menu » is. */
+const isSentence = (text: string) =>
+  text
+    .replace(/\{\w+, plural,/g, '')
+    .split(/\b(?:zero|one|two|few|many|other) \{/)
+    .some((form) => (form.replace(/\{\w+\}/g, '').match(/\p{L}{2,}/gu) ?? []).length > 1);
+
 /** What the words of a text must carry along, whatever the language. */
 const describeTexts = (texts: object, read: (text: string) => unknown) =>
-  Object.fromEntries(textsOf(texts).map(([path, text]) => [path, read(text)]));
+  Object.fromEntries(sayingsOf(texts).map(([path, text]) => [path, read(text)]));
 
 describe('the texts of the site', () => {
   it.each(TRANSLATIONS)('are all there in %s, with the variables and tags of French', (locale) => {
@@ -55,7 +79,7 @@ describe('the texts of the site', () => {
   });
 
   it('have both forms of a number in French', () => {
-    const forms = new Set(textsOf(fr).map(([, text]) => formsOf(text)));
+    const forms = new Set(sayingsOf(fr).map(([, text]) => formsOf(text)));
     expect([...forms].filter((form) => form !== 'none' && form !== FORMS.fr)).toEqual([]);
   });
 
@@ -69,15 +93,16 @@ describe('the texts of the site', () => {
       }) as unknown as { rich: (path: string, values: object) => unknown };
       const values = variablesOf(text).map((name) => [name, name === 'count' ? 3 : name]);
       const tags = tagsOf(text).map((tag) => [tag.replace(/\W/g, ''), (inside: string) => inside]);
-      t.rich(path, Object.fromEntries([...values, ...tags]));
+      for (const schoolType of ['kindergarten', 'other']) {
+        t.rich(path, { ...Object.fromEntries([...values, ...tags]), schoolType });
+      }
     }
     expect(failures).toEqual([]);
   });
 
   it.each(TRANSLATIONS)('are not left in French in %s', (locale) => {
-    const french = new Map(textsOf(fr));
-    const isSentence = (text: string) => (text.match(/\p{L}{2,}/gu) ?? []).length > 1;
-    const forgotten = textsOf(MESSAGES[locale]).filter(
+    const french = new Map(sayingsOf(fr));
+    const forgotten = sayingsOf(MESSAGES[locale]).filter(
       ([path, text]) =>
         french.get(path) === text && isSentence(text) && !IN_ANOTHER_LANGUAGE.includes(path),
     );

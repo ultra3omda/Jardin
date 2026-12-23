@@ -62,7 +62,8 @@ describe('Enrolments', () => {
 
     await user.selectOptions(screen.getByLabelText('Filtrer par classe'), 'c7');
 
-    expect(await screen.findByText(/^40 élèves · page 1\/2$/)).toBeInTheDocument();
+    expect(await screen.findByText('40 élèves')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 sur 2')).toBeInTheDocument();
     expect(screen.getByText('600 élèves inscrits')).toBeInTheDocument();
   });
 

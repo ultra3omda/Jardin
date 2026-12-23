@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FilePick } from './file-pick';
 import { NotSaved } from './not-saved';
 import { useFileSending } from './use-file-sending';
@@ -36,6 +38,7 @@ export function MediaField({
   onRemove,
   onSending,
 }: MediaFieldProps) {
+  const t = useTranslations('fields.media');
   const room = max - media.length;
   const { sendAll, isSending, error, isTooMany } = useFileSending({
     room,
@@ -63,10 +66,10 @@ export function MediaField({
       )}
       {isTooMany && (
         <p role="alert" className="text-xs text-destructive">
-          {`${label} : ${max} au plus. Choisissez-en ${room} au maximum.`}
+          {t('tooMany', { label, max, room })}
         </p>
       )}
-      <NotSaved what="Un fichier n'est pas envoyé." error={error} />
+      <NotSaved what={t('notSent')} error={error} />
     </section>
   );
 }
@@ -80,6 +83,8 @@ function MediaItem({
   number: number;
   onRemove: () => void;
 }) {
+  const t = useTranslations('fields.media');
+  const tCommon = useTranslations('common');
   const isPhoto = kind === 'PHOTO';
   return (
     <li className="overflow-hidden rounded-md border bg-muted/30">
@@ -87,21 +92,21 @@ function MediaItem({
         // eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known
         <img
           src={url}
-          alt={`Photo ${number}`}
+          alt={t('photo', { number })}
           className="aspect-square w-full object-cover text-xs"
         />
       ) : (
         <p className="flex aspect-square w-full items-center justify-center text-sm">
-          Film {number}
+          {t('film', { number })}
         </p>
       )}
       <button
         type="button"
-        aria-label={isPhoto ? `Retirer la photo ${number}` : `Retirer le film ${number}`}
+        aria-label={t(isPhoto ? 'removePhoto' : 'removeFilm', { number })}
         onClick={onRemove}
         className="w-full px-2 py-1.5 text-xs font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        Retirer
+        {tCommon('remove')}
       </button>
     </li>
   );

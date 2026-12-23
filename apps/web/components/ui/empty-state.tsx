@@ -1,7 +1,8 @@
 import React from 'react';
-import Link from 'next/link';
-import { cn } from '@/lib/utils';
+
 import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/routing';
+import { cn } from '@/lib/utils';
 
 type ActionWithHref = { label: string; href: string };
 type ActionWithClick = { label: string; onClick: () => void };

@@ -1,0 +1,5 @@
+{
+  "recordCount": "{count, plural, zero {لا توجد ملفات} one {ملف واحد} two {ملفان} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}}",
+  "visitCount": "{count, plural, zero {لا توجد زيارات} one {زيارة واحدة} two {زيارتان} few {{count} زيارات} many {{count} زيارة} other {{count} زيارة}}",
+  "vaccinationCount": "{count, plural, zero {لا توجد تلقيحات} one {تلقيح واحد} two {تلقيحان} few {{count} تلقيحات} many {{count} تلقيحًا} other {{count} تلقيح}}"
+}

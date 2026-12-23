@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
 
 export interface ConfirmDialogProps {
   open: boolean;
-  /** Short, action-oriented title (e.g. "Supprimer cet élève ?"). */
+  /** The question, with what it is about: « Supprimer la ligne Nord ? ». */
   title: string;
   /** Optional body explaining the consequence. */
   description?: string;
@@ -28,13 +30,14 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirmer',
-  cancelLabel = 'Annuler',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const t = useTranslations('common');
   return (
     <Modal
       open={open}
@@ -47,7 +50,7 @@ export function ConfirmDialog({
     >
       <ModalActions className="mt-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
-          {cancelLabel}
+          {cancelLabel ?? t('cancel')}
         </Button>
         <Button
           type="button"
@@ -55,7 +58,7 @@ export function ConfirmDialog({
           onClick={onConfirm}
           disabled={loading}
         >
-          {loading ? 'Veuillez patienter…' : confirmLabel}
+          {loading ? t('pleaseWait') : (confirmLabel ?? t('confirm'))}
         </Button>
       </ModalActions>
     </Modal>

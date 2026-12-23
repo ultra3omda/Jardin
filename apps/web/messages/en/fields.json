@@ -19,5 +19,20 @@
     "schoolYear": "Write the school year like this: 2026-2027",
     "endBeforeStart": "The end must be after the start.",
     "invalid": "Check this field."
+  },
+  "students": "{schoolType, select, kindergarten {Children} other {Students}}",
+  "searchStudent": "{schoolType, select, kindergarten {Search for a child} other {Search for a student}}",
+  "chosenStudent": "{schoolType, select, kindergarten {Chosen child} other {Chosen student}}",
+  "noStudent": "{schoolType, select, kindergarten {No children.} other {No students.}}",
+  "noStudentNamed": "{schoolType, select, kindergarten {No child matches “{text}”.} other {No student matches “{text}”.}}",
+  "studentsNotLoaded": "{schoolType, select, kindergarten {The children could not be loaded.} other {The students could not be loaded.}}",
+  "chosenOf": "{label} ({chosen} of {total})",
+  "media": {
+    "photo": "Photo {number}",
+    "film": "Video {number}",
+    "removePhoto": "Remove photo {number}",
+    "removeFilm": "Remove video {number}",
+    "tooMany": "{label}: no more than {max}. Choose at most {room}.",
+    "notSent": "A file was not sent."
   }
 }

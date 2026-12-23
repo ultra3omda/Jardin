@@ -1,20 +1,19 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import type { RelationType } from '@/lib/api/parent-relations';
 
-/** Who somebody is to the child. */
-export const RELATION_LABELS: Record<RelationType, string> = {
-  MOTHER: 'Mère',
-  FATHER: 'Père',
-  LEGAL_GUARDIAN: 'Tuteur légal',
-  OTHER: 'Autre',
-};
+const RELATIONS: RelationType[] = ['MOTHER', 'FATHER', 'LEGAL_GUARDIAN', 'OTHER'];
 
-/** The `<option>`s of a `<select>` that asks it. */
+/** The `<option>`s of a `<select>` that asks who somebody is to the child. */
 export function RelationOptions() {
+  const t = useTranslations('students.relations');
   return (
     <>
-      {Object.entries(RELATION_LABELS).map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
+      {RELATIONS.map((relation) => (
+        <option key={relation} value={relation}>
+          {t(relation)}
         </option>
       ))}
     </>

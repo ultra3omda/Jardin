@@ -1,6 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,7 @@ function OpenModal({
   closeButton = true,
   children,
 }: Omit<ModalProps, 'open'>) {
+  const t = useTranslations('common');
   const id = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
   const dialogProps = useModalDialog({ onClose, dismissible, focusWithin: bodyRef });
@@ -104,7 +106,7 @@ function OpenModal({
               variant="ghost"
               size="icon"
               className="-me-2 -mt-1.5 shrink-0"
-              aria-label="Fermer la fenêtre"
+              aria-label={t('closeWindow')}
               onClick={onClose}
             >
               <X className="h-5 w-5" aria-hidden="true" />

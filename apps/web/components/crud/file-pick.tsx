@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 export interface FilePickProps {
   /** "Ajouter des photos" */
   label: string;
@@ -12,6 +14,7 @@ export interface FilePickProps {
 
 /** A button that opens the files of the device, and says while they are being sent. */
 export function FilePick({ label, accept, multiple, isSending, onPick }: FilePickProps) {
+  const t = useTranslations('common');
   return (
     <label className="inline-flex cursor-pointer items-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-muted/40">
       <input
@@ -27,7 +30,7 @@ export function FilePick({ label, accept, multiple, isSending, onPick }: FilePic
           onPick(files);
         }}
       />
-      {isSending ? 'Envoi…' : label}
+      {isSending ? t('sending') : label}
     </label>
   );
 }

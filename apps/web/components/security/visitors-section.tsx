@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -35,6 +36,7 @@ function toFormValues(v: VisitorLog, clock: SchoolClock): Partial<VisitorLogValu
 }
 
 export function VisitorsSection() {
+  const t = useTranslations('security');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -89,7 +91,7 @@ export function VisitorsSection() {
         description="Entrées et sorties des visiteurs."
         action={<Button onClick={() => setCreateOpen(true)}>Enregistrer un visiteur</Button>}
         list={list}
-        counted={['visite', 'visites']}
+        counted={(count) => t('visitCount', { count })}
         searchLabel="Rechercher un visiteur"
         errorMessage="Impossible de charger le journal."
         emptyTitle="Aucun visiteur"
