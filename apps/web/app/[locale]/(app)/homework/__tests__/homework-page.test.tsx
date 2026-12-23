@@ -200,6 +200,24 @@ describe('The homework given by a teacher', () => {
     ]);
   });
 
+  it('is given once, even when the button is clicked twice in a row', async () => {
+    openSchool({ items: [], onWrite: () => homework('h1', 'Lecture') });
+    renderScreen(<HomeworkPage />);
+    await open('Nouveau devoir');
+    await userEvent.selectOptions(
+      within(screen.getByRole('dialog')).getByLabelText(/Classe/),
+      'c1',
+    );
+    type(/Titre/, 'Lecture');
+    type(/Consigne/, 'Lire la page 12.');
+    const create = screen.getByRole('button', { name: 'Créer' });
+    fireEvent.click(create);
+    fireEvent.click(create);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent()).toHaveLength(1);
+  });
+
   it('stays in the form when it is not saved, with the reason', async () => {
     openSchool({ items: [], onWrite: () => refuse(503) });
     renderScreen(<HomeworkPage />);
@@ -217,6 +235,9 @@ describe('The homework given by a teacher', () => {
       "Le devoir n'est pas enregistré.",
     );
     expect(screen.getByLabelText<HTMLInputElement>(/Titre/).value).toBe('Lecture');
+
+    await press('Créer');
+    await waitFor(() => expect(sent()).toHaveLength(2));
   });
 
   it('says what is missing before it is sent', async () => {

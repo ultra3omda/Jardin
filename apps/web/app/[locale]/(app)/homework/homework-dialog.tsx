@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { dayAfter, useSchoolTimeZone, useTaughtClasses, withClass } from '@/lib/api/classroom';
 import { createHomework, HOMEWORK_KEY, updateHomework, type Homework } from '@/lib/api/homework';
 import { listSubjects } from '@/lib/api/subjects';
@@ -64,6 +65,7 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
       onClose();
     },
   });
+  const save = useSendOnce(saving.mutate);
 
   return (
     <CrudModal
@@ -87,7 +89,7 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
         }}
         subjects={subjects}
         isFollowed={(homework?.submissionCount ?? 0) > 0}
-        onSubmit={(values) => saving.mutate(values)}
+        onSubmit={save}
         onCancel={onClose}
       />
     </CrudModal>

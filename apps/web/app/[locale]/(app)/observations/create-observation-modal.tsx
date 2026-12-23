@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { MediaField } from '@/components/crud/media-field';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -82,11 +83,12 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
       onClose();
     },
   });
+  const save = useSendOnce(saving.mutate);
 
   return (
     <CrudModal open title="Nouvelle observation" onClose={onClose} dismissible={false}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit((values) => saving.mutate(values))} className="space-y-4">
+        <form onSubmit={form.handleSubmit(save)} className="space-y-4">
           <ObservationAudience />
           <FormField
             control={form.control}

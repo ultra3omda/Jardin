@@ -12,6 +12,7 @@ import {
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DailyLogForm } from '@/components/crud/daily-log-form';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
@@ -132,6 +133,7 @@ function EntryDialog({
       onSaved(date);
     },
   });
+  const save = useSendOnce(saving.mutate);
 
   return (
     <CrudModal
@@ -145,7 +147,7 @@ function EntryDialog({
         day={day}
         pending={saving.isPending}
         notSaved={<NotSaved what="L'entrée n'est pas enregistrée." error={saving.error} />}
-        onSubmit={(writing) => saving.mutate(writing)}
+        onSubmit={save}
         onCancel={onClose}
       />
     </CrudModal>

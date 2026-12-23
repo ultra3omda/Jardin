@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ActivityForm } from '@/components/crud/activity-form';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { createActivity, updateActivity, type Activity } from '@/lib/api/activities';
 import { useClassChoices, useSchoolTimeZone, withClass } from '@/lib/api/classroom';
 import { listTeachers } from '@/lib/api/staff';
@@ -66,6 +67,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
       onClose();
     },
   });
+  const save = useSendOnce(saving.mutate);
 
   return (
     <CrudModal
@@ -81,7 +83,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
         notSaved={<NotSaved what="L'activité n'est pas enregistrée." error={saving.error} />}
         responsibleOptions={responsibleOptions}
         classGroups={withClass(groups, activity?.classId, activity?.className)}
-        onSubmit={(values) => saving.mutate(values)}
+        onSubmit={save}
         onCancel={onClose}
       />
     </CrudModal>

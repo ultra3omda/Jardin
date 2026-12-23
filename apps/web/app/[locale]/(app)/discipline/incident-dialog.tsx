@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DisciplineIncidentForm } from '@/components/crud/discipline-incident-form';
 import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
 import { useSchoolTimeZone } from '@/lib/api/classroom';
 import {
   createIncident,
@@ -46,6 +47,7 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
       onClose();
     },
   });
+  const save = useSendOnce(saving.mutate);
 
   return (
     <CrudModal
@@ -60,7 +62,7 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
         submitLabel={incident ? 'Enregistrer' : 'Signaler'}
         pending={saving.isPending}
         notSaved={<NotSaved what="L'incident n'est pas enregistré." error={saving.error} />}
-        onSubmit={(values) => saving.mutate(values)}
+        onSubmit={save}
         onCancel={onClose}
       />
     </CrudModal>

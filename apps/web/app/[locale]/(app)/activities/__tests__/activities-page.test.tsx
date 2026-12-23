@@ -151,6 +151,20 @@ describe('The activities page', () => {
       ]);
     });
 
+    it('is created once, even when the button is clicked twice in a row', async () => {
+      openSchool({ items: [] });
+      renderScreen(<ActivitiesPage />);
+
+      await userEvent.click((await screen.findAllByRole('button', { name: /ajouter/i }))[0]!);
+      await userEvent.type(screen.getByLabelText(/^Nom/), 'Chorale');
+      const create = screen.getByRole('button', { name: 'Créer' });
+      fireEvent.click(create);
+      fireEvent.click(create);
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(sent()).toHaveLength(1);
+    });
+
     it('takes the time typed as the one of the school', async () => {
       openSchool({ items: [] });
       renderScreen(<ActivitiesPage />);
