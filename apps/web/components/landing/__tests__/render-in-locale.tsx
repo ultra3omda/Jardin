@@ -31,8 +31,20 @@ export function inLocale(ui: ReactElement, locale: Locale): ReactElement {
   );
 }
 
-/** Words in Latin letters, apart from names that have no Arabic form on the site. */
-export function latinWords(element: Element, allowed: RegExp = /support@klasso\.tn/g): string[] {
-  const text = (element.textContent ?? '').replace(allowed, ' ');
+/** Names that keep their Latin letters in an Arabic text. */
+const LATIN_NAMES = /support@klasso\.tn|Klasso|OVHcloud|Cloudflare|App Store|Google Play|PDF|CSV/g;
+const READ_ATTRIBUTES = ['aria-label', 'alt', 'title', 'placeholder'];
+
+/**
+ * Words in Latin letters that an Arabic reader or screen reader meets in `element`. Skips what
+ * is announced as another language, such as the names in the language switcher.
+ */
+export function latinWords(element: Element): string[] {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('[lang]:not([lang="ar"])').forEach((foreign) => foreign.remove());
+  const labels = READ_ATTRIBUTES.flatMap((name) =>
+    Array.from(copy.querySelectorAll(`[${name}]`), (node) => node.getAttribute(name)),
+  );
+  const text = [copy.textContent, ...labels].join(' ').replace(LATIN_NAMES, ' ');
   return text.match(/[A-Za-zÀ-ÿ]{2,}/g) ?? [];
 }

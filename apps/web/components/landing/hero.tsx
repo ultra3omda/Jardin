@@ -38,9 +38,7 @@ export function Hero() {
               className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm"
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ambre-500)' }} />
-              <span className="font-mono text-[11px] uppercase tracking-wider text-white/55">
-                SaaS Scolaire · Multi-tenant · RGPD-ready
-              </span>
+              <span className="text-xs text-white/70">{t('chip')}</span>
             </motion.div>
 
             {/* Main heading */}
@@ -91,7 +89,7 @@ export function Hero() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.55 }}
               className={`mt-4 ${locale === 'ar' ? 'font-sans' : 'font-display-ar'} text-xl italic`}
-              style={{ color: 'rgba(255,255,255,0.32)' }}
+              style={{ color: 'rgba(255,255,255,0.6)' }}
               lang={locale === 'ar' ? 'fr' : 'ar'}
               dir={locale === 'ar' ? 'ltr' : 'rtl'}
             >
@@ -104,9 +102,9 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
               className="mt-6 max-w-xl text-base leading-relaxed"
-              style={{ color: 'rgba(255,255,255,0.55)' }}
+              style={{ color: 'rgba(255,255,255,0.72)' }}
             >
-              {t('descriptionUpgraded')}
+              {t('description')}
             </motion.p>
 
             {/* CTAs */}
@@ -125,7 +123,7 @@ export function Hero() {
                   boxShadow: '0 4px 24px rgba(251,177,60,0.28)',
                 }}
               >
-                {t('ctaPrimary')} →
+                {t('ctaPrimary')}
               </Link>
               <Link
                 href={'/login' as Route}
@@ -142,9 +140,9 @@ export function Hero() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.85 }}
               className="mt-8 text-[12px]"
-              style={{ color: 'rgba(255,255,255,0.26)' }}
+              style={{ color: 'rgba(255,255,255,0.6)' }}
             >
-              {t('trustStrip')}
+              {t('installNote')}
             </motion.p>
           </div>
 

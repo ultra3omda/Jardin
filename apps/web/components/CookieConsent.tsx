@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,14 @@ const STORAGE_KEY = 'ecole-saas-cookie-ack';
 /**
  * Light cookie-consent banner.
  *
- * V1.5 uses a single httpOnly refresh cookie strictly necessary for the
- * auth flow — under EU RGPD / ePrivacy these don't require explicit
+ * The site sets two cookies, both strictly necessary: the httpOnly refresh
+ * token of the session, and the language chosen by the visitor (next-intl's
+ * NEXT_LOCALE). Under EU RGPD / ePrivacy these don't require explicit
  * consent. This banner is informational only: it explains the cookie
  * usage and lets the user dismiss it. Choice persisted in localStorage.
  */
 export function CookieConsent() {
+  const t = useTranslations('cookies');
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -45,23 +47,19 @@ export function CookieConsent() {
   return (
     <div
       role="region"
-      aria-label="Information cookies"
+      aria-label={t('label')}
       className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80"
     >
       <div className="container flex flex-col gap-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="text-muted-foreground">
-          Klasso n&apos;utilise qu&apos;un cookie strictement nécessaire à votre
-          session d&apos;authentification. Aucun cookie publicitaire ou analytique
-          n&apos;est posé.{' '}
+          {t('text')}{' '}
           <Link href={'/legal/cookies' as Route} className="underline hover:text-foreground">
-            En savoir plus
+            {t('more')}
           </Link>
-          .
         </p>
         <div className="flex shrink-0 items-center gap-2">
           <Button size="sm" variant="outline" onClick={dismiss}>
-            J&apos;ai compris
-            <X className="ml-2 h-3.5 w-3.5" aria-hidden="true" />
+            {t('dismiss')}
           </Button>
         </div>
       </div>

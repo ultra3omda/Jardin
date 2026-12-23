@@ -2,7 +2,10 @@
 import type { Route } from 'next';
 
 import { Link } from '@/i18n/routing';
+
 import { LanguageSwitcher } from './language-switcher';
+import { PAGE_SECTIONS } from './page-sections';
+import { SupportEmailLink } from './support-email-link';
 
 const LEGAL_LINKS: ReadonlyArray<{ key: string; href: Route }> = [
   { key: 'privacy', href: '/legal/privacy' as Route },
@@ -11,15 +14,11 @@ const LEGAL_LINKS: ReadonlyArray<{ key: string; href: Route }> = [
   { key: 'cookies', href: '/legal/cookies' as Route },
 ];
 
-interface Chapter {
-  label: string;
-  status: string;
-}
+const TITLE_CLASS = 'font-display text-sm font-semibold uppercase tracking-wider text-ink';
 
 export function Footer() {
   const t = useTranslations('landing.footer');
-  const chapters = t.raw('chapters.items') as Chapter[];
-  const year = new Date().getFullYear();
+  const tNav = useTranslations('landing.nav');
 
   return (
     <footer className="border-t border-paper-edge bg-paper-alt">
@@ -28,30 +27,26 @@ export function Footer() {
           <div>
             <p className="font-display text-2xl font-semibold text-ink">Klasso</p>
             <p className="mt-2 text-sm text-ink-muted">{t('tagline')}</p>
-            <p className="mt-6 text-xs text-ink-faded">{t('address')}</p>
-            <p className="mt-1 font-mono text-xs text-ink-faded">{t('edition')}</p>
+            <p className="mt-6 text-sm">
+              <SupportEmailLink />
+            </p>
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-ink">
-              {t('chapters.title')}
-            </h3>
+            <h2 className={TITLE_CLASS}>{t('product')}</h2>
             <ul className="mt-4 space-y-2">
-              {chapters.map((c, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-ink-muted">{c.label}</span>
-                  <span className="font-mono text-xs uppercase tracking-wider text-ink-faded">
-                    {c.status}
-                  </span>
+              {PAGE_SECTIONS.map((section) => (
+                <li key={section} className="text-sm">
+                  <Link href={`/#${section}`} className="text-ink-muted hover:text-terracotta">
+                    {tNav(section)}
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-ink">
-              {t('legalLinks.title')}
-            </h3>
+            <h2 className={TITLE_CLASS}>{t('legalLinks.title')}</h2>
             <ul className="mt-4 space-y-2">
               {LEGAL_LINKS.map(({ key, href }) => (
                 <li key={key} className="text-sm">
@@ -64,9 +59,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-ink">
-              {t('language')}
-            </h3>
+            <h2 className={TITLE_CLASS}>{t('language')}</h2>
             <div className="mt-4">
               <LanguageSwitcher />
             </div>
@@ -74,7 +67,7 @@ export function Footer() {
         </div>
 
         <p className="mt-12 border-t border-paper-edge pt-6 text-xs text-ink-faded">
-          {t('copyright', { year })}
+          {t('copyright')}
         </p>
       </div>
     </footer>

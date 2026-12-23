@@ -115,95 +115,241 @@
     "error": "Error",
     "success": "Success"
   },
+  "cookies": {
+    "label": "Cookies",
+    "text": "Klasso only uses necessary cookies: your sign-in and the language you choose. No advertising or audience measurement cookies.",
+    "more": "More about cookies",
+    "dismiss": "Got it"
+  },
   "landing": {
+    "nav": {
+      "label": "Main menu",
+      "features": "Features",
+      "segments": "Who it's for",
+      "pricing": "Pricing",
+      "faq": "Questions",
+      "login": "Sign in",
+      "demo": "Request a demo",
+      "demoShort": "Demo"
+    },
     "hero": {
+      "chip": "For kindergartens and primary schools",
       "title": "School in the digital age",
-      "subtitle": "— without the complexity",
-      "description": "The SaaS platform that manages your school's students, parents, teachers and finances, all in one place.",
-      "descriptionUpgraded": "The SaaS platform built for Tunisian schools — students, parents, teachers, finances. In a single dashboard.",
-      "ctaPrimary": "Request a free demo",
-      "ctaSecondary": "Sign in",
+      "subtitle": "without the complexity",
       "subtitleAr": "المدرسة في عصر رقمي",
-      "trustStrip": "EU + TN hosting · GDPR-ready · FR/AR support · No commitment",
-      "photoAlt": "Classroom of a Tunisian primary school, golden light"
+      "description": "Klasso brings the school office, teachers and parents together: students, attendance, grades, messages and invoices in one place. Designed for schools in Tunisia.",
+      "ctaPrimary": "Request a demo",
+      "ctaSecondary": "Sign in",
+      "installNote": "Nothing to install: Klasso runs in a web browser, on a computer, tablet or phone."
     },
     "stats": {
       "items": {
-        "rgpd": { "value": "100", "suffix": "%", "label": "GDPR compliance", "sublabel": "and multi-tenant isolation" },
-        "modules": { "value": "4", "suffix": "", "label": "Modules on the roadmap", "sublabel": "delivered in 2026" },
-        "languages": { "value": "2", "suffix": "×2", "label": "Bilingual FR · العربية", "sublabel": "Web · Mobile" }
+        "modules": {
+          "label": "modules included",
+          "sublabel": "in every plan"
+        },
+        "roles": {
+          "label": "access profiles",
+          "sublabel": "management, teachers, staff, parents"
+        },
+        "imports": {
+          "label": "lists you can import",
+          "sublabel": "from Excel or CSV"
+        }
       }
     },
     "schoolSegments": {
+      "eyebrow": "Who it's for",
       "title": "For every type of school",
-      "subtitle": "Klasso adapts to your educational structure.",
+      "subtitle": "The menus and vocabulary of Klasso change with the type of school.",
       "items": {
-        "kindergarten": { "name": "Kindergartens", "ageRange": "Preschool · ages 3 to 5", "description": "Flexible enrolment, suited to short schedules. Photos, parents, attendance." },
-        "primary": { "name": "Primary schools", "ageRange": "Grade 1 → 5 · ages 6 to 11", "description": "Academic tracking, term report cards, communication books." },
-        "mixed": { "name": "Mixed schools", "ageRange": "Preschool + Primary", "description": "Consolidated overview for multi-level school groups." }
+        "kindergarten": {
+          "name": "Kindergartens",
+          "ageRange": "Ages 3 to 5",
+          "description": "Daily journal, photos, activities and attendance. Klasso speaks of children and age groups here, not of students and classes."
+        },
+        "primary": {
+          "name": "Primary schools",
+          "ageRange": "Years 1 to 6",
+          "description": "Grades, report cards, homework, timetable and discipline."
+        },
+        "mixed": {
+          "name": "Mixed schools",
+          "ageRange": "Kindergarten and primary",
+          "description": "Both levels in the same space: one student directory, one set of invoices and the same parent accounts."
+        }
       }
     },
     "benefits": {
-      "title": "Why Klasso",
-      "intro": "No more scraps of paper, no more Excel files forgotten on a USB stick. Klasso makes visible what was scattered, automatic what was repetitive, and collaborative what was silent.",
+      "eyebrow": "Why Klasso",
+      "title": "Less paper, less retyping",
+      "intro": "Attendance, grades and payments are entered once. Everyone then finds them in their own space, according to their access rights.",
       "items": {
-        "time": { "title": "Time savings", "description": "Repetitive tasks (roll calls, attendance, report cards) in a few clicks." },
-        "paperless": { "title": "Zero paper", "description": "All student records and report cards online. Real savings, a real green gesture." },
-        "mobileParents": { "title": "Mobile-first for parents", "description": "Parents see information on their phone — available from summer 2026." },
-        "rgpd": { "title": "European GDPR", "description": "Tested multi-tenant isolation, audit logs, export and right to be forgotten." },
-        "support": { "title": "Support in French and Arabic", "description": "Our team replies within 24 business hours, in your language." },
-        "migration": { "title": "Migration from Excel", "description": "Bulk CSV import. Your existing data, intact, in 1 click." }
+        "time": {
+          "title": "Time saved",
+          "description": "Report cards use the grades already entered: no more averages to copy out or recalculate."
+        },
+        "paperless": {
+          "title": "Less paper",
+          "description": "Student records, report cards and invoices are online. Report cards and invoices can be downloaded as PDFs."
+        },
+        "mobileParents": {
+          "title": "Parents kept informed",
+          "description": "Grades and absences, or the daily journal in kindergarten, plus messages, announcements and invoices: parents read them on their phone."
+        },
+        "dataControl": {
+          "title": "Your data stays yours",
+          "description": "Every user can export their data and delete their account from their profile. Changes to student records are kept in a log."
+        },
+        "support": {
+          "title": "A team you can reach",
+          "description": "A question, a problem? Write to {email}."
+        },
+        "migration": {
+          "title": "Moving from Excel",
+          "description": "Import students, parents, teachers and classes from your files. Klasso points out errors before saving anything."
+        }
       }
     },
     "dashboardMockup": {
-      "title": "Your whole school, at a glance",
-      "subtitle": "Sample preview — Sidi Bou Saïd Primary School",
-      "greeting": "Hello Ms. Hadia 👋",
+      "title": "Your whole school at a glance",
+      "subtitle": "Example with made-up data",
+      "school": "Demonstration school",
+      "heading": "Dashboard",
       "kpis": {
-        "students": "Enrolled students",
-        "classes": "Active classes",
-        "attendance": "Average attendance",
-        "alerts": "Alerts"
+        "students": "Total students",
+        "attendance": "Attendance rate",
+        "latePayments": "Late payments",
+        "average": "Overall average"
       },
-      "activity": {
-        "title": "Recent activity",
-        "items": [
-          "5 new students enrolled this week",
-          "Second-term report card available on March 15",
-          "2 unexcused absences to resolve"
-        ]
+      "toDo": {
+        "title": "To handle today",
+        "payments": "{count} late payments, {amount} TND to collect",
+        "absences": "{count} absences and late arrivals today"
       },
-      "cta": "View all students →"
+      "attendance": {
+        "title": "Today's absences",
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "excused": "Excused"
+      },
+      "announcements": {
+        "title": "Announcements",
+        "meeting": "Meeting for Year 3 parents, Thursday at 5 pm",
+        "trip": "Museum trip: permission slips due by Friday"
+      }
     },
     "modules": {
-      "title": "Available modules and roadmap",
-      "subtitle": "Klasso grows every quarter. Here is what you get today and what is coming soon.",
+      "eyebrow": "Features",
+      "title": "What Klasso handles today",
+      "subtitle": "{count} modules, all available now and included in every plan.",
       "items": {
-        "students": { "name": "Students", "status": "Available" },
-        "parents": { "name": "Parents", "status": "Summer 2026" },
-        "teachers": { "name": "Teachers", "status": "Summer 2026" },
-        "billing": { "name": "Billing", "status": "Autumn 2026" },
-        "cantine": { "name": "Canteen & Transport", "status": "2027" },
-        "health": { "name": "Health & Wellbeing", "status": "2027" }
+        "students": {
+          "name": "Students and classes",
+          "description": "Records, enrolments, classes and moving up to the next year."
+        },
+        "attendance": {
+          "name": "Attendance and discipline",
+          "description": "Roll call by class, absences, late arrivals and incidents."
+        },
+        "grades": {
+          "name": "Grades and report cards",
+          "description": "Assessments, coefficients, averages and PDF report cards."
+        },
+        "homework": {
+          "name": "Homework and timetable",
+          "description": "Work to do, homework handed in and the weekly timetable."
+        },
+        "journal": {
+          "name": "Kindergarten journal",
+          "description": "Meals, nap, mood, photo and activities of the day."
+        },
+        "parents": {
+          "name": "Parent space",
+          "description": "Each parent follows their own children, and only theirs."
+        },
+        "messages": {
+          "name": "Messages and announcements",
+          "description": "Messaging with families, announcements, calendar and appointments."
+        },
+        "finance": {
+          "name": "Finance",
+          "description": "Fees, invoices, unpaid amounts, payments received, cash desk and expenses."
+        },
+        "canteen": {
+          "name": "Canteen",
+          "description": "Menus, bookings and dietary needs."
+        },
+        "transport": {
+          "name": "Transport",
+          "description": "Routes, stops and registered students."
+        },
+        "health": {
+          "name": "Health and safety",
+          "description": "Health records, infirmary visits, vaccinations, incidents, visitors and drills."
+        },
+        "staff": {
+          "name": "Staff",
+          "description": "Contracts, leave and payslips."
+        }
       }
     },
     "trust": {
-      "title": "A platform you can trust",
+      "title": "Where your data is, and who can see it",
       "items": {
-        "rgpd": { "title": "GDPR-ready", "description": "Tested multi-tenant isolation, audit logs, export and deletion of user data.", "proof": "GDPR compliant · 2026" },
-        "hosting": { "title": "Secure hosting", "description": "European servers (Neon, Vercel) + local CDN. Daily backups.", "proof": "EU + TN edge · Daily backups" },
-        "support": { "title": "Bilingual support", "description": "FR/AR team, response within 24 business hours.", "proof": "Mon-Fri · 9am–5pm GMT+1" },
-        "updates": { "title": "Continuous updates", "description": "New features every month, with no action required from you.", "proof": "Last update: 3 days ago" }
+        "isolation": {
+          "title": "Each school kept separate",
+          "description": "Klasso is built so that one school never sees another school's data. Automated tests check this every time the software changes."
+        },
+        "access": {
+          "title": "Access by role",
+          "description": "Management, teachers, staff and parents have different rights. Parents only see their own children."
+        },
+        "hosting": {
+          "title": "Hosting",
+          "description": "The site, the application and the database are hosted by OVHcloud, in Canada. Photos and documents are stored with Cloudflare."
+        },
+        "backups": {
+          "title": "Daily backup",
+          "description": "The database is backed up every day."
+        }
       }
     },
     "pricing": {
-      "title": "Simple, per-student pricing",
-      "subtitle": "Prices excl. tax in TND, per student. Billed monthly or annually (up to 2 months free). 30-day trial, no credit card.",
-      "popular": "Most popular",
+      "eyebrow": "Pricing",
+      "title": "One simple price, per student",
+      "subtitle": "Prices exclude tax, in Tunisian dinars (TND). Pay monthly or yearly, with no automatic renewal.",
+      "featuredLabel": "Mid-sized schools",
       "tiers": {
-        "starter": { "name": "Starter", "price": "7", "unit": "TND / student / month", "annualNote": "or 59 TND / student / year", "limit": "Up to 50 students", "features": ["Full student CRUD", "Basic communication", "Email support"] },
-        "standard": { "name": "Standard", "price": "6", "unit": "TND / student / month", "annualNote": "or 49 TND / student / year", "limit": "Up to 200 students", "features": ["Everything in Starter", "Bulk CSV import", "Student photos", "Multi-role (teachers, staff, parents)", "Priority support"] },
-        "pro": { "name": "Pro", "price": "5", "unit": "TND / student / month", "annualNote": "or 39 TND / student / year", "limit": "Unlimited students", "features": ["Everything in Standard", "Personalised onboarding", "99.9% SLA", "API access"] }
+        "starter": {
+          "name": "Starter",
+          "price": "7",
+          "unit": "TND / student / month",
+          "annualNote": "or 59 TND / student / year",
+          "limit": "Up to 50 students"
+        },
+        "standard": {
+          "name": "Standard",
+          "price": "6",
+          "unit": "TND / student / month",
+          "annualNote": "or 49 TND / student / year",
+          "limit": "Up to 200 students"
+        },
+        "pro": {
+          "name": "Pro",
+          "price": "5",
+          "unit": "TND / student / month",
+          "annualNote": "or 39 TND / student / year",
+          "limit": "Unlimited number of students"
+        }
+      },
+      "included": {
+        "title": "Every plan includes",
+        "modules": "All {count} modules",
+        "imports": "Import of your Excel or CSV files",
+        "accounts": "Accounts for management, teachers, staff and parents",
+        "support": "Support by email"
       },
       "cta": "Request a demo"
     },
@@ -254,56 +400,63 @@
     },
     "faq": {
       "title": "Frequently asked questions",
-      "subtitle": "Everything principals ask us during demos.",
-      "items": [
-        { "q": "How much does Klasso cost for my school?", "a": "Pricing is per student (7/6/5 TND excl. tax / month by tier, or 59/49/39 TND / year on annual billing). Billed monthly or annually, 30-day free trial with no card." },
-        { "q": "How do I migrate from my current Excel files?", "a": "Klasso includes bulk CSV import (V2 — already delivered). You download a template, fill it in, and upload it: all your students are created in seconds." },
-        { "q": "Can parents access Klasso?", "a": "A dedicated parent app is coming in summer 2026 (roadmap V3). In the meantime, you can export per-student PDF records." },
-        { "q": "Does my data stay in Tunisia?", "a": "Primary hosting in the EU (Neon Postgres + Vercel) + edge CDN with a local TN point of presence. Encrypted daily backups." },
-        { "q": "How does Klasso protect minors' data?", "a": "Strict GDPR, multi-tenant isolation verified by automated tests, audit logs, and right to be forgotten implemented on the API side." },
-        { "q": "Is there an annual commitment?", "a": "The displayed prices assume an annual commitment (quarterly payment available on the Pro plan). 30-day free trial before any billing." },
-        { "q": "Does Klasso work in Arabic?", "a": "Yes — full FR + AR interface with native RTL support. You switch languages at any time via the footer selector." },
-        { "q": "How do you train my teaching team?", "a": "Personalised onboarding included in the Pro plan (video call + documentation). Starter/Standard plans: email support + tutorial videos." }
-      ]
+      "subtitle": "Prices, data, moving your files: what to know before you write to us.",
+      "items": {
+        "price": {
+          "q": "How much does Klasso cost for my school?",
+          "a": "7, 6 or 5 TND per student per month, excluding tax, depending on the size of the school. Paid yearly: 59, 49 or 39 TND per student. For 120 students, that is 720 TND a month or 5,880 TND a year."
+        },
+        "excel": {
+          "q": "How do I bring in my Excel files?",
+          "a": "You download a template, fill it in and upload it, as Excel or CSV. Klasso checks every row and shows you the errors. As long as one remains, nothing is saved."
+        },
+        "parents": {
+          "q": "Do parents have access to Klasso?",
+          "a": "Yes. The school creates their account, then they sign in from the browser on their phone or computer. There is no app to download from the App Store or Google Play yet."
+        },
+        "hosting": {
+          "q": "Where is my data hosted?",
+          "a": "On a server rented from OVHcloud, in a data centre in Canada. Photos and documents are stored with Cloudflare. The database is backed up every day."
+        },
+        "children": {
+          "q": "How is children's data protected?",
+          "a": "Each school's data is kept separate, and each account has rights limited to its role: a parent only sees their own children. Sign-ins and changes to student records are logged. The details are in our privacy policy."
+        },
+        "commitment": {
+          "q": "Is there a commitment?",
+          "a": "You pay in advance for one month or one year, as you choose. Nothing renews automatically: to continue, you pay for the next period."
+        },
+        "languages": {
+          "q": "Is Klasso available in Arabic?",
+          "a": "This site is available in French, Arabic, English and Spanish. The application itself is in French today."
+        },
+        "start": {
+          "q": "How do we get started?",
+          "a": "We show you Klasso during the demo. After that, write to {email} whenever you have a question."
+        }
+      }
     },
     "ctaFinal": {
-      "title": "Ready to try Klasso in your school?",
-      "subtitle": "Free 30-minute demo. No commitment.",
-      "ctaPrimary": "Request a demo →",
+      "title": "See Klasso before you decide",
+      "subtitle": "The demo is free and commits you to nothing.",
+      "ctaPrimary": "Request a demo",
       "ctaSecondary": "Sign in"
     },
     "footer": {
       "tagline": "School in the digital age",
-      "chapters": {
-        "title": "Chapters",
-        "items": [
-          { "label": "Chapter I — Students", "status": "Available" },
-          { "label": "Chapter II — Parents", "status": "Summer 2026" },
-          { "label": "Chapter III — Teachers", "status": "Summer 2026" },
-          { "label": "Chapter IV — Finance", "status": "Autumn 2026" }
-        ]
-      },
+      "product": "Klasso",
       "legalLinks": {
-        "title": "Legal",
+        "title": "Legal information",
         "privacy": "Privacy",
         "terms": "Terms",
         "legalNotice": "Legal notice",
         "cookies": "Cookies"
       },
-      "links": {
-        "product": "Product",
-        "pricing": "Pricing",
-        "modules": "Modules",
-        "faq": "FAQ",
-        "contact": "Contact",
-        "legal": "Legal",
-        "terms": "Legal notice",
-        "privacy": "GDPR policy"
-      },
       "language": "Language",
-      "address": "ESS Klasso, Tunis · contact@klasso.tn",
-      "edition": "Edition v0.5.0",
-      "copyright": "© {year} Klasso — All rights reserved"
+      "copyright": "© Klasso. All rights reserved."
+    },
+    "languageSwitcher": {
+      "label": "Site language"
     }
   }
 }

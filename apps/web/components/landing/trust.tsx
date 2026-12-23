@@ -1,18 +1,18 @@
 ﻿import { useTranslations } from 'next-intl';
-import { Shield, Server, MessageCircle, RefreshCw, type LucideIcon } from 'lucide-react';
+import { DatabaseBackup, KeyRound, Server, Shield, type LucideIcon } from 'lucide-react';
 
 import { Section } from './atoms/section';
 
 interface Item {
-  key: 'rgpd' | 'hosting' | 'support' | 'updates';
+  key: 'isolation' | 'access' | 'hosting' | 'backups';
   icon: LucideIcon;
 }
 
 const ITEMS: ReadonlyArray<Item> = [
-  { key: 'rgpd', icon: Shield },
+  { key: 'isolation', icon: Shield },
+  { key: 'access', icon: KeyRound },
   { key: 'hosting', icon: Server },
-  { key: 'support', icon: MessageCircle },
-  { key: 'updates', icon: RefreshCw },
+  { key: 'backups', icon: DatabaseBackup },
 ];
 
 export function Trust() {
@@ -34,7 +34,6 @@ export function Trust() {
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               {t(`items.${key}.description`)}
             </p>
-            <p className="mt-3 font-mono text-xs text-ink-faded">{t(`items.${key}.proof`)}</p>
           </div>
         ))}
       </div>
