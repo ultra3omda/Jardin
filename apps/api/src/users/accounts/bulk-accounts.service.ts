@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { User } from '@prisma/client';
 
+import { WorkQueue } from '../../common/async/work-queue';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { normalizeEmail, prepareAccount, type PreparedAccount } from './new-account';
 import type { SchoolAccountRole } from './school-account.roles';
@@ -10,7 +11,8 @@ import { WelcomeMailService } from './welcome-mail.service';
 const DEFAULT_BCRYPT_ROUNDS = 12;
 /**
  * bcrypt runs on the 4 threads Node shares between everything it does in the
- * background. One is left free, or nobody could sign in during a long import.
+ * background. One is left free, or nobody could sign in during a long import:
+ * all the imports under way share the others.
  */
 const HASHES_AT_ONCE = 3;
 /** The insert itself takes about a second; the margin is for a busy database. */
@@ -46,6 +48,8 @@ type Holder = Pick<User, 'id' | 'email' | 'role' | 'deletedAt'>;
 /** Opens the accounts of a whole list of people: hundreds at once, or none. */
 @Injectable()
 export class BulkAccountsService {
+  private readonly hashing = new WorkQueue(HASHES_AT_ONCE);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -127,13 +131,13 @@ export class BulkAccountsService {
   ): Promise<PreparedAccount[]> {
     const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
     const prepared: PreparedAccount[] = [];
+    // A few at a time, so that two imports go forward together.
     for (let start = 0; start < people.length; start += HASHES_AT_ONCE) {
       const batch = people.slice(start, start + HASHES_AT_ONCE);
-      prepared.push(
-        ...(await Promise.all(
-          batch.map((person) => prepareAccount(tenantId, { ...person, role }, rounds)),
-        )),
+      const accounts = batch.map((person) =>
+        this.hashing.run(() => prepareAccount(tenantId, { ...person, role }, rounds)),
       );
+      prepared.push(...(await Promise.all(accounts)));
     }
     return prepared;
   }

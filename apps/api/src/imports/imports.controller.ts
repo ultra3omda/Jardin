@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import type { Response } from 'express';
 
@@ -21,6 +22,9 @@ import { MAX_IMPORT_BYTES } from './file-parse.util';
 import type { ImportResult } from './import-types';
 import { ImportsService } from './imports.service';
 import { buildCsvTemplate, buildXlsxTemplate } from './template.util';
+
+/** Reading a file and opening accounts keep the server busy for seconds. */
+const FILES = { default: { limit: 20, ttl: 60_000 } };
 
 @ApiTags('imports')
 @ApiBearerAuth('access-token')
@@ -60,6 +64,7 @@ export class ImportsController {
   }
 
   @Post(':entity')
+  @Throttle(FILES)
   @ApiOperation({ summary: 'Validate (dryRun) or import an uploaded .xlsx/.csv file' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_BYTES } }))
