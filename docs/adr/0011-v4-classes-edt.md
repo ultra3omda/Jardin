@@ -79,6 +79,7 @@ Every query includes `tenantId: user.tenantId`. SUPER_ADMIN can't yet hit /class
 - **The subject of an assignment is optional**: a nursery has none. It defaults to `Éducatrice du groupe` in a kindergarten and `Enseignant principal` elsewhere.
 - **Parents** only see the classes of their children, whatever the query says, and the names of the teachers without their address. A teacher whose account is closed is shown to the direction only (`isActive: false`); to everybody else the lesson has no teacher.
 - `GET /api/classes/my-schedule` answers for the current school year unless another one is asked for, and says which one it is (`schoolYear`).
+- **The end-of-year promotion can be explained and undone.** The preview lists the current pupils who would be left without a class of the new year. `exceptions` sends a pupil elsewhere than their class (repeating, leaving). The commit writes who came from where in the audit trail (`class.promotion_committed`, ids only) and `POST /api/classes/promote/:logId/undo` reads it back: it returns whoever is still where the promotion put them, graduates included, and leaves alone those who moved since. Promotions older than this amendment have no such trace and cannot be undone (`canBeUndone: false`).
 
 ## References
 
