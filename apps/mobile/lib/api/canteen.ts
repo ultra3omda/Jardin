@@ -1,5 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { usePagedList } from './use-paged-list';
+
+/** What the canteen serves on a day. Miroir de apps/api/src/canteen/canteen-menus.controller.ts. */
+export interface CanteenMenu {
+  id: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  starter: string | null;
+  main: string | null;
+  dessert: string | null;
+  vegetarian: string | null;
+}
+
+export interface CreateCanteenMenuInput {
+  date: string;
+  starter: string;
+  main: string;
+  dessert: string;
+}
+
+export const MENUS_KEY = ['canteen', 'menus'] as const;
+
+/** The latest day first. */
+export function useCanteenMenus() {
+  return usePagedList<CanteenMenu>(MENUS_KEY, '/api/canteen-menus');
+}
+
+export function createCanteenMenu(input: CreateCanteenMenuInput): Promise<CanteenMenu> {
+  return fetchApi('/api/canteen-menus', { method: 'POST', body: JSON.stringify(input) });
+}
 
 /**
  * G4 — Cantine (réservation de repas). Lecture + réservation/annulation parent.

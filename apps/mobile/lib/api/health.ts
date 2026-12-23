@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { usePagedList } from './use-paged-list';
 
 /**
  * Dossiers de santé élèves (admin / personnel ; parents → leurs enfants).
@@ -35,11 +35,6 @@ export interface CreateHealthRecordInput {
   notes?: string;
 }
 
-interface ListHealthRecordsResponse {
-  items: HealthRecord[];
-  total: number;
-}
-
 export const HEALTH_RECORDS_KEY = ['health-records'] as const;
 
 function clean<T extends object>(o: T): Partial<T> {
@@ -51,11 +46,9 @@ function clean<T extends object>(o: T): Partial<T> {
   return out as Partial<T>;
 }
 
+/** In the order of the names; searched by name. */
 export function useHealthRecords() {
-  return useQuery({
-    queryKey: HEALTH_RECORDS_KEY,
-    queryFn: () => fetchApi<ListHealthRecordsResponse>('/api/health-records'),
-  });
+  return usePagedList<HealthRecord>(HEALTH_RECORDS_KEY, '/api/health-records');
 }
 
 export function createHealthRecord(input: CreateHealthRecordInput): Promise<HealthRecord> {

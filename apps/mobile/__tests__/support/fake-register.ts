@@ -41,14 +41,14 @@ export function fakeRegister<T extends { id: string }>(
   return { [`GET ${path}`]: list, [`POST ${path}`]: () => ({}), ...Object.fromEntries(removals) };
 }
 
-const LONGEST_WAIT_MS = 5_000;
 const LOOK_AGAIN_MS = 20;
+const LONGEST_WAIT_MS = 5_000;
 
 /** Waits for what comes after a pause, like the results of a search. */
 export async function until(isTrue: () => boolean): Promise<void> {
-  const limit = Date.now() + LONGEST_WAIT_MS;
-  while (!isTrue()) {
-    if (Date.now() > limit) throw new Error('It never happened');
+  // Counted, not read on the clock: a test may have stopped it.
+  for (let waited = 0; !isTrue(); waited += LOOK_AGAIN_MS) {
+    if (waited > LONGEST_WAIT_MS) throw new Error('It never happened');
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
     });

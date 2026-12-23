@@ -1,4 +1,5 @@
 import { fetchApi } from './client';
+import { usePagedList } from './use-paged-list';
 
 /**
  * Sécurité : incidents, registre des visiteurs, exercices. Admin / personnel.
@@ -60,8 +61,9 @@ export interface CreateSecurityIncidentInput {
 }
 
 export const SECURITY_INCIDENTS_KEY = ['security', 'incidents'] as const;
-export function listSecurityIncidents(): Promise<{ items: SecurityIncident[]; total: number }> {
-  return fetchApi('/api/security-incidents');
+/** The latest first; searched by place and description. */
+export function useSecurityIncidents() {
+  return usePagedList<SecurityIncident>(SECURITY_INCIDENTS_KEY, '/api/security-incidents');
 }
 export function createSecurityIncident(input: CreateSecurityIncidentInput): Promise<SecurityIncident> {
   return fetchApi('/api/security-incidents', { method: 'POST', body: JSON.stringify(input) });
@@ -94,8 +96,9 @@ export interface CreateVisitorLogInput {
 }
 
 export const VISITOR_LOGS_KEY = ['security', 'visitors'] as const;
-export function listVisitorLogs(): Promise<{ items: VisitorLog[]; total: number }> {
-  return fetchApi('/api/visitor-logs');
+/** The latest first; searched by name, reason and badge. */
+export function useVisitorLogs() {
+  return usePagedList<VisitorLog>(VISITOR_LOGS_KEY, '/api/visitor-logs');
 }
 export function createVisitorLog(input: CreateVisitorLogInput): Promise<VisitorLog> {
   return fetchApi('/api/visitor-logs', { method: 'POST', body: JSON.stringify(input) });
@@ -121,8 +124,9 @@ export interface CreateSafetyDrillInput {
 }
 
 export const SAFETY_DRILLS_KEY = ['security', 'drills'] as const;
-export function listSafetyDrills(): Promise<{ items: SafetyDrill[]; total: number }> {
-  return fetchApi('/api/safety-drills');
+/** The latest first. */
+export function useSafetyDrills() {
+  return usePagedList<SafetyDrill>(SAFETY_DRILLS_KEY, '/api/safety-drills');
 }
 export function createSafetyDrill(input: CreateSafetyDrillInput): Promise<SafetyDrill> {
   return fetchApi('/api/safety-drills', { method: 'POST', body: JSON.stringify(input) });
