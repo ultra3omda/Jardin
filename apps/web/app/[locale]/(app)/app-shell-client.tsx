@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
+import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
 import { Toaster } from '@/components/ui/toaster';
 import { useRouter } from '@/i18n/routing';
 import { coverDirectRequests } from '@/lib/api/http';
@@ -28,11 +29,14 @@ const CONTENT_ID = 'contenu';
 export function AppShellClient({ children }: { children: ReactNode }) {
   // A layout effect runs before the effects of the pages, which send requests.
   useLayoutEffect(coverDirectRequests, []);
+  useAppTextsEarly();
 
   return (
     <QueryClientProvider client={queryClient}>
       <SessionGate>
-        <AppShell>{children}</AppShell>
+        <AppTexts loader={<PageLoader />}>
+          <AppShell>{children}</AppShell>
+        </AppTexts>
       </SessionGate>
     </QueryClientProvider>
   );

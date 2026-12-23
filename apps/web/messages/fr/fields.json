@@ -1,0 +1,23 @@
+{
+  "errors": {
+    "required": "Ce champ est obligatoire.",
+    "choose": "Faites un choix dans la liste.",
+    "chooseSome": "Choisissez au moins un élément.",
+    "tooShort": "{count, plural, one {Écrivez au moins {count} caractère.} other {Écrivez au moins {count} caractères.}}",
+    "tooLong": "{count, plural, one {Écrivez {count} caractère au plus.} other {Écrivez {count} caractères au plus.}}",
+    "email": "Cette adresse e-mail semble incomplète. Vérifiez-la.",
+    "phone": "Un numéro a au moins 8 chiffres.",
+    "link": "Cette adresse web semble incomplète. Vérifiez-la.",
+    "number": "Écrivez un nombre.",
+    "wholeNumber": "Écrivez un nombre entier.",
+    "atLeast": "Écrivez {min} ou plus.",
+    "moreThan": "Écrivez un nombre plus grand que {min}.",
+    "atMost": "Écrivez {max} ou moins.",
+    "lessThan": "Écrivez un nombre plus petit que {max}.",
+    "day": "Choisissez une date.",
+    "time": "Écrivez l'heure ainsi : 14:30",
+    "schoolYear": "Écrivez l'année scolaire ainsi : 2026-2027",
+    "endBeforeStart": "La fin doit être après le début.",
+    "invalid": "Vérifiez ce champ."
+  }
+}

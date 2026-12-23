@@ -13,12 +13,15 @@ import {
   Utensils,
   type LucideIcon,
 } from 'lucide-react';
+import type { Messages } from 'next-intl';
+
+type ModuleName = keyof Messages['landing']['modules']['items'];
 
 /**
  * What a school can use today. Each entry stands for screens that exist in the back office
  * (`lib/nav/menu.ts`): add one here only once its screens are live.
  */
-export const MODULES: ReadonlyArray<{ key: string; icon: LucideIcon }> = [
+export const MODULES: ReadonlyArray<{ key: ModuleName; icon: LucideIcon }> = [
   { key: 'students', icon: Users },
   { key: 'attendance', icon: ClipboardCheck },
   { key: 'grades', icon: GraduationCap },

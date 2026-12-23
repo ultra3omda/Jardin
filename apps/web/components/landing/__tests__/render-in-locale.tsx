@@ -3,10 +3,10 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement } from 'react';
 
 import type { Locale } from '@/i18n';
-import ar from '@/messages/ar.json';
-import en from '@/messages/en.json';
-import es from '@/messages/es.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/index';
+import en from '@/messages/en/index';
+import es from '@/messages/es/index';
+import fr from '@/messages/fr/index';
 
 export const LOCALES: Locale[] = ['fr', 'en', 'es', 'ar'];
 export const MESSAGES = { fr, en, es, ar };

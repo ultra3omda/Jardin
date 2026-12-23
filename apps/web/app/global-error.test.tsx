@@ -3,7 +3,7 @@ import { act, within } from '@testing-library/react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import ar from '@/messages/ar.json';
+import ar from '@/messages/ar/index';
 
 import GlobalError from './global-error';
 

@@ -7,7 +7,7 @@ import { metadata as signInPages } from './[locale]/(auth)/layout';
 import robots from './robots';
 import sitemap from './sitemap';
 
-vi.mock('next-intl/server', () => ({ getRequestConfig: vi.fn(), getTranslations: vi.fn() }));
+vi.mock('next-intl/server', () => ({ getTranslations: vi.fn() }));
 vi.mock('@/components/CookieConsent', () => ({ CookieConsent: () => null }));
 
 const SITE = 'https://klasso.example.test';

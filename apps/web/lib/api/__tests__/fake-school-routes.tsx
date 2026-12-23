@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { TenantType } from '@/lib/auth/types';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import { browserTab } from './fake-school-api';
 

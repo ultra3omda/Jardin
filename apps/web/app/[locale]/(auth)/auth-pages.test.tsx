@@ -5,7 +5,7 @@ import type { ComponentProps, ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import ForgotPasswordPage from './forgot-password/page';
 import AuthLayout from './layout';

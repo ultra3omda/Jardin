@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import ts from 'typescript';
 
 /**
@@ -117,4 +120,28 @@ export function fixedTextsOf(fileName: string, source: string): FixedText[] {
   };
   visit(file);
   return found;
+}
+
+const SOURCE = /\.tsx?$/;
+const NEVER_SHOWN = /__tests__|test-utils|[\\/]locales[\\/]|\.(d|test|spec)\.tsx?$/;
+
+/** The files of an application that still hold such texts, named from its folder. */
+export function filesWithFixedTexts(
+  app: string,
+  folders: string[],
+  allowed: string[],
+): { file: string; texts: FixedText[] }[] {
+  return folders
+    .flatMap((folder) =>
+      readdirSync(path.join(app, folder), { recursive: true, encoding: 'utf8' })
+        .filter((file) => SOURCE.test(file) && !NEVER_SHOWN.test(file))
+        .map((file) => path.join(folder, file).split(path.sep).join('/')),
+    )
+    .filter((file) => !allowed.includes(file))
+    .map((file) => ({
+      file,
+      texts: fixedTextsOf(file, readFileSync(path.join(app, file), 'utf8')),
+    }))
+    .filter(({ texts }) => texts.length > 0)
+    .sort((a, b) => a.file.localeCompare(b.file, 'en'));
 }

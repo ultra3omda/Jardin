@@ -6,7 +6,7 @@ import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { Dish } from '@/lib/api/canteen-reservation';
 import { useToastStore } from '@/lib/ui/use-toast';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 import { DishesClient } from '../dishes-client';
 
 const COUSCOUS: Dish = {

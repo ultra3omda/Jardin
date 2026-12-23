@@ -1,0 +1,23 @@
+{
+  "errors": {
+    "required": "This field is required.",
+    "choose": "Choose one from the list.",
+    "chooseSome": "Choose at least one.",
+    "tooShort": "{count, plural, one {Write at least {count} character.} other {Write at least {count} characters.}}",
+    "tooLong": "{count, plural, one {Write no more than {count} character.} other {Write no more than {count} characters.}}",
+    "email": "This email address looks incomplete. Check it.",
+    "phone": "A phone number has at least 8 digits.",
+    "link": "This web address looks incomplete. Check it.",
+    "number": "Write a number.",
+    "wholeNumber": "Write a whole number.",
+    "atLeast": "Write {min} or more.",
+    "moreThan": "Write a number greater than {min}.",
+    "atMost": "Write {max} or less.",
+    "lessThan": "Write a number smaller than {max}.",
+    "day": "Choose a date.",
+    "time": "Write the time like this: 14:30",
+    "schoolYear": "Write the school year like this: 2026-2027",
+    "endBeforeStart": "The end must be after the start.",
+    "invalid": "Check this field."
+  }
+}
