@@ -88,7 +88,7 @@ function LoginPageContent() {
             <p>{errorMessage(error)}</p>
             {code === 'EMAIL_NOT_VERIFIED' && <NewPasswordHint />}
             {code === 'TENANT_SLUG_REQUIRED' && (
-              <ul className="list-disc pl-5 text-sm">
+              <ul className="list-disc ps-5 text-sm">
                 {schools.map((slug) => (
                   <li key={slug}>
                     <code>{slug}</code>
@@ -177,9 +177,9 @@ function LoginPageContent() {
             disabled={form.formState.isSubmitting}
             className="w-full bg-ambre-500 hover:bg-ambre-600 text-white py-6 rounded-lg font-semibold"
           >
-            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {form.formState.isSubmitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             Se connecter
-            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
           </Button>
 
           <p className="text-center text-sm text-ink-500">

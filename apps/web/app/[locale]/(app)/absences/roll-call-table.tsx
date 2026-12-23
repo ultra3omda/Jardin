@@ -19,7 +19,7 @@ export function RollCallTable({ lines, statusOf, onMark }: RollCallTableProps) {
     <table className="w-full text-sm">
       <thead>
         {/* Tight on a phone, so that the four choices fit without scrolling sideways. */}
-        <tr className="border-b bg-slate-50 text-left text-[11px] font-semibold uppercase text-navy-700 sm:text-xs sm:tracking-wide">
+        <tr className="border-b bg-slate-50 text-start text-[11px] font-semibold uppercase text-navy-700 sm:text-xs sm:tracking-wide">
           <th scope="col" className="px-3 py-3 sm:px-4">
             Élève
           </th>
@@ -39,7 +39,7 @@ export function RollCallTable({ lines, statusOf, onMark }: RollCallTableProps) {
       <tbody>
         {lines.map((line) => (
           <tr key={line.studentId} className="border-b last:border-0 hover:bg-slate-50">
-            <th scope="row" className="px-3 py-3 text-left font-medium sm:px-4">
+            <th scope="row" className="px-3 py-3 text-start font-medium sm:px-4">
               {line.lastName} {line.firstName}
               {line.notes && (
                 <span className="block text-xs font-normal text-muted-foreground">

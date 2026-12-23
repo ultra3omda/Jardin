@@ -149,7 +149,7 @@ function ResetPasswordFormCard({ token }: { token: string }) {
           <CardFooter className="flex flex-col gap-3">
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
               )}
               Définir le nouveau mot de passe
             </Button>

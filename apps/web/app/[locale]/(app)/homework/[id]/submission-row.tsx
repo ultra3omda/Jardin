@@ -47,7 +47,7 @@ export function SubmissionRow({ homeworkId, submission }: SubmissionRowProps) {
 
   return (
     <tr className="align-top hover:bg-muted/30">
-      <th scope="row" className="px-4 py-3 text-left text-sm font-medium sm:min-w-52">
+      <th scope="row" className="px-4 py-3 text-start text-sm font-medium sm:min-w-52">
         {studentName}
         {!inClass && (
           <span className="block text-xs font-normal text-muted-foreground">

@@ -91,7 +91,7 @@ function VerifyEmailContent() {
           <Button asChild className="w-full">
             <Link href="/login">
               Se connecter
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
         </CardFooter>

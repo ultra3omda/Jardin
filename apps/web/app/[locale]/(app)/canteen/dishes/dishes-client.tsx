@@ -114,7 +114,7 @@ export function DishesClient() {
                     key={col}
                     scope="col"
                     className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground ${
-                      col === 'Actions' ? 'text-right' : 'text-left'
+                      col === 'Actions' ? 'text-end' : 'text-start'
                     }`}
                   >
                     {col}
@@ -143,7 +143,7 @@ export function DishesClient() {
                       {dish.active ? 'Actif' : 'Inactif'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-end">
                     <div className="flex items-center justify-end gap-2">
                       <Button
                         variant="outline"
