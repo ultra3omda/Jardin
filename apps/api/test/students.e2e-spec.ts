@@ -4,7 +4,7 @@
  * Couvre :
  *  - SCHOOL_ADMIN : create / list / get / update / delete (200/201/204)
  *  - TEACHER      : list / get OK ; create / update / delete → 403
- *  - PARENT       : list scopé par parentEmail ; get propre OK / get autre tenant → 403
+ *  - PARENT       : list scopé par lien ParentStudent ; get propre OK / get autre tenant → 403
  *  - STAFF        : list / get OK ; create / update / delete → 403
  *  - Anonyme      : 401
  *  - Cross-tenant : un user du tenant A ne voit jamais un Student du tenant B
@@ -14,7 +14,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
-import { Locale, Sex, TenantType, UserRole } from '@prisma/client';
+import { Locale, RelationType, Sex, TenantType, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -154,6 +154,18 @@ describe('Students (e2e)', () => {
     studentInA_ofParent = sA1.id;
     studentInA_other = sA2.id;
     studentInB = sB.id;
+    const { id: parentUserId } = await prisma.user.findFirstOrThrow({
+      where: { tenantId: tenantAId, email: parentA.email },
+    });
+    await prisma.parentStudent.create({
+      data: {
+        id: createId(),
+        tenantId: tenantAId,
+        parentUserId,
+        studentId: studentInA_ofParent,
+        relationType: RelationType.MOTHER,
+      },
+    });
   });
 
   afterAll(async () => {
@@ -323,17 +335,14 @@ describe('Students (e2e)', () => {
     },
   );
 
-  it('PARENT only sees students with their parentEmail', async () => {
+  it('PARENT only sees the children they are linked to', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/students')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .expect(200);
-    const items = res.body.items as Array<{ id: string; parentEmail: string }>;
+    const items = res.body.items as Array<{ id: string }>;
     expect(items.map((s) => s.id)).toContain(studentInA_ofParent);
     expect(items.map((s) => s.id)).not.toContain(studentInA_other);
-    for (const s of items) {
-      expect(s.parentEmail.toLowerCase()).toBe(parentA.email.toLowerCase());
-    }
   });
 
   it('PARENT is forbidden from reading a student they do not own (403)', async () => {

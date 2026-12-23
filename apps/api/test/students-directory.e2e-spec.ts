@@ -15,7 +15,15 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
-import { Locale, Prisma, Sex, StudentStatus, TenantType, UserRole } from '@prisma/client';
+import {
+  Locale,
+  Prisma,
+  RelationType,
+  Sex,
+  StudentStatus,
+  TenantType,
+  UserRole,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -119,6 +127,7 @@ describe('Pupil directory (e2e)', () => {
         ),
       ],
     });
+    await linkParent(schoolA, 'parent-a', 'Élyès');
   });
 
   afterAll(async () => {
@@ -311,6 +320,22 @@ describe('Pupil directory (e2e)', () => {
       .send({ email, password: PASSWORD })
       .expect(200);
     return login.body.accessToken as string;
+  }
+
+  async function linkParent(tenantId: string, name: string, childName: string): Promise<void> {
+    const [parent, child] = await Promise.all([
+      prisma.user.findFirstOrThrow({ where: { tenantId, email: `${name}@${EMAIL_DOMAIN}` } }),
+      prisma.student.findFirstOrThrow({ where: { tenantId, firstName: childName } }),
+    ]);
+    await prisma.parentStudent.create({
+      data: {
+        id: createId(),
+        tenantId,
+        parentUserId: parent.id,
+        studentId: child.id,
+        relationType: RelationType.MOTHER,
+      },
+    });
   }
 
   function pupil(

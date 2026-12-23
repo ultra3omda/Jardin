@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -21,13 +22,16 @@ import {
 } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { ParentLinksService } from '../parent-relations/parent-links.service';
 import type { SchoolAccountRole } from './accounts/school-account.roles';
-import { SchoolAccountsService } from './accounts/school-accounts.service';
+import { type SchoolAccount, SchoolAccountsService } from './accounts/school-accounts.service';
 import {
   CreateTeacherDto,
   UpdateTeacherDto,
@@ -63,6 +67,7 @@ export class StaffController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: SchoolAccountsService,
+    private readonly parentLinks: ParentLinksService,
   ) {}
 
   // ── Teachers ──────────────────────────────────────────────────────────────
@@ -169,13 +174,18 @@ export class StaffController {
 
   @Post('parents')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Create a parent account (V9)' })
+  @ApiOperation({
+    summary: 'Create a parent account (V9), linked to the children whose file names this address',
+  })
   @ApiConflictResponse({ description: ADDRESS_CONFLICT })
   async createParent(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateParentDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.create(tenantOf(user), { ...dto, role: UserRole.PARENT });
+    const account = await this.accounts.create(tenantOf(user), { ...dto, role: UserRole.PARENT });
+    await this.linkChildren(user, account, req);
+    return account;
   }
 
   @Patch('parents/:id')
@@ -185,8 +195,11 @@ export class StaffController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateParentDto,
+    @Req() req: Request,
   ): Promise<StaffUserResponseDto> {
-    return this.accounts.update(tenantOf(user), UserRole.PARENT, id, dto);
+    const account = await this.accounts.update(tenantOf(user), UserRole.PARENT, id, dto);
+    if (dto.isActive) await this.linkChildren(user, account, req);
+    return account;
   }
 
   @Delete('parents/:id')
@@ -265,6 +278,17 @@ export class StaffController {
     ]);
 
     return this.listTeacherSubjects(user, teacherId);
+  }
+
+  /** The file of a child often names a parent before their account is opened. */
+  private async linkChildren(
+    user: AuthenticatedUser,
+    { id, email }: Pick<SchoolAccount, 'id' | 'email'>,
+    req: Request,
+  ): Promise<void> {
+    const parent = { id, email, tenantId: tenantOf(user) };
+    const author = { actor: user, meta: getRequestMeta(req) };
+    await this.prisma.$transaction((tx) => this.parentLinks.openForAddress(tx, parent, author));
   }
 
   private async list(

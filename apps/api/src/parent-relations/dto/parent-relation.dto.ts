@@ -65,18 +65,21 @@ export class ListParentRelationsQueryDto {
   parentUserId?: string;
 }
 
-export interface ParentSummary {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
+export class ParentSummaryDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() firstName!: string;
+  @ApiProperty() lastName!: string;
+  @ApiProperty({ description: 'false once the account is closed: this parent receives nothing' })
+  isActive!: boolean;
+  @ApiPropertyOptional({ description: 'Left out for a teacher' })
+  email?: string;
 }
 
-export interface StudentSummary {
-  id: string;
-  firstName: string;
-  lastName: string;
-  classroom: string;
+export class LinkedStudentDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() firstName!: string;
+  @ApiProperty() lastName!: string;
+  @ApiProperty() classroom!: string;
 }
 
 export class ParentRelationResponseDto {
@@ -98,11 +101,17 @@ export class ParentRelationResponseDto {
   @ApiProperty()
   createdAt!: Date;
 
-  @ApiPropertyOptional({ description: 'Joined parent summary (when expanding from student side)' })
-  parent?: ParentSummary;
+  @ApiPropertyOptional({
+    type: ParentSummaryDto,
+    description: 'Joined parent summary (when expanding from student side)',
+  })
+  parent?: ParentSummaryDto;
 
-  @ApiPropertyOptional({ description: 'Joined student summary (when expanding from parent side)' })
-  student?: StudentSummary;
+  @ApiPropertyOptional({
+    type: LinkedStudentDto,
+    description: 'Joined student summary (when expanding from parent side)',
+  })
+  student?: LinkedStudentDto;
 }
 
 export class ListParentRelationsResponseDto {
