@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { cloneElement, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import StudentsListScreen from '@/app/(app)/students/index';
@@ -8,15 +10,24 @@ import {
   refuse,
   signIn,
 } from './support/fake-school-api';
-import { close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
+import { close, open, press, RENDER_TIMEOUT_MS, texts, touch, type } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
-// Navigation needs a running app; the list only builds links with it.
-jest.mock('expo-router', () => ({
-  Link: ({ children }: { children: unknown }) => children,
-  router: { push: jest.fn() },
-}));
+// Navigation needs a running app. As on a phone, a link gives its press to the element it
+// holds: nothing happens when that element does not answer to touches.
+jest.mock('expo-router', () => {
+  const push = jest.fn();
+  return {
+    Link: ({ href, children }: { href: unknown; children: MockPressable }) =>
+      mockWithPress(children, () => push(href)),
+    router: { push },
+  };
+});
+
+type MockPressable = ReactElement<{ onPress?: () => void }>;
+const mockWithPress = (child: MockPressable, onPress: () => void) =>
+  cloneElement(child, { onPress });
 
 const PHONE = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -31,7 +42,10 @@ function openList(): Promise<void> {
   );
 }
 
-beforeEach(() => signIn('SCHOOL_ADMIN'));
+beforeEach(() => {
+  signIn('SCHOOL_ADMIN');
+  jest.mocked(router.push).mockClear();
+});
 afterEach(close);
 
 describe('List of pupils', () => {
@@ -50,6 +64,32 @@ describe('List of pupils', () => {
 
     expect(texts()).toEqual(expect.arrayContaining(['1 élève sur 600', 'Zouari Ali', 'CM2-B']));
     expect(calls).toHaveLength(1);
+  });
+
+  it('opens the file of the pupil that is touched', async () => {
+    fakeSchoolApi(pupilRoutes(LARGE_SCHOOL.slice(-1)));
+    await openList();
+
+    await touch('Ali Zouari, CM2-B');
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(app)/students/[id]',
+      params: { id: 'zouari' },
+    });
+  });
+
+  it('opens the file of their child for a parent', async () => {
+    signIn('PARENT');
+    fakeSchoolApi({
+      'GET /api/students/my-children': () => [
+        { id: 'zouari', firstName: 'Ali', lastName: 'Zouari', classId: 'c', className: 'CM2-B' },
+      ],
+    });
+    await openList();
+
+    await touch('Ali Zouari, CM2-B');
+
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failure and loads the list on retry', async () => {

@@ -1,6 +1,14 @@
 import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
@@ -33,6 +41,10 @@ function Avatar({ first, last }: { first: string; last: string }) {
   );
 }
 
+/**
+ * The link gives its press to the element it holds: a Pressable, since a plain View ignores it
+ * on a phone. Its style stays an object, which the link merges with its own.
+ */
 function StudentRow({
   id,
   first,
@@ -46,7 +58,7 @@ function StudentRow({
 }) {
   return (
     <Link href={{ pathname: '/(app)/students/[id]', params: { id } }} asChild>
-      <View
+      <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${first} ${last}, ${subtitle}`}
         style={{
@@ -73,7 +85,7 @@ function StudentRow({
             {subtitle}
           </Text>
         </View>
-      </View>
+      </Pressable>
     </Link>
   );
 }
