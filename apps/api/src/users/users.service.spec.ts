@@ -1,17 +1,11 @@
-import { BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Locale, TenantType, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
-import { LiveConnectionsService } from '../auth/core/live-connections.service';
-import { PasswordLinksService } from '../auth/core/password-links.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { PushTokensService } from '../common/push/push-tokens.service';
-import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
@@ -71,7 +65,7 @@ const baseUser = {
   id: 'user-1',
   tenantId: 'tenant-1',
   email: 'user@school.test',
-  passwordHash: '', // set per-test via bcrypt.hash
+  passwordHash: '',
   firstName: 'Alice',
   lastName: 'Dupont',
   role: UserRole.SCHOOL_ADMIN,
@@ -102,23 +96,8 @@ describe('UsersService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         UsersService,
-        AccountSessionsService,
-        LiveConnectionsService,
-        PasswordLinksService,
-        TenantContextService,
         { provide: PushTokensService, useValue: { assign: assignPhone } },
         { provide: PrismaService, useValue: prisma },
-        {
-          provide: ConfigService,
-          useValue: {
-            get: vi.fn((key: string, def?: unknown) => {
-              const map: Record<string, unknown> = {
-                bcryptRounds: 4, // reduced for test speed
-              };
-              return map[key] ?? def;
-            }),
-          },
-        },
       ],
     }).compile();
 
@@ -244,264 +223,6 @@ describe('UsersService', () => {
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ action: 'users.profile_updated' }),
-        }),
-      );
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // changePassword
-  // -------------------------------------------------------------------------
-  describe('changePassword', () => {
-    it('hashes the new password, revokes all sessions and ends the reset links in a single transaction', async () => {
-      const passwordHash = await bcrypt.hash('OldPass#1234', 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-
-      const txUserUpdate = vi.fn().mockResolvedValue({});
-      const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 2 });
-      const txLinksUpdate = vi.fn().mockResolvedValue({ count: 1 });
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({
-            $queryRaw: vi.fn(),
-            user: { update: txUserUpdate },
-            refreshToken: { updateMany: txRefreshUpdate },
-            passwordResetToken: { updateMany: txLinksUpdate },
-          }),
-      );
-
-      await service.changePassword(
-        'user-1',
-        { currentPassword: 'OldPass#1234', newPassword: 'NewSecurePass!9876' },
-        META,
-      );
-
-      expect(txUserUpdate).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: expect.objectContaining({
-          passwordHash: expect.any(String),
-          passwordChangedAt: expect.any(Date),
-        }),
-      });
-      expect(txRefreshUpdate).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
-      });
-      expect(txLinksUpdate).toHaveBeenCalledWith({
-        where: { userId: 'user-1', consumedAt: null },
-        data: { consumedAt: expect.any(Date) },
-      });
-    });
-
-    it('stores a valid bcrypt hash — not the plaintext — for the new password', async () => {
-      const passwordHash = await bcrypt.hash('OldPass#1234', 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-
-      let capturedHash: string | null = null;
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({
-            $queryRaw: vi.fn(),
-            user: {
-              update: vi.fn().mockImplementation(({ data }: { data: { passwordHash?: string } }) => {
-                capturedHash ??= data.passwordHash ?? null;
-                return Promise.resolve({});
-              }),
-            },
-            refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-            passwordResetToken: { updateMany: vi.fn() },
-          }),
-      );
-
-      await service.changePassword(
-        'user-1',
-        { currentPassword: 'OldPass#1234', newPassword: 'BrandNewPass!9876' },
-        META,
-      );
-
-      expect(capturedHash).not.toBeNull();
-      expect(capturedHash).not.toBe('BrandNewPass!9876');
-      const matches = await bcrypt.compare('BrandNewPass!9876', capturedHash!);
-      expect(matches).toBe(true);
-    });
-
-    it('throws UnauthorizedException with CURRENT_PASSWORD_INVALID on wrong current password', async () => {
-      const passwordHash = await bcrypt.hash('RealPassword#123', 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-
-      const dto: ChangePasswordDto = {
-        currentPassword: 'WrongPassword#000',
-        newPassword: 'SomethingNew#9999',
-      };
-
-      const err = await service.changePassword('user-1', dto, META).catch((e) => e);
-
-      expect(err).toBeInstanceOf(UnauthorizedException);
-      expect((err as UnauthorizedException).getResponse()).toMatchObject({
-        code: 'CURRENT_PASSWORD_INVALID',
-      });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('writes a failure audit log when current password is wrong', async () => {
-      const passwordHash = await bcrypt.hash('RealPassword#123', 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-
-      await service
-        .changePassword(
-          'user-1',
-          { currentPassword: 'Wrong#0000000', newPassword: 'SomethingNew#9999' },
-          META,
-        )
-        .catch(() => {});
-
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'users.password_change_failed' }),
-        }),
-      );
-    });
-
-    it('throws BadRequestException with NEW_PASSWORD_SAME_AS_CURRENT when new equals current', async () => {
-      const samePassword = 'SamePassword#1234';
-      const passwordHash = await bcrypt.hash(samePassword, 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-
-      const err = await service
-        .changePassword('user-1', { currentPassword: samePassword, newPassword: samePassword }, META)
-        .catch((e) => e);
-
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'NEW_PASSWORD_SAME_AS_CURRENT',
-      });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('throws NotFoundException when the user does not exist', async () => {
-      prisma.user.findFirst.mockResolvedValueOnce(null);
-
-      await expect(
-        service.changePassword(
-          'user-1',
-          { currentPassword: 'Any#00000000', newPassword: 'Other#00000000' },
-          META,
-        ),
-      ).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('writes a success audit log after a successful change', async () => {
-      const passwordHash = await bcrypt.hash('OldPass#1234', 4);
-      prisma.user.findFirst.mockResolvedValueOnce({ ...baseUser, passwordHash });
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({
-            $queryRaw: vi.fn(),
-            user: { update: vi.fn().mockResolvedValue({}) },
-            refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
-            passwordResetToken: { updateMany: vi.fn() },
-          }),
-      );
-
-      await service.changePassword(
-        'user-1',
-        { currentPassword: 'OldPass#1234', newPassword: 'NewSecure#9876' },
-        META,
-      );
-
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'users.password_changed' }),
-        }),
-      );
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // softDelete
-  // -------------------------------------------------------------------------
-  describe('softDelete', () => {
-    it('sets deletedAt on the user and revokes all active sessions in a transaction', async () => {
-      prisma.user.findFirst.mockResolvedValueOnce(baseUser);
-
-      const txUserUpdate = vi.fn().mockResolvedValue({});
-      const txRefreshUpdate = vi.fn().mockResolvedValue({ count: 3 });
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({ $queryRaw: vi.fn(), user: { update: txUserUpdate }, refreshToken: { updateMany: txRefreshUpdate } }),
-      );
-
-      await service.softDelete('user-1', META);
-
-      expect(txUserUpdate).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: { deletedAt: expect.any(Date) },
-      });
-      expect(txUserUpdate).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: { expoPushToken: null },
-      });
-      expect(txRefreshUpdate).toHaveBeenCalledWith({
-        where: { userId: 'user-1', revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
-      });
-    });
-
-    it('uses the same timestamp for both user.deletedAt and refreshToken.revokedAt', async () => {
-      prisma.user.findFirst.mockResolvedValueOnce(baseUser);
-
-      let capturedUserTs: Date | null = null;
-      let capturedTokenTs: Date | null = null;
-
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({
-            $queryRaw: vi.fn(),
-            user: {
-              update: vi.fn().mockImplementation(({ data }: { data: { deletedAt?: Date } }) => {
-                capturedUserTs ??= data.deletedAt ?? null;
-                return Promise.resolve({});
-              }),
-            },
-            refreshToken: {
-              updateMany: vi.fn().mockImplementation(({ data }: { data: { revokedAt: Date } }) => {
-                capturedTokenTs = data.revokedAt;
-                return Promise.resolve({ count: 1 });
-              }),
-            },
-          }),
-      );
-
-      await service.softDelete('user-1', META);
-
-      expect(capturedUserTs).not.toBeNull();
-      expect(capturedTokenTs).not.toBeNull();
-      expect(capturedUserTs!.getTime()).toBe(capturedTokenTs!.getTime());
-    });
-
-    it('throws NotFoundException when user is already soft-deleted or does not exist', async () => {
-      prisma.user.findFirst.mockResolvedValueOnce(null);
-
-      await expect(service.softDelete('user-1', META)).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('writes an audit log after a successful soft-delete', async () => {
-      prisma.user.findFirst.mockResolvedValueOnce(baseUser);
-      prisma.$transaction.mockImplementationOnce(
-        async (cb: (tx: unknown) => Promise<void>) =>
-          cb({
-            $queryRaw: vi.fn(),
-            user: { update: vi.fn().mockResolvedValue({}) },
-            refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
-          }),
-      );
-
-      await service.softDelete('user-1', META);
-
-      expect(prisma.auditLog.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ action: 'users.soft_deleted' }),
         }),
       );
     });

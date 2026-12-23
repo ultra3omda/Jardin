@@ -12,6 +12,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 
 import { AllowDuringOnboarding } from '../auth/decorators/allow-during-onboarding.decorator';
@@ -20,6 +21,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { MeResponseDto, TenantDto } from '../auth/dto/auth-response.dto';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { CloseAccountDto } from './dto/close-account.dto';
 import {
   NotificationPreferencesResponseDto,
   UpdateNotificationPreferencesDto,
@@ -27,8 +29,12 @@ import {
 } from './dto/notification-settings.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ExportService, type ExportResult } from './export.service';
+import { OwnAccountService } from './own-account.service';
 import { SessionsService, type SessionListItem } from './sessions.service';
 import { UsersService } from './users.service';
+
+/** The routes that check a password take as few tries as the sign-in does. */
+const PASSWORD_TRIES = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('users')
 @ApiBearerAuth('access-token')
@@ -40,6 +46,7 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(
     private readonly users: UsersService,
+    private readonly ownAccount: OwnAccountService,
     private readonly sessions: SessionsService,
     private readonly exports: ExportService,
   ) {}
@@ -90,6 +97,7 @@ export class UsersController {
   }
 
   @Post('me/password')
+  @Throttle(PASSWORD_TRIES)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Change the authenticated user password',
@@ -102,7 +110,7 @@ export class UsersController {
     @Body() dto: ChangePasswordDto,
     @Req() req: Request,
   ): Promise<void> {
-    await this.users.changePassword(user.id, dto, getRequestMeta(req));
+    await this.ownAccount.changePassword(user.id, dto, getRequestMeta(req));
   }
 
   @Get('me/sessions')
@@ -124,19 +132,27 @@ export class UsersController {
     await this.sessions.revoke(user.id, id, getRequestMeta(req));
   }
 
-  @Delete('me')
+  // Not a DELETE: it carries the password, and proxies drop the body of a DELETE.
+  @Post('me/delete')
+  @Throttle(PASSWORD_TRIES)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Soft-delete the authenticated user (RGPD-compatible)',
+    summary: 'Close the account of the authenticated user',
     description:
-      'Marks the user as deleted and revokes all active sessions. The row is preserved for audit purposes.',
+      'Asks for the current password again. Marks the user as deleted and revokes all active sessions. The row is preserved for audit purposes.',
   })
   @ApiResponse({ status: 204 })
-  async deleteMe(
+  @ApiResponse({ status: 401, description: 'CURRENT_PASSWORD_INVALID' })
+  @ApiResponse({
+    status: 409,
+    description: 'LAST_ADMIN, LAST_SUPER_ADMIN: nobody else runs the school, or the platform.',
+  })
+  async closeAccount(
     @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CloseAccountDto,
     @Req() req: Request,
   ): Promise<void> {
-    await this.users.softDelete(user.id, getRequestMeta(req));
+    await this.ownAccount.close(user.id, dto.currentPassword, getRequestMeta(req));
   }
 
   @Post('me/export')

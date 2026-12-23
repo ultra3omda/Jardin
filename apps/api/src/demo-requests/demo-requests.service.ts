@@ -10,9 +10,9 @@ import { createId } from '@paralleldrive/cuid2';
 import { createElement } from 'react';
 
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ResendService } from '../common/email/resend.service';
-import { SUPPORT_EMAIL } from './constants';
 import { deriveDemoRequests, MAX_DEMO_AUDIT_ROWS, type DemoRequestRecord } from './demo-status.util';
 import type { CreateDemoRequestDto } from './dto/demo-request.dto';
 import type { UpdateDemoStatusDto } from './dto/demo-admin.dto';

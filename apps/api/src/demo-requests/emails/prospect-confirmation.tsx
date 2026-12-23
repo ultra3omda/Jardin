@@ -12,7 +12,7 @@ import {
 } from '@react-email/components';
 import type { CSSProperties, ReactElement } from 'react';
 
-import { SUPPORT_EMAIL } from '../constants';
+import { SUPPORT_EMAIL } from '../../common/contact';
 
 interface ConfirmationCopy {
   brand: string;
