@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
@@ -28,6 +29,7 @@ describe('FamilyNoticesService', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('tells every parent of every pupil, with the name of the child', async () => {
@@ -75,12 +77,70 @@ describe('FamilyNoticesService', () => {
       { parentUserId: 'p1', studentId: 's1' },
       { parentUserId: 'p2', studentId: 's1' },
     ]);
-    const tell = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(undefined);
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const tell = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Invalid title: Absence de Lina'))
+      .mockResolvedValue(undefined);
 
     service.schedule('t1', ['s1'], tell);
     await vi.runAllTimersAsync();
 
     expect(tell).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledWith('Notice failed for userId=p1: Error');
+  });
+
+  it('goes on with the others when one family takes too long', async () => {
+    const { service } = setUp([
+      { parentUserId: 'p1', studentId: 's1' },
+      { parentUserId: 'p2', studentId: 's1' },
+    ]);
+    const neverEnds = new Promise(() => undefined);
+    const tell = vi.fn().mockReturnValueOnce(neverEnds).mockResolvedValue(undefined);
+
+    service.schedule('t1', ['s1'], tell);
+    await vi.runAllTimersAsync();
+
+    expect(tell).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the order inside a queue, without making the rest of the school wait', async () => {
+    const { service } = setUp([
+      { parentUserId: 'mother', studentId: 's1' },
+      { parentUserId: 'father', studentId: 's1' },
+    ]);
+    const told: string[] = [];
+    const say =
+      (what: string) =>
+      async ({ parentUserId }: Family) =>
+        void told.push(`${parentUserId}: ${what}`);
+
+    service.schedule('t1', ['s1'], say('absent'), 'attendance');
+    service.schedule('t1', ['s1'], say('present'), 'attendance');
+    service.schedule('t1', ['s1'], say('a report'));
+    await vi.runAllTimersAsync();
+
+    expect(told.filter((line) => !line.includes('report'))).toEqual([
+      'mother: absent',
+      'father: absent',
+      'mother: present',
+      'father: present',
+    ]);
+    expect(told.at(-1)).toBe('father: present');
+  });
+
+  it('leaves a trace when the families cannot be read, and goes on with the next call', async () => {
+    const { service, findMany } = setUp([{ parentUserId: 'p1', studentId: 's1' }]);
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    findMany.mockRejectedValueOnce(new Error('the database is down'));
+    const tell = vi.fn().mockResolvedValue(undefined);
+
+    service.schedule('t1', ['s1', 's2'], tell, 'attendance');
+    service.schedule('t1', ['s1'], tell, 'attendance');
+    await vi.runAllTimersAsync();
+
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('2 pupils'));
+    expect(tell).toHaveBeenCalledTimes(1);
   });
 
   it('stops when the server does', async () => {

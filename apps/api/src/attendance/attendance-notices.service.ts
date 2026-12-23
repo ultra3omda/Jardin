@@ -62,10 +62,11 @@ export class AttendanceNoticesService {
       const kind = noticeFor(change.from, change.to);
       if (kind) notices.set(change.studentId, { ...change, kind });
     }
-    this.families.schedule(tenantId, [...notices.keys()], async (family) => {
+    const tell = async (family: Family) => {
       const notice = notices.get(family.studentId);
       if (notice) await this.tell(tenantId, day, family, notice);
-    });
+    };
+    this.families.schedule(tenantId, [...notices.keys()], tell, 'attendance');
   }
 
   private async tell(
