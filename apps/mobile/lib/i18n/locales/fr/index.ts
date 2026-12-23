@@ -2,6 +2,7 @@ import accounts from './accounts.json';
 import activities from './activities.json';
 import appointments from './appointments.json';
 import auth from './auth.json';
+import caisse from './caisse.json';
 import calendar from './calendar.json';
 import canteen from './canteen.json';
 import children from './children.json';
@@ -11,6 +12,7 @@ import discipline from './discipline.json';
 import errors from './errors.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
+import finance from './finance.json';
 import health from './health.json';
 import homework from './homework.json';
 import journal from './journal.json';
@@ -30,12 +32,14 @@ import shell from './shell.json';
 import students from './students.json';
 import subjects from './subjects.json';
 import transport from './transport.json';
+import unpaid from './unpaid.json';
 
 export default {
   accounts,
   activities,
   appointments,
   auth,
+  caisse,
   calendar,
   canteen,
   children,
@@ -45,6 +49,7 @@ export default {
   errors,
   evaluations,
   fields,
+  finance,
   health,
   homework,
   journal,
@@ -64,4 +69,5 @@ export default {
   students,
   subjects,
   transport,
+  unpaid,
 };

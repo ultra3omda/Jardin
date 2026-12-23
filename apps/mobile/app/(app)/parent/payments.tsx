@@ -2,20 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Card, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
-import { StatusChip } from '@/components/school-life/status-chip';
-import { statusLabel, type Invoice, type InvoiceStatus } from '@/lib/api/billing';
+import { InvoiceCard } from '@/components/billing/invoice-card';
+import type { Invoice } from '@/lib/api/billing';
 import { useMyInvoices } from '@/lib/api/parent';
-import { formatDay } from '@/lib/api/school-day';
 import { sumOutstanding } from '@/lib/billing/outstanding';
 import { formatAmount } from '@/lib/school/money';
-
-const STATUS_COLOR: Record<InvoiceStatus, string> = {
-  PENDING: colors.warning,
-  PARTIAL: colors.status.info500,
-  PAID: colors.success,
-  OVERDUE: colors.danger,
-  CANCELLED: colors.ink[500],
-};
 
 /** Les factures des enfants du parent, en lecture seule. */
 export default function ParentPaymentsScreen() {
@@ -77,30 +68,6 @@ function Balance({ invoices }: { invoices: Invoice[] }) {
       <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('payments.balance')}</Text>
       <Text style={{ fontSize: 22, fontWeight: '800', color: colors.warning, marginTop: 2 }}>
         {formatAmount(due)}
-      </Text>
-    </Card>
-  );
-}
-
-function InvoiceCard({ invoice }: { invoice: Invoice }) {
-  const { t } = useTranslation();
-  const { title, amount, currency, status, dueDate } = invoice;
-  return (
-    <Card style={{ marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
-        >
-          {title}
-        </Text>
-        <StatusChip label={statusLabel(status)} color={STATUS_COLOR[status]} />
-      </View>
-      <Text style={{ fontSize: 14, color: colors.ink[700], marginTop: 6 }}>
-        {formatAmount(amount, currency)}
-      </Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-        {t('payments.due', { day: formatDay(dueDate) })}
       </Text>
     </Card>
   );

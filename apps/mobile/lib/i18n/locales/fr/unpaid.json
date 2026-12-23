@@ -1,0 +1,11 @@
+{
+  "onlySchool": "Seule la direction peut voir les impayés.",
+  "notLoaded": "Impossible de charger les impayés.",
+  "none": "Aucun impayé",
+  "noneText": "Toutes les échéances sont réglées.",
+  "late": "En retard",
+  "remind": "Envoyer {{count}} rappel",
+  "remind_plural": "Envoyer {{count}} rappels",
+  "sent": "{{count}} rappel envoyé",
+  "sent_plural": "{{count}} rappels envoyés"
+}

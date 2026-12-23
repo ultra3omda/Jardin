@@ -1,205 +1,83 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
-import { Button, EmptyState, colors, radius } from '@klasso/ui-mobile';
-import {
-  formatDueDate,
-  useRemindUnpaid,
-  useUnpaid,
-  type UnpaidInstallment,
-} from '@/lib/api/fees';
+import { Button, EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
+import { UnpaidRow } from '@/components/billing/unpaid-row';
+import { Notice } from '@/components/ui/notice';
+import { Refusal } from '@/components/ui/refusal';
+import { Reserved } from '@/components/ui/reserved';
+import { useRemindUnpaid, useUnpaid } from '@/lib/api/fees';
 import { useAuthStore } from '@/lib/auth/store';
-import { formatAmount } from '@/lib/school/money';
 
+/** The instalments families still owe. The direction ticks some and reminds the families. */
 export default function ManageUnpaidScreen() {
+  const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
-  const { data, isLoading, isError, refetch } = useUnpaid(role);
-  const remindM = useRemindUnpaid();
+  const { data, isLoading, refetch } = useUnpaid(role);
+  const reminding = useRemindUnpaid();
+  const [selected, setSelected] = useState<string[]>([]);
 
-  const [selected, setSelected] = useState<Record<string, true>>({});
-  const [sentBanner, setSentBanner] = useState<number | null>(null);
-
-  const installments = data ?? [];
-  const selectedIds = useMemo(() => Object.keys(selected), [selected]);
-  const selectedCount = selectedIds.length;
+  if (role !== 'SCHOOL_ADMIN') return <Reserved text={t('unpaid.onlySchool')} />;
 
   function toggle(id: string): void {
-    setSelected((prev) => {
-      const next = { ...prev };
-      if (next[id]) {
-        delete next[id];
-      } else {
-        next[id] = true;
-      }
-      return next;
-    });
-  }
-
-  function relancer(): void {
-    if (selectedCount === 0) return;
-    setSentBanner(null);
-    remindM.mutate(selectedIds, {
-      onSuccess: (res) => {
-        setSelected({});
-        setSentBanner(res.sent);
-      },
-    });
-  }
-
-  if (role !== 'SCHOOL_ADMIN') {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-        <EmptyState
-          icon="lock-closed-outline"
-          title="Accès réservé"
-          description="Cette page est réservée à l'administration de l'établissement."
-        />
-      </View>
-    );
+    setSelected((ids) => (ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id]));
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-        {sentBanner !== null ? (
-          <View
-            accessibilityRole="alert"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: '#05966918',
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: '#05966933',
-              padding: 12,
-              marginBottom: 16,
-            }}
-          >
-            <Ionicons name="checkmark-circle" size={18} color="#059669" />
-            <Text style={{ flex: 1, fontSize: 13, fontWeight: '700', color: '#059669' }}>
-              {sentBanner} rappel{sentBanner > 1 ? 's' : ''} envoyé{sentBanner > 1 ? 's' : ''}
-            </Text>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
+        {reminding.data ? (
+          <View style={{ marginBottom: 16 }}>
+            <Notice tone="success" text={t('unpaid.sent', { count: reminding.data.sent })} />
           </View>
         ) : null}
 
         {isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-        ) : isError ? (
-          <View style={{ alignItems: 'center', paddingVertical: 32, gap: 16 }}>
-            <Text style={{ color: colors.status.danger500, fontSize: 14 }}>Erreur de chargement.</Text>
-            <View style={{ width: 160 }}>
-              <Button label="Réessayer" variant="secondary" onPress={() => void refetch()} />
-            </View>
-          </View>
-        ) : installments.length === 0 ? (
+        ) : !data ? (
+          <ErrorState message={t('unpaid.notLoaded')} onRetry={() => void refetch()} />
+        ) : data.length === 0 ? (
           <EmptyState
             icon="checkmark-done-outline"
-            title="Aucun impayé"
-            description="Toutes les échéances sont réglées."
+            title={t('unpaid.none')}
+            description={t('unpaid.noneText')}
           />
         ) : (
-          installments.map((item) => (
+          data.map((instalment) => (
             <UnpaidRow
-              key={item.installmentId}
-              item={item}
-              selected={!!selected[item.installmentId]}
-              onToggle={() => toggle(item.installmentId)}
+              key={instalment.installmentId}
+              instalment={instalment}
+              isSelected={selected.includes(instalment.installmentId)}
+              onToggle={() => toggle(instalment.installmentId)}
             />
           ))
         )}
       </ScrollView>
 
-      {selectedCount > 0 ? (
+      {selected.length > 0 ? (
         <View
           style={{
             position: 'absolute',
-            left: 16,
-            right: 16,
-            bottom: 24,
+            start: 0,
+            end: 0,
+            bottom: 0,
+            paddingHorizontal: 16,
+            paddingTop: 4,
+            paddingBottom: 24,
+            backgroundColor: colors.paper[50],
           }}
         >
-          <Button
-            label={`Relancer la sélection (${selectedCount})`}
-            onPress={relancer}
-            loading={remindM.isPending}
-          />
+          <Refusal error={reminding.error} />
+          <View style={{ marginTop: 8 }}>
+            <Button
+              label={t('unpaid.remind', { count: selected.length })}
+              onPress={() => reminding.mutate(selected, { onSuccess: () => setSelected([]) })}
+              loading={reminding.isPending}
+            />
+          </View>
         </View>
       ) : null}
     </View>
-  );
-}
-
-function UnpaidRow({
-  item,
-  selected,
-  onToggle,
-}: {
-  item: UnpaidInstallment;
-  selected: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onToggle}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${item.studentName}, ${item.feeName} ${item.label}, ${formatAmount(item.amount)}`}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: selected ? colors.ambre[500] : colors.paper[100],
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 6,
-          borderWidth: 2,
-          borderColor: selected ? colors.ambre[500] : colors.ink[300],
-          backgroundColor: selected ? colors.ambre[500] : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {selected ? <Ionicons name="checkmark" size={16} color={colors.white} /> : null}
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-            {item.studentName}
-          </Text>
-          {item.overdue ? (
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 6,
-                backgroundColor: colors.status.danger500 + '18',
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.status.danger500 }}>
-                En retard
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>
-          {item.feeName} · {item.label}
-        </Text>
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
-          {formatAmount(item.amount)} · échéance {formatDueDate(item.dueDate)}
-        </Text>
-      </View>
-    </Pressable>
   );
 }

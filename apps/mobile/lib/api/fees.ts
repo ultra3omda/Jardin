@@ -50,9 +50,3 @@ export function useRemindUnpaid() {
     },
   });
 }
-
-export function formatDueDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-}

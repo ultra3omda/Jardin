@@ -1,0 +1,29 @@
+{
+  "billed": "Invoiced",
+  "received": "Received",
+  "awaited": "Awaited",
+  "late": "Overdue",
+  "new": "New invoice",
+  "addFirst": "Create one with “New invoice”.",
+  "titleExample": "January school fees",
+  "forStudent": "Optional: link a student…",
+  "line": "Line description",
+  "lineExample": "School fees",
+  "lineNeeded": "Enter a description",
+  "quantity": "Quantity",
+  "unitPrice": "Unit price",
+  "dueDate": "Due date",
+  "receive": "Record a payment",
+  "receiveFor": "Record a payment for {{title}}",
+  "receiveIt": "Record",
+  "amount": "Amount",
+  "writeAmount": "Enter an amount above 0, for example {{example}}.",
+  "writeCount": "Enter an amount, for example {{example}}.",
+  "method": "Payment method",
+  "methods": {
+    "cash": "Cash",
+    "bank_transfer": "Bank transfer",
+    "cheque": "Cheque",
+    "card": "Card"
+  }
+}

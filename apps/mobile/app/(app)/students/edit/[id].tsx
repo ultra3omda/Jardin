@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
-import { ForDirection } from '@/components/students/for-direction';
 import { StudentFileError } from '@/components/students/student-file-error';
 import { StudentForm } from '@/components/students/student-form';
+import { Reserved } from '@/components/ui/reserved';
 import { getStudent } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -28,7 +28,7 @@ export default function EditStudentScreen() {
     enabled: !!id && isAllowed,
   });
 
-  if (!isAllowed) return <ForDirection text={t('students.onlySchoolEdits')} />;
+  if (!isAllowed) return <Reserved text={t('students.onlySchoolEdits')} />;
   if (student) {
     return (
       <StudentForm

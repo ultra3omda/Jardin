@@ -2,8 +2,8 @@ import { Text, View } from 'react-native';
 
 import { colors, fonts } from '@klasso/ui-mobile';
 
-/** A screen of the direction, opened by somebody else: says who can do what it is for. */
-export function ForDirection({ text }: { text: string }) {
+/** A screen opened by somebody it is not for: says who can do what it is for. */
+export function Reserved({ text }: { text: string }) {
   return (
     <View
       style={{

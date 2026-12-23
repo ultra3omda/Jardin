@@ -4,6 +4,7 @@ import { colors, fonts, radius } from '@klasso/ui-mobile';
 const TONES = {
   error: { background: '#fee2e2', text: '#991b1b' },
   info: { background: colors.status.info100, text: colors.status.info500 },
+  success: { background: colors.status.success100, text: colors.success },
 } as const;
 
 /** What the person has to know before going on; read out as soon as it appears. */

@@ -1,0 +1,35 @@
+{
+  "onlyStaff": "La caja está reservada a la dirección y al personal.",
+  "notLoaded": "No se ha podido cargar la caja.",
+  "none": "No hay ninguna caja abierta",
+  "noneText": "Abre la caja del día para registrar los movimientos.",
+  "open": "Abrir la caja",
+  "isOpen": "Caja abierta",
+  "inDinars": "{{label}} (TND)",
+  "float": "Fondo de apertura",
+  "floatHint": "El dinero que hay en la caja al empezar el día.",
+  "kinds": {
+    "INCOME": "Cobro",
+    "EXPENSE": "Pago"
+  },
+  "totals": {
+    "INCOME": "Cobros",
+    "EXPENSE": "Pagos"
+  },
+  "expected": "Saldo esperado",
+  "movements": "Movimientos ({{number}})",
+  "noMovement": "Aún no se ha registrado ningún movimiento.",
+  "add": "Añadir el movimiento",
+  "newMovement": "Añadir un movimiento",
+  "label": "Concepto",
+  "labelExample": "Venta de meriendas",
+  "close": "Cerrar la caja",
+  "counted": "Importe contado",
+  "countedHint": "Escribe el total del dinero contado realmente en la caja.",
+  "closed": "Caja cerrada",
+  "closedText": "El detalle figura arriba.",
+  "balanced": "La cuenta cuadra",
+  "over": "Sobrante: {{amount}}",
+  "short": "Faltante: {{amount}}",
+  "comparison": "Esperado: {{expected}}. Contado: {{counted}}."
+}
