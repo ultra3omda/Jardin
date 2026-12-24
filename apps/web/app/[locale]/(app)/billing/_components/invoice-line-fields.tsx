@@ -16,6 +16,7 @@ import {
   type TypedInvoice,
 } from '@/lib/billing/invoice-schema';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { cn } from '@/lib/utils';
 
 /** The label on its own row on a phone, everything on one row from there up. */
 const ROW = 'grid grid-cols-[5rem_1fr_2.5rem] gap-2 sm:grid-cols-[1fr_5rem_8rem_2.5rem]';
@@ -80,11 +81,13 @@ function LineFields({ index, onRemove }: { index: number; onRemove?: () => void 
       <LineField
         name={`lines.${index}.quantity`}
         label={t('lineQuantity', { number })}
+        heading={t('quantity')}
         inputMode="numeric"
       />
       <LineField
         name={`lines.${index}.unitPrice`}
         label={t('linePrice', { number })}
+        heading={t('unitPrice')}
         inputMode="decimal"
       />
       {onRemove && (
@@ -106,17 +109,28 @@ function LineFields({ index, onRemove }: { index: number; onRemove?: () => void 
 interface LineFieldProps extends Pick<InputProps, 'inputMode' | 'placeholder' | 'maxLength'> {
   name: string;
   label: string;
+  /** A phone shows this one word instead: the whole name does not fit above a narrow field. */
+  heading?: string;
   className?: string;
 }
 
 /** Its name is only seen on a phone, where no heading stands above the fields. */
-function LineField({ name, label, className, ...input }: LineFieldProps) {
+function LineField({ name, label, heading, className, ...input }: LineFieldProps) {
   return (
     <FormField
       name={name}
       render={({ field }) => (
         <FormItem className={className}>
-          <FormLabel className="text-xs text-muted-foreground sm:sr-only">{label}</FormLabel>
+          <FormLabel
+            className={cn('text-xs text-muted-foreground', heading ? 'sr-only' : 'sm:sr-only')}
+          >
+            {label}
+          </FormLabel>
+          {heading && (
+            <p aria-hidden="true" className="!mt-0 text-xs text-muted-foreground sm:hidden">
+              {heading}
+            </p>
+          )}
           <FormControl>
             {/* Its hidden name leaves no gap: the field stands level with the bin of its line. */}
             <Input autoComplete="off" className="sm:!mt-0" {...input} {...field} />
