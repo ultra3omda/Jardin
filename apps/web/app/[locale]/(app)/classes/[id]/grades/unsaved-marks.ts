@@ -28,9 +28,3 @@ export function useUnsavedMarks() {
       problems.filter((cell) => cell.startsWith(`${evaluationId}:`)).length,
   };
 }
-
-export function notSaved(count: number): string {
-  return count > 1
-    ? `${count} notes ne sont pas enregistrées.`
-    : `${count} note n'est pas enregistrée.`;
-}

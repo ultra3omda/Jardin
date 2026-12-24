@@ -1,0 +1,13 @@
+{
+  "mine": "Mes enfants",
+  "none": "Aucun enfant rattaché à votre compte",
+  "noneText": "L'établissement peut rattacher votre enfant à votre compte.",
+  "oneNotLoaded": "Impossible de charger la fiche de l'enfant.",
+  "notFound": "Enfant introuvable.",
+  "info": "Infos",
+  "attendance": "Présences",
+  "recentAttendance": "Présences récentes",
+  "reportCardsText": "Télécharger le bulletin de notes",
+  "payments": "Paiements",
+  "paymentsText": "Factures et règlements"
+}

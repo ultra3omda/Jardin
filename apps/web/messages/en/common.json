@@ -52,5 +52,6 @@
   "label": "{label}:",
   "saved": "Saved",
   "actions": "Actions",
-  "shownOf": "{shown} of {total}"
+  "shownOf": "{shown} of {total}",
+  "deleteNamed": "Delete “{name}”?"
 }

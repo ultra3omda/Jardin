@@ -36,6 +36,10 @@ export interface Formats {
   /** An amount with its currency. The API sends some as text. */
   money: (amount: number | string, currency?: string) => string;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
+  /** A mark, a scale or a coefficient, as it was given: « 12,5 ». */
+  mark: (score: number) => string;
+  /** An average, always with two decimals as on the report card: « 12,50 ». */
+  average: (average: number | null) => string;
   /** « gluten, lait », with the comma of the language. */
   list: (items: readonly string[]) => string;
 }
@@ -46,6 +50,7 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     formatDateTimeIn('UTC', new Date(isoDate.slice(0, 10)), locale, options);
   const at = (instant: string, options: DateOptions) =>
     formatDateTimeIn(timeZone, new Date(instant), locale, options);
+  const withDecimals = (text: string) => (locale === 'en' ? text : text.replace('.', ','));
 
   return {
     day,
@@ -56,6 +61,8 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     ago: (instant, now) => timeAgo(intlLocale, instant, now),
     money: (amount, currency) => formatMoney(Number(amount), currency, locale),
     number: (value, options) => value.toLocaleString(intlLocale, options),
+    mark: (score) => withDecimals(String(score)),
+    average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
     list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
   };
 }

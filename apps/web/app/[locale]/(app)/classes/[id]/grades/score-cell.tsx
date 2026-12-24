@@ -1,6 +1,7 @@
 'use client';
 
 import { onlineManager } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { useSaveMark, type SheetPupil } from '@/lib/api/evaluations';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { pupilName } from '@/lib/grades/pupil-name';
-import { readScore, scoreText, type ScoreProblem } from '@/lib/grades/score-input';
+import { readScore, type ScoreProblem } from '@/lib/grades/score-input';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 import type { CellState } from './unsaved-marks';
 
@@ -24,17 +26,23 @@ interface ScoreCellProps {
   onState: (cell: string, state: CellState | null) => void;
 }
 
-const REASONS: Record<ScoreProblem, (maxScore: number) => string> = {
-  'not-a-number': () => 'tapez un nombre, par exemple 12,5.',
-  'out-of-scale': (maxScore) => `la note va de 0 à ${scoreText(maxScore)}.`,
-  'too-precise': () => 'deux chiffres au plus après la virgule.',
-};
+const REASONS = {
+  'not-a-number': 'notNumber',
+  'out-of-scale': 'tooHigh',
+  'too-precise': 'tooFine',
+} as const satisfies Record<ScoreProblem, string>;
+
+/** A mark with a decimal, to show how one is written. */
+const EXAMPLE = 12.5;
 
 /**
  * One mark: saved on leaving the cell, removed (after a confirmation) when it is cleared.
  * What was typed stays in sight, with the reason, until it is on record.
  */
 export function ScoreCell(props: ScoreCellProps): JSX.Element {
+  const t = useTranslations('marks');
+  const tCommon = useTranslations('common');
+  const { mark } = useFormats();
   const { pupil, score } = props;
   const statusId = useId();
   const cell = useScoreCell(props);
@@ -46,7 +54,9 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
         inputMode="decimal"
         autoComplete="off"
         className="h-9 w-24 scroll-mb-28 text-end aria-[invalid=true]:border-destructive"
-        aria-label={`Note de ${pupil.firstName} ${pupil.lastName.toUpperCase()}`}
+        aria-label={t('ofPupil', {
+          name: `${pupil.firstName} ${pupil.lastName.toUpperCase()}`,
+        })}
         aria-invalid={cell.problem ? true : undefined}
         aria-describedby={statusId}
         value={cell.text}
@@ -62,18 +72,20 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
       </span>
       {cell.hasFailed && (
         <Button type="button" variant="outline" size="sm" onClick={cell.commit}>
-          Réessayer
+          {tCommon('retry')}
         </Button>
       )}
       <ConfirmDialog
         open={cell.asksRemoval}
-        title={`Supprimer la note de ${pupilName(pupil)} ?`}
+        title={t('removeQuestion', { name: pupilName(pupil) })}
         description={
           pupil.leftClass
-            ? 'Cet élève a quitté la classe : sa note ne pourra plus être ressaisie.'
-            : `${score === null ? 'Elle' : `La note ${scoreText(score)}`} ne comptera plus dans la moyenne.`
+            ? t('removeLeaverText')
+            : score === null
+              ? t('removeSentText')
+              : t('removeText', { mark: mark(score) })
         }
-        confirmLabel="Supprimer la note"
+        confirmLabel={t('remove')}
         destructive
         onConfirm={cell.remove}
         onCancel={cell.restore}
@@ -83,6 +95,7 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
 }
 
 function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }: ScoreCellProps) {
+  const { mark } = useFormats();
   /** What was typed and is not on record; null while the cell shows the mark on record. */
   const [draft, setDraft] = useState<string | null>(null);
   const [isRefused, setIsRefused] = useState(false);
@@ -122,8 +135,8 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
 
   return {
     ...trouble,
-    text: draft ?? (score === null ? '' : scoreText(score)),
-    progress: progressText(save),
+    text: draft ?? (score === null ? '' : mark(score)),
+    progress: useProgress(save),
     asksRemoval,
     type,
     commit,
@@ -136,14 +149,17 @@ type SaveMark = ReturnType<typeof useSaveMark>;
 
 /** Why what is typed is not on record: it is not a mark, or saving it failed. */
 function useProblem(save: SaveMark, refusedText: string | null, maxScore: number) {
+  const t = useTranslations('marks.problem');
+  const { mark } = useFormats();
   const errorMessage = useErrorMessage();
   const read = readScore(refusedText ?? '', maxScore);
   if (read.kind === 'refused') {
-    return { problem: `Non enregistrée : ${REASONS[read.problem](maxScore)}`, hasFailed: false };
+    const values = { example: mark(EXAMPLE), max: mark(maxScore) };
+    return { problem: t(REASONS[read.problem], values), hasFailed: false };
   }
   if (!save.isError) return { problem: null, hasFailed: false };
-  const what = save.variables === null ? 'Non supprimée.' : 'Non enregistrée.';
-  return { problem: `${what} ${errorMessage(save.error)}`, hasFailed: true };
+  const what = save.variables === null ? 'notRemoved' : 'refused';
+  return { problem: t(what, { reason: errorMessage(save.error) }), hasFailed: true };
 }
 
 /** Keeps the sheet informed of a cell, for as long as it is there. */
@@ -154,12 +170,14 @@ function useReport(cell: string, state: CellState | null, onState: ScoreCellProp
   }, [cell, state, onState]);
 }
 
-function progressText(save: SaveMark): string | null {
+function useProgress(save: SaveMark): string | null {
+  const t = useTranslations('marks');
+  const tCommon = useTranslations('common');
   if (save.isPending) {
     // Also paused while it waits for the previous change of the same mark.
     const isOffline = save.isPaused && !onlineManager.isOnline();
-    return isOffline ? 'En attente de connexion…' : 'Enregistrement…';
+    return isOffline ? t('offline') : tCommon('saving');
   }
   if (!save.isSuccess) return null;
-  return save.data === null ? 'Supprimée' : 'Enregistrée';
+  return t(save.data === null ? 'removed' : 'saved');
 }

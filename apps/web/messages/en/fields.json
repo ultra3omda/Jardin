@@ -18,7 +18,10 @@
     "time": "Write the time like this: 14:30",
     "schoolYear": "Write the school year like this: 2026-2027",
     "endBeforeStart": "The end must be after the start.",
-    "invalid": "Check this field."
+    "invalid": "Check this field.",
+    "oneEmoji": "One emoji is enough.",
+    "commas": "Separate them with commas, {max} at most.",
+    "otherYear": "This date is not in the school year {year}: create a new term instead."
   },
   "students": "{schoolType, select, kindergarten {Children} other {Students}}",
   "searchStudent": "{schoolType, select, kindergarten {Search for a child} other {Search for a student}}",
@@ -44,5 +47,15 @@
   "subject": "Subject",
   "noSubject": "No subject",
   "subjectsNotLoaded": "The subjects could not be loaded.",
-  "comment": "Comment"
+  "comment": "Comment",
+  "term": "Term",
+  "schoolYear": "School year",
+  "average": "Average",
+  "name": "Name",
+  "allSubjects": "All subjects",
+  "chooseSubject": "Choose a subject",
+  "start": "Start",
+  "end": "End",
+  "startDate": "Start date",
+  "endDate": "End date"
 }

@@ -137,7 +137,7 @@ describe('the grade sheet of a class', () => {
     open({ evaluationId: 'e0' });
     await cell('Sami TRABELSI');
 
-    expect(line('TRABELSI Sami')).toHaveTextContent('a quitté la classe');
+    expect(line('TRABELSI Sami')).toHaveTextContent('A quitté la classe');
     await userEvent.click(screen.getByRole('button', { name: 'Dictée 4' }));
     expect(card('Dictée 4').queryByText(/TRABELSI/)).not.toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe('the grade sheet of a class', () => {
     open();
 
     expect(await cell('Lina BEN ALI')).toHaveValue('14,5');
-    expect(screen.queryByText('a quitté la classe')).not.toBeInTheDocument();
+    expect(screen.queryByText('A quitté la classe')).not.toBeInTheDocument();
   });
 
   it('shows a closed term without any field to type in', async () => {
@@ -387,9 +387,7 @@ describe('changing the term', () => {
     await mark(user, 'Adam MANSOUR', '155');
 
     await user.selectOptions(screen.getByLabelText('Période'), 't3');
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Rester ici' }),
-    );
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rester' }));
 
     expect(await cell('Adam MANSOUR')).toHaveValue('155');
     expect(screen.getByLabelText('Période')).toHaveValue('t2');

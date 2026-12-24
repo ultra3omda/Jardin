@@ -1,6 +1,7 @@
 'use client';
 
 import { FileText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -31,6 +32,9 @@ export function BulletinClient({ studentId }: BulletinClientProps): JSX.Element 
 }
 
 function PupilCards({ studentId }: BulletinClientProps): JSX.Element {
+  const t = useTranslations('reportCards');
+  const tClasses = useTranslations('classes');
+  const tField = useTranslations('fields');
   const [periodId, setPeriodId] = useState<string>();
   const pupil = useResource(['student', studentId], (token) => getStudent(token, studentId));
   const cards = useClassCards(pupil.data?.classId ?? undefined, periodId);
@@ -40,12 +44,12 @@ function PupilCards({ studentId }: BulletinClientProps): JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={pupil.data ? `Bulletin de ${pupilName(pupil.data)}` : 'Bulletin'}
-        description={known && `${known.className}, année ${known.schoolYear}`}
+        title={pupil.data ? t('of', { name: pupilName(pupil.data) }) : t('card')}
+        description={known && tClasses('inYear', { name: known.className, year: known.schoolYear })}
       />
       {known?.period && (
         <div className="sm:max-w-xs">
-          <FormField label="Période">
+          <FormField label={tField('term')}>
             <SelectBox
               value={periodId ?? known.period.id}
               onChange={(e) => setPeriodId(e.target.value)}
@@ -59,14 +63,14 @@ function PupilCards({ studentId }: BulletinClientProps): JSX.Element {
         <CardsPanel key={cards.data.period?.id} cards={cards.data} studentId={studentId} />
       ) : pupil.isError || cards.isError ? (
         <ErrorRetry
-          message="Impossible de charger ce bulletin."
+          message={t('oneNotLoaded')}
           onRetry={pupil.isError ? pupil.refetch : cards.refetch}
         />
       ) : pupil.data && !pupil.data.classId ? (
         <EmptyState
           icon={<FileText className="h-8 w-8" aria-hidden="true" />}
-          title="Cet élève n'est dans aucune classe"
-          description="Ses bulletins d'une année passée se trouvent dans Bulletins, avec la classe où il était."
+          title={t('withoutClass')}
+          description={t('withoutClassHint')}
         />
       ) : (
         <TableSkeleton rows={1} cols={4} />

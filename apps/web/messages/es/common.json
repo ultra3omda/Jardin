@@ -52,5 +52,6 @@
   "label": "{label}:",
   "saved": "Guardado",
   "actions": "Acciones",
-  "shownOf": "{shown} de {total}"
+  "shownOf": "{shown} de {total}",
+  "deleteNamed": "¿Eliminar «{name}»?"
 }

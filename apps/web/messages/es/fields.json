@@ -18,7 +18,10 @@
     "time": "Escribe la hora así: 14:30",
     "schoolYear": "Escribe el curso escolar así: 2026-2027",
     "endBeforeStart": "El final debe ser posterior al inicio.",
-    "invalid": "Revisa este campo."
+    "invalid": "Revisa este campo.",
+    "oneEmoji": "Basta con un solo emoji.",
+    "commas": "Sepáralos con comas, {max} como máximo.",
+    "otherYear": "Esta fecha no pertenece al curso {year}: crea mejor un nuevo periodo."
   },
   "students": "{schoolType, select, kindergarten {Niños} other {Alumnos}}",
   "searchStudent": "{schoolType, select, kindergarten {Buscar un niño} other {Buscar un alumno}}",
@@ -44,5 +47,15 @@
   "subject": "Asignatura",
   "noSubject": "Sin asignatura",
   "subjectsNotLoaded": "No se han podido cargar las asignaturas.",
-  "comment": "Comentario"
+  "comment": "Comentario",
+  "term": "Periodo",
+  "schoolYear": "Curso escolar",
+  "average": "Media",
+  "name": "Nombre",
+  "allSubjects": "Todas las asignaturas",
+  "chooseSubject": "Elige una asignatura",
+  "start": "Inicio",
+  "end": "Fin",
+  "startDate": "Fecha de inicio",
+  "endDate": "Fecha de fin"
 }

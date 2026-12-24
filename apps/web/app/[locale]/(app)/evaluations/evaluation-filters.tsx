@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FormField } from '@/components/crud/form-page';
 import { OptionsByYear } from '@/components/grades/options-by-year';
 import { SelectBox } from '@/components/grades/select-box';
 import { useGradedClasses, type EvaluationFilters } from '@/lib/api/evaluations';
 import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useSubjects } from '@/lib/api/subjects';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 interface EvaluationFilterBarProps {
   filters: EvaluationFilters;
@@ -14,6 +17,9 @@ interface EvaluationFilterBarProps {
 
 /** Class, term and subject. The list restarts at its first page when one of them changes. */
 export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarProps): JSX.Element {
+  const tField = useSchoolTexts('fields');
+  const tStudents = useSchoolTexts('students');
+  const tTerms = useTranslations('terms');
   const classes = useGradedClasses().data?.items ?? [];
   const periods = useGradePeriods().data?.items ?? [];
   const subjects = useSubjects().data?.items ?? [];
@@ -31,27 +37,27 @@ export function EvaluationFilterBar({ filters, onChange }: EvaluationFilterBarPr
 
   return (
     <div className="grid gap-3 sm:grid-cols-3 lg:max-w-3xl">
-      <FormField label="Classe">
+      <FormField label={tField('class')}>
         <SelectBox value={filters.classId ?? ''} onChange={(e) => chooseClass(e.target.value)}>
-          <option value="">Toutes les classes</option>
+          <option value="">{tStudents('allClasses')}</option>
           <OptionsByYear items={classes} />
         </SelectBox>
       </FormField>
-      <FormField label="Période">
+      <FormField label={tField('term')}>
         <SelectBox
           value={filters.gradePeriodId ?? ''}
           onChange={(e) => change({ gradePeriodId: e.target.value })}
         >
-          <option value="">Toutes les périodes</option>
+          <option value="">{tTerms('all')}</option>
           <OptionsByYear items={termsOf(filters.classId)} />
         </SelectBox>
       </FormField>
-      <FormField label="Matière">
+      <FormField label={tField('subject')}>
         <SelectBox
           value={filters.subjectId ?? ''}
           onChange={(e) => change({ subjectId: e.target.value })}
         >
-          <option value="">Toutes les matières</option>
+          <option value="">{tField('allSubjects')}</option>
           {subjects.map(({ id, name, emoji }) => (
             <option key={id} value={id}>
               {emoji ? `${emoji} ${name}` : name}

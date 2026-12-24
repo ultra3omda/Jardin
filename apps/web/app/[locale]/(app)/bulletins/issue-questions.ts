@@ -1,6 +1,10 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import type { PupilCard } from '@/lib/api/bulletins';
 import { pupilName } from '@/lib/grades/pupil-name';
-import { averageText } from '@/lib/grades/score-input';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 /** What is asked before a report card is issued: from then on, a family reads it. */
 export interface IssueQuestion {
@@ -11,41 +15,37 @@ export interface IssueQuestion {
   studentIds?: string[];
 }
 
-export function issueMissing(count: number): IssueQuestion {
-  if (count === 1) {
-    return {
-      title: 'Générer le bulletin qui manque ?',
-      description: 'Il sera visible par sa famille. Les bulletins déjà générés ne changent pas.',
-      confirmLabel: 'Générer',
-    };
-  }
-  return {
-    title: `Générer les ${count} bulletins qui manquent ?`,
-    description: 'Chacun sera visible par sa famille. Les bulletins déjà générés ne changent pas.',
-    confirmLabel: 'Générer',
-  };
-}
+export function useIssueQuestions() {
+  const t = useTranslations('reportCards');
+  const { average } = useFormats();
 
-export function issueOne(card: PupilCard): IssueQuestion {
-  const { studentId, generatedAt, issuedAverage, average } = card;
-  if (!generatedAt) {
-    return {
-      title: `Générer le bulletin de ${pupilName(card)} ?`,
-      description: 'Il sera visible par sa famille.',
-      confirmLabel: 'Générer',
-      studentIds: [studentId],
-    };
-  }
-  return {
-    title: `Remplacer le bulletin de ${pupilName(card)} ?`,
-    description: `Moyenne actuelle du bulletin : ${averageText(issuedAverage)}. Avec les notes d'aujourd'hui : ${averageText(average)}. Sa famille verra le nouveau à la place.`,
-    confirmLabel: 'Remplacer le bulletin',
-    studentIds: [studentId],
-  };
-}
+  const ofMissing = (count: number): IssueQuestion => ({
+    title: t('missingQuestion', { count }),
+    description: t('missingText', { count }),
+    confirmLabel: t('issue'),
+  });
 
-/** Said once it is done. */
-export function issuedText(count: number): string {
-  if (count === 0) return 'Rien à générer : les bulletins étaient à jour.';
-  return count === 1 ? 'Bulletin généré.' : `${count} bulletins générés.`;
+  const ofOne = (card: PupilCard): IssueQuestion => {
+    const name = pupilName(card);
+    const studentIds = [card.studentId];
+    if (!card.generatedAt) {
+      return {
+        title: t('issueQuestion', { name }),
+        description: t('issueText'),
+        confirmLabel: t('issue'),
+        studentIds,
+      };
+    }
+    return {
+      title: t('replaceQuestion', { name }),
+      description: t('replaceText', {
+        issued: average(card.issuedAverage),
+        current: average(card.average),
+      }),
+      confirmLabel: t('replace'),
+      studentIds,
+    };
+  };
+
+  return { ofMissing, ofOne };
 }

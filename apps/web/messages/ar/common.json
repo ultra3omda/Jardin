@@ -52,5 +52,6 @@
   "label": "{label}:",
   "saved": "تم الحفظ",
   "actions": "الإجراءات",
-  "shownOf": "{shown} من {total}"
+  "shownOf": "{shown} من {total}",
+  "deleteNamed": "حذف «{name}»؟"
 }

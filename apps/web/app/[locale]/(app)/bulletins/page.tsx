@@ -2,6 +2,7 @@
 
 import { schoolYearOf } from '@ecole-saas/shared';
 import { FileText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -16,6 +17,7 @@ import { useGradedClasses } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolToday } from '@/lib/grades/school-terms';
 import { useLastKnown } from '@/lib/grades/use-last-known';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { CardsPanel } from './cards-panel';
 import { ChildrenCards } from './children-cards';
@@ -56,23 +58,23 @@ function useChosenCards() {
 
 /** The report cards of one class, for one term. */
 function SchoolCards() {
+  const t = useTranslations('reportCards');
+  const tClasses = useSchoolTexts('classes');
+  const tField = useSchoolTexts('fields');
   const { classList, classes, classId, cards, terms, periodId, chooseClass, chooseTerm } =
     useChosenCards();
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Bulletins"
-        description="Une famille ne voit un bulletin qu'une fois généré."
-      />
+      <PageHeader title={t('title')} description={t('intro')} />
       <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
-        <FormField label="Classe">
+        <FormField label={tField('class')}>
           <SelectBox value={classId ?? ''} onChange={(e) => chooseClass(e.target.value)}>
-            <option value="">Choisir une classe</option>
+            <option value="">{tClasses('choose')}</option>
             <OptionsByYear items={classes} />
           </SelectBox>
         </FormField>
-        <FormField label="Période">
+        <FormField label={tField('term')}>
           <SelectBox
             disabled={!classId}
             value={periodId ?? ''}
@@ -86,7 +88,7 @@ function SchoolCards() {
         <CardsPanel key={`${classId} ${cards.data.period?.id}`} cards={cards.data} />
       ) : cards.isError || classList.isError ? (
         <ErrorRetry
-          message="Impossible de charger les bulletins."
+          message={t('notLoaded')}
           onRetry={cards.isError ? cards.refetch : classList.refetch}
         />
       ) : cards.isLoading || classList.isLoading ? (
@@ -94,8 +96,8 @@ function SchoolCards() {
       ) : (
         <EmptyState
           icon={<FileText className="h-8 w-8" aria-hidden="true" />}
-          title="Choisissez une classe"
-          description="Ses élèves et l'état de leurs bulletins s'afficheront ici."
+          title={tClasses('choose')}
+          description={t('chooseHint')}
         />
       )}
     </div>

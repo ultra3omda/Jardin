@@ -6,5 +6,7 @@
   "none": "{schoolType, select, kindergarten {No hay grupos} other {No hay clases}}",
   "noStudent": "{schoolType, select, kindergarten {No hay niños en este grupo} other {No hay alumnos en esta clase}}",
   "choose": "{schoolType, select, kindergarten {Elige un grupo} other {Elige una clase}}",
-  "oneNotLoaded": "{schoolType, select, kindergarten {No se ha podido cargar este grupo. {reason}} other {No se ha podido cargar esta clase. {reason}}}"
+  "oneNotLoaded": "{schoolType, select, kindergarten {No se ha podido cargar este grupo. {reason}} other {No se ha podido cargar esta clase. {reason}}}",
+  "inYear": "{name}, curso {year}",
+  "loading": "Cargando las clases"
 }

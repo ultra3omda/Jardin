@@ -1,6 +1,7 @@
 'use client';
 
 import { GraduationCap } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -14,11 +15,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
 import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useSchoolToday } from '@/lib/grades/school-terms';
-import { scoreText } from '@/lib/grades/score-input';
 import { useLastKnown } from '@/lib/grades/use-last-known';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 /** For a parent: the averages of each child by subject, for a term. */
 export function ChildrenMarks(): JSX.Element {
+  const t = useTranslations('marks');
+  const tField = useTranslations('fields');
   const [periodId, setPeriodId] = useState<string>();
   const { data: children, isError, refetch } = useMyGrades(periodId);
   const known = useLastKnown(children);
@@ -30,13 +33,10 @@ export function ChildrenMarks(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Notes de mes enfants"
-        description="La moyenne générale tient compte du coefficient de chaque matière."
-      />
+      <PageHeader title={t('ofChildren')} description={t('familyIntro')} />
       {terms.length > 0 && (
         <div className="sm:max-w-xs">
-          <FormField label="Période">
+          <FormField label={tField('term')}>
             <SelectBox value={shownId ?? ''} onChange={(e) => setPeriodId(e.target.value)}>
               <OptionsByYear items={terms} />
             </SelectBox>
@@ -46,9 +46,9 @@ export function ChildrenMarks(): JSX.Element {
       {children ? (
         <Children marks={children} />
       ) : isError ? (
-        <ErrorRetry message="Impossible de charger les notes." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : (
-        <div role="status" aria-busy="true" aria-label="Chargement des notes" className="space-y-4">
+        <div role="status" aria-busy="true" aria-label={t('loading')} className="space-y-4">
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="h-40 w-full rounded-xl" />
         </div>
@@ -58,6 +58,7 @@ export function ChildrenMarks(): JSX.Element {
 }
 
 function Children({ marks }: { marks: ChildGrades[] }): JSX.Element {
+  const t = useTranslations('children');
   if (marks.length > 0) {
     return (
       <div className="space-y-4">
@@ -70,16 +71,18 @@ function Children({ marks }: { marks: ChildGrades[] }): JSX.Element {
   return (
     <EmptyState
       icon={<GraduationCap className="h-8 w-8" aria-hidden="true" />}
-      title="Aucun enfant rattaché à votre compte"
-      description="L'établissement peut rattacher votre enfant à votre compte."
+      title={t('none')}
+      description={t('noneText')}
     />
   );
 }
 
 function ChildMarks({ child }: { child: ChildGrades }): JSX.Element {
+  const t = useTranslations('marks');
+  const { list, mark } = useFormats();
   const { studentId, childName, className, period, subjects, average } = child;
   const titleId = `marks-${studentId}`;
-  const termName = period && `${period.name} ${period.schoolYear}`;
+  const termName = period ? `${period.name} ${period.schoolYear}` : '';
 
   return (
     <section aria-labelledby={titleId} className="rounded-xl border bg-white p-5 shadow-sm">
@@ -89,21 +92,17 @@ function ChildMarks({ child }: { child: ChildGrades }): JSX.Element {
             {childName}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {[className, termName].filter(Boolean).join(', ')}
+            {list([className, termName].filter(Boolean))}
           </p>
         </div>
         {average !== null && (
           <p className="text-sm text-muted-foreground">
-            Moyenne générale <GradeBadge value={average} />
+            {t('overall')} <GradeBadge value={average} />
           </p>
         )}
       </div>
       {subjects.length === 0 && (
-        <p className="mt-3 text-sm text-ink-700">
-          {period
-            ? 'Aucune note dans cette période.'
-            : "L'établissement n'a pas encore créé les périodes de l'année."}
-        </p>
+        <p className="mt-3 text-sm text-ink-700">{t(period ? 'noneInTerm' : 'noTerm')}</p>
       )}
       <ul className="mt-2 divide-y divide-slate-100">
         {subjects.map(({ subjectId, subjectName, subjectEmoji, coefficient, grade, outOf }) => (
@@ -113,7 +112,9 @@ function ChildMarks({ child }: { child: ChildGrades }): JSX.Element {
                 {subjectEmoji && <span aria-hidden="true">{subjectEmoji} </span>}
                 {subjectName}
               </span>
-              <span className="text-xs text-muted-foreground">coef. {scoreText(coefficient)}</span>
+              <span className="text-xs text-muted-foreground">
+                {t('coefficient', { value: mark(coefficient) })}
+              </span>
             </span>
             <GradeBadge value={grade} outOf={outOf} />
           </li>

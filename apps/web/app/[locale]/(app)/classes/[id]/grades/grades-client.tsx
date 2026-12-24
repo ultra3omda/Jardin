@@ -1,6 +1,7 @@
 'use client';
 
 import { ClipboardList } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -19,7 +20,7 @@ import { useLastKnown } from '@/lib/grades/use-last-known';
 
 import { NewEvaluationDialog } from '../../../evaluations/new-evaluation-dialog';
 import { EvaluationCard } from './evaluation-card';
-import { notSaved, useUnsavedMarks } from './unsaved-marks';
+import { useUnsavedMarks } from './unsaved-marks';
 
 /** What to open: by default the term that runs, and its latest evaluation. */
 interface Choice {
@@ -29,6 +30,7 @@ interface Choice {
 
 /** The marks of a class, one term at a time. */
 export function GradesClient({ classId, ...asked }: Choice & { classId: string }): JSX.Element {
+  const t = useTranslations('marks');
   const [chosen, setChosen] = useState<Choice>(asked);
   const { data: sheet, isError, refetch } = useGradeSheet(classId, chosen.periodId);
   // The heading and the list of terms stay in place while another term is read.
@@ -60,7 +62,7 @@ export function GradesClient({ classId, ...asked }: Choice & { classId: string }
           unsaved={unsaved}
         />
       ) : isError ? (
-        <ErrorRetry message="Impossible de charger les notes de cette classe." onRetry={retry} />
+        <ErrorRetry message={t('classNotLoaded')} onRetry={retry} />
       ) : (
         !sheet && <TableSkeleton rows={6} cols={2} />
       )}
@@ -69,7 +71,7 @@ export function GradesClient({ classId, ...asked }: Choice & { classId: string }
           role="status"
           className="sticky bottom-4 rounded-lg border border-destructive/30 bg-white px-4 py-3 text-sm font-medium text-destructive shadow-md"
         >
-          {notSaved(unsaved.problemCount)}
+          {t('notSavedCount', { count: unsaved.problemCount })}
         </p>
       )}
     </div>
@@ -86,19 +88,22 @@ interface SheetHeadingProps {
 }
 
 function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps): JSX.Element {
+  const t = useTranslations('marks');
+  const tClasses = useTranslations('classes');
+  const tEvaluations = useTranslations('evaluations');
   const [isCreating, setIsCreating] = useState(false);
-  if (!sheet) return <PageHeader title="Notes" />;
+  if (!sheet) return <PageHeader title={t('title')} />;
   const { classId, className, schoolYear, period } = sheet;
 
   return (
     <>
       <PageHeader
-        title={`Notes — ${className}`}
-        description={`Année ${schoolYear}`}
+        title={t('of', { name: className })}
+        description={tClasses('ofYear', { year: schoolYear })}
         actions={
           canCreate && (
             <Button variant="accent" onClick={() => setIsCreating(true)}>
-              + Nouvelle évaluation
+              {tEvaluations('new')}
             </Button>
           )
         }
@@ -120,11 +125,10 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
 }
 
 function ReadOnlyNotice({ isClosed }: { isClosed?: boolean }): JSX.Element {
+  const t = useTranslations('marks');
   return (
     <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
-      {isClosed
-        ? 'Cette période est clôturée : ses notes ne sont plus modifiables. La direction peut la rouvrir dans Paramètres, Périodes.'
-        : 'Vous pouvez lire ces notes, sans les modifier.'}
+      {t(isClosed ? 'closedTerm' : 'readOnly')}
     </p>
   );
 }
@@ -143,13 +147,16 @@ function TermChoice({
   hasUnsavedMarks,
   onChoose,
 }: TermChoiceProps): JSX.Element {
+  const t = useTranslations('marks');
+  const tCommon = useTranslations('common');
+  const tField = useTranslations('fields');
   /** The term asked for while marks are not saved: leaving would lose them. */
   const [asked, setAsked] = useState<string | null>(null);
 
   if (!period) return <NoTerm schoolYear={schoolYear} />;
   return (
     <div className="max-w-xs">
-      <FormField label="Période">
+      <FormField label={tField('term')}>
         <SelectBox
           value={chosenId ?? period.id}
           onChange={({ target }) =>
@@ -161,10 +168,10 @@ function TermChoice({
       </FormField>
       <ConfirmDialog
         open={asked !== null}
-        title="Changer de période ?"
-        description="Des notes ne sont pas encore enregistrées : elles seront perdues."
-        confirmLabel="Changer de période"
-        cancelLabel="Rester ici"
+        title={t('changeTermQuestion')}
+        description={t('changeTermText')}
+        confirmLabel={t('changeTerm')}
+        cancelLabel={tCommon('stay')}
         destructive
         onConfirm={() => {
           if (asked) onChoose({ periodId: asked });
@@ -177,16 +184,17 @@ function TermChoice({
 }
 
 function NoTerm({ schoolYear }: { schoolYear: string }): JSX.Element {
+  const t = useTranslations('marks');
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
   return (
     <p className="rounded-lg border border-ambre-200 bg-ambre-50 px-4 py-3 text-sm text-ambre-700">
-      Aucune période n&apos;existe pour {schoolYear}, et chaque évaluation en a besoin d&apos;une.{' '}
+      {t('noTermInYear', { year: schoolYear })}{' '}
       {isDirection ? (
         <Link href="/settings/grade-periods" className="font-medium underline">
-          Créer les périodes
+          {t('createTerms')}
         </Link>
       ) : (
-        'La direction les crée dans Paramètres, Périodes.'
+        t('termsByDirection')
       )}
     </p>
   );
@@ -204,6 +212,7 @@ function Evaluations({
   evaluationId,
   unsaved,
 }: EvaluationsProps): JSX.Element {
+  const t = useTranslations('evaluations');
   const latestFirst = [...evaluations].reverse();
   // Chosen once: an evaluation added by a colleague must not fold the one being filled in.
   const [firstOpen] = useState(
@@ -216,8 +225,8 @@ function Evaluations({
     return (
       <EmptyState
         icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
-        title="Aucune évaluation dans cette période"
-        description={canEdit ? 'Créez-en une pour saisir ses notes.' : undefined}
+        title={t('noneInTerm')}
+        description={canEdit ? t('createOne') : undefined}
       />
     );
   }

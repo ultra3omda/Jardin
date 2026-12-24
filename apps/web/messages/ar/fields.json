@@ -18,7 +18,10 @@
     "time": "اكتب الساعة هكذا: 14:30",
     "schoolYear": "اكتب السنة الدراسية هكذا: 2026-2027",
     "endBeforeStart": "يجب أن تكون النهاية بعد البداية.",
-    "invalid": "تحقّق من هذه الخانة."
+    "invalid": "تحقّق من هذه الخانة.",
+    "oneEmoji": "رمز تعبيري واحد يكفي.",
+    "commas": "افصل بينها بفواصل، {max} على الأكثر.",
+    "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك."
   },
   "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
   "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
@@ -44,5 +47,15 @@
   "subject": "المادة",
   "noSubject": "بلا مادة",
   "subjectsNotLoaded": "تعذّر تحميل المواد.",
-  "comment": "تعليق"
+  "comment": "تعليق",
+  "term": "الفترة",
+  "schoolYear": "السنة الدراسية",
+  "average": "المعدل",
+  "name": "الاسم",
+  "allSubjects": "كل المواد",
+  "chooseSubject": "اختر مادة",
+  "start": "البداية",
+  "end": "النهاية",
+  "startDate": "تاريخ البداية",
+  "endDate": "تاريخ النهاية"
 }
