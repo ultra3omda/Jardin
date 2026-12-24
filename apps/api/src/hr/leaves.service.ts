@@ -35,6 +35,7 @@ import { assertInOrder, schoolDayOf } from './school-days';
 
 type Tx = Prisma.TransactionClient;
 type Row = Prisma.LeaveRequestGetPayload<{ include: { employee: typeof EMPLOYEE } }>;
+type Days = Pick<Row, 'startDate' | 'endDate'>;
 
 const WITH_EMPLOYEE = { employee: EMPLOYEE } satisfies Prisma.LeaveRequestInclude;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -46,15 +47,20 @@ export function computeLeaveDays(start: Date, end: Date): number {
   return Math.floor((endUtc - startUtc) / MS_PER_DAY) + 1;
 }
 
-/** Remaining paid-leave balance = allowance − approved PAID days taken. */
+/** The days of a leave that fall in a year: over New Year, it counts for a part in each. */
+function daysIn(year: number, { startDate, endDate }: Days): number {
+  const [first, last] = [new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31))];
+  const [from, to] = [startDate > first ? startDate : first, endDate < last ? endDate : last];
+  return Math.max(0, computeLeaveDays(from, to));
+}
+
+/** Remaining paid-leave balance of a year = allowance − approved PAID days that fall in it. */
 export function computeBalance(
-  approvedPaid: ReadonlyArray<{ startDate: Date; endDate: Date }>,
+  approvedPaid: ReadonlyArray<Days>,
+  year: number,
   allowanceDays: number = ANNUAL_LEAVE_ALLOWANCE_DAYS,
 ): { takenDays: number; remainingDays: number } {
-  const takenDays = approvedPaid.reduce(
-    (sum, leave) => sum + computeLeaveDays(leave.startDate, leave.endDate),
-    0,
-  );
+  const takenDays = approvedPaid.reduce((sum, leave) => sum + daysIn(year, leave), 0);
   return { takenDays, remainingDays: allowanceDays - takenDays };
 }
 
@@ -202,11 +208,12 @@ export class LeavesService {
         deletedAt: null,
         status: LeaveStatus.APPROVED,
         type: LeaveType.PAID,
-        startDate: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) },
+        startDate: { lt: new Date(Date.UTC(year + 1, 0, 1)) },
+        endDate: { gte: new Date(Date.UTC(year, 0, 1)) },
       },
       select: { startDate: true, endDate: true },
     });
-    const { takenDays, remainingDays } = computeBalance(approvedPaid);
+    const { takenDays, remainingDays } = computeBalance(approvedPaid, year);
     return { userId, year, allowanceDays: ANNUAL_LEAVE_ALLOWANCE_DAYS, takenDays, remainingDays };
   }
 

@@ -36,6 +36,8 @@ describe('Leave requests (e2e)', () => {
     harness.as(by).delete(`${LEAVES}/${leave.id}`);
   const listOf = async (reader: Account, query = '') =>
     (await harness.as(reader).get(`${LEAVES}${query}`).expect(200)).body;
+  const daysTaken = async (reader: Account, year: number) =>
+    (await harness.as(reader).get(`${LEAVES}/balance?year=${year}`).expect(200)).body.takenDays;
   /** What somebody was told, oldest first, once they have been told `count` things. */
   const noticesOf = ({ user }: Account, count: number) =>
     harness.accounts.eventually(
@@ -166,13 +168,11 @@ describe('Leave requests (e2e)', () => {
       const teacher = await teacherOf();
       const leave = await asked(teacher);
       await answer(leave, { status: 'APPROVED' }).expect(201);
-      const daysTaken = async () =>
-        (await harness.as(teacher).get(`${LEAVES}/balance?year=2026`).expect(200)).body.takenDays;
-      expect(await daysTaken()).toBe(10);
+      expect(await daysTaken(teacher, 2026)).toBe(10);
 
       await cancel(leave).expect(204);
 
-      expect(await daysTaken()).toBe(0);
+      expect(await daysTaken(teacher, 2026)).toBe(0);
       expect((await listOf(teacher)).items).toMatchObject([{ id: leave.id, status: 'CANCELLED' }]);
       expect((await listOf(teacher, '?status=APPROVED')).total).toBe(0);
       const notices = await noticesOf(teacher, 2);
@@ -183,6 +183,16 @@ describe('Leave requests (e2e)', () => {
       await answer(leave, { status: 'APPROVED' }).expect(409);
       await cancel(leave).expect(409);
     });
+  });
+
+  it('counts a leave over New Year in each year, for the days that fall in it', async () => {
+    const teacher = await teacherOf();
+    const leave = await asked(teacher, { startDate: '2026-12-28', endDate: '2027-01-05' });
+    await answer(leave, { status: 'APPROVED' }).expect(201);
+
+    expect(await daysTaken(teacher, 2026)).toBe(4);
+    expect(await daysTaken(teacher, 2027)).toBe(5);
+    expect(await daysTaken(teacher, 2028)).toBe(0);
   });
 
   it('leaves a trace of each step, without what was written about the person', async () => {

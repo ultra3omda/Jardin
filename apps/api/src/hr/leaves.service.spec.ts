@@ -15,10 +15,14 @@ describe('leave pure helpers', () => {
     expect(computeLeaveDays(day('2026-07-01'), day('2026-07-10'))).toBe(10);
   });
 
-  it('computeBalance subtracts taken from allowance', () => {
-    const taken = [{ startDate: day('2026-07-01'), endDate: day('2026-07-05') }];
+  it('computeBalance subtracts from the allowance the days that fall in the year', () => {
+    const taken = [
+      { startDate: day('2026-07-01'), endDate: day('2026-07-05') },
+      { startDate: day('2026-12-28'), endDate: day('2027-01-05') },
+    ];
 
-    expect(computeBalance(taken, 24)).toEqual({ takenDays: 5, remainingDays: 19 });
+    expect(computeBalance(taken, 2026, 24)).toEqual({ takenDays: 9, remainingDays: 15 });
+    expect(computeBalance(taken, 2027, 24)).toEqual({ takenDays: 5, remainingDays: 19 });
   });
 });
 
