@@ -55,7 +55,9 @@ const fee = {
   active: true,
   assignedCount: 0,
 } as FeeType;
-const late = [{ installmentId: 'e1', studentId: 's1' }] as UnpaidInstalment[];
+const late = [
+  { installmentId: 'e1', studentId: 's1', dueDate: '2026-10-05T00:00:00.000Z', amount: 80 },
+] as UnpaidInstalment[];
 
 interface MoneyWindow {
   /** Where it is written, under `app/[locale]/(app)`. */
