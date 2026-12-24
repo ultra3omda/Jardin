@@ -26,7 +26,8 @@
     "identity": "Identity",
     "schooling": "Schooling",
     "family": "Family and contact",
-    "health": "Health (sensitive data)"
+    "health": "Health (sensitive data)",
+    "parents": "Parents and guardians"
   },
   "birthDate": "Date of birth",
   "sex": "Sex",
@@ -75,5 +76,8 @@
     "backLate_plural": "{{count}} instalments, {{amount}}, are owed again, {{late}} of them overdue."
   },
   "archivedNotice": "This file is archived: it is no longer in the lists.",
-  "restore": "Restore"
+  "restore": "Restore",
+  "mainContact": "Main contact",
+  "noParent": "No linked parents yet.",
+  "parentsNotLoaded": "The parents could not be loaded."
 }

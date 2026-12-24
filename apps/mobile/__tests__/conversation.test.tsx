@@ -345,6 +345,93 @@ describe('writing', () => {
     expect(screen.field('Écrire un message').props.value).toBe('Yassine est malade');
   });
 
+  it('waits while the person looks at something else, for them only', async () => {
+    installThread();
+    const before = await openThread();
+    await before.wait(0);
+    await before.type('Écrire un message', 'Yassine est malade');
+    before.unmount();
+
+    const after = await openThread();
+    await after.wait(0);
+    expect(after.field('Écrire un message').props.value).toBe('Yassine est malade');
+    after.unmount();
+
+    await openSession(sessionOf(TEACHER, 'other'));
+    const forTheOther = await openThread();
+    await forTheOther.wait(0);
+    expect(forTheOther.field('Écrire un message').props.value).toBe('');
+  });
+
+  it('waits in its own conversation: another person is never shown it', async () => {
+    installThread({
+      'GET /api/messaging/conversations/c2': () => json(200, { ...withAmel(), id: 'c2' }),
+      'GET /api/messaging/conversations/c2/messages': () => page([]),
+      'POST /api/messaging/conversations/c2/read': () => empty(204),
+    });
+    const toAmel = await openThread();
+    await toAmel.wait(0);
+    await toAmel.type('Écrire un message', 'Yassine est malade');
+    toAmel.unmount();
+
+    visit('/messages/c2', { id: 'c2' });
+    const toSomebodyElse = await openThread();
+    await toSomebodyElse.wait(0);
+
+    expect(toSomebodyElse.field('Écrire un message').props.value).toBe('');
+  });
+
+  describe('for somebody who left before the answer', () => {
+    const SICK = 'Yassine est malade';
+    let api: FakeApi;
+    let arrive: (answer: Response) => void;
+
+    beforeEach(async () => {
+      api = installThread({
+        [SEND]: (() => new Promise((resolve) => (arrive = resolve))) as unknown as () => Response,
+      });
+      const before = await openThread();
+      await before.wait(0);
+      await before.type('Écrire un message', SICK);
+      await before.press('Envoyer');
+      before.unmount();
+    });
+
+    it('is not offered again once sent', async () => {
+      arrive(json(201, message('m9', PARENT.id, SICK, 0)));
+
+      const after = await openThread();
+      await after.wait(0);
+
+      expect(after.field('Écrire un message').props.value).toBe('');
+    });
+
+    it('is still on its way: it does not leave twice', async () => {
+      const after = await openThread();
+      await after.wait(0);
+      expect(after.byRole('button', 'Envoyer').props.accessibilityState).toMatchObject({
+        busy: true,
+        disabled: true,
+      });
+
+      arrive(json(201, message('m9', PARENT.id, SICK, 0)));
+      await after.wait(0);
+
+      expect(after.field('Écrire un message').props.value).toBe('');
+      expect(api.callsTo(SEND)).toHaveLength(1);
+    });
+
+    it('is said not to have been sent when it was refused meanwhile', async () => {
+      arrive(json(400, { code: 'RECIPIENT_INACTIVE' }));
+
+      const after = await openThread();
+      await after.wait(0);
+
+      expect(after.shows('Message non envoyé.')).toBe(true);
+      expect(after.field('Écrire un message').props.value).toBe(SICK);
+    });
+  });
+
   it('explains that nobody would read it when the other person has left', async () => {
     installThread({ [CONVERSATION]: () => json(200, withAmel(false)) });
     const screen = await openThread();

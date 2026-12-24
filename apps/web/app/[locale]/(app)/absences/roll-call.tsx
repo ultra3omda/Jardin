@@ -201,7 +201,7 @@ function SaveBar({
           {state}
         </p>
         {save && (
-          <Button type="button" variant="accent" onClick={save} disabled={isSaving}>
+          <Button type="button" onClick={save} disabled={isSaving}>
             {isSaving ? tCommon('saving') : t('save')}
           </Button>
         )}

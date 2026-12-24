@@ -34,7 +34,7 @@ export function TenantsList() {
       title={t('schools.title')}
       description={t('schools.intro')}
       action={
-        <Button asChild variant="accent">
+        <Button asChild>
           <Link href="/admin/tenants/new">{t('newSchool.title')}</Link>
         </Button>
       }

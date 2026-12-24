@@ -26,6 +26,9 @@ export default defineConfig({
     // does not interfere with pure-logic assertions.
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
+    // A form filled in letter by letter takes seconds on a busy machine, and a runner of
+    // GitHub is one. Not a goal for speed: only what ends a test that waits for ever.
+    testTimeout: 30_000,
     // Lets a test use the real `@/i18n/routing`: next-intl imports `next/navigation` without its
     // extension, which only the bundlers accept.
     server: { deps: { inline: ['next-intl'] } },

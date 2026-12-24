@@ -112,6 +112,9 @@ les espèces reviennent dans la caisse ouverte, ou en sortent. Pour archiver un 
 quelque chose, il faut dire ce que deviennent ses échéances à venir : si elles sont annulées, restaurer sa
 fiche les remet à payer.
 
+Un parent importé sans adresse e-mail ne reçoit rien de Klasso. La page **Parents** les montre à part
+(« Sans adresse e-mail ») : une fois l'adresse saisie, un message part pour ouvrir le compte.
+
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les
 **annonces** et les **messages**. **Mon dossier** montre son contrat, ses congés et ses fiches de paie, et

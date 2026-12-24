@@ -26,7 +26,8 @@
     "identity": "Identité",
     "schooling": "Scolarité",
     "family": "Famille et contact",
-    "health": "Santé (données sensibles)"
+    "health": "Santé (données sensibles)",
+    "parents": "Parents et tuteurs"
   },
   "birthDate": "Date de naissance",
   "sex": "Sexe",
@@ -75,5 +76,8 @@
     "backLate_plural": "{{count}} échéances, {{amount}}, sont de nouveau à régler, dont {{late}} en retard."
   },
   "archivedNotice": "Cette fiche est archivée : elle ne figure plus dans les listes.",
-  "restore": "Restaurer"
+  "restore": "Restaurer",
+  "mainContact": "Contact principal",
+  "noParent": "Aucun parent lié pour le moment.",
+  "parentsNotLoaded": "Impossible de charger les parents."
 }

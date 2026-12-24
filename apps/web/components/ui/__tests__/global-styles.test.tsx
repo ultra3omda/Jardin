@@ -41,4 +41,18 @@ describe('global styles', () => {
       expect(getComputedStyle(screen.getByText('Second')).outlineStyle).toBe('none');
     },
   );
+
+  it('start the heading of a column where its cells start', () => {
+    render(
+      <table>
+        <thead>
+          <tr className="text-start">
+            <th>Élève</th>
+          </tr>
+        </thead>
+      </table>,
+    );
+
+    expect(getComputedStyle(screen.getByText('Élève')).textAlign).toBe('start');
+  });
 });

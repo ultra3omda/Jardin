@@ -41,5 +41,7 @@
   "replace": "Replace the PDF",
   "removeText": "Nobody will be able to read it any more. This cannot be undone.",
   "remove": "Delete the announcement",
-  "removed": "Announcement deleted."
+  "removed": "Announcement deleted.",
+  "withoutEmail": "{count, plural, one {One parent has no email address and does not receive announcements.} other {{count} parents have no email address and do not receive announcements.}}",
+  "seeWithoutEmail": "{count, plural, one {See this parent} other {See these parents}}"
 }

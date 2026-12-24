@@ -65,6 +65,10 @@ export interface InfirmaryVisit {
   createdAt: string;
   updatedAt: string;
 }
+/** The answer to a change. When the parents are told of it, how many a push or a mail gets to. */
+export interface SavedInfirmaryVisit extends InfirmaryVisit {
+  reachedParents?: number;
+}
 export interface ListInfirmaryVisitsResponse {
   items: InfirmaryVisit[];
   total: number;
@@ -84,9 +88,9 @@ const VISITS = '/api/infirmary-visits';
 export const listInfirmaryVisits = (token: string, request: PageRequest) =>
   apiGet<ListInfirmaryVisitsResponse>(pagePath(VISITS, request), token);
 export const createInfirmaryVisit = (token: string, input: CreateInfirmaryVisitInput) =>
-  apiPost<InfirmaryVisit>(VISITS, token, input);
+  apiPost<SavedInfirmaryVisit>(VISITS, token, input);
 export const updateInfirmaryVisit = (token: string, id: string, input: UpdateInfirmaryVisitInput) =>
-  apiPatch<InfirmaryVisit>(`${VISITS}/${id}`, token, input);
+  apiPatch<SavedInfirmaryVisit>(`${VISITS}/${id}`, token, input);
 export const deleteInfirmaryVisit = (token: string, id: string) =>
   apiDelete(`${VISITS}/${id}`, token);
 

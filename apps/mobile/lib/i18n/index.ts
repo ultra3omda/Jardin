@@ -12,6 +12,7 @@ import es from './locales/es';
 import ar from './locales/ar';
 import { getSavedLanguage, saveLanguage } from '../auth/secure-storage';
 import { reportError } from '../log';
+import './reading-side';
 
 /** Supported app languages with their native label and text direction. */
 export const LANGUAGES = [

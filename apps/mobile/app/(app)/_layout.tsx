@@ -8,6 +8,7 @@ import { usePushNotifications } from '@/lib/notifications/use-push-notifications
 import { refetchStaleQueries } from '@/lib/query-client';
 import { SessionGate } from '@/components/auth/session-gate';
 import { MobileTabBar } from '@/components/tab-bar';
+import { OutOfDateNotice } from '@/components/ui/out-of-date-notice';
 import { pageHeader } from '@/components/ui/page-header';
 import { ScreenBoundary } from '@/components/ui/screen-boundary';
 
@@ -46,7 +47,12 @@ function AppTabs() {
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => <MobileTabBar {...props} />}
+      tabBar={(props) => (
+        <>
+          <OutOfDateNotice />
+          <MobileTabBar {...props} />
+        </>
+      )}
       screenListeners={RELOAD_ON_DISPLAY}
       screenLayout={({ children }) => <ScreenBoundary>{children}</ScreenBoundary>}
       screenOptions={({ navigation }) => ({

@@ -38,5 +38,6 @@
   "send": "إرسال",
   "notSent": "لم تُرسَل الرسالة. {{reason}}",
   "nobodyReads": "حساب {{name}} لم يعد في المؤسسة: لن يقرأ أحد رسالتك.",
-  "writeToSomebodyElse": "مراسلة شخص آخر"
+  "writeToSomebodyElse": "مراسلة شخص آخر",
+  "write": "مراسلة"
 }

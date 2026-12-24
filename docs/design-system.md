@@ -101,6 +101,8 @@ Look here before writing one. A new component must be needed twice.
 
 | Need | Component |
 |---|---|
+| The main action of a page or of a form | `ui/button.tsx` (`Button`), one per page, in the colour of the school |
+| The other actions | `Button` with `variant="outline"`, or `ghost` in a list |
 | A dialog | `ui/modal.tsx` (`Modal`, `ModalActions`) |
 | A yes/no question | `ui/confirm-dialog.tsx`; before a deletion, `crud/delete-dialog.tsx` |
 | Nothing to show | `ui/empty-state.tsx` |

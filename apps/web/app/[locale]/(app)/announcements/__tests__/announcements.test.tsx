@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -370,5 +371,47 @@ describe('Announcements', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sentBy(sent, 'DELETE').map(({ path }) => path)).toEqual(['/api/announcements/a1']);
+  });
+});
+
+describe('The parents an announcement does not reach', () => {
+  const withoutAddress = (id: string, rest = {}) =>
+    anAccount(id, 'Salma', { role: 'PARENT', email: `parent-${id}@import.invalid`, ...rest });
+  const parents = (...items: unknown[]) => ({
+    'GET /api/parents': () => ({ items, total: items.length }),
+  });
+
+  it('are counted for the direction, with the way to them', async () => {
+    schoolWith(
+      [announcement()],
+      parents(
+        withoutAddress('a'),
+        withoutAddress('b'),
+        withoutAddress('gone', closed),
+        anAccount('karim', 'Karim', { role: 'PARENT' }),
+      ),
+    );
+    renderScreen(<AnnouncementsPage />);
+
+    expect(
+      await screen.findByText(
+        "2 parents n'ont pas d'adresse e-mail : ils ne reçoivent pas les annonces.",
+        { exact: false },
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Voir ces parents' })).toHaveAttribute(
+      'href',
+      '/parents?email=none',
+    );
+  });
+
+  it('are not looked for by somebody who cannot give them an address', async () => {
+    signIn('TEACHER');
+    const sent = schoolWith([announcement()], parents(withoutAddress('a')));
+    renderScreen(<AnnouncementsPage />);
+
+    await card('Kermesse');
+    expect(sent.filter(({ path }) => path === '/api/parents')).toEqual([]);
+    expect(screen.queryByText(/adresse e-mail/)).not.toBeInTheDocument();
   });
 });

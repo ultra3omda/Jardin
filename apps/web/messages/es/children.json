@@ -9,5 +9,7 @@
   "recentAttendance": "Asistencia reciente",
   "reportCardsText": "Descargar el boletín de notas",
   "payments": "Mis facturas",
-  "paymentsText": "Lo que queda por pagar y lo que has pagado"
+  "paymentsText": "Lo que queda por pagar y lo que has pagado",
+  "journalText": "Comidas, siesta, actividades y fotos",
+  "activitiesText": "Talleres, salidas y fotos"
 }

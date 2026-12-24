@@ -75,5 +75,7 @@
   "siteLanguage": "Idioma del sitio",
   "leaveQuestion": "¿Salir sin guardar?",
   "leaveText": "Lo que has escrito en esta página no está guardado: se perderá.",
-  "leaveWithoutSaving": "Salir sin guardar"
+  "leaveWithoutSaving": "Salir sin guardar",
+  "outOfDateTime": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({time}).",
+  "outOfDateMoment": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({moment})."
 }

@@ -1,4 +1,5 @@
 import DirectoryScreen from '@/app/(app)/manage/directory';
+import { StudentParents } from '@/components/students/student-parents';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import { buttonNames, close, open, press, RENDER_TIMEOUT_MS, texts, type } from './support/screen';
 
@@ -108,6 +109,29 @@ describe('Accounts of the school', () => {
     await press('Désactiver');
 
     expect(buttonNames()).toContain('Réactiver Nadia Zouari');
+  });
+
+  it('are closed on the file of their child too, read a moment before', async () => {
+    const calls = fakeSchoolApi({
+      ...accountRoutes('teachers', []),
+      ...accountRoutes('parents', [account('nadia', 'Nadia', 'Zouari')]),
+      'GET /api/parent-relations': () => ({ items: [], total: 0 }),
+    });
+    const timesRead = () =>
+      calls.filter(({ route }) => route === 'GET /api/parent-relations').length;
+    await open(
+      <>
+        <StudentParents studentId="s1" />
+        <DirectoryScreen />
+      </>,
+    );
+    expect(timesRead()).toBe(1);
+
+    await press('Parents');
+    await press('Désactiver Nadia Zouari');
+    await press('Désactiver');
+
+    expect(timesRead()).toBe(2);
   });
 
   it('say why the school refused', async () => {

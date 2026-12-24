@@ -1,10 +1,10 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Message } from '@/lib/api/messaging';
-import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { browserTab, closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
   inSchoolOf,
@@ -203,6 +203,45 @@ describe('A conversation', () => {
   });
 });
 
+describe('When the frame of the messages gets shorter', () => {
+  const HEIGHT = 200;
+  let shorter: () => void;
+
+  beforeEach(async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: () => void) {
+          shorter = tell;
+        }
+        observe = () => {};
+        disconnect = () => {};
+      },
+    );
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(HEIGHT);
+    schoolWith([ASKED, ANSWERED]);
+    renderScreen(<Conversation />);
+    await within(log()).findByText(ANSWERED.body);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves the latest one in view', () => {
+    // A banner comes above: the browser does not move them, and says nothing.
+    log().scrollTop = HEIGHT / 2;
+    shorter();
+
+    expect(log().scrollTop).toBe(HEIGHT);
+  });
+
+  it('does not move somebody who reads further up', () => {
+    log().scrollTop = 0;
+    fireEvent.scroll(log());
+    shorter();
+
+    expect(log().scrollTop).toBe(0);
+  });
+});
+
 describe('Older messages', () => {
   const ROW_HEIGHT = 100;
 
@@ -260,6 +299,89 @@ describe('Older messages', () => {
     isDown = false;
     await userEvent.click(screen.getByRole('button', { name: 'Messages précédents' }));
     expect(await within(log()).findByText('Bonjour')).toBeVisible();
+  });
+});
+
+describe('What is being written', () => {
+  it('waits while the person looks at something else, for them only', async () => {
+    schoolWith([ASKED]);
+    const { unmount } = renderScreen(<Conversation />);
+    await userEvent.type(await field(), 'Oui, à 15 h');
+    unmount();
+
+    renderScreen(<ConversationPage params={{ id: 'c1' }} />);
+    expect(await field()).toHaveValue('Oui, à 15 h');
+    cleanup();
+
+    signIn('TEACHER', 'somebody-else');
+    renderScreen(<Conversation />);
+    expect(await field()).toHaveValue('');
+  });
+
+  it('waits in its own conversation: another family is never shown it', async () => {
+    schoolWith([ASKED], {
+      'GET /api/messaging/conversations/c2': () => conversationWith({}, { id: 'c2' }),
+      'GET /api/messaging/conversations/c2/messages': () => ({ items: [], hasMore: false }),
+      'POST /api/messaging/conversations/c2/read': () => null,
+    });
+    const { unmount } = renderScreen(<Conversation />);
+    await userEvent.type(await field(), 'Lina a oublié son manteau');
+    unmount();
+
+    renderScreen(<ConversationPage params={{ id: 'c2' }} />);
+
+    expect(await field()).toHaveValue('');
+  });
+});
+
+describe('A message of somebody who left before the answer', () => {
+  const BODY = 'Oui, à 15 h';
+  const SENT = message('sent', ME, BODY, '2026-12-23T08:00:00.000Z');
+  let arrive: (answer: unknown) => void;
+  let sent: SentRequest[];
+  /** The same tab before and after: it knows what it has asked for. */
+  let comeBack: () => void;
+
+  beforeEach(async () => {
+    sent = schoolWith([ASKED], {
+      'POST /api/messaging/messages': () => new Promise((resolve) => (arrive = resolve)),
+    });
+    const Tab = browserTab();
+    const openIt = () => render(<Conversation />, { wrapper: Tab });
+    comeBack = () => void openIt();
+    const { unmount } = openIt();
+    await userEvent.type(await field(), BODY);
+    await send();
+    unmount();
+  });
+
+  it('is not offered again once sent', async () => {
+    await act(async () => arrive(SENT));
+
+    comeBack();
+
+    await waitFor(async () => expect(await field()).toHaveValue(''));
+  });
+
+  it('is still on its way when they come back: it does not leave twice', async () => {
+    comeBack();
+    await field();
+    expect(screen.getByRole('button', { name: 'Envoi…' })).toBeDisabled();
+    await userEvent.type(await field(), '{Enter}');
+
+    await act(async () => arrive(SENT));
+
+    await waitFor(async () => expect(await field()).toHaveValue(''));
+    expect(sent.filter(({ path }) => path === '/api/messaging/messages')).toHaveLength(1);
+  });
+
+  it('is said not to have been sent when it was refused meanwhile', async () => {
+    await act(async () => arrive(refuseWith(400, 'RECIPIENT_INACTIVE')));
+
+    comeBack();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("n'est plus dans l'établissement");
+    expect(await field()).toHaveValue(BODY);
   });
 });
 

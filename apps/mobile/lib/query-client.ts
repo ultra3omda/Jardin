@@ -5,10 +5,12 @@ import { ApiError } from '@/lib/api/client';
 const MAX_RETRIES = 2;
 
 /** A 4xx is an answer: asking again only adds load on the address the whole school shares. */
-function shouldRetry(failureCount: number, error: Error): boolean {
-  const isAnswer = error instanceof ApiError && error.status >= 400 && error.status < 500;
-  return !isAnswer && failureCount < MAX_RETRIES;
+export function isRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
+
+const shouldRetry = (failureCount: number, error: Error): boolean =>
+  !isRefused(error) && failureCount < MAX_RETRIES;
 
 /**
  * Single app-wide QueryClient, exported as a module so non-React code (the

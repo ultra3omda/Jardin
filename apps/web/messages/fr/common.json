@@ -75,5 +75,7 @@
   "siteLanguage": "Langue du site",
   "leaveQuestion": "Quitter sans enregistrer ?",
   "leaveText": "Ce que vous avez saisi sur cette page n'est pas enregistré : il sera perdu.",
-  "leaveWithoutSaving": "Quitter sans enregistrer"
+  "leaveWithoutSaving": "Quitter sans enregistrer",
+  "outOfDateTime": "La mise à jour a échoué. Certaines informations datent de {time}.",
+  "outOfDateMoment": "La mise à jour a échoué. Certaines informations datent du {moment}."
 }

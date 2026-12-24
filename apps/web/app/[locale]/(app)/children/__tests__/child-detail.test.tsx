@@ -108,8 +108,20 @@ describe('The page of a child, for their parents', () => {
       'Infos',
       'Présences',
     ]);
-    expect(screen.queryByText('Bulletins')).not.toBeInTheDocument();
-    expect(screen.getByText('Mes factures')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['PRIMARY_SCHOOL', ['/bulletins', '/payments']],
+    ['KINDERGARTEN', ['/journal', '/activities', '/payments']],
+    ['MIXED', ['/journal', '/activities', '/bulletins', '/payments']],
+  ] as const)('leads to what a %s tells of a child', async (type, pages) => {
+    fakeSchoolRoutes(FAMILY);
+    useAuthStore.setState({ tenant: { type } as AuthTenant });
+    await openChild();
+
+    const [, ...links] = screen.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(pages);
+    expect(links.at(-1)).toHaveTextContent('Mes factures');
   });
 
   it('does not say that the child is unknown when the children could not be read', async () => {

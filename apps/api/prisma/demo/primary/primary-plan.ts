@@ -59,7 +59,12 @@ const FAMILIES: FamilyPlan[] = [
   { lastName: 'Guesmi', mother: 'Jamila', children: [girl('Khaoula', 'ce1b')] },
   { lastName: 'Khelil', mother: 'Henda', children: [boy('Montassar', 'ce1b')] },
   { lastName: 'Aouadi', mother: 'Raja', children: [girl('Bochra', 'ce1b')] },
-  { lastName: 'Dridi', mother: 'Saoussen', children: [boy('Aymen', 'ce1b')] },
+  {
+    lastName: 'Dridi',
+    mother: 'Saoussen',
+    hasNoEmail: true,
+    children: [boy('Aymen', 'ce1b')],
+  },
   { lastName: 'Largueche', mother: 'Monia', children: [girl('Salima', 'ce1b')] },
 ];
 

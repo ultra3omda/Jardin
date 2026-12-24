@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { useQuery } from '@tanstack/react-query';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -48,12 +49,10 @@ function RollCall() {
   );
 }
 
-function openBackOffice(): void {
+function openBackOffice(page = <RollCall />): void {
   render(
     <NextIntlClientProvider locale="fr" messages={fr}>
-      <AppShellClient>
-        <RollCall />
-      </AppShellClient>
+      <AppShellClient>{page}</AppShellClient>
     </NextIntlClientProvider>,
   );
 }
@@ -159,6 +158,50 @@ describe('the frame of a page', () => {
     expect(page).toContainElement(field);
     // Without it, the browser scrolls to the page but Tab goes on from the menu.
     expect(page).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('what could not be read again', () => {
+  const NOTICE = /La mise à jour a échoué/;
+  let unpaid: () => Promise<string>;
+  function Unpaid() {
+    const { data } = useQuery({ queryKey: ['unpaid'], queryFn: () => unpaid(), retry: false });
+    return <p>{data}</p>;
+  }
+  /** As when the person comes back to the tab. The screen hears of it a moment later. */
+  const readAgain = () =>
+    act(async () => {
+      await queryClient.refetchQueries();
+      await new Promise((heard) => setTimeout(heard, 0));
+    });
+
+  beforeEach(() => {
+    unpaid = () => Promise.resolve('3 familles');
+  });
+
+  it('is said above the page', async () => {
+    fakeApi();
+    openBackOffice(<Unpaid />);
+    await screen.findByText('3 familles');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+
+    unpaid = () => Promise.reject(new TypeError('Failed to fetch'));
+    await readAgain();
+
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+  });
+
+  it('is not said of the number on the bell, which no page shows', async () => {
+    const api = fakeApi();
+    api.answer = async () => jsonAnswer(200, { unreadCount: 2, items: [] });
+    openBackOffice(<Unpaid />);
+    await screen.findByText('3 familles');
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+    api.answer = noNetwork;
+    await readAgain();
+
+    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });
 

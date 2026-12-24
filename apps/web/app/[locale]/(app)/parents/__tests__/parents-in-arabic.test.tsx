@@ -1,12 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { Toaster } from '@/components/ui/toaster';
+import { goTo } from '@/lib/api/__tests__/fake-address';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { ARABIC_STUDENTS } from '../../students/__tests__/an-arabic-student';
 
 import ParentsPage from '../page';
+
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 const parents = {
   role: 'SCHOOL_ADMIN',
@@ -86,3 +89,23 @@ readsInArabic('A parent somebody looks for in vain', {
 });
 
 readsInArabic('The parents, as the staff reads them', { ...parents, role: 'STAFF' });
+
+describe('Opened by the page of the announcements', () => {
+  beforeEach(() => goTo('/ar/parents?email=none'));
+  afterEach(() => goTo('/ar/parents'));
+
+  readsInArabic('The parents without an address', {
+    ...parents,
+    routes: {
+      ...parents.routes,
+      '/api/parents': () => {
+        const { items, total } = ARABIC_STUDENTS['/api/parents']();
+        return { items: items.map((parent) => ({ ...parent, email: 'p@import.invalid' })), total };
+      },
+    },
+    open: async () => {
+      expect(await screen.findByRole('checkbox')).toBeChecked();
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    },
+  });
+});

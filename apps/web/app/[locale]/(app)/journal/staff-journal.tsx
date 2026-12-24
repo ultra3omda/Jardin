@@ -63,7 +63,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
             <Button variant="outline" onClick={() => setWriting({})}>
               {t('addEntry')}
             </Button>
-            <Button variant="accent" onClick={() => setFilling(!isFilling)}>
+            <Button onClick={() => setFilling(!isFilling)}>
               {t(isFilling ? 'seeEntries' : 'fill')}
             </Button>
           </div>

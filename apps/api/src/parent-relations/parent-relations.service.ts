@@ -30,7 +30,14 @@ const LINK_NOT_FOUND = {
 
 const LINK_INCLUDE = {
   parent: {
-    select: { id: true, email: true, firstName: true, lastName: true, deletedAt: true },
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      firstName: true,
+      lastName: true,
+      deletedAt: true,
+    },
   },
   student: { select: { id: true, firstName: true, lastName: true, classroom: true } },
 } satisfies Prisma.ParentStudentInclude;
@@ -44,7 +51,8 @@ type LinkRow = ParentStudent &
  *
  * Authorization :
  *  - SCHOOL_ADMIN : full CRUD au sein de son tenant
- *  - TEACHER / STAFF : read only (sans l'adresse des parents pour un enseignant)
+ *  - TEACHER / STAFF : read only (sans l'adresse des parents pour un enseignant ; leur
+ *    numéro n'est donné qu'à la direction, qui le lit déjà dans la liste des parents)
  *  - PARENT : read uniquement ses propres relations
  *  - SUPER_ADMIN : cross-tenant
  *
@@ -264,12 +272,13 @@ export class ParentRelationsService {
 }
 
 function toParentSummary(
-  { email, deletedAt, ...parent }: NonNullable<LinkRow['parent']>,
+  { email, phone, deletedAt, ...parent }: NonNullable<LinkRow['parent']>,
   viewer: AuthenticatedUser,
 ): ParentSummaryDto {
   return {
     ...parent,
     isActive: deletedAt === null,
     ...(viewer.role === UserRole.TEACHER ? {} : { email }),
+    ...(viewer.role === UserRole.SCHOOL_ADMIN ? { phone } : {}),
   };
 }

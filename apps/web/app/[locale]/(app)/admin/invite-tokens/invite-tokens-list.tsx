@@ -47,7 +47,7 @@ export function InviteTokensList() {
         title={t('title')}
         description={t('intro')}
         action={
-          <Button type="button" variant="accent" onClick={() => setIsCreating(true)}>
+          <Button type="button" onClick={() => setIsCreating(true)}>
             {t('new')}
           </Button>
         }

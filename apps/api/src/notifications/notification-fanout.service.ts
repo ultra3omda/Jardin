@@ -183,6 +183,11 @@ export class NotificationFanoutService {
     });
   }
 
+  /** How many of these people a notice gets to, on their phone or by mail. */
+  countReachable(tenantId: string, userIds: readonly string[]): Promise<number> {
+    return this.delivery.countReachable(tenantId, userIds);
+  }
+
   /**
    * The journal of a child can be read: told once for each day, however often
    * it is saved, in the list and on the phone.

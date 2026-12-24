@@ -32,7 +32,7 @@ export function ConversationThread({ conversationId }: Props): JSX.Element {
   const name = other ? fullName(other) : t('untitled');
 
   return (
-    <div className="flex h-[calc(100dvh-6rem)] flex-col">
+    <div data-fills-screen className="flex h-full flex-col">
       <header className="border-b bg-background px-4 py-3">
         <BackLink href="/messages" label={t('title')} />
         <h1 className="mt-1 font-display text-lg font-medium">{name}</h1>

@@ -77,5 +77,7 @@
   "removeRecordQuestion": "Supprimer le dossier {ofName} ?",
   "recordLost": "Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver.",
   "recordRemoved": "Dossier supprimé.",
-  "emergency": "Urgence"
+  "emergency": "Urgence",
+  "visitSavedAndTold": "{count, plural, one {Passage enregistré. Un message part à un parent.} other {Passage enregistré. Un message part à {count} parents.}}",
+  "nobodyTold": "Aucun parent {ofName} ne reçoit de message de Klasso. Appelez la famille."
 }

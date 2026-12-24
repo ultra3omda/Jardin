@@ -20,7 +20,8 @@ export interface PageHeaderProps {
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-4', className)}>
-      <div>
+      {/* A long description goes on two lines before it pushes the actions under the title. */}
+      <div className={cn(description && 'min-w-0 flex-1 basis-60')}>
         <h1 className="text-2xl font-bold text-navy-900">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>

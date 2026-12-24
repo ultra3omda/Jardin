@@ -52,6 +52,17 @@ test.describe('Security headers', () => {
     expect(await upload('https://elsewhere.example/photo.png')).toBe(false);
   });
 
+  test('lets the browser keep the pictures for a day, instead of asking on every page', async ({
+    request,
+  }) => {
+    for (const picture of ['/demo/logo-ecole.png', '/landing/icons/seedling.svg']) {
+      const answer = await request.get(picture);
+
+      expect(answer.status(), picture).toBe(200);
+      expect(answer.headers()['cache-control'], picture).toBe('public, max-age=86400');
+    }
+  });
+
   test('does not open an image converter to the public', async ({ request }) => {
     const convert = await request.get('/_next/image?url=%2Fdemo%2Flogo-ecole.png&w=640&q=75');
 

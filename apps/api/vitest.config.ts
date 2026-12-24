@@ -12,6 +12,10 @@ export default defineConfig({
     // cascade-delete trips another file's mid-flight transaction).
     // Force sequential file execution. Slower (~1.5×) but correct.
     fileParallelism: false,
+    // Reading a workbook or opening a school takes seconds on a busy machine, and a runner
+    // of GitHub is one. Not a goal for speed: only what ends a test that waits for ever.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],

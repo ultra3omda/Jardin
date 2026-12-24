@@ -12,13 +12,14 @@ const TITLE_CLASS = 'font-display text-sm font-semibold uppercase tracking-wider
 export function Footer() {
   const t = useTranslations('landing.footer');
   const tNav = useTranslations('landing.nav');
+  const tCommon = useTranslations('common');
 
   return (
     <footer className="border-t border-paper-edge bg-paper-alt">
       <div className="container mx-auto px-4 py-16">
         <div className="grid gap-12 sm:grid-cols-2 md:grid-cols-4">
           <div>
-            <p className="font-display text-2xl font-semibold text-ink">Klasso</p>
+            <p className="font-display text-2xl font-semibold text-ink">{tCommon('appName')}</p>
             <p className="mt-2 text-sm text-ink-muted">{t('tagline')}</p>
             <p className="mt-6 text-sm">
               <SupportEmailLink />
