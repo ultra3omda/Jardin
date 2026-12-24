@@ -9,5 +9,7 @@
   "recentAttendance": "Recent attendance",
   "reportCardsText": "Download the report card",
   "payments": "Payments",
-  "paymentsText": "Invoices and payments"
+  "paymentsText": "Invoices and payments",
+  "journalText": "Meals, naps, activities and photos",
+  "activitiesText": "Workshops, outings and photos"
 }
