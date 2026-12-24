@@ -47,5 +47,19 @@
   "unsavedLost": "{count, plural, one {{count} change is not saved: it will be lost.} other {{count} changes are not saved: they will be lost.}}",
   "changeWithoutSaving": "Change without saving",
   "stay": "Stay",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "labelled": "{label}: {value}",
+  "label": "{label}:",
+  "saved": "Saved",
+  "actions": "Actions",
+  "shownOf": "{shown} of {total}",
+  "deleteNamed": "Delete “{name}”?",
+  "nothingMatches": "Nothing matches this choice.",
+  "clearToSeeAll": "Check the spelling, or clear the search to see everything again.",
+  "downloadPdf": "Download the PDF",
+  "preparing": "Preparing…",
+  "pdfNotDownloaded": "The PDF has not been downloaded.",
+  "continue": "Continue",
+  "adding": "Adding…",
+  "newTab": "(new tab)"
 }

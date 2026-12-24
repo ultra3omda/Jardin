@@ -47,5 +47,19 @@
   "unsavedLost": "{count, plural, zero {لا توجد تغييرات غير محفوظة.} one {تغيير واحد غير محفوظ، سيضيع.} two {تغييران غير محفوظين، سيضيعان.} few {{count} تغييرات غير محفوظة، ستضيع.} many {{count} تغييرًا غير محفوظ، ستضيع.} other {{count} تغيير غير محفوظ، ستضيع.}}",
   "changeWithoutSaving": "تغيير دون حفظ",
   "stay": "البقاء",
-  "saving": "جارٍ الحفظ…"
+  "saving": "جارٍ الحفظ…",
+  "labelled": "{label}: {value}",
+  "label": "{label}:",
+  "saved": "تم الحفظ",
+  "actions": "الإجراءات",
+  "shownOf": "{shown} من {total}",
+  "deleteNamed": "حذف «{name}»؟",
+  "nothingMatches": "لا شيء يطابق هذا الاختيار.",
+  "clearToSeeAll": "تحقّق من الكتابة، أو امسح البحث لعرض الكل من جديد.",
+  "downloadPdf": "تنزيل ملف PDF",
+  "preparing": "جارٍ التحضير…",
+  "pdfNotDownloaded": "لم يُنزَّل ملف PDF.",
+  "continue": "متابعة",
+  "adding": "جارٍ الإضافة…",
+  "newTab": "(نافذة جديدة)"
 }
