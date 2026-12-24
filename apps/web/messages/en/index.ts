@@ -5,6 +5,7 @@ import caisse from './caisse.json';
 import canteen from './canteen.json';
 import common from './common.json';
 import cookies from './cookies.json';
+import demo from './demo.json';
 import discipline from './discipline.json';
 import expenses from './expenses.json';
 import fields from './fields.json';
@@ -31,6 +32,7 @@ const messages = {
   canteen,
   common,
   cookies,
+  demo,
   discipline,
   expenses,
   fields,
