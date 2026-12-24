@@ -116,6 +116,17 @@ export class FeeOffice {
     return body;
   }
 
+  /** Invoices these lines of "Impayés" together. */
+  async invoice(...lines: UnpaidLine[]): Promise<Response> {
+    return this.post('unpaid/invoice', {
+      installmentIds: lines.map(({ installmentId }) => installmentId),
+    });
+  }
+
+  pay(invoiceId: string, amount: number): Promise<Response> {
+    return this.post(`invoices/${invoiceId}/payments`, { amount, method: 'cash' });
+  }
+
   /** Moves every instalment of the school, as if these days had gone by. */
   async letPass(days: number): Promise<void> {
     await this.prisma.$executeRaw`
