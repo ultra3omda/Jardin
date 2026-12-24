@@ -1,3 +1,4 @@
+import { STUDENT_IMPORT_RELATIONS, SUPPORTED_LOCALES } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { ImportCells } from './import-columns';
@@ -83,6 +84,19 @@ describe('readRow', () => {
         siblingsCount: 2,
       },
     });
+  });
+
+  it.each(SUPPORTED_LOCALES)('reads who the parent is to the child in %s', (locale) => {
+    for (const [relationType, word] of Object.entries(STUDENT_IMPORT_RELATIONS[locale])) {
+      expect(read({ relationType: word })).toMatchObject({ pupil: { relationType } });
+    }
+  });
+
+  it.each([
+    ['M', ['m', 'Garçon', 'Male', 'boy', 'Masculino', 'niño', 'ذكر', 'ولد']],
+    ['F', ['f', 'Fille', 'Female', 'girl', 'Femenino', 'niña', 'أنثى', 'بنت']],
+  ])('reads %s in the words of the four languages', (sex, words) => {
+    for (const word of words) expect(read({ sex: word })).toMatchObject({ pupil: { sex } });
   });
 
   it('gives every problem of a line at once, in the words of the file', () => {

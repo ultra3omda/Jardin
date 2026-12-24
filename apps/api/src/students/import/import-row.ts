@@ -1,3 +1,4 @@
+import { STUDENT_IMPORT_RELATIONS } from '@ecole-saas/shared';
 import { RelationType, Sex } from '@prisma/client';
 import { z } from 'zod';
 
@@ -12,19 +13,31 @@ const SCHOOL_YEAR = /^(\d{4})[-/](\d{4})$/;
 const MAX_AGE_YEARS = 20;
 const MAX_SIBLINGS = 20;
 
-const SEXES = new Map<string, Sex>([
-  ...['m', 'masculin', 'garcon', 'g', 'h'].map((word) => [word, Sex.M] as const),
-  ...['f', 'feminin', 'fille'].map((word) => [word, Sex.F] as const),
-]);
+/** What each of these words stands for, whatever the case and the accents. */
+function meanings<T extends string>(words: Record<T, readonly string[]>): Map<string, T> {
+  const entries = Object.entries(words) as [T, readonly string[]][];
+  return new Map(entries.flatMap(([value, said]) => said.map((word) => [foldName(word), value])));
+}
 
-const RELATIONS = new Map<string, RelationType>([
-  ...['father', 'pere', 'papa'].map((word) => [word, RelationType.FATHER] as const),
-  ...['mother', 'mere', 'maman'].map((word) => [word, RelationType.MOTHER] as const),
-  ...['legalguardian', 'tuteur', 'tutrice', 'tuteurlegal', 'tutricelegale'].map(
-    (word) => [word, RelationType.LEGAL_GUARDIAN] as const,
-  ),
-  ...['other', 'autre'].map((word) => [word, RelationType.OTHER] as const),
-]);
+const SEXES = meanings<Sex>({
+  M: ['M', 'Masculin', 'Garçon', 'G', 'H', 'Male', 'Boy', 'Masculino', 'Niño', 'ذكر', 'ولد'],
+  F: ['F', 'Féminin', 'Fille', 'Female', 'Girl', 'Femenino', 'Niña', 'أنثى', 'بنت'],
+});
+
+/** The words of the model in every language, and the other ones people type. */
+const inEveryLanguage = (relation: RelationType) =>
+  Object.values(STUDENT_IMPORT_RELATIONS).map((words) => words[relation]);
+
+const RELATIONS = meanings<RelationType>({
+  FATHER: [...inEveryLanguage('FATHER'), 'Papa', 'أب'],
+  MOTHER: [...inEveryLanguage('MOTHER'), 'Maman', 'أم'],
+  LEGAL_GUARDIAN: [
+    ...inEveryLanguage('LEGAL_GUARDIAN'),
+    ...['Tuteur', 'Tutrice', 'Tutrice légale', 'Guardian', 'Tutor', 'Tutora', 'Tutora legal'],
+    ...['الوصيّ', 'وصيّ'],
+  ],
+  OTHER: [...inEveryLanguage('OTHER'), 'Otra'],
+});
 
 /** `2018-09-15` or `15/09/2018`; `null` for anything else and for the days that do not exist. */
 export function parseDay(text: string): Date | null {

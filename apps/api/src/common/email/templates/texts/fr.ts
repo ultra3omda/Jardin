@@ -28,7 +28,7 @@ export const fr: AccountMailTexts = {
     intro: `${school} vous a ouvert un compte sur Klasso. Choisissez votre mot de passe pour y accéder. Ce lien vous est personnel, ne fonctionne qu'une fois et expire dans ${inDays(days)}.`,
     button: 'Choisir mon mot de passe',
     signIn: 'Vous vous connecterez ensuite avec cette adresse e-mail, sur la page de votre école :',
-    help: "Si l'école vous a remis un mot de passe provisoire, il fonctionne aussi sur cette page. Si le lien a expiré, utilisez « Mot de passe oublié ».",
+    help: "Si l'école vous a remis un mot de passe temporaire, il fonctionne aussi sur cette page. Si le lien a expiré, utilisez « Mot de passe oublié ».",
   }),
   dataExport: (sender, until) => ({
     subject: `Votre export de données ${sender} est prêt`,

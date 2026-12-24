@@ -1,6 +1,11 @@
+import { STUDENT_IMPORT_FIELDS } from '@ecole-saas/shared';
 import { UserRole } from '@prisma/client';
 
-import { IMPORT_COLUMNS, type ImportField } from '../../students/import/import-columns';
+import {
+  IMPORT_LABELS,
+  REQUIRED_FIELDS,
+  type ImportField,
+} from '../../students/import/import-columns';
 import type { ImportColumn, PupilsEntity } from '../import-types';
 
 /** What the template shows for each column of the pupils' own import. */
@@ -31,10 +36,10 @@ export const STUDENTS_ENTITY: PupilsEntity = {
   roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN],
   // Held to by the service itself.
   maxRows: 1000,
-  columns: (Object.keys(IMPORT_COLUMNS) as ImportField[]).map((key) => ({
+  columns: STUDENT_IMPORT_FIELDS.map((key) => ({
     key,
-    label: IMPORT_COLUMNS[key].label,
-    required: IMPORT_COLUMNS[key].isRequired,
+    label: IMPORT_LABELS[key],
+    required: REQUIRED_FIELDS.has(key),
     ...EXAMPLES[key],
   })),
 };
