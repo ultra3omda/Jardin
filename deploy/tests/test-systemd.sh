@@ -36,7 +36,7 @@ test_systemd() {
   assert_eq 'a failed backup writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
 
   local name
-  for name in klasso-stack@ klasso-watch klasso-alert@ klasso-restore-check@; do
+  for name in klasso-stack@ klasso-watch klasso-alert@ klasso-restore-check@ klasso-demo-reset@; do
     service="$unit_dir/$name.service"
     assert_eq "$name: runs once per activation" 'oneshot' "$(unit_value "$service" Type)"
     assert_eq "$name: runs as the deployment user" 'klasso-deploy' "$(unit_value "$service" User)"
@@ -69,6 +69,20 @@ test_systemd() {
   assert_eq 'a backup is tried every month' 'monthly' "$(unit_value "$unit_dir/klasso-restore-check@.timer" OnCalendar)"
   assert_eq 'a failed trial writes to the owner' 'klasso-alert@%n.service' \
     "$(unit_value "$unit_dir/klasso-restore-check@.service" OnFailure)"
+
+  service="$unit_dir/klasso-demo-reset@.service"
+  timer="$unit_dir/klasso-demo-reset@.timer"
+  assert_eq 'the demo schools are written again every night, at 03:30 in Tunis' \
+    '*-*-* 03:30:00 Africa/Tunis' "$(unit_value "$timer" OnCalendar)"
+  assert_eq 'and at the next start when the server was down' 'true' "$(unit_value "$timer" Persistent)"
+  assert_eq 'by the service of the same instance' 'klasso-demo-reset@%i.service' "$(unit_value "$timer" Unit)"
+  assert_eq 'which only knows the task of the demo schools' \
+    '/mnt/klasso/bin/maintenance.sh %i reset-demo-tenants' "$(unit_value "$service" ExecStart)"
+  assert_eq 'it is skipped when the data disk is not mounted' \
+    '/mnt/klasso/.klasso-disk' "$(unit_value "$service" ConditionPathExists)"
+  assert_contains 'after a restart, it waits for the containers' "$(unit_value "$service" After)" 'klasso-stack@%i.service'
+  assert_eq 'a night without a reset writes to the owner' 'klasso-alert@%n.service' "$(unit_value "$service" OnFailure)"
+
   for timer in "$unit_dir"/*.timer; do
     assert_eq "$(basename "$timer") can be enabled" 'timers.target' "$(unit_value "$timer" WantedBy)"
   done

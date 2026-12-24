@@ -62,6 +62,22 @@ test_maintenance() {
   assert_not_contains 'seed-demo never resets' "$(cat "$STUB_LOG")" 'migrate reset'
   assert_contains 'seed-demo seeds' "$(cat "$STUB_LOG")" 'prisma db seed'
 
+  # Written again every night beside real schools: the task that empties the
+  # whole database stays refused there, and this one takes no school to work on.
+  install_env prod
+  write_images prod "$SHA_A"
+  : > "$STUB_LOG"
+  run_maintenance prod reset-demo-tenants ''
+  assert_eq 'reset-demo-tenants runs on prod' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script of the demo schools' "$(cat "$STUB_LOG")" 'scripts/reset-demo-tenants.ts'
+  assert_not_contains 'it never resets the database' "$(cat "$STUB_LOG")" 'migrate reset'
+  : > "$STUB_LOG"
+  run_maintenance prod reset-demo-tenants $'TENANT_SLUG=ecole-essai\n'
+  assert_eq 'it refuses the name of a school (64)' 64 "$MAINT_CODE"
+  assert_eq 'and runs nothing then' '' "$(cat "$STUB_LOG")"
+  run_maintenance prod reset-and-seed-demo ''
+  assert_eq 'reset-and-seed-demo is still refused on prod (65)' 65 "$MAINT_CODE"
+
   # Writes in the files of every school: counting is the default.
   : > "$STUB_LOG"
   run_maintenance preprod backfill-student-links ''
