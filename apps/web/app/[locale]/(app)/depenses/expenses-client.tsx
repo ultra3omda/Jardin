@@ -17,6 +17,7 @@ import {
   type Expense,
   type ExpenseFilters,
 } from '@/lib/api/cash-register';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,8 @@ export function ExpensesClient() {
   const t = useTranslations('expenses');
   const tCommon = useTranslations('common');
   const { money } = useFormats();
+  // Whoever keeps the till writes in it. What left it is taken back by the direction.
+  const mayDelete = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
   const [filters, setFilters] = useState<ExpenseFilters>({});
   const [isCreating, setIsCreating] = useState(false);
   const [toEdit, setToEdit] = useState<Expense | null>(null);
@@ -79,7 +82,11 @@ export function ExpensesClient() {
                 {money(list.answer?.totalAmount ?? 0)}
               </span>
             </p>
-            <ExpenseTable expenses={list.items} onEdit={setToEdit} onDelete={setToDelete} />
+            <ExpenseTable
+              expenses={list.items}
+              onEdit={setToEdit}
+              onDelete={mayDelete ? setToDelete : undefined}
+            />
             <ListPagination
               page={list.page}
               pageSize={list.pageSize}
@@ -92,7 +99,13 @@ export function ExpensesClient() {
       </ResourceListPage>
 
       {isCreating && <CreateExpenseModal onClose={() => setIsCreating(false)} />}
-      {toEdit && <EditExpenseModal expense={toEdit} onClose={() => setToEdit(null)} />}
+      {toEdit && (
+        <EditExpenseModal
+          expense={toEdit}
+          mayDelete={mayDelete}
+          onClose={() => setToEdit(null)}
+        />
+      )}
       {toDelete && <DeleteExpense expense={toDelete} onClose={() => setToDelete(null)} />}
     </>
   );

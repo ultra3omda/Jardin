@@ -179,6 +179,16 @@ describe('Expenses (e2e)', () => {
       await desk.remove(expense.id).expect(404);
     });
 
+    it('belongs to the direction: whoever keeps the till writes, and takes nothing back', async () => {
+      const till = await openTill();
+      const { body: expense } = await desk.spend({}, ali).expect(201);
+
+      await desk.remove(expense.id, sonia).expect(403);
+
+      expect(await linesOf(till)).toHaveLength(1);
+      expect((await desk.list()).body.total).toBe(1);
+    });
+
     it('is refused once its till is closed', async () => {
       const till = await openTill();
       const { body: expense } = await desk.spend().expect(201);

@@ -24,6 +24,7 @@
   "maybeRecorded": "Nous ne savons pas si la dépense est enregistrée. Avant de recommencer, regardez la liste des dépenses.",
   "editTitle": "Modifier la dépense de {amount}",
   "editText": "Pour corriger le montant ou le moyen de paiement, supprimez la dépense et enregistrez-la de nouveau.",
+  "editTextStaff": "Pour corriger le montant ou le moyen de paiement, demandez à la direction de supprimer la dépense, puis enregistrez-la de nouveau.",
   "delete": "Supprimer la dépense",
   "deleteQuestion": "Supprimer la dépense de {amount} ?",
   "deleteText": "« {category} » ne comptera plus dans vos dépenses.",

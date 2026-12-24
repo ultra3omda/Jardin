@@ -52,10 +52,12 @@ const inWindow = () => within(screen.getByRole('dialog'));
 const field = (label: string) => inWindow().getByLabelText(label);
 const confirm = (name: string) => userEvent.click(inWindow().getByRole('button', { name }));
 
+const SCHOOL = { timezone: 'Africa/Tunis' } as AuthTenant;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-  signIn('STAFF');
-  useAuthStore.setState({ tenant: { timezone: 'Africa/Tunis' } as AuthTenant });
+  signIn('SCHOOL_ADMIN');
+  useAuthStore.setState({ tenant: SCHOOL });
   useToastStore.getState().clear();
 });
 afterEach(() => {
@@ -235,6 +237,16 @@ describe('an expense that is deleted', () => {
 
     expect(await screen.findByText('Dépense supprimée.')).toBeInTheDocument();
     expect(sent).toEqual([{ method: 'DELETE', path: `${EXPENSES}/exp-1` }]);
+  });
+
+  it('is taken back by the direction only: whoever keeps the till asks for it', async () => {
+    signIn('STAFF');
+    useAuthStore.setState({ tenant: SCHOOL });
+    open();
+    await press(/^Modifier/);
+
+    expect(inWindow().getByText(/demandez à la direction de supprimer la dépense/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Supprimer/, hidden: true })).toBeNull();
   });
 
   it('stays when its till is closed, and the window says why', async () => {

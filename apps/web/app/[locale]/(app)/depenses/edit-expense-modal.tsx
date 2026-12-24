@@ -23,8 +23,15 @@ import { ExpenseDetailFields } from './expense-detail-fields';
 
 type Details = z.infer<ReturnType<typeof expenseDetailsSchema>>;
 
+interface Props {
+  expense: Expense;
+  /** Whether they can take it back themselves, to write it again. */
+  mayDelete: boolean;
+  onClose: () => void;
+}
+
 /** Everything but the amount and the method, with which the till was counted. */
-export function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => void }) {
+export function EditExpenseModal({ expense, mayDelete, onClose }: Props) {
   const t = useTranslations('expenses');
   const tCommon = useTranslations('common');
   const { money } = useFormats();
@@ -58,7 +65,7 @@ export function EditExpenseModal({ expense, onClose }: { expense: Expense; onClo
       open
       size="lg"
       title={t('editTitle', { amount: money(expense.amount) })}
-      description={t('editText')}
+      description={t(mayDelete ? 'editText' : 'editTextStaff')}
       onClose={onClose}
       dismissible={false}
     >

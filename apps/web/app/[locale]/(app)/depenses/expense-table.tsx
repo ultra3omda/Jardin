@@ -12,7 +12,8 @@ import { useFormats } from '@/lib/i18n/use-formats';
 interface Props {
   expenses: Expense[];
   onEdit: (expense: Expense) => void;
-  onDelete: (expense: Expense) => void;
+  /** Left out for whoever may not. */
+  onDelete?: (expense: Expense) => void;
 }
 
 export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
@@ -73,15 +74,17 @@ function ExpenseRow({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { e
           >
             {tCommon('edit')}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={about(tCommon('delete'))}
-            onClick={() => onDelete(expense)}
-          >
-            {tCommon('delete')}
-          </Button>
+          {onDelete && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={about(tCommon('delete'))}
+              onClick={() => onDelete(expense)}
+            >
+              {tCommon('delete')}
+            </Button>
+          )}
         </div>
       </DataCell>
     </DataRow>

@@ -24,6 +24,7 @@
   "maybeRecorded": "No sabemos si el gasto se ha registrado. Antes de volver a intentarlo, mira la lista de gastos.",
   "editTitle": "Modificar el gasto de {amount}",
   "editText": "Para corregir el importe o el medio de pago, elimina el gasto y regístralo de nuevo.",
+  "editTextStaff": "Para corregir el importe o el medio de pago, pide a la dirección que elimine el gasto y regístralo de nuevo.",
   "delete": "Eliminar el gasto",
   "deleteQuestion": "¿Eliminar el gasto de {amount}?",
   "deleteText": "«{category}» dejará de contar en tus gastos.",

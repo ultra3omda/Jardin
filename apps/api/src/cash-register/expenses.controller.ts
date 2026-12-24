@@ -65,6 +65,7 @@ export class ExpensesController {
   }
 
   @Delete(':id')
+  @Roles(UserRole.SCHOOL_ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete an expense, unless its till is closed' })
   remove(

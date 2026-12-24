@@ -24,6 +24,7 @@
   "maybeRecorded": "We do not know whether the expense was recorded. Before trying again, look at the list of expenses.",
   "editTitle": "Edit the expense of {amount}",
   "editText": "To correct the amount or the payment method, delete the expense and record it again.",
+  "editTextStaff": "To correct the amount or the payment method, ask the school management to delete the expense, then record it again.",
   "delete": "Delete the expense",
   "deleteQuestion": "Delete the expense of {amount}?",
   "deleteText": "“{category}” will no longer count in your expenses.",
