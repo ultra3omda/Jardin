@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import type { Saying } from '../say';
-import { amountField, readAmount, typedAmount } from '../typed-amount';
+import { amountField, countField, readAmount, typedAmount } from '../typed-amount';
 
 describe('readAmount', () => {
   it.each([
@@ -42,15 +42,27 @@ describe('typedAmount', () => {
   });
 });
 
-describe('amountField', () => {
-  /** The sentence of `fields.errors` shown under the field, or the amount that is sent. */
-  function answerOf(field: z.ZodType<number, z.ZodTypeDef, string>, typed: string) {
-    const read = field.safeParse(typed);
-    if (read.success) return read.data;
-    const [issue] = read.error.issues as [z.ZodIssue & Partial<Saying>];
-    return issue.params?.sentence ?? issue.code;
-  }
+/** The sentence of `fields.errors` shown under the field, or the number that is sent. */
+function answerOf(field: z.ZodType<number, z.ZodTypeDef, string>, typed: string) {
+  const read = field.safeParse(typed);
+  if (read.success) return read.data;
+  const [issue] = read.error.issues as [z.ZodIssue & Partial<Saying>];
+  return issue.params?.sentence ?? issue.code;
+}
 
+describe('countField', () => {
+  it('counts whole things, in any digits', () => {
+    const quantity = countField({ max: 9_999 });
+    expect(answerOf(quantity, '12')).toBe(12);
+    expect(answerOf(quantity, '\u0661\u0662')).toBe(12);
+    expect(answerOf(quantity, '1,5')).toBe('wholeNumber');
+    expect(answerOf(quantity, '0')).toBe('atLeast');
+    expect(answerOf(quantity, '10000')).toBe('atMost');
+    expect(answerOf(quantity, 'deux')).toBe('number');
+  });
+});
+
+describe('amountField', () => {
   it('gives the number that was typed', () => {
     expect(answerOf(amountField(), '10,5')).toBe(10.5);
     expect(answerOf(amountField({ orZero: true }), '0')).toBe(0);

@@ -1,213 +1,165 @@
 'use client';
 
-/**
- * V7-E — Billing API client.
- * All requests go through the Next.js proxy `/api/billing/*` → NestJS.
- */
+import type { PaymentMethod } from '@ecole-saas/shared';
+import { useQuery } from '@tanstack/react-query';
 
-import { apiBlob, apiFetch } from './http';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import type { InvoiceFilter } from '@/lib/billing/invoice-filters';
+import { useResource } from '@/lib/hooks/use-resource';
+
+import { apiDelete, apiGet, apiPatch, apiPost } from './http';
+import type { PageRequest } from './list-page';
+import type { Page } from './page';
+import { withQuery } from './query-string';
 
 const BASE = '/api/billing';
+const INVOICES = `${BASE}/invoices`;
 
-// ─── Status ─────────────────────────────────────────────────────────────────
+/** Everything the screens know of invoices: `useMoneyWrite` reads it again after a change. */
+export const BILLING_KEY = ['billing'];
 
-export type InvoiceStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+/** The API works it out from the payments and the due date. Being late is told apart. */
+export type InvoiceStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'CANCELLED';
 
-export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
-  PENDING: 'En attente',
-  PARTIAL: 'Partiel',
-  PAID: 'Payé',
-  OVERDUE: 'En retard',
-  CANCELLED: 'Annulé',
-};
-
-// ─── Shapes ──────────────────────────────────────────────────────────────────
-
-export interface InvoiceItem {
+export interface InvoiceLine {
   id: string;
-  invoiceId: string;
   label: string;
   quantity: number;
   unitPrice: number;
   amount: number;
 }
 
-export interface Payment {
+export interface InvoicePayment {
   id: string;
-  invoiceId: string;
   amount: number;
+  /** A `PaymentMethod`, or what an older version wrote. */
   method: string;
-  reference?: string | null;
-  notes?: string | null;
+  reference: string | null;
+  notes: string | null;
   paidAt: string;
+  /** Told to the direction only, on the page of one invoice. */
+  recordedByName?: string | null;
+  /** The same: cash is in a till when one was open. */
+  isInTill?: boolean;
 }
 
 export interface Invoice {
   id: string;
-  tenantId: string;
-  studentId?: string | null;
+  /** `2026-000123`. Null for one written while Klasso was being updated. */
+  number: string | null;
+  studentId: string | null;
+  studentName: string | null;
+  className: string | null;
   title: string;
   amount: number;
+  paidAmount: number;
+  /** What is left to pay: nothing once it is cancelled. */
+  balance: number;
   currency: string;
   status: InvoiceStatus;
+  isOverdue: boolean;
   dueDate: string;
-  paidAt?: string | null;
-  notes?: string | null;
+  notes: string | null;
   createdAt: string;
-  updatedAt: string;
-  items?: InvoiceItem[];
-  payments?: Payment[];
-  /** Joined from the student relation — may be present if API includes it. */
-  studentName?: string | null;
+  items: InvoiceLine[];
+  /** The first received first. */
+  payments: InvoicePayment[];
 }
 
-export interface ListInvoicesResponse {
-  items: Invoice[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
-export interface BillingStats {
+export interface InvoiceTotals {
   totalBilled: number;
   totalPaid: number;
+  /** Left to pay and not late yet. */
   totalPending: number;
   totalOverdue: number;
-  overdueCount: number;
   pendingCount: number;
+  overdueCount: number;
 }
 
-// ─── Input types ─────────────────────────────────────────────────────────────
-
-export interface CreateInvoiceItemInput {
-  label: string;
-  quantity: number;
-  unitPrice: number;
+export interface InvoiceFilters {
+  status?: InvoiceFilter | '';
+  classId?: string;
+  /** Due dates, `YYYY-MM-DD`, both included. */
+  from?: string;
+  to?: string;
 }
 
-export interface CreateInvoiceInput {
+export interface NewInvoice {
   title: string;
   studentId?: string;
+  /** `YYYY-MM-DD`. */
   dueDate: string;
-  currency?: string;
   notes?: string;
-  items: CreateInvoiceItemInput[];
+  items: { label: string; quantity: number; unitPrice: number }[];
 }
 
-export interface UpdateInvoiceInput {
-  status?: InvoiceStatus;
+export interface InvoiceChanges {
   dueDate?: string;
+  /** Empty to remove them. */
   notes?: string;
 }
 
-export interface RecordPaymentInput {
+export interface NewPayment {
   amount: number;
-  method: string;
+  method: PaymentMethod;
   reference?: string;
   notes?: string;
+  /** `YYYY-MM-DD`, today when left out. */
+  paidOn?: string;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
+/** What the direction reads above its invoices. */
+export const useInvoiceTotals = () =>
+  useResource<InvoiceTotals>([...BILLING_KEY, 'stats'], (token) => apiGet(`${BASE}/stats`, token));
 
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as BillingApiError } from './http';
-
-// ─── Public API ──────────────────────────────────────────────────────────────
-
-export async function getBillingStats(token: string): Promise<BillingStats> {
-  return apiFetch(`${BASE}/stats`, token, { method: 'GET' });
-}
-
-export async function listInvoices(
+/** The latest first. `search` holds words of the name of a pupil, or a number. */
+export const listInvoices = (
   token: string,
-  params: { status?: InvoiceStatus; studentId?: string; page?: number; limit?: number } = {},
-): Promise<ListInvoicesResponse> {
-  const qs = new URLSearchParams();
-  if (params.status) qs.set('status', params.status);
-  if (params.studentId) qs.set('studentId', params.studentId);
-  if (params.page) qs.set('page', String(params.page));
-  if (params.limit) qs.set('limit', String(params.limit));
-  const q = qs.toString();
-  return apiFetch(`${BASE}/invoices${q ? `?${q}` : ''}`, token, { method: 'GET' });
-}
+  { page, pageSize, search, ...filters }: InvoiceFilters & PageRequest,
+): Promise<Page<Invoice>> =>
+  apiGet(withQuery(INVOICES, { ...filters, search, page, limit: pageSize }), token);
 
-export async function getInvoice(token: string, id: string): Promise<Invoice> {
-  return apiFetch(`${BASE}/invoices/${id}`, token, { method: 'GET' });
-}
+/** The invoices of the children of a parent. */
+export const useMyInvoices = () =>
+  useResource<Page<Invoice>>([...BILLING_KEY, 'mine'], (token) =>
+    apiGet(`${BASE}/my-invoices`, token),
+  );
 
-export async function createInvoice(token: string, data: CreateInvoiceInput): Promise<Invoice> {
-  return apiFetch(`${BASE}/invoices`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
+/** One invoice as the direction opens it. `known` is shown until it arrives. */
+export function useInvoice(id: string, known?: Invoice) {
+  const token = useAuthStore((s) => s.accessToken);
+  return useQuery({
+    queryKey: [...BILLING_KEY, 'invoice', id],
+    queryFn: () => apiGet<Invoice>(`${INVOICES}/${id}`, token as string),
+    enabled: Boolean(token),
+    placeholderData: known,
   });
 }
 
-export async function updateInvoice(
+export const createInvoice = (token: string, invoice: NewInvoice): Promise<Invoice> =>
+  apiPost(INVOICES, token, invoice);
+
+export const changeInvoice = (
   token: string,
-  id: string,
-  data: UpdateInvoiceInput,
-): Promise<Invoice> {
-  return apiFetch(`${BASE}/invoices/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
-}
+  { id, ...changes }: InvoiceChanges & { id: string },
+): Promise<Invoice> => apiPatch(`${INVOICES}/${id}`, token, changes);
 
-export async function deleteInvoice(token: string, id: string): Promise<void> {
-  return apiFetch(`${BASE}/invoices/${id}`, token, { method: 'DELETE' });
-}
+export const cancelInvoice = (token: string, id: string): Promise<null> =>
+  apiDelete(`${INVOICES}/${id}`, token);
 
-export async function recordPayment(
+/** Answers the invoice, with its payments. */
+export const recordPayment = (
   token: string,
-  invoiceId: string,
-  data: RecordPaymentInput,
-): Promise<Payment> {
-  return apiFetch(`${BASE}/invoices/${invoiceId}/payments`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+  { invoiceId, ...payment }: NewPayment & { invoiceId: string },
+): Promise<Invoice> => apiPost(`${INVOICES}/${invoiceId}/payments`, token, payment);
 
-/**
- * Fetch the invoice PDF (auth-gated, binary) and open it in a new tab.
- * The API enforces access (SCHOOL_ADMIN any tenant invoice; PARENT own
- * children only). Throws on a non-OK response so callers can surface an error.
- */
-export async function downloadInvoicePdf(token: string, invoiceId: string): Promise<void> {
-  const blob = await apiBlob(`${BASE}/invoices/${invoiceId}/pdf`, token);
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
-  // Revoke after a tick so the new tab has time to read the blob.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
+export const undoPayment = (
+  token: string,
+  { invoiceId, paymentId, reason }: { invoiceId: string; paymentId: string; reason: string },
+): Promise<Invoice> =>
+  apiPost(`${INVOICES}/${invoiceId}/payments/${paymentId}/reversal`, token, { reason });
 
-// ─── Formatting helpers ───────────────────────────────────────────────────────
+export const invoicePdfPath = (id: string): string => `${INVOICES}/${id}/pdf`;
 
-/** Format a number as a currency string with thousands separator. */
-export function formatAmount(amount: number, currency = 'TND'): string {
-  if (amount == null || Number.isNaN(amount)) return `— ${currency}`;
-  const formatted = amount.toLocaleString('fr-TN', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  });
-  return `${formatted} ${currency}`;
-}
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Pad invoice number from sequential index. */
-export function invoiceNumber(index: number): string {
-  return String(index + 1).padStart(4, '0');
-}
+export const receiptPath = (id: string, paymentId: string): string =>
+  `${INVOICES}/${id}/payments/${paymentId}/receipt`;

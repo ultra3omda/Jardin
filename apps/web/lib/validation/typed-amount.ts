@@ -42,6 +42,27 @@ export interface AmountRules {
   atMost?: { amount: number; text: string };
 }
 
+/** A field where things are counted: whole, from one, in the digits of any keyboard. */
+export const countField = ({ max }: { max: number }) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .transform((typed, context) => {
+      const count = readAmount(typed);
+      const problem = problemWithCount(count, max);
+      if (count !== null && !problem) return count;
+      context.addIssue({ code: z.ZodIssueCode.custom, ...problem });
+      return z.NEVER;
+    });
+
+function problemWithCount(count: number | null, max: number): ReturnType<typeof say> | undefined {
+  if (count === null) return say('number');
+  if (!Number.isInteger(count)) return say('wholeNumber');
+  if (count < 1) return say('atLeast', { min: 1 });
+  return count > max ? say('atMost', { max }) : undefined;
+}
+
 /** A field where an amount is typed. The form holds the text, and sends the number. */
 export const amountField = ({ orZero = false, atMost }: AmountRules = {}) =>
   z

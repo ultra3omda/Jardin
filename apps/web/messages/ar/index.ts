@@ -8,6 +8,7 @@ import discipline from './discipline.json';
 import fields from './fields.json';
 import health from './health.json';
 import homework from './homework.json';
+import invoices from './invoices.json';
 import journal from './journal.json';
 import landing from './landing.json';
 import observations from './observations.json';
@@ -28,6 +29,7 @@ const messages = {
   fields,
   health,
   homework,
+  invoices,
   journal,
   landing,
   observations,
