@@ -70,10 +70,29 @@ describe('Asking the bank whether an order was paid', () => {
     [{ OrderStatus: 2 }, 2],
     [{ OrderStatus: '6' }, 6],
     [{ orderStatus: 0 }, 0],
-    [{ errorCode: '6', errorMessage: 'Unregistered OrderId' }, -1],
   ])('reads %j as %i', async (body, orderStatus) => {
     const fetched = bankAnswers(body);
     expect((await gateway.getStatus('bank-1')).orderStatus).toBe(orderStatus);
     expect(sentBy(fetched).fields.get('orderId')).toBe('bank-1');
+  });
+
+  // Neither paid nor refused: whoever asked has to ask again.
+  it.each([
+    [{ ErrorCode: '7', ErrorMessage: 'System error' }],
+    [{ errorCode: '6', errorMessage: 'Unregistered OrderId' }],
+    [{ OrderStatus: null }],
+    [{ OrderStatus: '' }],
+    [{ OrderStatus: 'paid' }],
+    [{}],
+    [null],
+    ['ok'],
+  ])('takes %j for no answer', async (body) => {
+    bankAnswers(body);
+    await expect(gateway.getStatus('bank-1')).rejects.toThrow('ClicToPay');
+  });
+
+  it('takes a page for no answer', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html>Maintenance</html>'));
+    await expect(gateway.getStatus('bank-1')).rejects.toThrow('ClicToPay');
   });
 });

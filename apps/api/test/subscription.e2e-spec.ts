@@ -188,14 +188,19 @@ describe('The subscription of a school (e2e)', () => {
       expect(await payer.mine()).toMatchObject({ status: 'ACTIVE' });
     });
 
-    it('stays as it is while the bank does not answer', async () => {
-      vi.spyOn(payer.bank, 'getStatus').mockRejectedValue(new Error('timeout'));
+    it('is not confirmed while the bank does not say, and the bank has to call again', async () => {
+      const says = vi.spyOn(payer.bank, 'getStatus').mockRejectedValue(new Error('no status'));
       const orderNumber = await payer.startPaying();
 
-      const unanswered = await payer.comeBack(orderNumber).expect(502);
+      const { body } = await payer.comeBack(orderNumber).expect(200);
+      await payer.bankCalls(orderNumber).expect(503);
 
-      expect(unanswered.body.code).toBe('PAYMENT_GATEWAY_FAILED');
+      expect(body).toEqual({ orderNumber, status: 'PENDING' });
       expect((await payer.orderOf(orderNumber)).status).toBe('PENDING');
+
+      says.mockResolvedValue({ orderStatus: PAID, raw: {} });
+      await payer.bankCalls(orderNumber).expect(200);
+      expect(await payer.mine()).toMatchObject({ status: 'ACTIVE' });
     });
   });
 

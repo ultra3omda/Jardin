@@ -12,6 +12,12 @@ export interface ClicToPaySettings {
   password: string;
 }
 
+type Answer = Record<string, unknown>;
+
+/** What the bank says went wrong, for the log. Its two services do not write it alike. */
+const reasonIn = (json: Answer): string =>
+  `${json.errorCode ?? json.ErrorCode ?? ''} ${json.errorMessage ?? json.ErrorMessage ?? ''}`;
+
 /**
  * ClicToPay (Monétique Tunisie) REST adapter.
  * See docs/payments/clictopay-integration.md. Auth via userName/password on
@@ -32,7 +38,7 @@ export class ClicToPayGateway implements PaymentGateway {
 
     const json = await this.post('/register.do', body);
     if (json.errorCode && Number(json.errorCode) !== 0) {
-      throw new Error(`ClicToPay register failed: ${json.errorCode} ${json.errorMessage ?? ''}`);
+      throw new Error(`ClicToPay register failed: ${reasonIn(json)}`);
     }
     if (!json.orderId || !json.formUrl) {
       throw new Error('ClicToPay register returned no orderId/formUrl');
@@ -42,9 +48,13 @@ export class ClicToPayGateway implements PaymentGateway {
 
   async getStatus(gatewayOrderId: string): Promise<GatewayStatus> {
     const json = await this.post('/getOrderStatus.do', this.signed({ orderId: gatewayOrderId }));
-    // OrderStatus is the authoritative field (authCode is deprecated).
-    const orderStatus = Number(json.OrderStatus ?? json.orderStatus ?? -1);
-    return { orderStatus, raw: json };
+    // OrderStatus is the authoritative field (authCode is deprecated). An answer without
+    // it says that the bank could not look, not that the order is unpaid.
+    const said = String(json.OrderStatus ?? json.orderStatus ?? '');
+    if (!/^\d+$/.test(said)) {
+      throw new Error(`ClicToPay getOrderStatus gave no status: ${reasonIn(json)}`);
+    }
+    return { orderStatus: Number(said), raw: json };
   }
 
   private signed(fields: Record<string, string>): URLSearchParams {
@@ -52,7 +62,7 @@ export class ClicToPayGateway implements PaymentGateway {
     return new URLSearchParams({ userName, password, ...fields });
   }
 
-  private async post(path: string, body: URLSearchParams): Promise<Record<string, unknown>> {
+  private async post(path: string, body: URLSearchParams): Promise<Answer> {
     const res = await fetch(`${this.settings.baseUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -62,6 +72,12 @@ export class ClicToPayGateway implements PaymentGateway {
     if (!res.ok) {
       throw new Error(`ClicToPay ${path} HTTP ${res.status}`);
     }
-    return (await res.json()) as Record<string, unknown>;
+    const answer: unknown = await res.json().catch((error: unknown) => {
+      throw new Error(`ClicToPay ${path} gave no JSON: ${String(error)}`);
+    });
+    if (typeof answer !== 'object' || answer === null) {
+      throw new Error(`ClicToPay ${path} gave no JSON object`);
+    }
+    return answer as Answer;
   }
 }

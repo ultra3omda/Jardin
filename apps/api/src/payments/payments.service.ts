@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -136,7 +137,11 @@ export class PaymentsService {
     };
   }
 
-  /** Browser return — re-verifies server-side (never trusts the redirect alone). */
+  /**
+   * Browser return — re-verifies server-side (never trusts the redirect alone). A bank that
+   * does not say what became of a payment has not refused it: it is not confirmed yet, and
+   * must not be made a second time.
+   */
   async handleReturn(orderNumber: string): Promise<PaymentReturnResponseDto> {
     if (!ORDER_NUMBER_RE.test(orderNumber ?? '')) {
       throw new BadRequestException({
@@ -144,7 +149,12 @@ export class PaymentsService {
         message: 'Ce numéro de paiement est incomplet.',
       });
     }
-    return { orderNumber, status: await this.subscriptions.settle(orderNumber) };
+    try {
+      return { orderNumber, status: await this.subscriptions.settle(orderNumber) };
+    } catch (error) {
+      if (!(error instanceof BadGatewayException)) throw error;
+      return { orderNumber, status: 'PENDING' }; // Why is in the log: see `askTheBank`.
+    }
   }
 
   /**
