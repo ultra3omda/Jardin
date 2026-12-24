@@ -64,7 +64,47 @@
     "hoursUnknown": "Sin especificar"
   },
   "leave": {
-    "title": "Permisos"
+    "title": "Permisos",
+    "intro": "Las solicitudes del personal y tus respuestas.",
+    "count": "{count, plural, one {{count} solicitud} other {{count} solicitudes}}",
+    "ask": "Solicitar un permiso",
+    "notLoaded": "No se han podido cargar los permisos.",
+    "none": "No hay solicitudes",
+    "noneText": "Los empleados hacen su solicitud desde «Mi expediente». También puedes escribirla tú por ellos.",
+    "noneWith": "No hay solicitudes con el estado «{status}»",
+    "noneWithText": "Elige otro estado para ver las demás solicitudes.",
+    "dates": "Fechas",
+    "days": "Días",
+    "approve": "Aprobar",
+    "refuse": "Rechazar",
+    "cancel": "Anular",
+    "someoneElse": "Otra persona de la dirección debe responder.",
+    "asked": "{type} {days}, para {name}.",
+    "told": "{name} recibe una notificación.",
+    "approveQuestion": "¿Aprobar este permiso?",
+    "approved": "Permiso aprobado.",
+    "notApproved": "El permiso no se ha aprobado.",
+    "refuseQuestion": "¿Rechazar este permiso?",
+    "readsRefusal": "{name} leerá el motivo del rechazo.",
+    "refusalReason": "Motivo del rechazo",
+    "refused": "Permiso rechazado.",
+    "notRefused": "El permiso no se ha rechazado.",
+    "cancelLeaveQuestion": "¿Anular este permiso?",
+    "cancelRequestQuestion": "¿Anular esta solicitud?",
+    "cancelLeaveText": "Los días ya no se cuentan; el permiso sigue en la lista, con la indicación «{status}».",
+    "cancelRequestText": "La solicitud desaparece de la lista.",
+    "cancelLeave": "Anular el permiso",
+    "cancelRequest": "Anular la solicitud",
+    "leaveCancelled": "Permiso anulado.",
+    "requestCancelled": "Solicitud anulada.",
+    "balanceLeft": "{count, plural, one {Permisos retribuidos en {year}: {count} día disfrutado de {allowance}, {left} por disfrutar.} other {Permisos retribuidos en {year}: {count} días disfrutados de {allowance}, {left} por disfrutar.}}",
+    "balanceOver": "{count, plural, one {Permisos retribuidos en {year}: {count} día disfrutado de {allowance}, es decir, {over} de más.} other {Permisos retribuidos en {year}: {count} días disfrutados de {allowance}, es decir, {over} de más.}}",
+    "for": "Para",
+    "myself": "Para mí",
+    "type": "Tipo de permiso",
+    "send": "Enviar la solicitud",
+    "sent": "Solicitud enviada.",
+    "notSent": "La solicitud no se ha enviado."
   },
   "payslips": {
     "title": "Nóminas"
@@ -91,6 +131,25 @@
       "intro": "Tal como lo registró la dirección. Avísala de cualquier error.",
       "notLoaded": "No se ha podido cargar tu contrato.",
       "noneText": "La dirección todavía no ha registrado tu contrato."
+    },
+    "leave": {
+      "title": "Mis permisos",
+      "intro": "La dirección responde a tus solicitudes y recibes una notificación. Para anular un permiso aprobado, dirígete a ella.",
+      "notLoaded": "No se han podido cargar tus permisos.",
+      "noneText": "Todavía no has solicitado ningún permiso.",
+      "cancelText": "Permiso solicitado {days}. La dirección ya no tendrá que responder."
     }
+  },
+  "leaveTypes": {
+    "PAID": "Permiso retribuido",
+    "SICK": "Baja por enfermedad",
+    "UNPAID": "Permiso sin sueldo",
+    "OTHER": "Otro permiso"
+  },
+  "leaveStatuses": {
+    "PENDING": "Pendiente",
+    "APPROVED": "Aprobado",
+    "REJECTED": "Rechazado",
+    "CANCELLED": "Anulado"
   }
 }

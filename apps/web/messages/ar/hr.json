@@ -64,7 +64,47 @@
     "hoursUnknown": "غير محدّد"
   },
   "leave": {
-    "title": "الإجازات"
+    "title": "الإجازات",
+    "intro": "طلبات الموظفين وردودك عليها.",
+    "count": "{count, plural, zero {لا توجد طلبات} one {طلب واحد} two {طلبان} few {{count} طلبات} many {{count} طلبًا} other {{count} طلب}}",
+    "ask": "طلب إجازة",
+    "notLoaded": "تعذّر تحميل الإجازات.",
+    "none": "لا توجد طلبات",
+    "noneText": "يقدّم الموظفون طلباتهم من «ملفي». يمكنك أيضًا كتابتها نيابةً عنهم.",
+    "noneWith": "لا توجد طلبات بالحالة «{status}»",
+    "noneWithText": "اختر حالة أخرى لعرض بقية الطلبات.",
+    "dates": "التواريخ",
+    "days": "الأيام",
+    "approve": "موافقة",
+    "refuse": "رفض",
+    "cancel": "إلغاء",
+    "someoneElse": "يجب أن يردّ عليه شخص آخر من الإدارة.",
+    "asked": "{type} {days}، لفائدة {name}.",
+    "told": "يصل إشعار إلى {name}.",
+    "approveQuestion": "الموافقة على هذه الإجازة؟",
+    "approved": "تمت الموافقة على الإجازة.",
+    "notApproved": "لم تتم الموافقة على الإجازة.",
+    "refuseQuestion": "رفض هذه الإجازة؟",
+    "readsRefusal": "سيظهر سبب الرفض لـ{name}.",
+    "refusalReason": "سبب الرفض",
+    "refused": "تم رفض الإجازة.",
+    "notRefused": "لم يتم رفض الإجازة.",
+    "cancelLeaveQuestion": "إلغاء هذه الإجازة؟",
+    "cancelRequestQuestion": "إلغاء هذا الطلب؟",
+    "cancelLeaveText": "لن تُحتسب الأيام بعد الآن؛ تبقى الإجازة في القائمة بعلامة «{status}».",
+    "cancelRequestText": "يختفي الطلب من القائمة.",
+    "cancelLeave": "إلغاء الإجازة",
+    "cancelRequest": "إلغاء الطلب",
+    "leaveCancelled": "تم إلغاء الإجازة.",
+    "requestCancelled": "تم إلغاء الطلب.",
+    "balanceLeft": "{count, plural, zero {الإجازة خالصة الأجر في {year}: لم يؤخذ أي يوم من أصل {allowance}، ويبقى {left}.} one {الإجازة خالصة الأجر في {year}: أُخذ يوم واحد من أصل {allowance}، ويبقى {left}.} two {الإجازة خالصة الأجر في {year}: أُخذ يومان من أصل {allowance}، ويبقى {left}.} few {الإجازة خالصة الأجر في {year}: أُخذت {count} أيام من أصل {allowance}، ويبقى {left}.} many {الإجازة خالصة الأجر في {year}: أُخذ {count} يومًا من أصل {allowance}، ويبقى {left}.} other {الإجازة خالصة الأجر في {year}: أُخذ {count} يوم من أصل {allowance}، ويبقى {left}.}}",
+    "balanceOver": "{count, plural, zero {الإجازة خالصة الأجر في {year}: لم يؤخذ أي يوم من أصل {allowance}، أي بزيادة {over}.} one {الإجازة خالصة الأجر في {year}: أُخذ يوم واحد من أصل {allowance}، أي بزيادة {over}.} two {الإجازة خالصة الأجر في {year}: أُخذ يومان من أصل {allowance}، أي بزيادة {over}.} few {الإجازة خالصة الأجر في {year}: أُخذت {count} أيام من أصل {allowance}، أي بزيادة {over}.} many {الإجازة خالصة الأجر في {year}: أُخذ {count} يومًا من أصل {allowance}، أي بزيادة {over}.} other {الإجازة خالصة الأجر في {year}: أُخذ {count} يوم من أصل {allowance}، أي بزيادة {over}.}}",
+    "for": "لفائدة",
+    "myself": "نفسي",
+    "type": "نوع الإجازة",
+    "send": "إرسال الطلب",
+    "sent": "تم إرسال الطلب.",
+    "notSent": "لم يُرسل الطلب."
   },
   "payslips": {
     "title": "بطاقات الخلاص"
@@ -91,6 +131,25 @@
       "intro": "كما سجّلته الإدارة. أبلغها بأي خطأ.",
       "notLoaded": "تعذّر تحميل عقدك.",
       "noneText": "لم تسجّل الإدارة عقدك بعد."
+    },
+    "leave": {
+      "title": "إجازاتي",
+      "intro": "تردّ الإدارة على طلباتك ويصلك إشعار بذلك. لإلغاء إجازة تمت الموافقة عليها، اتصل بها.",
+      "notLoaded": "تعذّر تحميل إجازاتك.",
+      "noneText": "لم تطلب أي إجازة بعد.",
+      "cancelText": "الإجازة المطلوبة {days}. لن تحتاج الإدارة إلى الرد عليها."
     }
+  },
+  "leaveTypes": {
+    "PAID": "إجازة خالصة الأجر",
+    "SICK": "إجازة مرضية",
+    "UNPAID": "إجازة دون أجر",
+    "OTHER": "إجازة أخرى"
+  },
+  "leaveStatuses": {
+    "PENDING": "في الانتظار",
+    "APPROVED": "موافق عليه",
+    "REJECTED": "مرفوض",
+    "CANCELLED": "ملغى"
   }
 }

@@ -64,7 +64,47 @@
     "hoursUnknown": "Non précisé"
   },
   "leave": {
-    "title": "Congés"
+    "title": "Congés",
+    "intro": "Les demandes du personnel, et vos réponses.",
+    "count": "{count, plural, one {{count} demande} other {{count} demandes}}",
+    "ask": "Demander un congé",
+    "notLoaded": "Impossible de charger les congés.",
+    "none": "Aucune demande",
+    "noneText": "Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l'écrire pour eux.",
+    "noneWith": "Aucune demande avec le statut « {status} »",
+    "noneWithText": "Choisissez un autre statut pour voir les autres demandes.",
+    "dates": "Dates",
+    "days": "Jours",
+    "approve": "Approuver",
+    "refuse": "Refuser",
+    "cancel": "Annuler",
+    "someoneElse": "Une autre personne de la direction doit y répondre.",
+    "asked": "{type} {days}, pour {name}.",
+    "told": "{name} reçoit une notification.",
+    "approveQuestion": "Approuver ce congé ?",
+    "approved": "Congé approuvé.",
+    "notApproved": "Le congé n'est pas approuvé.",
+    "refuseQuestion": "Refuser ce congé ?",
+    "readsRefusal": "{name} lira le motif du refus.",
+    "refusalReason": "Motif du refus",
+    "refused": "Congé refusé.",
+    "notRefused": "Le congé n'est pas refusé.",
+    "cancelLeaveQuestion": "Annuler ce congé ?",
+    "cancelRequestQuestion": "Annuler cette demande ?",
+    "cancelLeaveText": "Les jours ne sont plus décomptés ; le congé reste dans la liste, marqué « {status} ».",
+    "cancelRequestText": "La demande disparaît de la liste.",
+    "cancelLeave": "Annuler le congé",
+    "cancelRequest": "Annuler la demande",
+    "leaveCancelled": "Congé annulé.",
+    "requestCancelled": "Demande annulée.",
+    "balanceLeft": "{count, plural, one {Congés payés en {year} : {count} jour pris sur {allowance}, il en reste {left}.} other {Congés payés en {year} : {count} jours pris sur {allowance}, il en reste {left}.}}",
+    "balanceOver": "{count, plural, one {Congés payés en {year} : {count} jour pris sur {allowance}, soit {over} de trop.} other {Congés payés en {year} : {count} jours pris sur {allowance}, soit {over} de trop.}}",
+    "for": "Pour",
+    "myself": "Moi-même",
+    "type": "Type de congé",
+    "send": "Envoyer la demande",
+    "sent": "Demande envoyée.",
+    "notSent": "La demande n'est pas envoyée."
   },
   "payslips": {
     "title": "Fiches de paie"
@@ -91,6 +131,25 @@
       "intro": "Tel que la direction l'a enregistré. Signalez-lui toute erreur.",
       "notLoaded": "Impossible de charger votre contrat.",
       "noneText": "La direction n'a pas encore enregistré votre contrat."
+    },
+    "leave": {
+      "title": "Mes congés",
+      "intro": "La direction répond à vos demandes, et vous recevez une notification. Pour annuler un congé approuvé, adressez-vous à elle.",
+      "notLoaded": "Impossible de charger vos congés.",
+      "noneText": "Vous n'avez pas encore demandé de congé.",
+      "cancelText": "Congé demandé {days}. La direction n'aura plus à y répondre."
     }
+  },
+  "leaveTypes": {
+    "PAID": "Congé payé",
+    "SICK": "Congé maladie",
+    "UNPAID": "Congé sans solde",
+    "OTHER": "Autre congé"
+  },
+  "leaveStatuses": {
+    "PENDING": "En attente",
+    "APPROVED": "Approuvé",
+    "REJECTED": "Refusé",
+    "CANCELLED": "Annulé"
   }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { TEXTAREA_CLASS } from '@/components/crud/field-class';
@@ -49,6 +50,7 @@ export function ReasonDialog({
   notDone,
   onClose,
 }: Props) {
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -86,10 +88,10 @@ export function ReasonDialog({
           <NotSaved what={notDone} error={action.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose} disabled={action.isPending}>
-              Retour
+              {tCommon('back')}
             </Button>
             <Button type="submit" variant="destructive" disabled={action.isPending}>
-              {action.isPending ? 'Veuillez patienter…' : confirmLabel}
+              {action.isPending ? tCommon('pleaseWait') : confirmLabel}
             </Button>
           </ModalActions>
         </form>

@@ -64,7 +64,47 @@
     "hoursUnknown": "Not specified"
   },
   "leave": {
-    "title": "Leave"
+    "title": "Leave",
+    "intro": "The requests of the staff, and your answers.",
+    "count": "{count, plural, one {{count} request} other {{count} requests}}",
+    "ask": "Request leave",
+    "notLoaded": "The leave could not be loaded.",
+    "none": "No requests",
+    "noneText": "Employees make their request from “My file”. You can also write it for them.",
+    "noneWith": "No requests with the status “{status}”",
+    "noneWithText": "Choose another status to see the other requests.",
+    "dates": "Dates",
+    "days": "Days",
+    "approve": "Approve",
+    "refuse": "Refuse",
+    "cancel": "Cancel",
+    "someoneElse": "Someone else in the school management must answer it.",
+    "asked": "{type} {days}, for {name}.",
+    "told": "{name} receives a notification.",
+    "approveQuestion": "Approve this leave?",
+    "approved": "Leave approved.",
+    "notApproved": "The leave has not been approved.",
+    "refuseQuestion": "Refuse this leave?",
+    "readsRefusal": "{name} will read the reason for the refusal.",
+    "refusalReason": "Reason for the refusal",
+    "refused": "Leave refused.",
+    "notRefused": "The leave has not been refused.",
+    "cancelLeaveQuestion": "Cancel this leave?",
+    "cancelRequestQuestion": "Cancel this request?",
+    "cancelLeaveText": "The days are no longer counted; the leave stays in the list, marked “{status}”.",
+    "cancelRequestText": "The request disappears from the list.",
+    "cancelLeave": "Cancel the leave",
+    "cancelRequest": "Cancel the request",
+    "leaveCancelled": "Leave cancelled.",
+    "requestCancelled": "Request cancelled.",
+    "balanceLeft": "{count, plural, one {Paid leave in {year}: {count} day taken out of {allowance}, {left} left.} other {Paid leave in {year}: {count} days taken out of {allowance}, {left} left.}}",
+    "balanceOver": "{count, plural, one {Paid leave in {year}: {count} day taken out of {allowance}, which is {over} too many.} other {Paid leave in {year}: {count} days taken out of {allowance}, which is {over} too many.}}",
+    "for": "For",
+    "myself": "Myself",
+    "type": "Type of leave",
+    "send": "Send the request",
+    "sent": "Request sent.",
+    "notSent": "The request has not been sent."
   },
   "payslips": {
     "title": "Payslips"
@@ -91,6 +131,25 @@
       "intro": "As the school management recorded it. Report any mistake to them.",
       "notLoaded": "Your contract could not be loaded.",
       "noneText": "The school management has not recorded your contract yet."
+    },
+    "leave": {
+      "title": "My leave",
+      "intro": "The school management answers your requests, and you receive a notification. To cancel an approved leave, contact them.",
+      "notLoaded": "Your leave could not be loaded.",
+      "noneText": "You have not requested any leave yet.",
+      "cancelText": "Leave requested {days}. The school management will no longer have to answer it."
     }
+  },
+  "leaveTypes": {
+    "PAID": "Paid leave",
+    "SICK": "Sick leave",
+    "UNPAID": "Unpaid leave",
+    "OTHER": "Other leave"
+  },
+  "leaveStatuses": {
+    "PENDING": "Pending",
+    "APPROVED": "Approved",
+    "REJECTED": "Refused",
+    "CANCELLED": "Cancelled"
   }
 }

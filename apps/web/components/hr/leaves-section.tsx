@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FilterSelect } from '@/components/crud/filter-select';
@@ -8,57 +9,51 @@ import { Button } from '@/components/ui/button';
 import { HR_KEY, listLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
-import { ofPerson } from '@/lib/ui/of-person';
-import { countOf } from '@/lib/ui/count-of';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 import { EmployeeName } from './employee-name';
-import { LEAVE_STATUSES, LEAVE_TYPE_LABELS } from './labels';
+import { LEAVE_STATUSES, LEAVE_TONES, LEAVE_TYPES, nameOf, namesOf } from './labels';
 import { LeaveQuestions, type LeaveQuestion } from './leave-questions';
-import { leaveDays } from './leave-text';
+import { useLeaveDates } from './leave-text';
 import { Remark } from './remark';
 import { RequestLeaveForStaff } from './request-leave';
 import { StaffTable } from './staff-table';
 import { StatusPill } from './status-pill';
 
-const COLUMNS = ['Employé', 'Type', 'Dates', 'Jours', 'Statut', 'Actions'];
-
-const STATUS_OPTIONS = Object.fromEntries(
-  Object.entries(LEAVE_STATUSES).map(([status, { label }]) => [status, label]),
-) as Record<LeaveStatus, string>;
-
-const NOTHING_YET = {
-  emptyTitle: 'Aucune demande',
-  emptyDescription:
-    'Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l’écrire pour eux.',
-};
-
-const noneWith = (status: string) => ({
-  emptyTitle: `Aucune demande avec le statut « ${status} »`,
-  emptyDescription: 'Choisissez un autre statut pour voir les autres demandes.',
-});
-
 /** The leave of all the staff, answered by the direction. */
 export function LeavesSection() {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const [status, setStatus] = useState<LeaveStatus | ''>('');
   const list = usePagedList([...HR_KEY, 'leaves', status], (token, request) =>
     listLeaves(token, { ...request, status: status || undefined }),
   );
   const [question, setQuestion] = useState<LeaveQuestion | null>(null);
   const [isRequesting, setRequesting] = useState(false);
-  const request = { label: 'Demander un congé', onClick: () => setRequesting(true) };
+  const request = { label: t('leave.ask'), onClick: () => setRequesting(true) };
+  const statuses = namesOf(LEAVE_STATUSES, t);
+  const columns = [
+    t('employee'),
+    tFields('type'),
+    t('leave.dates'),
+    t('leave.days'),
+    tFields('status'),
+    tCommon('actions'),
+  ];
 
   return (
     <>
       <SearchableList
-        title="Congés"
-        description="Les demandes du personnel, et vos réponses."
+        title={t('leave.title')}
+        description={t('leave.intro')}
         action={
           <>
             <FilterSelect
-              label="Statut"
+              label={tFields('status')}
               value={status}
-              all="Tous les statuts"
-              options={STATUS_OPTIONS}
+              all={tFields('allStatuses')}
+              options={statuses}
               onChange={(wanted) => {
                 setStatus(wanted);
                 list.onPage(1);
@@ -68,14 +63,15 @@ export function LeavesSection() {
           </>
         }
         list={list}
-        counted={(count) => countOf(count, 'demande', 'demandes')}
-        searchLabel="Rechercher un employé"
-        errorMessage="Impossible de charger les congés."
-        {...(status ? noneWith(LEAVE_STATUSES[status].label) : NOTHING_YET)}
+        counted={(count) => t('leave.count', { count })}
+        searchLabel={t('searchEmployee')}
+        errorMessage={t('leave.notLoaded')}
+        emptyTitle={status ? t('leave.noneWith', { status: statuses[status] }) : t('leave.none')}
+        emptyDescription={t(status ? 'leave.noneWithText' : 'leave.noneText')}
         emptyAction={status ? undefined : request}
-        skeletonCols={COLUMNS.length}
+        skeletonCols={columns.length}
       >
-        <StaffTable label="Congés" columns={COLUMNS}>
+        <StaffTable label={t('leave.title')} columns={columns}>
           {list.items.map((leave) => (
             <LeaveRow key={leave.id} leave={leave} onAsk={setQuestion} />
           ))}
@@ -93,6 +89,9 @@ interface RowProps {
 }
 
 function LeaveRow({ leave, onAsk }: RowProps) {
+  const t = useTranslations('hr');
+  const { number } = useFormats();
+  const leaveDates = useLeaveDates();
   const { type, status, days, reason, reviewNote } = leave;
   return (
     <tr className="border-b align-top last:border-0 hover:bg-slate-50">
@@ -100,13 +99,15 @@ function LeaveRow({ leave, onAsk }: RowProps) {
         <EmployeeName of={leave} />
       </td>
       <td className="px-4 py-3">
-        {LEAVE_TYPE_LABELS[type]}
+        {nameOf(LEAVE_TYPES, type, t)}
         <Remark text={reason} />
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{leaveDays(leave)}</td>
-      <td className="px-4 py-3">{days}</td>
+      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+        {leaveDates(leave)}
+      </td>
+      <td className="px-4 py-3">{number(days)}</td>
       <td className="px-4 py-3">
-        <StatusPill {...LEAVE_STATUSES[status]} />
+        <StatusPill label={nameOf(LEAVE_STATUSES, status, t)} tone={LEAVE_TONES[status]} />
         <Remark text={reviewNote} />
       </td>
       <td className="px-4 py-3">
@@ -117,23 +118,22 @@ function LeaveRow({ leave, onAsk }: RowProps) {
 }
 
 const ACTIONS = {
-  approve: 'Approuver',
-  refuse: 'Refuser',
-  cancel: 'Annuler',
-} as const;
-type Action = keyof typeof ACTIONS;
+  approve: 'leave.approve',
+  refuse: 'leave.refuse',
+  cancel: 'leave.cancel',
+} as const satisfies Record<LeaveQuestion['kind'], string>;
 
 /** Once refused or cancelled, nothing is left to decide. */
-const POSSIBLE: Record<LeaveStatus, Action[]> = {
+const POSSIBLE: Partial<Record<LeaveStatus, LeaveQuestion['kind'][]>> = {
   PENDING: ['approve', 'refuse', 'cancel'],
   APPROVED: ['cancel'],
-  REJECTED: [],
-  CANCELLED: [],
 };
 
 function LeaveActions({ leave, onAsk }: RowProps) {
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
   const isMine = useAuthStore((s) => s.user?.id) === leave.userId;
-  const possible = POSSIBLE[leave.status].filter((kind) => !isMine || kind === 'cancel');
+  const possible = POSSIBLE[leave.status]?.filter((kind) => !isMine || kind === 'cancel') ?? [];
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -143,17 +143,18 @@ function LeaveActions({ leave, onAsk }: RowProps) {
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`${ACTIONS[kind]} le congé ${ofPerson(leave.employeeName)}`}
+            aria-label={tCommon('labelled', {
+              label: t(ACTIONS[kind]),
+              value: leave.employeeName,
+            })}
             onClick={() => onAsk({ kind, leave })}
           >
-            {ACTIONS[kind]}
+            {t(ACTIONS[kind])}
           </Button>
         ))}
       </div>
       {isMine && leave.status === 'PENDING' && (
-        <p className="mt-1 max-w-48 text-xs text-muted-foreground">
-          Une autre personne de la direction doit y répondre.
-        </p>
+        <p className="mt-1 max-w-48 text-xs text-muted-foreground">{t('leave.someoneElse')}</p>
       )}
     </>
   );

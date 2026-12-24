@@ -47,24 +47,31 @@ export const CONTRACT_TONES: Record<ContractStanding, Tone> = {
   OVER: 'neutral',
 };
 
-export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
+export const LEAVE_TYPES = {
+  PAID: 'leaveTypes.PAID',
+  SICK: 'leaveTypes.SICK',
+  UNPAID: 'leaveTypes.UNPAID',
+  OTHER: 'leaveTypes.OTHER',
+} as const satisfies Record<LeaveType, string>;
+
+export const LEAVE_STATUSES = {
+  PENDING: 'leaveStatuses.PENDING',
+  APPROVED: 'leaveStatuses.APPROVED',
+  REJECTED: 'leaveStatuses.REJECTED',
+  CANCELLED: 'leaveStatuses.CANCELLED',
+} as const satisfies Record<LeaveStatus, string>;
+
+export const LEAVE_TONES: Record<LeaveStatus, Tone> = {
+  PENDING: 'waiting',
+  APPROVED: 'good',
+  REJECTED: 'bad',
+  CANCELLED: 'neutral',
 };
 
 interface StatusLook {
   label: string;
   tone: Tone;
 }
-
-export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {
-  PENDING: { label: 'En attente', tone: 'waiting' },
-  APPROVED: { label: 'Approuvé', tone: 'good' },
-  REJECTED: { label: 'Refusé', tone: 'bad' },
-  CANCELLED: { label: 'Annulé', tone: 'neutral' },
-};
 
 export const PAYSLIP_STATUSES: Record<PayslipStatus, StatusLook> = {
   DRAFT: { label: 'Brouillon', tone: 'waiting' },

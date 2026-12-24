@@ -4,7 +4,7 @@ import { type BalanceRequest, getLeaveBalance, HR_KEY, type LeaveBalance } from 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 
-import { balanceText } from './leave-text';
+import { useBalanceText } from './leave-text';
 
 /** The paid leave of somebody in a year; `isNeeded` is false for a leave of another kind. */
 export function useLeaveBalance({
@@ -31,6 +31,7 @@ const WHOLE_YEAR = /^20\d\d/;
 export function LeaveBalanceLine({ userId, startDate }: { userId: string; startDate: string }) {
   const [year] = WHOLE_YEAR.exec(startDate) ?? [];
   const balance = useLeaveBalance({ userId: userId || undefined, year });
+  const balanceText = useBalanceText();
   return (
     <p role="status" className="min-h-5 text-sm text-ink-500">
       {balance && balanceText(balance)}

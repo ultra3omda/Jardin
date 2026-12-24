@@ -75,9 +75,9 @@ describe('the leave of an employee', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mes congés');
     expect(await screen.findByText(/12 jours pris sur 30, il en reste 18/)).toBeInTheDocument();
     const rows = screen.getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent(/Congé payé.*04\/01\/2027 → 06\/01\/2027.*En attente/);
-    expect(rows[1]).toHaveTextContent(/Sans solde.*Refusé.*Conseil de classe/);
-    expect(rows[2]).toHaveTextContent(/Maladie.*Approuvé/);
+    expect(rows[0]).toHaveTextContent(/Congé payé.*du 04\/01\/2027 au 06\/01\/2027.*En attente/);
+    expect(rows[1]).toHaveTextContent(/Congé sans solde.*Refusé.*Conseil de classe/);
+    expect(rows[2]).toHaveTextContent(/Congé maladie.*Approuvé/);
     // Once answered, it is up to the direction.
     expect(screen.getAllByRole('button', { name: /^Annuler la demande/ })).toHaveLength(1);
   });
@@ -96,10 +96,10 @@ describe('the leave of an employee', () => {
     await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
     expect(inWindow().queryByLabelText('Pour')).not.toBeInTheDocument();
     expect(await inWindow().findByText(/il en reste 18/)).toBeInTheDocument();
-    await user.selectOptions(inWindow().getByLabelText('Type de congé'), 'Maladie');
+    await user.selectOptions(inWindow().getByLabelText('Type de congé'), 'Congé maladie');
     await user.type(inWindow().getByLabelText('Début'), '2027-01-04');
     await user.type(inWindow().getByLabelText('Fin'), '2027-01-04');
-    await user.type(inWindow().getByLabelText('Motif (optionnel)'), 'Rendez-vous');
+    await user.type(inWindow().getByLabelText('Motif (facultatif)'), 'Rendez-vous');
     await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
 
     await waitFor(() => expect(toasts()).toEqual(['Demande envoyée.']));

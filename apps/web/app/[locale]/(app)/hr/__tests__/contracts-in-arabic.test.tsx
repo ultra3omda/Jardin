@@ -10,13 +10,10 @@ import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 
 import HrPage from '../page';
-import { aContract, allOf } from './staff-file';
+import { aContract, allOf, ofLeila, ofSami } from './staff-file';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
-
-const LEILA = { userId: 'leila', employeeName: 'ليلى منصور', employeeActive: true };
-const SAMI = { userId: 'sami', employeeName: 'سامي منصور', employeeActive: false };
 
 const contracts = {
   role: 'SCHOOL_ADMIN',
@@ -25,15 +22,15 @@ const contracts = {
     '/api/users/staff': () => allOf(),
     '/api/hr/contracts': () =>
       allOf(
-        aContract(LEILA),
+        aContract(ofLeila),
         aContract({
           id: 'c2',
-          ...SAMI,
+          ...ofSami,
           type: 'VACATAIRE',
           status: 'ENDED',
           endDate: '2026-11-30T00:00:00.000Z',
         }),
-        aContract({ id: 'c3', ...LEILA, type: 'CDD', startDate: '2099-01-01T00:00:00.000Z' }),
+        aContract({ id: 'c3', ...ofLeila, type: 'CDD', startDate: '2099-01-01T00:00:00.000Z' }),
       ),
     '/api/hr/contracts/contract-1': () => refuse(400, { code: 'END_BEFORE_START' }),
   },
