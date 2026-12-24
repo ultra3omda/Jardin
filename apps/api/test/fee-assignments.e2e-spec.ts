@@ -116,6 +116,9 @@ describe('Who owes which fee (e2e)', () => {
       });
       expect(await names('&page=2&pageSize=2')).toEqual({ total: 3, names: ['Rim Zouari'] });
       expect(await names('&search=ZOU rim')).toEqual({ total: 1, names: ['Rim Zouari'] });
+      // As the pickers of pupils do: with or without the accents, and nothing for a mere sign.
+      expect(await names('&search=elyes')).toEqual({ total: 1, names: ['Rim Élyes'] });
+      expect(await names('&search=_')).toEqual({ total: 0, names: [] });
     });
 
     it('holds nothing of another school', async () => {

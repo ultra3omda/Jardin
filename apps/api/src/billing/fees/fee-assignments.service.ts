@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { Injectable } from '@nestjs/common';
 import { FeeAssignmentStatus, type Prisma } from '@prisma/client';
 
@@ -6,7 +7,6 @@ import type { AuthenticatedUser } from '../../auth/decorators/current-user.decor
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { inOrder, pageOfIds } from '../../student-health/shared/list-page';
 import { compareByName } from '../../students/student-name-search';
-import { namedLike } from '../../students/student-visibility';
 import type {
   ListFeeAssignmentsQueryDto,
   ListFeeAssignmentsResponseDto,
@@ -33,10 +33,14 @@ export class FeeAssignmentsService {
         student: { select: { firstName: true, lastName: true } },
       },
     });
-    const sorted = [...found].sort(
-      (a, b) =>
-        compareByName(a.student, b.student) || a.feeType.name.localeCompare(b.feeType.name, 'fr'),
-    );
+    const { search = '' } = query;
+    // Matched here rather than in SQL: ILIKE does not see through accents.
+    const sorted = found
+      .filter(({ student }) => matchesSearch(`${student.firstName} ${student.lastName}`, search))
+      .sort(
+        (a, b) =>
+          compareByName(a.student, b.student) || a.feeType.name.localeCompare(b.feeType.name, 'fr'),
+      );
     const { ids, ...page } = pageOfIds(sorted, query);
     const rows = await this.prisma.feeAssignment.findMany({
       where: { tenantId, id: { in: ids } },
@@ -53,7 +57,7 @@ export class FeeAssignmentsService {
 
 function assignmentsOf(
   tenantId: string,
-  { classId, feeTypeId, studentId, schoolYear, search, cancelled }: ListFeeAssignmentsQueryDto,
+  { classId, feeTypeId, studentId, schoolYear, cancelled }: ListFeeAssignmentsQueryDto,
 ): Prisma.FeeAssignmentWhereInput {
   const { CANCELLED } = FeeAssignmentStatus;
   return {
@@ -62,6 +66,6 @@ function assignmentsOf(
     studentId,
     schoolYear,
     status: cancelled ? CANCELLED : { not: CANCELLED },
-    student: { classId, ...namedLike(search) },
+    student: { classId },
   };
 }
