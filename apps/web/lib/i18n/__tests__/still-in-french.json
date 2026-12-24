@@ -174,7 +174,6 @@
   "components/audit/journal-table.tsx",
   "components/audit/platform-action-names.ts",
   "components/audit/trace-details.tsx",
-  "components/auth/demo-accounts-block.tsx",
   "components/commercial/contract-dialog.tsx",
   "components/commercial/contract-draft.ts",
   "components/commercial/contract-fields.tsx",

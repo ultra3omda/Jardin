@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { LOCALES, MESSAGES, renderInLocale } from '@/components/landing/__tests__/render-in-locale';
+import { LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
 import type { AuthTenant, AuthUser } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 

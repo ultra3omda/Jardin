@@ -10,6 +10,7 @@ import classes from './classes.json';
 import common from './common.json';
 import conversations from './conversations.json';
 import cookies from './cookies.json';
+import demo from './demo.json';
 import discipline from './discipline.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
@@ -45,6 +46,7 @@ const messages = {
   common,
   conversations,
   cookies,
+  demo,
   discipline,
   evaluations,
   fields,

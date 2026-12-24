@@ -104,7 +104,7 @@ tout autre rôle. `TenantContextInterceptor` positionne
 
 - Backend: `apps/api/src/admin/` (audit, platform-analytics), `apps/api/src/demo-requests/`
 - Dérivation statut: `apps/api/src/demo-requests/demo-status.util.ts` (`deriveDemoRequests`, `MAX_DEMO_AUDIT_ROWS`)
-- Seed: `apps/api/prisma/seed.ts` (`seedDemoRequests`, idempotent)
+- Seed: `apps/api/prisma/demo/sales-content.ts` (`writeSalesContent`, idempotent)
 - E2E: `apps/api/test/admin-platform.e2e-spec.ts`
 - Frontend: `apps/web/app/[locale]/(app)/admin/` (page, analytics, audit, demo, branding)
 - Plan: `docs/superpowers/plans/2026-05-30-t2d-saas-admin.md`

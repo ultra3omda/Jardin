@@ -22,11 +22,9 @@ import { cn } from '@/lib/utils';
 
 type School = 'primary' | 'kindergarten';
 type Role = 'management' | 'teacher' | 'educator' | 'parent' | 'staff';
-/** The API takes all eight; the type of the client still lacks the last one. */
-type Persona = DemoPersona | 'staff-kindergarten';
 
 /** The accounts of each demo school, from the one that sees the most of it. */
-const ACCOUNTS: Record<School, [Role, Persona][]> = {
+const ACCOUNTS: Record<School, [Role, DemoPersona][]> = {
   primary: [
     ['management', 'admin-primary'],
     ['teacher', 'teacher-primary'],
@@ -54,14 +52,14 @@ const ICONS: Record<Role, LucideIcon> = {
 function useDemoLogin() {
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
-  const [opening, setOpening] = useState<Persona | null>(null);
+  const [opening, setOpening] = useState<DemoPersona | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  async function open(persona: Persona) {
+  async function open(persona: DemoPersona) {
     setOpening(persona);
     setError(null);
     try {
-      setSession(await demoLogin(persona as DemoPersona));
+      setSession(await demoLogin(persona));
       router.push('/dashboard');
     } catch (err) {
       setError(err);

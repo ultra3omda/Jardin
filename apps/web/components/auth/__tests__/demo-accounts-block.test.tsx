@@ -9,7 +9,7 @@ import {
   LOCALES,
   MESSAGES,
   renderInLocale,
-} from '@/components/landing/__tests__/render-in-locale';
+} from '@/lib/test-utils/render-in-locale';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 import { DemoAccountsBlock } from '../demo-accounts-block';

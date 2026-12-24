@@ -37,7 +37,7 @@ export type DemoPersona =
   | 'parent-primary'
   | 'parent-kindergarten'
   | 'staff'
-  | 'super-admin';
+  | 'staff-kindergarten';
 
 export async function demoLogin(persona: DemoPersona): Promise<AuthSessionResponse> {
   return apiPostPublic(`${PROXY_BASE}/demo-login`, { persona });

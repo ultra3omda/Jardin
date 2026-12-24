@@ -70,6 +70,13 @@ describe('a login that fails', () => {
   });
 });
 
+describe('the demonstration accounts', () => {
+  it('say that what is written there is shared, and erased every night', async () => {
+    await open();
+    expect(screen.shows("effacées chaque nuit : n'entrez aucune donnée réelle")).toBe(true);
+  });
+});
+
 describe('a session that ended by itself', () => {
   it('is explained, until the person signs in again', async () => {
     await openSession(sessionOf(PARENT, 'current'));

@@ -123,6 +123,17 @@ describe('a page of the back-office that loads', () => {
 });
 
 describe('the frame of a page', () => {
+  it.each([
+    ['demo-ecole', 1],
+    ['ecole-les-oliviers', 0],
+  ])('says in %s whether the school is a shared demo', async (slug, times) => {
+    const session = sessionOf('fresh');
+    fakeApi({ fresh: { ...session, tenant: { ...session.tenant!, slug } } });
+    openBackOffice();
+    await screen.findByLabelText('Remarque');
+    expect(screen.queryAllByText(fr.demo.notice)).toHaveLength(times);
+  });
+
   it('names the browser tab after the page', async () => {
     fakeApi();
     openBackOffice();

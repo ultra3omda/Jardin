@@ -161,13 +161,14 @@ le serveur ne peut pas les récupérer.
 ### 7. Unités systemd
 
 Démarrage après un redémarrage du serveur, sauvegarde quotidienne, essai mensuel de restauration,
-surveillance toutes les cinq minutes :
+remise à neuf des écoles de démonstration chaque nuit, surveillance toutes les cinq minutes :
 
 ```bash
 sudo install -m 644 deploy/systemd/* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable klasso-stack@prod.service klasso-stack@preprod.service
 sudo systemctl enable --now klasso-backup@prod.timer klasso-restore-check@prod.timer klasso-watch.timer
+sudo systemctl enable --now klasso-demo-reset@prod.timer klasso-demo-reset@preprod.timer
 systemctl list-timers 'klasso-*'
 sudo systemctl start klasso-watch.service && journalctl -u klasso-watch.service -n 5
 ```
@@ -261,6 +262,17 @@ un conteneur jetable de l'image `klasso-tools`. La liste des tâches est fermée
 La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même, et un
 import EducaKids réel l'est ailleurs que sur `prod` : la préprod ne contient que des personnes inventées.
 Reprendre une école, lire le rapport, relancer : [`docs/educakids/import.md`](../educakids/import.md).
+
+### Remettre à neuf les écoles de démonstration
+
+La minuterie `klasso-demo-reset@<env>.timer` le fait chaque nuit à 3 h 30, heure de Tunis. La même tâche se
+lance à tout moment, et ne touche à aucune autre école :
+
+```bash
+sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> reset-demo-tenants < /dev/null
+```
+
+Ce que montrent ces écoles : [`docs/demo-scenarios.md`](../demo-scenarios.md).
 
 ### Rattacher les élèves à leur classe et à leurs parents
 
