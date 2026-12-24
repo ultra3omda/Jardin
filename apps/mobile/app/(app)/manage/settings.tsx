@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -11,6 +12,7 @@ const LOADING_HEIGHT = 320;
 
 /** The school as everybody sees it: its name, its logo and its colours. */
 export default function ManageSettingsScreen() {
+  const { t } = useTranslation();
   const tenant = useAuthStore((state) => state.tenant);
   const { data: look, isError, refetch } = useBranding();
   return (
@@ -21,7 +23,7 @@ export default function ManageSettingsScreen() {
             {tenant.name}
           </Text>
           <Text style={{ fontSize: 13, color: colors.ink[500] }}>
-            {`Code de l'école : ${tenant.slug}`}
+            {t('profile.schoolCode', { code: tenant.slug })}
           </Text>
         </View>
       ) : null}
@@ -29,15 +31,9 @@ export default function ManageSettingsScreen() {
         <SchoolLookForm stored={look} />
       ) : isError ? (
         // Without the look in place, saving would replace it blindly.
-        <ErrorState
-          message="Impossible de charger l'apparence de votre école."
-          onRetry={() => void refetch()}
-        />
+        <ErrorState message={t('settings.notLoaded')} onRetry={() => void refetch()} />
       ) : (
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Chargement de l'apparence de votre école"
-        >
+        <View accessibilityRole="progressbar" accessibilityLabel={t('settings.loading')}>
           <Skeleton height={LOADING_HEIGHT} radius={radius.lg} />
         </View>
       )}

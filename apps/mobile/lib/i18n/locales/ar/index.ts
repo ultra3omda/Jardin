@@ -32,6 +32,7 @@ import rollCall from './rollCall.json';
 import sales from './sales.json';
 import schedule from './schedule.json';
 import security from './security.json';
+import settings from './settings.json';
 import setup from './setup.json';
 import shell from './shell.json';
 import students from './students.json';
@@ -74,6 +75,7 @@ export default {
   sales,
   schedule,
   security,
+  settings,
   setup,
   shell,
   students,

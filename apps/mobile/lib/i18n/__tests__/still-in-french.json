@@ -2,7 +2,6 @@
   "app/(app)/dashboard.tsx",
   "app/(app)/manage/hr.tsx",
   "app/(app)/manage/my-file.tsx",
-  "app/(app)/manage/settings.tsx",
   "components/dashboard/announcements-card.tsx",
   "components/dashboard/commercial-dashboard.tsx",
   "components/dashboard/dashboard-not-loaded.tsx",
@@ -36,9 +35,6 @@
   "components/hr/reason-sheet.tsx",
   "components/hr/texts.ts",
   "components/hr/use-contract-form.ts",
-  "components/settings/school-logo.tsx",
-  "components/settings/school-look-form.tsx",
-  "lib/api/branding.ts",
   "lib/dashboard/cards.ts",
   "lib/dashboard/figures.ts",
   "lib/family-shortcuts.ts"

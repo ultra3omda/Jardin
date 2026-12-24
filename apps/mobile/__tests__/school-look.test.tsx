@@ -10,7 +10,11 @@ import ManageSettingsScreen from '@/app/(app)/manage/settings';
 import { useAuthStore } from '@/lib/auth/store';
 import { useTenantStore } from '@/lib/tenant/store';
 
+import { json } from '@/lib/test-utils/fake-api';
+import { latinWordsOn } from '@/lib/test-utils/latin-words';
+import type { Screen } from '@/lib/test-utils/render';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
+import { backToFrench, DIRECTION, openFor, RETRY_IN_ARABIC } from './support/in-language';
 import {
   buttonNames,
   close,
@@ -31,8 +35,8 @@ const NEW_LOGO = 'https://files.klasso.test/tenants/t1/logo/new.png';
 const PLACE = 'https://storage.test/tenants/t1/logo/new.png';
 const STORED: TenantBrand = { ...DEFAULT_BRAND, primaryColor: '#0b7a75', logoUrl: LOGO };
 
-const SAVED = "L'apparence de votre école est enregistrée.";
-const NOT_SAVED = "L'apparence de votre école n'a pas changé.";
+const SAVED = "L'apparence de votre établissement est enregistrée.";
+const NOT_SAVED = "L'apparence de votre établissement n'a pas changé.";
 
 async function openSettings(routes: Parameters<typeof fakeSchoolApi>[0] = {}) {
   const calls = fakeSchoolApi({
@@ -101,7 +105,7 @@ describe('the colours of the school', () => {
   it('cannot be changed while those in place are not known', async () => {
     let isDown = true;
     await openSettings({ [`GET ${LOOK}`]: () => (isDown ? refuse(500) : STORED) });
-    expect(texts()).toContain("Impossible de charger l'apparence de votre école.");
+    expect(texts()).toContain("Impossible de charger l'apparence de votre établissement.");
     expect([...new Set(buttonNames())]).toEqual(['Réessayer']);
 
     isDown = false;
@@ -188,5 +192,39 @@ describe('the logo of the school', () => {
 
     expect(texts()).toContain('Le logo se change depuis le site web.');
     expect([...new Set(buttonNames())]).toEqual(['Enregistrer']);
+  });
+});
+
+describe('the settings, for somebody who reads Arabic', () => {
+  let screen: Screen;
+  const LOOK_ROUTE = `GET ${LOOK}`;
+  const openInArabic = async (answer = json(200, STORED)) => {
+    screen = await openFor(
+      { language: 'ar', user: DIRECTION, school: { slug: '2026' } },
+      <ManageSettingsScreen />,
+      { [LOOK_ROUTE]: () => answer, [`PATCH ${LOOK}`]: () => json(200, STORED) },
+    );
+  };
+
+  afterEach(async () => {
+    screen.unmount();
+    await backToFrench();
+  });
+
+  it.each(['ios', 'web'] as const)('are all in Arabic (%s)', async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    await openInArabic();
+
+    await screen.press('حفظ');
+
+    expect(screen.texts()).toContain('حُفظ مظهر مؤسستك.');
+    expect(latinWordsOn(screen)).toEqual([]);
+  });
+
+  it('say so in Arabic when they are not known', async () => {
+    await openInArabic(json(400, {}));
+
+    expect(screen.texts()).toContain(RETRY_IN_ARABIC);
+    expect(latinWordsOn(screen)).toEqual([]);
   });
 });
