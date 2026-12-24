@@ -11,7 +11,13 @@ interface Props {
 /** The table of the staff file: the same for everything that is kept there. */
 export function StaffTable({ label, columns, children }: Props) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
+    // Wider than a phone: the keyboard has to reach it to scroll it, even when it holds no button.
+    <div
+      role="group"
+      aria-label={label}
+      tabIndex={0}
+      className="overflow-x-auto rounded-xl border bg-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <table aria-label={label} className="w-full text-sm">
         <thead>
           <tr className="border-b bg-slate-50 text-start text-xs font-semibold text-navy-700">
