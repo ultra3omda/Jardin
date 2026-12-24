@@ -64,5 +64,10 @@
   "description": "Description",
   "place": "Place",
   "duration": "Duration (minutes)",
-  "dateAndTime": "Date and time"
+  "dateAndTime": "Date and time",
+  "teacher": "{schoolType, select, kindergarten {Educator} other {Teacher}}",
+  "teachers": "{schoolType, select, kindergarten {Educators} other {Teachers}}",
+  "level": "{schoolType, select, kindergarten {Age group} other {Level}}",
+  "day": "Day",
+  "room": "Room"
 }

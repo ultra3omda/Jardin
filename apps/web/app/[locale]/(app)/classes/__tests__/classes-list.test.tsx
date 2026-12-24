@@ -89,7 +89,7 @@ describe('Classes of the school', () => {
 
     expect(names()).toEqual([
       expect.stringContaining('23 élèves'),
-      expect.stringMatching(/· 1 élève(?!s)/),
+      expect.stringMatching(/, 1 élève(?!s)/),
     ]);
   });
 
@@ -97,7 +97,7 @@ describe('Classes of the school', () => {
     const sent = school([THIS_YEAR]);
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: '+ Nouvelle classe' }));
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
     const dialog = screen.getByRole('dialog');
     const year = within(dialog).getByLabelText(/Année scolaire/);
     expect(year).toHaveValue('2026-2027');
@@ -115,7 +115,7 @@ describe('Classes of the school', () => {
   it('goes on in the year being prepared', async () => {
     school([THIS_YEAR]);
     const user = await openList();
-    await user.click(screen.getByRole('button', { name: '+ Nouvelle classe' }));
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
     await user.type(screen.getByLabelText(/Nom/), 'CE1-A');
     await user.type(screen.getByLabelText(/Niveau/), 'CE1');
     await user.selectOptions(
@@ -126,7 +126,7 @@ describe('Classes of the school', () => {
 
     // The class that was just created is on the screen, not in a year that is not shown.
     await waitFor(() => expect(names()).toEqual([expect.stringContaining('CE1-A')]));
-    await user.click(screen.getByRole('button', { name: '+ Nouvelle classe' }));
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
 
     expect(within(screen.getByRole('dialog')).getByLabelText(/Année scolaire/)).toHaveValue(
       '2027-2028',
@@ -137,13 +137,15 @@ describe('Classes of the school', () => {
     const sent = school([THIS_YEAR]);
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: '+ Nouvelle classe' }));
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
     await user.click(screen.getByRole('button', { name: 'Créer la classe' }));
 
     const name = screen.getByLabelText(/Nom/);
-    expect(name).toHaveAccessibleDescription('À renseigner.');
+    expect(name).toHaveAccessibleDescription('Ce champ est obligatoire.');
     expect(name).toHaveFocus();
-    expect(screen.getByLabelText(/Niveau/)).toHaveAccessibleDescription('À renseigner.');
+    expect(screen.getByLabelText(/Niveau/)).toHaveAccessibleDescription(
+      'Ce champ est obligatoire.',
+    );
     expect(written(sent)).toEqual([]);
   });
 
@@ -154,7 +156,7 @@ describe('Classes of the school', () => {
     const user = await openList();
     await user.selectOptions(screen.getByLabelText('Année scolaire'), '2027-2028');
 
-    await user.click(screen.getByRole('button', { name: 'Modifier CE1-A' }));
+    await user.click(screen.getByRole('button', { name: 'Modifier : CE1-A' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText(/Année scolaire/)).toHaveValue('2027-2028');
     await user.selectOptions(within(dialog).getByLabelText(/Année scolaire/), '2026-2027');
@@ -173,7 +175,7 @@ describe('Classes of the school', () => {
     });
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: 'Modifier CP-A' }));
+    await user.click(screen.getByRole('button', { name: 'Modifier : CP-A' }));
     await user.selectOptions(
       within(screen.getByRole('dialog')).getByLabelText(/Année scolaire/),
       '2027-2028',
@@ -195,7 +197,7 @@ describe('Classes of the school', () => {
     });
     const user = await openList();
 
-    await user.click(screen.getByRole('button', { name: 'Supprimer CP-A' }));
+    await user.click(screen.getByRole('button', { name: 'Supprimer : CP-A' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() =>
@@ -212,7 +214,7 @@ describe('Classes of the school', () => {
     const user = await openList();
 
     expect(screen.getByLabelText('Année scolaire')).toHaveValue('2026-2027');
-    await user.click(screen.getByRole('button', { name: '+ Nouvelle classe' }));
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
 
     expect(within(screen.getByRole('dialog')).getByLabelText(/Année scolaire/)).toHaveValue(
       '2027-2028',

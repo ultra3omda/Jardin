@@ -6,34 +6,42 @@ import { useState } from 'react';
 import { DirectionOnly } from '@/components/students/direction-only';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useClasses } from '@/lib/api/classes';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { PromotionHistory } from './_components/promotion-history';
 import { PromotionWizard } from './_components/promotion-wizard';
 
 export function ClassPromotionClient() {
+  const t = useSchoolTexts('promotion');
   return (
-    <DirectionOnly refusal="Le passage de classe est réservé à la direction de l’établissement.">
-      <Promotions />
-    </DirectionOnly>
+    <div className="space-y-6">
+      <PageHeader title={t('title')} description={t('intro')} />
+      <DirectionOnly refusal={t('directionOnly')}>
+        <Promotions />
+      </DirectionOnly>
+    </div>
   );
 }
 
 function Promotions() {
+  const t = useSchoolTexts('promotion');
+  const tClasses = useSchoolTexts('classes');
   const { data: classes, isError, refetch } = useClasses();
   // Taking a promotion back moves the pupils: the wizard starts again from where they are now.
   const [undoneCount, setUndoneCount] = useState(0);
 
-  if (isError) return <ErrorRetry message="Impossible de charger les classes." onRetry={refetch} />;
+  if (isError) return <ErrorRetry message={tClasses('notLoaded')} onRetry={refetch} />;
   if (!classes) return <TableSkeleton rows={3} cols={2} />;
   if (classes.length === 0) {
     return (
       <EmptyState
         icon={<Users className="h-8 w-8" aria-hidden="true" />}
-        title="Aucune classe"
-        description="Créez vos classes avant de lancer un passage."
-        action={{ label: 'Gérer les classes', href: '/classes' }}
+        title={tClasses('none')}
+        description={t('createFirst')}
+        action={{ label: t('manageClasses'), href: '/classes' }}
       />
     );
   }

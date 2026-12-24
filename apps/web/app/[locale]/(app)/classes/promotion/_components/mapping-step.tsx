@@ -1,11 +1,13 @@
+'use client';
+
 import type { Route } from 'next';
 import { useId } from 'react';
 
 import { Link } from '@/i18n/routing';
 import type { PromotionInput, PromotionTargets } from '@/lib/api/class-promotion';
 import type { SchoolClass } from '@/lib/api/classes';
-import { countStudents } from '@/lib/school/count-students';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { PupilsApart } from './pupils-apart';
 import { StepCard } from './step-card';
@@ -29,13 +31,15 @@ interface Props {
 export function MappingStep(props: Props) {
   const { choice, sources, targets, takesFocus, isPending, error, onChange, onBack, onNext } =
     props;
+  const t = useSchoolTexts('promotion');
+  const tClasses = useSchoolTexts('classes');
   return (
     <StepCard
-      title={`Correspondance des classes, de ${choice.fromYear} à ${choice.toYear}`}
+      title={t('mappingTitle', { from: choice.fromYear, to: choice.toYear })}
       takesFocus={takesFocus}
       onBack={onBack}
       next={{
-        label: isPending ? 'Prévisualisation…' : 'Prévisualiser',
+        label: t(isPending ? 'previewing' : 'preview'),
         onClick: onNext,
         disabled: isPending,
       }}
@@ -43,7 +47,7 @@ export function MappingStep(props: Props) {
     >
       {sources.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Aucune classe pour l’année {choice.fromYear}.
+          {tClasses('noneIn', { year: choice.fromYear })}
         </p>
       ) : (
         <>
@@ -82,15 +86,17 @@ function withTarget(choices: PromotionTargets, id: string, target: string): Prom
 }
 
 function TargetsHint({ toYear, hasTargets }: { toYear: string; hasTargets: boolean }) {
+  const t = useSchoolTexts('promotion');
   return (
     <p className="text-sm text-muted-foreground">
-      {hasTargets
-        ? `Choisissez pour chaque classe celle de ${toYear} où vont ses élèves. S’il en manque une, `
-        : `Il n’y a pas encore de classe en ${toYear} : `}
-      <Link href={'/classes' as Route} className="font-medium text-primary hover:underline">
-        créez-la d’abord
-      </Link>
-      .
+      {t.rich(hasTargets ? 'hint' : 'noTargetHint', {
+        year: toYear,
+        create: (words) => (
+          <Link href={'/classes' as Route} className="font-medium text-primary hover:underline">
+            {words}
+          </Link>
+        ),
+      })}
     </p>
   );
 }
@@ -104,13 +110,15 @@ interface SourceClassProps {
 
 function SourceClass({ source, targets, target, onChange }: SourceClassProps) {
   const id = useId();
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('promotion');
+  const tStudents = useSchoolTexts('students');
+  const { list } = useFormats();
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
       <label htmlFor={id} className="text-sm">
         <span className="block font-medium">{source.name}</span>
         <span className="text-xs text-muted-foreground">
-          {source.level}, {countStudents(source.studentCount ?? 0, terms)}
+          {list([source.level, tStudents('count', { count: source.studentCount ?? 0 })])}
         </span>
       </label>
       <select
@@ -119,7 +127,7 @@ function SourceClass({ source, targets, target, onChange }: SourceClassProps) {
         onChange={(event) => onChange(event.target.value)}
         className={`${SELECT} sm:w-72`}
       >
-        <option value="">Ignorer cette classe</option>
+        <option value="">{t('ignore')}</option>
         <TargetOptions targets={targets} />
       </select>
     </li>

@@ -109,7 +109,7 @@ describe('Choosing where each class goes', () => {
     const user = await openWizard();
 
     expect(screen.getByLabelText('Année de départ')).toHaveValue('2026-2027');
-    expect(screen.getByLabelText('Année d’arrivée')).toHaveValue('2027-2028');
+    expect(screen.getByLabelText("Année d'arrivée")).toHaveValue('2027-2028');
 
     await press(user, 'Continuer');
     expect(screen.getByLabelText(/^CP-A/)).toHaveAccessibleName(/24 élèves/);
@@ -117,7 +117,7 @@ describe('Choosing where each class goes', () => {
       within(screen.getByLabelText(/^CP-A/))
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Ignorer cette classe', 'CE1-A (CE1)', 'CP-A (CP)', 'Diplômé / Sortie']);
+    ).toEqual(['Ignorer cette classe', 'CE1-A (CE1)', 'CP-A (CP)', "Départ de l'établissement"]);
   });
 
   it('forgets the classes chosen when the year they belong to changes', async () => {
@@ -127,7 +127,7 @@ describe('Choosing where each class goes', () => {
     await user.selectOptions(screen.getByLabelText(/^CP-A/), 'CE1-A (CE1)');
 
     await press(user, 'Retour');
-    await user.selectOptions(screen.getByLabelText('Année d’arrivée'), '2028-2029');
+    await user.selectOptions(screen.getByLabelText("Année d'arrivée"), '2028-2029');
     await press(user, 'Continuer');
     expect(screen.getByLabelText(/^CP-A/)).toHaveDisplayValue('Ignorer cette classe');
     await press(user, 'Prévisualiser');
@@ -148,13 +148,13 @@ describe('Choosing where each class goes', () => {
     await press(user, 'Continuer');
     await user.selectOptions(screen.getByLabelText(/^CP-A/), 'CE1-A (CE1)');
 
-    await user.click(screen.getByRole('combobox', { name: 'Élève à part' }));
+    await user.click(screen.getByRole('combobox', { name: 'Élève' }));
     // Nour is already in a class of the year to come.
     expect(screen.getAllByRole('option', { name: /Gharbi/ })).toHaveLength(2);
     await user.click(screen.getByRole('option', { name: /Adam Gharbi/ }));
-    await user.selectOptions(screen.getByLabelText('Sa classe d’arrivée'), 'CP-A (CP)');
+    await user.selectOptions(screen.getByLabelText("Classe d'arrivée"), 'CP-A (CP)');
     await press(user, 'Ajouter');
-    expect(screen.getByRole('button', { name: 'Retirer Adam Gharbi' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retirer : Adam Gharbi' })).toBeInTheDocument();
 
     await press(user, 'Prévisualiser');
     await screen.findByRole('heading', { name: /Vérification/ });
@@ -213,7 +213,7 @@ describe('Checking before the pupils move', () => {
     const user = await openWizard();
     await review(user);
 
-    expect(screen.getByRole('row', { name: /CP-A/ })).toHaveTextContent(/n’existe pas/);
+    expect(screen.getByRole('row', { name: /CP-A/ })).toHaveTextContent(/n'existe pas/);
     expect(screen.getByRole('button', { name: 'Confirmer le passage' })).toBeDisabled();
   });
 
@@ -255,7 +255,7 @@ describe('Once the pupils have moved', () => {
     await press(user, 'Confirmer le passage');
 
     const done = await screen.findByRole('region', { name: /Passage effectué/ });
-    expect(done).toHaveTextContent(/24 élèves sont passés en 2027-2028, 28 élèves ont quitté/);
+    expect(done).toHaveTextContent(/24 élèves sont passés en 2027-2028\. 28 élèves ont quitté/);
     expect(
       within(done)
         .getAllByRole('link')

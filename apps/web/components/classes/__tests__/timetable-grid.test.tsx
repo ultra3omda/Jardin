@@ -58,4 +58,18 @@ describe('Timetable grid', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('gives each subject its own colour, whatever language the school writes it in', () => {
+    show([
+      lesson({ id: 'a', subject: 'الرياضيات' }),
+      lesson({ id: 'b', subject: 'العربية', periodStart: '09:00' }),
+      lesson({ id: 'c', subject: 'الرياضيات', dayOfWeek: 2 }),
+    ]);
+
+    const cardOf = (subject: string) =>
+      screen.getAllByText(subject).map((name) => name.closest('.border')?.className);
+    const [first, again] = cardOf('الرياضيات');
+    expect(first).toBe(again);
+    expect(first).not.toBe(cardOf('العربية')[0]);
+  });
 });

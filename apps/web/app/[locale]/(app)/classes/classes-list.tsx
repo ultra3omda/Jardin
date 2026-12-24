@@ -1,6 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { YearSelect } from '@/components/classes/year-select';
@@ -10,10 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 import { deleteClass, useClasses, type SchoolClass } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { yearsOf, yearToShow } from '@/lib/school/class-years';
-import { countStudents } from '@/lib/school/count-students';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { ClassFormDialog } from './class-form-dialog';
@@ -24,7 +25,7 @@ type Task = { kind: 'create' } | { kind: 'edit' | 'delete'; schoolClass: SchoolC
 /** V4 — the classes of one school year, the one in progress to begin with. */
 export function ClassesList() {
   const isAdmin = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('classes');
   const toast = useToast();
   const currentYear = useCurrentSchoolYear();
   const { data: classes = [], isLoading, isError, refetch } = useClasses();
@@ -33,20 +34,19 @@ export function ClassesList() {
 
   const year = chosenYear ?? yearToShow(classes, currentYear);
   const shown = classes.filter((c) => c.schoolYear === year);
-  const newClass = `+ ${terms.isKindergarten ? 'Nouveau groupe' : 'Nouvelle classe'}`;
   const create = () => setTask({ kind: 'create' });
 
   function showSaved(saved: SchoolClass) {
     setTask(null);
     setChosenYear(saved.schoolYear);
-    toast.success(`${saved.name} : c’est enregistré.`);
+    toast.success(t(task?.kind === 'edit' ? 'saved' : 'created'));
   }
 
   return (
     <>
       <ResourceListPage
-        title={terms.classes}
-        description={`Les ${terms.classes.toLowerCase()} de l’établissement, année par année.`}
+        title={t('title')}
+        description={t('intro')}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {classes.length > 0 && (
@@ -56,21 +56,17 @@ export function ClassesList() {
                 onChange={setChosenYear}
               />
             )}
-            {isAdmin && <Button onClick={create}>{newClass}</Button>}
+            {isAdmin && <Button onClick={create}>{t('new')}</Button>}
           </div>
         }
         isLoading={isLoading}
         isError={isError}
         isEmpty={shown.length === 0}
         onRetry={refetch}
-        errorMessage={`Impossible de charger les ${terms.classes.toLowerCase()}.`}
-        emptyTitle={`${terms.isKindergarten ? 'Aucun groupe' : 'Aucune classe'} en ${year}`}
-        emptyDescription={
-          isAdmin
-            ? `Créez ${terms.isKindergarten ? 'un groupe' : 'une classe'} pour y inscrire des ${terms.students.toLowerCase()}.`
-            : undefined
-        }
-        emptyAction={isAdmin ? { label: newClass, onClick: create } : undefined}
+        errorMessage={t('notLoaded')}
+        emptyTitle={t('noneIn', { year })}
+        emptyDescription={isAdmin ? t('createFirst') : undefined}
+        emptyAction={isAdmin ? { label: t('new'), onClick: create } : undefined}
       >
         <ul className="divide-y divide-border overflow-hidden rounded-lg border bg-card">
           {shown.map((schoolClass) => (
@@ -105,14 +101,20 @@ interface ClassRowProps {
 }
 
 function ClassRow({ schoolClass, onTask }: ClassRowProps) {
-  const terms = useSchoolTerms();
-  const { id, name, level, studentCount = 0 } = schoolClass;
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const tStudents = useSchoolTexts('students');
+  const { list } = useFormats();
+  const { id, name, level, studentCount: count = 0 } = schoolClass;
   return (
     <li className="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-muted/40">
       <Link href={`/classes/${id}` as Route} className="min-w-0 flex-1 py-1">
         <p className="text-sm font-medium">{name}</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {terms.level} {level} · {countStudents(studentCount, terms)}
+          {list([
+            tCommon('labelled', { label: tField('level'), value: level }),
+            tStudents('count', { count }),
+          ])}
         </p>
       </Link>
       {onTask && (
@@ -120,19 +122,19 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Modifier ${name}`}
+            aria-label={tCommon('labelled', { label: tCommon('edit'), value: name })}
             onClick={() => onTask('edit')}
           >
-            Modifier
+            {tCommon('edit')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
-            aria-label={`Supprimer ${name}`}
+            aria-label={tCommon('labelled', { label: tCommon('delete'), value: name })}
             onClick={() => onTask('delete')}
           >
-            Supprimer
+            {tCommon('delete')}
           </Button>
         </div>
       )}
@@ -141,17 +143,18 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
 }
 
 function DeleteClass({ schoolClass, onClose }: { schoolClass: SchoolClass; onClose: () => void }) {
-  const { isKindergarten } = useSchoolTerms();
+  const t = useSchoolTexts('classes');
+  const tCommon = useTranslations('common');
   const { id, name } = schoolClass;
   return (
     <ConfirmAction
-      title={`Supprimer ${name} ?`}
-      description={`${isKindergarten ? 'Le groupe disparaît' : 'La classe disparaît'} avec son emploi du temps et ses affectations. Son nom redevient disponible.`}
-      confirmLabel="Supprimer"
+      title={tCommon('deleteNamed', { name })}
+      description={t('goesWith')}
+      confirmLabel={tCommon('delete')}
       destructive
       action={(token) => deleteClass(token, id)}
       refresh={['classes']}
-      done={`${name} : c’est supprimé.`}
+      done={t('removed')}
       onClose={onClose}
     />
   );

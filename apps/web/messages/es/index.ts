@@ -1,4 +1,5 @@
 import old from '../es.json';
+import accounts from './accounts.json';
 import activities from './activities.json';
 import activityJournal from './activityJournal.json';
 import canteen from './canteen.json';
@@ -16,8 +17,10 @@ import landing from './landing.json';
 import marks from './marks.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
+import promotion from './promotion.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
+import schedule from './schedule.json';
 import security from './security.json';
 import students from './students.json';
 import subjects from './subjects.json';
@@ -26,6 +29,7 @@ import transport from './transport.json';
 
 const messages = {
   ...old,
+  accounts,
   activities,
   activityJournal,
   canteen,
@@ -43,8 +47,10 @@ const messages = {
   marks,
   observations,
   onboarding,
+  promotion,
   reportCards,
   rollCall,
+  schedule,
   security,
   students,
   subjects,

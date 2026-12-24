@@ -8,5 +8,6 @@
   "searchByName": "Search by first or last name…",
   "filterByClass": "{schoolType, select, kindergarten {Filter by group} other {Filter by class}}",
   "allClasses": "{schoolType, select, kindergarten {All groups} other {All classes}}",
-  "withoutClass": "{schoolType, select, kindergarten {No group} other {No class}}"
+  "withoutClass": "{schoolType, select, kindergarten {No group} other {No class}}",
+  "count": "{schoolType, select, kindergarten {{count, plural, one {{count} child} other {{count} children}}} other {{count, plural, one {{count} student} other {{count} students}}}}"
 }

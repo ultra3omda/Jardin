@@ -58,5 +58,8 @@
   "clearToSeeAll": "Check the spelling, or clear the search to see everything again.",
   "downloadPdf": "Download the PDF",
   "preparing": "Preparing…",
-  "pdfNotDownloaded": "The PDF has not been downloaded."
+  "pdfNotDownloaded": "The PDF has not been downloaded.",
+  "continue": "Continue",
+  "adding": "Adding…",
+  "newTab": "(new tab)"
 }

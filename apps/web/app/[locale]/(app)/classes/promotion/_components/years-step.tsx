@@ -1,3 +1,7 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import { FormField } from '@/components/crud/form-page';
 import type { PromotionInput } from '@/lib/api/class-promotion';
 
@@ -14,18 +18,20 @@ interface Props {
 }
 
 export function YearsStep({ choice, years, takesFocus, onChange, onNext }: Props) {
+  const t = useTranslations('promotion');
+  const tCommon = useTranslations('common');
   const { fromYear, toYear } = choice;
   const later = (year: string) => years.filter((other) => other > year);
   const departures = years.filter((year) => later(year).length > 0);
 
   return (
     <StepCard
-      title="Années scolaires"
+      title={t('yearsTitle')}
       takesFocus={takesFocus}
-      next={{ label: 'Continuer', onClick: onNext }}
+      next={{ label: tCommon('continue'), onClick: onNext }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Année de départ">
+        <FormField label={t('fromYear')}>
           <select
             className={SELECT}
             value={fromYear}
@@ -36,7 +42,7 @@ export function YearsStep({ choice, years, takesFocus, onChange, onNext }: Props
             <YearOptions years={departures} />
           </select>
         </FormField>
-        <FormField label="Année d’arrivée">
+        <FormField label={t('toYear')}>
           <select
             className={SELECT}
             value={toYear}

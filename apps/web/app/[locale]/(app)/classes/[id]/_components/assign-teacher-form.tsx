@@ -1,8 +1,8 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -14,13 +14,15 @@ import { assignTeacher, type NewClassTeacher, type SchoolClass } from '@/lib/api
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { NO_SUBJECT, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
 const assignmentSchema = z.object({
-  teacherUserId: z.string().min(1, 'Choisissez une personne.'),
+  teacherUserId: z.string().min(1),
   /** Empty for somebody who has the whole class. */
   subject: z.string(),
   isMainTeacher: z.boolean(),
@@ -34,7 +36,7 @@ interface Props {
 
 /** Gives a class to a teacher, for one subject or for all of them. */
 export function AssignTeacherForm({ schoolClass, onDone }: Props) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('classes');
   const choices = useClassChoices(schoolClass.level);
   return (
     <WhenReady choices={choices}>
@@ -42,9 +44,9 @@ export function AssignTeacherForm({ schoolClass, onDone }: Props) {
         <Fields classId={schoolClass.id} choices={choices} onDone={onDone} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Aucun {terms.teacher.toLowerCase()} n’a de compte dans l’établissement.{' '}
+          {t('noTeacherAccount')}{' '}
           <Link href={'/teachers' as Route} className="font-medium text-primary hover:underline">
-            Ouvrir un compte
+            {t('openAccount')}
           </Link>
         </p>
       )}
@@ -59,11 +61,14 @@ interface FieldsProps {
 }
 
 function Fields({ classId, choices, onDone }: FieldsProps) {
+  const t = useSchoolTexts('classes');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const errorText = useErrorMessage();
-  const { isKindergarten, teacher } = useSchoolTerms();
+  const { isKindergarten } = useSchoolTerms();
   const assign = useAssignTeacher(classId, onDone);
   const { register, handleSubmit, formState } = useForm<AssignmentValues>({
-    resolver: zodResolver(assignmentSchema),
+    resolver: useSchemaResolver(assignmentSchema),
     defaultValues: { teacherUserId: '', subject: '', isMainTeacher: false },
   });
 
@@ -75,23 +80,23 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
       )}
       className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2"
     >
-      <FormField label={teacher} error={formState.errors.teacherUserId?.message}>
+      <FormField label={tField('teacher')} error={formState.errors.teacherUserId?.message}>
         <select required className={SELECT} {...register('teacherUserId')}>
-          <option value="">Choisir…</option>
+          <option value="">{tCommon('choose')}</option>
           <TeacherOptions teachers={choices.teachers} />
         </select>
       </FormField>
       {!isKindergarten && (
-        <FormField label="Matière">
+        <FormField label={tField('subject')}>
           <select className={SELECT} {...register('subject')}>
-            <option value="">Toutes les matières</option>
+            <option value="">{tField('allSubjects')}</option>
             <SubjectOptions subjects={choices.subjects} />
           </select>
         </FormField>
       )}
       <div className="space-y-3 sm:col-span-full">
         {choices.subjects.length === 0 && !isKindergarten && (
-          <NoSubjectHint>{NO_SUBJECT}</NoSubjectHint>
+          <NoSubjectHint>{t('noSubject')}</NoSubjectHint>
         )}
         <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
           <input
@@ -99,7 +104,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
             className="h-4 w-4 accent-primary"
             {...register('isMainTeacher')}
           />
-          {teacher} principal
+          {t('mainTeacher')}
         </label>
         {assign.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -107,7 +112,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
           </p>
         )}
         <Button type="submit" disabled={assign.isPending}>
-          {assign.isPending ? 'Ajout…' : 'Ajouter'}
+          {tCommon(assign.isPending ? 'adding' : 'add')}
         </Button>
       </div>
     </form>

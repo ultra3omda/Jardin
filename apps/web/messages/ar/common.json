@@ -58,5 +58,8 @@
   "clearToSeeAll": "تحقّق من الكتابة، أو امسح البحث لعرض الكل من جديد.",
   "downloadPdf": "تنزيل ملف PDF",
   "preparing": "جارٍ التحضير…",
-  "pdfNotDownloaded": "لم يُنزَّل ملف PDF."
+  "pdfNotDownloaded": "لم يُنزَّل ملف PDF.",
+  "continue": "متابعة",
+  "adding": "جارٍ الإضافة…",
+  "newTab": "(نافذة جديدة)"
 }

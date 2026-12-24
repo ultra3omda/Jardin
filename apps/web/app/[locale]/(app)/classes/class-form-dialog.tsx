@@ -1,8 +1,8 @@
 'use client';
 
 import { schoolYearFrom } from '@ecole-saas/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -14,17 +14,17 @@ import { createClass, updateClass, type SchoolClass } from '@/lib/api/classes';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const MAX_NAME_LENGTH = 50;
 const MAX_LEVEL_LENGTH = 30;
-const MISSING = 'À renseigner.';
 const SELECT = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
 
 const classSchema = z.object({
-  name: z.string().trim().min(1, MISSING).max(MAX_NAME_LENGTH),
-  level: z.string().trim().min(1, MISSING).max(MAX_LEVEL_LENGTH),
+  name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
+  level: z.string().trim().min(1).max(MAX_LEVEL_LENGTH),
   schoolYear: z.string(),
 });
 type ClassValues = z.infer<typeof classSchema>;
@@ -40,20 +40,21 @@ interface Props {
 
 /** Creates a class, or corrects its name, its level and its year. */
 export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }: Props) {
+  const t = useSchoolTexts('classes');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const errorText = useErrorMessage();
-  const { isKindergarten, level } = useSchoolTerms();
   const save = useSaveClass(schoolClass, onSaved);
   const { register, handleSubmit, formState } = useForm<ClassValues>({
-    resolver: zodResolver(classSchema),
+    resolver: useSchemaResolver(classSchema),
     defaultValues: schoolClass ?? { name: '', level: '', schoolYear: proposedYear },
   });
   const idPrefix = schoolClass ? 'edit' : 'cls';
-  const aClass = isKindergarten ? 'le groupe' : 'la classe';
 
   return (
     <Modal
       open
-      title={titleOf(Boolean(schoolClass), isKindergarten)}
+      title={t(schoolClass ? 'editTitle' : 'new')}
       onClose={onClose}
       dismissible={!save.isPending}
     >
@@ -62,31 +63,25 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
         onSubmit={handleSubmit((values) => save.mutate(values))}
         className="space-y-4"
       >
-        <FormField label="Nom" error={formState.errors.name?.message}>
+        <FormField label={tField('name')} error={formState.errors.name?.message}>
           <Input
             id={`${idPrefix}-name`}
             required
             maxLength={MAX_NAME_LENGTH}
-            placeholder={isKindergarten ? 'Papillons' : 'CP-A'}
+            placeholder={t('nameExample')}
             {...register('name')}
           />
         </FormField>
-        <FormField label={level} error={formState.errors.level?.message}>
+        <FormField label={tField('level')} error={formState.errors.level?.message}>
           <Input
             id={`${idPrefix}-level`}
             required
             maxLength={MAX_LEVEL_LENGTH}
-            placeholder={isKindergarten ? '4 ans' : 'CP'}
+            placeholder={t('levelExample')}
             {...register('level')}
           />
         </FormField>
-        <FormField
-          label="Année scolaire"
-          hint={
-            schoolClass &&
-            'Elle peut changer tant qu’aucune évaluation ni aucune présence n’est enregistrée.'
-          }
-        >
+        <FormField label={tField('schoolYear')} hint={schoolClass && t('yearHint')}>
           <select id={`${idPrefix}-year`} required className={SELECT} {...register('schoolYear')}>
             <YearOptions own={schoolClass?.schoolYear} />
           </select>
@@ -98,10 +93,10 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Enregistrement…' : schoolClass ? 'Enregistrer' : `Créer ${aClass}`}
+            {save.isPending ? tCommon('saving') : schoolClass ? tCommon('save') : t('createThis')}
           </Button>
         </ModalActions>
       </form>
@@ -109,20 +104,16 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
   );
 }
 
-function titleOf(isKnown: boolean, isKindergarten: boolean): string {
-  if (isKnown) return isKindergarten ? 'Modifier le groupe' : 'Modifier la classe';
-  return isKindergarten ? 'Nouveau groupe' : 'Nouvelle classe';
-}
-
 /** The year in progress and the next one, with the year the class already has. */
 function YearOptions({ own }: { own?: string }) {
+  const t = useTranslations('classes');
   const current = useCurrentSchoolYear();
   const next = schoolYearFrom(current, 1);
   return (
     <>
       {own && own !== current && own !== next && <option value={own}>{own}</option>}
-      <option value={current}>{current} (en cours)</option>
-      <option value={next}>{next} (à venir)</option>
+      <option value={current}>{t('currentYear', { year: current })}</option>
+      <option value={next}>{t('nextYear', { year: next })}</option>
     </>
   );
 }
