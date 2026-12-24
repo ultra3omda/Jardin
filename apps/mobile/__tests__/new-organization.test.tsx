@@ -4,6 +4,10 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { colors } from '@klasso/ui-mobile';
+import { contrastRatio } from '@klasso/ui-mobile/src/tokens/contrast';
+import { Switch, type SwitchProps } from 'react-native';
+
 import NewOrganizationScreen from '@/app/(app)/commercial/new';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { json, type ApiCall } from '@/lib/test-utils/fake-api';
@@ -102,6 +106,17 @@ describe('A new school', () => {
 
     await screen.type('Prénom', 'Amel');
     expect(screen.texts()).not.toContain('Prénom requis');
+  });
+
+  it('has a switch that is seen on the page, on or off', async () => {
+    const { screen } = await openForm();
+
+    const { trackColor } = screen.root.findByType(Switch).props as SwitchProps;
+
+    const seen = [trackColor?.true, trackColor?.false].map((track) =>
+      contrastRatio(String(track), colors.paper[50]),
+    );
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(3);
   });
 
   it('is sent once, however often the button is pressed', async () => {

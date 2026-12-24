@@ -12,6 +12,13 @@ const TYPES: TenantType[] = ['PRIMARY_SCHOOL', 'KINDERGARTEN', 'MIXED'];
 /** An address or a code: the phone must neither correct it nor give it a capital. */
 const AS_TYPED = { autoCapitalize: 'none', autoCorrect: false } as const;
 
+/**
+ * The knob of a switch, white everywhere. An iPhone draws it so, with a shadow that it loses once
+ * it is given a colour; Android and a browser, which has its own name for it, would draw it green.
+ */
+const WHITE_KNOB =
+  Platform.OS === 'ios' ? {} : { thumbColor: colors.surface, activeThumbColor: colors.surface };
+
 /** Registers a school that signed, and invites the person who will direct it. */
 export function NewOrganizationForm({ creation }: { creation: Creation }) {
   const { t } = useTranslation();
@@ -92,7 +99,8 @@ function DirectorFields({ form }: { form: NewOrganization }) {
         <Switch
           value={form.isEmailed}
           onValueChange={form.setIsEmailed}
-          trackColor={{ true: colors.ambre[500] }}
+          trackColor={{ true: colors.ambre[500], false: colors.outline }}
+          {...WHITE_KNOB}
           accessibilityLabel={byEmail}
         />
       </View>
