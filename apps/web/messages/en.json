@@ -156,7 +156,10 @@
       "INVOICE_HAS_PAYMENTS": "Payments are recorded on this invoice. Cancel them first.",
       "CASH_SESSION_NOT_FOUND": "This cash desk cannot be found.",
       "CASH_SESSION_CLOSED": "This cash desk is already closed.",
-      "VARIANCE_NOTE_REQUIRED": "The amount counted is not the one expected: say why in the note."
+      "VARIANCE_NOTE_REQUIRED": "The amount counted is not the one expected: say why in the note.",
+      "SUPPLIER_NOT_FOUND": "This supplier cannot be found. It may have been deleted.",
+      "EXPENSE_NOT_FOUND": "This expense cannot be found. It may have been deleted.",
+      "EXPENSE_LOCKED_BY_CLOSURE": "This expense is in a cash desk that is already closed: it can no longer be deleted."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

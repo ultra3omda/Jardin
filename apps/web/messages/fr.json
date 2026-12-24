@@ -156,7 +156,10 @@
       "INVOICE_HAS_PAYMENTS": "Des paiements sont enregistrés sur cette facture. Annulez-les d'abord.",
       "CASH_SESSION_NOT_FOUND": "Cette caisse est introuvable.",
       "CASH_SESSION_CLOSED": "Cette caisse est déjà clôturée.",
-      "VARIANCE_NOTE_REQUIRED": "Le montant compté n'est pas celui attendu : dites pourquoi dans la note."
+      "VARIANCE_NOTE_REQUIRED": "Le montant compté n'est pas celui attendu : dites pourquoi dans la note.",
+      "SUPPLIER_NOT_FOUND": "Ce fournisseur est introuvable. Il a peut-être été supprimé.",
+      "EXPENSE_NOT_FOUND": "Cette dépense est introuvable. Elle a peut-être été supprimée.",
+      "EXPENSE_LOCKED_BY_CLOSURE": "Cette dépense est dans une caisse déjà clôturée : elle ne peut plus être supprimée."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

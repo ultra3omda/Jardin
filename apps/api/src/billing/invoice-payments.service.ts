@@ -27,7 +27,7 @@ import {
   toInvoiceDetail,
 } from './invoice-response';
 import { settlementOf } from './invoice-state';
-import { assertCanReceive, paymentTime, referenceOf } from './payment-rules';
+import { assertCanReceive, assertHasReference, paymentTime } from './payment-rules';
 
 /** What is received on the invoices of families, and the mistakes made while entering it. */
 @Injectable()
@@ -45,8 +45,8 @@ export class InvoicePaymentsService {
     meta: RequestMeta,
   ): Promise<InvoiceResponseDto> {
     const tenantId = schoolOf(user);
-    const { amount, method } = dto;
-    const reference = referenceOf(dto);
+    const { amount, method, reference, notes } = dto;
+    assertHasReference(dto);
     const timeZone = await timeZoneOf(this.prisma, tenantId);
     const paidAt = paymentTime(timeZone, dto.paidOn);
 
@@ -61,7 +61,7 @@ export class InvoicePaymentsService {
           amount,
           method,
           reference,
-          notes: dto.notes?.trim() || null,
+          notes,
           paidAt,
           recordedById: user.id,
           recordedAt: new Date(),

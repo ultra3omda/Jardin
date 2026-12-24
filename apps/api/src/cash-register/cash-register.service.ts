@@ -66,7 +66,7 @@ export class CashRegisterService {
           tenantId,
           openedById: user.id,
           openingFloat: dto.openingFloat,
-          notes: dto.notes?.trim() || null,
+          notes: dto.notes,
           status: CashSessionStatus.OPEN,
         },
       });
@@ -113,13 +113,12 @@ export class CashRegisterService {
     meta: RequestMeta,
   ): Promise<ClosureDto> {
     const tenantId = schoolOf(user);
-    const { countedAmount } = dto;
+    const { countedAmount, notes } = dto;
     const closed = await this.prisma.$transaction(async (tx) => {
       const till = await takeTill(tx, tenantId, sessionId);
       const expectedAmount = expectedIn(till, await totalsOf(tx, till));
       const variance = computeVariance(expectedAmount, countedAmount);
-      const note = dto.notes?.trim();
-      if (variance !== 0 && !note) throw noteRequired(expectedAmount, variance);
+      if (variance !== 0 && !notes) throw noteRequired(expectedAmount, variance);
 
       const { openedById } = till;
       const metadata = { sessionId, openedById, expectedAmount, countedAmount, variance };
@@ -134,7 +133,7 @@ export class CashRegisterService {
           countedAmount,
           expectedAmount,
           variance,
-          notes: [till.notes, note].filter(Boolean).join('\n') || null,
+          notes: [till.notes, notes].filter(Boolean).join('\n') || null,
         },
       });
     });

@@ -4,6 +4,7 @@ import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
 import { IsNotBlank } from '../../attendance/classroom/not-blank';
 import { IsAmount } from '../../common/validation/is-amount';
+import { TrimmedOrNull } from '../../common/validation/trimmed-or-null';
 import { PageDto } from '../../student-health/shared/list-page';
 
 const LONGEST_NOTE = 500;
@@ -13,11 +14,12 @@ export class OpenSessionDto {
   @IsAmount({ orZero: true })
   openingFloat!: number;
 
-  @ApiPropertyOptional({ maxLength: LONGEST_NOTE })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: LONGEST_NOTE })
+  @TrimmedOrNull()
   @IsOptional()
   @IsString()
   @MaxLength(LONGEST_NOTE)
-  notes?: string;
+  notes?: string | null;
 }
 
 export class CloseSessionDto {
@@ -26,13 +28,16 @@ export class CloseSessionDto {
   countedAmount!: number;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     maxLength: LONGEST_NOTE,
     description: 'Needed when the count is not the amount expected. Added to the opening note',
   })
+  @TrimmedOrNull()
   @IsOptional()
   @IsString()
   @MaxLength(LONGEST_NOTE)
-  notes?: string;
+  notes?: string | null;
 }
 
 export class AddMovementDto {

@@ -17,6 +17,7 @@ import {
 import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
 import { IsNotBlank } from '../../attendance/classroom/not-blank';
 import { IsAmount } from '../../common/validation/is-amount';
+import { TrimmedOrNull } from '../../common/validation/trimmed-or-null';
 import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 const SCHOOL_CURRENCY = 'TND';
@@ -67,11 +68,12 @@ export class CreateInvoiceDto {
   @IsCalendarDayOrTime()
   dueDate!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @TrimmedOrNull()
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  notes?: string;
+  notes?: string | null;
 
   @ApiProperty({ type: [CreateInvoiceItemDto] })
   @IsArray()
@@ -92,6 +94,7 @@ export class UpdateInvoiceDto {
   dueDate?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Empty to remove them' })
+  @TrimmedOrNull()
   @IsOptional()
   @IsString()
   @MaxLength(1000)

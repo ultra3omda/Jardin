@@ -44,7 +44,7 @@ export class InvoiceChangesService {
         studentId: dto.studentId ?? null,
         title: dto.title.trim(),
         dueDate: toDateColumn(dto.dueDate),
-        notes: dto.notes?.trim() || null,
+        notes: dto.notes ?? null,
         lines: dto.items.map((item) => ({ ...item, label: item.label.trim() })),
       });
       const event = { action: 'invoice.created', resource: 'invoice', metadata: factsOf(created) };
@@ -67,8 +67,8 @@ export class InvoiceChangesService {
     const invoice = await this.prisma.$transaction(async (tx) => {
       const before = await lockInvoice(tx, tenantId, id);
       assertNotCancelled(before);
-      const dueDate = dto.dueDate && toDateColumn(dto.dueDate);
-      const notes = dto.notes === undefined ? undefined : dto.notes?.trim() || null;
+      const { notes } = dto;
+      const dueDate = dto.dueDate === undefined ? undefined : toDateColumn(dto.dueDate);
       const changes = describeChanges(
         { dueDate: fromDateColumn(before.dueDate), notes: before.notes },
         { dueDate: dueDate && fromDateColumn(dueDate), notes },
@@ -87,7 +87,7 @@ export class InvoiceChangesService {
       );
       return tx.invoice.update({
         where: { id },
-        data: { ...(dueDate && { dueDate }), notes },
+        data: { dueDate, notes },
         include: INVOICE_DETAIL,
       });
     });

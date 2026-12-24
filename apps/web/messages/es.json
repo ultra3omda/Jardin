@@ -156,7 +156,10 @@
       "INVOICE_HAS_PAYMENTS": "Esta factura tiene pagos registrados. Anúlalos primero.",
       "CASH_SESSION_NOT_FOUND": "No se encuentra esta caja.",
       "CASH_SESSION_CLOSED": "Esta caja ya está cerrada.",
-      "VARIANCE_NOTE_REQUIRED": "El importe contado no es el esperado: explica por qué en la nota."
+      "VARIANCE_NOTE_REQUIRED": "El importe contado no es el esperado: explica por qué en la nota.",
+      "SUPPLIER_NOT_FOUND": "No se encuentra este proveedor. Es posible que se haya eliminado.",
+      "EXPENSE_NOT_FOUND": "No se encuentra este gasto. Es posible que se haya eliminado.",
+      "EXPENSE_LOCKED_BY_CLOSURE": "Este gasto está en una caja ya cerrada: ya no se puede eliminar."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

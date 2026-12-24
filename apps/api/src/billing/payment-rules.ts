@@ -9,16 +9,13 @@ import { invoiceStateOf } from './invoice-state';
 /** Two presses of a button, or a request sent again by a phone that lost the network. */
 const DOUBLE_CLICK_MS = 10_000;
 
-/** What identifies the payment outside the school. A cheque cannot do without its number. */
-export function referenceOf({ method, reference }: RecordPaymentDto): string | null {
-  const written = reference?.trim() || null;
-  if (method === 'cheque' && !written) {
-    throw new BadRequestException({
-      code: 'CHEQUE_REFERENCE_REQUIRED',
-      message: 'Indiquez le numéro du chèque.',
-    });
-  }
-  return written;
+/** The reference identifies the payment outside the school: a cheque cannot do without its number. */
+export function assertHasReference({ method, reference }: RecordPaymentDto): void {
+  if (method !== 'cheque' || reference) return;
+  throw new BadRequestException({
+    code: 'CHEQUE_REFERENCE_REQUIRED',
+    message: 'Indiquez le numéro du chèque.',
+  });
 }
 
 /** Today's money is received now. The hour of another day is not known: noon keeps the day right. */
