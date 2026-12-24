@@ -14,6 +14,7 @@ import type { AuthUser, TenantType } from '@/lib/auth/types';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
+import { TEACHER } from '@/lib/test-utils/sessions';
 import { overviewOf } from './support/dashboard-answer';
 import {
   DIRECTION,
@@ -31,6 +32,7 @@ const named = (user: AuthUser): AuthUser => ({
 });
 const HEAD = named(DIRECTION);
 const STAFF: AuthUser = { ...HEAD, id: 'user-staff', role: 'STAFF' };
+const IN_CLASS = named(TEACHER);
 
 /** A day on which every figure has something to say, in a school that writes in Arabic. */
 const FULL_DAY = overviewOf({
@@ -105,6 +107,20 @@ describe.each<[who: string, AuthUser, TenantType, day: string[], morning: string
     ['الوجبات المحجوزة', 'خطوط الحافلات', 'زيارات غرفة التمريض', 'أدواتي'],
     ['الرقم غير متاح'],
   ],
+  [
+    'a teacher',
+    IN_CLASS,
+    'PRIMARY_SCHOOL',
+    ['مرحبًا، أمل', 'تلاميذي', 'تنقصها أعداد', 'حصص اليوم', 'أدواتي'],
+    ['أُدخلت كل الأعداد', 'لا توجد أقسام في 2026-2027'],
+  ],
+  [
+    'an educator',
+    IN_CLASS,
+    'KINDERGARTEN',
+    ['أطفال مجموعاتي', 'مجموعتان', 'اليوميات المعبّأة', 'بلا مجموعة'],
+    ['لم تُجرَ المناداة', 'الرقم غير متاح'],
+  ],
 ])('the first screen of %s, in Arabic', (_who, user, type, day, morning) => {
   it('tells the day', async () => {
     const screen = await openIn('ar', user, type, answering(FULL_DAY));
@@ -160,6 +176,32 @@ it.each<[string, who: string, AuthUser, TenantType, shown: string[], cards: stri
     'PRIMARY_SCHOOL',
     ['Infirmary visits', 'today'],
     ['Meals booked: 41, for today', 'Bus lines: 2, in service', 'My tools'],
+  ],
+  [
+    'es',
+    'a teacher',
+    IN_CLASS,
+    'PRIMARY_SCHOOL',
+    ['Hola, أمل', 'Asistencia del día', 'Sin clase', 'Y 4 alumnos más.'],
+    [
+      'Mis alumnos: 14, 2 clases',
+      'Evaluaciones por corregir: 2, Faltan notas',
+      'Sesiones de hoy: 4',
+      'Mis herramientas',
+    ],
+  ],
+  [
+    'en',
+    'an educator',
+    IN_CLASS,
+    'KINDERGARTEN',
+    ['Hello, أمل', "Today's attendance", 'No group', 'And 4 other children.'],
+    [
+      'Children in my groups: 14, 2 groups',
+      'Children present: 11, out of 14 children',
+      'Journals filled in: 11, out of 14 children',
+      'My tools',
+    ],
   ],
 ])('is read in %s by %s', async (language, _who, user, type, shown, cards) => {
   const screen = await openIn(language, user, type, answering(FULL_DAY));
