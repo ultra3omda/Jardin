@@ -65,7 +65,7 @@ export function DisciplineIncidentForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {studentName ? (
           <p className="text-sm font-medium">{studentName}</p>
         ) : (

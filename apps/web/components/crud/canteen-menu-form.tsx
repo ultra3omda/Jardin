@@ -62,7 +62,7 @@ export function CanteenMenuForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {!hideDate && (
           <FormField
             control={form.control}

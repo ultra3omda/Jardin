@@ -140,6 +140,15 @@ describe('deleting one’s own account', () => {
     expect(useAuthStore.getState().user).not.toBeNull();
   });
 
+  it('asks for the password when it is left empty, and sends nothing', async () => {
+    await press('Supprimer mon compte');
+    const dialog = within(screen.getByRole('dialog', { name: 'Supprimer votre compte ?' }));
+    await press('Supprimer mon compte', dialog);
+
+    expect(dialog.getByRole('alert')).toHaveTextContent('Ce champ est obligatoire.');
+    expect(api.to(DELETE)).toEqual([]);
+  });
+
   it('forgets the password typed when it is cancelled', async () => {
     await press('Supprimer mon compte');
     await userEvent.type(screen.getByLabelText('Votre mot de passe actuel'), 'Secret-123');

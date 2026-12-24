@@ -110,7 +110,7 @@ export function DailyLogForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(submit)} className="space-y-4">
         {entry ? (
           <p className="text-sm text-ink-700">
             {t('entryOf', { name: entry.studentName, day: longDay(entry.date) })}

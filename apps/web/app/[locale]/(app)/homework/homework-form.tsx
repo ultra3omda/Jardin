@@ -76,7 +76,7 @@ export function HomeworkForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <ClassField form={form} classes={classes} isFollowed={isFollowed} />
         <SubjectField form={form} subjects={subjects} />
         <FormField

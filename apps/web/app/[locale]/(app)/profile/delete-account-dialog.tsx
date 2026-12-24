@@ -38,6 +38,7 @@ export function DeleteAccountDialog({ open, ...form }: FormProps & { open: boole
 function DeleteAccountForm({ accessToken, onClose }: FormProps) {
   const t = useTranslations('profile.closing');
   const tCommon = useTranslations('common');
+  const tFields = useTranslations('fields');
   const errorMessage = useErrorMessage();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +46,8 @@ function DeleteAccountForm({ accessToken, onClose }: FormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
+    setError(password ? null : tFields('errors.required'));
+    if (!password) return;
     setIsDeleting(true);
     try {
       await deleteAccount(accessToken, password);
@@ -58,7 +60,7 @@ function DeleteAccountForm({ accessToken, onClose }: FormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form noValidate onSubmit={submit} className="space-y-4">
       <FormField label={t('password')} error={error}>
         <Input
           type="password"

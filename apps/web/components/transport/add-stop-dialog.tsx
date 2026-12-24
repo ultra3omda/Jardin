@@ -73,7 +73,11 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit((values) => addition.mutate(values))} className="space-y-4">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit((values) => addition.mutate(values))}
+        className="space-y-4"
+      >
         <FormField
           control={form.control}
           name="name"

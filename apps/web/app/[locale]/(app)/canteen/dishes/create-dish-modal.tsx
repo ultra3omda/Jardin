@@ -93,7 +93,7 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(save)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(save)} className="space-y-4">
         {FIELDS.map(({ name, label, example, hint }) => (
           <FormField
             key={name}

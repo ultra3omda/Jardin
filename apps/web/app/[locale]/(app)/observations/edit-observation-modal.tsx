@@ -54,7 +54,11 @@ export function EditObservationModal({ observation, onClose }: EditObservationMo
   return (
     <CrudModal open title={t('editTitle')} onClose={onClose} dismissible={false}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit((values) => saving.mutate(values))} className="space-y-4">
+        <form
+          noValidate
+          onSubmit={form.handleSubmit((values) => saving.mutate(values))}
+          className="space-y-4"
+        >
           <p className="text-sm font-medium">{observation.studentName}</p>
           <ObservationFields />
           <NotSaved what={t('notSaved')} error={saving.error} />

@@ -66,7 +66,7 @@ export function InfirmaryVisitForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         {!hideStudentId && (
           <FormField
             control={form.control}

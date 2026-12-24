@@ -98,7 +98,7 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(save)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(save)} className="space-y-4">
         {report && <PrintedReport activity={activity} />}
         {activity.participantCount === 0 && (
           <p className="rounded-lg border border-ambre-200 bg-ambre-50 p-3 text-sm text-navy-900">

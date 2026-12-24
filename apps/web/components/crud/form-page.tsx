@@ -35,7 +35,7 @@ export function FormPage({
 }: FormPageProps) {
   const t = useTranslations('common');
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form noValidate onSubmit={onSubmit} className="space-y-5">
       {title ? <PageHeader title={title} description={description} /> : null}
 
       <div className="space-y-5 rounded-lg border bg-card p-6">{children}</div>

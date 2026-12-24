@@ -91,7 +91,7 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
   return (
     <CrudModal open title={t('new')} onClose={onClose} dismissible={false}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(save)} className="space-y-4">
+        <form noValidate onSubmit={form.handleSubmit(save)} className="space-y-4">
           <ObservationAudience />
           <FormField
             control={form.control}
