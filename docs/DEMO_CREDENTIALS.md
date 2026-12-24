@@ -1,41 +1,63 @@
 # Comptes de démonstration Klasso
 
-> Données peuplées par `apps/api/prisma/seed.ts` (idempotent). Noms tunisiens réalistes.
+Deux écoles inventées, ouvertes à tout le monde depuis la page de connexion : une école primaire et un
+jardin d'enfants. Ce que chaque compte montre et comment remettre les écoles à neuf :
+[`demo-scenarios.md`](demo-scenarios.md).
+
+> **Données partagées, effacées chaque nuit : n'entrez aucune donnée réelle.** Tous les visiteurs
+> ouvrent les mêmes comptes : chacun lit ce que les autres y ont écrit depuis la nuit précédente.
+
+## Ouvrir la démonstration
+
+Aucun mot de passe n'est demandé :
+
+- **site** : `/login`, bloc « Comptes de démonstration » : choisir l'école, puis le rôle ;
+- **téléphone** : les comptes de l'école choisie, sous le formulaire de connexion ;
+- **API** : `POST /api/auth/demo-login` avec `{ "persona": "admin-primary" }`.
+
+| École | Rôle | `persona` | Adresse | Personne |
+|---|---|---|---|---|
+| Démo École Pilote (`demo-ecole`) | Direction | `admin-primary` | `admin@demo-ecole.klasso.tn` | Hatem Bouzid |
+| | Enseignant | `teacher-primary` | `prof@demo-ecole.klasso.tn` | Sami Hadj |
+| | Parent | `parent-primary` | `parent@demo-ecole.klasso.tn` | Salma Ben Ali |
+| | Personnel | `staff` | `staff@demo-ecole.klasso.tn` | Omar Mansour |
+| Démo Jardin Les Pétales (`demo-maternelle`) | Direction | `admin-kindergarten` | `admin@demo-maternelle.klasso.tn` | Yasmine Trabelsi |
+| | Animatrice | `teacher-kindergarten` | `anim@demo-maternelle.klasso.tn` | Leila Marzouki |
+| | Parent | `parent-kindergarten` | `parent@demo-maternelle.klasso.tn` | Fatma Zouari |
+| | Personnel | `staff-kindergarten` | `staff@demo-maternelle.klasso.tn` | Nour Hamdi |
+
+`DEMO_ACCOUNTS_ENABLED=false` dans l'environnement de l'API ferme la démonstration.
+
+## Les autres comptes
+
+Le reste de l'équipe et les familles ont aussi un compte, sans bouton :
+
+- `demo-ecole` : `prof.math@` (Nabil Gharbi, CE1-B), `prof.fr@` (Rim Cherif, CE2-A), `prof.ar@` (Mouna
+  Ayadi), `prof.sci@` (Hédi Brahmi), `infirmerie@` (Ahlem Rezgui) ;
+- `demo-maternelle` : `educ@` (Rahma Dhaoui, Grande Section), `cuisine@` (Zohra Ben Amor) ;
+- les familles : `parent.<nom>@` pour la mère, `papa.<nom>@` pour le père quand il a un compte.
+
+Toutes ces personnes sont inventées, comme leurs adresses et leurs numéros (`+216 00…` : aucun numéro
+tunisien ne commence ainsi). Rien ne part d'une école de démonstration : ni e-mail, ni SMS, ni
+notification sur un téléphone.
 
 ## Mot de passe
-- **Tous les comptes démo partagent un seul mot de passe.**
-- Définis `DEMO_PASSWORD` (≥ 12 caractères) avant le seed pour un mot de passe **stable et connu** :
-  ```bash
-  DEMO_PASSWORD="KlassoDemo2026!" pnpm --filter @ecole-saas/api prisma db seed
-  ```
-- Sans `DEMO_PASSWORD`, un mot de passe aléatoire est généré et **imprimé en fin de seed**.
-- Un re-seed met à jour le hash de **tous les comptes démo** sur le `DEMO_PASSWORD` courant (pas de divergence).
-- Le super-admin réel n'est **pas** un compte démo : le seed ne lui donne jamais ce mot de passe et ne modifie pas un compte existant.
 
-## Comptes — École primaire (`demo-ecole`, PRIMARY_SCHOOL)
-| Rôle | Email |
-|---|---|
-| Direction | `admin@demo-ecole.klasso.tn` |
-| Enseignant | `prof@demo-ecole.klasso.tn` (+ `prof.math`, `prof.fr`, `prof.sci`) |
-| Parent | `parent@demo-ecole.klasso.tn` (+ ~44 parents `parent.<nom>.<prenom>@demo-ecole.klasso.tn`) |
-| Personnel | `staff@demo-ecole.klasso.tn` |
+Il ne sert qu'à se connecter avec une **adresse**, par exemple pour essayer le formulaire de connexion
+ou un compte sans bouton. Tous les comptes de démonstration ont le même :
 
-Données : 44 élèves / 3 classes (CP-A, CE1-B, CE2-A), familles, matières, journal, activités, discipline, santé, cantine, transport, sécurité, contrats RH, congés, paie.
+- `DEMO_PASSWORD` (12 caractères au moins) le choisit. Sur le serveur, il se met dans
+  `/mnt/klasso/<env>/app.env` et prend effet à la remise à neuf suivante ;
+- sans lui, chaque remise à neuf en tire un au hasard et le jette : seuls les boutons ouvrent les
+  comptes.
 
-## Comptes — Maternelle (`demo-maternelle`, KINDERGARTEN)
-| Rôle | Email |
-|---|---|
-| Direction | `admin@demo-maternelle.klasso.tn` |
-| Animateur (enseignant) | `anim@demo-maternelle.klasso.tn` |
-| Parent | `parent@demo-maternelle.klasso.tn` (+ 14 parents `parent.<nom>.<prenom>@demo-maternelle.klasso.tn`) |
-| Personnel | `staff@demo-maternelle.klasso.tn` |
+Il ne s'écrit ni dans ce dépôt, qui est public, ni dans la sortie des scripts.
 
-Données : 14 enfants / 2 classes (Petite Section, Grande Section), familles, journal, activités, cantine, etc.
+## Ce qui n'est pas une démonstration
 
-## Plateforme (SaaS)
-| Rôle | Email |
-|---|---|
-| Super-admin (réel, **hors démo**) | `support@klasso.tn` — mot de passe défini par le workflow « Reset super-admin password », voir `demo-scenarios.md` |
-
-## Connexion
-Web : `/login` (ou `/t/<slug>/login` pour un tenant brandé). Mobile : écran de connexion (code école → email/mot de passe). Endpoint démo rapide : `POST /api/auth/demo-login {"persona":"..."}`.
+- **Super-admin** (`support@klasso.tn`) : un vrai compte. Le seed le crée s'il manque, avec un mot de
+  passe au hasard que personne ne connaît, et ne touche pas à un compte existant. Son mot de passe se
+  définit avec le workflow « Reset super-admin password ».
+- **Commercial** (`commercial@klasso.tn`), avec ses prospects et un contrat inventés : écrits seulement
+  quand le seed reçoit `SEED_DEMO_CONTENT=true`, jamais en production. La tâche `purge-demo-fixtures`
+  retire ceux qu'un ancien seed y aurait laissés.
