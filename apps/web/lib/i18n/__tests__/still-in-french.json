@@ -29,7 +29,6 @@
   "lib/api/billing.ts",
   "lib/api/cash-register.ts",
   "lib/api/fees.ts",
-  "lib/school/use-school-terms.ts",
   "lib/validation/cash-register.schemas.ts",
   "lib/validation/fees.schemas.ts"
 ]
