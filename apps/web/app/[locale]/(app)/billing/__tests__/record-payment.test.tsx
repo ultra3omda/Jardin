@@ -199,12 +199,21 @@ describe('a payment that cannot be recorded', () => {
   });
 
   it('is refused, and the window says why without losing what was typed', async () => {
-    open({ answer: () => refuse(409, { code: 'DUPLICATE_PAYMENT' }) });
+    open({ answer: () => refuse(409, { code: 'INVOICE_CANCELLED' }) });
     await type(amountField(), '100');
     await record();
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Le paiement n'est pas enregistré.");
     expect(amountField()).toHaveValue('100');
+  });
+
+  it('is not said to be missing when a colleague has just recorded the same one', async () => {
+    open({ answer: () => refuse(409, { code: 'DUPLICATE_PAYMENT' }) });
+    await record();
+
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent("Ce paiement vient d'être enregistré.");
+    expect(refusal).not.toHaveTextContent("Le paiement n'est pas enregistré.");
   });
 
   it('may be recorded or not when the connection is lost, and the window says so', async () => {
