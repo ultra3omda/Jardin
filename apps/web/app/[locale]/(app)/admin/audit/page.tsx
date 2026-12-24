@@ -34,23 +34,18 @@ export default function AdminAuditPage() {
   );
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Journal d'audit"
-        description="Ce qui a été fait sur la plateforme et dans toutes les écoles."
-      />
+      <PageHeader title={t('platform.title')} description={t('platform.intro')} />
       <AuditFilterBar
         filters={filters}
         onChange={(changed) => setFilters({ ...filters, ...changed })}
       />
-      {!data && isError && (
-        <ErrorRetry message="Impossible de charger le journal d'audit." onRetry={refetch} />
-      )}
+      {!data && isError && <ErrorRetry message={t('platform.notLoaded')} onRetry={refetch} />}
       {!data && !isError && <TableSkeleton rows={8} cols={6} />}
       {data && data.items.length === 0 && (
         <EmptyState
           icon={<History className="h-8 w-8" aria-hidden="true" />}
-          title="Aucun événement"
-          description="Rien ne correspond à ces filtres."
+          title={t('platform.none')}
+          description={t('platform.nothingMatches')}
         />
       )}
       {data && data.items.length > 0 && (

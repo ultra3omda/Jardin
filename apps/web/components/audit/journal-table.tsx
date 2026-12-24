@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -13,12 +14,13 @@ interface JournalTableProps {
 
 /** What was done, line by line, each with its details underneath on demand. */
 export function JournalTable({ label, columns, children }: JournalTableProps) {
+  const t = useTranslations('activityJournal');
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-lg border bg-card">
       <table aria-label={label} className="w-full text-sm">
         <thead>
           <tr className="border-b">
-            {[...columns, 'Détails'].map((column) => (
+            {[...columns, t('more')].map((column) => (
               <th
                 key={column}
                 scope="col"
@@ -43,16 +45,18 @@ export function JournalDate({ children }: { children: string }) {
 }
 
 interface JournalRowProps {
-  /** Tells the details of this line from those of the others. */
-  title: string;
+  /** What was done and when: tells the details of this line from those of the others. */
+  action: string;
+  date: string;
   cells: ReactNode[];
   details: ReactNode;
 }
 
-export function JournalRow({ title, cells, details }: JournalRowProps) {
+export function JournalRow({ action, date, cells, details }: JournalRowProps) {
+  const t = useTranslations('activityJournal');
   const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
-  const name = `Détails : ${title}`;
+  const name = t('moreOf', { action, date });
   return (
     <>
       <tr className="border-b last:border-0">
@@ -70,7 +74,7 @@ export function JournalRow({ title, cells, details }: JournalRowProps) {
             aria-label={name}
             onClick={() => setIsOpen(!isOpen)}
           >
-            Détails
+            {t('more')}
           </Button>
         </td>
       </tr>

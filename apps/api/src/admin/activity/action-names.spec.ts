@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SOURCES = join(__dirname, '../..');
-const NAMES = join(__dirname, '../../../../web/components/audit');
+const WEB = join(__dirname, '../../../../web');
 
 const DOTTED = /'([a-z_]+(?:\.[a-z_]+)+)'/g;
 /** `safety_drill.${what}`: only the beginning can be read. */
@@ -28,12 +28,24 @@ const actions = [...new Set([...read(DOTTED), ...read(BEGINNING)])]
   .filter((text) => !NOT_AN_ACTION.test(text))
   .sort();
 
-function withoutName(those: string[], file: string): string[] {
-  const names = readFileSync(join(NAMES, file), 'utf8');
-  const isNamed = (action: string) =>
-    names.includes(action.endsWith('.') ? `'${action}` : `'${action}'`);
-  return those.filter((action) => !isNamed(action));
-}
+const readFile = (path: string): string => readFileSync(join(WEB, path), 'utf8');
+/** What the director can look for. */
+const offered = [...readFile('components/audit/action-names.ts').matchAll(DOTTED)].map(
+  ([, action]) => action!,
+);
+/** In French; a test of the site checks that the other languages have the same ones. */
+const texts = JSON.parse(readFile('messages/fr/activityJournal.json')) as { actions: object };
+const named = Object.keys(texts.actions);
+
+/** The files of texts write a dot as `_`. */
+const spelled = (action: string): string => action.replaceAll('.', '_');
+/** Of an action whose end is only known when it is written, the beginning is looked for. */
+const isIn = (those: string[], action: string): boolean =>
+  those.some((one) =>
+    action.endsWith('.')
+      ? spelled(one).startsWith(spelled(action))
+      : spelled(one) === spelled(action),
+  );
 
 describe('The journals that people read', () => {
   it('find the actions in the sources', () => {
@@ -42,13 +54,12 @@ describe('The journals that people read', () => {
     );
   });
 
-  it('have a French name for what is done in a school: components/audit/action-names.ts', () => {
-    const ofSchools = actions.filter((action) => !OF_THE_PLATFORM.test(action));
-    expect(withoutName(ofSchools, 'action-names.ts')).toEqual([]);
+  it('have a name for every action: apps/web/messages/fr/activityJournal.json', () => {
+    expect(actions.filter((action) => !isIn(named, action))).toEqual([]);
   });
 
-  it('have one for what the platform does: components/audit/platform-action-names.ts', () => {
-    const ofThePlatform = actions.filter((action) => OF_THE_PLATFORM.test(action));
-    expect(withoutName(ofThePlatform, 'platform-action-names.ts')).toEqual([]);
+  it('offer to look for what is done in a school: apps/web/components/audit/action-names.ts', () => {
+    const ofSchools = actions.filter((action) => !OF_THE_PLATFORM.test(action));
+    expect(ofSchools.filter((action) => !isIn(offered, action))).toEqual([]);
   });
 });

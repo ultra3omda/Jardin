@@ -1,7 +1,10 @@
-import { formatDay, type SchoolClock } from '@/lib/api/school-clock';
-import type { SchoolTerms } from '@/lib/school/use-school-terms';
+import { countryName, languageName } from '@ecole-saas/shared';
 
-import { CODES, CODES_OF, detailNames, TECHNICAL_DETAILS } from './detail-names';
+import type { Locale } from '@/i18n';
+import type { Formats } from '@/lib/i18n/use-formats';
+
+import { detailName, inReadingOrder, TECHNICAL_DETAILS, wordFor } from './detail-names';
+import type { JournalTexts } from './journal-texts';
 
 /** What an action left in the audit trail, as the API gives it. */
 export interface Trace {
@@ -10,12 +13,13 @@ export interface Trace {
   listLengths: Record<string, number>;
 }
 
-/** What is needed to say it in words. */
+/** What is needed to say it in words: see `useWords`. */
 export interface Words {
   /** What the ids of the details are called. */
   names: Record<string, string>;
-  terms: SchoolTerms;
-  clock: SchoolClock;
+  t: JournalTexts;
+  formats: Formats;
+  locale: Locale;
   /** Shows the ids without a name and the technical details: for the platform. */
   isTechnical?: boolean;
 }
@@ -36,7 +40,13 @@ export interface TraceLine {
   texts: string[];
 }
 
-const EMPTY = 'vide';
+/** Details that hold the code of a language or of a country. */
+const NAMED_CODES: Partial<Record<string, (code: string, locale: Locale) => string>> = {
+  nationality: countryName,
+  country: countryName,
+  motherTongue: languageName,
+  locale: languageName,
+};
 const ID = /^[a-z][a-z0-9]{23}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}(T00:00:00\.000Z)?$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
@@ -51,38 +61,32 @@ function describe(
   words: Words,
   path: string,
 ): { changes: TracedChange[]; lines: TraceLine[] } {
-  const labels = detailNames(words.terms);
-  const order = Object.keys(labels);
-  const rank = (key: string) => (key in labels ? order.indexOf(key) : order.length);
-  const lines = Object.keys(others)
-    .filter((key) => words.isTechnical || !TECHNICAL_DETAILS.includes(key))
-    .sort((one, other) => rank(one) - rank(other))
-    .map((key) => ({
-      key,
-      label: labels[key] ?? key,
-      texts: textsOf(others[key], key, lengths, words, path + key),
-    }));
+  const shown = Object.keys(others).filter(
+    (key) => words.isTechnical || !TECHNICAL_DETAILS.includes(key),
+  );
+  const lines = inReadingOrder(shown, words.t).map((key) => ({
+    key,
+    label: detailName(key, words.t),
+    texts: textsOf(others[key], key, lengths, words, path + key),
+  }));
   return {
-    changes: changesOf(fields ?? updatedFields, values, words, labels),
+    changes: changesOf(fields ?? updatedFields, values, words),
     lines: lines.filter(({ texts }) => texts.length > 0),
   };
 }
 
-function changesOf(
-  fields: unknown,
-  values: unknown,
-  words: Words,
-  labels: Record<string, string>,
-): TracedChange[] {
+function changesOf(fields: unknown, values: unknown, words: Words): TracedChange[] {
+  const { t, formats } = words;
   const kept = isRecord(values) ? values : {};
   const named = Array.isArray(fields) ? fields.map(String) : [];
   return [...new Set([...named, ...Object.keys(kept)])].map((field) => {
     const change = kept[field];
     const { from, to } = isRecord(change) ? change : { from: null, to: null };
-    const say = (value: unknown) => textsOf(value, field, {}, words, '').join(', ') || EMPTY;
+    const say = (value: unknown) =>
+      formats.list(textsOf(value, field, {}, words, '')) || t('empty');
     return {
       key: field,
-      label: labels[field] ?? field,
+      label: detailName(field, t),
       before: say(from),
       after: say(to),
       isKept: isRecord(change),
@@ -111,14 +115,15 @@ function textsOfList(
   words: Words,
   path: string,
 ): string[] {
+  const { t, formats } = words;
   const texts = list.flatMap(
-    (item, index) => textsOf(item, key, lengths, words, `${path}.${index}`).join(', ') || [],
+    (item, index) => formats.list(textsOf(item, key, lengths, words, `${path}.${index}`)) || [],
   );
   if (texts.length === 0) return [];
-  const left = (lengths[path] ?? list.length) - texts.length;
-  const others = left > 0 ? `${left} autre${left > 1 ? 's' : ''}` : '';
-  if (list.some(isRecord)) return others ? [...texts, `et ${others}`] : texts;
-  return [others ? `${texts.join(', ')} et ${others}` : texts.join(', ')];
+  const count = (lengths[path] ?? list.length) - texts.length;
+  if (list.some(isRecord)) return count > 0 ? [...texts, t('andOthers', { count })] : texts;
+  const names = formats.list(texts);
+  return [count > 0 ? t('namesAndOthers', { names, others: t('others', { count }) }) : names];
 }
 
 function textsOfRecord(
@@ -127,25 +132,27 @@ function textsOfRecord(
   words: Words,
   path: string,
 ): string[] {
+  const { t, formats } = words;
   const { changes, lines } = describe(record, lengths, words, path);
   const texts = [
-    ...lines.map(({ label, texts }) => `${label} : ${texts.join(', ')}`),
+    ...lines.map(({ label, texts }) => t('said', { label, text: formats.list(texts) })),
     ...changes.map(({ label, before, after, isKept }) =>
-      isKept ? `${label} : ${before} → ${after}` : `${label} modifié`,
+      isKept ? t('changed', { label, before, after }) : t('changedOnly', { label }),
     ),
   ];
-  return texts.length > 0 ? [texts.join(' ; ')] : [];
+  return texts.length > 0 ? [texts.reduce((said, next) => t('then', { said, next }))] : [];
 }
 
-function textOf(value: unknown, key: string, { names, clock, isTechnical }: Words): string | null {
-  if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
-  if (typeof value === 'number') return String(value).replace('.', ',');
+function textOf(value: unknown, key: string, words: Words): string | null {
+  const { names, t, formats, locale, isTechnical } = words;
+  if (typeof value === 'boolean') return value ? t('yes') : t('no');
+  if (typeof value === 'number') return formats.number(value);
   if (typeof value !== 'string' || value === '') return null;
-  if (names[value]) return names[value];
+  if (Object.hasOwn(names, value)) return names[value];
   if (ID.test(value)) return isTechnical ? value : null;
-  if (DAY.test(value)) return formatDay(value);
-  if (INSTANT.test(value)) return clock.show(value);
-  return CODES_OF[key]?.[value] ?? CODES[value] ?? value;
+  if (DAY.test(value)) return formats.day(value);
+  if (INSTANT.test(value)) return formats.moment(value);
+  return NAMED_CODES[key]?.(value, locale) ?? wordFor(key, value, t) ?? value;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

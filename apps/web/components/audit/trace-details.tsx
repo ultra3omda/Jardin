@@ -12,18 +12,19 @@ interface TraceDetailsProps {
 
 /** Everything that an action left behind: what changed, then the rest. */
 export function TraceDetails({ trace, words, ip }: TraceDetailsProps) {
+  const { t } = words;
   const { changes, lines } = describeTrace(trace, words);
-  const all = ip ? [...lines, { key: 'ip', label: 'Adresse IP', texts: [ip] }] : lines;
+  const all = ip ? [...lines, { key: 'ip', label: t('ip'), texts: [ip] }] : lines;
   if (changes.length + all.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aucun détail à montrer.</p>;
+    return <p className="text-sm text-muted-foreground">{t('noDetail')}</p>;
   }
   return (
     <div className="space-y-4 text-sm">
       {changes.length > 0 && (
-        <table aria-label="Ce qui a changé" className="w-full max-w-2xl rounded-md border bg-card">
+        <table aria-label={t('whatChanged')} className="w-full max-w-2xl rounded-md border bg-card">
           <thead>
             <tr className="border-b">
-              {['Champ', 'Avant', 'Après'].map((column) => (
+              {[t('field'), t('before'), t('after')].map((column) => (
                 <th key={column} scope="col" className={HEAD}>
                   {column}
                 </th>
@@ -43,7 +44,7 @@ export function TraceDetails({ trace, words, ip }: TraceDetailsProps) {
                   </>
                 ) : (
                   <td colSpan={2} className={`${CELL} text-muted-foreground`}>
-                    Modifié, contenu non conservé
+                    {t('notKept')}
                   </td>
                 )}
               </tr>

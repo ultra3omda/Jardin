@@ -1,7 +1,5 @@
-import { countStudents } from '@/lib/school/count-students';
-
 import type { Trace, Words } from './describe-trace';
-import { CODES_OF } from './detail-names';
+import { textFor } from './journal-texts';
 
 /** The ids that say it best, the most precise first. */
 const NAMED_BY = [
@@ -21,16 +19,16 @@ export interface TraceSubject {
 }
 
 /** Who or what an action was about; null when its trace gives no name. */
-export function subjectOf({ details }: Trace, { names, terms }: Words): TraceSubject | null {
+export function subjectOf({ details }: Trace, { names, t }: Words): TraceSubject | null {
   const key = NAMED_BY.find((candidate) => names[textAt(details, candidate)]);
   if (key) {
     const id = textAt(details, key);
     return { text: names[id], ...(key === 'studentId' && { href: `/students/${id}` }) };
   }
   const pupils = details.count ?? details.rowCount;
-  if (typeof pupils === 'number') return { text: countStudents(pupils, terms) };
+  if (typeof pupils === 'number') return { text: t('pupils', { count: pupils }) };
   const text =
-    CODES_OF.entity[textAt(details, 'entity')] ??
+    textFor('words', `entity_${textAt(details, 'entity')}`, t) ??
     ['title', 'name', 'email'].map((candidate) => textAt(details, candidate)).find(Boolean);
   return text ? { text } : null;
 }
