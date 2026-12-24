@@ -7,7 +7,7 @@ import {
   LOCALES,
   MESSAGES,
   renderInLocale,
-} from '@/components/landing/__tests__/render-in-locale';
+} from '@/lib/test-utils/render-in-locale';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('the setup of a new school', () => {
-  it('saves the name and the colours, then opens the application with the renewed session', async () => {
+  it('saves the name, then opens the application with the renewed session', async () => {
     const { api } = newSchool();
     renderInLocale(<OnboardingWizard />, 'fr');
 
@@ -76,13 +76,22 @@ describe('the setup of a new school', () => {
     await userEvent.click(await button(T.submit));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
-    expect(sent(api)).toEqual([
-      {
-        name: 'École des Oliviers de Sousse',
-        brand: { primaryColor: '#0b7a75', secondaryColor: '#16213a' },
-      },
-    ]);
+    // The colours were left as they were: the school goes on following those of Klasso.
+    expect(sent(api)).toEqual([{ name: 'École des Oliviers de Sousse' }]);
     expect(api.to('/api/auth/refresh')).toHaveLength(2);
+  });
+
+  it('saves the colour that was changed, and not the other one', async () => {
+    const { api } = newSchool();
+    renderInLocale(<OnboardingWizard />, 'fr');
+
+    const colour = await screen.findByLabelText<HTMLInputElement>(T.primaryColor);
+    await userEvent.clear(colour);
+    await userEvent.type(colour, '#7a30ff');
+    await userEvent.click(await button(T.submit));
+
+    await waitFor(() => expect(sent(api)).toHaveLength(1));
+    expect(sent(api)[0].brand).toEqual({ primaryColor: '#7a30ff' });
   });
 
   it('is skipped when it is already done, and for those who do not run the school', async () => {
@@ -159,7 +168,7 @@ describe('the setup of a new school', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(T.logoLater);
     await userEvent.click(await button(T.submit));
-    await waitFor(() => expect(sent(api)[0].brand).not.toHaveProperty('logoUrl'));
+    await waitFor(() => expect(sent(api)).toEqual([{ name: 'École des Oliviers' }]));
   });
 
   it('lets the person sign out', async () => {

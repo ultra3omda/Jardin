@@ -57,6 +57,18 @@ describe('ComboPicker', () => {
     expect(picker()).toHaveTextContent('Salim Trabelsi');
   });
 
+  it('finds a person whatever the accents, the case and the order of the names', async () => {
+    const user = userEvent.setup();
+    const people = [{ value: 'p4', label: 'Hélène Émani', hint: 'helene@example.com' }, ...PARENTS];
+    render(<ComboPicker id="parent" options={people} value="" onChange={vi.fn()} />);
+
+    await user.click(screen.getByRole('combobox'));
+    await user.type(searchBox(), 'emani HELENE');
+
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option')).toHaveTextContent('Hélène Émani');
+  });
+
   it('opens with the down arrow, as a list does', async () => {
     const user = userEvent.setup();
     render(<ParentField />);

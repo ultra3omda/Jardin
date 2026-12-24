@@ -1,201 +1,124 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
-import type { Route } from 'next';
-import { Link, useRouter } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/form';
+import { Link, useRouter } from '@/i18n/routing';
 import { ApiError, resetPassword } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import {
+  NEW_PASSWORD_MIN,
   resetPasswordSchema,
   type ResetPasswordFormValues,
 } from '@/lib/validation/auth.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-function MissingTokenCard() {
+import { AuthCard } from '../_components/auth-card';
+import { PasswordField } from '../_components/password-field';
+import { Refusal } from '../_components/refusal';
+import { useAuthPath } from '../_components/school-of-address';
+import { SubmitButton } from '../_components/submit-button';
+import { WaitingCard } from '../_components/waiting-card';
+
+/** Shorter than that, the link was cut by the mail program. */
+const TOKEN_MIN_LENGTH = 20;
+
+function CutLink() {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Lien invalide</CardTitle>
-        <CardDescription>
-          Ce lien de réinitialisation est incomplet ou tronqué.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">
-          Demandez un nouveau lien depuis la page de connexion.
-        </p>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <Button asChild className="w-full">
-          <Link href="/forgot-password">Demander un nouveau lien</Link>
-        </Button>
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Retour à la connexion
-        </Link>
-      </CardFooter>
-    </Card>
+    <AuthCard title={t('reset.cut')} description={t('reset.cutText')}>
+      <Button asChild className="w-full">
+        <Link href={authPath('forgot-password')}>{t('reset.newLink')}</Link>
+      </Button>
+      <BackLink href={authPath('login')} label={t('back')} />
+    </AuthCard>
   );
 }
 
-function ResetPasswordFormCard({ token }: { token: string }) {
-  const router = useRouter();
+/** Why the password was not saved. A link that is over cannot be tried again: here is another. */
+function ResetRefusal({ error }: { error: unknown }) {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
   const errorMessage = useErrorMessage();
-  const [serverError, setServerError] = useState<unknown>(null);
+  const isLinkRefused =
+    error instanceof ApiError && error.code?.startsWith('PASSWORD_RESET_TOKEN_');
 
+  return (
+    <Refusal>
+      <p>{errorMessage(error)}</p>
+      {isLinkRefused && (
+        <Link href={authPath('forgot-password')} className="font-medium underline">
+          {t('reset.newLink')}
+        </Link>
+      )}
+    </Refusal>
+  );
+}
+
+function NewPasswordForm({ token }: { token: string }) {
+  const t = useTranslations('auth');
+  const router = useRouter();
+  const authPath = useAuthPath();
+  const [error, setError] = useState<unknown>(null);
   const form = useForm<ResetPasswordFormValues>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { token, newPassword: '', confirmPassword: '' },
+    resolver: useSchemaResolver(resetPasswordSchema),
+    defaultValues: { newPassword: '', confirmPassword: '' },
   });
 
-  async function onSubmit(values: ResetPasswordFormValues) {
-    setServerError(null);
+  async function save({ newPassword }: ResetPasswordFormValues) {
+    setError(null);
     try {
-      await resetPassword({ token: values.token, newPassword: values.newPassword });
-      router.push('/login?message=password-changed' as Route);
+      await resetPassword({ token, newPassword });
+      router.push(`${authPath('login')}?message=password-changed` as never);
     } catch (err) {
-      setServerError(err);
+      setError(err);
     }
   }
 
-  const isLinkRefused =
-    serverError instanceof ApiError && serverError.code?.startsWith('PASSWORD_RESET_TOKEN_');
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Nouveau mot de passe</CardTitle>
-        <CardDescription>
-          Choisissez un nouveau mot de passe. Toutes vos sessions actives seront
-          déconnectées.
-        </CardDescription>
-      </CardHeader>
+    <AuthCard title={t('reset.title')} description={t('reset.text')}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-4">
-            {Boolean(serverError) && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription className="space-y-2">
-                  <p>{errorMessage(serverError)}</p>
-                  {isLinkRefused && (
-                    <Link href="/forgot-password" className="font-medium underline">
-                      Demander un nouveau lien
-                    </Link>
-                  )}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <input type="hidden" {...form.register('token')} />
-
-            <FormField
-              control={form.control}
-              name="newPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nouveau mot de passe</FormLabel>
-                  <FormControl>
-                    <Input type="password" autoComplete="new-password" {...field} />
-                  </FormControl>
-                  <FormDescription>Au moins 12 caractères.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confirmer le mot de passe</FormLabel>
-                  <FormControl>
-                    <Input type="password" autoComplete="new-password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              )}
-              Définir le nouveau mot de passe
-            </Button>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Annuler
-            </Link>
-          </CardFooter>
+        <form onSubmit={form.handleSubmit(save)} noValidate className="space-y-5">
+          {Boolean(error) && <ResetRefusal error={error} />}
+          <PasswordField
+            control={form.control}
+            name="newPassword"
+            label={t('reset.title')}
+            hint={t('passwordHint', { min: NEW_PASSWORD_MIN })}
+            autoComplete="new-password"
+          />
+          <PasswordField
+            control={form.control}
+            name="confirmPassword"
+            label={t('reset.confirm')}
+            autoComplete="new-password"
+          />
+          <SubmitButton isSending={form.formState.isSubmitting}>{t('reset.save')}</SubmitButton>
         </form>
       </Form>
-    </Card>
+      <BackLink href={authPath('login')} label={t('back')} />
+    </AuthCard>
   );
 }
 
-function ResetPasswordContent() {
-  const params = useSearchParams();
-  const token = params.get('token');
-  if (!token || token.length < 20) {
-    return <MissingTokenCard />;
-  }
-  return <ResetPasswordFormCard token={token} />;
-}
-
-function ResetPasswordFallback() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Patientez un instant…
-        </div>
-      </CardContent>
-    </Card>
-  );
+function ResetPassword() {
+  const token = useSearchParams().get('token') ?? '';
+  return token.length < TOKEN_MIN_LENGTH ? <CutLink /> : <NewPasswordForm token={token} />;
 }
 
 export default function ResetPasswordPage() {
+  const t = useTranslations('common');
+
   return (
-    <Suspense fallback={<ResetPasswordFallback />}>
-      <ResetPasswordContent />
+    <Suspense fallback={<WaitingCard>{t('loading')}</WaitingCard>}>
+      <ResetPassword />
     </Suspense>
   );
 }

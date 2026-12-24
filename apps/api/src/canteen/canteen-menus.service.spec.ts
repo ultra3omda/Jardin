@@ -3,13 +3,14 @@ import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { CanteenMenusService } from './canteen-menus.service';
 
 const staff: AuthenticatedUser = { id: 'u1', email: 'a@t.test', tenantId: 't1', role: UserRole.STAFF };
 
 function makePrisma() {
-  return {
+  const models = {
     canteenMenu: {
       create: vi.fn(),
       findMany: vi.fn().mockResolvedValue([]),
@@ -17,7 +18,10 @@ function makePrisma() {
       findFirst: vi.fn(),
       update: vi.fn(),
     },
+    dish: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 describe('CanteenMenusService', () => {
@@ -26,7 +30,10 @@ describe('CanteenMenusService', () => {
 
   beforeEach(() => {
     prisma = makePrisma();
-    service = new CanteenMenusService(prisma as unknown as PrismaService);
+    service = new CanteenMenusService(
+      prisma as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
   it('create throws TENANT_REQUIRED without a tenant', async () => {

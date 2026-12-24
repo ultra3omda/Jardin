@@ -1,7 +1,8 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
 import { TenantStatus } from '@prisma/client';
 
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { TenantBrandService } from '../tenant-brand/tenant-brand.service';
@@ -21,6 +22,7 @@ export class OnboardingService {
     private readonly prisma: PrismaService,
     private readonly tenantContext: TenantContextService,
     private readonly brand: TenantBrandService,
+    private readonly auditTrail: AuditTrailService,
   ) {}
 
   async status(): Promise<OnboardingStatusDto> {
@@ -42,7 +44,11 @@ export class OnboardingService {
     };
   }
 
-  async complete(dto: CompleteOnboardingDto): Promise<OnboardingStatusDto> {
+  async complete(
+    dto: CompleteOnboardingDto,
+    userId: string,
+    meta: RequestMeta,
+  ): Promise<OnboardingStatusDto> {
     const tenantId = this.requireTenantId();
     const tenant = await this.prisma.tenant.findFirst({ where: { id: tenantId, deletedAt: null } });
     if (!tenant) throw new NotFoundException({ code: 'TENANT_NOT_FOUND' });
@@ -54,16 +60,22 @@ export class OnboardingService {
 
     // Confirm the name + flip the lifecycle. Idempotent: re-completing only
     // refreshes the name/brand and keeps the original onboarding timestamp.
-    await this.prisma.tenant.update({
-      where: { id: tenantId },
-      data: {
-        name: dto.name.trim(),
-        status: TenantStatus.ACTIVE,
-        onboardingCompletedAt: tenant.onboardingCompletedAt ?? new Date(),
-      },
+    const name = dto.name.trim();
+    // A director does not open again a school that was suspended.
+    const isWaiting = tenant.status === TenantStatus.PENDING_ONBOARDING;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.tenant.update({
+        where: { id: tenantId },
+        data: {
+          name,
+          status: isWaiting ? TenantStatus.ACTIVE : tenant.status,
+          onboardingCompletedAt: tenant.onboardingCompletedAt ?? new Date(),
+        },
+      });
+      const metadata = describeChanges({ name: tenant.name }, { name }, { show: ['name'] });
+      const event = { action: 'onboarding.completed', resource: 'onboarding', metadata };
+      await this.auditTrail.record(event, { id: userId, tenantId }, meta, tx);
     });
-
-    await this.writeAudit('onboarding.completed', tenantId);
     this.logger.log(`onboarding.completed tenantId=${tenantId}`);
     return this.status();
   }
@@ -80,21 +92,5 @@ export class OnboardingService {
       });
     }
     return tenantId;
-  }
-
-  private async writeAudit(action: string, tenantId: string): Promise<void> {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'onboarding',
-          tenantId,
-          userId: this.tenantContext.get()?.userId ?? null,
-        },
-      });
-    } catch (err) {
-      this.logger.error(`audit ${action} failed: ${String(err)}`);
-    }
   }
 }

@@ -1,10 +1,19 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
 import {
   createStaffSchema,
@@ -28,7 +37,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
@@ -82,13 +91,22 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
 }
 
 export interface StaffEditFormProps {
+  /** With an `email`, the address can be corrected too. */
   defaultValues: EditStaffValues;
   pending: boolean;
+  /** Says above the buttons that the last attempt failed, and why. */
+  notSaved?: ReactNode;
   onSubmit: (values: EditStaffValues) => void;
   onCancel: () => void;
 }
 
-export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: StaffEditFormProps) {
+export function StaffEditForm({
+  defaultValues,
+  pending,
+  notSaved,
+  onSubmit,
+  onCancel,
+}: StaffEditFormProps) {
   const form = useForm<EditStaffValues>({
     resolver: zodResolver(editStaffSchema),
     defaultValues,
@@ -96,7 +114,7 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
@@ -123,6 +141,26 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
             </FormItem>
           )}
         />
+        {defaultValues.email !== undefined && (
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>E-mail</FormLabel>
+                <FormControl>
+                  <Input type="email" {...field} />
+                </FormControl>
+                <FormDescription>
+                  Si vous changez l’adresse, cette personne est déconnectée, et la nouvelle reçoit un
+                  e-mail. Le mot de passe qu’elle avait choisi ne marche plus : elle en choisit un autre.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+        {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler

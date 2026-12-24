@@ -79,6 +79,26 @@ eas build --profile preview --platform ios
 EAS génère/garde les **credentials** (keystore Android, certificats iOS)
 automatiquement la 1ʳᵉ fois (réponds *yes* pour qu'EAS les gère).
 
+### Notifications sur Android : à faire avant le premier build
+
+Sans cette étape, **aucune notification n'arrive jamais sur un téléphone Android** (l'app fonctionne,
+et rien ne le signale). Sur iOS, EAS s'en occupe avec les autres certificats.
+
+1. Dans la [console Firebase](https://console.firebase.google.com), crée un projet, puis ajoute-lui une
+   application Android dont le nom de package est `tn.klasso.app`.
+2. Télécharge `google-services.json` dans `apps/mobile/` et déclare-le dans `app.json`, sous
+   `expo.android` : `"googleServicesFile": "./google-services.json"`. Ce fichier ne contient pas de
+   secret et peut être committé.
+3. Dans Firebase, *Paramètres du projet → Comptes de service → Générer une nouvelle clé privée*. Cette
+   clé-là est **secrète** : la garder hors du dépôt.
+4. `eas credentials` → *Android* → *production* → *Google Service Account* → clé pour les notifications
+   (FCM V1), puis donner le fichier de la clé.
+5. Refais un build : les réglages d'un build déjà installé ne changent pas.
+
+Mode d'emploi d'Expo : https://docs.expo.dev/push-notifications/fcm-credentials/
+
+---
+
 ⚠️ Ce build porte le même identifiant que l'app des stores (`tn.klasso.app`) :
 l'installer **remplace** l'app publiée sur le téléphone, et il faut s'y
 reconnecter avec un compte de la préprod.
@@ -136,6 +156,9 @@ reconnecter avec un compte de la préprod.
 ## ✅ Checklist avant 1ʳᵉ soumission
 
 - [ ] App testée sur device réel (Expo Go + build preview) — login, rôles, langues.
+- [ ] Notifications Android : Firebase déclaré, une notification reçue sur un vrai téléphone.
+- [ ] Formulaires avec le clavier ouvert, et fenêtres sur iPhone : vérifiés sur de vrais appareils.
+- [ ] Suppression du compte montrée au contrôle des stores : *Profil → Sécurité → Supprimer mon compte*.
 - [ ] `api.klasso.tn` opérationnel + CORS app OK.
 - [ ] `EAS_PROJECT_ID` configuré.
 - [ ] Icône/splash **définitifs** (remplacer le placeholder).

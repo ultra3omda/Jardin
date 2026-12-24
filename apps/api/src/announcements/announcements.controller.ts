@@ -1,10 +1,25 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { PageQueryDto } from '../student-health/shared/list-page';
 import { AnnouncementsService } from './announcements.service';
 import {
   AnnouncementResponseDto,
@@ -20,9 +35,16 @@ export class AnnouncementsController {
   constructor(private readonly service: AnnouncementsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List announcements for the tenant (V9)' })
-  list(@CurrentUser() user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
-    return this.service.list(user);
+  @ApiOperation({
+    summary: 'The announcements the caller may read, the latest first',
+    description:
+      'Those meant for their role, once published, and their own. The direction reads all of them.',
+  })
+  list(
+    @Query() query: PageQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ListAnnouncementsResponseDto> {
+    return this.service.list(query, user);
   }
 
   @Post()
@@ -51,7 +73,11 @@ export class AnnouncementsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER, UserRole.STAFF)
   @ApiOperation({ summary: 'Delete announcement (soft, V9)' })
-  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser): Promise<void> {
-    return this.service.remove(id, user);
+  remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, user, getRequestMeta(req));
   }
 }

@@ -1,13 +1,19 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { AttendanceRecorderService } from './attendance-recorder.service';
 import { AttendanceService } from './attendance.service';
 import {
+  AttendanceDayQueryDto,
+  AttendanceHistoryQueryDto,
   AttendanceResponseDto,
+  AttendanceSheetDto,
   BulkAttendanceDto,
   ListAttendanceResponseDto,
   MyChildrenAttendanceResponseDto,
@@ -18,36 +24,50 @@ import {
 @ApiBearerAuth('access-token')
 @Controller('attendance')
 export class AttendanceController {
-  constructor(private readonly service: AttendanceService) {}
+  constructor(
+    private readonly service: AttendanceService,
+    private readonly recorder: AttendanceRecorderService,
+  ) {}
 
   @Get('my-children')
   @Roles(UserRole.PARENT)
   @ApiOperation({ summary: "PARENT — recent attendance for the parent's children (read-only)" })
-  myChildren(@CurrentUser() user: AuthenticatedUser): Promise<MyChildrenAttendanceResponseDto> {
-    return this.service.myChildrenAttendance(user);
+  myChildren(
+    @Query() query: AttendanceHistoryQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<MyChildrenAttendanceResponseDto> {
+    return this.service.myChildrenAttendance(user, query);
+  }
+
+  @Get('sheet')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
+  @ApiOperation({ summary: 'Roll-call sheet: the pupils of a class and what is recorded that day' })
+  sheet(
+    @Query() query: AttendanceDayQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<AttendanceSheetDto> {
+    return this.service.sheet(query, user);
   }
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
   @ApiOperation({ summary: 'List attendance by class and date (V9)' })
-  @ApiQuery({ name: 'classId', required: true })
-  @ApiQuery({ name: 'date', required: true, description: 'YYYY-MM-DD' })
   list(
-    @Query('classId') classId: string,
-    @Query('date') date: string,
+    @Query() query: AttendanceDayQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ListAttendanceResponseDto> {
-    return this.service.listByClassAndDate(classId, date, user);
+    return this.service.listByClassAndDate(query, user);
   }
 
   @Post('bulk')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Bulk upsert attendance for a class+date (V9)' })
+  @ApiOperation({ summary: 'Save the attendance of a class for a day (writes only what changed)' })
   bulkUpsert(
     @Body() dto: BulkAttendanceDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
   ): Promise<AttendanceResponseDto[]> {
-    return this.service.bulkUpsert(dto, user);
+    return this.recorder.saveSheet(dto, user, getRequestMeta(req));
   }
 
   @Patch(':id')
@@ -57,7 +77,8 @@ export class AttendanceController {
     @Param('id') id: string,
     @Body() dto: UpdateAttendanceDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
   ): Promise<AttendanceResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.recorder.correctLine(id, dto, user, getRequestMeta(req));
   }
 }

@@ -1,18 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { LeaveStatus, LeaveType } from '@prisma/client';
-import {
-  IsEnum,
-  IsISO8601,
-  IsInt,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { LeaveType } from '@prisma/client';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
+import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
+
+/** A cancelled leave was accepted, then taken back by the direction. */
+export const LEAVE_STATES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+export type LeaveState = (typeof LEAVE_STATES)[number];
+
+const LEAVE_ANSWERS = ['APPROVED', 'REJECTED'] as const;
 
 export class CreateLeaveRequestDto {
-  @ApiPropertyOptional({ description: 'Employee id; admins only. Defaults to the caller.' })
+  @ApiPropertyOptional({
+    description:
+      'Employee id, for the direction to file for somebody else. Defaults to the caller.',
+  })
   @IsOptional()
   @IsString()
   userId?: string;
@@ -21,12 +24,12 @@ export class CreateLeaveRequestDto {
   @IsEnum(LeaveType)
   type!: LeaveType;
 
-  @ApiProperty({ example: '2026-07-01T00:00:00.000Z' })
-  @IsISO8601()
+  @ApiProperty({ example: '2026-07-01' })
+  @IsCalendarDayOrTime()
   startDate!: string;
 
-  @ApiProperty({ example: '2026-07-10T00:00:00.000Z' })
-  @IsISO8601()
+  @ApiProperty({ example: '2026-07-10', description: 'The last day of the leave' })
+  @IsCalendarDayOrTime()
   endDate!: string;
 
   @ApiPropertyOptional()
@@ -37,27 +40,27 @@ export class CreateLeaveRequestDto {
 }
 
 export class ReviewLeaveRequestDto {
-  @ApiProperty({ enum: ['APPROVED', 'REJECTED'] })
-  @IsEnum(LeaveStatus)
-  status!: Extract<LeaveStatus, 'APPROVED' | 'REJECTED'>;
+  @ApiProperty({ enum: LEAVE_ANSWERS })
+  @IsIn(LEAVE_ANSWERS)
+  status!: (typeof LEAVE_ANSWERS)[number];
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Needed to refuse: the employee reads it' })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   reviewNote?: string;
 }
 
-export class ListLeavesQueryDto {
+export class ListLeavesQueryDto extends SearchPageQueryDto {
   @ApiPropertyOptional({ description: 'Filter by employee id (admins only)' })
   @IsOptional()
   @IsString()
   userId?: string;
 
-  @ApiPropertyOptional({ enum: LeaveStatus })
+  @ApiPropertyOptional({ enum: LEAVE_STATES })
   @IsOptional()
-  @IsEnum(LeaveStatus)
-  status?: LeaveStatus;
+  @IsIn(LEAVE_STATES)
+  status?: LeaveState;
 }
 
 export class LeaveBalanceQueryDto {
@@ -77,8 +80,11 @@ export class LeaveBalanceQueryDto {
 export class LeaveRequestResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() userId!: string;
+  @ApiProperty() employeeName!: string;
+  @ApiProperty({ description: 'False once the employee has left the school' })
+  employeeActive!: boolean;
   @ApiProperty({ enum: LeaveType }) type!: LeaveType;
-  @ApiProperty({ enum: LeaveStatus }) status!: LeaveStatus;
+  @ApiProperty({ enum: LEAVE_STATES }) status!: LeaveState;
   @ApiProperty() startDate!: string;
   @ApiProperty() endDate!: string;
   @ApiProperty() days!: number;
@@ -90,9 +96,8 @@ export class LeaveRequestResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListLeavesResponseDto {
+export class ListLeavesResponseDto extends PageDto {
   @ApiProperty({ type: [LeaveRequestResponseDto] }) items!: LeaveRequestResponseDto[];
-  @ApiProperty() total!: number;
 }
 
 export class LeaveBalanceResponseDto {

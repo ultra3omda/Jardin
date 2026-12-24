@@ -5,6 +5,8 @@ import type { Request } from 'express';
 import { ExtractJwt } from 'passport-jwt';
 
 import { IS_PUBLIC_KEY } from '../../auth/decorators/public.decorator';
+import { DocumentLinksService } from '../../auth/document-links/document-links.service';
+import { linkOf } from '../../auth/document-links/opened-by-link.decorator';
 import type { JwtPayload } from '../../auth/strategies/jwt.strategy';
 
 const bearerToken = ExtractJwt.fromAuthHeaderAsBearerToken();
@@ -22,10 +24,13 @@ export class RateLimitGuard extends ThrottlerGuard {
   @Inject(JwtService)
   private readonly jwt!: JwtService;
 
+  @Inject(DocumentLinksService)
+  private readonly links!: DocumentLinksService;
+
   /** The library passes the route too, which the type of its method leaves out. */
   protected override async getTracker(req: Request, route?: ExecutionContext): Promise<string> {
     const address = String(req.ip);
-    const personId = this.isOpenToAnybody(route) ? null : await this.findPerson(req);
+    const personId = this.isOpenToAnybody(route) ? null : await this.findPerson(req, route);
     return personId ? `${personId}@${address}` : address;
   }
 
@@ -44,7 +49,9 @@ export class RateLimitGuard extends ThrottlerGuard {
    * Runs before the request is authenticated, so it checks the token itself: a
    * forged one must neither open a new counter nor use up that of its victim.
    */
-  private async findPerson(req: Request): Promise<string | null> {
+  private async findPerson(req: Request, route?: ExecutionContext): Promise<string | null> {
+    const link = route && linkOf(req, route, this.reflector);
+    if (link !== undefined) return this.links.holderOf(link, req.path);
     const token = bearerToken(req);
     if (!token) return null;
     try {

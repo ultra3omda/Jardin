@@ -1,10 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { User } from '@prisma/client';
+import { type Prisma, UserRole, type User } from '@prisma/client';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { normalizeEmail, prepareAccount, type PreparedAccount } from './new-account';
+import { TenantContextService } from '../../common/tenant/tenant-context.service';
+import { ParentLinksService } from '../../parent-relations/parent-links.service';
+import {
+  findSchoolOfAccount,
+  normalizeEmail,
+  prepareAccount,
+  type PreparedAccount,
+} from './new-account';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
 
@@ -26,6 +33,13 @@ export interface PersonToAdd {
   lastName: string;
 }
 
+export interface AccountToOpen extends PersonToAdd {
+  role: SchoolAccountRole;
+}
+
+/** Written with the accounts that are really opened: kept, or lost, together with them. */
+export type TraceOfAccounts = (tx: Prisma.TransactionClient, accountIds: string[]) => Promise<void>;
+
 export type SkipReason = 'DUPLICATE_ROW' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_DEACTIVATED';
 
 export interface SkippedPerson {
@@ -38,8 +52,7 @@ export interface SkippedPerson {
 }
 
 /** `tempPassword` leaves the server here and nowhere else. */
-export interface AccountCredentials extends Omit<PersonToAdd, 'row'> {
-  role: SchoolAccountRole;
+export interface AccountCredentials extends Omit<AccountToOpen, 'row'> {
   tempPassword: string;
 }
 
@@ -54,6 +67,8 @@ export class BulkAccountsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly welcomeMail: WelcomeMailService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   /** People of the list who cannot be added, and why. Writes nothing. */
@@ -63,25 +78,28 @@ export class BulkAccountsService {
 
   async create(
     tenantId: string,
-    role: SchoolAccountRole,
-    people: readonly PersonToAdd[],
+    people: readonly AccountToOpen[],
+    trace: TraceOfAccounts,
   ): Promise<{ accounts: AccountCredentials[]; skipped: SkippedPerson[] }> {
     const { newcomers, skipped } = await this.sort(tenantId, people);
-    const prepared = await this.prepareAll(tenantId, role, newcomers);
-    const inserted = await this.insert(tenantId, prepared);
+    const prepared = await this.prepareAll(tenantId, newcomers);
+    const inserted = await this.insert(tenantId, prepared, trace);
 
     // Somebody else may have added one of them while the passwords were hashed.
     const overtaken = newcomers
       .filter((_, index) => !inserted.has(prepared[index]!.data.id))
       .map(({ row, email }): SkippedPerson => ({ row, email, reason: 'EMAIL_ALREADY_USED' }));
-    const created = prepared.filter(({ data }) => inserted.has(data.id));
+    const opened = newcomers.flatMap(({ role }, index) => {
+      const { data, tempPassword } = prepared[index]!;
+      return inserted.has(data.id) ? [{ role, data, tempPassword }] : [];
+    });
 
     this.welcomeMail.schedule(
       tenantId,
-      created.map(({ data }) => data),
+      opened.map(({ data }) => data),
     );
     return {
-      accounts: created.map(({ data, tempPassword }) => ({
+      accounts: opened.map(({ role, data, tempPassword }) => ({
         email: data.email,
         firstName: data.firstName,
         lastName: data.lastName,
@@ -92,10 +110,10 @@ export class BulkAccountsService {
     };
   }
 
-  private async sort(
+  private async sort<Person extends PersonToAdd>(
     tenantId: string,
-    people: readonly PersonToAdd[],
-  ): Promise<{ newcomers: PersonToAdd[]; skipped: SkippedPerson[] }> {
+    people: readonly Person[],
+  ): Promise<{ newcomers: Person[]; skipped: SkippedPerson[] }> {
     const listed = people.map((person) => ({ ...person, email: normalizeEmail(person.email) }));
     const holders = await this.findHolders(
       tenantId,
@@ -103,7 +121,7 @@ export class BulkAccountsService {
     );
 
     const seen = new Set<string>();
-    const newcomers: PersonToAdd[] = [];
+    const newcomers: Person[] = [];
     const skipped: SkippedPerson[] = [];
     for (const person of listed) {
       const { row, email } = person;
@@ -126,16 +144,16 @@ export class BulkAccountsService {
 
   private async prepareAll(
     tenantId: string,
-    role: SchoolAccountRole,
-    people: readonly PersonToAdd[],
+    people: readonly AccountToOpen[],
   ): Promise<PreparedAccount[]> {
+    const school = await findSchoolOfAccount(this.prisma, tenantId);
     const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
     const prepared: PreparedAccount[] = [];
     // A few at a time, so that two imports go forward together.
     for (let start = 0; start < people.length; start += HASHES_AT_ONCE) {
       const batch = people.slice(start, start + HASHES_AT_ONCE);
       const accounts = batch.map((person) =>
-        this.hashing.run(() => prepareAccount(tenantId, { ...person, role }, rounds)),
+        this.hashing.run(() => prepareAccount(school, person, rounds)),
       );
       prepared.push(...(await Promise.all(accounts)));
     }
@@ -146,17 +164,48 @@ export class BulkAccountsService {
   private async insert(
     tenantId: string,
     prepared: readonly PreparedAccount[],
+    trace: TraceOfAccounts,
   ): Promise<Set<string>> {
     if (prepared.length === 0) return new Set();
     const data = prepared.map((account) => account.data);
-    const inserted = await this.prisma.$transaction(async (tx) => {
+    const accountIds = await this.prisma.$transaction(async (tx) => {
       await tx.user.createMany({ data, skipDuplicates: true });
-      return tx.user.findMany({
+      const opened = await tx.user.findMany({
         where: { tenantId, id: { in: data.map(({ id }) => id) } },
-        select: { id: true },
+        select: { id: true, email: true, role: true },
       });
+      const parents = opened.filter(({ role }) => role === UserRole.PARENT);
+      if (parents.length > 0) await this.linkChildren(tx, tenantId, parents);
+      const ids = opened.map(({ id }) => id);
+      if (ids.length > 0) await trace(tx, ids);
+      return ids;
     }, INSERT_TRANSACTION);
-    return new Set(inserted.map(({ id }) => id));
+    return new Set(accountIds);
+  }
+
+  /** As when a parent is added one by one: the file of a child often names them already. */
+  private async linkChildren(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    parents: readonly Pick<User, 'id' | 'email'>[],
+  ): Promise<void> {
+    const pupils = await tx.student.findMany({
+      where: { tenantId, parentEmail: { not: '' } },
+      select: { parentEmail: true },
+    });
+    const named = new Set(pupils.map(({ parentEmail }) => normalizeEmail(parentEmail)));
+    const expected = parents.filter(({ email }) => named.has(email));
+    for (const { id, email } of expected) {
+      const author = { actor: { id: this.authorId(), tenantId } };
+      await this.parentLinks.openForAddress(tx, { id, email, tenantId }, author);
+    }
+  }
+
+  /** Whoever sent the list: a child is never opened to somebody without a name to answer for it. */
+  private authorId(): string {
+    const userId = this.tenantContext.get()?.userId;
+    if (!userId) throw new Error('Nobody is signed in: the children cannot be linked.');
+    return userId;
   }
 }
 

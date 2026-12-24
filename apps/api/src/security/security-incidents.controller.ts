@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   CreateSecurityIncidentDto,
   ListSecurityIncidentsQueryDto,
@@ -71,8 +74,9 @@ export class SecurityIncidentsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateSecurityIncidentDto,
+    @Req() req: Request,
   ): Promise<SecurityIncidentResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.service.update(id, dto, user, getRequestMeta(req));
   }
 
   @Post(':id/resolve')
@@ -82,14 +86,19 @@ export class SecurityIncidentsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: ResolveSecurityIncidentDto,
+    @Req() req: Request,
   ): Promise<SecurityIncidentResponseDto> {
-    return this.service.resolve(id, dto, user);
+    return this.service.resolve(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, user, getRequestMeta(req));
   }
 }

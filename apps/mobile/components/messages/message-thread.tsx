@@ -1,23 +1,17 @@
+import type { TFunction } from 'i18next';
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import { isoDateIn } from '@ecole-saas/shared';
 import { colors, useTheme } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Message } from '@/lib/api/messaging';
+import { clockTimeIn, dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
-function isSameDay(a: Date, b: Date): boolean {
-  return a.toDateString() === b.toDateString();
-}
-
-function dayLabel(day: Date): string {
-  const today = new Date();
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (isSameDay(day, today)) return "Aujourd'hui";
-  if (isSameDay(day, yesterday)) return 'Hier';
-  return day.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function timeLabel(date: Date): string {
-  const [hours, minutes] = [date.getHours(), date.getMinutes()];
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+function dayLabel(day: string, today: string, t: TFunction): string {
+  if (day === today) return t('common.today');
+  if (day === dayAfter(today, -1)) return t('common.yesterday');
+  return formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** The messages in reading order, with the day above the first message of each day. */
@@ -30,18 +24,20 @@ export function MessageThread({
   meId: string | undefined;
   otherName: string;
 }) {
+  const { t } = useTranslation();
+  const timeZone = useSchoolTimeZone();
+  const today = isoDateIn(timeZone);
+  const days = messages.map(({ createdAt }) => isoDateIn(timeZone, new Date(createdAt)));
   return (
-    <View role="log" aria-label="Messages">
+    <View role="log" aria-label={t('conversations.title')}>
       {messages.map((message, index) => {
-        const sentAt = new Date(message.createdAt);
-        const previous = messages[index - 1];
-        const isNewDay = !previous || !isSameDay(new Date(previous.createdAt), sentAt);
+        const day = days[index]!;
         return (
           <Fragment key={message.id}>
-            {isNewDay ? <DaySeparator label={dayLabel(sentAt)} /> : null}
+            {day === days[index - 1] ? null : <DaySeparator label={dayLabel(day, today, t)} />}
             <MessageBubble
               message={message}
-              time={timeLabel(sentAt)}
+              time={clockTimeIn(timeZone, new Date(message.createdAt))}
               author={message.senderId === meId ? null : otherName}
             />
           </Fragment>
@@ -69,6 +65,7 @@ function MessageBubble({
   time: string;
   author: string | null;
 }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const isMine = author === null;
   return (
@@ -76,7 +73,11 @@ function MessageBubble({
       accessible
       role="group"
       // Colour and side tell who speaks; a screen reader needs the name.
-      accessibilityLabel={`${author ?? 'Vous'}, ${time} : ${message.body}`}
+      accessibilityLabel={t('conversations.says', {
+        name: author ?? t('conversations.you'),
+        time,
+        text: message.body,
+      })}
       style={{
         alignSelf: isMine ? 'flex-end' : 'flex-start',
         maxWidth: '82%',
@@ -84,22 +85,22 @@ function MessageBubble({
         borderWidth: isMine ? 0 : 1,
         borderColor: colors.line,
         borderRadius: 16,
-        borderBottomRightRadius: isMine ? 4 : 16,
-        borderBottomLeftRadius: isMine ? 16 : 4,
+        borderBottomEndRadius: isMine ? 4 : 16,
+        borderBottomStartRadius: isMine ? 16 : 4,
         paddingVertical: 9,
         paddingHorizontal: 13,
         marginBottom: 8,
       }}
     >
-      <Text style={{ fontSize: 14, color: isMine ? theme.onPrimary : colors.ink[900] }}>
+      <WrittenText style={{ fontSize: 14, color: isMine ? theme.onPrimary : colors.ink[900] }}>
         {message.body}
-      </Text>
+      </WrittenText>
       <Text
         style={{
           fontSize: 11,
           color: isMine ? theme.onPrimary : colors.ink[500],
           marginTop: 4,
-          textAlign: 'right',
+          alignSelf: 'flex-end',
         }}
       >
         {time}

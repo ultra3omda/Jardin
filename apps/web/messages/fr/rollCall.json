@@ -1,0 +1,30 @@
+{
+  "count": "{count, plural, one {{count} pointage} other {{count} pointages}}",
+  "status": {
+    "PRESENT": "Présent",
+    "ABSENT": "Absent",
+    "LATE": "Retard",
+    "EXCUSED": "Excusé"
+  },
+  "title": "Absences et présences",
+  "intro": "{schoolType, select, kindergarten {Marquez les absents et les retards, puis enregistrez : les autres enfants sont présents.} other {Marquez les absents et les retards, puis enregistrez : les autres élèves sont présents.}}",
+  "introRead": "{schoolType, select, kindergarten {Consultez l'appel de chaque groupe.} other {Consultez l'appel de chaque classe.}}",
+  "noClassHint": "{schoolType, select, kindergarten {L'appel se fait par groupe : la direction doit d'abord créer les groupes.} other {L'appel se fait par classe : la direction doit d'abord créer les classes.}}",
+  "noStudentHint": "{schoolType, select, kindergarten {Choisissez un autre groupe, ou rattachez des enfants à celui-ci depuis leur fiche.} other {Choisissez une autre classe, ou rattachez des élèves à celle-ci depuis leur fiche.}}",
+  "leaveQuestion": "Changer sans enregistrer l'appel ?",
+  "notLoaded": "{schoolType, select, kindergarten {L'appel de ce groupe n'a pas pu être chargé. {reason}} other {L'appel de cette classe n'a pas pu être chargé. {reason}}}",
+  "neverSaved": "L'appel n'a pas encore été enregistré.",
+  "notMarked": "{schoolType, select, kindergarten {Enfants pas encore pointés : {number}.} other {Élèves pas encore pointés : {number}.}}",
+  "lastSaved": "Dernier enregistrement : {at}, par {by}.",
+  "notSaved": "L'appel n'est pas enregistré.",
+  "save": "Enregistrer l'appel",
+  "notMarkedYet": "Pas encore pointé",
+  "markedIn": "Pointé en {name} ({year})",
+  "family": {
+    "title": "Présences de mes enfants",
+    "intro": "Suivez les présences et absences de vos enfants.",
+    "notLoaded": "Impossible de charger les présences.",
+    "empty": "Aucun relevé de présence",
+    "emptyHint": "Les présences de vos enfants apparaîtront ici."
+  }
+}

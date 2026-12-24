@@ -21,13 +21,8 @@ export interface OnboardingStatus {
 
 export interface CompleteOnboardingInput {
   name: string;
-  brand?: {
-    primaryColor?: string;
-    primaryHover?: string;
-    secondaryColor?: string;
-    emailHeaderColor?: string;
-    logoUrl?: string;
-  };
+  /** Only what was chosen. */
+  brand?: Partial<TenantBrand>;
 }
 
 export function getOnboardingStatus(token: string): Promise<OnboardingStatus> {

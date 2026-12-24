@@ -1,11 +1,11 @@
-import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { Locale, TenantType, UserRole } from '@prisma/client';
+import { Locale, TenantType, UserRole, type Tenant, type User } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
-import { InviteTokensService } from '../admin/invite-tokens.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { AuthService } from './auth.service';
@@ -14,32 +14,13 @@ import { AuthTrailService } from './core/auth-trail.service';
 import { LiveConnectionsService } from './core/live-connections.service';
 import { RefusalReason, SessionRenewalService } from './core/session-renewal.service';
 import { EmailVerificationService } from './email-verification.service';
+import { InviteRegistrationService } from './invite-registration.service';
+import type { RegisterDto } from './dto/register.dto';
 import { CredentialsService } from './login/credentials.service';
 
 type EmailVerificationMock = {
   mintAndSend: ReturnType<typeof vi.fn>;
   consume: ReturnType<typeof vi.fn>;
-};
-
-const VALID_INVITE_TOKEN = 'a-valid-token-string-at-least-20-chars';
-const INVITE_ROW = {
-  id: 'inv-1',
-  tokenHash: 'hash',
-  invitedEmail: null as string | null,
-  intendedRole: UserRole.SCHOOL_ADMIN,
-  createdById: 'super-1',
-  consumedByUserId: null as string | null,
-  expiresAt: new Date(Date.now() + 86_400_000),
-  consumedAt: null as Date | null,
-  createdAt: new Date(),
-};
-
-type InviteTokensMock = {
-  validate: ReturnType<typeof vi.fn>;
-  validateAndConsume: ReturnType<typeof vi.fn>;
-  create: ReturnType<typeof vi.fn>;
-  list: ReturnType<typeof vi.fn>;
-  revoke: ReturnType<typeof vi.fn>;
 };
 
 type PrismaMock = {
@@ -110,7 +91,7 @@ const baseTenant = {
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaMock;
-  let inviteTokens: InviteTokensMock;
+  let inviteRegistration: { register: ReturnType<typeof vi.fn> };
   let emailVerification: EmailVerificationMock;
   let credentials: { authenticate: ReturnType<typeof vi.fn> };
   let sessionRenewal: { renew: ReturnType<typeof vi.fn> };
@@ -118,13 +99,7 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
-    inviteTokens = {
-      validate: vi.fn().mockResolvedValue({ ...INVITE_ROW }),
-      validateAndConsume: vi.fn(),
-      create: vi.fn(),
-      list: vi.fn(),
-      revoke: vi.fn(),
-    };
+    inviteRegistration = { register: vi.fn() };
     emailVerification = {
       mintAndSend: vi.fn().mockResolvedValue(undefined),
       consume: vi.fn(),
@@ -141,7 +116,7 @@ describe('AuthService', () => {
         { provide: CredentialsService, useValue: credentials },
         { provide: SessionRenewalService, useValue: sessionRenewal },
         { provide: PrismaService, useValue: prisma },
-        { provide: InviteTokensService, useValue: inviteTokens },
+        { provide: InviteRegistrationService, useValue: inviteRegistration },
         { provide: EmailVerificationService, useValue: emailVerification },
         {
           provide: JwtService,
@@ -346,178 +321,46 @@ describe('AuthService', () => {
   // register
   // ---------------------------------------------------------------------
   describe('register', () => {
-    it('rejects when slug is taken (before invite validation)', async () => {
-      prisma.tenant.findUnique.mockResolvedValueOnce({ ...baseTenant });
-      await expect(
-        service.register(
-          {
-            inviteToken: VALID_INVITE_TOKEN,
-            tenant: { name: 'X', slug: 'demo', type: TenantType.KINDERGARTEN },
-            admin: {
-              email: 'a@b.test',
-              firstName: 'A',
-              lastName: 'B',
-              password: 'pwdpwdpwdpwd',
-            },
-          },
-          {},
-        ),
-      ).rejects.toMatchObject({ response: { code: 'TENANT_SLUG_TAKEN' } });
-      expect(inviteTokens.validate).not.toHaveBeenCalled();
-    });
+    const dto: RegisterDto = {
+      inviteToken: 'a-valid-token-string-at-least-20-chars',
+      admin: {
+        email: 'founder@new.school',
+        firstName: 'Found',
+        lastName: 'Er',
+        password: randomUUID(),
+      },
+    };
+    const registered = {
+      user: { ...baseUser, id: 'user-2', tenantId: 'tenant-2' } as unknown as User,
+      tenant: { ...baseTenant, id: 'tenant-2', slug: 'new' } as unknown as Tenant,
+    };
 
-    it('propagates INVITE_TOKEN_UNKNOWN from the invite-tokens service', async () => {
-      prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      inviteTokens.validate.mockRejectedValueOnce(
-        new BadRequestException({ code: 'INVITE_TOKEN_UNKNOWN' }),
-      );
-
-      const err = await service
-        .register(
-          {
-            inviteToken: VALID_INVITE_TOKEN,
-            tenant: { name: 'X', slug: 'new', type: TenantType.KINDERGARTEN },
-            admin: {
-              email: 'a@b.test',
-              firstName: 'A',
-              lastName: 'B',
-              password: 'pwdpwdpwdpwd',
-            },
-          },
-          {},
-        )
-        .catch((e) => e);
-
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_TOKEN_UNKNOWN',
-      });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('rejects invites whose intendedRole is not SCHOOL_ADMIN', async () => {
-      prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      inviteTokens.validate.mockResolvedValueOnce({
-        ...INVITE_ROW,
-        intendedRole: UserRole.TEACHER,
+    it('signs in whoever answered an invitation, and asks nothing more of them', async () => {
+      inviteRegistration.register.mockResolvedValueOnce({
+        ...registered,
+        isAddressUnverified: false,
       });
 
-      const err = await service
-        .register(
-          {
-            inviteToken: VALID_INVITE_TOKEN,
-            tenant: { name: 'X', slug: 'new', type: TenantType.KINDERGARTEN },
-            admin: {
-              email: 'a@b.test',
-              firstName: 'A',
-              lastName: 'B',
-              password: 'pwdpwdpwdpwd',
-            },
-          },
-          {},
-        )
-        .catch((e) => e);
+      const result = await service.register(dto, { ip: '127.0.0.1' });
 
-      expect((err as BadRequestException).getResponse()).toMatchObject({
-        code: 'INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER',
+      expect(inviteRegistration.register).toHaveBeenCalledWith(dto, { ip: '127.0.0.1' });
+      expect(result).toMatchObject({
+        accessToken: 'signed-access-token',
+        user: { id: 'user-2' },
+        tenant: { slug: 'new' },
       });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    it('creates tenant + admin + consumes invite in a single tx and issues tokens (open invite → unverified + email sent)', async () => {
-      prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      const consumeInvite = vi.fn().mockResolvedValue({ count: 1 });
-      const txUserCreate = vi
-        .fn()
-        .mockResolvedValue({ ...baseUser, id: 'user-2', tenantId: 'tenant-2', emailVerifiedAt: null });
-      prisma.$transaction.mockImplementationOnce(async (cb) => {
-        const tx = {
-          tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'new', id: 'tenant-2' }) },
-          user: { create: txUserCreate },
-          inviteToken: { updateMany: consumeInvite },
-        };
-        return cb(tx);
-      });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.register(
-        {
-          inviteToken: VALID_INVITE_TOKEN,
-          tenant: { name: 'New School', slug: 'new', type: TenantType.PRIMARY_SCHOOL },
-          admin: {
-            email: 'Founder@New.School',
-            firstName: 'Found',
-            lastName: 'Er',
-            password: 'pwdpwdpwdpwd',
-          },
-        },
-        {},
-      );
-
-      expect(result.tenant?.slug).toBe('new');
-      expect(result.user.id).toBe('user-2');
-      expect(result.accessToken).toBe('signed-access-token');
-      expect(inviteTokens.validate).toHaveBeenCalledWith(VALID_INVITE_TOKEN, 'founder@new.school');
-      expect(consumeInvite).toHaveBeenCalledWith({
-        where: { id: 'inv-1', consumedAt: null, expiresAt: { gt: expect.any(Date) } },
-        data: {
-          consumedByUserId: txUserCreate.mock.calls[0]![0].data.id,
-          consumedAt: expect.any(Date),
-        },
-      });
-      // Open invite (no invitedEmail) → email stays UNVERIFIED and the
-      // verification email IS sent so the invitee can later confirm.
-      expect(txUserCreate).toHaveBeenCalledWith({
-        data: expect.objectContaining({ emailVerifiedAt: null }),
-      });
-      expect(emailVerification.mintAndSend).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'user-2' }),
-        expect.any(Object),
-      );
-    });
-
-    it('auto-verifies the admin and skips the verification email when the invite is email-bound', async () => {
-      prisma.tenant.findUnique.mockResolvedValueOnce(null);
-      // Email-bound invite: validate() returns a row whose invitedEmail matches
-      // the (normalized) admin email — the super-admin already vetted it.
-      inviteTokens.validate.mockResolvedValueOnce({
-        ...INVITE_ROW,
-        invitedEmail: 'founder@new.school',
-      });
-      const txUserCreate = vi
-        .fn()
-        .mockResolvedValue({ ...baseUser, id: 'user-3', tenantId: 'tenant-3', emailVerifiedAt: new Date() });
-      prisma.$transaction.mockImplementationOnce(async (cb) => {
-        const tx = {
-          tenant: { create: vi.fn().mockResolvedValue({ ...baseTenant, slug: 'bound', id: 'tenant-3' }) },
-          user: { create: txUserCreate },
-          inviteToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-        };
-        return cb(tx);
-      });
-      prisma.refreshToken.create.mockResolvedValueOnce({});
-
-      const result = await service.register(
-        {
-          inviteToken: VALID_INVITE_TOKEN,
-          tenant: { name: 'Bound School', slug: 'bound', type: TenantType.PRIMARY_SCHOOL },
-          admin: {
-            email: 'Founder@New.School',
-            firstName: 'Found',
-            lastName: 'Er',
-            password: 'pwdpwdpwdpwd',
-          },
-        },
-        {},
-      );
-
-      expect(result.user.id).toBe('user-3');
-      // Email-bound invite → user persisted as ALREADY verified...
-      expect(txUserCreate).toHaveBeenCalledWith({
-        data: expect.objectContaining({ emailVerifiedAt: expect.any(Date) }),
-      });
-      // ...and NO verification email is sent (the address is already trusted).
       expect(emailVerification.mintAndSend).not.toHaveBeenCalled();
+    });
+
+    it('asks them to confirm an address nobody vouched for', async () => {
+      inviteRegistration.register.mockResolvedValueOnce({
+        ...registered,
+        isAddressUnverified: true,
+      });
+
+      await service.register(dto, {});
+
+      expect(emailVerification.mintAndSend).toHaveBeenCalledWith(registered.user, {});
     });
   });
 });

@@ -1,158 +1,131 @@
 'use client';
-import type * as React from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useState, type FormEvent } from 'react';
 
+import { FormField } from '@/components/crud/form-page';
+import { ComboPicker } from '@/components/pickers/combo-picker';
+import { RelationOptions } from '@/components/students/relation-options';
+import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { Modal, ModalActions } from '@/components/ui/modal';
 import {
   createParentRelation,
+  type ParentRelation,
   type RelationType,
 } from '@/lib/api/parent-relations';
+import { listParents } from '@/lib/api/staff';
+import type { StudentFile } from '@/lib/api/students';
+import { useErrorMessage } from '@/lib/api/use-error-message';
+import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+import { SELECT } from '../../components/student-fields';
 
 interface Props {
-  studentId: string;
+  student: StudentFile;
+  /** The parents already linked, who are not offered again. */
+  links: ParentRelation[];
   onClose: () => void;
 }
 
-const RELATIONS: { value: RelationType; label: string }[] = [
-  { value: 'FATHER', label: 'Père' },
-  { value: 'MOTHER', label: 'Mère' },
-  { value: 'LEGAL_GUARDIAN', label: 'Tuteur légal' },
-  { value: 'OTHER', label: 'Autre' },
-];
-
-/**
- * Modal for linking a parent to a student by email.
- * The backend resolves the email → parentUserId lookup.
- */
-export function LinkParentModal({ studentId, onClose }: Props) {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-
-  const [email, setEmail] = useState('');
+/** Links an account of the school to the pupil, which gives it access to the file. */
+export function LinkParentModal({ student, links, onClose }: Props) {
+  const t = useSchoolTexts('students');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  const errorText = useErrorMessage();
+  const accounts = useResource(['parents', 'options'], listParents);
+  const [parentUserId, setParentUserId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('MOTHER');
   const [isPrimaryContact, setIsPrimaryContact] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [isMissing, setIsMissing] = useState(false);
+  const link = useLinkParent(onClose);
 
-  const mutation = useMutation({
-    mutationFn: () =>
-      createParentRelation(accessToken!, {
-        parentEmail: email.trim().toLowerCase(),
-        studentId,
-        relationType,
-        isPrimaryContact,
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['parent-relations', { studentId }] });
-      onClose();
-    },
-    onError: (e: Error) => setFormError(e.message),
-  });
+  const linked = new Set(links.map((l) => l.parentUserId));
+  const options = (accounts.data?.items ?? [])
+    .filter((p) => !p.deletedAt && !linked.has(p.id))
+    .map((p) => ({ value: p.id, label: `${p.firstName} ${p.lastName}`, hint: p.email }));
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) {
-      setFormError('E-mail requis');
-      return;
-    }
-    setFormError(null);
-    mutation.mutate();
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setIsMissing(!parentUserId);
+    if (!parentUserId) return;
+    link.mutate({ parentUserId, studentId: student.id, relationType, isPrimaryContact });
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="link-parent-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+    <Modal
+      open
+      title={t('linkParent')}
+      description={t('linkText', { name: student.firstName })}
+      onClose={onClose}
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-        <h2
-          id="link-parent-title"
-          className="text-lg font-semibold text-[#1a2e5a]"
-        >
-          Lier un parent / tuteur
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Saisissez l&apos;e-mail du compte parent à associer à cet élève.
-        </p>
-
-        <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
-          <div>
-            <label
-              htmlFor="link-parent-email"
-              className="block text-sm font-medium text-[#1a2e5a]"
-            >
-              E-mail du parent *
-            </label>
-            <input
-              id="link-parent-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="parent@exemple.fr"
-              required
-              autoFocus
-              className="mt-1 h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a2e5a]/30"
+      <form onSubmit={submit} className="space-y-4">
+        {accounts.isError ? (
+          <ErrorRetry message={t('accountsNotLoaded')} onRetry={accounts.refetch} />
+        ) : (
+          <FormField
+            label={t('parentAccount')}
+            required
+            error={isMissing ? tFields('errors.choose') : undefined}
+          >
+            <ComboPicker
+              options={options}
+              value={parentUserId}
+              onChange={setParentUserId}
+              placeholder={t('searchAccount')}
+              emptyText={accounts.isLoading ? tCommon('loading') : t('noAccountToLink')}
             />
-          </div>
-
-          <div>
-            <label
-              htmlFor="link-relation-type"
-              className="block text-sm font-medium text-[#1a2e5a]"
-            >
-              Rôle *
-            </label>
-            <select
-              id="link-relation-type"
-              value={relationType}
-              onChange={(e) => setRelationType(e.target.value as RelationType)}
-              className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a2e5a]/30"
-            >
-              {RELATIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={isPrimaryContact}
-              onChange={(e) => setIsPrimaryContact(e.target.checked)}
-              className="rounded border"
-            />
-            Contact principal
-          </label>
-
-          {formError && (
-            <p className="text-sm text-rose-600" role="alert">
-              {formError}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-9 rounded-md border px-4 text-sm hover:bg-muted/50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="h-9 rounded-md bg-amber-500 px-4 text-sm font-medium text-white transition hover:bg-amber-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Liaison…' : 'Lier ce parent'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          </FormField>
+        )}
+        <FormField label={t('relationTo', { name: student.firstName })}>
+          <select
+            value={relationType}
+            onChange={(e) => setRelationType(e.target.value as RelationType)}
+            className={SELECT}
+          >
+            <RelationOptions />
+          </select>
+        </FormField>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={isPrimaryContact}
+            onChange={(e) => setIsPrimaryContact(e.target.checked)}
+          />
+          {t('mainContact')}
+        </label>
+        {link.error && (
+          <p className="text-sm text-destructive" role="alert">
+            {errorText(link.error)}
+          </p>
+        )}
+        <ModalActions>
+          <Button type="button" variant="outline" onClick={onClose} disabled={link.isPending}>
+            {tCommon('cancel')}
+          </Button>
+          <Button type="submit" disabled={link.isPending}>
+            {link.isPending ? tCommon('saving') : t('linkThisParent')}
+          </Button>
+        </ModalActions>
+      </form>
+    </Modal>
   );
+}
+
+function useLinkParent(onLinked: () => void) {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (link: Parameters<typeof createParentRelation>[1]) =>
+      createParentRelation(requireToken(accessToken), link),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['parent-relations'] });
+      onLinked();
+    },
+  });
 }

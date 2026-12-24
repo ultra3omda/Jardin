@@ -1,173 +1,85 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import {
-  downloadImportTemplate,
-  listImportEntities,
-  runImport,
-  type ImportResult,
-} from '@/lib/api/imports';
+import { FormField } from '@/components/crud/form-page';
+import { FileSection } from '@/components/imports/file-section';
+import { useFileImport } from '@/components/imports/use-file-import';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { Skeleton } from '@/components/ui/skeleton';
+import { type ImportEntity, listImportEntities, runImport } from '@/lib/api/imports';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useToast } from '@/lib/ui/use-toast';
+import { useFormats } from '@/lib/i18n/use-formats';
 
+import { ImportReport } from './import-report';
+import { NewAccounts } from './new-accounts';
+
+/** The lists this person may import. */
 export function ImportsClient() {
+  const t = useTranslations('imports');
+  const locale = useLocale();
+  const errorText = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const toast = useToast();
-
-  const { data: entities } = useQuery({
-    queryKey: ['imports', 'entities'],
-    queryFn: () => listImportEntities(requireToken(accessToken)),
+  const { data, error, refetch } = useQuery({
+    queryKey: ['imports', 'entities', locale],
+    queryFn: () => listImportEntities(requireToken(accessToken), locale),
     enabled: !!accessToken,
   });
 
-  const [entityId, setEntityId] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<ImportResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const list = entities ?? [];
-  const selected = entityId || list[0]?.id || '';
-
-  async function template(format: 'xlsx' | 'csv'): Promise<void> {
-    if (!selected) return;
-    try {
-      await downloadImportTemplate(requireToken(accessToken), selected, format);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Téléchargement impossible.');
-    }
+  // Only while there is nothing else: reading the lists again must not take the report away.
+  if (!data && error) {
+    return <ErrorRetry message={errorText(error)} onRetry={() => void refetch()} />;
   }
+  if (!data) return <Skeleton className="h-52 w-full rounded-lg" />;
+  const [first] = data;
+  if (!first) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
+  return <ImportForm lists={data} first={first} />;
+}
 
-  async function submit(dryRun: boolean): Promise<void> {
-    if (!selected || !file) {
-      setError('Sélectionnez un module et un fichier.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await runImport(requireToken(accessToken), selected, file, dryRun);
-      setResult(res);
-      if (!dryRun && res.imported > 0) {
-        toast.success(`${res.imported} ligne(s) importée(s).`);
-      } else if (dryRun) {
-        toast.success(
-          res.errors.length === 0
-            ? `Validation OK : ${res.valid}/${res.total} ligne(s) prêtes.`
-            : `${res.errors.length} erreur(s) détectée(s).`,
-        );
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Import impossible.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const hasErrors = (result?.errors.length ?? 0) > 0;
+function ImportForm({ lists, first }: { lists: ImportEntity[]; first: ImportEntity }) {
+  const t = useTranslations('imports');
+  const { number } = useFormats();
+  const queryClient = useQueryClient();
+  const [listId, setListId] = useState(first.id);
+  const { label, maxRows } = lists.find(({ id }) => id === listId) ?? first;
+  const state = useFileImport(
+    (token, sending) => runImport(token, listId, sending),
+    // Any screen of the school may show what was just added.
+    () => void queryClient.invalidateQueries(),
+  );
+  const { report, isImporting, confirm, forget } = state;
 
   return (
     <div className="space-y-6">
-      {/* 1. Choose module */}
-      <section className="space-y-3 rounded-lg border bg-card p-6">
-        <h2 className="text-base font-semibold text-navy-900">1. Choisir le module</h2>
-        <select
-          aria-label="Module à importer"
-          className="h-10 w-full rounded-md border bg-white px-3 text-sm"
-          value={selected}
-          onChange={(e) => {
-            setEntityId(e.target.value);
-            setResult(null);
-            setFile(null);
-          }}
-        >
-          {list.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.label}
-            </option>
-          ))}
-        </select>
-      </section>
-
-      {/* 2. Download template */}
-      <section className="space-y-3 rounded-lg border bg-card p-6">
-        <h2 className="text-base font-semibold text-navy-900">2. Télécharger le modèle</h2>
-        <p className="text-sm text-muted-foreground">
-          Le modèle contient les colonnes attendues, des exemples et une feuille d&apos;aide.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => template('xlsx')} disabled={!selected}>
-            Modèle Excel (.xlsx)
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => template('csv')} disabled={!selected}>
-            Modèle CSV (.csv)
-          </Button>
-        </div>
-      </section>
-
-      {/* 3. Upload + validate + import */}
-      <section className="space-y-3 rounded-lg border bg-card p-6">
-        <h2 className="text-base font-semibold text-navy-900">3. Importer votre fichier</h2>
-        <input
-          type="file"
-          accept=".xlsx,.csv"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            setResult(null);
-          }}
-          className="block w-full text-sm"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => submit(true)} disabled={busy || !file}>
-            {busy ? 'En cours…' : 'Tester (validation)'}
-          </Button>
-          <Button onClick={() => submit(false)} disabled={busy || !file || hasErrors}>
-            {busy ? 'En cours…' : 'Importer'}
-          </Button>
-        </div>
-        {error && <p className="text-sm text-rose-600">{error}</p>}
-      </section>
-
-      {/* Report */}
-      {result && (
-        <section className="space-y-3 rounded-lg border bg-card p-6">
-          <h2 className="text-base font-semibold text-navy-900">Résultat</h2>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <span>Lignes : <strong>{result.total}</strong></span>
-            <span>Valides : <strong className="text-emerald-700">{result.valid}</strong></span>
-            <span>Erreurs : <strong className="text-rose-700">{result.errors.length}</strong></span>
-            {!result.dryRun && <span>Importées : <strong>{result.imported}</strong></span>}
-          </div>
-          {result.dryRun && result.errors.length === 0 && (
-            <p className="text-sm text-emerald-700">
-              ✓ Aucun problème détecté. Cliquez sur « Importer » pour enregistrer.
-            </p>
-          )}
-          {result.errors.length > 0 && (
-            <div className="max-h-64 overflow-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="px-3 py-2 text-left font-medium">Ligne</th>
-                    <th className="px-3 py-2 text-left font-medium">Erreur</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {result.errors.map((e, i) => (
-                    <tr key={i}>
-                      <td className="px-3 py-1.5 font-mono">{e.row}</td>
-                      <td className="px-3 py-1.5 text-rose-700">{e.message}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+      <FileSection list={{ id: listId, name: label }} state={state}>
+        <FormField label={t('list')}>
+          <select
+            className={SELECT_CLASS}
+            value={listId}
+            disabled={isImporting}
+            onChange={(event) => {
+              setListId(event.target.value);
+              // The file was only checked for the other list.
+              forget();
+            }}
+          >
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.label}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <p className="text-sm text-muted-foreground">{t('how', { max: number(maxRows) })}</p>
+      </FileSection>
+      {report && <ImportReport report={report} isImporting={isImporting} onImport={confirm} />}
+      {report?.accounts && report.accounts.length > 0 && (
+        <NewAccounts accounts={report.accounts} listName={label} />
       )}
     </div>
   );

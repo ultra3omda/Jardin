@@ -121,6 +121,27 @@ describe('Accounts created by a school (e2e)', () => {
     });
   });
 
+  it('reads Klasso in the language of the school, opened alone or with a list', async () => {
+    const arabic = await harness.createSchool({ locale: 'ar' });
+    const director = await harness.createAccount(arabic.id, UserRole.SCHOOL_ADMIN);
+    const { accessToken } = await harness.login(director);
+    const [alone, listed] = [person(), person()];
+
+    const opened = await create('teachers', alone, accessToken).expect(201);
+    const line = [listed.firstName, listed.lastName, listed.email].join(',');
+    const list = await harness.http
+      .post('/api/imports/teachers?dryRun=false')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .attach('file', Buffer.from(`Prénom,Nom,Email\n${line}`), 'teachers.csv')
+      .expect(201);
+
+    expect(list.body.accounts).toHaveLength(1);
+    for (const { email, tempPassword } of [opened.body, ...list.body.accounts]) {
+      const session = await login(email, tempPassword).expect(200);
+      expect(session.body.user).toMatchObject({ locale: 'ar' });
+    }
+  });
+
   describe('address already taken', () => {
     it('stores the address in lower case and recognises it whatever the case', async () => {
       const email = harness.email('Mixed.Case');
@@ -129,7 +150,7 @@ describe('Accounts created by a school (e2e)', () => {
 
       const res = await create('parents', person({ email: email.toUpperCase() })).expect(409);
 
-      expect(res.body.code).toBe('EMAIL_ALREADY_USED');
+      expect(res.body).toMatchObject({ code: 'EMAIL_ALREADY_USED', role: 'TEACHER' });
       expect(res.body.message).toMatch(/enseignant/i);
     });
 

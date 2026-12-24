@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 
 import { LegalDocument } from '@/components/legal/legal-document';
+import type { Locale } from '@/i18n';
 import { PRIVACY } from '@/lib/legal/content';
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/fr/legal/privacy' },
 };
 
-export default function PrivacyPage({ params: { locale } }: { params: { locale: string } }) {
+export default function PrivacyPage({ params: { locale } }: { params: { locale: Locale } }) {
   setRequestLocale(locale);
   return <LegalDocument doc={PRIVACY} />;
 }

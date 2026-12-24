@@ -64,6 +64,11 @@ describe('useTenantStore', () => {
       expect(brand.emailHeaderColor).toBe(DEFAULT_BRAND.emailHeaderColor);
     });
 
+    it('leaves out a colour that nothing can be painted with', () => {
+      useTenantStore.getState().setTenant('ecole-demo', 'École Demo', { primaryColor: '#fff' });
+      expect(useTenantStore.getState().brand).toEqual(DEFAULT_BRAND);
+    });
+
     it('uses DEFAULT_BRAND when an empty partial brand is provided', () => {
       useTenantStore.getState().setTenant('ecole-demo', 'École Demo', {});
       expect(useTenantStore.getState().brand).toEqual(DEFAULT_BRAND);

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { clientSources } from '@/lib/api/__tests__/client-sources';
+
 import { Modal, ModalActions } from '../modal';
 
 type ExampleProps = Partial<Omit<ComponentProps<typeof Modal>, 'open' | 'children'>> & {
@@ -159,6 +161,26 @@ describe('Modal', () => {
     expect(backGesture.defaultPrevented).toBe(true);
   });
 
+  it('keeps what was typed from a slip of Escape, of a finger or of the back gesture', async () => {
+    const { user, dialog } = await openExample();
+    await user.type(screen.getByLabelText('Nom'), 'CP-A');
+
+    await user.keyboard('{Escape}');
+    await user.click(dialog);
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.getByLabelText('Nom')).toHaveValue('CP-A');
+
+    await user.click(screen.getByRole('button', { name: 'Fermer la fenêtre' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('still closes with Escape after a search when it says that nothing can be lost', async () => {
+    const { user } = await openExample({ dismissible: true });
+    await user.type(screen.getByLabelText('Nom'), 'Lina');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('can always be closed with its own buttons, even when it is not dismissible', async () => {
     const { user } = await openExample({ dismissible: false });
     await user.click(screen.getByRole('button', { name: 'Fermer la fenêtre' }));
@@ -183,6 +205,28 @@ describe('Modal', () => {
     dialog.close();
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  // Chrome does so at the second press of the back button of a phone, whatever the page answers.
+  it('opens again when the browser closes it on its own after something was typed', async () => {
+    const onClose = vi.fn();
+    const { user, dialog } = await openExample({ onClose });
+    await user.type(screen.getByLabelText('Nom'), 'CP-A');
+
+    dialog.close();
+
+    await waitFor(() => expect(dialog).toHaveAttribute('open'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Nom')).toHaveValue('CP-A');
+    expect(screen.getByLabelText('Nom')).toHaveFocus();
+  });
+
+  it('is never told that it may close because nothing is being sent', () => {
+    const careless = clientSources
+      .filter(({ code }) => /dismissible=\{![\w.]*(isPending|isSaving)\}/.test(code))
+      .map(({ path }) => path);
+
+    expect(careless).toEqual([]);
   });
 
   it('leaves Escape to a control inside that uses it', async () => {

@@ -1,149 +1,93 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Loader2, MailCheck } from 'lucide-react';
-import { Link } from '@/i18n/routing';
+import { MailCheck } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/form';
 import { forgotPassword } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import {
-  forgotPasswordSchema,
-  type ForgotPasswordFormValues,
-} from '@/lib/validation/auth.schemas';
+import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/lib/validation/auth.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { ResultTitle } from '../_components/result-title';
+import { AuthCard } from '../_components/auth-card';
+import { Refusal } from '../_components/refusal';
+import { useAuthPath, useSchoolOfAddress } from '../_components/school-of-address';
+import { SubmitButton } from '../_components/submit-button';
+import { TextField } from '../_components/text-field';
 
-export default function ForgotPasswordPage() {
+interface AddressFormProps {
+  /** Back from a first try: the person is about to type another address. */
+  isAgain: boolean;
+  onSent: () => void;
+}
+
+function AddressForm({ isAgain, onSent }: AddressFormProps) {
+  const t = useTranslations('auth');
+  const tFields = useTranslations('fields');
+  const authPath = useAuthPath();
+  const school = useSchoolOfAddress();
   const errorMessage = useErrorMessage();
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-
+  const [error, setError] = useState<unknown>(null);
   const form = useForm<ForgotPasswordFormValues>({
-    resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: { email: '', tenantSlug: '' },
+    resolver: useSchemaResolver(forgotPasswordSchema),
+    defaultValues: { email: '', tenantSlug: school?.slug ?? '' },
   });
 
-  async function onSubmit(values: ForgotPasswordFormValues) {
-    setServerError(null);
+  async function send(values: ForgotPasswordFormValues) {
+    setError(null);
     try {
       await forgotPassword(values);
-      setSubmitted(true);
+      onSent();
     } catch (err) {
-      setServerError(errorMessage(err));
+      setError(err);
     }
   }
 
-  if (submitted) {
-    return (
-      <Card>
-        <CardHeader>
-          <ResultTitle>
-            <MailCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            Email envoyé
-          </ResultTitle>
-          <CardDescription>
-            Si un compte existe à cette adresse, vous recevrez un email avec un lien
-            de réinitialisation.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Vous n&apos;avez rien reçu ? Vérifiez vos spams, puis essayez de saisir
-            à nouveau votre adresse.
-          </p>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2">
-          <Button variant="outline" className="w-full" onClick={() => setSubmitted(false)}>
-            Saisir une autre adresse
-          </Button>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Retour à la connexion
-          </Link>
-        </CardFooter>
-      </Card>
-    );
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Mot de passe oublié</CardTitle>
-        <CardDescription>
-          Saisissez l&apos;adresse email associée à votre compte. Nous vous enverrons
-          un lien pour choisir un nouveau mot de passe.
-        </CardDescription>
-      </CardHeader>
+    <AuthCard title={t('forgot.title')} description={t('forgot.text')}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-4">
-            {serverError && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription>{serverError}</AlertDescription>
-              </Alert>
-            )}
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="vous@exemple.fr"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              )}
-              Envoyer le lien
-            </Button>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Retour à la connexion
-            </Link>
-          </CardFooter>
+        <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-5">
+          {Boolean(error) && <Refusal>{errorMessage(error)}</Refusal>}
+          <TextField
+            control={form.control}
+            name="email"
+            label={tFields('email')}
+            type="email"
+            autoComplete="email"
+            dir="ltr"
+            autoFocus={isAgain}
+          />
+          <SubmitButton isSending={form.formState.isSubmitting}>{t('forgot.send')}</SubmitButton>
         </form>
       </Form>
-    </Card>
+      <BackLink href={authPath('login')} label={t('back')} />
+    </AuthCard>
   );
+}
+
+/** Says the same whether the address has an account or not: anybody can type one. */
+function LinkSent({ onAgain }: { onAgain: () => void }) {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
+
+  return (
+    <AuthCard title={t('forgot.sent')} icon={MailCheck} isResult description={t('forgot.sentText')}>
+      <p className="text-sm text-muted-foreground">{t('forgot.nothing')}</p>
+      <Button variant="outline" className="w-full" onClick={onAgain}>
+        {t('forgot.again')}
+      </Button>
+      <BackLink href={authPath('login')} label={t('back')} />
+    </AuthCard>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  const [step, setStep] = useState<'first' | 'sent' | 'again'>('first');
+
+  if (step === 'sent') return <LinkSent onAgain={() => setStep('again')} />;
+  return <AddressForm isAgain={step === 'again'} onSent={() => setStep('sent')} />;
 }

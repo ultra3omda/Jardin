@@ -14,12 +14,18 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { BlankToNull } from '../../student-health/shared/request-fields';
+
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export class CreateBusStopDto {
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(120) name!: string;
   @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) order!: number;
-  @ApiPropertyOptional({ example: '07:15' }) @IsOptional() @Matches(HHMM) pickupTime?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '07:15' })
+  @IsOptional()
+  @BlankToNull()
+  @Matches(HHMM)
+  pickupTime?: string | null;
 }
 
 export class CreateBusRouteDto {
@@ -28,7 +34,12 @@ export class CreateBusRouteDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) driverPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) vehiclePlate?: string;
   @ApiProperty({ example: '07:15' }) @Matches(HHMM) departureTime!: string;
-  @ApiPropertyOptional({ example: '16:45' }) @IsOptional() @Matches(HHMM) returnTime?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '16:45' })
+  @IsOptional()
+  @BlankToNull()
+  @Matches(HHMM)
+  returnTime?: string | null;
+
   @ApiPropertyOptional({ enum: RouteStatus }) @IsOptional() @IsEnum(RouteStatus) status?: RouteStatus;
   @ApiPropertyOptional({ minimum: 1 }) @IsOptional() @IsInt() @Min(1) capacity?: number;
 
@@ -46,7 +57,12 @@ export class UpdateBusRouteDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) driverPhone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) vehiclePlate?: string;
   @ApiPropertyOptional({ example: '07:15' }) @IsOptional() @Matches(HHMM) departureTime?: string;
-  @ApiPropertyOptional({ example: '16:45' }) @IsOptional() @Matches(HHMM) returnTime?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, example: '16:45' })
+  @IsOptional()
+  @BlankToNull()
+  @Matches(HHMM)
+  returnTime?: string | null;
+
   @ApiPropertyOptional({ enum: RouteStatus }) @IsOptional() @IsEnum(RouteStatus) status?: RouteStatus;
   @ApiPropertyOptional({ minimum: 1 }) @IsOptional() @IsInt() @Min(1) capacity?: number;
 }
@@ -69,7 +85,7 @@ export class BusRouteResponseDto {
   @ApiProperty({ enum: RouteStatus }) status!: RouteStatus;
   @ApiPropertyOptional() capacity?: number | null;
   @ApiProperty({ type: [BusStopResponseDto] }) stops!: BusStopResponseDto[];
-  @ApiProperty() assignmentCount!: number;
+  @ApiProperty({ description: 'Current pupils who ride the line' }) assignmentCount!: number;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
 }

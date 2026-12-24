@@ -1,0 +1,22 @@
+{
+  "devices": {
+    "title": "Dispositivos conectados",
+    "intro": "Los teléfonos y ordenadores donde tu cuenta está abierta. Cierra la sesión en los que no reconozcas y cambia después tu contraseña.",
+    "loading": "Cargando los dispositivos…",
+    "lastUse": "Última actividad: {moment}",
+    "lastUseFrom": "Última actividad: {moment}, desde la dirección <address>{ip}</address>",
+    "signOut": "Cerrar sesión",
+    "signOutOf": "Cerrar sesión en {device}",
+    "on": "{program} en {system}",
+    "app": "Aplicación Klasso",
+    "iphoneOrIpad": "iPhone o iPad",
+    "unknown": "Dispositivo desconocido"
+  },
+  "closing": {
+    "question": "¿Eliminar tu cuenta?",
+    "text": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Tus próximas citas se cancelarán. Tu centro conserva los expedientes escolares y las facturas donde figura tu nombre.",
+    "password": "Tu contraseña actual",
+    "confirm": "Eliminar mi cuenta",
+    "running": "Eliminando…"
+  }
+}

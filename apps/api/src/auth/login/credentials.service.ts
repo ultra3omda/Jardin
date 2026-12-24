@@ -104,10 +104,12 @@ export class CredentialsService {
   private pickOne(matches: readonly AccountWithSchool[]): AccountWithSchool {
     const [first, ...others] = matches;
     if (others.length === 0 || first!.tenantId === null) return first!;
+    const schools = matches.flatMap(({ tenant }) => (tenant ? [tenant] : []));
     throw new BadRequestException({
       code: 'TENANT_SLUG_REQUIRED',
       message: 'Multiple accounts match this email. Specify tenantSlug.',
-      availableTenantSlugs: matches.flatMap(({ tenant }) => (tenant ? [tenant.slug] : [])),
+      availableTenantSlugs: schools.map(({ slug }) => slug),
+      availableTenants: schools.map(({ slug, name }) => ({ slug, name })),
     });
   }
 }

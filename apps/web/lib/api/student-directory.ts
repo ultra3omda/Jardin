@@ -1,7 +1,7 @@
 'use client';
 
+import { matchesSearch } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { UseResourceResult } from '@/lib/hooks/use-resource';
@@ -57,31 +57,10 @@ export function useStudentDirectory({
   return {
     data: isActive ? query.data : undefined,
     isLoading: !isHydrated || (isActive && query.isPending),
-    isError: query.isError,
-    error: query.error,
+    isError: query.isLoadingError,
+    error: query.isLoadingError ? query.error : null,
     refetch: () => void query.refetch(),
   };
-}
-
-/** Turns a pupil id into a name to display, for tables whose rows only carry the id. */
-export function useStudentNames(): (studentId: string) => string {
-  const { data, isError } = useStudentDirectory();
-  const names = useMemo(
-    () => data && new Map(data.map((s) => [s.id, `${s.firstName} ${s.lastName}`])),
-    [data],
-  );
-
-  return (studentId) => {
-    if (names) return names.get(studentId) ?? 'Ancien élève';
-    return isError ? 'Nom indisponible' : '…';
-  };
-}
-
-/** Accents of Latin letters, then the hamza and vowel marks of Arabic, once decomposed (NFD). */
-const COMBINING_MARKS = /[\u0300-\u036f\u064b-\u065f\u0670]/g;
-
-function fold(text: string): string {
-  return text.normalize('NFD').replace(COMBINING_MARKS, '').toLowerCase();
 }
 
 /** The pupils whose name contains every typed word, whatever the order, the accents and the case. */
@@ -89,9 +68,5 @@ export function searchStudents(
   students: StudentDirectoryEntry[],
   typed: string,
 ): StudentDirectoryEntry[] {
-  const words = fold(typed).split(/\s+/);
-  return students.filter((s) => {
-    const name = fold(`${s.firstName} ${s.lastName}`);
-    return words.every((word) => name.includes(word));
-  });
+  return students.filter((s) => matchesSearch(`${s.firstName} ${s.lastName}`, typed));
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import type { TenantBrand } from '@ecole-saas/shared';
+import type { Locale, TenantBrand } from '@ecole-saas/shared';
 
 import type { AuthSessionResponse, MeResponse } from '@/lib/auth/types';
 import type {
@@ -37,14 +37,22 @@ export type DemoPersona =
   | 'parent-primary'
   | 'parent-kindergarten'
   | 'staff'
-  | 'super-admin';
+  | 'staff-kindergarten';
 
 export async function demoLogin(persona: DemoPersona): Promise<AuthSessionResponse> {
   return apiPostPublic(`${PROXY_BASE}/demo-login`, { persona });
 }
 
-export async function register(values: RegisterFormValues): Promise<AuthSessionResponse> {
-  return apiPostPublic(`${PROXY_BASE}/register`, values);
+/** The account opens in the language of the page, and so does a school that is created with it. */
+export async function register(
+  { tenant, admin, ...invitation }: RegisterFormValues,
+  locale: Locale,
+): Promise<AuthSessionResponse> {
+  return apiPostPublic(`${PROXY_BASE}/register`, {
+    ...invitation,
+    ...(tenant && { tenant: { ...tenant, locale } }),
+    admin: { ...admin, locale },
+  });
 }
 
 export async function refresh(): Promise<AuthSessionResponse> {
@@ -122,13 +130,8 @@ export async function revokeSession(accessToken: string, sessionId: string): Pro
   return apiDelete(`${USERS_PROXY_BASE}/me/sessions/${sessionId}`, accessToken);
 }
 
-export interface ExportResultResponse {
-  key: string;
-  downloadUrl: string;
-  expiresAt: string;
-}
-
-export async function requestDataExport(accessToken: string): Promise<ExportResultResponse> {
+/** Everything kept about the person signed in, as one document. */
+export async function exportOwnData(accessToken: string): Promise<Record<string, unknown>> {
   return apiPost(`${USERS_PROXY_BASE}/me/export`, accessToken);
 }
 

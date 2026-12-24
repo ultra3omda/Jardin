@@ -1,7 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-const SANS_SERIF = "'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
-
 const bodyStyle: CSSProperties = {
   margin: 0,
   minHeight: '100vh',
@@ -9,7 +7,7 @@ const bodyStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   background: '#f4f4ef',
-  fontFamily: SANS_SERIF,
+  fontFamily: "'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
 const cardStyle: CSSProperties = {

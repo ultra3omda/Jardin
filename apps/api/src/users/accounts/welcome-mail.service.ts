@@ -1,14 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Tenant } from '@prisma/client';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { ResendService } from '../../common/email/resend.service';
-import { WelcomeAccountEmail } from '../../common/email/templates/welcome-account';
+import {
+  WelcomeAccountEmail,
+  welcomeAccountSubject,
+} from '../../common/email/templates/welcome-account';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
+import { schoolSender } from '../../notifications/delivery/school-sender';
 
 const LINK_TTL_DAYS = 7;
 const LINK_TTL_MS = LINK_TTL_DAYS * 24 * 60 * 60 * 1000;
@@ -25,7 +30,7 @@ export interface WelcomeMailRecipient {
   firstName: string;
 }
 
-type School = Pick<Tenant, 'id' | 'name' | 'slug' | 'brand'>;
+type School = Pick<Tenant, 'id' | 'name' | 'slug' | 'brand' | 'locale'>;
 
 /**
  * Tells people their school has opened an account for them, with a link to
@@ -43,6 +48,7 @@ export class WelcomeMailService implements OnModuleDestroy {
     private readonly tenantContext: TenantContextService,
     private readonly passwordLinks: PasswordLinksService,
     private readonly resend: ResendService,
+    private readonly config: ConfigService,
   ) {}
 
   onModuleDestroy(): void {
@@ -61,7 +67,7 @@ export class WelcomeMailService implements OnModuleDestroy {
   ): Promise<void> {
     const school = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { id: true, name: true, slug: true, brand: true },
+      select: { id: true, name: true, slug: true, brand: true, locale: true },
     });
     if (!school) return;
 
@@ -70,11 +76,6 @@ export class WelcomeMailService implements OnModuleDestroy {
       if (this.isStopping) return;
       await this.sendOne(school, recipient);
     }
-  }
-
-  /** The last of a long list waits for minutes: the account may be gone by then. */
-  private async isStillOpen(userId: string): Promise<boolean> {
-    return (await this.prisma.user.count({ where: { id: userId, deletedAt: null } })) > 0;
   }
 
   /** One pace for the whole service: two imports at once must not add up. */
@@ -87,24 +88,28 @@ export class WelcomeMailService implements OnModuleDestroy {
 
   private async sendOne(school: School, recipient: WelcomeMailRecipient): Promise<void> {
     try {
-      if (!(await this.isStillOpen(recipient.id))) return;
-      const passwordUrl = await this.passwordLinks.mint(
-        { id: recipient.id, tenantSlug: school.slug },
+      const { id, email } = recipient;
+      const passwordUrl = await this.passwordLinks.mintFor(
+        { id, email, tenantSlug: school.slug },
         LINK_TTL_MS,
       );
-      const storedBrand = (school.brand ?? {}) as Partial<TenantBrand>;
+      // The last of a long list waits for minutes: closed or corrected since, it is not for them.
+      if (!passwordUrl) return;
       const result = await this.resend.send({
         tenantId: school.id,
         kind: 'welcome',
+        from: schoolSender(school.name, this.config.getOrThrow<string>('email.from')),
         to: recipient.email,
-        subject: `${school.name} vous a ouvert un compte`,
+        // Whoever has never signed in has not chosen a language: the school's is the best guess.
+        subject: welcomeAccountSubject(school.locale, school.name),
         template: createElement(WelcomeAccountEmail, {
+          locale: school.locale,
           firstName: recipient.firstName,
           schoolName: school.name,
           passwordUrl,
           loginUrl: this.passwordLinks.loginUrl(school.slug),
           expiresInDays: LINK_TTL_DAYS,
-          brand: { ...DEFAULT_BRAND, ...storedBrand },
+          brand: brandOf(school.brand),
         }),
       });
       if (!result.success) {

@@ -1,92 +1,99 @@
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { isoDateIn } from '@ecole-saas/shared';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
-import { submissionLabel, useChildrenHomework, type SubmissionStatus } from '@/lib/api/homework';
+import { colors, radius } from '@klasso/ui-mobile';
+import { AttachmentLink } from '@/components/school-life/attachment-link';
+import { PagedCards } from '@/components/school-life/paged-cards';
+import { StatusChip } from '@/components/school-life/status-chip';
+import { WrittenText } from '@/components/ui/written-text';
+import {
+  lineOfChild,
+  submissionLabel,
+  useChildrenHomework,
+  type ChildHomework,
+  type SubmissionStatus,
+} from '@/lib/api/homework';
+import { formatLongDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
 const STATUS_COLOR: Record<SubmissionStatus, string> = {
-  PENDING: '#d97706',
-  SUBMITTED: '#059669',
-  LATE: '#ef4444',
+  PENDING: colors.warning,
+  SUBMITTED: colors.success,
+  LATE: colors.danger,
 };
-
-function fmt(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long' });
-}
 
 /** Devoirs des enfants du parent, avec l'échéance et le statut de chacun. */
 export default function ParentHomeworkScreen() {
-  const { data, isLoading, isError, refetch } = useChildrenHomework();
-  const items = data?.items ?? [];
-
+  const { t } = useTranslation();
+  const list = useChildrenHomework();
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
     >
-      {isLoading ? (
-        <View style={{ gap: 10 }} accessibilityRole="progressbar">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={110} radius={radius.lg} />
-          ))}
-        </View>
-      ) : isError ? (
-        <ErrorState
-          message="Impossible de charger les devoirs."
-          onRetry={() => {
-            void refetch();
-          }}
-        />
-      ) : items.length === 0 ? (
-        <EmptyState icon="reader-outline" title="Aucun devoir" description="Aucun devoir à venir pour vos enfants." />
-      ) : (
-        items.map((hw) => (
-          <View
-            key={`${hw.id}-${hw.studentId}`}
-            style={{
-              backgroundColor: colors.white,
-              borderRadius: radius.lg,
-              borderWidth: 1,
-              borderColor: colors.paper[100],
-              padding: 14,
-              marginBottom: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{hw.title}</Text>
-              <View
-                style={{
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                  borderRadius: 6,
-                  backgroundColor: STATUS_COLOR[hw.status] + '18',
-                }}
-              >
-                <Text style={{ fontSize: 11, fontWeight: '700', color: STATUS_COLOR[hw.status] }}>
-                  {submissionLabel(hw.status)}
-                </Text>
-              </View>
-            </View>
-            <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3 }}>
-              {hw.studentName} · {hw.className}
-              {hw.subjectName ? ` · ${hw.subjectName}` : ''}
-            </Text>
-            <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 8 }}>{hw.instructions}</Text>
-            <Text style={{ fontSize: 12, color: colors.ambre[700], fontWeight: '600', marginTop: 8, textTransform: 'capitalize' }}>
-              À rendre : {fmt(hw.dueDate)}
-            </Text>
-            {hw.attachmentUrl ? (
-              <Pressable
-                onPress={() => hw.attachmentUrl && void Linking.openURL(hw.attachmentUrl)}
-                accessibilityRole="link"
-                accessibilityLabel="Ouvrir la pièce jointe"
-                style={{ marginTop: 8 }}
-              >
-                <Text style={{ fontSize: 13, color: colors.ambre[600], fontWeight: '600' }}>📎 Pièce jointe</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ))
-      )}
+      <PagedCards
+        list={list}
+        keyOf={lineOfChild}
+        failure={t('homework.notLoaded')}
+        empty={{
+          icon: 'reader-outline',
+          title: t('homework.none'),
+          description: t('homework.noneForParents'),
+        }}
+        nextLabel={t('homework.earlier')}
+      >
+        {(homework) => <ChildHomeworkCard homework={homework} />}
+      </PagedCards>
     </ScrollView>
+  );
+}
+
+/**
+ * Many teachers do not record what is handed in: once the day has passed, nothing
+ * tells whether the child did the work, and "À rendre" would worry for nothing.
+ */
+function useStatusOf({ status, recorded, dueDate }: ChildHomework) {
+  const { t } = useTranslation();
+  const today = isoDateIn(useSchoolTimeZone());
+  const isUnknown = !recorded && dueDate.slice(0, 10) < today;
+  return isUnknown
+    ? { label: t('homework.duePassed'), color: colors.ink[500] }
+    : { label: submissionLabel(status), color: STATUS_COLOR[status] };
+}
+
+function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
+  const { t } = useTranslation();
+  const { title, studentName, className, subjectName, instructions, attachmentUrl } = homework;
+  return (
+    <View
+      style={{
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        padding: 14,
+        marginBottom: 10,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text
+          accessibilityRole="header"
+          style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
+        >
+          {title}
+        </Text>
+        <StatusChip {...useStatusOf(homework)} />
+      </View>
+      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3 }}>
+        {[studentName, className, subjectName].filter(Boolean).join(' · ')}
+      </Text>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
+        {instructions}
+      </WrittenText>
+      <Text style={{ fontSize: 13, color: colors.ink[900], fontWeight: '600', marginTop: 8 }}>
+        {t('homework.due', { day: formatLongDay(homework.dueDate) })}
+      </Text>
+      <AttachmentLink address={attachmentUrl} />
+    </View>
   );
 }

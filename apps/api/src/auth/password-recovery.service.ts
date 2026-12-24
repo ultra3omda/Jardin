@@ -3,13 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { ResendService } from '../common/email/resend.service';
-import { ResetPasswordEmail } from '../common/email/templates/reset-password';
+import { ResetPasswordEmail, resetPasswordSubject } from '../common/email/templates/reset-password';
 import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
+import { schoolSender } from '../notifications/delivery/school-sender';
 import { normalizeEmail } from '../users/accounts/new-account';
 import { AccountSessionsService } from './core/account-sessions.service';
 import { AuthTrailService } from './core/auth-trail.service';
@@ -24,6 +25,7 @@ const RECIPIENT_SELECT = {
   id: true,
   email: true,
   firstName: true,
+  locale: true,
   tenant: { select: { id: true, name: true, slug: true, brand: true } },
 } satisfies Prisma.UserSelect;
 
@@ -159,20 +161,22 @@ export class PasswordRecoveryService {
 
   /** @returns why the mail did not leave, or null when it did. */
   private async mailLink(
-    { email, firstName, tenant }: Recipient,
+    { email, firstName, locale, tenant }: Recipient,
     { url }: PasswordLink,
   ): Promise<string | null> {
-    const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
     try {
       const { success, error = 'unknown' } = await this.resend.send({
         tenantId: tenant?.id ?? null,
         kind: 'password-reset',
+        from:
+          tenant?.name && schoolSender(tenant.name, this.config.getOrThrow<string>('email.from')),
         to: email,
-        subject: `Réinitialisation de votre mot de passe — ${tenant?.name ?? 'Klasso'}`,
+        subject: resetPasswordSubject(locale, tenant?.name),
         template: createElement(ResetPasswordEmail, {
+          locale,
           firstName,
           resetUrl: url,
-          brand: { ...DEFAULT_BRAND, ...storedBrand },
+          brand: brandOf(tenant?.brand),
           tenantName: tenant?.name,
         }),
       });

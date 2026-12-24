@@ -24,6 +24,11 @@ function focusFirst(container: HTMLElement | null | undefined): boolean {
   });
 }
 
+function open(dialog: HTMLDialogElement, focusWithin: HTMLElement | null | undefined): void {
+  dialog.showModal();
+  if (!focusFirst(focusWithin)) focusFirst(dialog);
+}
+
 export interface ModalDialogOptions {
   /** The user, or the browser itself, asks to close: stop rendering the dialog. */
   onClose: () => void;
@@ -51,9 +56,8 @@ export function useModalDialog({ onClose, dismissible = true, focusWithin }: Mod
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement as HTMLElement | null;
-    dialog.showModal();
+    open(dialog, focusWithin?.current);
     const forgetDialog = registerDialog(dialog);
-    if (!focusFirst(focusWithin?.current)) focusFirst(dialog);
     return () => {
       forgetDialog();
       dialog.close();
@@ -83,7 +87,10 @@ export function useModalDialog({ onClose, dismissible = true, focusWithin }: Mod
     onClose: (event: SyntheticEvent<HTMLDialogElement>) => {
       const dialog = event.currentTarget;
       const closedByBrowser = event.target === dialog && !dialog.open && dialog.isConnected;
-      if (closedByBrowser) onClose();
+      if (!closedByBrowser) return;
+      // At the second press of the back button of a phone, Chrome closes it without asking.
+      if (dismissible) onClose();
+      else open(dialog, focusWithin?.current);
     },
     onMouseDown: (event: MouseEvent<HTMLDialogElement>) => {
       pressStartedAround.current = event.target === event.currentTarget;

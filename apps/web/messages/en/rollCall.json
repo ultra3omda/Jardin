@@ -1,0 +1,30 @@
+{
+  "count": "{count, plural, one {{count} attendance record} other {{count} attendance records}}",
+  "status": {
+    "PRESENT": "Present",
+    "ABSENT": "Absent",
+    "LATE": "Late",
+    "EXCUSED": "Excused"
+  },
+  "title": "Attendance",
+  "intro": "{schoolType, select, kindergarten {Mark who is absent or late, then save: the other children are present.} other {Mark who is absent or late, then save: the other students are present.}}",
+  "introRead": "{schoolType, select, kindergarten {See the roll call of each group.} other {See the roll call of each class.}}",
+  "noClassHint": "{schoolType, select, kindergarten {The roll is called group by group: the school management must create the groups first.} other {The roll is called class by class: the school management must create the classes first.}}",
+  "noStudentHint": "{schoolType, select, kindergarten {Choose another group, or add children to this one from their file.} other {Choose another class, or add students to this one from their file.}}",
+  "leaveQuestion": "Leave without saving the roll call?",
+  "notLoaded": "{schoolType, select, kindergarten {The roll call of this group could not be loaded. {reason}} other {The roll call of this class could not be loaded. {reason}}}",
+  "neverSaved": "The roll call has not been saved yet.",
+  "notMarked": "{schoolType, select, kindergarten {Children not marked yet: {number}.} other {Students not marked yet: {number}.}}",
+  "lastSaved": "Last saved: {at}, by {by}.",
+  "notSaved": "The roll call has not been saved.",
+  "save": "Save the roll call",
+  "notMarkedYet": "Not marked yet",
+  "markedIn": "Marked in {name} ({year})",
+  "family": {
+    "title": "My children's attendance",
+    "intro": "See when your children were present or absent.",
+    "notLoaded": "The attendance could not be loaded.",
+    "empty": "No attendance records",
+    "emptyHint": "Your children's attendance will appear here."
+  }
+}

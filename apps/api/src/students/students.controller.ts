@@ -1,3 +1,4 @@
+import type { Locale } from '@ecole-saas/shared';
 import {
   Body,
   Controller,
@@ -21,6 +22,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 
@@ -28,21 +30,24 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { LocalePipe } from '../common/http/locale.pipe';
+import { inWordsOf, refusal } from '../imports/refusal';
+import { importTexts } from '../imports/texts';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
-import {
-  CreateStudentDto,
-  ListStudentsQueryDto,
-  ListStudentsResponseDto,
-  MyChildDto,
-  StudentResponseDto,
-  UpdateStudentDto,
-} from './dto/student.dto';
+import { ExportedStudentsDto, ExportStudentsDto } from './dto/student-export.dto';
+import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
+import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
+import { StudentArchiveService } from './student-archive.service';
 import { StudentDirectoryService } from './student-directory.service';
-import { StudentsBulkImportService } from './students-bulk-import.service';
+import { MAX_PUPILS_FILE_BYTES, StudentsBulkImportService } from './students-bulk-import.service';
+import { StudentsExportService } from './students-export.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
+
+/** Reading a whole file and comparing it with the school keeps the server busy for seconds. */
+const FILES = { default: { limit: 20, ttl: 60_000 } };
 
 /**
  * V2 — Module Élèves : Controller REST.
@@ -52,7 +57,9 @@ import { StudentsService } from './students.service';
  *  - GET    /students/:id        → idem
  *  - POST   /students            → SCHOOL_ADMIN
  *  - PATCH  /students/:id        → SCHOOL_ADMIN
- *  - DELETE /students/:id        → SCHOOL_ADMIN (soft-delete)
+ *  - DELETE /students/:id        → SCHOOL_ADMIN (archive)
+ *  - POST   /students/:id/restore → SCHOOL_ADMIN
+ *  - POST   /students/export     → SCHOOL_ADMIN (tracé)
  */
 @ApiTags('students')
 @ApiBearerAuth('access-token')
@@ -60,29 +67,51 @@ import { StudentsService } from './students.service';
 export class StudentsController {
   constructor(
     private readonly students: StudentsService,
+    private readonly archive: StudentArchiveService,
     private readonly bulkImport: StudentsBulkImportService,
+    private readonly exporter: StudentsExportService,
     private readonly photo: StudentsPhotoService,
     private readonly studentDirectory: StudentDirectoryService,
   ) {}
 
   @Post('bulk-import')
+  @Throttle(FILES)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PUPILS_FILE_BYTES } }))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
-      'Bulk import students from CSV (SCHOOL_ADMIN only). dryRun=true by default — explicit ?dryRun=false to commit.',
+      'Bulk import students from CSV or Excel (SCHOOL_ADMIN only). dryRun=true by default — explicit ?dryRun=false to commit.',
+    description:
+      'Every line gets a verdict. Nothing is written while one is an `error`; a pupil already registered is left as is.',
   })
   @ApiResponse({ status: 200, type: BulkImportResponseDto })
-  async bulkImportCsv(
+  async bulkImportFile(
     @CurrentUser() user: AuthenticatedUser,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined,
     @Query('dryRun') dryRun: string | undefined,
+    @Query('locale', LocalePipe) locale: Locale,
     @Req() req: Request,
   ): Promise<BulkImportResponseDto> {
-    const isDryRun = dryRun !== 'false';
-    return this.bulkImport.importCsv(file.buffer, isDryRun, user, getRequestMeta(req));
+    if (!file) throw inWordsOf(importTexts(locale), refusal('FILE_REQUIRED'));
+    const meta = getRequestMeta(req);
+    return this.bulkImport.importFile(file, { user, dryRun: dryRun !== 'false', locale, meta });
+  }
+
+  @Post('export')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({
+    summary: 'The rows of a CSV export (SCHOOL_ADMIN only). Leaves a trace of who took which pupils',
+  })
+  @ApiResponse({ status: 200, type: ExportedStudentsDto })
+  exportStudents(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() { studentIds }: ExportStudentsDto,
+    @Req() req: Request,
+  ): Promise<ExportedStudentsDto> {
+    return this.exporter.export(studentIds, user, getRequestMeta(req));
   }
 
   @Post()
@@ -101,7 +130,8 @@ export class StudentsController {
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF)
   @ApiOperation({
-    summary: 'List students (scoped by tenant; PARENT filtered by parentEmail)',
+    summary:
+      'List the pupils of today, or those who left, or the archive (PARENT: linked children only)',
   })
   @ApiResponse({ status: 200, type: ListStudentsResponseDto })
   async list(
@@ -136,7 +166,10 @@ export class StudentsController {
 
   @Get(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STAFF)
-  @ApiOperation({ summary: 'Get student by id (PARENT must own the row)' })
+  @ApiOperation({
+    summary:
+      'Get the file of a pupil. PARENT: linked children only. TEACHER: no family details, medical notes for their own classes only.',
+  })
   @ApiResponse({ status: 200, type: StudentResponseDto })
   async getById(
     @CurrentUser() user: AuthenticatedUser,
@@ -161,14 +194,27 @@ export class StudentsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Soft-delete a student (SCHOOL_ADMIN only)' })
+  @ApiOperation({ summary: 'Archive a student (SCHOOL_ADMIN only)' })
   @ApiResponse({ status: 204 })
   async softDelete(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Req() req: Request,
   ): Promise<void> {
-    await this.students.softDelete(id, user, getRequestMeta(req));
+    await this.archive.archive(id, user, getRequestMeta(req));
+  }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({ summary: 'Bring an archived student back (SCHOOL_ADMIN only)' })
+  @ApiResponse({ status: 200, type: StudentResponseDto })
+  async restore(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<StudentResponseDto> {
+    return this.archive.restore(id, user, getRequestMeta(req));
   }
 
   @Post(':id/photo-upload-url')

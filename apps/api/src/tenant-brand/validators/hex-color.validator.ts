@@ -20,7 +20,7 @@ export class IsHexColorConstraint implements ValidatorConstraintInterface {
     return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   }
   defaultMessage(args: ValidationArguments): string {
-    return `${args.property} doit être un hex #RRGGBB (ex: #4f46e5)`;
+    return `${args.property} doit être un hex #RRGGBB (ex: #0b7375)`;
   }
 }
 

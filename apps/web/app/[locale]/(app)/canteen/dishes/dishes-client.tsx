@@ -1,18 +1,27 @@
 'use client';
 
+import { UtensilsCrossed } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { PageHeader } from '@/components/ui/page-header';
+import { ReservedTo } from '@/components/ui/reserved-to';
 import {
+  deleteDish,
+  DISH_READERS,
   useDishes,
   useUpdateDish,
-  useDeleteDish,
   type Dish,
 } from '@/lib/api/canteen-reservation';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
-import { CreateDishModal } from './create-dish-modal';
-
-const TABLE_COLUMNS = ['Plat', 'Ingrédients', 'Allergènes', 'Statut', 'Actions'];
+import { DishModal } from './create-dish-modal';
 
 function TagList({ values, tone }: { values: string[]; tone: 'neutral' | 'warning' }) {
   if (values.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
@@ -32,22 +41,27 @@ function TagList({ values, tone }: { values: string[]; tone: 'neutral' | 'warnin
 }
 
 export function DishesClient() {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const toast = useToast();
+  const errorMessage = useErrorMessage();
   const user = useAuthStore((s) => s.user);
 
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   const { data, isLoading, isError, refetch } = useDishes();
   const updateMutation = useUpdateDish();
-  const deleteMutation = useDeleteDish();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Dish | null>(null);
   const [deleting, setDeleting] = useState<Dish | null>(null);
 
   if (!canManage) {
     return (
-      <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        Accès non autorisé : la gestion des plats est réservée à la direction et au personnel.
+      <div className="space-y-6">
+        <PageHeader title={t('dishesTitle')} />
+        <ReservedTo people="staff" />
       </div>
     );
   }
@@ -56,80 +70,53 @@ export function DishesClient() {
     updateMutation.mutate(
       { id: dish.id, data: { active: !dish.active } },
       {
-        onSuccess: () =>
-          toast.success(dish.active ? 'Plat désactivé.' : 'Plat activé.'),
-        onError: () => toast.error('Action impossible.'),
+        onSuccess: () => toast.success(t(dish.active ? 'dishDisabled' : 'dishEnabled')),
+        onError: (error) => toast.error(errorMessage(error)),
       },
     );
   }
 
-  function confirmDelete() {
-    if (!deleting) return;
-    deleteMutation.mutate(deleting.id, {
-      onSuccess: () => {
-        toast.success('Plat supprimé.');
-        setDeleting(null);
-      },
-      onError: () => toast.error('Suppression impossible.'),
-    });
-  }
-
+  const columns = [
+    t('dish'),
+    t('ingredients'),
+    t('courses.allergens'),
+    tField('status'),
+    tCommon('actions'),
+  ];
   return (
-    <>
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex h-10 items-center rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600"
-        >
-          + Nouveau plat
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={t('dishesTitle')}
+        description={t('dishesIntro')}
+        actions={<Button onClick={() => setCreateOpen(true)}>{t('newDish')}</Button>}
+      />
 
       {isLoading ? (
-        <div className="mt-6 space-y-2" role="status" aria-label="Chargement des plats">
+        <div className="space-y-2" role="status" aria-label={t('loadingDishes')}>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : isError ? (
-        <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-10 text-center dark:border-rose-900/40 dark:bg-rose-900/10">
-          <p className="text-sm text-rose-700 dark:text-rose-300">
-            Impossible de charger les plats.
-          </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="mt-4 text-sm font-medium text-rose-700 hover:underline dark:text-rose-300"
-          >
-            Réessayer
-          </button>
-        </div>
+        <ErrorRetry message={t('dishesNotLoaded')} onRetry={refetch} />
       ) : !data || data.length === 0 ? (
-        <div className="mt-6 rounded-xl border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">Aucun plat pour l&apos;instant.</p>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="mt-4 text-sm font-medium text-primary hover:underline"
-          >
-            Créer le premier plat →
-          </button>
-        </div>
+        <EmptyState
+          icon={<UtensilsCrossed className="h-8 w-8" />}
+          title={t('noDish')}
+          action={{ label: t('firstDish'), onClick: () => setCreateOpen(true) }}
+        />
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <table className="min-w-full divide-y divide-border">
             <thead className="bg-muted/50">
               <tr>
-                {TABLE_COLUMNS.map((col) => (
+                {columns.map((column) => (
                   <th
-                    key={col}
+                    key={column}
                     scope="col"
-                    className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground ${
-                      col === 'Actions' ? 'text-right' : 'text-left'
-                    }`}
+                    className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground last:text-end"
                   >
-                    {col}
+                    {column}
                   </th>
                 ))}
               </tr>
@@ -152,30 +139,45 @@ export function DishesClient() {
                           : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'
                       }`}
                     >
-                      {dish.active ? 'Actif' : 'Inactif'}
+                      {t(dish.active ? 'active' : 'inactive')}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(dish)}
+                  <td className="px-4 py-3 text-end">
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: dish.name,
+                        })}
+                        onClick={() => setEditing(dish)}
+                      >
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: t(dish.active ? 'disable' : 'enable'),
+                          value: dish.name,
+                        })}
                         disabled={updateMutation.isPending}
-                        aria-label={`${dish.active ? 'Désactiver' : 'Activer'} le plat ${dish.name}`}
-                        title={dish.active ? 'Désactiver' : 'Activer'}
-                        className="rounded p-1 text-base hover:bg-muted disabled:opacity-50"
+                        onClick={() => toggleActive(dish)}
                       >
-                        {dish.active ? '🔕' : '✅'}
-                      </button>
-                      <button
-                        type="button"
+                        {t(dish.active ? 'disable' : 'enable')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: dish.name,
+                        })}
                         onClick={() => setDeleting(dish)}
-                        aria-label={`Supprimer le plat ${dish.name}`}
-                        title="Supprimer"
-                        className="rounded p-1 text-base hover:bg-muted"
                       >
-                        🗑️
-                      </button>
+                        {tCommon('delete')}
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -185,43 +187,17 @@ export function DishesClient() {
         </div>
       )}
 
-      <CreateDishModal open={createOpen} onClose={() => setCreateOpen(false)} />
-
-      {deleting && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-dish-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl dark:bg-navy-800">
-            <h2 id="delete-dish-title" className="text-lg font-semibold">
-              Supprimer ce plat ?
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              «&nbsp;{deleting.name}&nbsp;» sera définitivement retiré du catalogue. Cette action est
-              irréversible.
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleting(null)}
-                className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={deleteMutation.isPending}
-                className="h-10 rounded-md bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-              >
-                {deleteMutation.isPending ? 'Suppression…' : 'Supprimer'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      <DishModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <DishModal open={editing !== null} dish={editing} onClose={() => setEditing(null)} />
+      <DeleteDialog
+        item={deleting}
+        title={(dish) => tCommon('deleteNamed', { name: dish.name })}
+        consequence={() => t('dishLost')}
+        remove={(token, dish) => deleteDish(token, dish.id)}
+        done={t('dishRemoved')}
+        refresh={DISH_READERS}
+        onClose={() => setDeleting(null)}
+      />
+    </div>
   );
 }

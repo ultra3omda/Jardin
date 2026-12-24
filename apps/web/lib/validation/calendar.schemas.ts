@@ -1,27 +1,24 @@
 import { z } from 'zod';
 
-/** G8 — Calendrier scolaire : schéma de validation (création d'événement). */
+import { CALENDAR_EVENT_TYPES } from '@/lib/api/calendar';
 
-export const CALENDAR_EVENT_TYPE_VALUES = [
-  'VACATION',
-  'HOLIDAY',
-  'EVENT',
-  'EXAM',
-  'MEETING',
-] as const;
+import { say } from './say';
 
-export const createEventSchema = z
+/** The same limits as the API. */
+const MAX_TITLE_LENGTH = 160;
+const MAX_NOTES_LENGTH = 2000;
+
+export const eventSchema = z
   .object({
-    title: z.string().trim().min(1, 'Titre requis').max(200),
-    type: z.enum(CALENDAR_EVENT_TYPE_VALUES, { invalid_type_error: 'Type invalide' }),
-    startDate: z.string().trim().min(1, 'Date de début requise'),
-    endDate: z.string().trim().min(1, 'Date de fin requise'),
-    schoolYear: z.string().trim().min(1, 'Année scolaire requise').max(20),
-    notes: z.string().trim().max(2000).optional(),
+    title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+    type: z.enum(CALENDAR_EVENT_TYPES),
+    startDate: z.string().min(1),
+    endDate: z.string().min(1),
+    notes: z.string().trim().max(MAX_NOTES_LENGTH),
   })
-  .refine((v) => new Date(v.endDate).getTime() >= new Date(v.startDate).getTime(), {
-    message: 'La date de fin doit être postérieure ou égale à la date de début',
+  .refine(({ startDate, endDate }) => endDate >= startDate, {
     path: ['endDate'],
+    ...say('endBeforeStart'),
   });
 
-export type CreateEventValues = z.infer<typeof createEventSchema>;
+export type EventValues = z.infer<typeof eventSchema>;

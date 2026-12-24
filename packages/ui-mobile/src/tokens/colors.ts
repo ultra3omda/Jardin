@@ -74,6 +74,19 @@ export const colors = {
     info100: '#dbeafe',
     danger500: '#ef4444',
   },
+  // The shades to write with, and to put behind a white text. The bright ones above are for what
+  // is looked at rather than read: bars, large icons, pictures. Each of these is measured on the
+  // surfaces of the app by apps/mobile/lib/__tests__/contrast.test.ts.
+  /** The coral of the brand where it carries text: buttons, links. */
+  action: '#c8390e',
+  /** Hints, dates, placeholders. */
+  muted: '#5f6c80',
+  /** Errors, and what deletes. */
+  danger: '#b91c1c',
+  success: '#166534',
+  warning: '#8a4b00',
+  /** The border of a field, which shows where to type. */
+  outline: '#7c8aa0',
   white: '#ffffff',
   black: '#000000',
 } as const;

@@ -6,20 +6,23 @@ import {
   ArrayMinSize,
   IsArray,
   IsEmail,
-  IsEnum,
+  IsIn,
   IsString,
   MaxLength,
   MinLength,
   ValidateNested,
 } from 'class-validator';
 
-/** Roles a SUPER_ADMIN may seed when provisioning a school (not admin/super). */
-export type PersonaRole = Extract<UserRole, 'TEACHER' | 'PARENT' | 'STAFF'>;
+import {
+  SCHOOL_ACCOUNT_ROLES,
+  type SchoolAccountRole,
+} from '../../users/accounts/school-account.roles';
 
 export class PersonaInput {
-  @ApiProperty({ enum: ['TEACHER', 'PARENT', 'STAFF'] })
-  @IsEnum(UserRole)
-  role!: PersonaRole;
+  /** Neither a director, who is invited, nor an account of the platform. */
+  @ApiProperty({ enum: SCHOOL_ACCOUNT_ROLES })
+  @IsIn(SCHOOL_ACCOUNT_ROLES)
+  role!: SchoolAccountRole;
 
   @ApiProperty({ maxLength: 254 })
   @IsEmail()
@@ -52,12 +55,14 @@ export class SeedPersonasDto {
 export class SeededPersonaDto {
   @ApiProperty() email!: string;
   @ApiProperty({ enum: UserRole }) role!: UserRole;
-  @ApiProperty() inviteUrl!: string;
-  @ApiProperty() inviteExpiresAt!: string;
 }
 
 export class SeedPersonasResponseDto {
-  @ApiProperty({ type: [SeededPersonaDto] }) created!: SeededPersonaDto[];
+  @ApiProperty({
+    type: [SeededPersonaDto],
+    description: 'Accounts opened. Each person receives a link to choose a password.',
+  })
+  created!: SeededPersonaDto[];
   @ApiProperty({ description: 'Emails skipped because already present in the tenant' })
   skipped!: string[];
 }

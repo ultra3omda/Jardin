@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { RESERVED_SLUGS } from './reserved-slugs';
+import { RESERVED_SLUGS, isReservedForKlasso } from './reserved-slugs';
 
 /** Names of the sites that the server answers for: `app` for app.klasso.tn. */
 const servedNames = [
@@ -17,7 +17,7 @@ const servedNames = [
 describe('names a school cannot take', () => {
   it('include every site of Klasso itself', () => {
     expect(servedNames.length).toBeGreaterThan(5);
-    expect(servedNames.filter((name) => !RESERVED_SLUGS.has(name))).toEqual([]);
+    expect(servedNames.filter((name) => !isReservedForKlasso(name))).toEqual([]);
   });
 
   it('include what mail depends on', () => {
@@ -26,7 +26,13 @@ describe('names a school cannot take', () => {
     }
   });
 
-  it('leave the names of schools free', () => {
-    expect(RESERVED_SLUGS.has('ecole-les-oliviers')).toBe(false);
+  // Nothing is ever sent from a demo school: a real one would lose its mails without a word.
+  it('include those of the public demos', () => {
+    expect(isReservedForKlasso('demo-ecole')).toBe(true);
+    expect(isReservedForKlasso('demo-les-jasmins')).toBe(true);
+  });
+
+  it.each(['ecole-les-oliviers', 'jasmins-demo', 'democratie'])('leave %s free', (name) => {
+    expect(isReservedForKlasso(name)).toBe(false);
   });
 });

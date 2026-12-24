@@ -1,28 +1,39 @@
 import { z } from 'zod';
 
-/** G6 — Rendez-vous parents : schémas de validation (création type + créneau). */
+import { say } from './say';
 
-export const MIN_SLOT_DURATION_MIN = 5;
-export const MAX_SLOT_DURATION_MIN = 240;
+const MAX_TYPE_NAME_LENGTH = 120;
+const MAX_NOTE_LENGTH = 500;
 
-export const createTypeSchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis').max(120),
-  durationMin: z
-    .number({ invalid_type_error: 'Durée requise' })
-    .int('Durée invalide')
-    .min(MIN_SLOT_DURATION_MIN, `Minimum ${MIN_SLOT_DURATION_MIN} minutes`)
-    .max(MAX_SLOT_DURATION_MIN, `Maximum ${MAX_SLOT_DURATION_MIN} minutes`),
+/** How long an appointment may be, in minutes. */
+export const MIN_DURATION = 5;
+export const MAX_DURATION = 240;
+
+export const appointmentTypeSchema = z.object({
+  name: z.string().trim().min(1).max(MAX_TYPE_NAME_LENGTH),
+  durationMin: z.number().int().min(MIN_DURATION).max(MAX_DURATION),
 });
-export type CreateTypeValues = z.infer<typeof createTypeSchema>;
+export type AppointmentTypeValues = z.infer<typeof appointmentTypeSchema>;
 
-export const createSlotSchema = z
+/** A day (`YYYY-MM-DD`) and two times (`HH:mm`) at the school. */
+export const slotSchema = z
   .object({
-    staffUserId: z.string().trim().min(1, 'Membre requis'),
-    startsAt: z.string().trim().min(1, 'Début requis'),
-    endsAt: z.string().trim().min(1, 'Fin requise'),
+    staffUserId: z.string().min(1),
+    day: z.string().min(1),
+    start: z.string().min(1),
+    end: z.string().min(1),
   })
-  .refine((v) => new Date(v.endsAt).getTime() > new Date(v.startsAt).getTime(), {
-    message: 'La fin doit être après le début',
-    path: ['endsAt'],
+  .superRefine(({ start, end }, context) => {
+    if (start && end && end <= start) {
+      context.addIssue({ code: 'custom', path: ['end'], ...say('endBeforeStart') });
+    }
   });
-export type CreateSlotValues = z.infer<typeof createSlotSchema>;
+export type SlotValues = z.infer<typeof slotSchema>;
+
+export const bookingSchema = z.object({
+  typeId: z.string().min(1),
+  /** Empty when it is about no child in particular. */
+  studentId: z.string(),
+  note: z.string().trim().max(MAX_NOTE_LENGTH),
+});
+export type BookingValues = z.infer<typeof bookingSchema>;

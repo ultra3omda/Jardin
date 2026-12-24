@@ -1,22 +1,34 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Camera, ClipboardList, CreditCard, GraduationCap, Megaphone, PlusCircle,
-  Sparkles, Stethoscope, Users, Utensils, Bus, ShieldAlert, School,
-  Mail, FileText, Calendar, BookOpen,
+  BookOpen,
+  Bus,
+  Calendar,
+  Camera,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  GraduationCap,
+  Mail,
+  Megaphone,
+  PlusCircle,
+  ShieldAlert,
+  Sparkles,
+  Stethoscope,
+  Users,
+  Utensils,
 } from 'lucide-react';
 
-import type { UserRole } from '@/lib/auth/types';
+import type { TenantType, UserRole } from '@/lib/auth/types';
+import type { FigureId } from './figures';
 
 export type KpiVariant = 'blue' | 'green' | 'orange' | 'amber' | 'pink' | 'purple';
-type TenantType = 'KINDERGARTEN' | 'PRIMARY_SCHOOL' | 'MIXED' | null;
 
 export interface KpiConfig {
+  figure: FigureId;
   label: string;
   variant: KpiVariant;
   icon: LucideIcon;
-  selectorKey: string;
-  sub?: string;
-  /** Optional route — when set the KPI card becomes clickable. */
+  /** The page that lists what the card counts. */
   href?: string;
 }
 
@@ -26,161 +38,228 @@ export interface ActionConfig {
   icon: LucideIcon;
 }
 
+/** What is told under the figures. The announcements stand next to it, for everyone. */
+export type PanelId = 'absences' | 'grades' | 'journal' | 'incidents';
+
 export interface DashboardConfig {
-  heading: string;
-  subtitleKey: 'today' | 'classesCount' | 'childrenCount' | 'tenantsCount';
   kpis: KpiConfig[];
   actions: ActionConfig[];
-  panels: Array<'absencesToday' | 'upcomingDeadlines' | 'latestNotes' | 'announcements' | 'journalToday' | 'incidents' | 'demoRequests'>;
+  panels: PanelId[];
 }
 
-export function getDashboardConfig(role: UserRole, tenantType: TenantType): DashboardConfig {
-  if (role === 'SUPER_ADMIN') return SUPER_ADMIN_CONFIG;
+/** The invoices narrowed to those that are late, by the name that the API gives to this state. */
+export const LATE_INVOICES = '/billing?status=OVERDUE';
 
-  const isKG = tenantType === 'KINDERGARTEN';
+const JOURNAL: ActionConfig = { label: 'Journal du jour', href: '/journal', icon: BookOpen };
+const MESSAGES: ActionConfig = { label: 'Messages', href: '/messages', icon: Mail };
+const REGISTER: ActionConfig = { label: 'Faire l’appel', href: '/absences', icon: ClipboardList };
+const ACTIVITIES: ActionConfig = { label: 'Activités', href: '/activities', icon: Sparkles };
+const ANNOUNCE: ActionConfig = {
+  label: 'Créer une annonce',
+  href: '/announcements',
+  icon: Megaphone,
+};
+const INVOICES: ActionConfig = { label: 'Mes factures', href: '/payments', icon: CreditCard };
+const REPORT_CARDS: ActionConfig = { label: 'Bulletins', href: '/bulletins', icon: FileText };
 
+const PHOTOS: KpiConfig = {
+  figure: 'photos',
+  label: 'Photos du jour',
+  variant: 'amber',
+  icon: Camera,
+  href: '/journal',
+};
+const CHILDREN_PRESENT: KpiConfig = {
+  figure: 'present',
+  label: 'Enfants présents',
+  variant: 'green',
+  icon: ClipboardList,
+  href: '/absences',
+};
+
+const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
+  kpis: [
+    { figure: 'pupils', label: 'Élèves', variant: 'blue', icon: Users, href: '/students' },
+    {
+      figure: 'attendance',
+      label: 'Présence aujourd’hui',
+      variant: 'green',
+      icon: ClipboardList,
+      href: '/absences',
+    },
+    {
+      figure: 'overdueInvoices',
+      label: 'Factures en retard',
+      variant: 'orange',
+      icon: CreditCard,
+      href: LATE_INVOICES,
+    },
+    {
+      figure: 'average',
+      label: 'Moyenne générale',
+      variant: 'amber',
+      icon: GraduationCap,
+      href: '/notes',
+    },
+  ],
+  actions: [
+    REGISTER,
+    { label: 'Voir les paiements', href: '/payments', icon: CreditCard },
+    { label: 'Ajouter un élève', href: '/students/new', icon: PlusCircle },
+    ANNOUNCE,
+  ],
+  panels: ['absences', 'grades'],
+};
+
+const DIRECTION_OF_A_NURSERY: DashboardConfig = {
+  kpis: [
+    { figure: 'pupils', label: 'Enfants', variant: 'pink', icon: Users, href: '/students' },
+    CHILDREN_PRESENT,
+    {
+      figure: 'journal',
+      label: 'Journaux remplis',
+      variant: 'blue',
+      icon: BookOpen,
+      href: '/journal',
+    },
+    PHOTOS,
+  ],
+  actions: [JOURNAL, ACTIVITIES, REGISTER, ANNOUNCE],
+  panels: ['journal', 'absences'],
+};
+
+const TEACHER_OF_A_PRIMARY: DashboardConfig = {
+  kpis: [
+    { figure: 'pupils', label: 'Mes élèves', variant: 'blue', icon: Users, href: '/students' },
+    {
+      figure: 'testsToGrade',
+      label: 'Évaluations à noter',
+      variant: 'orange',
+      icon: BookOpen,
+      href: '/evaluations',
+    },
+    {
+      figure: 'lessons',
+      label: 'Cours aujourd’hui',
+      variant: 'green',
+      icon: Calendar,
+      href: '/schedule',
+    },
+  ],
+  actions: [
+    { label: 'Évaluations', href: '/evaluations', icon: PlusCircle },
+    REGISTER,
+    MESSAGES,
+    REPORT_CARDS,
+  ],
+  panels: ['grades'],
+};
+
+const EDUCATOR: DashboardConfig = {
+  kpis: [
+    { figure: 'pupils', label: 'Mes enfants', variant: 'pink', icon: Users, href: '/students' },
+    CHILDREN_PRESENT,
+    PHOTOS,
+  ],
+  actions: [JOURNAL, ACTIVITIES, REGISTER, MESSAGES],
+  panels: ['journal'],
+};
+
+const PARENT_OF_A_PUPIL: DashboardConfig = {
+  kpis: [
+    { figure: 'children', label: 'Mes enfants', variant: 'pink', icon: Users },
+    {
+      figure: 'newGrades',
+      label: 'Nouvelles notes',
+      variant: 'amber',
+      icon: BookOpen,
+      href: '/notes',
+    },
+    {
+      figure: 'amountDue',
+      label: 'Reste à payer',
+      variant: 'orange',
+      icon: CreditCard,
+      href: '/payments',
+    },
+  ],
+  actions: [
+    REPORT_CARDS,
+    INVOICES,
+    MESSAGES,
+    { label: 'Emploi du temps', href: '/schedule', icon: Calendar },
+  ],
+  panels: ['grades'],
+};
+
+const PARENT_OF_A_NURSERY: DashboardConfig = {
+  kpis: [
+    {
+      figure: 'childAttendance',
+      label: 'Présence',
+      variant: 'green',
+      icon: ClipboardList,
+      href: '/absences',
+    },
+    PHOTOS,
+    {
+      figure: 'activities',
+      label: 'Activités du jour',
+      variant: 'pink',
+      icon: Sparkles,
+      href: '/activities',
+    },
+  ],
+  actions: [JOURNAL, ACTIVITIES, MESSAGES, INVOICES],
+  panels: ['journal'],
+};
+
+const STAFF: DashboardConfig = {
+  kpis: [
+    {
+      figure: 'meals',
+      label: 'Repas réservés',
+      variant: 'blue',
+      icon: Utensils,
+      href: '/canteen/reservations',
+    },
+    { figure: 'buses', label: 'Lignes de bus', variant: 'orange', icon: Bus, href: '/transport' },
+    {
+      figure: 'infirmary',
+      label: 'Passages à l’infirmerie',
+      variant: 'green',
+      icon: Stethoscope,
+      href: '/health',
+    },
+  ],
+  actions: [
+    { label: 'Cantine', href: '/canteen', icon: Utensils },
+    { label: 'Transport', href: '/transport', icon: Bus },
+    { label: 'Santé', href: '/health', icon: Stethoscope },
+    { label: 'Signaler un incident', href: '/security', icon: ShieldAlert },
+  ],
+  panels: ['incidents'],
+};
+
+/** The first screen of a role in a school. `null` for the people of the platform: it has none. */
+export function dashboardOf(role: UserRole, type: TenantType | null): DashboardConfig | null {
+  const dashboard = ofRole(role, type === 'KINDERGARTEN');
+  if (!dashboard || type !== 'MIXED' || role === 'STAFF') return dashboard;
+  // A mixed school reads the figures of a primary school, and has the journal of a nursery.
+  return { ...dashboard, actions: [...dashboard.actions, JOURNAL] };
+}
+
+function ofRole(role: UserRole, isNursery: boolean): DashboardConfig | null {
   switch (role) {
-    case 'SCHOOL_ADMIN': return isKG ? SCHOOL_ADMIN_KG : SCHOOL_ADMIN_PRIMARY;
-    case 'TEACHER':      return isKG ? TEACHER_KG      : TEACHER_PRIMARY;
-    case 'PARENT':       return isKG ? PARENT_KG       : PARENT_PRIMARY;
-    case 'STAFF':        return STAFF_CONFIG;
-    default:             return TEACHER_PRIMARY;
+    case 'SCHOOL_ADMIN':
+      return isNursery ? DIRECTION_OF_A_NURSERY : DIRECTION_OF_A_PRIMARY;
+    case 'TEACHER':
+      return isNursery ? EDUCATOR : TEACHER_OF_A_PRIMARY;
+    case 'PARENT':
+      return isNursery ? PARENT_OF_A_NURSERY : PARENT_OF_A_PUPIL;
+    case 'STAFF':
+      return STAFF;
+    default:
+      return null;
   }
 }
-
-const SCHOOL_ADMIN_PRIMARY: DashboardConfig = {
-  heading: 'Tableau de Bord',
-  subtitleKey: 'today',
-  kpis: [
-    { label: 'Total Élèves',        variant: 'blue',   icon: Users,        selectorKey: 'studentsCount' },
-    { label: 'Taux de Présence',    variant: 'green',  icon: ClipboardList, selectorKey: 'attendanceRate', sub: '%' },
-    { label: 'Paiements en Retard', variant: 'orange', icon: CreditCard,   selectorKey: 'overduePayments', sub: 'paiements en attente' },
-    { label: 'Moyenne Générale',    variant: 'amber',  icon: GraduationCap, selectorKey: 'globalAverage',  sub: 'Sur {classesCount} classes' },
-  ],
-  actions: [
-    { label: 'Saisir les absences', href: '/absences',      icon: ClipboardList },
-    { label: 'Voir les paiements',  href: '/payments',      icon: CreditCard },
-    { label: 'Ajouter un élève',    href: '/students',      icon: PlusCircle },
-    { label: 'Créer une annonce',   href: '/announcements', icon: Megaphone },
-  ],
-  panels: ['absencesToday', 'upcomingDeadlines', 'latestNotes', 'announcements'],
-};
-
-const SCHOOL_ADMIN_KG: DashboardConfig = {
-  heading: 'Tableau de Bord',
-  subtitleKey: 'today',
-  kpis: [
-    { label: 'Total Enfants',  variant: 'pink',  icon: Users,    selectorKey: 'childrenCount' },
-    { label: 'Présents',       variant: 'green', icon: ClipboardList, selectorKey: 'presentToday' },
-    { label: 'Photos du jour', variant: 'amber', icon: Camera,   selectorKey: 'photosToday' },
-  ],
-  actions: [
-    { label: 'Photo du jour', href: '/journal',      icon: Camera },
-    { label: 'Activité',      href: '/activities',   icon: Sparkles },
-    { label: 'Pointage',      href: '/absences',     icon: ClipboardList },
-    { label: 'Annonce',       href: '/announcements', icon: Megaphone },
-  ],
-  panels: ['journalToday', 'announcements'],
-};
-
-const TEACHER_PRIMARY: DashboardConfig = {
-  heading: 'Bonjour, {firstName}.',
-  subtitleKey: 'classesCount',
-  kpis: [
-    { label: 'Mes élèves',          variant: 'blue',   icon: Users,    selectorKey: 'myStudentsCount' },
-    { label: 'Évals à corriger',    variant: 'orange', icon: BookOpen, selectorKey: 'evalsToGrade' },
-    { label: 'Cours aujourd\'hui',  variant: 'green',  icon: Calendar, selectorKey: 'todayLessons' },
-  ],
-  actions: [
-    { label: 'Évaluations',    href: '/evaluations', icon: PlusCircle },
-    { label: 'Pointer',        href: '/absences',    icon: ClipboardList },
-    { label: 'Message parent', href: '/messages',    icon: Mail },
-    { label: 'Bulletins',      href: '/bulletins',   icon: FileText },
-  ],
-  panels: ['latestNotes', 'announcements'],
-};
-
-const TEACHER_KG: DashboardConfig = {
-  heading: 'Bonjour, {firstName}.',
-  subtitleKey: 'classesCount',
-  kpis: [
-    { label: 'Mes enfants',   variant: 'pink',  icon: Users,  selectorKey: 'myStudentsCount' },
-    { label: 'Photos du jour', variant: 'amber', icon: Camera, selectorKey: 'photosToday' },
-    { label: 'Présents',       variant: 'green', icon: ClipboardList, selectorKey: 'presentToday' },
-  ],
-  actions: [
-    { label: 'Photo',          href: '/journal',    icon: Camera },
-    { label: 'Activité',       href: '/activities', icon: Sparkles },
-    { label: 'Pointage',       href: '/absences',   icon: ClipboardList },
-    { label: 'Message parent', href: '/messages',   icon: Mail },
-  ],
-  panels: ['journalToday', 'announcements'],
-};
-
-const PARENT_PRIMARY: DashboardConfig = {
-  heading: 'Bonjour, {firstName}.',
-  subtitleKey: 'childrenCount',
-  kpis: [
-    { label: 'Mes enfants',  variant: 'pink',   icon: Users,       selectorKey: 'childrenCount' },
-    { label: 'Nouv. notes',  variant: 'amber',  icon: BookOpen,    selectorKey: 'newGrades', href: '/notes' },
-    { label: 'Solde à payer', variant: 'orange', icon: CreditCard, selectorKey: 'amountDue', sub: 'TND', href: '/payments' },
-  ],
-  actions: [
-    { label: 'Bulletins',   href: '/bulletins',  icon: FileText },
-    { label: 'Payer',       href: '/payments',   icon: CreditCard },
-    { label: 'Messages',    href: '/messages',   icon: Mail },
-    { label: 'EDT',         href: '/schedule',   icon: Calendar },
-  ],
-  panels: ['latestNotes', 'announcements'],
-};
-
-const PARENT_KG: DashboardConfig = {
-  heading: '{childFirstName} aujourd\'hui',
-  subtitleKey: 'today',
-  kpis: [
-    { label: 'Photos du jour', variant: 'pink',  icon: Camera,   selectorKey: 'photosToday', href: '/journal' },
-    { label: 'Activités',      variant: 'green', icon: Sparkles, selectorKey: 'activitiesToday', href: '/activities' },
-    { label: 'Présence',       variant: 'amber', icon: ClipboardList, selectorKey: 'presenceToday', href: '/absences' },
-  ],
-  actions: [
-    { label: 'Voir photos',         href: '/journal',  icon: Camera },
-    { label: 'Journal',             href: '/journal',  icon: BookOpen },
-    { label: 'Message animatrice',  href: '/messages', icon: Mail },
-    { label: 'Payer',               href: '/payments', icon: CreditCard },
-  ],
-  panels: ['journalToday', 'announcements'],
-};
-
-const STAFF_CONFIG: DashboardConfig = {
-  heading: 'Bonjour, {firstName}.',
-  subtitleKey: 'today',
-  kpis: [
-    { label: 'Cantine auj.', variant: 'blue',   icon: Utensils,    selectorKey: 'canteenToday' },
-    { label: 'Bus',          variant: 'orange', icon: Bus,         selectorKey: 'busesActive' },
-    { label: 'Infirmerie',   variant: 'green',  icon: Stethoscope, selectorKey: 'infirmaryToday' },
-  ],
-  actions: [
-    { label: 'Repas du jour', href: '/canteen',   icon: Utensils },
-    { label: 'Trajets',       href: '/transport', icon: Bus },
-    { label: 'Soin',          href: '/health',    icon: Stethoscope },
-    { label: 'Incident',      href: '/security',  icon: ShieldAlert },
-  ],
-  panels: ['incidents', 'announcements'],
-};
-
-const SUPER_ADMIN_CONFIG: DashboardConfig = {
-  heading: 'Plateforme Klasso',
-  subtitleKey: 'tenantsCount',
-  kpis: [
-    { label: 'Écoles',         variant: 'purple', icon: School,   selectorKey: 'tenantsCount' },
-    { label: 'Utilisateurs',   variant: 'blue',   icon: Users,    selectorKey: 'usersCount' },
-    { label: 'Démos',          variant: 'orange', icon: Megaphone, selectorKey: 'pendingDemos' },
-  ],
-  actions: [
-    { label: 'Tenants',    href: '/admin/tenants',       icon: PlusCircle },
-    { label: 'Invitations', href: '/admin/invite-tokens', icon: Mail },
-    { label: 'Analytics',  href: '/admin/analytics',     icon: BookOpen },
-    { label: 'Audit',      href: '/admin/audit',         icon: ShieldAlert },
-  ],
-  panels: ['demoRequests', 'incidents'],
-};

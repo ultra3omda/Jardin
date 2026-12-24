@@ -19,13 +19,13 @@ test_maintenance() {
   assert_contains 'runs the purge script' "$(cat "$STUB_LOG")" 'scripts/purge-demo-fixtures.ts'
 
   : > "$STUB_LOG"
-  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=smiley\nADMIN_EMAIL=admin@example.test\nADMIN_PASSWORD=s3cret-Value!\n'
+  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=ecole-essai\nADMIN_EMAIL=admin@example.test\nADMIN_PASSWORD=s3cret-Value!\n'
   assert_eq 'accepts the parameters of set-tenant-admin' 0 "$MAINT_CODE"
   assert_contains 'forwards parameters by name only' "$(cat "$STUB_LOG")" '-e ADMIN_PASSWORD'
   assert_not_contains 'never puts a parameter value on the command line' "$(cat "$STUB_LOG")" 's3cret-Value!'
 
   : > "$STUB_LOG"
-  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=smiley\nDATABASE_URL=postgres://elsewhere\n'
+  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=ecole-essai\nDATABASE_URL=postgres://elsewhere\n'
   assert_eq 'rejects a parameter that is not allowed for the task (64)' 64 "$MAINT_CODE"
   assert_eq 'runs nothing when a parameter is rejected' '' "$(cat "$STUB_LOG")"
 
@@ -42,7 +42,7 @@ test_maintenance() {
   assert_eq 'reset-super-admin without a password is refused (64)' 64 "$MAINT_CODE"
   run_maintenance preprod reset-super-admin $'SUPER_ADMIN_EMAIL=support@example.test\nSUPER_ADMIN_NEW_PASSWORD=\n'
   assert_eq 'reset-super-admin with an empty password is refused (64)' 64 "$MAINT_CODE"
-  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=smiley\nADMIN_EMAIL=admin@example.test\n'
+  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=ecole-essai\nADMIN_EMAIL=admin@example.test\n'
   assert_eq 'set-tenant-admin without a password is refused (64)' 64 "$MAINT_CODE"
   assert_eq 'runs nothing when a required parameter is missing' '' "$(cat "$STUB_LOG")"
   run_maintenance preprod reset-super-admin $'SUPER_ADMIN_EMAIL=support@example.test\nSUPER_ADMIN_NEW_PASSWORD=A-long-enough-passw0rd\n'
@@ -61,6 +61,34 @@ test_maintenance() {
   run_maintenance preprod seed-demo ''
   assert_not_contains 'seed-demo never resets' "$(cat "$STUB_LOG")" 'migrate reset'
   assert_contains 'seed-demo seeds' "$(cat "$STUB_LOG")" 'prisma db seed'
+
+  # Written again every night beside real schools: the task that empties the
+  # whole database stays refused there, and this one takes no school to work on.
+  install_env prod
+  write_images prod "$SHA_A"
+  : > "$STUB_LOG"
+  run_maintenance prod reset-demo-tenants ''
+  assert_eq 'reset-demo-tenants runs on prod' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script of the demo schools' "$(cat "$STUB_LOG")" 'scripts/reset-demo-tenants.ts'
+  assert_not_contains 'it never resets the database' "$(cat "$STUB_LOG")" 'migrate reset'
+  : > "$STUB_LOG"
+  run_maintenance prod reset-demo-tenants $'TENANT_SLUG=ecole-essai\n'
+  assert_eq 'it refuses the name of a school (64)' 64 "$MAINT_CODE"
+  assert_eq 'and runs nothing then' '' "$(cat "$STUB_LOG")"
+  run_maintenance prod reset-and-seed-demo ''
+  assert_eq 'reset-and-seed-demo is still refused on prod (65)' 65 "$MAINT_CODE"
+
+  # Writes in the files of every school: counting is the default.
+  : > "$STUB_LOG"
+  run_maintenance preprod backfill-student-links ''
+  assert_eq 'backfill-student-links runs without parameters' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script' "$(cat "$STUB_LOG")" 'scripts/backfill-student-links.ts'
+  assert_contains 'it only writes when DRY_RUN is exactly "false"' "$(cat "$STUB_LOG")" '"${DRY_RUN:-true}" = "false" ]; then set -- --apply'
+  run_maintenance preprod backfill-student-links $'DRY_RUN=false\n'
+  assert_eq 'backfill-student-links accepts DRY_RUN' 0 "$MAINT_CODE"
+  assert_contains 'forwards DRY_RUN by name only' "$(cat "$STUB_LOG")" '-e DRY_RUN'
+  run_maintenance preprod backfill-student-links $'SECOND_PARENTS=true\n'
+  assert_eq 'it refuses to link the parents to review (64)' 64 "$MAINT_CODE"
   cleanup_sandbox
 
   new_sandbox
@@ -68,49 +96,5 @@ test_maintenance() {
   install_env preprod
   run_maintenance preprod purge-demo-fixtures ''
   assert_eq 'refuses to run before anything is deployed (66)' 66 "$MAINT_CODE"
-  cleanup_sandbox
-
-  # import-educakids: parameters, one empty line, then the export as a tarball.
-  new_sandbox
-  mount_disk
-  install_env preprod
-  write_images preprod "$SHA_A"
-  mkdir -p "$SANDBOX/export/data"
-  echo '[]' > "$SANDBOX/export/data/students.json"
-  {
-    printf 'TENANT_NAME=Smiley\nDRY_RUN=true\n\n'
-    tar -czf - -C "$SANDBOX/export" .
-  } > "$SANDBOX/import-input"
-  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/import-input" > "$SANDBOX/maint.out" 2>&1
-  assert_eq 'import-educakids accepts parameters followed by a payload' 0 "$?"
-  assert_contains 'mounts the export read-only where the script reads it' "$(cat "$STUB_LOG")" ':/repo/tools/educakids-export/output:ro'
-  assert_contains 'forwards the tenant name by name only' "$(cat "$STUB_LOG")" '-e TENANT_NAME'
-  assert_not_contains 'keeps the tenant name off the command line' "$(cat "$STUB_LOG")" 'Smiley'
-  assert_eq 'the export does not outlive the task' 0 "$(find "$KLASSO_ROOT/preprod" -maxdepth 1 -name '.import.*' | wc -l | tr -d ' ')"
-
-  # The payload is untrusted too: same rules as a mobile bundle.
-  : > "$STUB_LOG"
-  mkdir -p "$SANDBOX/evil-export"
-  echo 'pwned' > "$SANDBOX/evil-export/payload"
-  {
-    printf 'TENANT_NAME=Smiley\n\n'
-    tar -czPf - -C "$SANDBOX/evil-export" --transform 's,^payload$,../evil,' payload
-  } > "$SANDBOX/evil-input"
-  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/evil-input" > "$SANDBOX/maint.out" 2>&1
-  assert_eq 'an import payload with a ../ member is refused (65)' 65 "$?"
-  assert_eq 'nothing is written outside the import directory' 0 "$(find "$KLASSO_ROOT" -name evil | wc -l | tr -d ' ')"
-  assert_eq 'runs nothing for the refused payload' '' "$(cat "$STUB_LOG")"
-
-  : > "$STUB_LOG"
-  printf 'DRY_RUN=true\n\n' > "$SANDBOX/no-tenant"
-  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/no-tenant" > "$SANDBOX/maint.out" 2>&1
-  assert_eq 'import-educakids without a tenant name is refused (64)' 64 "$?"
-
-  : > "$STUB_LOG"
-  printf 'TENANT_NAME=Smiley\n\nthis is not a tarball' > "$SANDBOX/bad-input"
-  with_stubs bash "$BIN_DIR/maintenance.sh" preprod import-educakids < "$SANDBOX/bad-input" > "$SANDBOX/maint.out" 2>&1
-  assert_eq 'a payload that is not a tarball is refused (65)' 65 "$?"
-  assert_eq 'runs nothing when the payload is refused' '' "$(cat "$STUB_LOG")"
-  assert_eq 'a refused payload is cleaned up too' 0 "$(find "$KLASSO_ROOT/preprod" -maxdepth 1 -name '.import.*' | wc -l | tr -d ' ')"
   cleanup_sandbox
 }

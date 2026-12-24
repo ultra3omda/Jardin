@@ -4,10 +4,10 @@ import path from 'node:path';
 import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import ar from '@/messages/ar.json';
-import en from '@/messages/en.json';
-import es from '@/messages/es.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/index';
+import en from '@/messages/en/index';
+import es from '@/messages/es/index';
+import fr from '@/messages/fr/index';
 
 import { landingMetadata, siteMetadata } from './public-metadata';
 
@@ -21,7 +21,6 @@ interface OGImage {
 }
 
 vi.mock('next-intl/server', () => ({
-  getRequestConfig: vi.fn(),
   getTranslations: async ({ locale }: { locale: keyof typeof MESSAGES }) =>
     createTranslator({ locale, messages: MESSAGES[locale] }),
 }));

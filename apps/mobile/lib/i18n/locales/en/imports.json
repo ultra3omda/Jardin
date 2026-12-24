@@ -1,0 +1,46 @@
+{
+  "intro": "You see what becomes of each line before anything is saved.",
+  "list": "List to import",
+  "how": "An Excel or CSV file, up to {{max}} lines. The template has the expected columns and an example line, to be replaced with your own.",
+  "arabicNames": "For names in Arabic, send the Excel file itself rather than a CSV.",
+  "choose": "Choose the file",
+  "model": {
+    "excel": "Excel template",
+    "csv": "CSV template",
+    "file": "Template - {{list}}"
+  },
+  "reading": "Reading {{file}}…",
+  "done": "{{count}} line imported",
+  "done_plural": "{{count}} lines imported",
+  "toCorrect": "{{count}} line to correct",
+  "toCorrect_plural": "{{count}} lines to correct",
+  "toImport": "{{count}} line to import",
+  "toImport_plural": "{{count}} lines to import",
+  "known": "{{count}} already saved",
+  "known_plural": "{{count}} already saved",
+  "correctFirst": "Nothing is saved as long as an error is left. Correct these lines in your file, then choose it again.",
+  "checkFirst": "Nothing is saved yet. Check the remarks, then import.",
+  "nothingSaved": "Nothing is saved yet.",
+  "allKnown": "There is nothing to import: your school already has all of this.",
+  "ignored": "Columns not recognised, left aside: {{columns}}.",
+  "confirm": "Import {{count}} line",
+  "confirm_plural": "Import {{count}} lines",
+  "running": "Importing…",
+  "verdicts": {
+    "error": "To correct",
+    "notice": "Good to know",
+    "leftAside": "Left aside"
+  },
+  "passwords": {
+    "title": "Temporary passwords",
+    "how": "They will not be shown again. Each person also receives an email to choose their own: keep this list for those who cannot find it.",
+    "save": "Download these passwords",
+    "file": "Accounts - {{list}}"
+  },
+  "lineNumber": "Line {{row}}",
+  "none": "Your account cannot import any list.",
+  "onComputer": {
+    "title": "To be done on a computer",
+    "text": "Open Klasso in the browser of a computer: its \"Import data\" page reads an Excel or CSV file."
+  }
+}

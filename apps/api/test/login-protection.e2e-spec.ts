@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findFailedTries } from '../src/auth/login/failed-tries';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
+import { heldOpen } from './support/held-open';
 
 const OTHER_PASSWORD = 'Another-Secret-2026';
 const WRONG_PASSWORD = 'Not-The-Password-1';
@@ -158,6 +159,13 @@ describe('Signing in (e2e)', () => {
       expect(asked.status).toBe(400);
       expect(asked.body.code).toBe('TENANT_SLUG_REQUIRED');
       expect([...asked.body.availableTenantSlugs].sort()).toEqual([slugs[0], slugs[2]].sort());
+      // Their names too: nobody recognises their school by its code.
+      const schools = await harness.prisma.tenant.findMany({
+        where: { slug: { in: [slugs[0]!, slugs[2]!] } },
+        select: { slug: true, name: true },
+      });
+      expect(asked.body.availableTenants).toHaveLength(2);
+      expect(asked.body.availableTenants).toEqual(expect.arrayContaining(schools));
 
       const answered = await signIn(email, { tenantSlug: slugs[2] });
       expect(answered.status).toBe(200);
@@ -412,18 +420,14 @@ describe('Signing in (e2e)', () => {
 
   it('opens no session with a password replaced meanwhile', async () => {
     const user = await createAdmin();
-    let commit: () => void = () => undefined;
-    const untilReleased = new Promise<void>((resolve) => (commit = resolve));
     const passwordHash = await bcrypt.hash(OTHER_PASSWORD, 4);
-    const change = harness.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
-      await untilReleased;
-    });
+    const commit = await heldOpen(harness, (tx) =>
+      tx.user.update({ where: { id: user.id }, data: { passwordHash } }),
+    );
 
     const signingIn = signIn(user.email);
     await new Promise((resolve) => setTimeout(resolve, TIME_TO_REACH_THE_LOCK_MS));
-    commit();
-    await change;
+    await commit();
 
     expect((await signingIn).status).toBe(401);
     expect(await harness.prisma.refreshToken.count({ where: { userId: user.id } })).toBe(0);

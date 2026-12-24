@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { SECTION_PAGES, pageHeader, useSectionTitle } from '@/components/ui/page-header';
+
+/** A file opened by its address (reload, link) has the list behind it. */
+export const unstable_settings = { initialRouteName: 'index' };
 
 /**
  * Stack for the Students section: the list (index) is the tab target, the
@@ -8,34 +12,13 @@ import { colors, fonts } from '@klasso/ui-mobile';
  * tab bar shows a single "Élèves" entry instead of one tab per file.
  */
 export default function StudentsLayout() {
+  const { t } = useTranslation();
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.paper[50] },
-        headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Screen name="[id]" />
-      <Stack.Screen
-        name="new"
-        options={{
-          headerShown: true,
-          title: 'Nouvel élève',
-          headerTintColor: colors.ink[900],
-          headerStyle: { backgroundColor: colors.surface },
-        }}
-      />
-      <Stack.Screen
-        name="edit/[id]"
-        options={{
-          headerShown: true,
-          title: "Modifier l'élève",
-          headerTintColor: colors.ink[900],
-          headerStyle: { backgroundColor: colors.surface },
-        }}
-      />
+    <Stack screenOptions={SECTION_PAGES}>
+      <Stack.Screen name="index" options={{ title: useSectionTitle('students') }} />
+      <Stack.Screen name="[id]" options={pageHeader(t('students.file'))} />
+      <Stack.Screen name="new" options={pageHeader(t('students.new'))} />
+      <Stack.Screen name="edit/[id]" options={pageHeader(t('students.edit'))} />
     </Stack>
   );
 }

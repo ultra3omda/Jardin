@@ -1,0 +1,28 @@
+{
+  "title": "Pasar lista",
+  "of": "Pasar lista en {{name}}",
+  "status": {
+    "PRESENT": "Presente",
+    "ABSENT": "Ausente",
+    "LATE": "Retraso",
+    "EXCUSED": "Justificado"
+  },
+  "presentCount": "{{count}} presente",
+  "presentCount_plural": "{{count}} presentes",
+  "neverSaved": "Aún no se ha guardado la lista.",
+  "notMarked": "Alumnos aún sin marcar: {{number}}.",
+  "lastSaved": "Último guardado: {{at}}, por {{by}}.",
+  "notLoaded": "No se ha podido cargar la lista de esta clase.",
+  "notSaved": "La lista no se ha guardado. {{reason}}",
+  "save": "Guardar la lista",
+  "leaveQuestion": "¿Cambiar de día sin guardar la lista?",
+  "leave": "Cambiar sin guardar",
+  "markedIn": "{{status}}, marcado en {{name}} ({{year}})",
+  "family": {
+    "title": "Asistencia de mis hijos",
+    "notLoaded": "No se ha podido cargar la asistencia.",
+    "none": "No hay registros de asistencia",
+    "noneText": "La asistencia de tus hijos aparecerá aquí.",
+    "earlier": "Ver los días anteriores"
+  }
+}

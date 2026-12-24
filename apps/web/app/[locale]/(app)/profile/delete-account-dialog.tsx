@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -17,12 +18,13 @@ interface FormProps {
 
 /** Asks for the password again: the open session may be somebody else's. */
 export function DeleteAccountDialog({ open, ...form }: FormProps & { open: boolean }) {
+  const t = useTranslations('profile.closing');
   return (
     <Modal
       open={open}
       size="sm"
-      title="Supprimer votre compte ?"
-      description="Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Votre établissement garde les dossiers scolaires et les factures où votre nom figure."
+      title={t('question')}
+      description={t('text')}
       onClose={form.onClose}
       dismissible={false}
       closeButton={false}
@@ -34,6 +36,9 @@ export function DeleteAccountDialog({ open, ...form }: FormProps & { open: boole
 
 /** Apart, so that closing the dialog forgets the password typed. */
 function DeleteAccountForm({ accessToken, onClose }: FormProps) {
+  const t = useTranslations('profile.closing');
+  const tCommon = useTranslations('common');
+  const tFields = useTranslations('fields');
   const errorMessage = useErrorMessage();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +46,8 @@ function DeleteAccountForm({ accessToken, onClose }: FormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
+    setError(password ? null : tFields('errors.required'));
+    if (!password) return;
     setIsDeleting(true);
     try {
       await deleteAccount(accessToken, password);
@@ -54,8 +60,8 @@ function DeleteAccountForm({ accessToken, onClose }: FormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <FormField label="Votre mot de passe actuel" error={error}>
+    <form noValidate onSubmit={submit} className="space-y-4">
+      <FormField label={t('password')} error={error}>
         <Input
           type="password"
           autoComplete="current-password"
@@ -66,10 +72,10 @@ function DeleteAccountForm({ accessToken, onClose }: FormProps) {
       </FormField>
       <ModalActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={isDeleting}>
-          Annuler
+          {tCommon('cancel')}
         </Button>
         <Button type="submit" variant="destructive" disabled={isDeleting}>
-          {isDeleting ? 'Suppression…' : 'Supprimer mon compte'}
+          {isDeleting ? t('running') : t('confirm')}
         </Button>
       </ModalActions>
     </form>

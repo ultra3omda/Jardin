@@ -1,23 +1,25 @@
 import ExcelJS from 'exceljs';
 
-import type { ImportColumn } from './import-types';
+import type { NamedColumn } from './named-columns';
+import type { ImportTexts } from './texts';
 
-/**
- * Build a downloadable .xlsx template: a header row (bold), 1–2 example rows,
- * and a second "Aide" sheet documenting each column (required + hint).
- */
+const NARROWEST_COLUMN = 14;
+
+/** A model to fill in: the titles with an example, then a sheet that says what each one expects. */
 export async function buildXlsxTemplate(
-  label: string,
-  columns: ImportColumn[],
+  name: string,
+  columns: NamedColumn[],
+  { help, isRightToLeft }: ImportTexts,
 ): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Klasso';
-  const sheet = wb.addWorksheet(label.slice(0, 28) || 'Import');
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Klasso';
+  const views = [{ rightToLeft: isRightToLeft }];
 
-  sheet.columns = columns.map((c) => ({
-    header: c.label,
-    key: c.key,
-    width: Math.max(14, c.label.length + 2),
+  const sheet = workbook.addWorksheet(name, { views });
+  sheet.columns = columns.map(({ key, label }) => ({
+    header: label,
+    key,
+    width: Math.max(NARROWEST_COLUMN, label.length + 2),
   }));
   sheet.getRow(1).font = { bold: true };
   sheet.getRow(1).fill = {
@@ -25,32 +27,35 @@ export async function buildXlsxTemplate(
     pattern: 'solid',
     fgColor: { argb: 'FFEFE7DD' },
   };
+  sheet.addRow(Object.fromEntries(columns.map(({ key, example }) => [key, example])));
 
-  // Two example rows from the column examples.
-  const example: Record<string, string> = {};
-  for (const c of columns) example[c.key] = c.example;
-  sheet.addRow(example);
-
-  // Help sheet.
-  const help = wb.addWorksheet('Aide');
-  help.columns = [
-    { header: 'Colonne', key: 'label', width: 24 },
-    { header: 'Obligatoire', key: 'required', width: 14 },
-    { header: 'Format / valeurs', key: 'hint', width: 50 },
+  const explained = workbook.addWorksheet(help.sheet, { views });
+  explained.columns = [
+    { header: help.column, key: 'label', width: 24 },
+    { header: help.required, key: 'required', width: 14 },
+    { header: help.expected, key: 'hint', width: 60 },
   ];
-  help.getRow(1).font = { bold: true };
-  for (const c of columns) {
-    help.addRow({ label: c.label, required: c.required ? 'Oui' : 'Non', hint: c.hint ?? '' });
+  explained.getRow(1).font = { bold: true };
+  for (const { label, required, hint = '' } of columns) {
+    explained.addRow({ label, required: required ? help.yes : help.no, hint });
   }
 
-  const arr = await wb.xlsx.writeBuffer();
-  return Buffer.from(arr);
+  return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-/** Build a downloadable .csv template: header + one example row. */
-export function buildCsvTemplate(columns: ImportColumn[]): string {
-  const esc = (v: string): string => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const header = columns.map((c) => esc(c.label)).join(',');
-  const example = columns.map((c) => esc(c.example)).join(',');
-  return `${header}\n${example}\n`;
+/** Without it, Excel takes the file for Windows text and shows « PrÃ©nom ». */
+const BYTE_ORDER_MARK = '\uFEFF';
+/** What a French Excel separates its columns with. Any other spreadsheet asks, or finds out. */
+const SEPARATOR = ';';
+
+/** The same as a CSV: the titles, then an example. */
+export function buildCsvTemplate(columns: NamedColumn[]): string {
+  const cell = (text: string): string =>
+    /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const line = (cells: string[]): string => `${cells.map(cell).join(SEPARATOR)}\r\n`;
+  return (
+    BYTE_ORDER_MARK +
+    line(columns.map(({ label }) => label)) +
+    line(columns.map(({ example }) => example))
+  );
 }

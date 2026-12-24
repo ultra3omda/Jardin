@@ -68,10 +68,17 @@ describe('Creating a school (e2e)', () => {
     });
   });
 
-  it.each(Object.keys(ways))('cannot take the address of a site of Klasso, for %s', async (who) => {
-    const answer = await ways[who]!('app-preprod');
+  describe.each(Object.keys(ways))('for %s', (who) => {
+    it.each([
+      ['of a site of Klasso', () => 'app-preprod'],
+      // Klasso sends no mail for a demo: a real school would never hear from it.
+      ['of a public demo', () => `demo-${api.scope}`],
+    ])('cannot take the address %s', async (_, slugOf) => {
+      const slug = slugOf();
+      const answer = await ways[who]!(slug);
 
-    expect(answer).toMatchObject({ status: 400, body: { code: 'SLUG_RESERVED' } });
-    expect(await api.prisma.tenant.findUnique({ where: { slug: 'app-preprod' } })).toBeNull();
+      expect(answer).toMatchObject({ status: 400, body: { code: 'SLUG_RESERVED' } });
+      expect(await api.prisma.tenant.findUnique({ where: { slug } })).toBeNull();
+    });
   });
 });

@@ -1,0 +1,22 @@
+{
+  "title": "Mis clases",
+  "mine": "Tus clases",
+  "all": "Todas las clases",
+  "ofChildren": "Las clases de tus hijos",
+  "noneInSchool": "No hay clases en este centro.",
+  "noneMine": "No tienes ninguna clase asignada.",
+  "average": "Media: {{value}}/20",
+  "averageIn": "Media de {{term}}: {{value}}/20",
+  "yours": "Tu clase, {{year}}",
+  "new": "Nueva clase",
+  "createFirst": "Crea una con «Nueva clase».",
+  "currentYear": "{{year}} (en curso)",
+  "nextYear": "{{year}} (próximo)",
+  "assign": "Asignar",
+  "assignTeacher": "Asignar un docente",
+  "assignTeacherTo": "Asignar un docente a {{name}}",
+  "allSubjects": "Todas las asignaturas",
+  "goesWith": "La clase desaparece con su horario y sus docentes asignados. Su nombre vuelve a estar disponible.",
+  "nameExample": "1.º A",
+  "levelExample": "1.º de Primaria"
+}

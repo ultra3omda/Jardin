@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import type { TenantType } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 /**
@@ -42,10 +43,13 @@ const KINDERGARTEN: Omit<SchoolTerms, 'isKindergarten'> = {
   level: "Tranche d'âge",
 };
 
+/** For code that already knows the type of the school. */
+export function schoolTermsOf(type: TenantType | null): SchoolTerms {
+  const isKindergarten = type === 'KINDERGARTEN';
+  return { isKindergarten, ...(isKindergarten ? KINDERGARTEN : PRIMARY) };
+}
+
 export function useSchoolTerms(): SchoolTerms {
   const tenantType = useAuthStore((s) => s.tenant?.type ?? null);
-  return useMemo(() => {
-    const isKindergarten = tenantType === 'KINDERGARTEN';
-    return { isKindergarten, ...(isKindergarten ? KINDERGARTEN : PRIMARY) };
-  }, [tenantType]);
+  return useMemo(() => schoolTermsOf(tenantType), [tenantType]);
 }

@@ -2,7 +2,7 @@
 
 > **Ce fichier est lu automatiquement par Claude Code au démarrage de chaque session dans ce repo.**
 > Il contient le contexte projet, les standards de qualité et la méthode de travail. Ne pas le supprimer.
-> **Dernière mise à jour : 2026-12-23** (migration de l'hébergement vers le VPS en cours — voir « Hébergement & déploiement »).
+> **Dernière mise à jour : 2026-12-24** (tout est servi par le VPS — voir « Hébergement & déploiement » ; programme d'amélioration en cours — voir `docs/roadmap.md`).
 
 ---
 
@@ -81,7 +81,8 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 
 ### Sources de vérité
 - **`docs/roadmap.md`** — roadmap master + décisions lockées D1-D27. ⚠️ Historique tenu à jour jusqu'au 2026-05-27 seulement ; pour l'état réel après cette date, faire foi à `gh pr list --state merged` (PR #79 → #138 : tracks T2a-T2d, GTM, parent app, SDK 54).
-- **`docs/adr/`** — 16 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial…)
+- **`docs/languages.md`** — où s'écrit chaque texte, ton et vocabulaire des quatre langues (fr/en/es/ar)
+- **`docs/adr/`** — 17 ADRs (auth, white-label, mobile, messaging, EDT, bulletins, design system, admin SaaS, onboarding commercial, liens vers les documents…)
 - **`docs/architecture.md`**, **`docs/GUIDE_UTILISATION.md`**, **`docs/deploy/`**, **`docs/operations/`**, **`docs/payments/clictopay-recette.md`**, **`docs/notifications/orange-sms.md`**
 
 ---
@@ -193,9 +194,12 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Build mobile web** : `flatten-vercel-assets.mjs` « de-dotte » les assets de l'export Expo (héritage Vercel, inoffensif hors Vercel ; cf. commits `0a8b197`, `033f861`).
 - **Mobile = Hermes + New Architecture obligatoires** (reanimated 4/worklets ont besoin de SharedArrayBuffer). `react-native-reanimated` et `react-native-worklets` doivent rester en deps directes (autolinking iOS).
 - **pnpm + Metro** : `node-linker` + `public-hoist-pattern` réglés dans `.npmrc` pour que Metro résolve en monorepo. Ne pas toucher sans tester `expo export`.
+- **Textes** : aucun texte en dur dans une page déjà traduite, des tests le refusent (`still-in-french.json` liste celles qui restent). Un refus de l'API porte un `code`, et sa phrase s'écrit dans les quatre fichiers de `packages/shared/src/refusals/` (vérifié par `every-refusal.spec.ts`).
+- **Corrections partielles** : un formulaire de correction n'envoie que ce qui a changé (`onlyChanged` de `@ecole-saas/shared`) ; envoyer toute la fiche efface ce qu'un collègue vient d'écrire.
+- **Saisie non enregistrée** : une page avec saisie appelle `useUnsavedChanges` (web) ou `<LeaveQuestion />` (mobile), et un formulaire mobile s'écrit dans `FormScreen` ou `FormSheet` (sinon le clavier d'Android cache les champs).
 - **React 18 (web/api) vs React 19 (mobile)** : isolation volontaire depuis le passage SDK 54 (PR #137).
 - **Next 14 + refresh rotation** : le layout `(app)` est volontairement Client Component (la rotation V1.5 est incompatible RSC — fix boucle infinie, PR #13). Ne pas « optimiser » en Server Component.
-- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md` ; le demo-login backend est self-healing (re-seed auto au premier appel). `DEMO_PASSWORD` stable via env.
+- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md`. Le demo-login recrée l'école et le compte qui manquent, mais **pas leur contenu** : celui-ci vient de `seed-demo.yml`, ou de `maintenance.sh <env> reset-demo-tenants`, qui remet les deux écoles à la date du jour (chaque nuit une fois la minuterie `klasso-demo-reset@<env>.timer` activée). Rien n'est envoyé hors de Klasso depuis une école de démonstration (e-mail, SMS, push).
 - **Wildcard `*.klasso.tn`** : bloqué historiquement par la validation wildcard de Vercel (D25). Sur le VPS le sujet se simplifie (DNS générique + certificats Caddy) mais reste **hors périmètre** de la migration ; path-based `/t/<slug>/` reste l'URL tenant effective.
 
 ---

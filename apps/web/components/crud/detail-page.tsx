@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Link } from '@/i18n/routing';
-import { cn } from '@/lib/utils';
+
+import { BackLink } from '@/components/ui/back-link';
 import { Tabs, type TabDef } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 interface Props {
   backHref: string;
@@ -17,19 +18,32 @@ interface Props {
   defaultTab?: string;
 }
 
-/** Gabarit de fiche : retour + header (+ avatar/actions) + onglets + contenu. */
-export function DetailPage({ backHref, backLabel, title, subtitle, avatar, actions, tabs, panels, defaultTab }: Props) {
+/** The page of one person or thing: the way back, its name, and what is known of it by tabs. */
+export function DetailPage({
+  backHref,
+  backLabel,
+  title,
+  subtitle,
+  avatar,
+  actions,
+  tabs,
+  panels,
+  defaultTab,
+}: Props) {
   const [active, setActive] = useState(defaultTab ?? tabs[0]?.id ?? '');
   return (
     <div className="space-y-5">
-      <Link href={backHref as never} className="text-sm font-medium text-primary hover:underline">
-        ← {backLabel}
-      </Link>
+      <BackLink href={backHref} label={backLabel} />
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           {avatar ? (
-            <span className={cn('flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold', avatar.className ?? 'bg-paper-100 text-navy-900')}>
+            <span
+              className={cn(
+                'flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold',
+                avatar.className ?? 'bg-paper-100 text-navy-900',
+              )}
+            >
               {avatar.initials}
             </span>
           ) : null}
@@ -41,8 +55,9 @@ export function DetailPage({ backHref, backLabel, title, subtitle, avatar, actio
         {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
       </header>
 
-      {tabs.length > 1 ? <Tabs tabs={tabs} active={active} onChange={setActive} /> : null}
-      <div role="tabpanel">{panels[active]}</div>
+      <Tabs label={title} tabs={tabs} active={active} onChange={setActive}>
+        {panels[active]}
+      </Tabs>
     </div>
   );
 }

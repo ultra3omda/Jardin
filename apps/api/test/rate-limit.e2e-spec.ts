@@ -9,6 +9,7 @@ import { UserRole, type User } from '@prisma/client';
 import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DocumentLinksService } from '../src/auth/document-links/document-links.service';
 import { AccountsHarness } from './support/accounts-harness';
 
 /** Requests a minute one route takes from one person. */
@@ -104,6 +105,22 @@ describe('Limit on requests (e2e)', () => {
       expect((await read(tokenOf(teacher), from)).status).toBe(200);
     },
   );
+
+  it('applies to each person who opens a document by a link', async () => {
+    // Report cards come out for a whole school at once.
+    const from = '203.0.113.53';
+    const path = '/api/bulletins/nobody/no-term/pdf';
+    const links = harness.moduleRef.get(DocumentLinksService);
+    const [url, hers] = await Promise.all([links.mint(path, teacher), links.mint(path, director)]);
+    const open = async (address: string): Promise<number> =>
+      (await harness.http.get(address).set('X-Forwarded-For', from)).status;
+
+    const opened = await Promise.all(Array.from({ length: LIMIT }, () => open(url)));
+
+    expect([...new Set(opened)]).toEqual([404]);
+    expect(await open(url)).toBe(429);
+    expect(await open(hers)).toBe(404);
+  });
 
   it('lets a whole class sign in from the same address', async () => {
     const statuses = await Promise.all(

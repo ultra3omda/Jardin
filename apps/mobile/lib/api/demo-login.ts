@@ -10,8 +10,7 @@ export type DemoPersona =
   | 'parent-primary'
   | 'parent-kindergarten'
   | 'staff'
-  | 'staff-kindergarten'
-  | 'super-admin';
+  | 'staff-kindergarten';
 
 /**
  * V7-B — Auto-login a demo persona via the same NestJS endpoint web uses.

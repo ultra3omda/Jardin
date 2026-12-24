@@ -17,6 +17,8 @@ const STORAGE_KEY = 'ecole-saas-cookie-ack';
  * NEXT_LOCALE). Under EU RGPD / ePrivacy these don't require explicit
  * consent. This banner is informational only: it explains the cookie
  * usage and lets the user dismiss it. Choice persisted in localStorage.
+ *
+ * To be placed last, right under the body.
  */
 export function CookieConsent() {
   const t = useTranslations('cookies');
@@ -48,7 +50,8 @@ export function CookieConsent() {
     <div
       role="region"
       aria-label={t('label')}
-      className="fixed inset-x-0 bottom-0 z-50 border-t bg-background"
+      // In the flow, after the page: at its end nothing is left behind the notice.
+      className="sticky inset-x-0 bottom-0 z-50 border-t bg-background"
     >
       <div className="container flex flex-col gap-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p className="text-muted-foreground">

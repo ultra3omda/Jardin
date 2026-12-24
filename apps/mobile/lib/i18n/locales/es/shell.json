@@ -1,0 +1,25 @@
+{
+  "tabs": {
+    "dashboard": "Inicio",
+    "students": "Alumnos",
+    "child": "Mis hijos",
+    "classes": "Clases",
+    "pedagogy": "Pedagogía",
+    "life": "Vida escolar",
+    "messages": "Mensajes",
+    "commercial": "Organizaciones",
+    "notifications": "Avisos",
+    "profile": "Perfil",
+    "children": "Niños",
+    "sections": "Grupos",
+    "journal": "Diario"
+  },
+  "opening": "Abriendo Klasso",
+  "slowOpening": "Conectando con el servidor… Tu red parece lenta.",
+  "offline": {
+    "title": "Sin conexión",
+    "text": "Klasso no consigue conectar con el servidor. Tu sesión se conserva: comprueba tu red y vuelve a intentarlo."
+  },
+  "signOut": "Cerrar sesión",
+  "notifications": "Notificaciones"
+}

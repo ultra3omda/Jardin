@@ -1,171 +1,77 @@
 'use client';
 
-import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
 
-import {
-  useUpdateObservation,
-  ObservationsApiError,
-  OBSERVATION_CATEGORY_LABELS,
-  type Observation,
-  type ObservationCategory,
-} from '@/lib/api/observations';
+import { CrudModal } from '@/components/crud/crud-modal';
+import { NotSaved } from '@/components/crud/not-saved';
+import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
+import { OBSERVATIONS_KEY, updateObservation, type Observation } from '@/lib/api/observations';
+import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
-import { OBSERVATION_CATEGORIES } from '@/lib/validation/observations.schemas';
+import {
+  observationChanges,
+  observationSchema,
+  observationValues,
+  type ObservationValues,
+} from '@/lib/validation/observations.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
+import { ObservationFields } from './observation-fields';
 
-interface Props {
+export interface EditObservationModalProps {
   observation: Observation;
   onClose: () => void;
 }
 
-const INPUT =
-  'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
-const TEXTAREA =
-  'w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
-
-export function EditObservationModal({ observation, onClose }: Props) {
+export function EditObservationModal({ observation, onClose }: EditObservationModalProps) {
+  const t = useTranslations('observations');
+  const tCommon = useTranslations('common');
+  const token = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
   const toast = useToast();
-  const mutation = useUpdateObservation();
-
-  const [category, setCategory] = useState<ObservationCategory>(observation.category);
-  const [title, setTitle] = useState(observation.title);
-  const [content, setContent] = useState(observation.content);
-  const [visibleToParent, setVisibleToParent] = useState(observation.visibleToParent);
-  const [error, setError] = useState<string | null>(null);
-
-  function handleSubmit() {
-    if (!title.trim()) {
-      setError('Titre requis');
-      return;
-    }
-    if (!content.trim()) {
-      setError('Contenu requis');
-      return;
-    }
-    setError(null);
-    mutation.mutate(
-      {
-        id: observation.id,
-        data: {
-          category,
-          title: title.trim(),
-          content: content.trim(),
-          visibleToParent,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success('Observation mise à jour.');
-          onClose();
-        },
-        onError: (err) =>
-          toast.error(err instanceof ObservationsApiError ? err.message : 'Mise à jour impossible.'),
-      },
-    );
-  }
+  const form = useForm<ObservationValues>({
+    resolver: useSchemaResolver(observationSchema),
+    defaultValues: observationValues(observation),
+  });
+  const saving = useMutation({
+    mutationFn: (values: ObservationValues) =>
+      updateObservation(
+        requireToken(token),
+        observation.id,
+        observationChanges(observation, values),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
+      toast.success(t('saved'));
+      onClose();
+    },
+  });
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-obs-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-navy-800">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-white/10">
-          <h2 id="edit-obs-title" className="text-lg font-semibold">
-            Modifier l&apos;observation
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la modale"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="overflow-y-auto p-6" style={{ maxHeight: '75vh' }}>
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="edit-obs-category" className="mb-1 block text-sm font-medium">
-                Catégorie <span aria-hidden="true">*</span>
-              </label>
-              <select
-                id="edit-obs-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ObservationCategory)}
-                className={INPUT}
-              >
-                {OBSERVATION_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {OBSERVATION_CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="edit-obs-title" className="mb-1 block text-sm font-medium">
-                Titre <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="edit-obs-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className={INPUT}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="edit-obs-content" className="mb-1 block text-sm font-medium">
-                Observation <span aria-hidden="true">*</span>
-              </label>
-              <textarea
-                id="edit-obs-content"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={4}
-                className={TEXTAREA}
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={visibleToParent}
-                onChange={(e) => setVisibleToParent(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              Visible par les parents
-            </label>
-
-            {error && (
-              <p role="alert" className="text-sm text-rose-600">
-                {error}
-              </p>
-            )}
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={mutation.isPending}
-              className="h-10 rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <CrudModal open title={t('editTitle')} onClose={onClose} dismissible={false}>
+      <Form {...form}>
+        <form
+          noValidate
+          onSubmit={form.handleSubmit((values) => saving.mutate(values))}
+          className="space-y-4"
+        >
+          <p className="text-sm font-medium">{observation.studentName}</p>
+          <ObservationFields />
+          <NotSaved what={t('notSaved')} error={saving.error} />
+          <ModalActions>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
+              {tCommon('cancel')}
+            </Button>
+            <Button type="submit" disabled={saving.isPending}>
+              {tCommon(saving.isPending ? 'saving' : 'save')}
+            </Button>
+          </ModalActions>
+        </form>
+      </Form>
+    </CrudModal>
   );
 }

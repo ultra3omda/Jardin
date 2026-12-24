@@ -1,0 +1,17 @@
+{
+  "notice": "Shared data, erased every night: do not enter any real data.",
+  "title": "Demo accounts",
+  "intro": "Choose a school, then a role: the demo opens without a password.",
+  "schoolLabel": "Demo school",
+  "schools": {
+    "primary": "Primary school",
+    "kindergarten": "Kindergarten"
+  },
+  "roles": {
+    "management": "School management",
+    "teacher": "Teacher",
+    "educator": "Educator",
+    "parent": "Parent",
+    "staff": "Staff"
+  }
+}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import ar from '@/messages/ar.json';
-import en from '@/messages/en.json';
-import es from '@/messages/es.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/index';
+import en from '@/messages/en/index';
+import es from '@/messages/es/index';
+import fr from '@/messages/fr/index';
 
 import { ApiError } from './api-error';
 import { errorMessage } from './error-message';
@@ -22,7 +22,7 @@ describe('errorMessage', () => {
   it('explains a business code that the API sends without any text', async () => {
     const error = await failure(400, { code: 'NO_ACTIVE_CONTRACT' });
 
-    expect(errorMessage(error)).toMatch(/contrat actif/);
+    expect(errorMessage(error)).toMatch(/ne couvre ce mois/);
   });
 
   it('speaks the language of the interface', async () => {
@@ -34,7 +34,7 @@ describe('errorMessage', () => {
 
   it('gives codes with the same meaning the same sentence', async () => {
     const [taken, alreadyUsed] = await Promise.all([
-      failure(409, { code: 'EMAIL_TAKEN', message: 'Cet email est déjà utilisé.' }),
+      failure(409, { code: 'EMAIL_TAKEN', message: 'Cette adresse e-mail est déjà utilisée.' }),
       failure(409, { code: 'EMAIL_ALREADY_USED' }),
     ]);
 
@@ -49,9 +49,8 @@ describe('errorMessage', () => {
   });
 
   it.each([
-    ['CLASS_NOT_FOUND', 400, fr.errors.status['404']],
-    ['MEAL_PLAN_ALREADY_EXISTS', 400, fr.errors.codes.ALREADY_EXISTS],
-    ['MEDIA_CONTENT_TYPE_FORBIDDEN', 400, fr.errors.codes.FILE_TYPE_FORBIDDEN],
+    ['SOME_THING_NOT_FOUND', 400, fr.errors.status['404']],
+    ['SOME_THING_ALREADY_EXISTS', 400, fr.errors.codes.ALREADY_EXISTS],
   ])('understands the family of %s', async (code, status, sentence) => {
     expect(errorMessage(await failure(status, { code }))).toBe(sentence);
   });
@@ -61,6 +60,18 @@ describe('errorMessage', () => {
     const error = await failure(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message });
 
     expect(errorMessage(error)).toBe(message);
+  });
+
+  it('names who, what or when in the language of the interface', async () => {
+    const error = await failure(409, {
+      code: 'EMAIL_ALREADY_USED',
+      message: 'Le texte du serveur, en français.',
+      role: 'TEACHER',
+    });
+
+    expect(errorMessage(error)).toMatch(/un compte enseignant/);
+    expect(errorMessage(error, en.errors, 'en')).toMatch(/a teacher account/);
+    expect(errorMessage(error, ar.errors, 'ar')).toMatch(/حساب معلّم/);
   });
 
   it.each([

@@ -1,0 +1,60 @@
+{
+  "recordCount": "{{count}} dossier",
+  "recordCount_plural": "{{count}} dossiers",
+  "record": "Dossier de santé",
+  "recordOf": "Dossier de santé de {{name}}",
+  "theRecordOf": "le dossier de {{name}}",
+  "new": "Nouveau dossier",
+  "none": "Aucun dossier",
+  "addFirst": "Ajoutez un dossier de santé avec « Nouveau dossier ».",
+  "notLoaded": "Impossible de charger les dossiers de santé.",
+  "sensitive": "Données sensibles : chaque ajout, modification ou suppression est enregistré.",
+  "removeQuestion": "Supprimer le dossier de {{name}} ?",
+  "removeText": "Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles, ni pour l'infirmerie ni pour la cantine. Il faudra les saisir de nouveau pour les retrouver.",
+  "readByKitchen": "La cantine le voit avec chaque repas de cet élève.",
+  "fields": {
+    "bloodType": "Groupe sanguin",
+    "allergies": "Allergies",
+    "dietaryRestrictions": "Régime alimentaire",
+    "chronicConditions": "Affections chroniques",
+    "medications": "Traitements",
+    "emergencyContactName": "Contact d'urgence",
+    "emergencyContactPhone": "Téléphone d'urgence",
+    "doctorName": "Médecin traitant",
+    "doctorPhone": "Téléphone du médecin",
+    "notes": "Notes"
+  },
+  "emergency": "Urgence",
+  "title": "Santé",
+  "parts": {
+    "infirmary": "Infirmerie",
+    "vaccinations": "Vaccinations",
+    "record": "Dossier"
+  },
+  "visits": {
+    "notLoaded": "Impossible de charger les passages.",
+    "none": "Aucun passage à l'infirmerie",
+    "noneText": "Les passages enregistrés apparaîtront ici.",
+    "earlier": "Voir les passages précédents",
+    "treatment": "Soin apporté",
+    "temperature": "Température : {{value}} °C",
+    "outcomes": {
+      "RETURNED_TO_CLASS": "Retour en classe",
+      "SENT_HOME": "Retour à la maison",
+      "REFERRED": "Orientation vers un médecin",
+      "EMERGENCY": "Urgence"
+    }
+  },
+  "vaccines": {
+    "notLoaded": "Impossible de charger les vaccinations.",
+    "none": "Aucune vaccination",
+    "noneText": "Les vaccinations enregistrées apparaîtront ici.",
+    "earlier": "Voir les vaccinations précédentes",
+    "nextBooster": "Prochain rappel"
+  },
+  "family": {
+    "none": "Aucun dossier de santé",
+    "noneText": "Le dossier que l'établissement tient sur la santé de vos enfants apparaîtra ici.",
+    "next": "Voir les dossiers suivants"
+  }
+}

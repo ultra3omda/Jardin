@@ -1,7 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 
+import { AppointmentsModule } from '../../appointments/appointments.module';
+import { AuthModule } from '../../auth/auth.module';
 import { AuthCoreModule } from '../../auth/core/auth-core.module';
 import { BulkAccountsService } from './bulk-accounts.service';
+import { NewAddressService } from './new-address.service';
 import { SchoolAccountsService } from './school-accounts.service';
 import { WelcomeMailService } from './welcome-mail.service';
 
@@ -11,8 +14,8 @@ import { WelcomeMailService } from './welcome-mail.service';
  */
 @Global()
 @Module({
-  imports: [AuthCoreModule],
-  providers: [BulkAccountsService, SchoolAccountsService, WelcomeMailService],
+  imports: [AppointmentsModule, AuthCoreModule, AuthModule],
+  providers: [BulkAccountsService, NewAddressService, SchoolAccountsService, WelcomeMailService],
   exports: [BulkAccountsService, SchoolAccountsService],
 })
 export class SchoolAccountsModule {}

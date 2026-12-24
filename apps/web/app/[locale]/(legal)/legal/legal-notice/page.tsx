@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 
 import { LegalDocument } from '@/components/legal/legal-document';
+import type { Locale } from '@/i18n';
 import { LEGAL_NOTICE } from '@/lib/legal/content';
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/fr/legal/legal-notice' },
 };
 
-export default function LegalNoticePage({ params: { locale } }: { params: { locale: string } }) {
+export default function LegalNoticePage({ params: { locale } }: { params: { locale: Locale } }) {
   setRequestLocale(locale);
   return <LegalDocument doc={LEGAL_NOTICE} />;
 }

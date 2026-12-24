@@ -1,11 +1,9 @@
 import { fork } from 'node:child_process';
 import { extname, join } from 'node:path';
 
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-
 import { WorkQueue } from '../../common/async/work-queue';
-import { fileTooHeavy } from '../file-too-heavy';
-import type { Line } from './first-sheet';
+import { refusal } from '../refusal';
+import type { Sheet } from './first-sheet';
 import type { Answer, Question } from './workbook-reader.process';
 
 const MAX_MEMORY_MB = 256;
@@ -21,40 +19,35 @@ const LOADER = LANGUAGE === '.ts' ? ['--import', 'tsx'] : [];
 /** What Node answers when the program itself fails: never the fault of the file. */
 const BROKEN_READER = 1;
 
+/** Enough to find the first ones: the others often come from the same formula. */
+const MAX_CELLS_NAMED = 5;
+
 const readers = new WorkQueue(1);
 /** The schools with a file being read, or waiting its turn. */
 const served = new Set<string>();
 
 /**
- * The lines of the first sheet of a workbook that comes from anybody. A `school`
- * has one file read at a time, so that none takes all the places.
+ * The first sheet of a workbook that comes from anybody. A `school` has one file
+ * read at a time, so that none takes all the places.
  */
-export async function readWorkbook(
-  file: Buffer,
-  maxLines: number,
-  school: string,
-): Promise<Line[]> {
-  if (served.has(school) || readers.waiting >= MAX_WAITING) {
-    throw new ServiceUnavailableException({
-      code: 'IMPORT_BUSY',
-      message: 'Un autre fichier est en cours de lecture. Réessayez dans une minute.',
-    });
-  }
+export async function readWorkbook(file: Buffer, maxLines: number, school: string): Promise<Sheet> {
+  if (served.has(school) || readers.waiting >= MAX_WAITING) throw refusal('IMPORT_BUSY');
   served.add(school);
   try {
-    return linesOf(await readers.run(() => ask({ file, maxLines })));
+    return sheetOf(await readers.run(() => ask({ file, maxLines })));
   } finally {
     served.delete(school);
   }
 }
 
-function linesOf(answer: Answer): Line[] {
-  if ('lines' in answer) return answer.lines;
-  if (answer.refusal === 'too-heavy') throw fileTooHeavy();
-  throw new BadRequestException({
-    code: 'XLSX_PARSE_ERROR',
-    message:
-      'Ce fichier Excel est illisible. Enregistrez-le de nouveau au format .xlsx ou en CSV, puis réessayez.',
+function sheetOf(answer: Answer): Sheet {
+  if ('sheet' in answer) return answer.sheet;
+  if (answer.refusal === 'too-heavy') throw refusal('IMPORT_FILE_TOO_HEAVY');
+  if (answer.refusal !== 'cells-in-error') throw refusal('XLSX_PARSE_ERROR');
+  const { cells } = answer;
+  throw refusal('IMPORT_CELLS_IN_ERROR', {
+    cells: cells.slice(0, MAX_CELLS_NAMED),
+    others: Math.max(0, cells.length - MAX_CELLS_NAMED),
   });
 }
 

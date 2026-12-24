@@ -1,14 +1,18 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
 import {
   listVaccinations,
@@ -17,6 +21,8 @@ import {
   deleteVaccination,
   type Vaccination,
 } from '@/lib/api/health';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { VaccinationValues } from '@/lib/validation/health.schemas';
 
 const VACCINATIONS_KEY = ['vaccinations', 'list'] as const;
@@ -32,88 +38,86 @@ function toFormValues(v: Vaccination): Partial<VaccinationValues> {
 }
 
 export function VaccinationsSection({ canManage }: { canManage: boolean }) {
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const { day } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(VACCINATIONS_KEY, listVaccinations);
-  const vaccinations = data?.items ?? [];
+  const list = usePagedList(VACCINATIONS_KEY, listVaccinations);
+  const vaccinations = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Vaccination | null>(null);
+  const [deleting, setDeleting] = useState<Vaccination | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VACCINATIONS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
-    mutationFn: (values: VaccinationValues) => createVaccination(requireToken(accessToken), values),
-    onSuccess: () => {
-      invalidate();
-      setCreateOpen(false);
-      toast.success('Vaccination ajoutée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
-  });
-
-  const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: VaccinationValues }) =>
-      updateVaccination(requireToken(accessToken), vars.id, {
-        vaccineName: vars.values.vaccineName,
-        administeredAt: vars.values.administeredAt,
-        nextDueAt: vars.values.nextDueAt,
-        notes: vars.values.notes,
+    mutationFn: (values: VaccinationValues) =>
+      createVaccination(requireToken(accessToken), {
+        ...values,
+        nextDueAt: values.nextDueAt || undefined,
       }),
     onSuccess: () => {
       invalidate();
-      setEditing(null);
-      toast.success('Vaccination mise à jour.');
+      setCreateOpen(false);
+      toast.success(t('vaccinationAdded'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteVaccination(requireToken(accessToken), id),
+  const editMut = useMutation({
+    mutationFn: ({ entry, values }: { entry: Vaccination; values: VaccinationValues }) =>
+      updateVaccination(
+        requireToken(accessToken),
+        entry.id,
+        onlyChanged(
+          { ...values, nextDueAt: values.nextDueAt || null },
+          changedFields(toFormValues(entry), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
-      toast.success('Vaccination supprimée.');
+      setEditing(null);
+      toast.success(t('vaccinationSaved'));
     },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
-        title="Vaccinations"
-        description="Carnet vaccinal des élèves."
+      <SearchableList
+        title={t('vaccinations')}
+        description={t('vaccinationsIntro')}
         action={
           canManage ? (
-            <Button onClick={() => setCreateOpen(true)}>Ajouter une vaccination</Button>
+            <Button onClick={() => setCreateOpen(true)}>{t('addVaccination')}</Button>
           ) : undefined
         }
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={vaccinations.length === 0}
-        onRetry={refetch}
-        errorMessage="Impossible de charger les vaccinations."
-        emptyTitle="Aucune vaccination"
-        emptyDescription="Les vaccinations enregistrées apparaîtront ici."
+        list={list}
+        counted={(count) => t('vaccinationCount', { count })}
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('vaccinationsNotLoaded')}
+        emptyTitle={t('noVaccination')}
+        emptyDescription={t('noVaccinationText')}
         emptyAction={
-          canManage
-            ? { label: 'Ajouter une vaccination', onClick: () => setCreateOpen(true) }
-            : undefined
+          canManage ? { label: t('addVaccination'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={5}
       >
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Vaccin</th>
-                <th className="px-4 py-3">Administré le</th>
-                <th className="px-4 py-3">Prochain rappel</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+                <th className="px-4 py-3">{tField('student')}</th>
+                <th className="px-4 py-3">{t('vaccine')}</th>
+                <th className="px-4 py-3">{t('dateGiven')}</th>
+                <th className="px-4 py-3">{t('nextBooster')}</th>
+                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -121,25 +125,34 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                 <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{v.studentName}</td>
                   <td className="px-4 py-3">{v.vaccineName}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{day(v.administeredAt)}</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(v.administeredAt).toLocaleDateString('fr-FR')}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {v.nextDueAt ? new Date(v.nextDueAt).toLocaleDateString('fr-FR') : '—'}
+                    {v.nextDueAt ? day(v.nextDueAt) : '—'}
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
-                          Modifier
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('edit'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setEditing(v)}
+                        >
+                          {tCommon('edit')}
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => deleteMut.mutate(v.id)}
-                          disabled={deleteMut.isPending}
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('delete'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setDeleting(v)}
                         >
-                          Supprimer
+                          {tCommon('delete')}
                         </Button>
                       </div>
                     </td>
@@ -149,29 +162,46 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouvelle vaccination" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('addVaccination')} onClose={() => setCreateOpen(false)}>
         <VaccinationForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier la vaccination" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={editing && t('editVaccination', { name: editing.studentName })}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <VaccinationForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
-            submitLabel="Enregistrer"
+            hideStudentId
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ entry: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(v) =>
+          t('removeVaccinationQuestion', { vaccine: v.vaccineName, name: v.studentName })
+        }
+        consequence={() => t('vaccinationLost')}
+        remove={(token, v) => deleteVaccination(token, v.id)}
+        done={t('vaccinationRemoved')}
+        refresh={[VACCINATIONS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

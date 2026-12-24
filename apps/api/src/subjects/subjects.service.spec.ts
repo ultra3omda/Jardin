@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import { SubjectsService } from './subjects.service';
 
 const adminUser: AuthenticatedUser = {
@@ -12,16 +13,21 @@ const adminUser: AuthenticatedUser = {
   email: 'admin@demo.tn',
 } as AuthenticatedUser;
 
+const maths = {
+  id: 's1', tenantId: 't_demo', name: 'Math', code: null,
+  emoji: null, coefficient: 1, levels: [],
+  createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
+  _count: { evaluations: 0, homeworks: 0 },
+};
+
 function buildPrismaMock() {
   return {
     subject: {
       create: vi.fn(),
       findMany: vi.fn(),
-      count: vi.fn(),
-      findFirst: vi.fn(),
+      findFirst: vi.fn().mockResolvedValue(null),
       update: vi.fn(),
     },
-    $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
   };
 }
 
@@ -32,7 +38,7 @@ describe('SubjectsService', () => {
   beforeEach(() => {
     prisma = buildPrismaMock();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    service = new SubjectsService(prisma as any);
+    service = new SubjectsService(prisma as any, { record: vi.fn() } as unknown as AuditTrailService);
   });
 
   it('rejects creation when tenantId is missing', async () => {
@@ -41,11 +47,7 @@ describe('SubjectsService', () => {
   });
 
   it('creates a subject scoped to tenant', async () => {
-    prisma.subject.create.mockResolvedValue({
-      id: 's1', tenantId: 't_demo', name: 'Math', code: null,
-      emoji: null, coefficient: 1,
-      createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
-    });
+    prisma.subject.create.mockResolvedValue(maths);
     const res = await service.create({ name: 'Math' }, adminUser);
     expect(res.id).toBe('s1');
     expect(res.name).toBe('Math');
@@ -62,12 +64,7 @@ describe('SubjectsService', () => {
   });
 
   it('lists only non-deleted subjects for the tenant', async () => {
-    prisma.subject.findMany.mockResolvedValue([{
-      id: 's1', tenantId: 't_demo', name: 'Math', code: null,
-      emoji: null, coefficient: 1,
-      createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
-    }]);
-    prisma.subject.count.mockResolvedValue(1);
+    prisma.subject.findMany.mockResolvedValue([maths]);
     const res = await service.list(adminUser);
     expect(res.total).toBe(1);
     expect(prisma.subject.findMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -75,8 +72,7 @@ describe('SubjectsService', () => {
     }));
   });
 
-  it('throws NotFound when soft-deleting an unknown subject', async () => {
-    prisma.subject.findFirst.mockResolvedValue(null);
+  it('throws NotFound when deleting an unknown subject', async () => {
     await expect(service.remove('s_missing', adminUser)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

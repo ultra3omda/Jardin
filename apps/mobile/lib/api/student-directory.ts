@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
@@ -39,21 +40,10 @@ export function useStudentDirectory({ enabled = true }: { enabled?: boolean } = 
   });
 }
 
-/** Accents of Latin letters, then the hamza and vowel marks of Arabic, once decomposed (NFD). */
-const COMBINING_MARKS = /[\u0300-\u036f\u064b-\u065f\u0670]/g;
-
-function fold(text: string): string {
-  return text.normalize('NFD').replace(COMBINING_MARKS, '').toLowerCase();
-}
-
 /** The pupils whose name contains every typed word, whatever the order, the accents and the case. */
 export function searchStudents(
   students: StudentDirectoryEntry[],
   typed: string,
 ): StudentDirectoryEntry[] {
-  const words = fold(typed).split(/\s+/);
-  return students.filter((s) => {
-    const name = fold(`${s.firstName} ${s.lastName}`);
-    return words.every((word) => name.includes(word));
-  });
+  return students.filter((s) => matchesSearch(`${s.firstName} ${s.lastName}`, typed));
 }

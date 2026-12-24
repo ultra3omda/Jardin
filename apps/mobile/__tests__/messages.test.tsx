@@ -20,15 +20,15 @@ import { PARENT, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 const LIST = 'GET /api/messaging/conversations';
 const MINUTE = 60_000;
 
-const conversation = (body: string, unreadCount: number) => ({
+const conversation = (body: string, unreadCount: number, active = true) => ({
   id: 'c1',
   createdAt: '2026-03-12T08:00:00.000Z',
-  updatedAt: '2026-03-12T09:00:00.000Z',
+  updatedAt: '2026-03-12T23:30:00.000Z',
   unreadCount,
-  lastMessage: { id: 'm1', body, senderId: TEACHER.id, createdAt: '2026-03-12T09:00:00.000Z' },
+  lastMessage: { id: 'm1', body, senderId: TEACHER.id, createdAt: '2026-03-12T23:30:00.000Z' },
   participants: [
-    { userId: PARENT.id, firstName: 'Sami', lastName: 'Gharbi', email: 's@ecole.test' },
-    { userId: TEACHER.id, firstName: 'Amel', lastName: 'Trabelsi', email: 'a@ecole.test' },
+    { userId: PARENT.id, firstName: 'Sami', lastName: 'Gharbi', role: 'PARENT', active: true },
+    { userId: TEACHER.id, firstName: 'Amel', lastName: 'Trabelsi', role: 'TEACHER', active },
   ],
 });
 
@@ -69,6 +69,21 @@ it('opens a conversation, named after the other person', async () => {
     pathname: '/(app)/messages/[id]',
     params: { id: 'c1', name: 'Amel Trabelsi' },
   });
+});
+
+it('gives the day of the last message at the school, wherever the phone is', async () => {
+  // Half past midnight at the school, the evening before in universal time.
+  const screen = await openList();
+
+  expect(screen.texts()).toContain('13/03');
+});
+
+it('says who has left the school', async () => {
+  answer = () => json(200, { items: [conversation('Bonjour', 0, false)] });
+
+  const screen = await openList();
+
+  expect(screen.shows("N'est plus dans l'établissement")).toBe(true);
 });
 
 it('gives access to the announcements of the school', async () => {

@@ -19,10 +19,14 @@ export async function POST(request: NextRequest, ctx: Context): Promise<NextResp
   return passthrough(request, ctx, 'POST');
 }
 
+export async function PATCH(request: NextRequest, ctx: Context): Promise<NextResponse> {
+  return passthrough(request, ctx, 'PATCH');
+}
+
 async function passthrough(
   request: NextRequest,
   ctx: Context,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
 ): Promise<NextResponse> {
   const action = ctx.params.action?.join('/') ?? '';
   const auth = request.headers.get('authorization');

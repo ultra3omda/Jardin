@@ -1,0 +1,11 @@
+{
+  "onlySchool": "Only the school management can see the unpaid instalments.",
+  "notLoaded": "The unpaid instalments could not be loaded.",
+  "none": "Nothing unpaid",
+  "noneText": "Every instalment is paid.",
+  "late": "Overdue",
+  "remind": "Send {{count}} reminder",
+  "remind_plural": "Send {{count}} reminders",
+  "sent": "{{count}} reminder sent",
+  "sent_plural": "{{count}} reminders sent"
+}

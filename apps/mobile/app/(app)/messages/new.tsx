@@ -1,106 +1,103 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { colors, radius } from '@klasso/ui-mobile';
+import { Refusal } from '@/components/ui/refusal';
+import { SearchableList } from '@/components/ui/searchable-list';
 import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Picker,
-  colors,
-  type PickerOption,
-} from '@klasso/ui-mobile';
-import { openConversation, useContacts } from '@/lib/api/messaging';
-
-const ROLE_LABEL: Record<string, string> = {
-  SCHOOL_ADMIN: 'Direction',
-  TEACHER: 'Enseignant',
-  PARENT: 'Parent',
-  STAFF: 'Personnel',
-};
+  describeContact,
+  fullNameOf,
+  openConversation,
+  useContacts,
+  type Contact,
+} from '@/lib/api/messaging';
+import { listOf } from '@/lib/i18n/punctuation';
 
 /**
- * Lot complémentaire — Démarrer une nouvelle conversation 1:1.
- * Le destinataire est choisi dans la liste de contacts (filtrée par rôle côté
- * serveur : un parent ne voit que les enseignants & la direction).
+ * Chooses whom to write to, then opens the conversation. The school says who may
+ * be: a family writes to the direction and to the teachers of its children.
  */
 export default function NewConversationScreen() {
-  const { data, isError, refetch } = useContacts();
-  const [recipientId, setRecipientId] = useState('');
-  const [error, setError] = useState<string | undefined>();
-
-  const options = useMemo<PickerOption[]>(
-    () =>
-      (data?.items ?? []).map((c) => ({
-        value: c.userId,
-        label: `${c.firstName} ${c.lastName}`,
-        hint: ROLE_LABEL[c.role] ?? c.role,
-      })),
-    [data],
-  );
-
-  const mutation = useMutation({
-    mutationFn: () => openConversation(recipientId),
-    onSuccess: (conv) => {
-      const other = conv.participants.find((p) => p.userId === recipientId);
-      const name = other ? `${other.firstName} ${other.lastName}` : 'Conversation';
-      router.replace({ pathname: '/(app)/messages/[id]', params: { id: conv.id, name } });
-    },
+  const { t } = useTranslation();
+  const contacts = useContacts();
+  const open = useMutation({
+    mutationFn: ({ userId }: Contact) => openConversation(userId),
+    onSuccess: ({ id }, contact) =>
+      router.replace({
+        pathname: '/(app)/messages/[id]',
+        params: { id, name: fullNameOf(contact) },
+      }),
   });
 
-  function submit() {
-    if (!recipientId) {
-      setError('Choisissez un destinataire');
-      return;
-    }
-    setError(undefined);
-    mutation.mutate();
-  }
-
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {!data && isError ? (
-        <ErrorState
-          message="Impossible de charger les contacts."
-          onRetry={() => {
-            void refetch();
-          }}
-        />
-      ) : !data ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : options.length === 0 ? (
-        <EmptyState
-          icon="people-outline"
-          title="Aucun contact"
-          description="Aucun destinataire disponible pour le moment."
-        />
-      ) : (
-        <>
-          <Picker
-            label="Destinataire"
-            required
-            value={recipientId}
-            onChange={(v) => {
-              setRecipientId(v);
-              setError(undefined);
+    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
+      {open.error ? (
+        <View style={{ paddingHorizontal: 16 }}>
+          <Refusal error={open.error} />
+        </View>
+      ) : null}
+      <SearchableList
+        list={contacts}
+        counted={(count) => t('conversations.people', { count })}
+        searchLabel={t('conversations.searchPerson')}
+        empty={{
+          icon: 'people-outline',
+          title: t('conversations.nobodyYet'),
+          description: t('conversations.nobodyYetText'),
+        }}
+        loadError={t('conversations.peopleNotLoaded')}
+        renderItem={(contact) => (
+          <ContactRow
+            contact={contact}
+            isOpening={open.isPending && open.variables.id === contact.id}
+            onPress={() => {
+              if (!open.isPending) open.mutate(contact);
             }}
-            options={options}
-            error={error}
-            placeholder="Rechercher une personne…"
           />
-          {mutation.error ? (
-            <Text style={{ fontSize: 13, color: colors.status.danger500, marginBottom: 12 }}>
-              Erreur : {(mutation.error as Error).message}
-            </Text>
-          ) : null}
-          <Button label="Démarrer la conversation" onPress={submit} loading={mutation.isPending} />
-        </>
-      )}
-    </ScrollView>
+        )}
+      />
+    </View>
+  );
+}
+
+function ContactRow({
+  contact,
+  isOpening,
+  onPress,
+}: {
+  contact: Contact;
+  isOpening: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const name = fullNameOf(contact);
+  const about = describeContact(contact);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={listOf([t('conversations.writeTo', { name }), about])}
+      aria-busy={isOpening}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        padding: 14,
+        marginBottom: 8,
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.paper[100],
+      }}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
+        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{about}</Text>
+      </View>
+      {isOpening ? <ActivityIndicator color={colors.ambre[500]} /> : null}
+    </Pressable>
   );
 }

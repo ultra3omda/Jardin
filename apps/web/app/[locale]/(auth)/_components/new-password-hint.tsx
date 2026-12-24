@@ -1,4 +1,10 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import { Link } from '@/i18n/routing';
+
+import { useAuthPath } from './school-of-address';
 
 /**
  * The way out for someone whose address is not confirmed and who has no valid
@@ -6,13 +12,21 @@ import { Link } from '@/i18n/routing';
  * choose a password reaches the same mailbox and confirms it too.
  */
 export function NewPasswordHint() {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
+
   return (
     <p>
-      Lien perdu ou expiré ?{' '}
-      <Link href="/forgot-password" className="font-medium underline underline-offset-4">
-        Choisir un nouveau mot de passe
-      </Link>{' '}
-      confirme aussi votre adresse.
+      {t.rich('lostLink', {
+        link: (chunks) => (
+          <Link
+            href={authPath('forgot-password')}
+            className="font-medium underline underline-offset-4"
+          >
+            {chunks}
+          </Link>
+        ),
+      })}
     </p>
   );
 }

@@ -1,12 +1,11 @@
 import { create } from 'zustand';
-import type { TenantBrand } from '@ecole-saas/shared';
 import { setAccessToken } from '@/lib/api/client';
 import type { AuthUser, AuthTenant } from '@/lib/auth/types';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
 
 /** Why the last session was closed; the login screen explains the ones the user did not ask for. */
-export type SessionEndReason = 'expired' | 'logout' | 'password-changed';
+export type SessionEndReason = 'expired' | 'logout' | 'password-changed' | 'account-deleted';
 
 interface AuthState {
   accessToken: string | null;
@@ -22,6 +21,8 @@ interface AuthState {
     user: AuthUser;
     tenant: AuthTenant | null;
   }) => void;
+  /** What somebody has just changed of their own account. */
+  patchUser: (patch: Partial<AuthUser>) => void;
   /** Partially update the current tenant (e.g. after onboarding completion). */
   patchTenant: (patch: Partial<AuthTenant>) => void;
   clear: (reason?: SessionEndReason | null) => void;
@@ -58,20 +59,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       queryClient.clear();
     }
     if (tenant) {
-      useTenantStore
-        .getState()
-        .setTenant(tenant.slug, tenant.name, (tenant.brand ?? {}) as Partial<TenantBrand>);
+      useTenantStore.getState().setTenant(tenant.slug, tenant.name, tenant.brand);
     }
     set({ accessToken, user, tenant, isHydrated: true, isUnreachable: false, endReason: null });
   },
+  patchUser: (patch) => set(({ user }) => (user ? { user: { ...user, ...patch } } : {})),
   patchTenant: (patch) =>
     set((s) => {
       if (!s.tenant) return s;
       const tenant = { ...s.tenant, ...patch };
       if (patch.name !== undefined || patch.brand !== undefined) {
-        useTenantStore
-          .getState()
-          .setTenant(tenant.slug, tenant.name, (tenant.brand ?? {}) as Partial<TenantBrand>);
+        useTenantStore.getState().setTenant(tenant.slug, tenant.name, tenant.brand);
       }
       return { tenant };
     }),

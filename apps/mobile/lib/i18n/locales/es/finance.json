@@ -1,0 +1,29 @@
+{
+  "billed": "Facturado",
+  "received": "Cobrado",
+  "awaited": "Pendiente",
+  "late": "Vencido",
+  "new": "Nueva factura",
+  "addFirst": "Crea una con «Nueva factura».",
+  "titleExample": "Escolaridad de enero",
+  "forStudent": "Opcional: vincular un alumno…",
+  "line": "Concepto de la línea",
+  "lineExample": "Gastos de escolaridad",
+  "lineNeeded": "Escribe un concepto",
+  "quantity": "Cantidad",
+  "unitPrice": "Precio unitario",
+  "dueDate": "Vencimiento",
+  "receive": "Registrar un pago",
+  "receiveFor": "Registrar un pago de {{title}}",
+  "receiveIt": "Registrar",
+  "amount": "Importe",
+  "writeAmount": "Escribe un importe mayor que 0, por ejemplo {{example}}.",
+  "writeCount": "Escribe un importe, por ejemplo {{example}}.",
+  "method": "Medio de pago",
+  "methods": {
+    "cash": "Efectivo",
+    "bank_transfer": "Transferencia",
+    "cheque": "Cheque",
+    "card": "Tarjeta"
+  }
+}

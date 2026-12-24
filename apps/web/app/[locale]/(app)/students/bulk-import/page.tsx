@@ -1,21 +1,23 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { DirectionOnly } from '@/components/students/direction-only';
+import { PageHeader } from '@/components/ui/page-header';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
 import { BulkImportForm } from './bulk-import-form';
 
-/**
- * V2 — Module Élèves : page `/students/bulk-import` (CSV upload).
- * Server component minimal — l'UI est dans le client `<BulkImportForm>`.
- */
-export const dynamic = 'force-dynamic';
-
+/** V2 — Module Élèves : page `/students/bulk-import` (fichier Excel ou CSV). */
 export default function BulkImportPage() {
+  const t = useSchoolTexts('students.import');
+  const tImports = useTranslations('imports');
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Import élèves (CSV)</h1>
-        <p className="text-sm text-muted-foreground">
-          Jusqu&apos;à 1000 élèves par fichier. Header obligatoire en première ligne.
-        </p>
-      </header>
-      <BulkImportForm />
+      <PageHeader title={t('title')} description={tImports('intro')} />
+      <DirectionOnly refusal={t('refused')}>
+        <BulkImportForm />
+      </DirectionOnly>
     </div>
   );
 }

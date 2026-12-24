@@ -1,0 +1,19 @@
+{
+  "title": "Personnalisez votre établissement",
+  "intro": "Bienvenue sur Klasso. Vérifiez le nom de votre établissement : il figure sur les bulletins, les factures et les messages envoyés aux familles.",
+  "name": "Nom de l'établissement",
+  "nameTooShort": "Indiquez le nom de l'établissement, en deux caractères au moins.",
+  "colour": "Couleur principale",
+  "colourHint": "Facultatif : vous pourrez la changer et ajouter votre logo plus tard, dans les paramètres.",
+  "colours": {
+    "teal": "Turquoise",
+    "blue": "Bleu",
+    "green": "Vert",
+    "purple": "Violet",
+    "pink": "Rose",
+    "red": "Rouge",
+    "orange": "Orange",
+    "slate": "Ardoise"
+  },
+  "submit": "Ouvrir mon application"
+}

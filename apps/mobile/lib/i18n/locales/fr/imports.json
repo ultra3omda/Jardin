@@ -1,0 +1,46 @@
+{
+  "intro": "Vous voyez ce que devient chaque ligne avant que rien ne soit enregistré.",
+  "list": "Liste à importer",
+  "how": "Un fichier Excel ou CSV, jusqu'à {{max}} lignes. Le modèle contient les colonnes attendues et une ligne d'exemple, à remplacer par les vôtres.",
+  "arabicNames": "Pour des noms en arabe, envoyez le fichier Excel lui-même plutôt qu'un CSV.",
+  "choose": "Choisir le fichier",
+  "model": {
+    "excel": "Modèle Excel",
+    "csv": "Modèle CSV",
+    "file": "Modèle - {{list}}"
+  },
+  "reading": "Lecture de {{file}}…",
+  "done": "{{count}} ligne importée",
+  "done_plural": "{{count}} lignes importées",
+  "toCorrect": "{{count}} ligne à corriger",
+  "toCorrect_plural": "{{count}} lignes à corriger",
+  "toImport": "{{count}} ligne à importer",
+  "toImport_plural": "{{count}} lignes à importer",
+  "known": "{{count}} déjà enregistrée",
+  "known_plural": "{{count}} déjà enregistrées",
+  "correctFirst": "Rien n'est enregistré tant qu'il reste une erreur. Corrigez ces lignes dans votre fichier, puis choisissez-le de nouveau.",
+  "checkFirst": "Rien n'est encore enregistré. Vérifiez les remarques, puis importez.",
+  "nothingSaved": "Rien n'est encore enregistré.",
+  "allKnown": "Il n'y a rien à importer : votre établissement a déjà tout cela.",
+  "ignored": "Colonnes non reconnues, laissées de côté : {{columns}}.",
+  "confirm": "Importer {{count}} ligne",
+  "confirm_plural": "Importer {{count}} lignes",
+  "running": "Import en cours…",
+  "verdicts": {
+    "error": "À corriger",
+    "notice": "À savoir",
+    "leftAside": "Laissée de côté"
+  },
+  "passwords": {
+    "title": "Mots de passe temporaires",
+    "how": "Ils ne seront plus affichés. Chaque personne reçoit aussi un e-mail pour choisir le sien : gardez cette liste pour celles qui ne le trouvent pas.",
+    "save": "Télécharger ces mots de passe",
+    "file": "Comptes - {{list}}"
+  },
+  "lineNumber": "Ligne {{row}}",
+  "none": "Votre compte ne peut importer aucune liste.",
+  "onComputer": {
+    "title": "À faire sur un ordinateur",
+    "text": "Ouvrez Klasso dans le navigateur d'un ordinateur : la page « Importer des données » y lit un fichier Excel ou CSV."
+  }
+}

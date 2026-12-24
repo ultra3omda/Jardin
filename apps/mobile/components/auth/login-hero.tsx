@@ -45,11 +45,9 @@ export function LoginHero() {
           </Text>
           <Text
             style={{
-              color: colors.gold[100],
-              fontSize: 12,
+              color: colors.gold[50],
+              fontSize: 13,
               marginTop: 2,
-              textTransform: 'uppercase',
-              letterSpacing: 1.5,
               fontFamily: fonts.bodySemibold,
             }}
           >

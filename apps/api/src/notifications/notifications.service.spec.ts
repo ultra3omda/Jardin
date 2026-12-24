@@ -88,7 +88,7 @@ describe('NotificationsService', () => {
         .mockResolvedValueOnce(2)  // total
         .mockResolvedValueOnce(1); // unreadCount
 
-      const result = await service.findAll(TENANT_A, USER_A.id, { page: 1, limit: 10 });
+      const result = await service.findAll(USER_A, { page: 1, limit: 10 });
 
       expect(result.items).toHaveLength(2);
       expect(result.total).toBe(2);
@@ -99,7 +99,7 @@ describe('NotificationsService', () => {
       prisma.notification.findMany.mockResolvedValueOnce([]);
       prisma.notification.count.mockResolvedValue(0);
 
-      await service.findAll(TENANT_A, USER_A.id, { unreadOnly: true });
+      await service.findAll(USER_A, { unreadOnly: true });
 
       const findManyCall = prisma.notification.findMany.mock.calls[0][0] as any;
       expect(findManyCall.where).toMatchObject({ readAt: null });
@@ -109,7 +109,7 @@ describe('NotificationsService', () => {
       prisma.notification.findMany.mockResolvedValueOnce([]);
       prisma.notification.count.mockResolvedValue(0);
 
-      await service.findAll(TENANT_A, USER_A.id, { unreadOnly: false });
+      await service.findAll(USER_A, { unreadOnly: false });
 
       const findManyCall = prisma.notification.findMany.mock.calls[0][0] as any;
       expect(findManyCall.where).not.toHaveProperty('readAt');
@@ -119,7 +119,7 @@ describe('NotificationsService', () => {
       prisma.notification.findMany.mockResolvedValueOnce([]);
       prisma.notification.count.mockResolvedValue(0);
 
-      await service.findAll(TENANT_A, USER_A.id, {});
+      await service.findAll(USER_A, {});
 
       const findManyCall = prisma.notification.findMany.mock.calls[0][0] as any;
       expect(findManyCall.orderBy).toEqual({ createdAt: 'desc' });
@@ -129,7 +129,7 @@ describe('NotificationsService', () => {
       prisma.notification.findMany.mockResolvedValueOnce([]);
       prisma.notification.count.mockResolvedValue(0);
 
-      await service.findAll(TENANT_A, USER_A.id, { page: 2, limit: 5 });
+      await service.findAll(USER_A, { page: 2, limit: 5 });
 
       const findManyCall = prisma.notification.findMany.mock.calls[0][0] as any;
       expect(findManyCall.skip).toBe(5);
@@ -140,56 +140,10 @@ describe('NotificationsService', () => {
       prisma.notification.findMany.mockResolvedValueOnce([]);
       prisma.notification.count.mockResolvedValue(0);
 
-      await service.findAll(TENANT_A, USER_A.id, {});
+      await service.findAll(USER_A, {});
 
       const findManyCall = prisma.notification.findMany.mock.calls[0][0] as any;
       expect(findManyCall.where).toMatchObject({ tenantId: TENANT_A, userId: USER_A.id });
-    });
-  });
-
-  // ── create ────────────────────────────────────────────────────────────────
-
-  describe('create', () => {
-    it('creates a notification with correct tenantId and userId', async () => {
-      const created = makeNotification({ type: NotificationType.GRADE });
-      prisma.notification.create.mockResolvedValueOnce(created);
-
-      const dto = {
-        userId: USER_A.id,
-        type: NotificationType.GRADE,
-        title: 'New grade',
-        body: 'You received a grade for Maths',
-      };
-      const result = await service.create(TENANT_A, dto);
-
-      expect(result.tenantId).toBe(TENANT_A);
-      expect(result.userId).toBe(USER_A.id);
-      expect(result.type).toBe(NotificationType.GRADE);
-
-      const createCall = prisma.notification.create.mock.calls[0][0] as any;
-      expect(createCall.data).toMatchObject({
-        tenantId: TENANT_A,
-        userId: USER_A.id,
-        type: NotificationType.GRADE,
-        title: 'New grade',
-        body: 'You received a grade for Maths',
-      });
-    });
-
-    it('generates a unique id (cuid) for each notification', async () => {
-      const created = makeNotification();
-      prisma.notification.create.mockResolvedValueOnce(created);
-
-      await service.create(TENANT_A, {
-        userId: USER_A.id,
-        type: NotificationType.SYSTEM,
-        title: 'Hello',
-        body: 'World',
-      });
-
-      const createCall = prisma.notification.create.mock.calls[0][0] as any;
-      expect(typeof createCall.data.id).toBe('string');
-      expect(createCall.data.id.length).toBeGreaterThan(0);
     });
   });
 

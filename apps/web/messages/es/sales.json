@@ -1,0 +1,60 @@
+{
+  "title": "Organizaciones",
+  "intro": "Los centros que has inscrito, sus directores y sus contratos.",
+  "new": "Nueva organización",
+  "notLoaded": "No se han podido cargar las organizaciones.",
+  "none": "No hay organizaciones",
+  "noneText": "Los centros que inscribas aparecerán aquí.",
+  "state": "Estado",
+  "states": {
+    "PENDING_ONBOARDING": "Aún sin abrir",
+    "ACTIVE": "Abierto",
+    "SUSPENDED": "Suspendido"
+  },
+  "checkAddress": "Comprueba la dirección del director de {name}. El enlace enviado anteriormente dejará de funcionar.",
+  "contracts": "Contratos",
+  "contract": {
+    "add": "Añadir un contrato",
+    "firstOf": "Contrato con {name}",
+    "allOf": "Contratos con {name}",
+    "saved": "El contrato con {name} está guardado.",
+    "save": "Guardar el contrato",
+    "last": "Último contrato guardado",
+    "searching": "Buscando el archivo…",
+    "signed": "Contrato firmado",
+    "signedPdf": "Contrato firmado (PDF)",
+    "later": "¿Aún no está firmado? Deja esta parte vacía: podrás añadirlo desde la lista de tus organizaciones.",
+    "signedOn": "Fecha de la firma",
+    "reference": "Referencia (opcional)",
+    "chooseFile": "Elegir el archivo",
+    "changeFile": "Cambiar el archivo",
+    "noFile": "Ningún archivo elegido",
+    "problems": {
+      "noFile": "Elige el archivo del contrato.",
+      "notPdf": "El contrato debe ser un archivo PDF.",
+      "noDates": "Indica la fecha de la firma y la fecha de inicio del contrato.",
+      "endsBeforeStart": "La fecha de fin del contrato es anterior a la de inicio.",
+      "halfFilled": "Elige el archivo del contrato o vacía esta parte: podrás añadir el contrato más tarde."
+    },
+    "end": "Fin (opcional)",
+    "notes": "Notas (opcional)"
+  },
+  "create": {
+    "intro": "Inscribe el centro e invita a su director: elegirá su contraseña y lo abrirá.",
+    "submit": "Crear la organización",
+    "seeAll": "Ver mis organizaciones"
+  },
+  "agents": {
+    "title": "Comerciales",
+    "intro": "Un comercial inscribe centros, invita a sus directores y guarda sus contratos. No ve ningún dato de los centros.",
+    "accounts": "Cuentas existentes",
+    "notLoaded": "No se han podido cargar los comerciales.",
+    "none": "No hay comerciales",
+    "noneText": "Crea la primera cuenta con el formulario de arriba.",
+    "closeNamed": "Desactivar a {name}",
+    "closeText": "Se cerrará la sesión de esta persona y ya no podrá iniciar sesión. Los centros que ha inscrito y sus contratos se conservan.",
+    "passwordHint": "Al menos {min} caracteres. No se envía ningún correo: comunícala tú.",
+    "created": "La cuenta de {name} está creada.",
+    "create": "Crear el comercial"
+  }
+}

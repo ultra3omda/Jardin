@@ -26,6 +26,9 @@ export default defineConfig({
     // does not interfere with pure-logic assertions.
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
+    // Lets a test use the real `@/i18n/routing`: next-intl imports `next/navigation` without its
+    // extension, which only the bundlers accept.
+    server: { deps: { inline: ['next-intl'] } },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
@@ -35,6 +38,7 @@ export default defineConfig({
         '**/*.test.tsx',
         'lib/**/__tests__/**',
         'components/**/__tests__/**',
+        'lib/test-utils/**',
       ],
       // CLAUDE.md mandates 70% min — matches apps/api/vitest.config.ts
       thresholds: {

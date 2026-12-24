@@ -9,13 +9,16 @@ import type { UserRole } from '@/lib/auth/types';
 /** What the API answers for one path: a body, or `refuse(status)`. */
 type Answer = (url: URL, init?: RequestInit) => unknown;
 
-class Refusal {
-  constructor(readonly status: number) {}
+export class Refusal {
+  constructor(
+    readonly status: number,
+    readonly body: object,
+  ) {}
 }
 
 /** Makes a route answer an error, like the real API would. */
-export function refuse(status: number): Refusal {
-  return new Refusal(status);
+export function refuse(status: number, body = {}): Refusal {
+  return new Refusal(status, body);
 }
 
 /**
@@ -33,7 +36,9 @@ export function fakeSchoolApi(routes: Record<string, Answer>): string[] {
       const url = new URL(input, 'http://school.test');
       const route = routes[url.pathname];
       const answer = route ? await route(url, init) : refuse(404);
-      if (answer instanceof Refusal) return new Response('{}', { status: answer.status });
+      if (answer instanceof Refusal) {
+        return new Response(JSON.stringify(answer.body), { status: answer.status });
+      }
       return new Response(answer === null ? '' : JSON.stringify(answer), { status: 200 });
     }),
   );

@@ -25,10 +25,11 @@ Klasso est **un seul produit SaaS multi-tenant** :
 
 ## 2. Comptes de démonstration
 
-Mot de passe **commun** à tous les comptes démo : défini par `DEMO_PASSWORD` au moment du seed
-(voir `docs/DEMO_CREDENTIALS.md`). Exemple recommandé : `KlassoDemo2026!`.
+Aucun mot de passe : les boutons de la page de connexion ouvrent chacun de ces comptes. Les deux écoles
+sont partagées et remises à neuf chaque nuit : n'y entrez aucune donnée réelle. Pour se connecter avec une
+adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 
-### École primaire — `demo-ecole` (tenant : École Démo Pilote)
+### École primaire — `demo-ecole` (Démo École Pilote)
 | Rôle | Email | Ce qu'il voit |
 |---|---|---|
 | **Direction** | `admin@demo-ecole.klasso.tn` | Tout l'établissement : élèves, classes (CP-A, CE1-B, CE2-A), enseignants, notes, présences, finances, RH, annonces. |
@@ -36,7 +37,7 @@ Mot de passe **commun** à tous les comptes démo : défini par `DEMO_PASSWORD` 
 | **Parent** | `parent@demo-ecole.klasso.tn` | Uniquement **ses enfants** : bulletins, présences, cantine, transport, santé, messages. |
 | **Personnel** | `staff@demo-ecole.klasso.tn` | Cantine, transport, sécurité, infirmerie selon habilitation. |
 
-### Jardin d'enfants — `demo-maternelle` (tenant : Jardin Démo)
+### Jardin d'enfants — `demo-maternelle` (Démo Jardin Les Pétales)
 | Rôle | Email | Ce qu'il voit |
 |---|---|---|
 | **Direction** | `admin@demo-maternelle.klasso.tn` | L'établissement : sections (Petite/Grande Section), animateurs, enfants, journal, activités. |
@@ -47,7 +48,7 @@ Mot de passe **commun** à tous les comptes démo : défini par `DEMO_PASSWORD` 
 ### Plateforme Klasso (gestion des établissements)
 | Rôle | Email | Ce qu'il fait |
 |---|---|---|
-| **Super-admin Klasso** | `super@klasso.tn` | Crée et administre les établissements clients, voit les statistiques plateforme (MRR, abonnements), l'audit, les demandes de démo. |
+| **Super-admin Klasso** | `support@klasso.tn` (un vrai compte, sans bouton) | Crée et administre les établissements clients, voit les statistiques plateforme (MRR, abonnements), l'audit, les demandes de démo. |
 
 > Sur mobile, un écran « code école » permet de choisir l'établissement (`demo-ecole` ou
 > `demo-maternelle`) avant de saisir email + mot de passe.
@@ -56,7 +57,7 @@ Mot de passe **commun** à tous les comptes démo : défini par `DEMO_PASSWORD` 
 
 ## 3. Gérer les établissements (rôle Klasso / super-admin)
 
-Le **super-admin** (`super@klasso.tn`) gère le portefeuille de clients depuis `/admin` :
+Le **super-admin** (`support@klasso.tn`) gère le portefeuille de clients depuis `/admin` :
 
 ### Créer une nouvelle école / maternelle
 1. `/admin/tenants` → **Créer un établissement**.
@@ -96,9 +97,8 @@ Ses enfants → consulter **bulletins**, **présences**, **cantine/transport/san
 
 ```bash
 # Depuis la racine du monorepo
-DEMO_PASSWORD="KlassoDemo2026!" pnpm --filter @ecole-saas/api prisma db seed
+pnpm --filter @ecole-saas/api prisma:seed
 ```
-Le seed est **idempotent** : ré-exécutable sans créer de doublons, et remet tous les comptes démo
-sur le `DEMO_PASSWORD` courant. Données peuplées : élèves (noms tunisiens), classes + enseignants,
-emploi du temps, évaluations + notes, présences, annonces, factures, RH, cantine/transport/santé/
-sécurité, journal & activités.
+Le seed remet les deux écoles dans l'état prévu, daté du jour : ce que les visiteurs y ont écrit disparaît,
+aucune autre école n'est touchée. Sur le serveur, une minuterie le fait chaque nuit. Ce que montre chaque
+compte : [`docs/demo-scenarios.md`](demo-scenarios.md).

@@ -2,11 +2,12 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
 import { I18nManager, Platform } from 'react-native';
+import { intlLocaleOf } from '@ecole-saas/shared';
 
-import fr from './locales/fr.json';
-import en from './locales/en.json';
-import es from './locales/es.json';
-import ar from './locales/ar.json';
+import fr from './locales/fr';
+import en from './locales/en';
+import es from './locales/es';
+import ar from './locales/ar';
 import { getSavedLanguage, saveLanguage } from '../auth/secure-storage';
 import { reportError } from '../log';
 
@@ -23,9 +24,24 @@ export type AppLanguage = (typeof LANGUAGES)[number]['code'];
 const isSupported = (code: string | null | undefined): code is AppLanguage =>
   LANGUAGES.some((l) => l.code === code);
 
+/** The language the app is in. */
+export function currentLanguage(): AppLanguage {
+  return isSupported(i18n.language) ? i18n.language : 'fr';
+}
+
+/** The same with its region: how dates and numbers are written in it. */
+export function currentIntlLocale(): string {
+  return intlLocaleOf(currentLanguage());
+}
+
 /** True for right-to-left locales (Arabic). */
 export function isRtlLocale(code: string): boolean {
   return LANGUAGES.find((l) => l.code === code)?.rtl ?? false;
+}
+
+/** Whether the screens now run from right to left. A phone only turns at its next launch. */
+export function isLayoutRtl(): boolean {
+  return Platform.OS === 'web' ? isRtlLocale(currentLanguage()) : I18nManager.isRTL;
 }
 
 function resolveDeviceLanguage(): AppLanguage {
@@ -63,6 +79,8 @@ const initialLang = resolveSavedLanguage() ?? resolveDeviceLanguage();
 applyDirection(initialLang);
 
 void i18n.use(initReactI18next).init({
+  // The engine of the phones has no Intl.PluralRules: this format counts by itself. A text that
+  // counts has two forms (`pupils`, `pupils_plural`), and six in Arabic (`pupils_0` … `pupils_5`).
   compatibilityJSON: 'v3',
   lng: initialLang,
   fallbackLng: 'fr',

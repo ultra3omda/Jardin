@@ -1,12 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { CalendarService } from './calendar.service';
-import { AttachmentUrlDto, CreateEventDto } from './dto/calendar.dto';
+import { AttachmentUrlDto, CreateEventDto, EventsQueryDto } from './dto/calendar.dto';
 
 /** G8 — Calendrier scolaire + pièces jointes circulaires. */
 @ApiTags('calendar')
@@ -17,7 +19,8 @@ export class CalendarController {
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER, UserRole.PARENT)
-  list(@CurrentUser() u: AuthenticatedUser, @Query('schoolYear') schoolYear?: string) {
+  @ApiOperation({ summary: "Les événements d'une année scolaire, dans l'ordre de leurs dates" })
+  list(@CurrentUser() u: AuthenticatedUser, @Query() { schoolYear }: EventsQueryDto) {
     return this.service.list(u.tenantId!, schoolYear);
   }
 
@@ -37,7 +40,7 @@ export class CalendarController {
 
   @Delete(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  remove(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string) {
-    return this.service.remove(u.tenantId!, id);
+  remove(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string, @Req() req: Request) {
+    return this.service.remove(id, u, getRequestMeta(req));
   }
 }

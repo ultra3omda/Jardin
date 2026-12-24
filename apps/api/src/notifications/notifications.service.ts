@@ -1,9 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
+import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { destinationOf } from './notification-destinations';
 import type {
-  CreateNotificationDto,
   ListNotificationsResponseDto,
   NotificationQueryDto,
   NotificationResponseDto,
@@ -16,22 +16,17 @@ import type {
  * Invariants enforced:
  *  - Every Prisma query is scoped by tenantId (multi-tenant isolation).
  *  - markRead verifies userId ownership before updating.
- *  - create() is intentionally not exposed via HTTP — other services call it
- *    directly to fan-out notifications to users.
  *  - The platform team and sales people belong to no school, and notifications
  *    only exist in a school: they have none, without looking for any.
  */
 @Injectable()
 export class NotificationsService {
-  private readonly logger = new Logger(NotificationsService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   // ─── Query ────────────────────────────────────────────────────────────────
 
   async findAll(
-    tenantId: string | null,
-    userId: string,
+    { id: userId, tenantId, role }: Pick<AuthenticatedUser, 'id' | 'tenantId' | 'role'>,
     query: NotificationQueryDto,
   ): Promise<ListNotificationsResponseDto> {
     if (!tenantId) return { items: [], total: 0, unreadCount: 0 };
@@ -60,7 +55,7 @@ export class NotificationsService {
     ]);
 
     return {
-      items: items.map((n) => this.toResponse(n)),
+      items: items.map((n) => this.toResponse(n, role)),
       total,
       unreadCount,
     };
@@ -76,29 +71,6 @@ export class NotificationsService {
   }
 
   // ─── Mutations ────────────────────────────────────────────────────────────
-
-  /**
-   * Internal fan-out method. Not exposed via HTTP.
-   * Other services (messaging, grades, finance, …) call this to notify users.
-   */
-  async create(tenantId: string, dto: CreateNotificationDto): Promise<NotificationResponseDto> {
-    const notification = await this.prisma.notification.create({
-      data: {
-        id: createId(),
-        tenantId,
-        userId: dto.userId,
-        type: dto.type,
-        title: dto.title,
-        body: dto.body,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        data: (dto.data ?? undefined) as any,
-      },
-    });
-    this.logger.debug(
-      `Notification created: id=${notification.id} userId=${dto.userId} type=${dto.type}`,
-    );
-    return this.toResponse(notification);
-  }
 
   /**
    * Mark specific notifications as read.
@@ -179,7 +151,8 @@ export class NotificationsService {
     data: unknown;
     readAt: Date | null;
     createdAt: Date;
-  }): NotificationResponseDto {
+  }, reader: string): NotificationResponseDto {
+    const data = n.data as Record<string, unknown> | null;
     return {
       id: n.id,
       tenantId: n.tenantId,
@@ -187,7 +160,8 @@ export class NotificationsService {
       type: n.type as NotificationResponseDto['type'],
       title: n.title,
       body: n.body,
-      data: n.data as Record<string, unknown> | null,
+      data,
+      destination: destinationOf(n.type, data, reader),
       readAt: n.readAt,
       createdAt: n.createdAt,
     };

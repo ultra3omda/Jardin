@@ -15,6 +15,7 @@
 import { STRUCTURAL_TOKENS, MOBILE_BRAND_TOKENS, BRAND_FONTS } from '@ecole-saas/shared';
 import { colors } from '@klasso/ui-mobile/src/tokens/colors';
 import { typography } from '@klasso/ui-mobile/src/tokens/typography';
+import tailwind from '../../tailwind.config.js';
 
 describe('mobile design tokens conform to the shared V7 contract', () => {
   describe('structural tokens (identical to web)', () => {
@@ -47,6 +48,12 @@ describe('mobile design tokens conform to the shared V7 contract', () => {
       expect(colors.paper[50]).toBe(MOBILE_BRAND_TOKENS.paper50);
       expect(colors.line).toBe(MOBILE_BRAND_TOKENS.line);
     });
+  });
+
+  it('gives the classes of Tailwind the shades of the app', () => {
+    const shades = tailwind.theme?.extend?.colors as Record<string, unknown>;
+    // `brand` is the colour of the school, known once someone has signed in.
+    expect({ ...colors, brand: shades.brand }).toMatchObject(shades);
   });
 
   describe('typography', () => {

@@ -18,7 +18,7 @@ import { SchoolSegments } from '../school-segments';
 import { Stats } from '../stats';
 import { TopNav } from '../top-nav';
 import { Trust } from '../trust';
-import { inLocale, latinWords, LOCALES, MESSAGES, renderInLocale } from './render-in-locale';
+import { inLocale, latinWords, LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
 
 vi.mock('@/i18n/routing', () => ({
   Link: ({ children, locale: _locale, ...props }: { children: ReactNode; locale?: string }) => (

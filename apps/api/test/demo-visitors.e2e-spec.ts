@@ -3,6 +3,7 @@
  * where the others come from, nor sign them out.
  */
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { createId } from '@paralleldrive/cuid2';
 import { UserRole, type User } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -58,6 +59,14 @@ describe('Sessions of a shared account (e2e)', () => {
     return body;
   }
 
+  async function journalOf(token: string): Promise<{ action: string; ip: string | null }[]> {
+    const { body } = await harness.http
+      .get('/api/audit')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    return body.items;
+  }
+
   it('shows a visitor of the demo their own ones only', async () => {
     const mine = await signIn(demoAccount, MINE);
     await signIn(demoAccount, THEIRS);
@@ -95,6 +104,58 @@ describe('Sessions of a shared account (e2e)', () => {
     const res = await call('post', 'export', mine, MINE).expect(403);
 
     expect(res.body.code).toBe('DEMO_ACCOUNT_SHARED');
+  });
+
+  it('lets nobody take an account of the demo away by changing its address', async () => {
+    const openWith = async (persona: string) => {
+      const { body } = await harness.http
+        .post('/api/auth/demo-login')
+        .send({ persona })
+        .expect(200);
+      return body as { accessToken: string; user: { id: string; email: string } };
+    };
+    const { accessToken } = await openWith('admin-primary');
+    const teacher = (await openWith('teacher-primary')).user;
+    const correct = (id: string, changes: object) =>
+      harness.http
+        .patch(`/api/users/teachers/${id}`)
+        .auth(accessToken, { type: 'bearer' })
+        .send(changes);
+
+    const refused = await correct(teacher.id, { email: harness.email('visitor') }).expect(403);
+
+    expect(refused.body.code).toBe('DEMO_ADDRESS_SHARED');
+    await correct(teacher.id, { email: teacher.email.toUpperCase() }).expect(200);
+    const added = await harness.http
+      .post('/api/users/teachers')
+      .auth(accessToken, { type: 'bearer' })
+      .send({ email: harness.email('added'), firstName: 'Amel', lastName: 'Trabelsi' })
+      .expect(201);
+    await correct(added.body.id, { email: harness.email('corrected') }).expect(200);
+  });
+
+  it('says in the journal of the school neither who visits it nor from where', async () => {
+    const mine = await signIn(demoAccount, MINE);
+    await signIn(demoAccount, THEIRS);
+    await harness.prisma.auditLog.create({
+      data: {
+        id: createId(),
+        tenantId: demoAccount.tenantId,
+        userId: demoAccount.id,
+        action: 'demo.login',
+        resource: 'persona:admin-primary',
+        ip: THEIRS.ip,
+      },
+    });
+
+    const shown = await journalOf(mine);
+
+    expect(shown.map(({ action, ip }) => [action, ip])).toEqual([
+      ['auth.login.success', null],
+      ['auth.login.success', null],
+    ]);
+    const [entry] = await journalOf(await signIn(realAccount, MINE));
+    expect(entry!.ip).toBe(MINE.ip);
   });
 
   it('shows the owner of a real account every device, and lets them close it', async () => {

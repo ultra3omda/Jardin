@@ -3,8 +3,11 @@ import type { ConfigService } from '@nestjs/config';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../../test/support/never-answers';
 import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import { ResendService, type SendEmailOptions } from './resend.service';
+
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
 
 const MAIL: SendEmailOptions = {
   tenantId: 'school-1',
@@ -63,6 +66,12 @@ describe('ResendService', () => {
     expect(sent.text).toContain('Bonjour Leila');
   });
 
+  it('gives up on a provider that does not answer', async () => {
+    fetchMock.mockImplementation(neverAnswers);
+
+    expect(await service.send(MAIL)).toMatchObject({ success: false });
+  });
+
   it('sends nothing for a demo school', async () => {
     isDemo.mockResolvedValue(true);
 
@@ -74,6 +83,21 @@ describe('ResendService', () => {
     expect(isDemo).toHaveBeenCalledWith('school-1');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(['parent-7f3a@import.invalid', 'parent-0000@import.klasso.tn'])(
+    'sends nothing to an address nobody can read (%s)',
+    async (to) => {
+      expect(await service.send({ ...MAIL, to })).toEqual({
+        success: false,
+        skipped: true,
+        error: 'NO_REAL_ADDRESS',
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(logs()).toContain('notification');
+      expect(logs()).not.toContain(to);
+    },
+  );
 
   it('sends nothing when it cannot tell whether the school is a demo', async () => {
     isDemo.mockRejectedValue(new Error('connection lost'));

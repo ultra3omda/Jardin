@@ -1,131 +1,183 @@
 'use client';
-import type * as React from 'react';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
+import { Search, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+
+import { useModalDialog } from '@/components/ui/use-modal-dialog';
 import { filterCommands, type Command } from '@/lib/nav/commands';
+import { useStudentCommands, type StudentCommands } from '@/lib/nav/use-student-commands';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { cn } from '@/lib/utils';
+
+/** What the search finds, in the words of the school. */
+export function useSearchLabel(): string {
+  return `Rechercher une page ou un ${useSchoolTerms().student.toLowerCase()}`;
+}
 
 interface Props {
   open: boolean;
+  /** What can be found without the server: the pages of the person's menu, and actions. */
   commands: Command[];
   onClose: () => void;
-  /** Appelé pour un goto (le parent route via next-intl). */
   onNavigate: (href: string) => void;
-  /** Résultats d'entités déjà filtrés côté serveur (non re-filtrés). */
-  extraResults?: Command[];
-  /** Indicateur de chargement des entités. */
-  extraLoading?: boolean;
-  /** Notifie le parent à chaque frappe (pour piloter une recherche serveur). */
-  onQueryChange?: (q: string) => void;
 }
 
-/** Palette de commandes globale (Cmd+K). Overlay accessible, navigation clavier. */
-export function CommandPalette({
-  open,
-  commands,
-  onClose,
-  onNavigate,
-  extraResults = [],
-  extraLoading = false,
-  onQueryChange,
-}: Props) {
+/** Search over the whole back-office. The focus stays in its box while the arrows move the highlight. */
+export function CommandPalette({ open, ...props }: Props) {
+  // Unmounted on close, so that it opens empty.
+  return open ? <OpenPalette {...props} /> : null;
+}
+
+function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
+  const id = useId();
+  const boxRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const results = useMemo(() => filterCommands(commands, query), [commands, query]);
-  const all = useMemo(() => [...results, ...extraResults], [results, extraResults]);
-
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setActive(0);
-      inputRef.current?.focus();
-    }
-  }, [open]);
+  const dialogProps = useModalDialog({ onClose });
+  const label = useSearchLabel();
+  const students = useStudentCommands(query);
+  const results = [...filterCommands(commands, query), ...students.results];
+  const activeId = active < results.length ? optionId(id, active) : undefined;
 
   useEffect(() => {
-    setActive(0);
-  }, [query]);
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
 
-  if (!open) return null;
-
-  function exec(cmd: Command) {
+  function choose(command: Command) {
     onClose();
-    if (cmd.kind === 'goto') onNavigate(cmd.href);
-    else cmd.run();
+    if (command.kind === 'goto') onNavigate(command.href);
+    else command.run();
   }
 
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') return onClose();
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActive((i) => Math.min(i + 1, all.length - 1));
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    }
-    if (e.key === 'Enter' && all[active]) {
-      e.preventDefault();
-      exec(all[active]);
-    }
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    const last = Math.max(results.length - 1, 0);
+    const actions: Record<string, () => void> = {
+      ArrowDown: () => setActive(active < last ? active + 1 : 0),
+      ArrowUp: () => setActive(active > 0 ? active - 1 : last),
+      Enter: () => activeId && choose(results[active]),
+    };
+    if (!(event.key in actions)) return;
+    event.preventDefault();
+    actions[event.key]();
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[12vh]"
-      role="presentation"
-      onClick={onClose}
+    <dialog
+      {...dialogProps}
+      aria-label="Recherche"
+      className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-black/40 p-4 text-foreground backdrop:bg-transparent open:flex sm:pt-[12vh]"
     >
-      <div
-        className="w-full max-w-xl overflow-hidden rounded-xl bg-white shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Recherche et commandes"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={onKeyDown}
-      >
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            onQueryChange?.(e.target.value);
-          }}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="cmdk-list"
-          aria-autocomplete="list"
-          placeholder="Rechercher une page, une action&#8230;"
-          className="w-full border-b border-border px-4 py-3 text-sm outline-none"
-        />
-        <ul id="cmdk-list" role="listbox" className="max-h-80 overflow-y-auto py-2">
-          {all.length === 0 && !extraLoading ? (
-            <li className="px-4 py-6 text-center text-sm text-ink-500">Aucun résultat.</li>
-          ) : (
-            all.map((cmd, i) => (
-              <li key={cmd.id} role="option" aria-selected={i === active}>
-                <button
-                  type="button"
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => exec(cmd)}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm',
-                    i === active ? 'bg-paper-100 text-navy-900' : 'text-ink-700',
-                  )}
-                >
-                  <span>{cmd.label}</span>
-                  <span className="text-xs text-ink-300">{cmd.group ?? (cmd.kind === 'action' ? 'Action' : '')}</span>
-                </button>
-              </li>
-            ))
+      <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
+        <div className="flex items-center gap-2 border-b border-border ps-4">
+          <Search className="h-4 w-4 shrink-0 text-ink-500" aria-hidden="true" />
+          <input
+            ref={boxRef}
+            type="text"
+            role="combobox"
+            aria-label={label}
+            aria-autocomplete="list"
+            aria-expanded={results.length > 0}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={activeId}
+            autoComplete="off"
+            placeholder={`${label}…`}
+            value={query}
+            onChange={(event) => {
+              setActive(0);
+              setQuery(event.target.value);
+            }}
+            onKeyDown={onKeyDown}
+            className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none placeholder:text-ink-500 sm:text-sm"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer la recherche"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-500 hover:text-ink-900"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          aria-label="Résultats"
+          className={cn(
+            'min-h-0 overflow-y-auto py-2 sm:max-h-80',
+            results.length === 0 && 'hidden',
           )}
-          {extraLoading && (
-            <li className="px-4 py-2 text-xs text-ink-300">Recherche…</li>
-          )}
+        >
+          {results.map((command, index) => (
+            <li
+              key={command.id}
+              id={optionId(id, index)}
+              role="option"
+              aria-selected={index === active}
+              // Keeps the focus, and the keyboard of a phone, in the box.
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseMove={() => setActive(index)}
+              onClick={() => choose(command)}
+              className={cn(
+                'flex cursor-pointer items-baseline justify-between gap-3 px-4 py-2 text-sm',
+                index === active ? 'bg-paper-100 text-navy-900' : 'text-ink-700',
+              )}
+            >
+              <span className="min-w-0 break-words">{command.label}</span>{' '}
+              <span className="shrink-0 text-xs text-ink-500">{command.group}</span>
+            </li>
+          ))}
         </ul>
+        <SearchStatus
+          count={results.length}
+          query={query}
+          students={students}
+          onRetry={() => {
+            // The button goes away with the failure: do not leave the focus on it.
+            boxRef.current?.focus();
+            students.retry();
+          }}
+        />
       </div>
+    </dialog>
+  );
+}
+
+function optionId(paletteId: string, index: number): string {
+  return `${paletteId}-option-${index}`;
+}
+
+interface SearchStatusProps {
+  count: number;
+  query: string;
+  students: StudentCommands;
+  onRetry: () => void;
+}
+
+/** What the list does not say by itself. The number of results is for screen readers only. */
+function SearchStatus({ count, query, students, onRetry }: SearchStatusProps) {
+  const who = useSchoolTerms().students.toLowerCase();
+  const message = searchMessage(count, query, students, who);
+  return (
+    <div className={message ? 'px-4 py-3 text-sm text-ink-500' : 'sr-only'}>
+      <p role="status" className="break-words">
+        {message ?? `${count} résultat${count > 1 ? 's' : ''}`}
+      </p>
+      {students.failed && (
+        <button type="button" onClick={onRetry} className="font-medium text-navy-900 underline">
+          Réessayer
+        </button>
+      )}
     </div>
   );
+}
+
+function searchMessage(
+  count: number,
+  query: string,
+  students: StudentCommands,
+  who: string,
+): string | undefined {
+  if (students.loading) return `Recherche des ${who}…`;
+  if (students.failed) return `Les ${who} n'ont pas pu être recherchés.`;
+  return count === 0 ? `Aucun résultat pour « ${query.trim()} ».` : undefined;
 }

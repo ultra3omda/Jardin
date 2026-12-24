@@ -1,194 +1,93 @@
 'use client';
 
 /**
- * G8 — Calendrier scolaire API + TanStack Query hooks.
- *
- * Mirrors `lib/api/observations.ts` for the data layer (requests through
- * `http.ts`, formatting) and the project hook conventions (`useResource` for reads,
- * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
- *
- * Calendar events go through the Next.js passthrough proxy `/api/calendar/*`
- * → NestJS `/api/calendar/*`. The circular PDF attachment is mounted under the
- * same `/api/calendar/attachment-upload-url` route (signed URL → PUT → finalUrl)
- * and is reused by the announcements "CIRCULAIRE" flow.
+ * The calendar of the school, and the documents of its circulars: they are sent
+ * through the same route, and only the form of the announcements uses them.
  */
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
-import { apiFetch, uploadToStorage } from './http';
+import { apiDelete, apiGet, apiPost, uploadToStorage } from './http';
 
 const BASE = '/api/calendar';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+/** First part of the query keys of this file. */
+export const CALENDAR = 'calendar';
 
-export type CalendarEventType = 'VACATION' | 'HOLIDAY' | 'EVENT' | 'EXAM' | 'MEETING';
-
-export const CALENDAR_EVENT_TYPES: readonly CalendarEventType[] = [
-  'VACATION',
-  'HOLIDAY',
-  'EVENT',
-  'EXAM',
-  'MEETING',
-] as const;
-
-export const CALENDAR_EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {
-  VACATION: 'Vacances',
-  HOLIDAY: 'Jour férié',
-  EVENT: 'Événement',
-  EXAM: 'Examen',
-  MEETING: 'Réunion',
-};
+export const CALENDAR_EVENT_TYPES = ['VACATION', 'HOLIDAY', 'EVENT', 'EXAM', 'MEETING'] as const;
+export type CalendarEventType = (typeof CALENDAR_EVENT_TYPES)[number];
 
 export interface CalendarEvent {
   id: string;
   title: string;
   type: CalendarEventType;
+  /** Days, given as midnight in universal time. */
   startDate: string;
   endDate: string;
+  /** The one of its first day. */
   schoolYear: string;
   notes: string | null;
 }
 
-export interface AttachmentUploadUrl {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-
-// ─── Input types ─────────────────────────────────────────────────────────────
-
 export interface CreateEventInput {
   title: string;
   type: CalendarEventType;
+  /** `YYYY-MM-DD` */
   startDate: string;
+  /** `YYYY-MM-DD` */
   endDate: string;
-  schoolYear: string;
   notes?: string;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
-
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as CalendarApiError } from './http';
-
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function listCalendarEvents(
-  token: string,
-  schoolYear?: string,
-): Promise<CalendarEvent[]> {
-  const qs = new URLSearchParams();
-  if (schoolYear) qs.set('schoolYear', schoolYear);
-  const q = qs.toString();
-  return apiFetch(`${BASE}${q ? `?${q}` : ''}`, token, { method: 'GET' });
+/** The events of a school year, in the order of their dates. */
+export function useCalendar(schoolYear: string): UseResourceResult<CalendarEvent[]> {
+  return useResource([CALENDAR, schoolYear], (token) =>
+    apiGet(`${BASE}?schoolYear=${schoolYear}`, token),
+  );
 }
-
-export async function createCalendarEvent(
-  token: string,
-  data: CreateEventInput,
-): Promise<CalendarEvent> {
-  return apiFetch(`${BASE}`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function deleteCalendarEvent(token: string, id: string): Promise<void> {
-  return apiFetch(`${BASE}/${id}`, token, { method: 'DELETE' });
-}
-
-export async function requestAttachmentUploadUrl(
-  token: string,
-  contentType: string,
-): Promise<AttachmentUploadUrl> {
-  return apiFetch(`${BASE}/attachment-upload-url`, token, {
-    method: 'POST',
-    body: JSON.stringify({ contentType }),
-  });
-}
-
-/**
- * Request a signed upload URL for a PDF attachment, PUT the raw file to it, and
- * return the public `finalUrl`. Shared by the calendar and the announcements
- * "CIRCULAIRE" flow.
- */
-export async function uploadCircularPdf(token: string, file: File): Promise<string> {
-  const signed = await requestAttachmentUploadUrl(token, 'application/pdf');
-  await uploadToStorage(signed.uploadUrl, file, 'application/pdf');
-  return signed.finalUrl;
-}
-
-// ─── Query keys ──────────────────────────────────────────────────────────────
-
-export const calendarKey = (schoolYear?: string): QueryKey => [
-  'calendar',
-  'list',
-  schoolYear ?? null,
-];
-
-// ─── Read hooks ──────────────────────────────────────────────────────────────
-
-export function useCalendar(schoolYear?: string): UseResourceResult<CalendarEvent[]> {
-  return useResource(calendarKey(schoolYear), (token) => listCalendarEvents(token, schoolYear));
-}
-
-// ─── Write hooks ─────────────────────────────────────────────────────────────
 
 export function useCreateEvent() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateEventInput) => createCalendarEvent(requireToken(token), data),
+    mutationFn: (event: CreateEventInput): Promise<CalendarEvent> =>
+      apiPost(BASE, requireToken(accessToken), event),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: [CALENDAR] });
     },
   });
 }
 
-export function useDeleteEvent() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteCalendarEvent(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['calendar'] });
-    },
-  });
+export function deleteCalendarEvent(token: string, id: string): Promise<void> {
+  return apiDelete(`${BASE}/${id}`, token);
 }
 
-/**
- * Upload a circular PDF: requests a signed URL, PUTs the file, and resolves to
- * the public `finalUrl` to store as `attachmentUrl`.
- */
+/** Whether its last day is before `today` (`YYYY-MM-DD`). */
+export function isOver({ endDate }: Pick<CalendarEvent, 'endDate'>, today: string): boolean {
+  return endDate.slice(0, 10) < today;
+}
+
+interface UploadAddress {
+  uploadUrl: string;
+  finalUrl: string;
+}
+
+/** Sends the PDF of a circular to the storage; gives back the address to publish. */
 export function useCircularAttachmentUploadUrl() {
-  const token = useAuthStore((s) => s.accessToken);
+  const accessToken = useAuthStore((s) => s.accessToken);
   return useMutation({
-    mutationFn: (file: File) => uploadCircularPdf(requireToken(token), file),
+    mutationFn: async (file: File): Promise<string> => {
+      const { uploadUrl, finalUrl } = await apiPost<UploadAddress>(
+        `${BASE}/attachment-upload-url`,
+        requireToken(accessToken),
+        { contentType: 'application/pdf' },
+      );
+      await uploadToStorage(uploadUrl, file, 'application/pdf');
+      return finalUrl;
+    },
   });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatEventDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
-
-/** Render a single-day or a date range, collapsing identical start/end dates. */
-export function formatEventRange(startDate: string, endDate: string): string {
-  const start = formatEventDate(startDate);
-  const end = formatEventDate(endDate);
-  return start === end ? start : `${start} → ${end}`;
 }

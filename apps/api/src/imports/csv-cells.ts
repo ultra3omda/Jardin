@@ -1,5 +1,5 @@
-import { fileTooHeavy } from './file-too-heavy';
 import { MAX_IMPORT_CELLS } from './import-limits';
+import { refusal } from './refusal';
 
 const SEPARATORS = new Set([',', ';', '\t'].map((separator) => separator.charCodeAt(0)));
 
@@ -12,5 +12,5 @@ export function assertFewCells(file: Buffer): void {
   for (const byte of file) {
     if (SEPARATORS.has(byte)) cells += 1;
   }
-  if (cells > MAX_IMPORT_CELLS) throw fileTooHeavy();
+  if (cells > MAX_IMPORT_CELLS) throw refusal('IMPORT_FILE_TOO_HEAVY');
 }

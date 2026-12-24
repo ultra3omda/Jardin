@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, StudentStatus } from '@prisma/client';
 
@@ -9,7 +10,7 @@ import type {
   StudentDirectoryQueryDto,
   StudentDirectoryResponseDto,
 } from './dto/student-directory.dto';
-import { compareByName, matchesName } from './student-name-search';
+import { compareByName } from './student-name-search';
 import { visibleStudentsWhere } from './student-visibility';
 
 /**
@@ -60,7 +61,7 @@ export class StudentDirectoryService {
     // Matched here rather than in SQL: ILIKE does not see through accents.
     const items = rows
       .slice(0, STUDENT_DIRECTORY_LIMIT)
-      .filter((row) => !search || matchesName(`${row.firstName} ${row.lastName}`, search))
+      .filter((row) => !search || matchesSearch(`${row.firstName} ${row.lastName}`, search))
       .sort(compareByName)
       .map(toEntry);
 

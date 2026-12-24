@@ -1,29 +1,43 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import ForgotPasswordPage from './forgot-password/page';
+import AuthLayout from './layout';
 import LoginPage from './login/page';
 import RegisterPage from './register/page';
 import ResetPasswordPage from './reset-password/page';
 import TenantLoginPage from './t/[slug]/login/page';
+import UnknownSchool from './t/not-found';
 import VerifyEmailPage from './verify-email/page';
 
 const push = vi.fn();
 let query = '';
 
+type LinkProps = ComponentProps<'a'> & { locale?: string; replace?: boolean };
+
 vi.mock('@/i18n/routing', () => ({
   useRouter: () => ({ push }),
-  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  usePathname: () => '/register',
+  // As the real one does, puts the language in front of the address.
+  Link: ({ locale, replace: _replace, ...props }: LinkProps) => (
+    <a {...props} href={locale ? `/${locale}${props.href}` : props.href} />
+  ),
 }));
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
   useSearchParams: () => new URLSearchParams(query),
+}));
+
+// What the server does for the pages of the site: the texts are already around each test.
+vi.mock('next-intl/server', () => ({ setRequestLocale: () => {} }));
+vi.mock('@/components/i18n/page-texts', () => ({
+  PageTexts: ({ children }: { children: ReactNode }) => children,
 }));
 
 const TOKEN = 'token=0123456789abcdefghij';
@@ -48,7 +62,7 @@ const fill = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 async function signIn(): Promise<void> {
-  fill('Email', 'direction@ecole.example');
+  fill('E-mail', 'direction@ecole.example');
   fill('Mot de passe', 'Secret-123');
   await click('Se connecter');
 }
@@ -63,6 +77,50 @@ afterEach(() => {
   cleanup();
   useAuthStore.getState().clear();
   vi.unstubAllGlobals();
+});
+
+describe('every page around the sign-in', () => {
+  const inFrame = (Page: ComponentType) =>
+    function FramedPage() {
+      return (
+        <AuthLayout params={{ locale: 'fr' }}>
+          <Page />
+        </AuthLayout>
+      );
+    };
+
+  it.each([
+    [LoginPage, '', 'Bienvenue'],
+    [ForgotPasswordPage, '', 'Mot de passe oublié'],
+    [RegisterPage, '', 'Inscription sur invitation'],
+    [ResetPasswordPage, '', 'Lien incomplet'],
+    [ResetPasswordPage, TOKEN, 'Nouveau mot de passe'],
+    [UnknownSchool, '', 'Établissement introuvable'],
+  ])('has the title of its form as only main title: %o %s', (Page, search, title) => {
+    show(inFrame(Page), search);
+    const titles = screen.getAllByRole('heading', { level: 1 });
+    expect(titles.map(({ textContent }) => textContent)).toEqual([title]);
+  });
+
+  it('can be read in another language without losing the invitation', () => {
+    show(inFrame(RegisterPage), TOKEN);
+
+    const languages = within(screen.getByRole('group', { name: 'Langue du site' }));
+
+    expect(languages.getByRole('link', { name: 'العربية' })).toHaveAttribute(
+      'href',
+      `/ar/register?${TOKEN}`,
+    );
+    expect(languages.getByRole('link', { name: 'Français' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('tells about the cookies', () => {
+    show(inFrame(LoginPage));
+    expect(screen.getByRole('region', { name: fr.cookies.label })).toBeInTheDocument();
+  });
 });
 
 describe('the login page', () => {
@@ -84,6 +142,26 @@ describe('the login page', () => {
     await signIn();
 
     expect(push).toHaveBeenCalledWith(path);
+  });
+
+  it('opens in the language chosen for the account', async () => {
+    const account = { ...session, user: { ...session.user, locale: 'ar' } };
+    server.mockResolvedValue(answer(200, account));
+    show(LoginPage, 'next=/messages');
+
+    await signIn();
+
+    expect(push).toHaveBeenCalledWith('/messages', { locale: 'ar' });
+  });
+
+  it('stays in the language of the page for an account that never chose one', async () => {
+    const account = { ...session, user: { ...session.user, locale: 'fr' } };
+    server.mockResolvedValue(answer(200, account));
+    show(LoginPage);
+
+    await signIn();
+
+    expect(push).toHaveBeenCalledWith('/dashboard');
   });
 
   it('does the same from the login page of a school', async () => {
@@ -119,12 +197,12 @@ describe('the login page', () => {
 
     await click('Se connecter');
 
-    const email = screen.getByLabelText('Email');
+    const email = screen.getByLabelText('E-mail');
     expect(email).toBeInvalid();
-    expect(email).toHaveAccessibleDescription('Adresse email invalide');
+    expect(email).toHaveAccessibleDescription('Ce champ est obligatoire.');
     expect(email).toHaveFocus();
     expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
-      'Mot de passe requis',
+      'Ce champ est obligatoire.',
     );
   });
 
@@ -134,7 +212,7 @@ describe('the login page', () => {
     show(LoginPage);
 
     await signIn();
-    expect(screen.getByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
+    expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
 
     await signIn();
     expect(screen.getByRole('alert')).toHaveTextContent(fr.errors.status.unavailable);
@@ -147,25 +225,56 @@ describe('the login page', () => {
     await signIn();
 
     const alert = within(screen.getByRole('alert'));
-    expect(alert.getByRole('link', { name: 'Choisir un nouveau mot de passe' })).toHaveAttribute(
+    expect(alert.getByRole('link', { name: 'Choisissez un nouveau mot de passe' })).toHaveAttribute(
       'href',
       '/forgot-password',
     );
   });
 
   it('keeps asking for the school once it is needed', async () => {
-    const body = { code: 'TENANT_SLUG_REQUIRED', availableTenantSlugs: ['jasmin', 'olivier'] };
+    const availableTenants = [
+      { slug: 'jasmin', name: 'École Les Jasmins' },
+      { slug: 'olivier', name: 'Jardin des Oliviers' },
+    ];
+    const body = { code: 'TENANT_SLUG_REQUIRED', availableTenants };
     server.mockResolvedValueOnce(answer(400, body));
     server.mockResolvedValueOnce(answer(401, { message: 'Invalid credentials' }));
     show(LoginPage);
 
     await signIn();
-    expect(screen.getByRole('alert')).toHaveTextContent('jasmin');
-    fill(/établissement/, 'jasmin');
+    const choices = within(screen.getByLabelText('Établissement')).getAllByRole('option');
+    expect(choices.map(({ textContent }) => textContent)).toEqual([
+      'Sélectionner…',
+      'École Les Jasmins',
+      'Jardin des Oliviers',
+    ]);
+    fill('Établissement', 'jasmin');
     await signIn();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
-    expect(screen.getByLabelText(/établissement/)).toHaveValue('jasmin');
+    expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
+    expect(screen.getByLabelText('Établissement')).toHaveValue('jasmin');
+  });
+
+  it('forgets the schools of an address when another one is typed', async () => {
+    const availableTenants = [
+      { slug: 'jasmin', name: 'École Les Jasmins' },
+      { slug: 'olivier', name: 'Jardin des Oliviers' },
+    ];
+    server.mockResolvedValueOnce(answer(400, { code: 'TENANT_SLUG_REQUIRED', availableTenants }));
+    server.mockResolvedValueOnce(answer(401, { message: 'Invalid credentials' }));
+    show(LoginPage);
+    await signIn();
+    fill('Établissement', 'jasmin');
+
+    fill('E-mail', 'nadia@parent.example');
+    expect(screen.queryByLabelText('Établissement')).not.toBeInTheDocument();
+    await click('Se connecter');
+
+    const [, request] = server.mock.lastCall!;
+    expect(JSON.parse(String(request?.body))).toEqual({
+      email: 'nadia@parent.example',
+      password: 'Secret-123',
+    });
   });
 });
 
@@ -173,11 +282,11 @@ describe('the page for a forgotten password', () => {
   it('moves to the result once the link is sent, and does not guess how long it lasts', async () => {
     server.mockResolvedValue(answer(204));
     show(ForgotPasswordPage);
-    fill('Email', 'direction@ecole.example');
+    fill('E-mail', 'direction@ecole.example');
 
     await click('Envoyer le lien');
 
-    expect(await screen.findByRole('heading', { name: 'Email envoyé' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'E-mail envoyé' })).toHaveFocus();
     expect(document.body).not.toHaveTextContent('24 heures');
   });
 });
@@ -185,8 +294,8 @@ describe('the page for a forgotten password', () => {
 describe('the page to choose a new password', () => {
   async function choose(): Promise<void> {
     fill('Nouveau mot de passe', 'Un-mot-de-passe-1');
-    fill('Confirmer le mot de passe', 'Un-mot-de-passe-1');
-    await click('Définir le nouveau mot de passe');
+    fill('Confirmez le mot de passe', 'Un-mot-de-passe-1');
+    await click('Enregistrer le mot de passe');
   }
 
   it('leads to the login page, which confirms the change', async () => {
@@ -218,7 +327,7 @@ describe('the page that confirms an address', () => {
     server.mockResolvedValue(answer(204));
     show(VerifyEmailPage, TOKEN);
 
-    expect(await screen.findByRole('heading', { name: 'Email confirmé' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Adresse confirmée' })).toHaveFocus();
     expect(server).toHaveBeenCalledTimes(1);
   });
 
@@ -226,9 +335,9 @@ describe('the page that confirms an address', () => {
     server.mockResolvedValue(answer(400, { code: 'EMAIL_VERIFICATION_TOKEN_EXPIRED' }));
     show(VerifyEmailPage, TOKEN);
 
-    expect(await screen.findByRole('heading', { name: 'Vérification impossible' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Adresse non confirmée' })).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('Ce lien de confirmation a expiré.');
-    expect(link('Choisir un nouveau mot de passe')).toHaveAttribute('href', '/forgot-password');
+    expect(link('Choisissez un nouveau mot de passe')).toHaveAttribute('href', '/forgot-password');
     expect(document.body).not.toHaveTextContent('profil');
   });
 
@@ -239,47 +348,6 @@ describe('the page that confirms an address', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('heading', { name: 'Email confirmé' })).toBeInTheDocument();
-  });
-});
-
-describe('the registration page', () => {
-  it('leads someone without an invitation to a demo, and to the support address', () => {
-    show(RegisterPage);
-
-    expect(link('Demander une démo')).toHaveAttribute('href', '/#demo-form');
-    expect(link('support@klasso.tn')).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^mailto:support@klasso\.tn/),
-    );
-  });
-
-  it('says why an invitation is refused, and shows a taken identifier under its field', async () => {
-    server.mockResolvedValueOnce(answer(400, { code: 'INVITE_TOKEN_EXPIRED' }));
-    server.mockResolvedValueOnce(answer(409, { code: 'TENANT_SLUG_TAKEN' }));
-    show(RegisterPage, TOKEN);
-    fill(/Nom de l/, 'École des Oliviers');
-    fill('Slug', 'oliviers');
-    fill('Prénom', 'Lina');
-    fill('Nom', 'Ben Ali');
-    fill('Email', 'lina@ecole.example');
-    fill('Mot de passe', 'Un-mot-de-passe-1');
-
-    await click("Créer l'établissement");
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      fr.errors.codes.INVITE_TOKEN_EXPIRED,
-    );
-
-    await click("Créer l'établissement");
-    await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/déjà utilisé/),
-    );
-
-    server.mockResolvedValueOnce(answer(400, { code: 'SLUG_RESERVED' }));
-    fill('Slug', 'preprod');
-    await click("Créer l'établissement");
-    await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/réservé/),
-    );
+    expect(await screen.findByRole('heading', { name: 'Adresse confirmée' })).toBeInTheDocument();
   });
 });

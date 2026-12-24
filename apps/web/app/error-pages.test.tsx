@@ -6,8 +6,8 @@ import type { ComponentProps, ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { queryClient } from '@/lib/api/query-client';
-import ar from '@/messages/ar.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/index';
+import fr from '@/messages/fr/index';
 
 import BackOfficeError from './[locale]/(app)/error';
 import SiteError from './[locale]/error';

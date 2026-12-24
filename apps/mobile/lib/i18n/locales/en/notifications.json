@@ -1,0 +1,11 @@
+{
+  "title": "Notifications",
+  "markAllRead": "Mark all as read",
+  "loading": "Loading the notifications",
+  "notLoaded": "The notifications could not be loaded.",
+  "none": "No notifications for now",
+  "noneText": "What the school lets you know will appear here.",
+  "older": "Show the older ones",
+  "olderNotLoaded": "The older ones could not be loaded.",
+  "isUnread": "Unread."
+}

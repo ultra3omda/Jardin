@@ -1,90 +1,96 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { payslipComponentSchema, type PayslipComponentValues } from '@/lib/validation/hr.schemas';
+import { useForm } from 'react-hook-form';
 
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import type { PayslipLine } from '@/lib/api/hr';
+import { payslipLineSchema, type PayslipLineValues } from '@/lib/validation/hr.schemas';
+
+import { SELECT_CLASS } from './field-class';
+import { NumberField } from './number-field';
+
+type WrittenLine = Pick<PayslipLine, 'label' | 'kind'>;
 
 export interface PayslipComponentFormProps {
+  /** The lines the payslip has already: the same one twice is often a mistake. */
+  lines?: readonly WrittenLine[];
   pending: boolean;
-  onSubmit: (values: PayslipComponentValues) => void;
+  /** `emptyForm` is to be called once the line is recorded, not before. */
+  onSubmit: (values: PayslipLineValues, emptyForm: () => void) => void;
 }
 
-export function PayslipComponentForm({ pending, onSubmit }: PayslipComponentFormProps) {
-  const form = useForm<PayslipComponentValues>({
-    resolver: zodResolver(payslipComponentSchema),
-    defaultValues: { label: '', kind: 'EARNING', amount: 0 },
-  });
+const isSameText = (one: string, other: string): boolean =>
+  one.trim().localeCompare(other.trim(), 'fr', { sensitivity: 'base' }) === 0;
 
-  const handle = form.handleSubmit((values) => {
-    onSubmit(values);
-    form.reset({ label: '', kind: 'EARNING', amount: 0 });
+export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipComponentFormProps) {
+  const form = useForm<PayslipLineValues>({
+    resolver: zodResolver(payslipLineSchema),
+    defaultValues: { label: '', kind: 'EARNING' },
   });
+  const [label, kind] = form.watch(['label', 'kind']);
+  const twin = lines.find((line) => line.kind === kind && isSameText(line.label, label));
 
   return (
     <Form {...form}>
-      <form onSubmit={handle} className="flex flex-wrap items-end gap-2">
-        <FormField
-          control={form.control}
-          name="label"
-          render={({ field }) => (
-            <FormItem required className="flex-1">
-              <FormLabel>Libellé</FormLabel>
-              <FormControl>
-                <Input placeholder="Prime de rentrée" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="kind"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Type</FormLabel>
-              <FormControl>
-                <select className={SELECT_CLASS} {...field}>
-                  <option value="EARNING">Gain</option>
-                  <option value="DEDUCTION">Retenue</option>
-                </select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="amount"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Montant (TND)</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.001"
-                  className="w-32"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={field.value ?? ''}
-                  onChange={(e) =>
-                    field.onChange(e.target.value === '' ? 0 : e.target.valueAsNumber)
-                  }
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Button type="submit" disabled={pending}>
-          Ajouter
+      <form
+        onSubmit={form.handleSubmit((values) => onSubmit(values, () => form.reset()))}
+        className="space-y-3"
+        noValidate
+      >
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto_8rem]">
+          <FormField
+            control={form.control}
+            name="label"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>Libellé</FormLabel>
+                <FormControl>
+                  <Input placeholder="Prime de rentrée" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="kind"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Type</FormLabel>
+                <FormControl>
+                  <select className={SELECT_CLASS} {...field}>
+                    <option value="EARNING">Gain</option>
+                    <option value="DEDUCTION">Retenue</option>
+                  </select>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <NumberField
+            control={form.control}
+            name="amount"
+            label="Montant (TND)"
+            required
+          />
+        </div>
+        {twin && (
+          <p role="status" className="text-sm text-amber-800">
+            {`${kind === 'EARNING' ? 'Un gain' : 'Une retenue'} « ${twin.label} » est déjà sur cette fiche.`}
+          </p>
+        )}
+        <Button type="submit" variant="outline" size="sm" disabled={pending}>
+          {pending ? 'Veuillez patienter…' : 'Ajouter'}
         </Button>
       </form>
     </Form>

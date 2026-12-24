@@ -56,7 +56,7 @@ require_sha() {
 
 require_task() {
   case "${1:-}" in
-    seed-demo | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids) ;;
+    seed-demo | reset-demo-tenants | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids | backfill-student-links) ;;
     *) die "$EXIT_USAGE" 'unknown maintenance task' ;;
   esac
 }

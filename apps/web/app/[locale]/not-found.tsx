@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('errors.page');
-  return { title: `${t('notFoundTitle')} — Klasso` };
+  const t = await getTranslations();
+  return { title: `${t('errors.page.notFoundTitle')} — ${t('common.appName')}` };
 }
 
 export default function NotFound() {

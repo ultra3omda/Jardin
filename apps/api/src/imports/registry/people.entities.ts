@@ -2,54 +2,37 @@ import { UserRole } from '@prisma/client';
 import { z } from 'zod';
 
 import type { SchoolAccountRole } from '../../users/accounts/school-account.roles';
-import type { ImportEntityDef } from '../import-types';
+import type { CellReader } from '../cell-reader';
+import type { ImportColumn, PeopleEntity } from '../import-types';
+import { namedColumns } from '../named-columns';
+import { readRows } from '../read-rows';
+import type { ListId } from '../texts';
 
-const emailRow = z.object({
-  email: z.string().email(),
-  firstName: z.string().min(1).max(100),
-  lastName: z.string().min(1).max(100),
+const MAX_NAME = 100;
+
+const rowSchema = (read: CellReader) =>
+  z.object({
+    firstName: read.words(MAX_NAME),
+    lastName: read.words(MAX_NAME),
+    email: read.emailAddress(),
+  });
+
+const columns: ImportColumn[] = ['firstName', 'lastName', 'email'].map((key) => ({
+  key,
+  required: true,
+}));
+
+/** People of the school: each one gets an account of that role. */
+const peopleEntity = (id: ListId, accountRole: SchoolAccountRole): PeopleEntity => ({
+  kind: 'people',
+  id,
+  accountRole,
+  roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN],
+  columns,
+  read: (sheet, texts) =>
+    readRows({ columns: namedColumns({ id, columns }, texts), rowSchema }, sheet, texts),
 });
-type PersonRow = z.infer<typeof emailRow>;
 
-/** An entity whose rows are people: each one opens an account of that role. */
-export interface PeopleEntityDef extends ImportEntityDef<PersonRow> {
-  accountRole: SchoolAccountRole;
-}
-
-export function isPeopleEntity(entity: ImportEntityDef): entity is PeopleEntityDef & ImportEntityDef {
-  return 'accountRole' in entity;
-}
-
-/** Builds a User-account import entity (parent / teacher / staff). */
-function peopleEntity(
-  id: string,
-  label: string,
-  role: SchoolAccountRole,
-): PeopleEntityDef {
-  return {
-    id,
-    label,
-    accountRole: role,
-    roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN],
-    columns: [
-      { key: 'firstName', label: 'Prénom', required: true, example: 'Sami' },
-      { key: 'lastName', label: 'Nom', required: true, example: 'Ben Ali' },
-      {
-        key: 'email',
-        label: 'Email',
-        required: true,
-        example: `${id.slice(0, 4)}@exemple.tn`,
-        hint: 'Adresse unique. Sert d’identifiant de connexion.',
-      },
-    ],
-    rowSchema: emailRow,
-    // Each account gets a password of its own, and hashing a whole school takes
-    // minutes: ImportsService hands these rows to BulkAccountsService, which
-    // does it before opening the transaction this method would run in.
-    insert: () => Promise.reject(new Error(`"${id}" rows go through BulkAccountsService.`)),
-  };
-}
-
-export const PARENTS_ENTITY = peopleEntity('parents', 'Parents', UserRole.PARENT);
-export const TEACHERS_ENTITY = peopleEntity('teachers', 'Enseignants', UserRole.TEACHER);
-export const STAFF_ENTITY = peopleEntity('staff', 'Personnel', UserRole.STAFF);
+export const PARENTS_ENTITY = peopleEntity('parents', UserRole.PARENT);
+export const TEACHERS_ENTITY = peopleEntity('teachers', UserRole.TEACHER);
+export const STAFF_ENTITY = peopleEntity('staff', UserRole.STAFF);

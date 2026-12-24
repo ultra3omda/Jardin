@@ -3,6 +3,7 @@ import { UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { SecurityIncidentsService } from './security-incidents.service';
 
@@ -25,7 +26,7 @@ const incidentRow = {
 };
 
 function makePrisma() {
-  return {
+  const models = {
     securityIncident: {
       create: vi.fn().mockResolvedValue(incidentRow),
       findMany: vi.fn().mockResolvedValue([]),
@@ -34,6 +35,8 @@ function makePrisma() {
       update: vi.fn(),
     },
   };
+  // Services write in a transaction: here it runs on the same fake models.
+  return { ...models, $transaction: vi.fn((run: (tx: typeof models) => unknown) => run(models)) };
 }
 
 describe('SecurityIncidentsService', () => {
@@ -42,7 +45,10 @@ describe('SecurityIncidentsService', () => {
 
   beforeEach(() => {
     prisma = makePrisma();
-    service = new SecurityIncidentsService(prisma as unknown as PrismaService);
+    service = new SecurityIncidentsService(
+      prisma as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
   it('create throws TENANT_REQUIRED without a tenant', async () => {

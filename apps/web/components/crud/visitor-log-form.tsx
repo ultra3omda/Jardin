@@ -1,12 +1,21 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { visitorLogSchema, type VisitorLogValues } from '@/lib/validation/security.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface VisitorLogFormProps {
   defaultValues?: Partial<VisitorLogValues>;
@@ -23,8 +32,11 @@ export function VisitorLogForm({
   onSubmit,
   onCancel,
 }: VisitorLogFormProps) {
+  const t = useTranslations('security');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<VisitorLogValues>({
-    resolver: zodResolver(visitorLogSchema),
+    resolver: useSchemaResolver(visitorLogSchema),
     defaultValues: {
       visitorName: '',
       reason: '',
@@ -37,15 +49,15 @@ export function VisitorLogForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="visitorName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Visiteur</FormLabel>
+              <FormLabel>{t('visitor')}</FormLabel>
               <FormControl>
-                <Input placeholder="M. Gharbi" {...field} />
+                <Input placeholder={t('visitorExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -56,9 +68,9 @@ export function VisitorLogForm({
           name="reason"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Motif</FormLabel>
+              <FormLabel>{tField('reason')}</FormLabel>
               <FormControl>
-                <Input placeholder="Rendez-vous direction" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('reasonExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -70,7 +82,7 @@ export function VisitorLogForm({
             name="checkInAt"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Entrée</FormLabel>
+                <FormLabel>{t('arrival')}</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -83,7 +95,7 @@ export function VisitorLogForm({
             name="checkOutAt"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Sortie</FormLabel>
+                <FormLabel>{t('departure')}</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -97,9 +109,9 @@ export function VisitorLogForm({
           name="badgeNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Badge</FormLabel>
+              <FormLabel>{t('badge')}</FormLabel>
               <FormControl>
-                <Input placeholder="N°142" {...field} value={field.value ?? ''} />
+                <Input placeholder="142" {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -107,10 +119,10 @@ export function VisitorLogForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

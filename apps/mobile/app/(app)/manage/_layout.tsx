@@ -1,44 +1,35 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { ToolGate } from '@/components/manage/tool-gate';
+import { SECTION_PAGES, pageHeader } from '@/components/ui/page-header';
+import { useAuthStore } from '@/lib/auth/store';
+import { MANAGE_PAGES } from '@/lib/manage-hub';
+import { useToolTexts } from '@/lib/use-tool-texts';
+
+/** A screen opened by its address (reload, notification) has the hub behind it. */
+export const unstable_settings = { initialRouteName: 'index' };
 
 /**
- * Lot 4 — Admin management hub (hidden from the tab bar; reached from the
- * dashboard). Each section is a screen pushed onto this Stack.
+ * The hub and its screens, out of the tab bar: reached from the first screen. A screen is
+ * called in its header as it is in the hub, and opens to the roles it is made for.
  */
 export default function ManageLayout() {
-  const header = {
-    headerShown: true as const,
-    headerTintColor: colors.ink[900],
-    headerStyle: { backgroundColor: colors.surface },
-    headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
-  };
+  const { t } = useTranslation();
+  const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
+  const textsOf = useToolTexts();
   return (
     <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.paper[50] },
-      }}
+      screenOptions={SECTION_PAGES}
+      screenLayout={({ route, children }) => <ToolGate screen={route.name}>{children}</ToolGate>}
     >
-      <Stack.Screen name="index" options={{ ...header, title: 'Gestion' }} />
-      <Stack.Screen name="directory" options={{ ...header, title: 'Annuaire' }} />
-      <Stack.Screen name="classes" options={{ ...header, title: 'Classes' }} />
-      <Stack.Screen name="subjects" options={{ ...header, title: 'Matières' }} />
-      <Stack.Screen name="canteen" options={{ ...header, title: 'Cantine' }} />
-      <Stack.Screen name="activities" options={{ ...header, title: 'Activités' }} />
-      <Stack.Screen name="observations" options={{ ...header, title: 'Observations' }} />
-      <Stack.Screen name="discipline" options={{ ...header, title: 'Discipline' }} />
-      <Stack.Screen name="appointments" options={{ ...header, title: 'Rendez-vous' }} />
-      <Stack.Screen name="announcements" options={{ ...header, title: 'Annonces' }} />
-      <Stack.Screen name="finance" options={{ ...header, title: 'Finances' }} />
-      <Stack.Screen name="caisse" options={{ ...header, title: 'Caisse' }} />
-      <Stack.Screen name="hr" options={{ ...header, title: 'RH — Contrats' }} />
-      <Stack.Screen name="unpaid" options={{ ...header, title: 'Impayés' }} />
-      <Stack.Screen name="transport" options={{ ...header, title: 'Transport' }} />
-      <Stack.Screen name="health" options={{ ...header, title: 'Santé' }} />
-      <Stack.Screen name="security" options={{ ...header, title: 'Sécurité' }} />
-      <Stack.Screen name="settings" options={{ ...header, title: 'Réglages' }} />
-      <Stack.Screen name="imports" options={{ ...header, title: 'Imports' }} />
+      <Stack.Screen
+        name="index"
+        options={pageHeader(isDirection ? t('manage.title') : t('manage.myTools'))}
+      />
+      {MANAGE_PAGES.map((page) => (
+        <Stack.Screen key={page} name={page} options={pageHeader(textsOf(page).title)} />
+      ))}
     </Stack>
   );
 }

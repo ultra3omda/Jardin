@@ -1,0 +1,133 @@
+{
+  "title": "Gestión",
+  "intro": "Gestiona tu centro desde el móvil.",
+  "myTools": "Mis herramientas",
+  "myToolsIntro": "Todo lo que puedes hacer desde tu móvil.",
+  "run": "Gestionar el centro",
+  "closed": {
+    "title": "Acceso reservado",
+    "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas.",
+    "school": "Una escuela infantil no utiliza esta página."
+  },
+  "domains": {
+    "scolarite": "Escolaridad",
+    "pedagogie": "Pedagogía",
+    "vieEcole": "Vida escolar",
+    "finance": "Finanzas",
+    "rh": "Personal",
+    "communication": "Comunicación",
+    "parametres": "Configuración"
+  },
+  "entries": {
+    "directory": {
+      "title": "Directorio",
+      "text": "Profesores, familias, personal"
+    },
+    "classes": {
+      "title": "Clases",
+      "text": "Crear una clase, asignar un profesor"
+    },
+    "subjects": {
+      "title": "Asignaturas",
+      "text": "Las asignaturas que se imparten"
+    },
+    "observations": {
+      "title": "Observaciones",
+      "text": "Anotar los progresos de un alumno"
+    },
+    "canteen": {
+      "title": "Comedor",
+      "text": "Comidas del día, menús y dietas"
+    },
+    "activities": {
+      "title": "Actividades",
+      "text": "Talleres, salidas, juegos educativos"
+    },
+    "discipline": {
+      "title": "Disciplina",
+      "text": "Incidentes y sanciones"
+    },
+    "transport": {
+      "title": "Transporte",
+      "text": "Líneas de autobús y conductores"
+    },
+    "health": {
+      "title": "Salud",
+      "text": "Alergias, tratamientos, emergencias"
+    },
+    "security": {
+      "title": "Seguridad",
+      "text": "Incidentes, visitantes, simulacros"
+    },
+    "finance": {
+      "title": "Finanzas",
+      "text": "Facturas y pagos"
+    },
+    "caisse": {
+      "title": "Caja",
+      "text": "Caja del día y cierre"
+    },
+    "unpaid": {
+      "title": "Impagos",
+      "text": "Plazos sin pagar y recordatorios"
+    },
+    "hr": {
+      "title": "Expediente del personal",
+      "text": "Contratos, permisos, nóminas"
+    },
+    "appointments": {
+      "title": "Citas",
+      "text": "Solicitudes de las familias, confirmación"
+    },
+    "announcements": {
+      "title": "Avisos",
+      "text": "Escribir a las familias y al equipo"
+    },
+    "settings": {
+      "title": "Ajustes",
+      "text": "Logo y colores de tu centro"
+    },
+    "imports": {
+      "title": "Importaciones",
+      "text": "Importar datos (CSV o Excel)"
+    },
+    "students": {
+      "title": "Alumnos",
+      "text": "Fichas de los alumnos"
+    },
+    "marks": {
+      "title": "Notas y deberes",
+      "text": "Medias de tus clases, evaluaciones, deberes"
+    },
+    "journal": {
+      "title": "Diario",
+      "text": "Lo que el equipo escribe cada día a las familias"
+    },
+    "my-file": {
+      "title": "Mi expediente",
+      "text": "Tus permisos, tus nóminas, tu contrato"
+    },
+    "calendar": {
+      "title": "Calendario",
+      "text": "Vacaciones, festivos, eventos"
+    }
+  },
+  "nursery": {
+    "directory": {
+      "title": "Directorio",
+      "text": "Educadores, familias, personal"
+    },
+    "students": {
+      "title": "Niños",
+      "text": "Fichas de los niños"
+    },
+    "classes": {
+      "title": "Grupos",
+      "text": "Crear un grupo, asignar un educador"
+    },
+    "observations": {
+      "title": "Observaciones",
+      "text": "Anotar los progresos de un niño"
+    }
+  }
+}

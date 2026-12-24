@@ -1,0 +1,133 @@
+{
+  "title": "Gestion",
+  "intro": "Gérez votre établissement directement depuis le mobile.",
+  "myTools": "Mes outils",
+  "myToolsIntro": "Tout ce que vous pouvez faire depuis votre téléphone.",
+  "run": "Gérer l'établissement",
+  "closed": {
+    "title": "Accès réservé",
+    "role": "Cet écran n'est pas ouvert à votre compte. Demandez à la direction si vous en avez besoin.",
+    "school": "Un jardin d'enfants n'utilise pas cet écran."
+  },
+  "domains": {
+    "scolarite": "Scolarité",
+    "pedagogie": "Pédagogie",
+    "vieEcole": "Vie scolaire",
+    "finance": "Finance",
+    "rh": "Ressources humaines",
+    "communication": "Communication",
+    "parametres": "Paramètres"
+  },
+  "entries": {
+    "directory": {
+      "title": "Annuaire",
+      "text": "Enseignants, parents, personnel"
+    },
+    "classes": {
+      "title": "Classes",
+      "text": "Créer une classe, affecter un enseignant"
+    },
+    "subjects": {
+      "title": "Matières",
+      "text": "Les matières enseignées"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Noter les progrès d'un élève"
+    },
+    "canteen": {
+      "title": "Cantine",
+      "text": "Repas du jour, menus et régimes"
+    },
+    "activities": {
+      "title": "Activités",
+      "text": "Ateliers, sorties, éveil"
+    },
+    "discipline": {
+      "title": "Discipline",
+      "text": "Incidents et sanctions"
+    },
+    "transport": {
+      "title": "Transport",
+      "text": "Lignes de bus et chauffeurs"
+    },
+    "health": {
+      "title": "Santé",
+      "text": "Allergies, traitements, urgences"
+    },
+    "security": {
+      "title": "Sécurité",
+      "text": "Incidents, visiteurs, exercices"
+    },
+    "finance": {
+      "title": "Finances",
+      "text": "Factures et paiements"
+    },
+    "caisse": {
+      "title": "Caisse",
+      "text": "Caisse du jour et clôture"
+    },
+    "unpaid": {
+      "title": "Impayés",
+      "text": "Échéances non réglées et relances"
+    },
+    "hr": {
+      "title": "Dossier du personnel",
+      "text": "Contrats, congés, fiches de paie"
+    },
+    "appointments": {
+      "title": "Rendez-vous",
+      "text": "Demandes des parents, confirmation"
+    },
+    "announcements": {
+      "title": "Annonces",
+      "text": "Écrire aux parents et à l'équipe"
+    },
+    "settings": {
+      "title": "Réglages",
+      "text": "Logo et couleurs de votre école"
+    },
+    "imports": {
+      "title": "Imports",
+      "text": "Importer des données (CSV ou Excel)"
+    },
+    "students": {
+      "title": "Élèves",
+      "text": "Fiches des élèves"
+    },
+    "marks": {
+      "title": "Notes et devoirs",
+      "text": "Moyennes de vos classes, évaluations, devoirs"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "Ce que l'équipe écrit chaque jour aux familles"
+    },
+    "my-file": {
+      "title": "Mon dossier",
+      "text": "Vos congés, vos fiches de paie, votre contrat"
+    },
+    "calendar": {
+      "title": "Calendrier",
+      "text": "Vacances, jours fériés, événements"
+    }
+  },
+  "nursery": {
+    "directory": {
+      "title": "Annuaire",
+      "text": "Animateurs, parents, personnel"
+    },
+    "students": {
+      "title": "Enfants",
+      "text": "Fiches des enfants"
+    },
+    "classes": {
+      "title": "Groupes",
+      "text": "Créer un groupe, affecter un animateur"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Noter les progrès d'un enfant"
+    }
+  }
+}

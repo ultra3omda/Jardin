@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**
@@ -8,10 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton';
  * {isLoading ? <KpiSkeleton /> : <KpiCards data={kpis} />}
  */
 export function KpiSkeleton() {
+  const t = useTranslations('common');
   return (
     <div
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      aria-label="Chargement des indicateurs"
+      aria-label={t('loadingFigures')}
       aria-busy="true"
       role="status"
     >

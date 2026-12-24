@@ -12,6 +12,8 @@ export interface Subject {
   emoji?: string | null;
   coefficient: number;
   levels: string[];
+  /** By a test or a homework: it can be archived, not deleted. */
+  isUsed: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,7 +40,7 @@ export function useSubjects() {
   });
 }
 
-export type UpdateSubjectInput = Partial<CreateSubjectInput>;
+export type UpdateSubjectInput = Partial<CreateSubjectInput & { archived: boolean }>;
 
 export function createSubject(input: CreateSubjectInput): Promise<Subject> {
   return fetchApi<Subject>('/api/subjects', { method: 'POST', body: JSON.stringify(input) });

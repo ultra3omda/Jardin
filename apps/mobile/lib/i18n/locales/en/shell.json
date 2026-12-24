@@ -1,0 +1,25 @@
+{
+  "tabs": {
+    "dashboard": "Home",
+    "students": "Students",
+    "child": "My child",
+    "classes": "Classes",
+    "pedagogy": "Teaching",
+    "life": "School life",
+    "messages": "Messages",
+    "commercial": "Organisations",
+    "notifications": "Alerts",
+    "profile": "Profile",
+    "children": "Children",
+    "sections": "Groups",
+    "journal": "Journal"
+  },
+  "opening": "Opening Klasso",
+  "slowOpening": "Connecting to the server… Your network seems slow.",
+  "offline": {
+    "title": "Offline",
+    "text": "Klasso cannot reach the server. You are still signed in: check your connection, then try again."
+  },
+  "signOut": "Sign out",
+  "notifications": "Notifications"
+}

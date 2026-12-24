@@ -1,0 +1,22 @@
+{
+  "devices": {
+    "title": "Appareils connectés",
+    "intro": "Les téléphones et ordinateurs où votre compte est ouvert. Déconnectez ceux que vous ne reconnaissez pas, puis changez votre mot de passe.",
+    "loading": "Chargement des appareils…",
+    "lastUse": "Dernière activité : {moment}",
+    "lastUseFrom": "Dernière activité : {moment}, depuis l'adresse <address>{ip}</address>",
+    "signOut": "Déconnecter",
+    "signOutOf": "Déconnecter {device}",
+    "on": "{program} sur {system}",
+    "app": "Application Klasso",
+    "iphoneOrIpad": "iPhone ou iPad",
+    "unknown": "Appareil inconnu"
+  },
+  "closing": {
+    "question": "Supprimer votre compte ?",
+    "text": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Vos rendez-vous à venir seront annulés. Votre établissement garde les dossiers scolaires et les factures où votre nom figure.",
+    "password": "Votre mot de passe actuel",
+    "confirm": "Supprimer mon compte",
+    "running": "Suppression…"
+  }
+}

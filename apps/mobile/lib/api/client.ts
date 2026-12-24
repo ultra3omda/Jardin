@@ -5,7 +5,11 @@
  * lib/auth/session.ts to renew the session, then replays the call once: screens
  * never have to deal with expiry.
  */
+import { refusalCode } from '@ecole-saas/shared';
+
 import { readAccessToken } from '@/lib/auth/access-token';
+import i18n from '@/lib/i18n';
+import { refusalText } from './refusal-text';
 
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -89,26 +93,13 @@ export function accessTokenLife(): { lifetimeMs: number; remainingMs: number } |
 }
 
 function networkError(httpStatus = 0): ApiError {
-  return new ApiError(
-    httpStatus,
-    'Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.',
-    NETWORK_ERROR_CODE,
-  );
+  return new ApiError(httpStatus, i18n.t('errors.offline'), NETWORK_ERROR_CODE);
 }
 
 async function errorFrom(response: Response): Promise<ApiError> {
-  const body = (await response.json().catch(() => null)) as {
-    message?: string | string[];
-    code?: string;
-    [key: string]: unknown;
-  } | null;
-  const message = Array.isArray(body?.message) ? body.message.join('. ') : body?.message;
-  return new ApiError(
-    response.status,
-    message ?? 'Le serveur ne répond pas correctement. Réessayez dans quelques instants.',
-    body?.code,
-    body ?? {},
-  );
+  const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const code = refusalCode(body);
+  return new ApiError(response.status, refusalText(response.status, code, body), code, body);
 }
 
 /** An endpoint that answers `null` sends no body at all: that is a value, not a parse error. */
@@ -163,7 +154,7 @@ async function renewedToken(refused: AccessToken | null): Promise<string> {
   // Someone else may have logged in meanwhile: never act in their name.
   const isSamePerson = !refused || accessToken?.userId === refused.userId;
   if (!accessToken || !isSamePerson) {
-    throw new ApiError(401, 'Votre session a expiré. Reconnectez-vous.', 'SESSION_ENDED');
+    throw new ApiError(401, i18n.t('errors.sessionEnded'), 'SESSION_ENDED');
   }
   return accessToken.value;
 }

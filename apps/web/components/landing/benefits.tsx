@@ -25,7 +25,7 @@ export function Benefits() {
       {/* Soft teal glow top-left for depth */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full blur-3xl"
+        className="pointer-events-none absolute -start-40 -top-40 h-[420px] w-[420px] rounded-full blur-3xl"
         style={{ background: 'radial-gradient(circle, oklch(0.60 0.105 192 / 0.18), transparent 70%)' }}
       />
       <div className="container relative z-10 mx-auto px-4">

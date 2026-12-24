@@ -26,6 +26,11 @@ const INTL_LOCALES: Record<Locale, string> = {
   es: 'es-ES',
 };
 
+/** `ar` → `ar-TN`: the way dates and numbers are written for the readers of a language. */
+export function intlLocaleOf(locale: Locale): string {
+  return INTL_LOCALES[locale];
+}
+
 const wallClocks = new Map<string, Intl.DateTimeFormat>();
 
 function wallClockFormat(timeZone: string): Intl.DateTimeFormat {
@@ -104,7 +109,7 @@ export function formatDateTimeIn(
     minute: '2-digit',
   },
 ): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], { ...options, timeZone }).format(at);
+  return new Intl.DateTimeFormat(intlLocaleOf(locale), { ...options, timeZone }).format(at);
 }
 
 /** School year (`2026-2027`) a calendar day belongs to. */

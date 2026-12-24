@@ -3,15 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { browserTab } from '@/lib/api/__tests__/fake-school-api';
 import { fakeApi, jsonAnswer, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import ProfilePage from './page';
 
 vi.mock('@/lib/auth/navigation', () => ({ hardNavigate: vi.fn() }));
-vi.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const DELETE = '/api/users/me/delete';
 const PASSWORD = '/api/users/me/password';
@@ -20,6 +21,24 @@ const PREFERENCES = { pushEnabled: true, emailNotificationsEnabled: true, pushRe
 let api: ReturnType<typeof fakeApi>;
 let refusals: Record<string, Response>;
 
+const DEVICES = [
+  {
+    id: 'phone',
+    userAgent: 'Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile Safari/537.36',
+    ip: '196.203.1.2',
+    createdAt: '2026-12-01T08:00:00.000Z',
+    expiresAt: '2026-12-31T08:00:00.000Z',
+  },
+  {
+    id: 'office',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0 Safari/537.36',
+    ip: '196.203.1.3',
+    createdAt: '2026-12-02T08:00:00.000Z',
+    expiresAt: '2027-01-01T08:00:00.000Z',
+  },
+];
+let connected: typeof DEVICES;
+
 const press = (name: string, within_ = screen as Pick<typeof screen, 'getByRole'>) =>
   userEvent.click(within_.getByRole('button', { name }));
 
@@ -27,10 +46,15 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/fr/profile');
   vi.mocked(hardNavigate).mockReset();
   refusals = {};
+  connected = DEVICES;
   api = fakeApi();
   api.answer = async ({ path }) => {
     if (refusals[path]) return refusals[path];
-    if (path.endsWith('/sessions')) return jsonAnswer(200, []);
+    if (path.endsWith('/sessions')) return jsonAnswer(200, connected);
+    if (path.includes('/sessions/')) {
+      connected = connected.filter(({ id }) => !path.endsWith(`/${id}`));
+      return new Response(null, { status: 204 });
+    }
     if (path.endsWith('/preferences')) return jsonAnswer(200, PREFERENCES);
     return new Response(null, { status: 204 });
   };
@@ -39,6 +63,7 @@ beforeEach(() => {
     <NextIntlClientProvider locale="fr" messages={fr}>
       <ProfilePage />
     </NextIntlClientProvider>,
+    { wrapper: browserTab() },
   );
 });
 
@@ -46,6 +71,34 @@ afterEach(() => {
   cleanup();
   useAuthStore.getState().clear();
   vi.unstubAllGlobals();
+});
+
+describe('the devices that are signed in', () => {
+  const devices = async () =>
+    within(await screen.findByRole('list', { name: 'Appareils connectés' }));
+
+  it('are told apart by a name people understand', async () => {
+    const list = await devices();
+    expect(list.getByText('Chrome sur Android')).toBeInTheDocument();
+    expect(list.getByText('Chrome sur Windows')).toBeInTheDocument();
+    expect(screen.queryByText(/Mozilla/)).toBeNull();
+  });
+
+  it('can be signed out one by one', async () => {
+    await press('Déconnecter Chrome sur Android', await devices());
+
+    expect(await screen.findByText('Chrome sur Windows')).toBeInTheDocument();
+    expect(screen.queryByText('Chrome sur Android')).toBeNull();
+    expect(api.to('/api/users/me/sessions/phone')).toHaveLength(1);
+  });
+
+  it('stay in the list, with the reason, when the server refuses', async () => {
+    refusals['/api/users/me/sessions/phone'] = jsonAnswer(503);
+    await press('Déconnecter Chrome sur Android', await devices());
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('Chrome sur Android')).toBeInTheDocument();
+  });
 });
 
 describe('deleting one’s own account', () => {
@@ -85,6 +138,15 @@ describe('deleting one’s own account', () => {
     expect(await dialog.findByRole('alert')).toHaveTextContent(fr.errors.codes[code]);
     expect(hardNavigate).not.toHaveBeenCalled();
     expect(useAuthStore.getState().user).not.toBeNull();
+  });
+
+  it('asks for the password when it is left empty, and sends nothing', async () => {
+    await press('Supprimer mon compte');
+    const dialog = within(screen.getByRole('dialog', { name: 'Supprimer votre compte ?' }));
+    await press('Supprimer mon compte', dialog);
+
+    expect(dialog.getByRole('alert')).toHaveTextContent('Ce champ est obligatoire.');
+    expect(api.to(DELETE)).toEqual([]);
   });
 
   it('forgets the password typed when it is cancelled', async () => {

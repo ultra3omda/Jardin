@@ -6,6 +6,8 @@ export const STORAGE_KEYS = {
   REFRESH_TOKEN: 'klasso_refresh_token',
   TENANT_SLUG: 'klasso_tenant_slug',
   LANGUAGE: 'klasso_language',
+  /** Written as long as this phone, signed out, may still receive the pushes of somebody. */
+  PUSHES_LEFT: 'klasso_pushes_left',
 } as const;
 
 /**
@@ -75,6 +77,18 @@ export async function getSavedTenantSlug(): Promise<string | null> {
 
 export async function deleteTenantSlug(): Promise<void> {
   await deleteItem(STORAGE_KEYS.TENANT_SLUG);
+}
+
+export async function rememberPushesLeft(): Promise<void> {
+  await setItem(STORAGE_KEYS.PUSHES_LEFT, 'yes');
+}
+
+export async function hasPushesLeft(): Promise<boolean> {
+  return (await getItem(STORAGE_KEYS.PUSHES_LEFT)) !== null;
+}
+
+export async function forgetPushesLeft(): Promise<void> {
+  await deleteItem(STORAGE_KEYS.PUSHES_LEFT);
 }
 
 export async function saveLanguage(code: string): Promise<void> {

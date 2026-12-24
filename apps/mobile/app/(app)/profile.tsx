@@ -1,36 +1,23 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import type { TenantBrand } from '@ecole-saas/shared';
-import { Button, ConfirmDialog, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
+import { Button, ConfirmDialog, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { logout } from '@/lib/api/auth';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { SectionCard } from '@/components/profile/section-card';
+import { SecurityCard } from '@/components/profile/security-card';
 import { LegalLinks } from '@/components/ui/legal-links';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-// Keys MUST match the API's UserRole enum (uppercase) — lowercase keys used to
-// silently fall through and display the raw 'SCHOOL_ADMIN' string.
-const ROLE_LABELS: Record<string, string> = {
-  SCHOOL_ADMIN: 'Direction',
-  TEACHER: 'Enseignant·e',
-  PARENT: 'Parent',
-  STAFF: 'Personnel',
-  SUPER_ADMIN: 'Super Admin',
-  COMMERCIAL: 'Commercial',
-};
-
-const TENANT_TYPE_LABELS: Record<string, string> = {
-  KINDERGARTEN: "Jardin d'enfants",
-  PRIMARY_SCHOOL: 'École primaire',
-  MIXED: 'École mixte',
-};
-
 export default function ProfileScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const user = useAuthStore((s) => s.user);
@@ -50,8 +37,7 @@ export default function ProfileScreen() {
   // the establishment card is simply hidden for them.
   if (!user) return null;
 
-  const initials =
-    `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
+  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
   const logoUrl = (tenant?.brand as Partial<TenantBrand> | null)?.logoUrl ?? null;
   const appVersion = Constants.expoConfig?.version ?? '—';
 
@@ -99,38 +85,38 @@ export default function ProfileScreen() {
         >
           <Text
             style={{
-              fontSize: 11,
+              fontSize: 13,
               fontFamily: fonts.bodyBold,
-              letterSpacing: 1,
-              textTransform: 'uppercase',
-              color: theme.primary,
+              color: theme.primaryText,
             }}
           >
-            {ROLE_LABELS[user.role] ?? user.role}
+            {t(`profile.roles.${user.role}`)}
           </Text>
         </View>
         {tenant ? (
-          <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 8, fontFamily: fonts.body }}>
+          <Text
+            style={{ fontSize: 13, color: colors.ink[500], marginTop: 8, fontFamily: fonts.body }}
+          >
             {tenant.name}
           </Text>
         ) : null}
       </View>
 
       {/* Account card */}
-      <SectionCard icon="person-circle-outline" title="Informations du compte">
-        <InfoRow icon="mail-outline" label="Email" value={user.email} />
-        <InfoRow icon="person-outline" label="Prénom" value={user.firstName} />
-        <InfoRow icon="people-outline" label="Nom" value={user.lastName} />
+      <SectionCard icon="person-circle-outline" title={t('profile.account')}>
+        <InfoRow icon="mail-outline" label={t('profile.email')} value={user.email} />
+        <InfoRow icon="person-outline" label={t('profile.firstName')} value={user.firstName} />
+        <InfoRow icon="people-outline" label={t('profile.lastName')} value={user.lastName} />
         <InfoRow
           icon="shield-checkmark-outline"
-          label="Rôle"
-          value={ROLE_LABELS[user.role] ?? user.role}
+          label={t('profile.role')}
+          value={t(`profile.roles.${user.role}`)}
         />
       </SectionCard>
 
       {/* Establishment card — hidden for tenant-less roles (super-admin). */}
       {tenant ? (
-        <SectionCard icon="business-outline" title="Établissement">
+        <SectionCard icon="business-outline" title={t('profile.school')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {logoUrl ? (
               <Image
@@ -141,7 +127,7 @@ export default function ProfileScreen() {
                   borderRadius: 12,
                   backgroundColor: colors.paper[50],
                 }}
-                accessibilityLabel={`Logo ${tenant.name}`}
+                accessibilityLabel={t('profile.schoolLogo', { name: tenant.name })}
               />
             ) : (
               <View
@@ -164,8 +150,25 @@ export default function ProfileScreen() {
               >
                 {tenant.name}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2, fontFamily: fonts.body }}>
-                {TENANT_TYPE_LABELS[tenant.type] ?? tenant.type} · code {tenant.slug}
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.ink[500],
+                  marginTop: 2,
+                  fontFamily: fonts.body,
+                }}
+              >
+                {t(`profile.schoolTypes.${tenant.type}`)}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.ink[500],
+                  marginTop: 2,
+                  fontFamily: fonts.body,
+                }}
+              >
+                {t('profile.schoolCode', { code: tenant.slug })}
               </Text>
             </View>
           </View>
@@ -173,13 +176,15 @@ export default function ProfileScreen() {
       ) : null}
 
       {/* Language picker */}
-      <SectionCard icon="language-outline" title="Langue">
+      <SectionCard icon="language-outline" title={t('profile.language')}>
         <LanguageSwitcher />
       </SectionCard>
 
+      <SecurityCard />
+
       {/* Logout — destructive, matches the confirm dialog's red */}
       <View style={{ marginTop: 8 }}>
-        <Button label="Se déconnecter" variant="danger" onPress={() => setConfirmOpen(true)} />
+        <Button label={t('shell.signOut')} variant="danger" onPress={() => setConfirmOpen(true)} />
       </View>
 
       <LegalLinks />
@@ -191,65 +196,20 @@ export default function ProfileScreen() {
           fontFamily: fonts.body,
         }}
       >
-        Klasso · version {appVersion}
+        {t('profile.version', { version: appVersion })}
       </Text>
 
       <ConfirmDialog
         visible={confirmOpen}
-        title="Déconnexion"
-        message="Voulez-vous vraiment vous déconnecter ?"
-        confirmLabel="Déconnecter"
+        title={t('profile.signOutTitle')}
+        message={t('profile.signOutQuestion')}
+        confirmLabel={t('shell.signOut')}
         destructive
         loading={loggingOut}
         onConfirm={confirmLogout}
         onCancel={() => setConfirmOpen(false)}
       />
     </ScrollView>
-  );
-}
-
-function SectionCard({
-  icon,
-  title,
-  children,
-}: {
-  icon: IoniconName;
-  title: string;
-  children: React.ReactNode;
-}) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 16,
-        gap: 12,
-        borderWidth: 1,
-        borderColor: colors.line,
-        shadowColor: colors.ink[900],
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 3 },
-        elevation: 2,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name={icon} size={16} color={theme.primary} />
-        <Text
-          style={{
-            fontSize: 11,
-            fontFamily: fonts.bodyBold,
-            color: colors.ink[300],
-            textTransform: 'uppercase',
-            letterSpacing: 1,
-          }}
-        >
-          {title}
-        </Text>
-      </View>
-      {children}
-    </View>
   );
 }
 
@@ -265,7 +225,7 @@ function InfoRow({ icon, label, value }: { icon: IoniconName; label: string; val
           color: colors.ink[900],
           fontFamily: fonts.bodyMedium,
           textAlign: 'right',
-          marginLeft: 8,
+          marginStart: 8,
         }}
         numberOfLines={1}
       >

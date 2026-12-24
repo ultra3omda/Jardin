@@ -150,13 +150,11 @@ describe('Activity reports (e2e)', () => {
       .expect(403);
   });
 
-  it('ISOLATION : le tenant B ne lit pas le rapport du tenant A (null)', async () => {
-    const res = await request(app.getHttpServer())
+  it('ISOLATION : le tenant B ne lit pas le rapport du tenant A (404)', async () => {
+    await request(app.getHttpServer())
       .get(`/api/activities/${activityId}/report`)
       .set('Authorization', `Bearer ${adminB.accessToken}`)
-      .expect(200);
-    // null renvoyé → corps vide (supertest parse en {})
-    expect(res.body?.id ?? null).toBeNull();
+      .expect(404);
   });
 });
 

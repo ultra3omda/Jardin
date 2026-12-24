@@ -39,5 +39,7 @@ $C logs --since 15m api web postgres
 
 ## Données de démonstration
 
-Comptes : [`docs/DEMO_CREDENTIALS.md`](../DEMO_CREDENTIALS.md). La connexion de démonstration recrée ses
-données au besoin. Pour les recréer soi-même : `gh workflow run seed-demo.yml`.
+Comptes : [`docs/DEMO_CREDENTIALS.md`](../DEMO_CREDENTIALS.md). La connexion de démonstration ne répare que
+le compte qu'elle ouvre. Le contenu des deux écoles est réécrit chaque nuit ; pour ne pas attendre, lancer
+la tâche `reset-demo-tenants`, qui ne touche à aucune autre école
+([`docs/demo-scenarios.md`](../demo-scenarios.md)).

@@ -5,7 +5,8 @@ import archiver from 'archiver';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_IMPORT_ROWS, parseImportFile as parse } from './file-parse.util';
+import { MAX_IMPORT_ROWS } from './file-parse.util';
+import { readImportFile } from './read-import-file';
 
 const LAST_ROW_OF_EXCEL = 1_048_576;
 const WHOLE_SHEET = `A1:XFD${LAST_ROW_OF_EXCEL}`;
@@ -77,12 +78,17 @@ async function workbookOf(rows: ExcelJS.CellValue[][]): Promise<Buffer> {
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-const parseImportFile = (file: Buffer, name: string) => parse(file, name, 'ecole');
+const SCHOOL = 'ecole';
+const read = (buffer: Buffer, originalname: string) =>
+  readImportFile({ buffer, originalname }, SCHOOL);
+/** The names in the first column of a workbook. */
+const namesIn = async (file: Buffer) =>
+  (await read(file, 'a.xlsx')).lines.map(({ cells }) => cells[0]);
 
 /** Each workbook starts a process, which takes seconds on a busy computer. */
 const WITH_PROCESSES = { timeout: 60_000 };
 
-describe('parseImportFile', WITH_PROCESSES, () => {
+describe('readImportFile', WITH_PROCESSES, () => {
   describe('with a workbook', () => {
     it('reads the lines under the header, whatever the kind of their cells', async () => {
       const file = await workbookOf([
@@ -98,16 +104,24 @@ describe('parseImportFile', WITH_PROCESSES, () => {
         ['Trabelsi', null, 0, '', ''],
       ]);
 
-      expect(await parseImportFile(file, 'eleves.xlsx')).toEqual([
-        {
-          Nom: 'Ben Salah',
-          Naissance: '2018-03-09',
-          Note: '14.5',
-          'E-mail': 'amira@example.test',
-          Total: '29',
+      expect(await read(file, 'eleves.XLSX')).toEqual({
+        headers: ['Nom', 'Naissance', 'Note', 'E-mail', 'Total'],
+        lines: [
+          { line: 2, cells: ['Ben Salah', '2018-03-09', '14.5', 'amira@example.test', '29'] },
+          { line: 4, cells: ['Trabelsi', '', '0', '', ''] },
+        ],
+      });
+    });
+
+    it('says which cells are in error, the first ones by their name', async () => {
+      const broken: ExcelJS.CellValue[][] = Array.from({ length: 7 }, () => [{ error: '#N/A' }]);
+
+      await expect(read(await workbookOf([['Nom'], ...broken]), 'a.xlsx')).rejects.toMatchObject({
+        response: {
+          code: 'IMPORT_CELLS_IN_ERROR',
+          message: expect.stringContaining('A2, A3, A4, A5, A6 et 2 de plus'),
         },
-        { Nom: 'Trabelsi', Naissance: '', Note: '0', 'E-mail': '', Total: '' },
-      ]);
+      });
     });
 
     it('reads a value forgotten at the very end of the sheet as one more line', async () => {
@@ -115,7 +129,10 @@ describe('parseImportFile', WITH_PROCESSES, () => {
 
       const file = await forge({ rows: HEADER_AND_ONE_ROW + far });
 
-      expect(await parseImportFile(file, 'a.xlsx')).toEqual([{ Nom: 'Amira' }, { Nom: 'x' }]);
+      expect((await read(file, 'a.xlsx')).lines).toEqual([
+        { line: 2, cells: ['Amira'] },
+        { line: LAST_ROW_OF_EXCEL, cells: ['x'] },
+      ]);
     });
 
     it('does not mind a choice offered in every cell of a column', async () => {
@@ -123,7 +140,7 @@ describe('parseImportFile', WITH_PROCESSES, () => {
         aroundRows: `<dataValidations count="1"><dataValidation type="list" sqref="${WHOLE_SHEET}"><formula1>"M,F"</formula1></dataValidation></dataValidations>`,
       });
 
-      expect(await parseImportFile(file, 'a.xlsx')).toEqual([{ Nom: 'Amira' }]);
+      expect(await namesIn(file)).toEqual(['Amira']);
     });
 
     it.each<[string, Forgery]>([
@@ -156,14 +173,14 @@ describe('parseImportFile', WITH_PROCESSES, () => {
       const file = await forge(forgery);
       expect(file.byteLength).toBeLessThan(MEGABYTE);
 
-      await expect(parseImportFile(file, 'a.xlsx')).rejects.toMatchObject({
+      await expect(read(file, 'a.xlsx')).rejects.toMatchObject({
         response: { code: 'IMPORT_FILE_TOO_HEAVY' },
       });
-      expect(await parseImportFile(await forge(), 'a.xlsx')).toEqual([{ Nom: 'Amira' }]);
+      expect(await namesIn(await forge())).toEqual(['Amira']);
     });
 
     it('says so when the file is no workbook', async () => {
-      await expect(parseImportFile(Buffer.from('Nom\nAmira\n'), 'a.xlsx')).rejects.toMatchObject({
+      await expect(read(Buffer.from('Nom\nAmira\n'), 'a.xlsx')).rejects.toMatchObject({
         response: { code: 'XLSX_PARSE_ERROR', message: expect.not.stringContaining('zip') },
       });
     });
@@ -175,34 +192,44 @@ describe('parseImportFile', WITH_PROCESSES, () => {
     const workbook = await workbookOf([['Nom'], ...lines]);
     const csv = Buffer.from(['Nom', ...lines].join('\n'));
 
-    await expect(parseImportFile(workbook, 'a.xlsx')).rejects.toMatchObject(tooMany);
-    await expect(parseImportFile(csv, 'a.csv')).rejects.toMatchObject(tooMany);
+    await expect(read(workbook, 'a.xlsx')).rejects.toMatchObject(tooMany);
+    await expect(read(csv, 'a.csv')).rejects.toMatchObject(tooMany);
   });
 
   it('refuses a workbook of too many cells, even empty ones', async () => {
     const titles = Array.from({ length: 2000 }, (_, index) => `t${index}`);
     const lines = Array.from({ length: 101 }, () => ['x']);
 
-    await expect(
-      parseImportFile(await workbookOf([titles, ...lines]), 'a.xlsx'),
-    ).rejects.toMatchObject({ response: { code: 'IMPORT_FILE_TOO_HEAVY' } });
+    await expect(read(await workbookOf([titles, ...lines]), 'a.xlsx')).rejects.toMatchObject({
+      response: { code: 'IMPORT_FILE_TOO_HEAVY' },
+    });
   });
 
   it.each([
     ['many thousands of columns', `${'a,'.repeat(4000)}\n`.repeat(100)],
     ['one endless line', ','.repeat(400_000)],
   ])('refuses a CSV with %s', async (_what, content) => {
-    await expect(parseImportFile(Buffer.from(content), 'a.csv')).rejects.toMatchObject({
+    await expect(read(Buffer.from(content), 'a.csv')).rejects.toMatchObject({
       response: { code: 'IMPORT_FILE_TOO_HEAVY' },
+    });
+  });
+
+  it.each([
+    ['of a French Excel', Buffer.from('Matière;Code\r\nFrançais;FR', 'latin1')],
+    ['saved as UTF-8', Buffer.from('\uFEFFMatière;Code\r\nFrançais;FR')],
+    ['separated by tabs', Buffer.from('Matière\tCode\nFrançais\tFR')],
+    ['of an English spreadsheet', Buffer.from('Matière,Code\nFrançais,FR')],
+  ])('reads the CSV %s', async (_which, file) => {
+    expect(await read(file, 'matieres.csv')).toEqual({
+      headers: ['Matière', 'Code'],
+      lines: [{ line: 2, cells: ['Français', 'FR'] }],
     });
   });
 
   it('refuses a file without a line', async () => {
     const empty = { response: { code: 'EMPTY_FILE' } };
 
-    await expect(parseImportFile(await workbookOf([['Nom']]), 'a.xlsx')).rejects.toMatchObject(
-      empty,
-    );
-    await expect(parseImportFile(Buffer.from('Nom\n'), 'a.csv')).rejects.toMatchObject(empty);
+    await expect(read(await workbookOf([['Nom']]), 'a.xlsx')).rejects.toMatchObject(empty);
+    await expect(read(Buffer.from('Nom\n'), 'a.csv')).rejects.toMatchObject(empty);
   });
 });

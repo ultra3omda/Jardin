@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserRole, type Prisma, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
+import { LeaverAppointments } from '../appointments/leaver-appointments.service';
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { AuthTrailService } from '../auth/core/auth-trail.service';
 import { PasswordLinksService } from '../auth/core/password-links.service';
@@ -17,6 +18,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { closeStaffFile } from '../hr/departure';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 
 const RESOURCE = 'user';
@@ -49,6 +51,7 @@ export class OwnAccountService {
     private readonly passwordLinks: PasswordLinksService,
     private readonly auditTrail: AuditTrailService,
     private readonly authTrail: AuthTrailService,
+    private readonly appointments: LeaverAppointments,
   ) {}
 
   /**
@@ -84,13 +87,13 @@ export class OwnAccountService {
   }
 
   /**
-   * Closes the account and every session. The row is kept, for the audit log
-   * and for what the person signed.
+   * Closes the account and every session, and cancels the appointments to come.
+   * The row is kept, for the audit log and for what the person signed.
    */
   async close(userId: string, currentPassword: string, meta: RequestMeta): Promise<void> {
     const user = await this.confirm(userId, currentPassword, meta);
 
-    await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
+    const cancelled = await this.accountSessions.closeAllWith(userId, async (tx, closedAt) => {
       await this.keepSomebodyInCharge(tx, user);
       await tx.user.update({ where: { id: userId }, data: { deletedAt: closedAt } });
       await this.passwordLinks.endAll(tx, userId, closedAt);
@@ -100,8 +103,24 @@ export class OwnAccountService {
         meta,
         tx,
       );
+      await this.leaveWork(tx, user, meta);
+      return this.appointments.cancelAll(tx, user, user);
     });
+    await this.appointments.tell(cancelled, user);
     this.logger.log(`User soft-deleted: userId=${userId}`);
+  }
+
+  /** The contracts of an employee end with their account, as when the school closes it. */
+  private async leaveWork(
+    tx: Prisma.TransactionClient,
+    user: User,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const { id, tenantId, role } = user;
+    if (!tenantId || role === UserRole.PARENT) return;
+    await closeStaffFile(tx, { id, tenantId }, (event) =>
+      this.auditTrail.record(event, user, meta, tx),
+    );
   }
 
   /** The account, once the person has proved to know its password. */

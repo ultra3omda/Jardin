@@ -1,7 +1,9 @@
+import { useContext } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { sanitizeDecimal } from '../decimal';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { SheetTyping } from './sheet-question';
 
 interface FormFieldProps extends Omit<TextInputProps, 'style'> {
   /** Field label shown above the input. */
@@ -33,24 +35,29 @@ export function FormField({
   ...inputProps
 }: FormFieldProps) {
   const isDecimal = inputProps.keyboardType === 'decimal-pad';
+  const noteTyping = useContext(SheetTyping);
+  function type(text: string) {
+    noteTyping?.();
+    onChangeText?.(isDecimal ? sanitizeDecimal(text) : text);
+  }
   return (
     <View style={{ marginBottom: 14 }}>
       <Text
         style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}
       >
         {label}
-        {required ? <Text style={{ color: colors.ambre[600] }}> *</Text> : null}
+        {required ? <Text style={{ color: colors.action }}> *</Text> : null}
       </Text>
       <TextInput
         {...inputProps}
-        onChangeText={isDecimal ? (text) => onChangeText?.(sanitizeDecimal(text)) : onChangeText}
+        onChangeText={type}
         multiline={multiline}
-        placeholderTextColor={colors.ink[300]}
+        placeholderTextColor={colors.muted}
         accessibilityLabel={label}
         style={{
           minHeight: multiline ? 88 : 46,
           borderWidth: 1,
-          borderColor: error ? colors.status.danger500 : colors.paper[100],
+          borderColor: error ? colors.danger : colors.outline,
           borderRadius: radius.md,
           backgroundColor: colors.surface,
           paddingHorizontal: 12,
@@ -61,9 +68,9 @@ export function FormField({
         }}
       />
       {error ? (
-        <Text style={{ fontSize: 12, color: colors.status.danger500, marginTop: 4 }}>{error}</Text>
+        <Text style={{ fontSize: 12, color: colors.danger, marginTop: 4 }}>{error}</Text>
       ) : hint ? (
-        <Text style={{ fontSize: 12, color: colors.ink[300], marginTop: 4 }}>{hint}</Text>
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{hint}</Text>
       ) : null}
     </View>
   );

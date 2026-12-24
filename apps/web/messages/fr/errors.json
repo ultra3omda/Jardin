@@ -1,0 +1,36 @@
+{
+  "generic": "Une erreur est survenue. Réessayez dans un instant.",
+  "network": "Connexion au serveur impossible. Vérifiez votre connexion internet, puis réessayez.",
+  "status": {
+    "400": "Certaines informations ne sont pas valides. Vérifiez votre saisie, puis réessayez.",
+    "401": "Votre session a expiré, reconnectez-vous.",
+    "403": "Vous n'avez pas les droits nécessaires pour cette action.",
+    "404": "Cet élément est introuvable. Il a peut-être été supprimé.",
+    "409": "Cette action entre en conflit avec des données existantes. Actualisez la page, puis réessayez.",
+    "413": "Ce fichier est trop volumineux.",
+    "429": "Trop de demandes en peu de temps. Patientez un moment, puis réessayez.",
+    "unavailable": "Le service est momentanément indisponible. Réessayez dans quelques instants."
+  },
+  "notice": {
+    "session-expired": "Votre session a expiré, reconnectez-vous.",
+    "password-changed": "Votre nouveau mot de passe est enregistré. Utilisez-le pour vous connecter.",
+    "account-deleted": "Votre compte a été supprimé."
+  },
+  "session": {
+    "title": "Klasso est injoignable",
+    "stillSignedIn": "Vous êtes toujours connecté sur cet appareil",
+    "kept": "Votre session est conservée.",
+    "signOut": "Se déconnecter"
+  },
+  "page": {
+    "notFoundTitle": "Page introuvable",
+    "notFoundText": "Cette adresse n'existe pas ou n'existe plus. Vérifiez le lien, ou repartez de l'accueil.",
+    "crashTitle": "Cette page n'a pas pu s'afficher",
+    "crashText": "Réessayez. Si le problème continue, écrivez à support@klasso.tn en indiquant ce que vous faisiez.",
+    "partMissingTitle": "Une partie de la page n'a pas pu se charger",
+    "partMissingText": "Klasso vient peut-être d'être mis à jour, ou la connexion a été coupée. Rechargez la page pour continuer.",
+    "reload": "Recharger la page",
+    "home": "Retour à l'accueil",
+    "dashboard": "Aller au tableau de bord"
+  }
+}

@@ -1,8 +1,10 @@
+import { refusalCode } from '@ecole-saas/shared';
+
 import { renewSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 import { INVALID_ANSWER, NETWORK_ERROR, NO_ANSWER_STATUS, UPLOAD_FAILED } from './api-error';
-import { apiFailure, errorCode } from './error-message';
+import { apiFailure } from './error-message';
 
 /**
  * The only door to `/api/*`: no other client module calls `fetch` (a test
@@ -31,7 +33,7 @@ export function authHeaders(token: string): Record<string, string> {
 export async function apiOk<T>(res: Response): Promise<T> {
   const text = await res.text();
   const body = parseJson(text);
-  if (!res.ok) throw apiFailure(res.status, errorCode(body), body);
+  if (!res.ok) throw apiFailure(res.status, refusalCode(body), body);
   if (body === undefined) throw apiFailure(res.status, INVALID_ANSWER, text);
   return body as T;
 }
@@ -91,7 +93,7 @@ async function withCurrentToken(
 
 /** A 401 with a code is about the request itself, such as a wrong current password. */
 async function isTokenRefused(answer: Response): Promise<boolean> {
-  return answer.status === UNAUTHORIZED && !errorCode(parseJson(await answer.clone().text()));
+  return answer.status === UNAUTHORIZED && !refusalCode(parseJson(await answer.clone().text()));
 }
 
 /** Authenticated JSON request. */

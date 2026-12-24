@@ -1,26 +1,54 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createId } from '@paralleldrive/cuid2';
-import { ObservationMediaKind } from '@prisma/client';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ObservationMediaKind, UserRole, type Observation, type Prisma } from '@prisma/client';
 
+import { childrenOf, schoolOf } from '../attendance/classroom/school-checks';
+import { SchoolFilesService } from '../attendance/classroom/school-files.service';
+import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
-import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import {
   BulkObservationDto,
+  BulkObservationResponseDto,
   CreateObservationDto,
+  ListObservationsQueryDto,
+  ListObservationsResponseDto,
+  MediaUploadUrlResponseDto,
+  ObservationFiltersDto,
+  ObservationResponseDto,
   UpdateObservationDto,
 } from './dto/observations.dto';
+import { ObservationNoticesService } from './observation-notices.service';
+import { mediaFolderOf, ObservationWritingService } from './observation-writing.service';
+import {
+  authorsOf,
+  canChange,
+  toObservationDto,
+  WITH_DETAILS,
+  type ObservationRow,
+} from './observation.mapper';
 
-const MEDIA_EXT: Record<string, { ext: string; kind: ObservationMediaKind }> = {
-  'image/jpeg': { ext: 'jpg', kind: ObservationMediaKind.PHOTO },
-  'image/png': { ext: 'png', kind: ObservationMediaKind.PHOTO },
-  'image/webp': { ext: 'webp', kind: ObservationMediaKind.PHOTO },
-  'video/mp4': { ext: 'mp4', kind: ObservationMediaKind.VIDEO },
-  'video/quicktime': { ext: 'mov', kind: ObservationMediaKind.VIDEO },
+const MEDIA_TYPES: Record<string, { extension: string; kind: ObservationMediaKind }> = {
+  'image/jpeg': { extension: 'jpg', kind: ObservationMediaKind.PHOTO },
+  'image/png': { extension: 'png', kind: ObservationMediaKind.PHOTO },
+  'image/webp': { extension: 'webp', kind: ObservationMediaKind.PHOTO },
+  'video/mp4': { extension: 'mp4', kind: ObservationMediaKind.VIDEO },
+  'video/quicktime': { extension: 'mov', kind: ObservationMediaKind.VIDEO },
 };
-const MEDIA_TTL_S = 300;
+
+/** What a phone that asks for no page gets. */
+const PLAIN_LIST_SIZE = 500;
+
+const LAST_OBSERVED_FIRST = [
+  { observedAt: 'desc' },
+  { id: 'asc' },
+] satisfies Prisma.ObservationOrderByWithRelationInput[];
 
 /**
  * G3 — Observations pédagogiques catégorisées, individuelles ou multi-élèves,
@@ -30,136 +58,188 @@ const MEDIA_TTL_S = 300;
 export class ObservationsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2: R2Service,
-    private readonly fanout: NotificationFanoutService,
-    private readonly config: ConfigService,
+    private readonly files: SchoolFilesService,
+    private readonly writing: ObservationWritingService,
+    private readonly notices: ObservationNoticesService,
+    private readonly audit: AuditTrailService,
   ) {}
 
-  async list(
+  async feed(
+    { page, pageSize, ...filters }: ListObservationsQueryDto,
     user: AuthenticatedUser,
-    filters: { studentId?: string; classId?: string; category?: string },
-  ) {
-    const isParent = user.role === 'PARENT';
-    const childIds = isParent
-      ? (
-          await this.prisma.parentStudent.findMany({
-            where: { parentUserId: user.id },
-            select: { studentId: true },
-          })
-        ).map((r) => r.studentId)
-      : null;
-    return this.prisma.observation.findMany({
-      where: {
-        tenantId: user.tenantId!,
-        deletedAt: null,
-        ...(filters.studentId ? { studentId: filters.studentId } : {}),
-        ...(filters.category ? { category: filters.category as never } : {}),
-        ...(filters.classId ? { student: { classId: filters.classId } } : {}),
-        ...(isParent ? { studentId: { in: childIds! }, visibleToParent: true } : {}),
-      },
-      include: { media: true },
-      orderBy: { observedAt: 'desc' },
-      take: 500,
-    });
+  ): Promise<ListObservationsResponseDto> {
+    const where = await this.within(user, filters);
+    const [rows, total] = await Promise.all([
+      this.prisma.observation.findMany({
+        where,
+        include: WITH_DETAILS,
+        orderBy: LAST_OBSERVED_FIRST,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.observation.count({ where }),
+    ]);
+    return { items: await this.present(rows, user), total };
   }
 
-  async create(tenantId: string, authorId: string, dto: CreateObservationDto) {
-    const obs = await this.prisma.observation.create({
-      data: {
-        id: createId(),
-        tenantId,
-        studentId: dto.studentId,
-        authorId,
-        category: dto.category,
-        title: dto.title,
-        content: dto.content,
-        observedAt: new Date(dto.observedAt),
-        visibleToParent: dto.visibleToParent ?? true,
-        media: dto.media?.length
-          ? {
-              create: dto.media.map((m) => ({
-                id: createId(),
-                tenantId,
-                kind: m.kind,
-                url: m.url,
-              })),
-            }
-          : undefined,
-      },
-      include: { media: true },
+  /** The feed without its pages, for the phones that do not know about them. */
+  async latest(
+    filters: ObservationFiltersDto,
+    user: AuthenticatedUser,
+  ): Promise<ObservationResponseDto[]> {
+    const rows = await this.prisma.observation.findMany({
+      where: await this.within(user, filters),
+      include: WITH_DETAILS,
+      orderBy: LAST_OBSERVED_FIRST,
+      take: PLAIN_LIST_SIZE,
     });
-    if (obs.visibleToParent) await this.notifyParents(tenantId, dto.studentId, dto.title);
-    return obs;
+    return this.present(rows, user);
+  }
+
+  async create(
+    { studentId, ...words }: CreateObservationDto,
+    user: AuthenticatedUser,
+  ): Promise<ObservationResponseDto> {
+    const { ids } = await this.writing.write([studentId], words, user, { asGroup: false });
+    const row = await this.prisma.observation.findFirstOrThrow({
+      where: { tenantId: schoolOf(user), id: { in: ids } },
+      include: WITH_DETAILS,
+    });
+    return toObservationDto(row, await authorsOf(this.prisma, row.tenantId, [row]), user);
   }
 
   /** Même observation pour N élèves — batchId partagé. */
-  async bulkCreate(tenantId: string, authorId: string, dto: BulkObservationDto) {
-    const batchId = createId();
-    let created = 0;
-    for (const studentId of dto.studentIds) {
-      const obs = await this.prisma.observation.create({
-        data: {
-          id: createId(),
-          tenantId,
-          studentId,
-          authorId,
-          batchId,
-          category: dto.category,
-          title: dto.title,
-          content: dto.content,
-          observedAt: new Date(dto.observedAt),
-          visibleToParent: dto.visibleToParent ?? true,
-        },
+  async createForGroup(
+    { studentIds, ...words }: BulkObservationDto,
+    user: AuthenticatedUser,
+  ): Promise<BulkObservationResponseDto> {
+    const { ids, batchId } = await this.writing.write(studentIds, words, user, { asGroup: true });
+    return { batchId, created: ids.length };
+  }
+
+  async update(
+    id: string,
+    dto: UpdateObservationDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<ObservationResponseDto> {
+    const tenantId = schoolOf(user);
+    const { row, isNews } = await this.prisma.$transaction(async (tx) => {
+      const stored = await this.findToChange(tx, user, id);
+      const changes = {
+        category: dto.category ?? undefined,
+        title: dto.title?.trim(),
+        content: dto.content?.trim(),
+        visibleToParent: dto.visibleToParent ?? undefined,
+      };
+      const row = await tx.observation.update({
+        where: { id, tenantId },
+        data: changes,
+        include: WITH_DETAILS,
       });
-      if (obs.visibleToParent) await this.notifyParents(tenantId, studentId, dto.title);
-      created++;
+      const { fields, values } = describeChanges(stored, changes, {
+        show: ['category', 'visibleToParent'],
+        hide: ['title', 'content'],
+      });
+      if (fields.length > 0) {
+        await this.keepTrace('observation.updated', stored, { fields, values }, user, meta, tx);
+      }
+      return { row, isNews: row.visibleToParent && !stored.visibleToParent };
+    });
+    if (isNews) this.notices.schedule(tenantId, [row]);
+    return toObservationDto(row, await authorsOf(this.prisma, tenantId, [row]), user);
+  }
+
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const stored = await this.findToChange(tx, user, id);
+      await tx.observation.update({
+        where: { id, tenantId: stored.tenantId },
+        data: { deletedAt: new Date() },
+      });
+      await this.keepTrace('observation.deleted', stored, {}, user, meta, tx);
+    });
+  }
+
+  async openMediaUpload(
+    contentType: string,
+    user: AuthenticatedUser,
+  ): Promise<MediaUploadUrlResponseDto> {
+    const type = MEDIA_TYPES[contentType];
+    if (!type) {
+      throw new BadRequestException({
+        code: 'MEDIA_CONTENT_TYPE_FORBIDDEN',
+        message: 'Choisissez une photo (JPEG, PNG, WebP) ou un film (MP4, MOV).',
+      });
     }
-    return { batchId, created };
+    const folder = mediaFolderOf(schoolOf(user));
+    const slot = await this.files.openUpload(folder, contentType, type.extension);
+    return { ...slot, kind: type.kind };
   }
 
-  private async notifyParents(tenantId: string, studentId: string, title: string) {
-    const rels = await this.prisma.parentStudent.findMany({
-      where: { tenantId, studentId },
-      select: { parentUserId: true },
+  /** What the caller may read, narrowed by what they ask for. */
+  private async within(
+    user: AuthenticatedUser,
+    { studentId, classId, category }: ObservationFiltersDto,
+  ): Promise<Prisma.ObservationWhereInput> {
+    const tenantId = schoolOf(user);
+    const asked: Prisma.ObservationWhereInput = {
+      tenantId,
+      deletedAt: null,
+      ...(studentId ? { studentId } : {}),
+      ...(classId ? { student: { classId } } : {}),
+      ...(category ? { category } : {}),
+    };
+    if (user.role !== UserRole.PARENT) return asked;
+    const children = await childrenOf(this.prisma, tenantId, user.id);
+    const ofTheirChildren = { studentId: { in: children.map(({ id }) => id) } };
+    return { AND: [asked, ofTheirChildren, { visibleToParent: true }] };
+  }
+
+  private async present(
+    rows: readonly ObservationRow[],
+    user: AuthenticatedUser,
+  ): Promise<ObservationResponseDto[]> {
+    const authors = await authorsOf(this.prisma, schoolOf(user), rows);
+    return rows.map((row) => toObservationDto(row, authors, user));
+  }
+
+  /** Two changes of the same observation wait for each other. */
+  private async findToChange(
+    tx: Prisma.TransactionClient,
+    user: AuthenticatedUser,
+    id: string,
+  ): Promise<Observation> {
+    await waitForTurn(tx, `observation:${id}`);
+    const stored = await tx.observation.findFirst({
+      where: { id, tenantId: schoolOf(user), deletedAt: null },
     });
-    for (const r of rels) {
-      await this.fanout.fanoutObservation(tenantId, r.parentUserId, title, studentId);
+    if (!stored) {
+      throw new NotFoundException({
+        code: 'OBSERVATION_NOT_FOUND',
+        message: 'Cette observation est introuvable.',
+      });
     }
+    if (!canChange(user, stored)) {
+      throw new ForbiddenException({
+        code: 'NOT_OBSERVATION_AUTHOR',
+        message:
+          'Seuls la personne qui a écrit cette observation et la direction peuvent la changer.',
+      });
+    }
+    return stored;
   }
 
-  async update(tenantId: string, id: string, dto: UpdateObservationDto) {
-    const obs = await this.prisma.observation.findFirst({
-      where: { id, tenantId, deletedAt: null },
-    });
-    if (!obs) throw new NotFoundException('Observation not found');
-    return this.prisma.observation.update({
-      where: { id },
-      data: {
-        ...(dto.title !== undefined ? { title: dto.title } : {}),
-        ...(dto.content !== undefined ? { content: dto.content } : {}),
-        ...(dto.category !== undefined ? { category: dto.category } : {}),
-        ...(dto.visibleToParent !== undefined ? { visibleToParent: dto.visibleToParent } : {}),
-      },
-      include: { media: true },
-    });
-  }
-
-  async remove(tenantId: string, id: string) {
-    const obs = await this.prisma.observation.findFirst({
-      where: { id, tenantId, deletedAt: null },
-    });
-    if (!obs) throw new NotFoundException('Observation not found');
-    await this.prisma.observation.update({ where: { id }, data: { deletedAt: new Date() } });
-  }
-
-  async mediaUploadUrl(tenantId: string, contentType: string) {
-    const meta = MEDIA_EXT[contentType];
-    if (!meta) throw new BadRequestException({ code: 'MEDIA_CONTENT_TYPE_FORBIDDEN' });
-    const bucket = this.config.get<string>('r2.tenantAssetsBucket', 'ecole-saas-tenant-assets');
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    const key = `observations/${tenantId}/${createId()}.${meta.ext}`;
-    const uploadUrl = await this.r2.signedPutUrl(key, contentType, MEDIA_TTL_S, bucket);
-    const finalUrl = publicUrl ? `${publicUrl}/${key}` : `r2://${bucket}/${key}`;
-    return { uploadUrl, finalUrl, kind: meta.kind, expiresIn: MEDIA_TTL_S };
+  /** The author stays on the observation: the trace says who else touched it. */
+  private keepTrace(
+    action: string,
+    { id: observationId, studentId, authorId }: Observation,
+    changes: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    const metadata = { observationId, studentId, authorId, ...changes };
+    return this.audit.record({ action, resource: 'observation', metadata }, user, meta, tx);
   }
 }

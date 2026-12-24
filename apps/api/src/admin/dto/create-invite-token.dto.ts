@@ -1,15 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Type } from 'class-transformer';
-import {
-  IsEmail,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsOptional, Max, MaxLength, Min } from 'class-validator';
 
 export class CreateInviteTokenDto {
   @ApiPropertyOptional({
@@ -22,12 +14,13 @@ export class CreateInviteTokenDto {
   invitedEmail?: string;
 
   @ApiPropertyOptional({
-    enum: UserRole,
+    enum: [UserRole.SCHOOL_ADMIN],
     default: UserRole.SCHOOL_ADMIN,
-    description: 'Role the invitee will receive on registration. Defaults to SCHOOL_ADMIN.',
+    description:
+      'Role the invitee will receive on registration. Only a director answers an invitation: the other people of a school receive a link to choose a password.',
   })
   @IsOptional()
-  @IsEnum(UserRole)
+  @IsIn([UserRole.SCHOOL_ADMIN])
   intendedRole?: UserRole;
 
   @ApiPropertyOptional({

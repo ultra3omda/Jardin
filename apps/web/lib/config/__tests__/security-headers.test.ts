@@ -67,6 +67,16 @@ describe('buildSecurityHeaders', () => {
 });
 
 describe('Content-Security-Policy', () => {
+  it('reaches the API the site was built with, live messages included', () => {
+    const connect = policy({ apiUrl: 'http://localhost:4000/api' })['connect-src'];
+
+    expect(connect).toContain('http://localhost:4000');
+    expect(connect).toContain('ws://localhost:4000');
+    for (const absent of [undefined, '', 'not-an-address']) {
+      expect(policy({ apiUrl: absent })).toEqual(policy());
+    }
+  });
+
   it('lets the browser upload a file to storage with a signed link', () => {
     // The bucket name comes first in the host: an exact account host would not match.
     const signedPut =

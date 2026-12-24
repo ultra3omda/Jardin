@@ -1,0 +1,60 @@
+{
+  "recordCount": "{{count}} record",
+  "recordCount_plural": "{{count}} records",
+  "record": "Health record",
+  "recordOf": "Health record of {{name}}",
+  "theRecordOf": "the record of {{name}}",
+  "new": "New record",
+  "none": "No records",
+  "addFirst": "Add a health record with “New record”.",
+  "notLoaded": "The health records could not be loaded.",
+  "sensitive": "Sensitive data: every addition, change or deletion is recorded.",
+  "removeQuestion": "Delete the record of {{name}}?",
+  "removeText": "The allergies, medication and emergency contacts of this child will no longer be visible, either to the infirmary or to the canteen. They will have to be typed again.",
+  "readByKitchen": "The canteen sees it with each meal of this student.",
+  "fields": {
+    "bloodType": "Blood type",
+    "allergies": "Allergies",
+    "dietaryRestrictions": "Dietary restrictions",
+    "chronicConditions": "Long-term conditions",
+    "medications": "Medication",
+    "emergencyContactName": "Emergency contact",
+    "emergencyContactPhone": "Emergency phone",
+    "doctorName": "Family doctor",
+    "doctorPhone": "Doctor's phone",
+    "notes": "Notes"
+  },
+  "emergency": "Emergency",
+  "title": "Health",
+  "parts": {
+    "infirmary": "Infirmary",
+    "vaccinations": "Vaccinations",
+    "record": "Record"
+  },
+  "visits": {
+    "notLoaded": "The visits could not be loaded.",
+    "none": "No visits to the infirmary",
+    "noneText": "Recorded visits will appear here.",
+    "earlier": "Show earlier visits",
+    "treatment": "Care given",
+    "temperature": "Temperature: {{value}} °C",
+    "outcomes": {
+      "RETURNED_TO_CLASS": "Back to class",
+      "SENT_HOME": "Sent home",
+      "REFERRED": "Referred to a doctor",
+      "EMERGENCY": "Emergency"
+    }
+  },
+  "vaccines": {
+    "notLoaded": "The vaccinations could not be loaded.",
+    "none": "No vaccinations",
+    "noneText": "Recorded vaccinations will appear here.",
+    "earlier": "Show earlier vaccinations",
+    "nextBooster": "Next booster"
+  },
+  "family": {
+    "none": "No health records",
+    "noneText": "The record the school keeps about your children's health will appear here.",
+    "next": "Show the next records"
+  }
+}

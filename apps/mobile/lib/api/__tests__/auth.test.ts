@@ -1,7 +1,11 @@
 /** Opening and closing a session from the screens: login, demo login, logout, new password. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
-jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  unregisterForNotificationsAsync: jest.fn(async () => undefined),
+}));
 
+import { unregisterForNotificationsAsync } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getRefreshToken, getSavedTenantSlug, saveTenantSlug } from '@/lib/auth/secure-storage';
 import { endSession, openSession } from '@/lib/auth/session';
@@ -37,6 +41,7 @@ async function expectNothingLeftOnTheDevice(): Promise<void> {
 
 beforeEach(async () => {
   resetSecureStore();
+  jest.mocked(unregisterForNotificationsAsync).mockClear();
   await openSession(SESSION);
 });
 
@@ -93,6 +98,8 @@ describe('logging out', () => {
     expect(api.calls[1]?.body).toEqual({ refreshToken: SESSION.refreshToken });
     await expectNothingLeftOnTheDevice();
     expect(useAuthStore.getState().endReason).toBe('logout');
+    // The address of the phone still serves the next person who signs in.
+    expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
   });
 
   it('works after a long idle time: renews first, then closes the renewed session', async () => {
@@ -114,7 +121,7 @@ describe('logging out', () => {
     await expectNothingLeftOnTheDevice();
   });
 
-  it('empties the device even without network', async () => {
+  it('empties the device even without network, and receives no more pushes', async () => {
     installFakeApi({
       'DELETE /api/users/me/push-token': networkDown,
       'POST /api/auth/logout': networkDown,
@@ -122,6 +129,20 @@ describe('logging out', () => {
 
     await logout();
 
+    await expectNothingLeftOnTheDevice();
+    expect(unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the session on the server even when the phone cannot stop its pushes', async () => {
+    jest.mocked(unregisterForNotificationsAsync).mockRejectedValueOnce(new Error('no Firebase'));
+    const api = installFakeApi({
+      'DELETE /api/users/me/push-token': networkDown,
+      'POST /api/auth/logout': () => empty(204),
+    });
+
+    await logout();
+
+    expect(api.callsTo('POST /api/auth/logout')).toHaveLength(1);
     await expectNothingLeftOnTheDevice();
   });
 
@@ -137,6 +158,7 @@ describe('logging out', () => {
     await done;
 
     expect(api.callsTo('POST /api/auth/logout')).toHaveLength(1);
+    expect(unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
     await expectNothingLeftOnTheDevice();
   });
 
@@ -147,6 +169,7 @@ describe('logging out', () => {
     await logout();
 
     expect(api.calls.map(route)).toEqual(['POST /api/auth/logout']);
+    expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
   });
 });
 

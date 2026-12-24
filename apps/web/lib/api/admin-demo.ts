@@ -3,14 +3,6 @@ import { adminRequest } from './admin-client';
 export const DEMO_STATUSES = ['NEW', 'CONTACTED', 'SCHEDULED', 'DONE', 'DECLINED'] as const;
 export type DemoStatus = (typeof DEMO_STATUSES)[number];
 
-export const DEMO_STATUS_LABELS: Record<DemoStatus, string> = {
-  NEW: 'Nouvelle',
-  CONTACTED: 'Contactée',
-  SCHEDULED: 'Planifiée',
-  DONE: 'Terminée',
-  DECLINED: 'Refusée',
-};
-
 export interface DemoRequestAdmin {
   requestId: string;
   email: string;

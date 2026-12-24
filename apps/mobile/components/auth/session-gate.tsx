@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Redirect, usePathname } from 'expo-router';
 import { colors, fonts } from '@klasso/ui-mobile';
@@ -59,16 +60,17 @@ export function SessionGate({
   }
 }
 
-/** Remembers the page that was asked for, except after a logout: someone else may come next. */
+/** Remembers the page that was asked for, except when somebody left: another may come next. */
 function RedirectToLogin() {
   const pathname = usePathname();
   const endReason = useAuthStore((s) => s.endReason);
-  const hasLeft = endReason === 'logout' || endReason === 'password-changed';
+  const hasLeft = endReason !== null && endReason !== 'expired';
   if (hasLeft || pathname === '/') return <Redirect href="/(auth)/login" />;
   return <Redirect href={{ pathname: '/(auth)/login', params: { next: pathname } }} />;
 }
 
 function StartUpSpinner() {
+  const { t } = useTranslation();
   const [isSlow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
@@ -89,14 +91,14 @@ function StartUpSpinner() {
       <ActivityIndicator
         size="large"
         color={colors.ambre[500]}
-        accessibilityLabel="Ouverture de Klasso"
+        accessibilityLabel={t('shell.opening')}
       />
       {isSlow ? (
         <Text
           accessibilityLiveRegion="polite"
           style={{ color: colors.white, fontFamily: fonts.body, textAlign: 'center' }}
         >
-          Connexion au serveur… Votre réseau semble lent.
+          {t('shell.slowOpening')}
         </Text>
       ) : null}
     </View>

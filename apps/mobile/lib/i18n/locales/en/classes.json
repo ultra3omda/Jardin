@@ -1,0 +1,22 @@
+{
+  "title": "My classes",
+  "mine": "Your classes",
+  "all": "All classes",
+  "ofChildren": "Your children's classes",
+  "noneInSchool": "There are no classes in this school.",
+  "noneMine": "No class has been given to you.",
+  "average": "Average: {{value}}/20",
+  "averageIn": "Average for {{term}}: {{value}}/20",
+  "yours": "Your class, {{year}}",
+  "new": "New class",
+  "createFirst": "Create one with “New class”.",
+  "currentYear": "{{year}} (current)",
+  "nextYear": "{{year}} (next)",
+  "assign": "Assign",
+  "assignTeacher": "Assign a teacher",
+  "assignTeacherTo": "Assign a teacher to {{name}}",
+  "allSubjects": "All subjects",
+  "goesWith": "The class goes with its timetable and its teachers. Its name can be used again.",
+  "nameExample": "Year 1 A",
+  "levelExample": "Year 1"
+}

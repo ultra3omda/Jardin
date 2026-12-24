@@ -1,316 +1,78 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Loader2, Mail } from 'lucide-react';
-import type { Route } from 'next';
-import { Link, useRouter } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { ApiError, register } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { apiFailure } from '@/lib/api/error-message';
+import { lookupInvite, type InviteLookup } from '@/lib/api/invites';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { SUPPORT_EMAIL } from '@/lib/config/contact';
-import { registerSchema, type RegisterFormValues } from '@/lib/validation/auth.schemas';
 
-/** Refusals about the address of the school, shown under its field. */
-const SLUG_REFUSALS = new Set(['TENANT_SLUG_TAKEN', 'SLUG_RESERVED']);
+import { WaitingCard } from '../_components/waiting-card';
+import {
+  NoInviteCard,
+  UncheckedInviteCard,
+  UnusableInviteCard,
+} from './_components/invitation-cards';
+import { RegisterForm } from './_components/register-form';
 
-/**
- * Shown when the user lands on /register without a ?token= query param.
- * Invite-only since V1.5 (Q4=B) — public self-service signup is disabled.
- */
-function NoInviteCard() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Inscription sur invitation</CardTitle>
-        <CardDescription>
-          La création d&apos;un établissement sur Klasso se fait uniquement sur
-          invitation.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Si vous avez reçu un lien par email, ouvrez-le directement — il contient le
-          jeton d&apos;inscription nécessaire.
-        </p>
-        <Button asChild className="w-full">
-          <Link href="/#demo-form">Demander une démo</Link>
-        </Button>
-        <div className="rounded-md border bg-muted/40 p-4">
-          <p className="text-sm font-medium">Une question ? Écrivez-nous :</p>
-          <a
-            href={`mailto:${SUPPORT_EMAIL}?subject=Demande%20d'acc%C3%A8s%20Klasso`}
-            className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-          >
-            <Mail className="h-4 w-4" aria-hidden="true" />
-            {SUPPORT_EMAIL}
-          </a>
-        </div>
-      </CardContent>
-      <CardFooter>
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Retour à la connexion
-        </Link>
-      </CardFooter>
-    </Card>
-  );
-}
+/** Lengths the API accepts. Outside them, the link was cut or is not one of ours. */
+const TOKEN_LENGTH = { min: 20, max: 256 };
 
-function RegisterFormCard({ inviteToken }: { inviteToken: string }) {
-  const router = useRouter();
-  const setSession = useAuthStore((s) => s.setSession);
+const WRONG_ROLE = 'INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER';
+
+/** Refusals of the link itself: checking it again would change nothing. */
+const UNUSABLE = new Set(['INVITE_NOT_USABLE', WRONG_ROLE]);
+
+function InvitedRegistration({ inviteToken }: { inviteToken: string }) {
   const errorMessage = useErrorMessage();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [invitation, setInvitation] = useState<InviteLookup | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
-  const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-      inviteToken,
-      tenant: { name: '', slug: '', type: 'KINDERGARTEN' },
-      admin: { email: '', firstName: '', lastName: '', password: '' },
-    },
-  });
-
-  async function onSubmit(values: RegisterFormValues) {
-    setServerError(null);
+  const lookUp = useCallback(async () => {
+    setError(null);
     try {
-      const session = await register(values);
-      setSession(session);
-      router.push('/dashboard' as Route);
+      const found = await lookupInvite(inviteToken);
+      // The other roles receive a link to choose a password: they never register.
+      if (found.intendedRole !== 'SCHOOL_ADMIN') throw apiFailure(400, WRONG_ROLE);
+      setInvitation(found);
     } catch (err) {
-      if (err instanceof ApiError && SLUG_REFUSALS.has(err.code ?? '')) {
-        form.setError('tenant.slug', { type: 'manual', message: errorMessage(err) });
-        return;
-      }
-      setServerError(errorMessage(err));
+      setError(err);
     }
+  }, [inviteToken]);
+
+  useEffect(() => void lookUp(), [lookUp]);
+
+  if (error instanceof ApiError && UNUSABLE.has(error.code ?? '')) {
+    return <UnusableInviteCard reason={errorMessage(error)} />;
   }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Créer un établissement</CardTitle>
-        <CardDescription>
-          Créez le compte de votre école et son premier administrateur.
-        </CardDescription>
-      </CardHeader>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-6">
-            {serverError && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription>{serverError}</AlertDescription>
-              </Alert>
-            )}
-
-            {/* Hidden invite token — pre-filled from the URL */}
-            <input type="hidden" {...form.register('inviteToken')} />
-
-            <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                Établissement
-              </legend>
-
-              <FormField
-                control={form.control}
-                name="tenant.name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nom de l&apos;établissement</FormLabel>
-                    <FormControl>
-                      <Input placeholder="École Pilote Saint-Anne" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="tenant.slug"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Slug</FormLabel>
-                    <FormControl>
-                      <Input placeholder="ecole-pilote-saint-anne" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Identifiant unique en minuscules. Sert à l&apos;URL et à la connexion.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="tenant.type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Type d&apos;établissement</FormLabel>
-                    <FormControl>
-                      <select
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                        {...field}
-                      >
-                        <option value="KINDERGARTEN">Jardin d&apos;enfants / Maternelle</option>
-                        <option value="PRIMARY_SCHOOL">École primaire</option>
-                        <option value="MIXED">Établissement mixte</option>
-                      </select>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </fieldset>
-
-            <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                Administrateur initial
-              </legend>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="admin.firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Prénom</FormLabel>
-                      <FormControl>
-                        <Input autoComplete="given-name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="admin.lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nom</FormLabel>
-                      <FormControl>
-                        <Input autoComplete="family-name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="admin.email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input type="email" autoComplete="email" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="admin.password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Mot de passe</FormLabel>
-                    <FormControl>
-                      <Input type="password" autoComplete="new-password" {...field} />
-                    </FormControl>
-                    <FormDescription>Au moins 12 caractères.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </fieldset>
-          </CardContent>
-
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              )}
-              Créer l&apos;établissement
-            </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              Déjà un compte ?{' '}
-              <Link href="/login" className="font-medium text-primary hover:underline">
-                Se connecter
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Form>
-    </Card>
-  );
+  if (error) {
+    return <UncheckedInviteCard reason={errorMessage(error)} onRetry={() => void lookUp()} />;
+  }
+  if (!invitation) return <CheckingInvite />;
+  return <RegisterForm inviteToken={inviteToken} invitation={invitation} />;
 }
 
-function RegisterPageContent() {
-  const params = useSearchParams();
-  const inviteToken = params.get('token');
-  if (!inviteToken || inviteToken.length < 20) {
+function Registration() {
+  const inviteToken = useSearchParams().get('token') ?? '';
+  if (inviteToken.length < TOKEN_LENGTH.min || inviteToken.length > TOKEN_LENGTH.max) {
     return <NoInviteCard />;
   }
-  return <RegisterFormCard inviteToken={inviteToken} />;
+  return <InvitedRegistration inviteToken={inviteToken} />;
 }
 
-function RegisterFallback() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
-        <CardDescription>Vérification de votre invitation.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Patientez un instant…
-        </div>
-      </CardContent>
-    </Card>
-  );
+function CheckingInvite() {
+  const t = useTranslations('auth');
+  return <WaitingCard>{t('invited.checking')}</WaitingCard>;
 }
 
 export default function RegisterPage() {
-  // useSearchParams requires a Suspense boundary in Next.js 14 App Router
-  // so the page can render statically at build time.
+  const t = useTranslations('common');
+
   return (
-    <Suspense fallback={<RegisterFallback />}>
-      <RegisterPageContent />
+    <Suspense fallback={<WaitingCard>{t('loading')}</WaitingCard>}>
+      <Registration />
     </Suspense>
   );
 }

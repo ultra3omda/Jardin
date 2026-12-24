@@ -9,22 +9,22 @@ import {
   secondaryActionStyle,
 } from '@/components/errors/bare-document';
 import { detectLocale } from '@/lib/i18n/locale-path';
-import ar from '@/messages/ar.json';
-import en from '@/messages/en.json';
-import es from '@/messages/es.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/errors.json';
+import en from '@/messages/en/errors.json';
+import es from '@/messages/es/errors.json';
+import fr from '@/messages/fr/errors.json';
 
-const TEXTS: Record<string, typeof fr.errors.page> = {
-  fr: fr.errors.page,
-  en: en.errors.page,
-  es: es.errors.page,
-  ar: ar.errors.page,
+const TEXTS: Record<string, typeof fr.page> = {
+  fr: fr.page,
+  en: en.page,
+  es: es.page,
+  ar: ar.page,
 };
 
 /** Shown in the browser when the layout of the site itself crashes. */
 export default function GlobalError({ error }: { error: Error }) {
   const locale = detectLocale(window.location.pathname, Object.keys(TEXTS), 'fr');
-  const texts = TEXTS[locale] ?? fr.errors.page;
+  const texts = TEXTS[locale] ?? fr.page;
 
   useEffect(() => {
     Sentry.captureException(error);

@@ -159,6 +159,27 @@ describe('Profile + sessions (e2e)', () => {
         .expect(401);
     });
 
+    it.each([{ firstName: '   ' }, { lastName: null }, { locale: null }, { locale: 'de' }])(
+      'keeps what is stored when sent %o',
+      async (change) => {
+        const { accessToken } = await bootstrapAdmin();
+        const me = () =>
+          request(app.getHttpServer())
+            .get('/api/users/me')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(200);
+        const before = (await me()).body.user;
+
+        await request(app.getHttpServer())
+          .patch('/api/users/me')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send(change)
+          .expect(400);
+
+        expect((await me()).body.user).toEqual(before);
+      },
+    );
+
     it('rejects firstName too short via ValidationPipe', async () => {
       const { accessToken } = await bootstrapAdmin();
       await request(app.getHttpServer())

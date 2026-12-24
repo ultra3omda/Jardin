@@ -1,33 +1,31 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { FamilyNoticesService } from '../attendance/classroom/family-notices.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
-import type { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import { DisciplineService } from './discipline.service';
 
-const admin: AuthenticatedUser = {
+/** Who may do what, and what is kept, is proved on a real database: test/discipline*.e2e-spec.ts. */
+
+const director: AuthenticatedUser = {
   id: 'u1',
-  email: 'a@t.test',
+  email: 'direction@school.test',
   tenantId: 't1',
   role: UserRole.SCHOOL_ADMIN,
 };
-const parent: AuthenticatedUser = {
-  id: 'p1',
-  email: 'p@t.test',
-  tenantId: 't1',
-  role: UserRole.PARENT,
-};
 
-const incidentRow = {
+const stored = {
   id: 'i1',
+  tenantId: 't1',
   studentId: 's1',
   classId: null,
-  type: 'MINOR',
+  type: 'MAJOR',
   occurredAt: new Date('2026-05-30'),
-  description: 'x',
+  description: 'Bagarre dans la cour.',
   sanction: null,
   status: 'OPEN',
   resolutionNote: null,
@@ -36,96 +34,73 @@ const incidentRow = {
   resolvedById: null,
   createdAt: new Date(),
   updatedAt: new Date(),
-  student: { firstName: 'A', lastName: 'B' },
+  deletedAt: null,
+  student: { firstName: 'Aya', lastName: 'Ben Ali' },
 };
 
-function makePrisma() {
-  return {
-    disciplineIncident: {
-      create: vi.fn().mockResolvedValue(incidentRow),
-      findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-    },
-    parentStudent: {
-      findMany: vi.fn().mockResolvedValue([{ studentId: 's1', parentUserId: 'p1' }]),
-    },
-    student: { findFirst: vi.fn().mockResolvedValue({ id: 's1', firstName: 'A', lastName: 'B' }) },
-    class: { findFirst: vi.fn() },
-  };
-}
+const report = {
+  studentId: 's1',
+  type: 'MAJOR',
+  occurredAt: '2026-05-30',
+  description: 'Bagarre dans la cour.',
+} as const;
 
-function makeFanout() {
-  return { fanoutDisciplineIncident: vi.fn().mockResolvedValue(undefined) };
+function fakeDatabase() {
+  const tables = {
+    $executeRaw: vi.fn(),
+    student: { count: vi.fn().mockResolvedValue(1) },
+    disciplineIncident: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue(stored),
+    },
+  };
+  return { ...tables, $transaction: vi.fn((work: (tx: unknown) => unknown) => work(tables)) };
 }
 
 describe('DisciplineService', () => {
-  let prisma: ReturnType<typeof makePrisma>;
-  let fanout: ReturnType<typeof makeFanout>;
+  let database: ReturnType<typeof fakeDatabase>;
+  const families = { schedule: vi.fn() };
+  const fanout = { fanoutDisciplineIncident: vi.fn().mockResolvedValue(undefined) };
   let service: DisciplineService;
 
   beforeEach(() => {
-    prisma = makePrisma();
-    fanout = makeFanout();
+    vi.clearAllMocks();
+    database = fakeDatabase();
     service = new DisciplineService(
-      prisma as unknown as PrismaService,
+      database as unknown as PrismaService,
+      families as unknown as FamilyNoticesService,
       fanout as unknown as NotificationFanoutService,
-      {
-        runDetached: (fn: () => unknown) => {
-          void Promise.resolve().then(fn).catch(() => undefined);
-        },
-      } as unknown as TenantContextService,
+      { record: vi.fn() } as unknown as AuditTrailService,
     );
   });
 
-  it('create throws TENANT_REQUIRED without a tenant', async () => {
-    await expect(
-      service.create(
-        { studentId: 's1', type: 'MINOR', occurredAt: '2026-05-30', description: 'x' },
-        { ...admin, tenantId: null },
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+  it('refuses an account that works for no school', async () => {
+    const nobody = { ...director, tenantId: null };
+
+    await expect(service.create(report, nobody)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getById('i1', nobody)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(database.disciplineIncident.create).not.toHaveBeenCalled();
   });
 
-  it('create fans out to the student parents', async () => {
-    await service.create(
-      { studentId: 's1', type: 'MAJOR', occurredAt: '2026-05-30', description: 'x' },
-      admin,
+  it('tells the parents how serious the incident is', async () => {
+    await service.create(report, director);
+
+    const [tenantId, studentIds, tell] = families.schedule.mock.calls[0]!;
+    await tell({ parentUserId: 'p1', studentId: 's1', studentName: 'Aya Ben Ali' });
+    expect([tenantId, studentIds]).toEqual(['t1', ['s1']]);
+    expect(fanout.fanoutDisciplineIncident).toHaveBeenCalledWith(
+      't1',
+      'p1',
+      'Aya Ben Ali',
+      'MAJOR',
     );
-    // fan-out is fire-and-forget — let the microtask queue flush.
-    await new Promise((r) => setImmediate(r));
-    expect(fanout.fanoutDisciplineIncident).toHaveBeenCalledWith('t1', 'p1', 'A B', 'MAJOR');
   });
 
-  it('list as PARENT restricts studentId to owned children', async () => {
-    await service.list({}, parent);
-    const arg = prisma.disciplineIncident.findMany.mock.calls[0]![0] as {
-      where: { studentId: unknown };
-    };
-    expect(arg.where.studentId).toEqual({ in: ['s1'] });
-  });
+  it('tells nobody when the same incident is sent again', async () => {
+    database.disciplineIncident.findFirst.mockResolvedValue(stored);
 
-  it('getById of a missing incident throws NotFound', async () => {
-    prisma.disciplineIncident.findFirst.mockResolvedValueOnce(null);
-    await expect(service.getById('x', admin)).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('resolve marks the incident RESOLVED with resolver metadata', async () => {
-    prisma.disciplineIncident.findFirst.mockResolvedValueOnce({ id: 'i1' });
-    prisma.disciplineIncident.update.mockResolvedValueOnce({
-      ...incidentRow,
-      status: 'RESOLVED',
-      resolutionNote: 'done',
-      resolvedAt: new Date(),
-      resolvedById: 'u1',
-    });
-    const res = await service.resolve('i1', { resolutionNote: 'done' }, admin);
-    expect(res.status).toBe('RESOLVED');
-    const arg = prisma.disciplineIncident.update.mock.calls[0]![0] as {
-      data: { status: string; resolvedById: string };
-    };
-    expect(arg.data.status).toBe('RESOLVED');
-    expect(arg.data.resolvedById).toBe('u1');
+    await expect(service.create(report, director)).resolves.toMatchObject({ id: 'i1' });
+    expect(database.disciplineIncident.create).not.toHaveBeenCalled();
+    expect(families.schedule).not.toHaveBeenCalled();
   });
 });

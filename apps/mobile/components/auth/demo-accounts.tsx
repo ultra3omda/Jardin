@@ -25,21 +25,30 @@ export function DemoAccounts({ onChoose, opening, isDisabled }: DemoAccountsProp
         backgroundColor: colors.paper[100],
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <Text
         style={{
-          fontSize: 10,
-          fontWeight: '700',
-          letterSpacing: 1,
+          fontSize: 13,
+          fontWeight: '600',
           color: colors.ink[500],
           textAlign: 'center',
-          textTransform: 'uppercase',
-          marginBottom: 12,
+          marginBottom: 4,
         }}
       >
         {t('auth.demo.title')}
+      </Text>
+      <Text
+        style={{
+          fontSize: 13,
+          lineHeight: 18,
+          color: colors.ink[700],
+          textAlign: 'center',
+          marginBottom: 12,
+        }}
+      >
+        {t('auth.demo.notice')}
       </Text>
       <View style={{ gap: 8 }}>
         {getDemoPersonas(tenantSlug).map((persona) => (

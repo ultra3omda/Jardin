@@ -1,62 +1,15 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma, UserRole } from '@prisma/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ForbiddenException } from '@nestjs/common';
+import { ContractStatus, Prisma, UserRole } from '@prisma/client';
+import { describe, expect, it } from 'vitest';
 
-import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
-import { PayrollService, computePayslipTotals } from './payroll.service';
+import { contractForMonth, daysOfMonth } from './contract-in-force';
+import { PayrollService } from './payroll.service';
+import { computePayslipTotals } from './payslip-totals';
 
-const admin: AuthenticatedUser = {
-  id: 'admin1',
-  email: 'admin@t.test',
-  tenantId: 't1',
-  role: UserRole.SCHOOL_ADMIN,
-};
-const teacher: AuthenticatedUser = {
-  id: 'teach1',
-  email: 'teach@t.test',
-  tenantId: 't1',
-  role: UserRole.TEACHER,
-};
-
-const D = (v: string | number) => new Prisma.Decimal(v);
-
-const payslipRow = {
-  id: 'p1',
-  tenantId: 't1',
-  userId: 'teach1',
-  period: '2026-05',
-  baseSalary: D('2200.000'),
-  grossSalary: D('2200.000'),
-  totalDeductions: D('0.000'),
-  netSalary: D('2200.000'),
-  currency: 'TND',
-  status: 'DRAFT',
-  issuedAt: null,
-  notes: null,
-  components: [],
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-function makePrisma() {
-  return {
-    payslip: {
-      create: vi.fn().mockResolvedValue(payslipRow),
-      findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-    },
-    payslipComponent: { create: vi.fn(), findFirst: vi.fn(), delete: vi.fn() },
-    employmentContract: { findFirst: vi.fn() },
-  };
-}
+const TUNIS = 'Africa/Tunis';
+const D = (value: string | number) => new Prisma.Decimal(value);
 
 describe('computePayslipTotals', () => {
   it('gross = base + earnings, net = gross − deductions', () => {
@@ -64,6 +17,7 @@ describe('computePayslipTotals', () => {
       { kind: 'EARNING', amount: D('150') },
       { kind: 'DEDUCTION', amount: D('80.5') },
     ]);
+
     expect(totals.grossSalary.toString()).toBe('2150');
     expect(totals.totalDeductions.toString()).toBe('80.5');
     expect(totals.netSalary.toString()).toBe('2069.5');
@@ -71,80 +25,86 @@ describe('computePayslipTotals', () => {
 
   it('no components → gross = net = base', () => {
     const totals = computePayslipTotals(D('1800'), []);
+
     expect(totals.grossSalary.toString()).toBe('1800');
     expect(totals.netSalary.toString()).toBe('1800');
     expect(totals.totalDeductions.toString()).toBe('0');
   });
+
+  it('is right to the millime, where ordinary numbers are not', () => {
+    const tenths = Array.from(
+      { length: 3 },
+      () => ({ kind: 'EARNING', amount: D('0.1') }) as const,
+    );
+
+    expect(computePayslipTotals(D('0.001'), tenths).netSalary.toString()).toBe('0.301');
+  });
+});
+
+describe('contractForMonth', () => {
+  const contract = (startDate: string, endDate: string | null = null) => ({
+    status: ContractStatus.ACTIVE as ContractStatus,
+    startDate: new Date(startDate),
+    endDate: endDate === null ? null : new Date(endDate),
+    updatedAt: new Date('2026-09-01'),
+  });
+
+  it('knows the length of each month', () => {
+    expect(daysOfMonth('2026-12')).toEqual({ first: '2026-12-01', last: '2026-12-31' });
+    expect(daysOfMonth('2027-02')).toEqual({ first: '2027-02-01', last: '2027-02-28' });
+    expect(daysOfMonth('2028-02')).toEqual({ first: '2028-02-01', last: '2028-02-29' });
+  });
+
+  it('takes the one that replaced the other in the middle of a month', () => {
+    const before = contract('2025-09-01', '2026-12-14');
+    const after = contract('2026-12-15');
+
+    expect(contractForMonth([before, after], '2026-12', TUNIS)).toBe(after);
+    expect(contractForMonth([after, before], '2026-11', TUNIS)).toBe(before);
+  });
+
+  it('reads the day of the school: the phones send its midnight, which is the day before in UTC', () => {
+    const january = contract('2026-12-31T23:00:00.000Z');
+
+    expect(contractForMonth([january], '2026-12', TUNIS)).toBeUndefined();
+    expect(contractForMonth([january], '2027-01', TUNIS)).toBe(january);
+  });
+
+  it('stops a contract that was ended early, although it still has the end it was signed for', () => {
+    const ended = {
+      ...contract('2025-09-01', '2027-06-30'),
+      status: ContractStatus.ENDED,
+      updatedAt: new Date('2026-11-10T09:00:00.000Z'),
+    };
+
+    expect(contractForMonth([ended], '2026-11', TUNIS)).toBe(ended);
+    expect(contractForMonth([ended], '2026-12', TUNIS)).toBeUndefined();
+  });
+
+  it('finds none for a month without a contract', () => {
+    expect(contractForMonth([], '2026-12', TUNIS)).toBeUndefined();
+    expect(contractForMonth([contract('2027-01-01')], '2026-12', TUNIS)).toBeUndefined();
+  });
 });
 
 describe('PayrollService', () => {
-  let prisma: ReturnType<typeof makePrisma>;
-  let service: PayrollService;
-
-  beforeEach(() => {
-    prisma = makePrisma();
-    service = new PayrollService(prisma as unknown as PrismaService);
-  });
-
-  it('generate requires an active contract (400 otherwise)', async () => {
-    prisma.employmentContract.findFirst.mockResolvedValueOnce(null);
-    await expect(service.generate({ userId: 'teach1', period: '2026-05' }, admin)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-  });
-
-  it('generate rejects a duplicate period (409)', async () => {
-    prisma.employmentContract.findFirst.mockResolvedValueOnce({ baseSalary: D('2200'), currency: 'TND' });
-    prisma.payslip.findFirst.mockResolvedValueOnce({ id: 'existing' });
-    await expect(service.generate({ userId: 'teach1', period: '2026-05' }, admin)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
-  });
-
-  it('generate computes base = gross = net from the active contract', async () => {
-    prisma.employmentContract.findFirst.mockResolvedValueOnce({ baseSalary: D('2200'), currency: 'TND' });
-    prisma.payslip.findFirst.mockResolvedValueOnce(null);
-    const res = await service.generate({ userId: 'teach1', period: '2026-05' }, admin);
-    expect(res.netSalary).toBe('2200');
-    const arg = prisma.payslip.create.mock.calls[0]![0] as {
-      data: { grossSalary: Prisma.Decimal; netSalary: Prisma.Decimal };
+  // How payslips are made, issued and cancelled is in test/payslips.e2e-spec.ts.
+  it('is for the direction only', async () => {
+    const service = new PayrollService({} as PrismaService, {} as AuditTrailService);
+    const author = {
+      actor: { id: 't', email: 't@school.test', tenantId: 's', role: UserRole.TEACHER },
+      meta: {},
     };
-    expect(arg.data.grossSalary.toString()).toBe('2200');
-  });
 
-  it('a teacher cannot generate (403)', async () => {
-    await expect(service.generate({ userId: 'teach1', period: '2026-05' }, teacher)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-  });
+    const refused = [
+      () => service.generate({ userId: 't', period: '2026-12' }, author),
+      () => service.addComponent('p', { label: 'Prime', kind: 'EARNING', amount: 1 }, author),
+      () => service.removeComponent('p', 'l', author),
+      () => service.issue('p', author),
+      () => service.cancel('p', { reason: 'Erreur' }, author),
+      () => service.remove('p', author),
+    ];
 
-  it('list confines a teacher to their own userId', async () => {
-    await service.list({ userId: 'other' }, teacher);
-    const arg = prisma.payslip.findMany.mock.calls[0]![0] as { where: { userId: string } };
-    expect(arg.where.userId).toBe('teach1');
-  });
-
-  it('a teacher reading another payslip gets NotFound', async () => {
-    prisma.payslip.findFirst.mockResolvedValueOnce({ ...payslipRow, userId: 'other' });
-    await expect(service.getById('p1', teacher)).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('cannot add a component to an ISSUED payslip (400)', async () => {
-    prisma.payslip.findFirst.mockResolvedValueOnce({ ...payslipRow, status: 'ISSUED' });
-    await expect(
-      service.addComponent('p1', { label: 'Prime', kind: 'EARNING', amount: 100 }, admin),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('issue sets status ISSUED + issuedAt', async () => {
-    prisma.payslip.findFirst.mockResolvedValueOnce(payslipRow);
-    prisma.payslip.update.mockResolvedValueOnce({ ...payslipRow, status: 'ISSUED', issuedAt: new Date() });
-    const res = await service.issue('p1', admin);
-    expect(res.status).toBe('ISSUED');
-    const arg = prisma.payslip.update.mock.calls[0]![0] as {
-      data: { status: string; issuedAt: Date };
-    };
-    expect(arg.data.status).toBe('ISSUED');
-    expect(arg.data.issuedAt).toBeInstanceOf(Date);
+    for (const attempt of refused) await expect(attempt()).rejects.toThrow(ForbiddenException);
   });
 });

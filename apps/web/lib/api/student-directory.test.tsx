@@ -10,7 +10,7 @@ import {
   signIn,
   signOut,
 } from './__tests__/fake-school-api';
-import { searchStudents, useStudentDirectory, useStudentNames } from './student-directory';
+import { searchStudents, useStudentDirectory } from './student-directory';
 
 const LINA = pupil('s1', 'Lina', 'Ben Ali', 'c1');
 const ELYES = pupil('s2', 'Élyes', 'Zouari', 'c2');
@@ -93,24 +93,6 @@ describe('useStudentDirectory', () => {
 
     await waitFor(() => expect(result.current.data).toEqual([LINA]));
     expect(result.current.isError).toBe(false);
-  });
-});
-
-describe('useStudentNames', () => {
-  it('names a pupil, and says so when they have left the school', async () => {
-    fakeSchoolApi(directoryOf(LINA));
-    const { result } = renderHook(() => useStudentNames(), { wrapper: browserTab() });
-
-    expect(result.current('s1')).toBe('…');
-    await waitFor(() => expect(result.current('s1')).toBe('Lina Ben Ali'));
-    expect(result.current('gone')).toBe('Ancien élève');
-  });
-
-  it('does not take a failed download for a pupil who left', async () => {
-    fakeSchoolApi({ '/api/students/directory': () => refuse(503) });
-    const { result } = renderHook(() => useStudentNames(), { wrapper: browserTab() });
-
-    await waitFor(() => expect(result.current('s1')).toBe('Nom indisponible'));
   });
 });
 

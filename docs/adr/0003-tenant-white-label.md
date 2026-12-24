@@ -98,6 +98,17 @@ Migration `20260523000000_v1_6_tenant_brand` : `ALTER TABLE "tenants" ADD COLUMN
 
 **À appliquer en prod Neon via** `pnpm --filter=api prisma migrate deploy` après merge V1.6 (checkpoint user confirmation).
 
+## Révision du 2026-12-24
+
+- `DEFAULT_BRAND` reprend les couleurs de Klasso (bleu-vert `#0b7375`) à la place de l'indigo d'origine,
+  que personne n'avait choisi : les écoles sans couleur à elles voyaient un site et des e-mails indigo,
+  hors du design system V7.
+- `Tenant.brand` ne contient plus que ce que l'école a choisi. `brandOf` (`packages/shared`) est la seule
+  lecture : elle complète avec `DEFAULT_BRAND`, écarte les anciennes valeurs par défaut enregistrées avec
+  un logo, et les couleurs illisibles (`#fff`), qui rendaient toutes les pages de l'école inaccessibles.
+- La session n'est plus lue côté serveur (`getMeFromCookies` est supprimé, cf. PR #13) : les couleurs
+  sont posées par `AppShellClient`.
+
 ## Liens
 
 - Spec : [`docs/superpowers/specs/2026-05-22-tenant-white-label-app-provisioning.md`](../superpowers/specs/2026-05-22-tenant-white-label-app-provisioning.md)

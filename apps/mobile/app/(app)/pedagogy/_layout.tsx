@@ -1,32 +1,26 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
-import { colors, fonts } from '@klasso/ui-mobile';
+import { SECTION_PAGES, pageHeader, useSectionTitle } from '@/components/ui/page-header';
+
+/** A page opened by its address (reload, notification) has the first one behind it. */
+export const unstable_settings = { initialRouteName: 'index' };
 
 /**
  * Stack for the Pedagogy section: the role dashboard (index) is the tab target;
  * evaluation management screens push on top. Keeps a single "Pédagogie" tab.
  */
 export default function PedagogyLayout() {
-  const header = {
-    headerShown: true as const,
-    headerTintColor: colors.ink[900],
-    headerStyle: { backgroundColor: colors.surface },
-    headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
-  };
+  const { t } = useTranslation();
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.paper[50] },
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Screen name="evaluations/index" options={{ ...header, title: 'Évaluations' }} />
-      <Stack.Screen name="evaluations/new" options={{ ...header, title: 'Nouvelle évaluation' }} />
-      <Stack.Screen name="evaluations/[id]" options={{ ...header, title: 'Saisie des notes' }} />
-      <Stack.Screen name="homework/index" options={{ ...header, title: 'Devoirs' }} />
-      <Stack.Screen name="homework/new" options={{ ...header, title: 'Nouveau devoir' }} />
-      <Stack.Screen name="homework/[id]" options={{ ...header, title: 'Suivi du devoir' }} />
+    <Stack screenOptions={SECTION_PAGES}>
+      <Stack.Screen name="index" options={{ title: useSectionTitle('pedagogy') }} />
+      <Stack.Screen name="evaluations/index" options={pageHeader(t('evaluations.title'))} />
+      <Stack.Screen name="evaluations/new" options={pageHeader(t('evaluations.new'))} />
+      <Stack.Screen name="evaluations/[id]" options={pageHeader(t('marks.entry'))} />
+      <Stack.Screen name="homework/index" options={pageHeader(t('homework.title'))} />
+      <Stack.Screen name="homework/new" options={pageHeader(t('homework.new'))} />
+      <Stack.Screen name="homework/[id]" options={pageHeader(t('homework.follow'))} />
     </Stack>
   );
 }

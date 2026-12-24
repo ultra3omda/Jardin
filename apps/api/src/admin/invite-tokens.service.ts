@@ -1,18 +1,15 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
-import { InviteToken, UserRole } from '@prisma/client';
+import { UserRole, type InviteToken, type Prisma } from '@prisma/client';
 
-import { PrismaService } from '../common/prisma/prisma.service';
 import { generateRefreshToken, hashRefreshToken } from '../auth/utils/token.utils';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { PrismaService } from '../common/prisma/prisma.service';
 import { CreateInviteTokenDto } from './dto/create-invite-token.dto';
 import {
+  InviteLookupDto,
   InviteTokenCreatedDto,
   InviteTokenListItemDto,
   InviteTokenStatus,
@@ -21,72 +18,82 @@ import {
 const DEFAULT_EXPIRES_IN_DAYS = 7;
 const MS_PER_DAY = 86_400_000;
 
+/** Why a link opens nothing, in the words of whoever clicked on it. */
+const REFUSALS = {
+  INVITE_TOKEN_UNKNOWN: "Ce lien d'invitation n'est pas reconnu. Demandez-en un nouveau.",
+  INVITE_TOKEN_CONSUMED:
+    "Ce lien d'invitation a déjà été utilisé. Connectez-vous avec le compte créé.",
+  INVITE_TOKEN_EXPIRED: "Ce lien d'invitation a expiré. Demandez-en un nouveau.",
+} as const;
+
+const WITH_SCHOOL = {
+  tenant: { select: { name: true, deletedAt: true } },
+} satisfies Prisma.InviteTokenInclude;
+
+type FoundInvite = Prisma.InviteTokenGetPayload<{ include: typeof WITH_SCHOOL }>;
+
+export interface InviteOptions {
+  /**
+   * The school the link opens: whoever registers with it becomes a director of this
+   * school, instead of creating one. Checked by the caller, never taken from a request
+   * as it is.
+   */
+  tenantId?: string | null;
+  /** The site the link leads to, when it is the school's own address. */
+  baseUrl?: string;
+  /** The caller's transaction, so that the link exists only with what it opens. */
+  db?: Prisma.TransactionClient;
+}
+
 @Injectable()
 export class InviteTokensService {
-  private readonly logger = new Logger(InviteTokensService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly auditTrail: AuditTrailService,
   ) {}
 
   /**
    * Mint a new invite token. Returns the plaintext ONCE — only its SHA-256
    * hash is persisted. The caller is responsible for transmitting the URL
-   * to the invitee out-of-band (V1.5: email — see Group C).
+   * to the invitee.
    */
   async create(
-    superAdminId: string,
+    issuerId: string,
     dto: CreateInviteTokenDto,
     meta: RequestMeta = {},
-    /**
-     * GTM — when set, binds the invite to an existing organization created by
-     * the commercial. The /register flow then attaches the new SCHOOL_ADMIN to
-     * this tenant instead of creating a brand-new one. Not exposed on the admin
-     * endpoint — only set internally by the commercial flow.
-     */
-    tenantId: string | null = null,
-    /**
-     * Domain automation — when set, the returned `url` uses this base URL
-     * (e.g. `https://ecole.klasso.tn`) instead of `webAppUrl`. Allows the
-     * provisioning flow to send a branded subdomain link once the domain is live.
-     */
-    baseUrlOverride?: string,
+    { tenantId = null, baseUrl, db }: InviteOptions = {},
   ): Promise<InviteTokenCreatedDto> {
     const plaintext = generateRefreshToken();
-    const tokenHash = hashRefreshToken(plaintext);
     const expiresInDays = dto.expiresInDays ?? DEFAULT_EXPIRES_IN_DAYS;
-    const expiresAt = new Date(Date.now() + expiresInDays * MS_PER_DAY);
-    const intendedRole = dto.intendedRole ?? UserRole.SCHOOL_ADMIN;
-    const invitedEmail = dto.invitedEmail?.trim().toLowerCase() ?? null;
-    const id = createId();
+    const invite = {
+      id: createId(),
+      invitedEmail: dto.invitedEmail?.trim().toLowerCase() ?? null,
+      intendedRole: dto.intendedRole ?? UserRole.SCHOOL_ADMIN,
+      tenantId,
+      expiresAt: new Date(Date.now() + expiresInDays * MS_PER_DAY),
+    };
 
-    await this.prisma.inviteToken.create({
-      data: {
-        id,
-        tokenHash,
-        invitedEmail,
-        intendedRole,
-        tenantId,
-        createdById: superAdminId,
-        expiresAt,
-      },
-    });
+    const write = async (tx: Prisma.TransactionClient): Promise<void> => {
+      await tx.inviteToken.create({
+        data: { ...invite, tokenHash: hashRefreshToken(plaintext), createdById: issuerId },
+      });
+      const { id: inviteTokenId, ...details } = invite;
+      await this.trace(tx, 'admin.invite_token.mint', issuerId, meta, {
+        inviteTokenId,
+        ...details,
+      });
+    };
+    await (db ? write(db) : this.prisma.$transaction(write));
 
-    await this.writeAudit('admin.invite_token.mint', {
-      userId: superAdminId,
-      metadata: { inviteTokenId: id, invitedEmail, intendedRole, expiresAt, tenantId },
-      ...meta,
-    });
-
-    const baseUrl = baseUrlOverride ?? this.config.get<string>('webAppUrl', 'https://klasso.tn');
+    const site = baseUrl ?? this.config.get<string>('webAppUrl', 'https://klasso.tn');
     return {
-      id,
+      id: invite.id,
       token: plaintext,
-      url: `${baseUrl}/register?token=${plaintext}`,
-      invitedEmail,
-      intendedRole,
-      expiresAt: expiresAt.toISOString(),
+      url: `${site}/register?token=${plaintext}`,
+      invitedEmail: invite.invitedEmail,
+      intendedRole: invite.intendedRole,
+      expiresAt: invite.expiresAt.toISOString(),
     };
   }
 
@@ -97,6 +104,7 @@ export class InviteTokensService {
   async list(status?: InviteTokenStatus): Promise<InviteTokenListItemDto[]> {
     const rows = await this.prisma.inviteToken.findMany({
       orderBy: { createdAt: 'desc' },
+      include: WITH_SCHOOL,
     });
     const now = Date.now();
     const items = rows.map((row) => this.toListItem(row, now));
@@ -110,85 +118,114 @@ export class InviteTokensService {
   async revoke(id: string, superAdminId: string, meta: RequestMeta = {}): Promise<void> {
     const existing = await this.prisma.inviteToken.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundException({ code: 'INVITE_TOKEN_NOT_FOUND' });
-    }
-    if (existing.consumedAt) {
-      throw new BadRequestException({
-        code: 'INVITE_TOKEN_ALREADY_CONSUMED',
-        message: 'This invite token has already been consumed and cannot be revoked.',
+      throw new NotFoundException({
+        code: 'INVITE_TOKEN_NOT_FOUND',
+        message: "Cette invitation n'existe pas.",
       });
     }
-    await this.prisma.inviteToken.update({
-      where: { id },
-      data: { expiresAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.inviteToken.updateMany({
+        where: { id, consumedAt: null },
+        data: { expiresAt: new Date() },
+      });
+      if (count === 0) {
+        throw new BadRequestException({
+          code: 'INVITE_TOKEN_ALREADY_CONSUMED',
+          message: 'Cette invitation a déjà été utilisée : elle ne peut plus être révoquée.',
+        });
+      }
+      await this.trace(tx, 'admin.invite_token.revoke', superAdminId, meta, {
+        inviteTokenId: id,
+        tenantId: existing.tenantId,
+      });
     });
-    await this.writeAudit('admin.invite_token.revoke', {
-      userId: superAdminId,
-      metadata: { inviteTokenId: id },
-      ...meta,
+  }
+
+  /** Ends the links to a school that nobody has used yet, in favour of another one. */
+  async cancel(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    which: Prisma.InviteTokenWhereInput,
+    issuer: { id: string; meta?: RequestMeta },
+  ): Promise<void> {
+    const now = new Date();
+    const { count } = await tx.inviteToken.updateMany({
+      where: {
+        AND: [which, { intendedRole: UserRole.SCHOOL_ADMIN, consumedAt: null }],
+        expiresAt: { gt: now },
+      },
+      data: { expiresAt: now },
+    });
+    if (count === 0) return;
+    await this.trace(tx, 'admin.invite_token.replace', issuer.id, issuer.meta ?? {}, {
+      tenantId,
+      count,
     });
   }
 
   /**
-   * Read-only validation. Returns the token row if valid, or throws an
-   * explicit code on each failure mode so the caller can surface a clear
-   * error to the user. Does NOT mark the token as consumed — callers
-   * needing atomicity should call this BEFORE opening their transaction,
-   * then inline `tx.inviteToken.update({ ... consumedAt, consumedByUserId })`
-   * inside the transaction.
+   * What a link opens, for the page it leads to. One answer for every link that opens
+   * nothing: whoever tries some learns nothing about them.
+   */
+  async lookup(plaintext: string): Promise<InviteLookupDto> {
+    const invite = await this.find(plaintext);
+    if (!invite || refusalOf(invite)) {
+      throw new NotFoundException({
+        code: 'INVITE_NOT_USABLE',
+        message:
+          "Ce lien d'invitation n'est plus valable. S'il a déjà servi, connectez-vous ; sinon, demandez-en un nouveau.",
+      });
+    }
+    return {
+      bound: invite.tenant !== null,
+      organizationName: invite.tenant?.name ?? null,
+      invitedEmail: invite.invitedEmail,
+      intendedRole: invite.intendedRole,
+    };
+  }
+
+  /**
+   * The invitation somebody answers, or the reason why it is refused. Read-only: the
+   * link is used up by {@link consume}, together with what it opens.
    */
   async validate(plaintext: string, consumingEmail: string): Promise<InviteToken> {
-    const tokenHash = hashRefreshToken(plaintext);
-    const stored = await this.prisma.inviteToken.findUnique({ where: { tokenHash } });
-
-    if (!stored) {
-      throw new BadRequestException({
-        code: 'INVITE_TOKEN_UNKNOWN',
-        message: 'This invite token is invalid.',
-      });
-    }
-    if (stored.consumedAt) {
-      throw new BadRequestException({
-        code: 'INVITE_TOKEN_CONSUMED',
-        message: 'This invite token has already been used.',
-      });
-    }
-    if (stored.expiresAt.getTime() < Date.now()) {
-      throw new BadRequestException({
-        code: 'INVITE_TOKEN_EXPIRED',
-        message: 'This invite token has expired.',
-      });
-    }
-    if (stored.invitedEmail && stored.invitedEmail !== consumingEmail.trim().toLowerCase()) {
+    const invite = await this.find(plaintext);
+    if (!invite) throw refused('INVITE_TOKEN_UNKNOWN');
+    const refusal = refusalOf(invite);
+    if (refusal) throw refused(refusal);
+    if (invite.invitedEmail && invite.invitedEmail !== consumingEmail.trim().toLowerCase()) {
       throw new BadRequestException({
         code: 'INVITE_EMAIL_MISMATCH',
-        message: 'This invite was issued for a different email address.',
+        message:
+          "Cette invitation est réservée à une autre adresse e-mail. Utilisez l'adresse qui l'a reçue.",
       });
     }
-    return stored;
+    return invite;
   }
 
   /**
-   * Validate then atomically consume. Convenience wrapper for callers
-   * that do not need to combine the consume with other DB writes.
-   * AuthService.register() does NOT use this — it inlines the update
-   * inside its own $transaction for atomicity.
+   * Uses a link up, in the transaction of what it opens. Of two answers sent at the same
+   * moment, only one gets through.
    */
-  async validateAndConsume(
-    plaintext: string,
-    consumingUserId: string,
-    consumingEmail: string,
-  ): Promise<InviteToken> {
-    const stored = await this.validate(plaintext, consumingEmail);
-    return this.prisma.inviteToken.update({
-      where: { id: stored.id },
-      data: { consumedAt: new Date(), consumedByUserId: consumingUserId },
+  async consume(tx: Prisma.TransactionClient, id: string, userId: string): Promise<void> {
+    const now = new Date();
+    const { count } = await tx.inviteToken.updateMany({
+      where: { id, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now, consumedByUserId: userId },
     });
+    if (count === 0) throw refused('INVITE_TOKEN_CONSUMED');
   }
 
   // ===== Private =====
 
-  private toListItem(row: InviteToken, nowMs: number): InviteTokenListItemDto {
+  private find(plaintext: string): Promise<FoundInvite | null> {
+    return this.prisma.inviteToken.findUnique({
+      where: { tokenHash: hashRefreshToken(plaintext) },
+      include: WITH_SCHOOL,
+    });
+  }
+
+  private toListItem(row: FoundInvite, nowMs: number): InviteTokenListItemDto {
     let status: InviteTokenStatus;
     if (row.consumedAt) {
       status = 'consumed';
@@ -205,28 +242,35 @@ export class InviteTokensService {
       consumedAt: row.consumedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       status,
+      tenantId: row.tenantId,
+      organizationName: row.tenant?.name ?? null,
     };
   }
 
-  private async writeAudit(
+  /** The platform acts for no school in particular: the one concerned is in the details. */
+  private trace(
+    tx: Prisma.TransactionClient,
     action: string,
-    opts: { userId: string; metadata?: object } & RequestMeta,
+    userId: string,
+    meta: RequestMeta,
+    metadata: Prisma.InputJsonObject,
   ): Promise<void> {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          id: createId(),
-          action,
-          resource: 'invite_token',
-          tenantId: null, // super_admin scope is cross-tenant
-          userId: opts.userId,
-          metadata: (opts.metadata ?? undefined) as object | undefined,
-          ip: opts.ip,
-          userAgent: opts.userAgent,
-        },
-      });
-    } catch (err) {
-      this.logger.error(`Failed to write audit log for action=${action}: ${String(err)}`);
-    }
+    return this.auditTrail.record(
+      { action, resource: 'invite_token', metadata },
+      { id: userId, tenantId: null },
+      meta,
+      tx,
+    );
   }
+}
+
+function refusalOf(invite: FoundInvite): keyof typeof REFUSALS | null {
+  if (invite.consumedAt) return 'INVITE_TOKEN_CONSUMED';
+  const isOver = invite.expiresAt.getTime() <= Date.now();
+  // A school removed since takes its invitations with it.
+  return isOver || invite.tenant?.deletedAt ? 'INVITE_TOKEN_EXPIRED' : null;
+}
+
+function refused(code: keyof typeof REFUSALS): BadRequestException {
+  return new BadRequestException({ code, message: REFUSALS[code] });
 }

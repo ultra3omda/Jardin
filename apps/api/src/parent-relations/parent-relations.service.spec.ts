@@ -9,7 +9,9 @@ import { RelationType, UserRole, Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { ParentLinksService } from './parent-links.service';
 import { ParentRelationsService } from './parent-relations.service';
 
 const schoolAdmin: AuthenticatedUser = {
@@ -24,11 +26,27 @@ const parent: AuthenticatedUser = {
   tenantId: 't1',
   role: UserRole.PARENT,
 };
+const teacher: AuthenticatedUser = {
+  id: 'u_teach',
+  email: 'teach@demo.tn',
+  tenantId: 't1',
+  role: UserRole.TEACHER,
+};
+
+const link = {
+  id: 'rel_1',
+  tenantId: 't1',
+  parentUserId: 'p_x',
+  studentId: 's_y',
+  relationType: RelationType.MOTHER,
+  isPrimaryContact: true,
+  createdAt: new Date('2026-05-26T17:00:00Z'),
+};
 
 function makePrismaMock() {
-  return {
+  const tables = {
     user: { findFirst: vi.fn() },
-    student: { findFirst: vi.fn() },
+    student: { findFirst: vi.fn(), update: vi.fn() },
     parentStudent: {
       create: vi.fn(),
       findFirst: vi.fn(),
@@ -37,8 +55,14 @@ function makePrismaMock() {
       update: vi.fn(),
       delete: vi.fn(),
     },
-    $transaction: vi.fn(),
-  } as any;
+    auditLog: { create: vi.fn() },
+  };
+  return {
+    ...tables,
+    $transaction: vi.fn((work: ((tx: typeof tables) => unknown) | unknown[]) =>
+      typeof work === 'function' ? work(tables) : Promise.all(work),
+    ),
+  };
 }
 
 describe('ParentRelationsService', () => {
@@ -50,6 +74,8 @@ describe('ParentRelationsService', () => {
     const mod = await Test.createTestingModule({
       providers: [
         ParentRelationsService,
+        ParentLinksService,
+        AuditTrailService,
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -100,14 +126,7 @@ describe('ParentRelationsService', () => {
     it('creates a link on happy path', async () => {
       prisma.user.findFirst.mockResolvedValue({ id: 'p_x', role: UserRole.PARENT });
       prisma.student.findFirst.mockResolvedValue({ id: 's_y' });
-      prisma.parentStudent.create.mockResolvedValue({
-        id: 'rel_1',
-        parentUserId: 'p_x',
-        studentId: 's_y',
-        relationType: RelationType.MOTHER,
-        isPrimaryContact: true,
-        createdAt: new Date('2026-05-26T17:00:00Z'),
-      });
+      prisma.parentStudent.create.mockResolvedValue(link);
       const out = await service.create(
         {
           parentUserId: 'p_x',
@@ -160,6 +179,25 @@ describe('ParentRelationsService', () => {
         service.list({ parentUserId: 'someone_else' }, parent),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
+
+    it('gives the address of a parent to the direction, not to a teacher', async () => {
+      const mother = { id: 'p_x', email: 'mother@demo.tn', firstName: 'Lina', lastName: 'Ben Ali' };
+      prisma.parentStudent.findMany.mockResolvedValue([
+        { ...link, parent: { ...mother, deletedAt: null } },
+      ]);
+      prisma.parentStudent.count.mockResolvedValue(1);
+
+      const forDirection = await service.list({ studentId: 's_y' }, schoolAdmin);
+      const forTeacher = await service.list({ studentId: 's_y' }, teacher);
+
+      expect(forDirection.items[0]?.parent).toEqual({ ...mother, isActive: true });
+      expect(forTeacher.items[0]?.parent).toEqual({
+        id: 'p_x',
+        firstName: 'Lina',
+        lastName: 'Ben Ali',
+        isActive: true,
+      });
+    });
   });
 
   describe('remove', () => {
@@ -171,10 +209,14 @@ describe('ParentRelationsService', () => {
     });
 
     it('deletes when relation exists', async () => {
-      prisma.parentStudent.findFirst.mockResolvedValue({ id: 'rel_1' });
-      prisma.parentStudent.delete.mockResolvedValue(undefined);
+      prisma.parentStudent.findFirst.mockResolvedValue({
+        ...link,
+        parent: { email: 'mother@demo.tn' },
+        student: { parentEmail: 'father@demo.tn' },
+      });
       await service.remove('rel_1', schoolAdmin);
       expect(prisma.parentStudent.delete).toHaveBeenCalledWith({ where: { id: 'rel_1' } });
+      expect(prisma.student.update).not.toHaveBeenCalled();
     });
   });
 });

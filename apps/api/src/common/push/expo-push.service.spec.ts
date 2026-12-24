@@ -3,10 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../../test/support/never-answers';
 import { DemoSchoolsService } from '../demo/demo-schools.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpoPushService, type ExpoPushMessage } from './expo-push.service';
 import { PushTokensService } from './push-tokens.service';
+
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
 
 const VALID_TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
 
@@ -116,6 +119,13 @@ describe('ExpoPushService', () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).not.toMatch(/yassine|trabelsi|infirmerie/i);
       expect(lines[0]).not.toContain(VALID_TOKEN);
+    });
+
+    it('gives up on a service that does not answer', async () => {
+      const { service } = await buildService();
+      fetchMock.mockImplementation(neverAnswers);
+
+      expect(await service.send(message())).toMatchObject({ success: false });
     });
 
     it('skips and clears the token when the format is invalid', async () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronsUpDown, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import {
   forwardRef,
   useCallback,
@@ -122,10 +123,11 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
 });
 
 function ClearButton({ valueLabel, onClick }: { valueLabel: string; onClick: () => void }) {
+  const t = useTranslations('common');
   return (
     <button
       type="button"
-      aria-label={`Effacer ${valueLabel}`}
+      aria-label={t('clear', { value: valueLabel })}
       onClick={onClick}
       className="absolute end-1 top-1 flex h-8 w-8 items-center justify-center rounded-md opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >

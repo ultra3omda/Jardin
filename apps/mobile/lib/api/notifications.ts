@@ -13,7 +13,8 @@ export interface AppNotification {
   body: string;
   readAt: string | null;
   createdAt: string;
-  data?: Record<string, unknown> | null;
+  /** The screen of what it is about; none when this app has nothing on it. */
+  destination: { mobile: string } | null;
 }
 
 export interface NotificationsResponse {
@@ -52,7 +53,6 @@ function withoutDuplicates(notifications: AppNotification[]): AppNotification[] 
 export function useNotifications() {
   return useInfiniteQuery({
     queryKey: NOTIFICATIONS_KEYS.list(),
-    // No `unreadOnly=false`: the API reads any value of it as true.
     queryFn: ({ pageParam }) =>
       fetchApi<NotificationsResponse>(`/api/notifications?page=${pageParam}&limit=${PAGE_SIZE}`),
     initialPageParam: 1,
