@@ -154,11 +154,13 @@
     "owesUpcoming": "{name}: {upcoming} por vencer",
     "whatOfIt": "¿Qué pasa con los plazos por vencer?",
     "cancel": "Anularlos",
-    "cancelText": "La familia solo paga lo ya vencido o facturado.",
+    "cancelText": "La familia solo paga lo ya vencido o facturado. Vuelven si restauras la ficha.",
     "keep": "Mantenerlos",
     "keepText": "Siguen por pagar y aparecen en «Impagos» cuando vencen.",
     "stays": "Lo que ya se debe sigue por pagar.",
-    "archive": "Archivar"
+    "archive": "Archivar",
+    "back": "{count, plural, one {{count} plazo por vencer, {amount}, vuelve a estar por pagar.} other {{count} plazos por vencer, {amount}, vuelven a estar por pagar.}}",
+    "backLate": "{count, plural, one {{count} plazo vencido, {amount}, vuelve a estar por pagar.} other {{count} plazos, {amount}, vuelven a estar por pagar; vencidos: {late}.}}"
   },
   "notSaved": "La cuota no se ha guardado.",
   "seeAll": "Mostrar todo"

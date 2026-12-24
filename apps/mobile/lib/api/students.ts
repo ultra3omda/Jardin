@@ -152,7 +152,19 @@ export function openBalanceIn(error: Error | null): OpenBalance | null {
   return typeof due === 'number' && typeof upcoming === 'number' ? { due, upcoming } : null;
 }
 
-/** Brings an archived pupil back, with their class, their parents and their marks. */
-export function restoreStudent(id: string): Promise<StudentFile> {
+/** The instalments that the archiving had cancelled, and that a pupil who is back owes again. */
+export interface OwedAgain {
+  count: number;
+  amount: number;
+  /** How many have fallen due in between. */
+  late: number;
+}
+
+export interface RestoredStudent extends StudentFile {
+  owedAgain: OwedAgain | null;
+}
+
+/** Brings an archived pupil back, with their class, their parents, their marks and their fees. */
+export function restoreStudent(id: string): Promise<RestoredStudent> {
   return authed(`/api/students/${id}/restore`, { method: 'POST' });
 }

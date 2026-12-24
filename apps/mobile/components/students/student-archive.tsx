@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,14 +14,16 @@ import {
   restoreStudent,
   type OpenBalance,
   type OpenBalanceChoice,
+  type OwedAgain,
   type StudentFile,
 } from '@/lib/api/students';
+import { formatAmount } from '@/lib/school/money';
 
 /**
  * Changes whether a pupil is in the archive. The lists and the counts of the classes follow, and
- * so do the unpaid fees: those to come may go with the pupil.
+ * so do the unpaid fees: those to come may go with the pupil, and come back with them.
  */
-function useArchiving(action: (id: string) => Promise<unknown>, student: StudentFile) {
+function useArchiving<Answer>(action: (id: string) => Promise<Answer>, student: StudentFile) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => action(student.id),
@@ -108,15 +111,19 @@ function ArchiveSheet({ student, onClose }: { student: StudentFile; onClose: () 
   );
 }
 
-export function ArchivedNotice({
-  student,
-  canRestore,
-}: {
+interface ArchiveNoticeProps {
   student: StudentFile;
   canRestore: boolean;
-}) {
+}
+
+/** That the pupil is archived; once they are brought back from here, what they owe again. */
+export function ArchiveNotice({ student, canRestore }: ArchiveNoticeProps) {
   const { t } = useTranslation();
   const restore = useArchiving(restoreStudent, student);
+  if (!student.archivedAt) {
+    const owedAgain = restore.data?.owedAgain;
+    return owedAgain ? <OwedAgainNotice {...owedAgain} /> : null;
+  }
   return (
     <View
       accessibilityRole="alert"
@@ -142,6 +149,35 @@ export function ArchivedNotice({
         />
       ) : null}
       <Refusal error={restore.error} />
+    </View>
+  );
+}
+
+function OwedAgainNotice({ count, amount, late }: OwedAgain) {
+  const { t } = useTranslation();
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 16,
+        padding: 14,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.teal[100],
+        backgroundColor: colors.teal[50],
+      }}
+    >
+      <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+      <Text style={{ flex: 1, fontSize: 14, fontFamily: fonts.body, color: colors.ink[900] }}>
+        {t(late > 0 ? 'students.leaving.backLate' : 'students.leaving.back', {
+          count,
+          amount: formatAmount(amount),
+          late,
+        })}
+      </Text>
     </View>
   );
 }

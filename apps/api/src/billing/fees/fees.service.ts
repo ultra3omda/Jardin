@@ -119,6 +119,8 @@ export class FeesService {
     const tenantId = schoolOf(user);
     await this.prisma.$transaction(async (tx) => {
       const { name, schoolYear } = await holdFeeType(tx, tenantId, id);
+      // First: a pupil who comes back with this fee is counted, or finds it deleted.
+      await tx.feeType.update({ where: { id }, data: { deletedAt: new Date() } });
       const held = await holdAssignments(tx, tenantId, {
         feeTypeId: id,
         status: { not: FeeAssignmentStatus.CANCELLED },
@@ -126,7 +128,6 @@ export class FeesService {
       assertMayBeDeleted(held, assignments === CANCEL_ASSIGNMENTS);
 
       await cancelHeld(tx, tenantId, held);
-      await tx.feeType.update({ where: { id }, data: { deletedAt: new Date() } });
       await this.audit.record(
         {
           action: 'fee_type.deleted',

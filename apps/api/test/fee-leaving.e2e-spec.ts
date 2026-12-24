@@ -180,7 +180,7 @@ describe('Deleting a pupil who owes something (e2e)', () => {
     const traces = await harness.traces(office.school, 'student.deleted');
 
     expect(traces).toHaveLength(1);
-    expect(traces[0]?.metadata).toEqual({
+    expect(traces[0]?.metadata).toMatchObject({
       studentId: pupil.id,
       openBalance: 'cancel',
       due: 600,

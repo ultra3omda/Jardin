@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 
 /** What to do with what a pupil owes when they leave: take back what is to come, or keep it all. */
@@ -14,4 +14,11 @@ export class DeleteStudentQueryDto {
   @IsOptional()
   @IsIn(OPEN_BALANCE_CHOICES)
   openBalance?: OpenBalanceChoice;
+}
+
+/** What a pupil who is brought back owes again. */
+export class OwedAgainDto {
+  @ApiProperty({ description: 'The instalments that came back' }) count!: number;
+  @ApiProperty() amount!: number;
+  @ApiProperty({ description: 'How many of them have fallen due in between' }) late!: number;
 }

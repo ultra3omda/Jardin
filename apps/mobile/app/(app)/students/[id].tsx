@@ -6,7 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { countryName, languageName } from '@ecole-saas/shared';
 import { Avatar, Button, Card, ScreenHeader, colors, fonts, radius } from '@klasso/ui-mobile';
-import { ArchiveButton, ArchivedNotice } from '@/components/students/student-archive';
+import { ArchiveButton, ArchiveNotice } from '@/components/students/student-archive';
 import { StudentFileError } from '@/components/students/student-file-error';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { formatDay } from '@/lib/api/school-day';
@@ -95,7 +95,7 @@ export default function StudentDetailScreen() {
         right={<Avatar initials={initialsOf(student)} size={44} />}
       />
 
-      {student.archivedAt ? <ArchivedNotice student={student} canRestore={isAdmin} /> : null}
+      <ArchiveNotice student={student} canRestore={isAdmin} />
       {isAdmin && !student.archivedAt ? <Actions student={student} /> : null}
 
       <Section title={t('students.sections.identity')}>

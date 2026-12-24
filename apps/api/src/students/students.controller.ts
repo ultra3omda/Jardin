@@ -15,13 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import {
-  ApiBearerAuth,
-  ApiConsumes,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
@@ -39,7 +33,12 @@ import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dt
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
 import { ExportedStudentsDto, ExportStudentsDto } from './dto/student-export.dto';
 import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
-import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
+import {
+  ListStudentsResponseDto,
+  MyChildDto,
+  RestoredStudentDto,
+  StudentResponseDto,
+} from './dto/student-response.dto';
 import { StudentArchiveService } from './student-archive.service';
 import { StudentDirectoryService } from './student-directory.service';
 import { MAX_PUPILS_FILE_BYTES, StudentsBulkImportService } from './students-bulk-import.service';
@@ -104,7 +103,8 @@ export class StudentsController {
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
   @ApiOperation({
-    summary: 'The rows of a CSV export (SCHOOL_ADMIN only). Leaves a trace of who took which pupils',
+    summary:
+      'The rows of a CSV export (SCHOOL_ADMIN only). Leaves a trace of who took which pupils',
   })
   @ApiResponse({ status: 200, type: ExportedStudentsDto })
   exportStudents(
@@ -210,13 +210,16 @@ export class StudentsController {
   @Post(':id/restore')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Bring an archived student back (SCHOOL_ADMIN only)' })
-  @ApiResponse({ status: 200, type: StudentResponseDto })
+  @ApiOperation({
+    summary:
+      'Bring an archived student back, with the instalments that the archiving had cancelled (SCHOOL_ADMIN only)',
+  })
+  @ApiResponse({ status: 200, type: RestoredStudentDto })
   async restore(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Req() req: Request,
-  ): Promise<StudentResponseDto> {
+  ): Promise<RestoredStudentDto> {
     return this.archive.restore(id, user, getRequestMeta(req));
   }
 

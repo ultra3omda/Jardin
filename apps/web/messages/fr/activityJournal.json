@@ -162,6 +162,8 @@
     "openBalance": "Ce qui restait à payer",
     "due": "Déjà dû",
     "upcoming": "À venir",
+    "takenBack": "Échéances annulées",
+    "owedAgain": "De nouveau à régler",
     "bloodType": "Groupe sanguin",
     "allergies": "Allergies",
     "chronicConditions": "Maladies chroniques",

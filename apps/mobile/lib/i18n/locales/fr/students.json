@@ -65,10 +65,14 @@
     "owesUpcoming": "{{name}} : {{upcoming}} à venir",
     "whatOfIt": "Que deviennent les échéances à venir ?",
     "cancel": "Les annuler",
-    "cancelText": "La famille ne paie que ce qui est déjà dû ou facturé.",
+    "cancelText": "La famille ne paie que ce qui est déjà dû ou facturé. Elles reviennent si vous restaurez la fiche.",
     "keep": "Les garder",
     "keepText": "Elles restent à payer, et apparaissent dans « Impayés » à leur date.",
-    "stays": "Ce qui est déjà dû reste à payer."
+    "stays": "Ce qui est déjà dû reste à payer.",
+    "back": "{{count}} échéance à venir, {{amount}}, est de nouveau à régler.",
+    "back_plural": "{{count}} échéances à venir, {{amount}}, sont de nouveau à régler.",
+    "backLate": "{{count}} échéance en retard, {{amount}}, est de nouveau à régler.",
+    "backLate_plural": "{{count}} échéances, {{amount}}, sont de nouveau à régler, dont {{late}} en retard."
   },
   "archivedNotice": "Cette fiche est archivée : elle ne figure plus dans les listes.",
   "restore": "Restaurer"

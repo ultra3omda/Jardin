@@ -162,6 +162,8 @@
     "openBalance": "ما كان متبقيًا للدفع",
     "due": "مستحق بالفعل",
     "upcoming": "لاحقًا",
+    "takenBack": "الأقساط الملغاة",
+    "owedAgain": "مطلوب من جديد",
     "bloodType": "فصيلة الدم",
     "allergies": "الحساسية",
     "chronicConditions": "الأمراض المزمنة",

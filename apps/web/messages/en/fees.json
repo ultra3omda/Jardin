@@ -154,11 +154,13 @@
     "owesUpcoming": "{name}: {upcoming} to come",
     "whatOfIt": "What becomes of the instalments to come?",
     "cancel": "Cancel them",
-    "cancelText": "The family only pays what is already due or invoiced.",
+    "cancelText": "The family only pays what is already due or invoiced. Restoring the file brings them back.",
     "keep": "Keep them",
     "keepText": "They are still to be paid, and appear in “Unpaid” when they fall due.",
     "stays": "What is already owed still has to be paid.",
-    "archive": "Archive"
+    "archive": "Archive",
+    "back": "{count, plural, one {{count} instalment to come, {amount}, is owed again.} other {{count} instalments to come, {amount}, are owed again.}}",
+    "backLate": "{count, plural, one {{count} overdue instalment, {amount}, is owed again.} other {{count} instalments, {amount}, are owed again, {late} of them overdue.}}"
   },
   "notSaved": "The fee has not been saved.",
   "seeAll": "Show everything"

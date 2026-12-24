@@ -90,7 +90,8 @@ describe('Archiving a pupil who still owes something', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(dialog.getByRole('button', { name: 'Archiver' })).toBeDisabled();
-    await user.click(dialog.getByRole('radio', { name: 'Les annuler' }));
+    expect(dialog.getByText(/Elles reviennent si vous restaurez la fiche\.$/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('radio', { name: /^Les annuler/ }));
     await user.click(dialog.getByRole('button', { name: 'Archiver' }));
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/students'));

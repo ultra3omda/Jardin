@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { useOpenBalance } from '@/components/students/open-balance';
+import { useRestoring } from '@/components/students/restoring';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
 import {
   useStudentPages,
@@ -27,7 +28,6 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
   exportStudents,
-  restoreStudent,
   type ExportedStudent,
   type StudentListStatus,
   type StudentSummary,
@@ -65,12 +65,10 @@ export function StudentsList() {
   const { archiveStudent, isAsked, question } = useOpenBalance(selected);
   const archive = useForEachStudent({
     send: archiveStudent,
-    done: (count) => t('archived', { count }),
+    done: (_, { length: count }) => t('archived', { count }),
   });
-  const restore = useForEachStudent({
-    send: restoreStudent,
-    done: (count, names) => t('restored', { count, names }),
-  });
+  const restoring = useRestoring();
+  const restore = useForEachStudent({ send: restoring.restore, done: restoring.said });
   const exportFile = useStudentExport();
 
   return (

@@ -67,6 +67,7 @@ it('is asked what becomes of the instalments to come, once told what is owed', a
     `Ali Zouari : ${formatAmount(120)} à régler, ${formatAmount(640)} à venir`,
   );
   expect(texts()).toContain('Que deviennent les échéances à venir ?');
+  expect(texts().join('\n')).toContain('Elles reviennent si vous restaurez la fiche.');
   await expect(press('Archiver')).rejects.toThrow(/disabled/);
 
   await press('Les annuler');
@@ -122,6 +123,41 @@ it('keeps the question, the choice and the reason when the answer was a failure'
   await press('Archiver');
   expect(asked).toEqual([null, 'cancel', 'cancel']);
   expect(texts().join('\n')).toMatch(ARCHIVED_NOTICE);
+});
+
+describe('Bringing the pupil back', () => {
+  /** Ali in the archive, and what he owes again once he is back. */
+  async function bringBack(owedAgain: object | null) {
+    let archivedAt: string | null = '2027-01-05T09:00:00.000Z';
+    fakeSchoolApi({
+      'GET /api/students/s1': () => ({ ...ALI, archivedAt }),
+      'POST /api/students/s1/restore': () => {
+        archivedAt = null;
+        return { ...ALI, archivedAt, owedAgain };
+      },
+    });
+    await open(<StudentDetailScreen />);
+    await press('Restaurer');
+    expect(texts().join('\n')).not.toMatch(ARCHIVED_NOTICE);
+  }
+  const amount = formatAmount(700);
+
+  it.each([
+    [7, 0, `7 échéances à venir, ${amount}, sont de nouveau à régler.`],
+    [1, 0, `1 échéance à venir, ${amount}, est de nouveau à régler.`],
+    [7, 2, `7 échéances, ${amount}, sont de nouveau à régler, dont 2 en retard.`],
+    [1, 1, `1 échéance en retard, ${amount}, est de nouveau à régler.`],
+  ])('says that %i came back, %i of them late', async (count, late, expected) => {
+    await bringBack({ count, amount: 700, late });
+
+    expect(texts()).toContain(expected);
+  });
+
+  it('says nothing of the fees when none came back', async () => {
+    await bringBack(null);
+
+    expect(texts().join('\n')).not.toMatch(/à régler/);
+  });
 });
 
 it('is asked in the language of the reader', async () => {

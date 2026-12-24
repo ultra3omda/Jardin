@@ -162,6 +162,8 @@
     "openBalance": "Lo que quedaba por pagar",
     "due": "Ya vencido",
     "upcoming": "Por vencer",
+    "takenBack": "Plazos anulados",
+    "owedAgain": "De nuevo por pagar",
     "bloodType": "Grupo sanguíneo",
     "allergies": "Alergias",
     "chronicConditions": "Enfermedades crónicas",

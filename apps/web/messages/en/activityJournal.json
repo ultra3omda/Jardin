@@ -162,6 +162,8 @@
     "openBalance": "What was left to pay",
     "due": "Already owed",
     "upcoming": "To come",
+    "takenBack": "Instalments cancelled",
+    "owedAgain": "Owed again",
     "bloodType": "Blood type",
     "allergies": "Allergies",
     "chronicConditions": "Long-term conditions",

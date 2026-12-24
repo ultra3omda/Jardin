@@ -2,7 +2,7 @@ import { formatMoney } from '@ecole-saas/shared';
 import { ConflictException } from '@nestjs/common';
 import { FeeAssignmentStatus, InvoiceStatus, Prisma } from '@prisma/client';
 
-import { toDateColumn } from '../../attendance/classroom/calendar-day';
+import { fromDateColumn, toDateColumn } from '../../attendance/classroom/calendar-day';
 import { todayAt } from '../../attendance/classroom/school-clock';
 import type { OpenBalanceChoice } from './dto/open-balance.dto';
 import {
@@ -12,6 +12,7 @@ import {
   holdAssignments,
 } from './held-assignments';
 import { refreshAssignmentStatus } from './installment-ledger';
+import type { TakenBackFee } from './returning-fees';
 
 interface Leaving {
   tenantId: string;
@@ -26,17 +27,22 @@ export interface OpenBalance {
   upcoming: number;
 }
 
+export interface SettledBalance extends OpenBalance {
+  /** What was cancelled, when something was: `giveBackFees` returns it. */
+  takenBack?: TakenBackFee[];
+}
+
 const NOTHING = new Prisma.Decimal(0);
 
 /**
- * Settles what a pupil owes in the transaction that deletes them. Refused with the
+ * Settles what a pupil owes in the transaction that archives them. Refused with the
  * amounts while nobody has chosen, so that a debt is neither lost nor kept unseen.
  * What was invoiced or is late always stays. Null for a pupil who owes nothing.
  */
 export async function settleOpenBalance(
   tx: Prisma.TransactionClient,
   { tenantId, studentId, choice }: Leaving,
-): Promise<OpenBalance | null> {
+): Promise<SettledBalance | null> {
   const held = await holdAssignments(tx, tenantId, {
     studentId,
     status: { not: FeeAssignmentStatus.CANCELLED },
@@ -51,8 +57,8 @@ export async function settleOpenBalance(
 
   const balance = { due: due.toNumber(), upcoming: upcoming.toNumber() };
   if (!choice) throw stillOwes(balance);
-  if (choice === 'cancel') await takeBack(tx, tenantId, held, isUpcoming);
-  return balance;
+  if (choice === 'keep' || upcoming.isZero()) return balance;
+  return { ...balance, takenBack: await takeBack(tx, tenantId, held, isUpcoming) };
 }
 
 const leftOn = (instalments: readonly HeldInstalment[]): Prisma.Decimal =>
@@ -83,23 +89,48 @@ async function takeBack(
   tenantId: string,
   held: readonly HeldAssignment[],
   isUpcoming: (instalment: HeldInstalment) => boolean,
-): Promise<void> {
-  const touched = held.filter(({ installments }) => installments.some(isUpcoming));
-  const emptied = touched.filter(({ installments }) => installments.every(isUpcoming));
-  if (emptied.length > 0) await cancelHeld(tx, tenantId, emptied);
+): Promise<TakenBackFee[]> {
+  const takenBack: TakenBackFee[] = [];
+  for (const assignment of held) {
+    const removed = assignment.installments.filter(isUpcoming);
+    if (removed.length > 0) takenBack.push(await takeBackFrom(tx, tenantId, assignment, removed));
+  }
+  return takenBack;
+}
 
-  for (const { id, totalAmount, installments } of touched) {
-    if (installments.every(isUpcoming)) continue;
-    const removed = installments.filter(isUpcoming);
+/** An assignment of which nothing is left is cancelled, and keeps its total. */
+async function takeBackFrom(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  assignment: HeldAssignment,
+  removed: readonly HeldInstalment[],
+): Promise<TakenBackFee> {
+  const { id, feeTypeId, feeType, installments, totalAmount } = assignment;
+  const isWhole = removed.length === installments.length;
+  const total = isWhole ? NOTHING : totalAmount.sub(leftOn(removed));
+  if (isWhole) {
+    await cancelHeld(tx, tenantId, [assignment]);
+  } else {
     await tx.feeInstallment.deleteMany({
       where: { tenantId, id: { in: removed.map((instalment) => instalment.id) } },
     });
     await tx.feeAssignment.updateMany({
       where: { id, tenantId },
-      data: { totalAmount: totalAmount.sub(leftOn(removed)) },
+      data: { totalAmount: total },
     });
     await refreshAssignmentStatus(tx, tenantId, id);
   }
+  return {
+    assignmentId: id,
+    feeTypeId,
+    feeName: feeType.name,
+    totalAmount: total.toNumber(),
+    installments: removed.map(({ label, dueDate, amount }) => ({
+      label,
+      dueDate: fromDateColumn(dueDate),
+      amount: amount.toNumber(),
+    })),
+  };
 }
 
 /** The site and the app ask in their own words: only an app that was not updated shows this text. */

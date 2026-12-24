@@ -108,7 +108,9 @@ ou à un niveau, avec ses échéances, dans *Affectations de frais*. Ce qui est 
 encaisse. Une facture hors frais se crée dans *Facturation*. Des espèces n'entrent dans la *Caisse du jour*,
 ou n'en sortent, que si elle est ouverte, et si elles ont changé de main depuis le jour de son ouverture.
 Seule la direction supprime une dépense ou annule un paiement : si la caisse a été clôturée entre-temps,
-les espèces reviennent dans la caisse ouverte, ou en sortent.
+les espèces reviennent dans la caisse ouverte, ou en sortent. Pour archiver un élève qui doit encore
+quelque chose, il faut dire ce que deviennent ses échéances à venir : si elles sont annulées, restaurer sa
+fiche les remet à payer.
 
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les

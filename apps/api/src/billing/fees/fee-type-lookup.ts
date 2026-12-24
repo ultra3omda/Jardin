@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import type { FeeType, Prisma } from '@prisma/client';
+import { type FeeType, Prisma } from '@prisma/client';
 
 import { waitForTurn } from '../../attendance/classroom/turn';
 
@@ -27,4 +27,22 @@ export async function holdFeeType(
 ): Promise<FeeType> {
   await waitForTurn(tx, `fee-type:${id}`);
   return feeTypeOrThrow(tx, tenantId, id);
+}
+
+/**
+ * Those of these fees that were not deleted, and that nobody deletes before the end of the
+ * transaction: whoever deletes a fee writes it first, then counts the pupils who owe it.
+ */
+export async function stillInCatalogue(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const found = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM fee_types
+    WHERE "tenantId" = ${tenantId} AND id IN (${Prisma.join(ids)}) AND "deletedAt" IS NULL
+    ORDER BY id
+    FOR SHARE`;
+  return new Set(found.map(({ id }) => id));
 }
