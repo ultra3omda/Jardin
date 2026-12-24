@@ -40,6 +40,7 @@ export async function addInstalment(
   { prisma }: SchoolHarness,
   { id: invoiceId, tenantId, studentId }: Invoice,
   amount: number,
+  { dueOn = FAR_AHEAD } = {},
 ): Promise<{ assignmentId: string; installmentId: string }> {
   if (!studentId) throw new Error('An instalment belongs to a pupil');
   const schoolYear = currentSchoolYear();
@@ -63,7 +64,7 @@ export async function addInstalment(
       tenantId,
       assignmentId,
       label: 'Tranche 1',
-      dueDate: new Date(FAR_AHEAD),
+      dueDate: new Date(dueOn),
       amount,
       invoiceId,
     },

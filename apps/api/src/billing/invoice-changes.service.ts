@@ -56,7 +56,11 @@ export class InvoiceChangesService {
     return this.describe(invoice);
   }
 
-  /** Moves the due date, or changes the notes. The rest of an invoice does not change. */
+  /**
+   * Moves the due date, or changes the notes. The rest of an invoice does not change.
+   * What it bills moves with it: a family given more time is neither listed among the
+   * unpaid fees nor reminded.
+   */
   async update(
     user: AuthenticatedUser,
     id: string,
@@ -85,6 +89,12 @@ export class InvoiceChangesService {
         meta,
         tx,
       );
+      if (changes.fields.includes('dueDate')) {
+        await tx.feeInstallment.updateMany({
+          where: { tenantId, invoiceId: id },
+          data: { dueDate },
+        });
+      }
       return tx.invoice.update({
         where: { id },
         data: { dueDate, notes },

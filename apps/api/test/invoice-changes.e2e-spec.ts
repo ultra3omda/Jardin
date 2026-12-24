@@ -6,7 +6,7 @@
 import { type Class, type Invoice, type Student, type Tenant, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { addInstalment, addInvoice } from './support/invoice-rows';
+import { addInstalment, addInvoice, FAR_AHEAD, LONG_AGO } from './support/invoice-rows';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const TYPED = {
@@ -53,6 +53,16 @@ describe('Changes made to an invoice (e2e)', () => {
     harness.prisma.invoice.findUniqueOrThrow({ where: { id } });
   const noticesOf = ({ user }: Account) =>
     harness.prisma.notification.findMany({ where: { userId: user.id } });
+  /** The instalments of Lina that "Impayés" calls late, hence that a reminder would speak of. */
+  const lateInstalments = async (): Promise<string[]> => {
+    const { body } = await harness
+      .as(director)
+      .get(`/api/billing/unpaid?studentId=${lina.id}`)
+      .expect(200);
+    return (body as { installmentId: string; overdue: boolean }[])
+      .filter(({ overdue }) => overdue)
+      .map(({ installmentId }) => installmentId);
+  };
 
   describe('creating', () => {
     it('adds up its lines to the millime, and is written in the journal', async () => {
@@ -130,6 +140,26 @@ describe('Changes made to an invoice (e2e)', () => {
         },
       });
       expect(JSON.stringify(trace.metadata)).not.toContain('Avant');
+    });
+
+    it('gives as much time for the instalments it bills: the family is no longer called late', async () => {
+      const invoice = await addInvoice(harness, school, { studentId: lina.id, dueOn: LONG_AGO });
+      const late = await addInstalment(harness, invoice, 100, { dueOn: LONG_AGO });
+      expect(await lateInstalments()).toEqual([late.installmentId]);
+
+      await change(invoice, { dueDate: FAR_AHEAD }).expect(200);
+
+      expect(await lateInstalments()).toEqual([]);
+    });
+
+    it('leaves the dates of its instalments alone when only the notes change', async () => {
+      // One invoice for several instalments is due on the day of the last one.
+      const invoice = await addInvoice(harness, school, { studentId: lina.id, dueOn: FAR_AHEAD });
+      const late = await addInstalment(harness, invoice, 100, { dueOn: LONG_AGO });
+
+      await change(invoice, { dueDate: FAR_AHEAD, notes: 'Vu avec la famille' }).expect(200);
+
+      expect(await lateInstalments()).toEqual([late.installmentId]);
     });
 
     it('leaves no trace when nothing changes', async () => {
