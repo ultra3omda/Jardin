@@ -22,7 +22,7 @@ Aucun mot de passe n'est demandé :
 | | Parent | `parent-primary` | `parent@demo-ecole.klasso.tn` | Salma Ben Ali |
 | | Personnel | `staff` | `staff@demo-ecole.klasso.tn` | Omar Mansour |
 | Démo Jardin Les Pétales (`demo-maternelle`) | Direction | `admin-kindergarten` | `admin@demo-maternelle.klasso.tn` | Yasmine Trabelsi |
-| | Animatrice | `teacher-kindergarten` | `anim@demo-maternelle.klasso.tn` | Leila Marzouki |
+| | Animateur | `teacher-kindergarten` | `anim@demo-maternelle.klasso.tn` | Leila Marzouki |
 | | Parent | `parent-kindergarten` | `parent@demo-maternelle.klasso.tn` | Fatma Zouari |
 | | Personnel | `staff-kindergarten` | `staff@demo-maternelle.klasso.tn` | Nour Hamdi |
 

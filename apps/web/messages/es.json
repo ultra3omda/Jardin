@@ -536,17 +536,17 @@
   "demo": {
     "notice": "Datos compartidos, borrados cada noche: no introduzcas ningún dato real.",
     "title": "Cuentas de demostración",
-    "intro": "Elige una escuela y luego un rol: la demostración se abre sin contraseña.",
-    "schoolLabel": "Escuela de demostración",
+    "intro": "Elige un centro y luego un rol: la demostración se abre sin contraseña.",
+    "schoolLabel": "Centro de demostración",
     "schools": {
       "primary": "Escuela primaria",
       "kindergarten": "Jardín de infancia"
     },
     "roles": {
       "management": "Dirección",
-      "teacher": "Docente",
-      "educator": "Educadora",
-      "parent": "Padre o madre",
+      "teacher": "Profesor",
+      "educator": "Educador",
+      "parent": "Familiar",
       "staff": "Personal"
     }
   }

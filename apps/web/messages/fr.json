@@ -536,8 +536,8 @@
   "demo": {
     "notice": "Données partagées, effacées chaque nuit : n'entrez aucune donnée réelle.",
     "title": "Comptes de démonstration",
-    "intro": "Choisissez une école, puis un rôle : la démonstration s'ouvre sans mot de passe.",
-    "schoolLabel": "École de démonstration",
+    "intro": "Choisissez un établissement, puis un rôle : la démonstration s'ouvre sans mot de passe.",
+    "schoolLabel": "Établissement de démonstration",
     "schools": {
       "primary": "École primaire",
       "kindergarten": "Jardin d'enfants"
@@ -545,7 +545,7 @@
     "roles": {
       "management": "Direction",
       "teacher": "Enseignant",
-      "educator": "Animatrice",
+      "educator": "Animateur",
       "parent": "Parent",
       "staff": "Personnel"
     }

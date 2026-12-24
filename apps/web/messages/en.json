@@ -543,9 +543,9 @@
       "kindergarten": "Kindergarten"
     },
     "roles": {
-      "management": "Management",
+      "management": "School management",
       "teacher": "Teacher",
-      "educator": "Kindergarten teacher",
+      "educator": "Educator",
       "parent": "Parent",
       "staff": "Staff"
     }

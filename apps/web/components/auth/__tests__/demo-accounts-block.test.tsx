@@ -31,7 +31,7 @@ const ACCOUNTS = [
   [PRIMARY, 'Parent', 'parent-primary'],
   [PRIMARY, 'Personnel', 'staff'],
   [KINDERGARTEN, 'Direction', 'admin-kindergarten'],
-  [KINDERGARTEN, 'Animatrice', 'teacher-kindergarten'],
+  [KINDERGARTEN, 'Animateur', 'teacher-kindergarten'],
   [KINDERGARTEN, 'Parent', 'parent-kindergarten'],
   [KINDERGARTEN, 'Personnel', 'staff-kindergarten'],
 ];
@@ -103,7 +103,7 @@ describe('the demo accounts of the login page', () => {
 
     expect(shown()).toEqual(['Direction', 'Enseignant', 'Parent', 'Personnel']);
     await userEvent.click(screen.getByRole('tab', { name: KINDERGARTEN }));
-    expect(shown()).toEqual(['Direction', 'Animatrice', 'Parent', 'Personnel']);
+    expect(shown()).toEqual(['Direction', 'Animateur', 'Parent', 'Personnel']);
   });
 
   it('open one at a time', async () => {

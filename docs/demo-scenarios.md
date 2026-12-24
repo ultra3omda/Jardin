@@ -72,7 +72,7 @@ transport. Les réservations du prochain jour d'école sont déjà là.
   Zouari.
 - Les impayés, la caisse, l'équipe et les menus, comme à l'école primaire.
 
-### Animatrice : Leila Marzouki
+### Animateur : Leila Marzouki
 
 Elle a la Petite Section, sept enfants.
 
