@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { R2Service } from '../common/r2/r2.service';
 import { CalendarService } from './calendar.service';
@@ -15,6 +16,7 @@ function serverWith(publicUrl?: string) {
     {} as PrismaService,
     { signedPutUrl } as unknown as R2Service,
     { get } as unknown as ConfigService,
+    {} as AuditTrailService,
   );
   return { service, signedPutUrl };
 }

@@ -8,6 +8,8 @@ import {
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { compareByName } from '../students/student-name-search';
 import {
@@ -24,7 +26,10 @@ import type { AppointmentSlotDto, CreateSlotDto } from './dto/appointments.dto';
 /** The times at which families may meet the people of the school. */
 @Injectable()
 export class AppointmentSlotsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditTrail: AuditTrailService,
+  ) {}
 
   /** For whom this member of the team may open a slot. */
   async staff(user: AuthenticatedUser): Promise<Person[]> {
@@ -87,19 +92,25 @@ export class AppointmentSlotsService {
     });
   }
 
-  async takeBack(id: string, user: AuthenticatedUser): Promise<void> {
+  async takeBack(id: string, user: AuthenticatedUser, meta: RequestMeta): Promise<void> {
     const slot = await this.prisma.appointmentSlot.findFirst({
       where: { id, ...slotsFor(user), NOT: TAKEN_BACK },
-      select: { appointment: { select: { id: true } } },
+      select: { staffUserId: true, startsAt: true, appointment: { select: { id: true } } },
     });
     if (!slot) throw new NotFoundException(REFUSALS.slotNotFound);
 
     const free = { id, tenantId: user.tenantId!, isBooked: false };
-    // Deleting the slot would delete the cancelled appointment that the family still sees.
-    const { count } = slot.appointment
-      ? await this.prisma.appointmentSlot.updateMany({ where: free, data: { isBooked: true } })
-      : await this.prisma.appointmentSlot.deleteMany({ where: free });
-    if (count === 0) throw new ConflictException(REFUSALS.slotBooked);
+    await this.prisma.$transaction(async (tx) => {
+      // Deleting the slot would delete the cancelled appointment that the family still sees.
+      const { count } = slot.appointment
+        ? await tx.appointmentSlot.updateMany({ where: free, data: { isBooked: true } })
+        : await tx.appointmentSlot.deleteMany({ where: free });
+      if (count === 0) throw new ConflictException(REFUSALS.slotBooked);
+      const { staffUserId, startsAt } = slot;
+      const metadata = { slotId: id, staffUserId, startsAt: startsAt.toISOString() };
+      const event = { action: 'appointment_slot.deleted', resource: 'appointment_slot', metadata };
+      await this.auditTrail.record(event, user, meta, tx);
+    });
   }
 
   private team(tenantId: string): Promise<Person[]> {

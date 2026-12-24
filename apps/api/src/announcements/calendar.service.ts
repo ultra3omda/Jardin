@@ -8,7 +8,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 
+import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { schoolYearToday } from '../classes/class-lookup';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { R2Service } from '../common/r2/r2.service';
 import { CreateEventDto } from './dto/calendar.dto';
@@ -55,6 +58,7 @@ export class CalendarService {
     private readonly prisma: PrismaService,
     private readonly r2: R2Service,
     private readonly config: ConfigService,
+    private readonly auditTrail: AuditTrailService,
   ) {}
 
   /** The events of a school year, the one in progress unless another is asked for. */
@@ -89,12 +93,22 @@ export class CalendarService {
     });
   }
 
-  async remove(tenantId: string, id: string) {
-    const e = await this.prisma.schoolCalendarEvent.findFirst({
-      where: { id, tenantId, deletedAt: null },
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta) {
+    const removed = await this.prisma.schoolCalendarEvent.findFirst({
+      where: { id, tenantId: user.tenantId!, deletedAt: null },
     });
-    if (!e) throw new NotFoundException(EVENT_NOT_FOUND);
-    await this.prisma.schoolCalendarEvent.update({ where: { id }, data: { deletedAt: new Date() } });
+    if (!removed) throw new NotFoundException(EVENT_NOT_FOUND);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.schoolCalendarEvent.update({ where: { id }, data: { deletedAt: new Date() } });
+      const metadata = {
+        eventId: id,
+        title: removed.title,
+        startDate: dayOf(removed.startDate),
+        endDate: dayOf(removed.endDate),
+      };
+      const event = { action: 'calendar_event.deleted', resource: 'calendar_event', metadata };
+      await this.auditTrail.record(event, user, meta, tx);
+    });
   }
 
   /** URL signée pour joindre un PDF de circulaire. */

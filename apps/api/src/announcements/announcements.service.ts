@@ -8,6 +8,8 @@ import { createId } from '@paralleldrive/cuid2';
 import { type Announcement, AnnouncementKind, type Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
@@ -32,6 +34,7 @@ export class AnnouncementsService {
     private readonly prisma: PrismaService,
     private readonly publisher: AnnouncementPublisher,
     private readonly tenantContext: TenantContextService,
+    private readonly auditTrail: AuditTrailService,
   ) {}
 
   async list(query: PageQueryDto, user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
@@ -113,9 +116,14 @@ export class AnnouncementsService {
     return toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    await this.findToChange(id, user);
-    await this.prisma.announcement.update({ where: { id }, data: { deletedAt: new Date() } });
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+    const { title, authorId } = await this.findToChange(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.announcement.update({ where: { id }, data: { deletedAt: new Date() } });
+      const metadata = { announcementId: id, title, authorId };
+      const event = { action: 'announcement.deleted', resource: 'announcement', metadata };
+      await this.auditTrail.record(event, user, meta, tx);
+    });
   }
 
   /** The announcement, when the caller wrote it or belongs to the direction. */

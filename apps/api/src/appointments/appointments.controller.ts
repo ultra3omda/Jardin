@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { PageQueryDto } from '../student-health/shared/list-page';
 import { AppointmentSlotsService } from './appointment-slots.service';
 import { AppointmentsService } from './appointments.service';
@@ -90,8 +93,12 @@ export class AppointmentsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
   @ApiOperation({ summary: 'Takes back a slot that nobody has booked' })
-  takeSlotBack(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.slots.takeBack(id, u);
+  takeSlotBack(
+    @CurrentUser() u: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.slots.takeBack(id, u, getRequestMeta(req));
   }
 
   // ─── Parent ─────────────────────────────────────────────────────────────────
