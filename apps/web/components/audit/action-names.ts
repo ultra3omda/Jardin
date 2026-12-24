@@ -68,7 +68,6 @@ const GROUPS: [beginning: string, label: string][] = [
   ['import.', 'Imports'],
   ['users.', 'Comptes'],
   ['auth.', 'Connexions'],
-  ['demo.', 'Démonstration'],
   ['onboarding.', 'Établissement'],
   ['ops.', 'Interventions de Klasso'],
 ];
@@ -183,7 +182,6 @@ const NAMES: Record<string, string> = {
   'auth.email.verification_sent': 'Lien de confirmation envoyé',
   'auth.email.verified': 'Adresse e-mail confirmée',
   'auth.token_reuse_detected': 'Appareils déconnectés par sécurité',
-  'demo.login': 'Visite de démonstration',
 
   'onboarding.completed': "Fiche de l'école remplie",
   'ops.tenant_admin.password_set': 'Mot de passe de la direction remplacé',

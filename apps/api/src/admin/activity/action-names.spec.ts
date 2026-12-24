@@ -12,7 +12,7 @@ const BEGINNING = /action: `([a-z_]+\.)\$\{/g;
 /** Settings, files and hosts look the same. */
 const NOT_AN_ACTION = /^(app|database|email|req|sms)\.|\.(invalid|io|json|tn)$/;
 /** Traces of the platform, and the renewals of sessions: the journal of a school leaves them out. */
-const OF_THE_PLATFORM = /^(admin\.|commercial\.|ops\.super_admin\.|demo\.(?!login$)|auth\.refresh)/;
+const OF_THE_PLATFORM = /^(admin\.|commercial\.|ops\.super_admin\.|demo\.|auth\.refresh)/;
 
 function sourcesIn(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

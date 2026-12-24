@@ -25,6 +25,7 @@ export const PLATFORM_ACTION_NAMES: Record<string, string> = {
   'commercial.contract.upload_issued': "Envoi d'un contrat préparé",
   'commercial.organization.created': 'École inscrite',
   'demo.confirmed': 'Demande de démo : accusé de réception envoyé',
+  'demo.login': 'Visite de démonstration',
   'demo.requested': 'Démo demandée',
   'demo.status_changed': 'Demande de démo suivie',
   'ops.super_admin.password_reset': 'Mot de passe de la plateforme changé par la maintenance',

@@ -3,6 +3,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { UserRole, type Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
+import { DemoSchoolsService } from '../../common/demo/demo-schools.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   type ActivityPersonDto,
@@ -13,8 +14,14 @@ import {
 } from './dto/school-activity.dto';
 import { detailsForSchool, idsIn } from './trace-details';
 
-/** Open pages renew their session by themselves, several times an hour: nobody does it. */
-const RENEWALS = { action: { startsWith: 'auth.refresh' } } satisfies Prisma.AuditLogWhereInput;
+/**
+ * Open pages renew their session by themselves, several times an hour: nobody does it. The
+ * visits of a public demonstration are for Klasso: they would hide what its team did.
+ */
+const LEFT_OUT = [
+  { action: { startsWith: 'auth.refresh' } },
+  { action: 'demo.login' },
+] satisfies Prisma.AuditLogWhereInput[];
 
 const PERSON = { id: true, firstName: true, lastName: true } satisfies Prisma.UserSelect;
 const WITH_ACTOR = {
@@ -26,7 +33,10 @@ type Trace = Prisma.AuditLogGetPayload<{ include: typeof WITH_ACTOR }>;
 /** Who did what at a school, for its director. */
 @Injectable()
 export class SchoolActivityService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly demoSchools: DemoSchoolsService,
+  ) {}
 
   async list(
     user: AuthenticatedUser,
@@ -35,7 +45,7 @@ export class SchoolActivityService {
     const tenantId = schoolOf(user);
     const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = query;
     const where = await this.whatIsAsked(tenantId, query);
-    const [traces, total] = await Promise.all([
+    const [traces, total, isDemo] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
         include: WITH_ACTOR,
@@ -44,8 +54,9 @@ export class SchoolActivityService {
         take: pageSize,
       }),
       this.prisma.auditLog.count({ where }),
+      this.demoSchools.isDemo(tenantId),
     ]);
-    const items = traces.map((trace) => toActivity(trace, tenantId));
+    const items = traces.map((trace) => toActivity(trace, { tenantId, isDemo }));
     const ids = items.flatMap(({ details }) => idsIn(details as Prisma.JsonObject));
     return { items, names: await this.namesOf(tenantId, ids), total, page, pageSize };
   }
@@ -53,7 +64,7 @@ export class SchoolActivityService {
   async people(user: AuthenticatedUser): Promise<ActivityPersonDto[]> {
     const tenantId = schoolOf(user);
     const people = await this.prisma.user.findMany({
-      where: { tenantId, auditLogs: { some: { tenantId, NOT: RENEWALS } } },
+      where: { tenantId, auditLogs: { some: { tenantId, NOT: LEFT_OUT } } },
       select: { ...PERSON, role: true },
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
@@ -71,7 +82,7 @@ export class SchoolActivityService {
     const timeZone = school?.timezone ?? DEFAULT_TIME_ZONE;
     return {
       tenantId,
-      NOT: RENEWALS,
+      NOT: LEFT_OUT,
       ...(personId && { userId: personId }),
       ...(action && { action: { startsWith: action } }),
       createdAt: {
@@ -112,16 +123,21 @@ function schoolOf({ tenantId }: AuthenticatedUser): string {
 const fullName = ({ firstName, lastName }: { firstName: string; lastName: string }): string =>
   `${firstName} ${lastName}`.trim();
 
-function toActivity(trace: Trace, tenantId: string): SchoolActivityDto {
+function toActivity(
+  trace: Trace,
+  { tenantId, isDemo }: { tenantId: string; isDemo: boolean },
+): SchoolActivityDto {
   const { id, action, resource, ip, createdAt, user } = trace;
   // Somebody of Klasso acts for the platform, not as a person of the school.
   const actor = user?.tenantId === tenantId ? user : null;
+  // The visitors of a demo school share its accounts: none may learn where the others come from.
+  const showsAddress = !isDemo && actor !== null && actor.role !== UserRole.PARENT;
   return {
     id,
     action,
     resource,
     actor: actor && { id: actor.id, name: fullName(actor), role: actor.role },
-    ip: actor && actor.role !== UserRole.PARENT ? ip : null,
+    ip: showsAddress ? ip : null,
     ...detailsForSchool(trace),
     createdAt: createdAt.toISOString(),
   };

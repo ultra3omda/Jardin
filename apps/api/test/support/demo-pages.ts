@@ -66,6 +66,12 @@ function schoolPages({ clock, classId }: Visit): DemoPage[] {
       path: 'grade-periods',
       shows: isOfThisYear,
     },
+    {
+      page: 'settings/activity',
+      roles: DIRECTION,
+      path: 'audit',
+      shows: (rows) => all(rows, ({ createdAt }) => on(createdAt) >= addDays(clock.today, -LATELY)),
+    },
     { page: 'hr', roles: TEAM, path: 'hr/contracts' },
     { page: 'hr', roles: TEAM, path: 'hr/payslips' },
     {
