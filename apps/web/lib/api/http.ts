@@ -31,7 +31,10 @@ export function authHeaders(token: string): Record<string, string> {
  * `null` and not `undefined`, which TanStack Query takes for a failed query.
  */
 export async function apiOk<T>(res: Response): Promise<T> {
-  const text = await res.text();
+  // An answer that is cut short is no answer.
+  const text = await res.text().catch(() => {
+    throw apiFailure(NO_ANSWER_STATUS, NETWORK_ERROR);
+  });
   const body = parseJson(text);
   if (!res.ok) throw apiFailure(res.status, refusalCode(body), body);
   if (body === undefined) throw apiFailure(res.status, INVALID_ANSWER, text);

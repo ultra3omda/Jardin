@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-import { ApiError, NO_ANSWER_STATUS } from './api-error';
+import { ApiError, INVALID_ANSWER, NO_ANSWER_STATUS } from './api-error';
 
 /**
  * What shows money. A write in one of them changes what the others say: a payment in cash
@@ -33,11 +33,17 @@ export function useMoneyWrite<Input, Answer>(
 
 const SERVER_ERROR = 500;
 
+/** Thrown when what became of a write cannot be looked up: nobody knows more than before. */
+export class UnknownOutcome extends Error {}
+
 /**
  * No answer came, or not from the API: the money may be recorded all the same. Whoever sends it
  * again must look first.
  */
 export function mayBeRecorded(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return false;
-  return error.status === NO_ANSWER_STATUS || (error.status >= SERVER_ERROR && !error.code);
+  if (!(error instanceof ApiError)) return error instanceof UnknownOutcome;
+  const { status, code } = error;
+  return (
+    status === NO_ANSWER_STATUS || code === INVALID_ANSWER || (status >= SERVER_ERROR && !code)
+  );
 }

@@ -6,30 +6,19 @@ import { useEffect, useRef } from 'react';
 import { DownloadPdf } from '@/components/billing/download-pdf';
 import { Button } from '@/components/ui/button';
 import { ModalActions } from '@/components/ui/modal';
-import { receiptPath, type Invoice, type InvoicePayment } from '@/lib/api/billing';
+import { receiptPath } from '@/lib/api/billing';
 import { numberOf } from '@/lib/billing/invoice-name';
+import type { Received } from '@/lib/billing/receive-payment';
 import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-interface Props {
-  before: Invoice;
-  after: Invoice;
-  onClose: () => void;
-}
-
-/** The payment that was just recorded: the one that was not there before. */
-function lastOf({ before, after }: Pick<Props, 'before' | 'after'>): InvoicePayment | undefined {
-  const known = new Set(before.payments.map(({ id }) => id));
-  return after.payments.filter(({ id }) => !known.has(id)).at(-1);
-}
-
-export function PaymentReceived({ before, after, onClose }: Props) {
+/** What was just recorded, what is left to pay, and the receipt for the family. */
+export function PaymentReceived({ invoice, payment, onClose }: Received & { onClose: () => void }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
   const { dayOf, money } = useFormats();
-  const { balance, currency } = after;
-  const number = useInvoiceNumber()(after);
-  const payment = lastOf({ before, after });
+  const { balance, currency } = invoice;
+  const number = useInvoiceNumber()(invoice);
 
   // The form that had the focus is gone: this is read next.
   const news = useRef<HTMLDivElement>(null);
@@ -50,8 +39,8 @@ export function PaymentReceived({ before, after, onClose }: Props) {
         </Button>
         {payment && (
           <DownloadPdf
-            path={receiptPath(after.id, payment.id)}
-            name={t('receiptName', { day: dayOf(payment.paidAt), number: numberOf(after) })}
+            path={receiptPath(invoice.id, payment.id)}
+            name={t('receiptName', { day: dayOf(payment.paidAt), number: numberOf(invoice) })}
             label={t('receipt')}
             notDownloaded={t('receiptNotDownloaded')}
           />

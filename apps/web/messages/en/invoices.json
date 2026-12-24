@@ -81,7 +81,7 @@
   "stillLeft": "{amount} is left to pay.",
   "noTill": "No cash desk is open: this cash is not counted in any of them.",
   "notReceived": "The payment has not been recorded.",
-  "maybeReceived": "We do not know whether the payment was recorded. Before trying again, look at the payments of the invoice.",
+  "maybeReceived": "We do not know whether the payment was recorded. Press “Record” again: it will not be counted twice.",
   "undo": "Cancel the payment",
   "undoQuestion": "Cancel the payment of {amount}?",
   "undoText": "This amount becomes due again on the invoice.",
