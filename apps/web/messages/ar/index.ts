@@ -12,6 +12,7 @@ import conversations from './conversations.json';
 import cookies from './cookies.json';
 import discipline from './discipline.json';
 import evaluations from './evaluations.json';
+import fees from './fees.json';
 import fields from './fields.json';
 import health from './health.json';
 import homework from './homework.json';
@@ -29,6 +30,7 @@ import students from './students.json';
 import subjects from './subjects.json';
 import terms from './terms.json';
 import transport from './transport.json';
+import unpaid from './unpaid.json';
 
 const messages = {
   ...old,
@@ -45,6 +47,7 @@ const messages = {
   cookies,
   discipline,
   evaluations,
+  fees,
   fields,
   health,
   homework,
@@ -62,6 +65,7 @@ const messages = {
   subjects,
   terms,
   transport,
+  unpaid,
 };
 
 export default messages;

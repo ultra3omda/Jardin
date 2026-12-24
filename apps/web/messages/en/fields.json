@@ -9,6 +9,7 @@
     "phone": "A phone number has at least 8 digits.",
     "link": "This web address looks incomplete. Check it.",
     "number": "Write a number.",
+    "decimals": "Write no more than three decimals.",
     "wholeNumber": "Write a whole number.",
     "atLeast": "Write {min} or more.",
     "moreThan": "Write a number greater than {min}.",

@@ -9,6 +9,7 @@
     "phone": "Un número de teléfono tiene al menos 8 cifras.",
     "link": "Esta dirección web parece incompleta. Revísala.",
     "number": "Escribe un número.",
+    "decimals": "Escribe tres decimales como máximo.",
     "wholeNumber": "Escribe un número entero.",
     "atLeast": "Escribe {min} o más.",
     "moreThan": "Escribe un número mayor que {min}.",
