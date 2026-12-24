@@ -29,9 +29,7 @@ export function PdfButton({ path, fileName, label, spoken, problem }: PdfButtonP
         loading={opening.isPending}
         onPress={() => opening.mutate()}
       />
-      {opening.error ? (
-        <Notice tone="error" text={`${problem} ${opening.error.message}`} />
-      ) : null}
+      {opening.error ? <Notice tone="error" text={`${problem} ${opening.error.message}`} /> : null}
     </View>
   );
 }
