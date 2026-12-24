@@ -203,6 +203,17 @@ describe('the printed invoice', () => {
     expect(byHand).not.toContain('Règlements reçus');
   });
 
+  it('prints each paragraph of its notes apart: one may be in French, the next in Arabic', async () => {
+    const lines = await invoiceLines({ notes: 'Payable en deux fois.\n\nيُدفع على مرتين.' });
+
+    const first = lines.indexOf('Notes') + 1;
+    expect(lines.slice(first, first + 3)).toEqual([
+      'Payable en deux fois.',
+      ' ',
+      'يُدفع على مرتين.',
+    ]);
+  });
+
   it('writes amounts with characters that the fonts of a PDF have', async () => {
     const markup = await render(
       buildInvoiceDocument(primitives, toInvoicePage(invoice(), PRINTED)),

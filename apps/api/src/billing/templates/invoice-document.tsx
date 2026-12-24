@@ -114,10 +114,16 @@ export function buildInvoiceDocument(
         {notes ? (
           <View style={styles.notes}>
             <Text style={styles.blockTitle}>Notes</Text>
-            <Text>{notes}</Text>
+            {paragraphsOf(notes).map((paragraph, index) => (
+              <Text key={index}>{paragraph}</Text>
+            ))}
           </View>
         ) : null}
       </>
     );
   });
 }
+
+/** Printed one by one, because a text takes the direction of its first letter. */
+const paragraphsOf = (notes: string): string[] =>
+  notes.split(/\r?\n/).map((paragraph) => paragraph || ' ');

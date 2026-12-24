@@ -58,8 +58,7 @@ describe('the suppliers', () => {
     expect(table).toHaveTextContent('71 000 000');
     expect(table).toHaveTextContent('contact@papeterie.example');
     expect(table).toHaveTextContent('1234567A');
-    // In its own direction, whatever the language of the page.
-    expect(screen.getByText('Livre le mardi.').tagName).toBe('BDI');
+    expect(table).toHaveTextContent('Livre le mardi.');
   });
 
   it('are added with their name', async () => {

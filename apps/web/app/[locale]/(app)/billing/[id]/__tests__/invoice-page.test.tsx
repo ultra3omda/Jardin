@@ -295,7 +295,7 @@ describe('an invoice written in French, on an Arabic page', () => {
       partPaid({ notes: 'Payable en deux fois.', payments: [payment({ notes: 'Reçu à part.' })] }),
     );
     for (const note of ['Payable en deux fois.', 'Reçu à part.']) {
-      expect(screen.getByText(note).tagName).toBe('BDI');
+      expect(screen.getByText(note)).toHaveAttribute('dir', 'auto');
     }
   });
 });

@@ -73,8 +73,9 @@ qui compte s'écrit `count` et `count_plural` (`count_0` à `count_5` en arabe),
 - Un numéro ou une référence passé comme variable à une phrase va par `asWritten` de
   `@ecole-saas/shared` : sans lui, « الفاتورة 2026-000123 » s'affiche `000123-2026`. Pas dans le nom
   d'un fichier, ni dans ce qui est envoyé à l'API.
-- Une note tapée par quelqu'un s'affiche dans un `<bdi>` : en français sur une page arabe, elle garde
-  son point final à sa place.
+- Un texte tapé par quelqu'un (note, motif, message) s'affiche avec `WrittenText`
+  (`components/ui/written-text`) : il garde ses retours à la ligne, et chaque paragraphe suit le sens
+  de sa langue.
 
 ## Le ton
 

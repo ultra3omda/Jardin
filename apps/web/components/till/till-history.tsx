@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { WrittenText } from '@/components/ui/written-text';
 import type { Closure, OpenTill } from '@/lib/api/cash-register';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -26,11 +27,7 @@ export function TillHistory({ till }: { till: OpenTill | Closure }) {
             : t('closedOn', { moment: moment(closedAt) })}
         </p>
       )}
-      {notes && (
-        <p className="max-w-prose whitespace-pre-line text-navy-900">
-          <bdi>{notes}</bdi>
-        </p>
-      )}
+      {notes && <WrittenText className="max-w-prose text-navy-900">{notes}</WrittenText>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Expense } from '@/lib/api/cash-register';
 import { usePaymentWords } from '@/lib/billing/use-payment-words';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -50,11 +51,7 @@ function ExpenseRow({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { e
       <DataCell className="whitespace-nowrap">{day(paidAt)}</DataCell>
       <DataCell>
         <p className="font-medium text-navy-900">{category}</p>
-        {notes && (
-          <p className="whitespace-pre-line text-muted-foreground">
-            <bdi>{notes}</bdi>
-          </p>
-        )}
+        {notes && <WrittenText className="text-muted-foreground">{notes}</WrittenText>}
       </DataCell>
       <DataCell>
         {supplierName && isSupplierDeleted

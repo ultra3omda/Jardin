@@ -7,6 +7,7 @@ import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { QuestionModal } from '@/components/crud/question-modal';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { WrittenText } from '@/components/ui/written-text';
 import { deleteSupplier, useSuppliers, type Supplier } from '@/lib/api/cash-register';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -78,9 +79,9 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
           <DataCell className="font-medium text-navy-900">
             {supplier.name}
             {supplier.notes && (
-              <p className="whitespace-pre-line font-normal text-muted-foreground">
-                <bdi>{supplier.notes}</bdi>
-              </p>
+              <WrittenText className="font-normal text-muted-foreground">
+                {supplier.notes}
+              </WrittenText>
             )}
           </DataCell>
           <DataCell className="whitespace-nowrap" dir="ltr">

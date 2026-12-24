@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Invoice, InvoicePayment } from '@/lib/api/billing';
 import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -65,9 +66,7 @@ export function InvoiceView({ invoice, back, actions, onUndo }: Props) {
       </Section>
       {notes && (
         <Section title={t('notes')}>
-          <p className="max-w-prose whitespace-pre-line text-sm">
-            <bdi>{notes}</bdi>
-          </p>
+          <WrittenText className="max-w-prose text-sm">{notes}</WrittenText>
         </Section>
       )}
     </div>

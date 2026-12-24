@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WrittenText } from '@/components/ui/written-text';
 import { receiptPath, type Invoice, type InvoicePayment } from '@/lib/api/billing';
 import { numberOf } from '@/lib/billing/invoice-name';
 import { usePaymentWords } from '@/lib/billing/use-payment-words';
@@ -97,11 +98,7 @@ function PaymentDetails({ payment }: { payment: InvoicePayment }) {
           {detail}
         </p>
       ))}
-      {notes && (
-        <p className="whitespace-pre-line text-muted-foreground">
-          <bdi>{notes}</bdi>
-        </p>
-      )}
+      {notes && <WrittenText className="text-muted-foreground">{notes}</WrittenText>}
     </>
   );
 }
