@@ -34,5 +34,6 @@
     "withoutParent": "{schoolType, select, kindergarten {{count, plural, one {{count} niño: ningún familiar tiene cuenta. Vincula a uno desde su ficha.} other {{count} niños: ningún familiar tiene cuenta. Vincula a uno desde sus fichas.}}} other {{count, plural, one {{count} alumno: ningún familiar tiene cuenta. Vincula a uno desde su ficha.} other {{count} alumnos: ningún familiar tiene cuenta. Vincula a uno desde sus fichas.}}}}",
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} niño: ya no hay nada vencido.} other {{count} niños: ya no hay nada vencido.}}} other {{count, plural, one {{count} alumno: ya no hay nada vencido.} other {{count} alumnos: ya no hay nada vencido.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} niño que se fue: su familia ya no recibe mensajes.} other {{count} niños que se fueron: sus familias ya no reciben mensajes.}}} other {{count, plural, one {{count} antiguo alumno: su familia ya no recibe mensajes.} other {{count} antiguos alumnos: sus familias ya no reciben mensajes.}}}}"
-  }
+  },
+  "result": "Resultado"
 }

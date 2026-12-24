@@ -34,5 +34,6 @@
     "withoutParent": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.} other {{count} enfants : aucun parent n'a de compte. Rattachez-en un depuis leur fiche.}}} other {{count, plural, one {{count} élève : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.} other {{count} élèves : aucun parent n'a de compte. Rattachez-en un depuis leur fiche.}}}}",
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant : plus rien n'est en retard.} other {{count} enfants : plus rien n'est en retard.}}} other {{count, plural, one {{count} élève : plus rien n'est en retard.} other {{count} élèves : plus rien n'est en retard.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant parti : ses parents ne reçoivent plus de messages.} other {{count} enfants partis : leurs parents ne reçoivent plus de messages.}}} other {{count, plural, one {{count} ancien élève : ses parents ne reçoivent plus de messages.} other {{count} anciens élèves : leurs parents ne reçoivent plus de messages.}}}}"
-  }
+  },
+  "result": "Résultat"
 }

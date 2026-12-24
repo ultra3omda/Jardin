@@ -34,5 +34,6 @@
     "withoutParent": "{schoolType, select, kindergarten {{count, plural, one {{count} child: no parent has an account. Link one from the child's file.} other {{count} children: no parent has an account. Link one from their files.}}} other {{count, plural, one {{count} student: no parent has an account. Link one from the student's file.} other {{count} students: no parent has an account. Link one from their files.}}}}",
     "notDue": "{schoolType, select, kindergarten {{count, plural, one {{count} child: nothing is overdue any more.} other {{count} children: nothing is overdue any more.}}} other {{count, plural, one {{count} student: nothing is overdue any more.} other {{count} students: nothing is overdue any more.}}}}",
     "left": "{schoolType, select, kindergarten {{count, plural, one {{count} child who left: the parents no longer get messages.} other {{count} children who left: their parents no longer get messages.}}} other {{count, plural, one {{count} former student: the parents no longer get messages.} other {{count} former students: their parents no longer get messages.}}}}"
-  }
+  },
+  "result": "Result"
 }
