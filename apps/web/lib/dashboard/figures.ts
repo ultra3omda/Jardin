@@ -10,6 +10,8 @@ export interface Figure {
   /** `null` when there is nothing to count yet: the note then takes its place, and says why. */
   value: string | null;
   note?: string;
+  /** Both in one sentence, where one after the other they are not one to who hears them. */
+  said?: string;
 }
 
 type ReadFigure = (overview: DashboardOverview, words: HomeWords) => Figure;
@@ -66,11 +68,13 @@ function amountDue(
   if (due === null) return notKnown(words);
   if (!pendingPayments) return counted(0, words, t('notes.nothingDue'));
   const currency = t('notes.currency');
+  const amount = formats.money(due);
+  const value = formats.number(due, DINARS);
+  if (!overduePayments) return { value, note: currency, said: amount };
   return {
-    value: formats.number(due, DINARS),
-    note: overduePayments
-      ? t('notes.currencyLate', { currency, count: overduePayments })
-      : currency,
+    value,
+    note: t('notes.currencyLate', { currency, count: overduePayments }),
+    said: t('toDo.amountLate', { amount, count: overduePayments }),
   };
 }
 

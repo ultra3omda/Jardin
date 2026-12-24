@@ -122,5 +122,9 @@
   "andOthers": {
     "people": "{count, plural, one {and {count} other} other {and {count} others}}",
     "incidents": "{count, plural, one {and {count} other} other {and {count} others}}"
+  },
+  "children": {
+    "notLoaded": "The list of your children could not be loaded.",
+    "none": "No child is linked to your account. Ask the school to do it."
   }
 }

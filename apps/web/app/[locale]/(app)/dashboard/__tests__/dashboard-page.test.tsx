@@ -390,7 +390,7 @@ describe('a parent of a primary school', () => {
 
     expect(
       await screen.findByText(
-        'Aucun enfant n’est rattaché à votre compte. Demandez à l’établissement de le faire.',
+        "Aucun enfant n'est rattaché à votre compte. Demandez à l'établissement de le faire.",
       ),
     ).toBeInTheDocument();
   });

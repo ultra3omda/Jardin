@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { KpiConfig } from '@/lib/dashboard/config';
-import { FIGURES } from '@/lib/dashboard/figures';
+import { FIGURES, type Figure } from '@/lib/dashboard/figures';
 import { useHomeWords } from '@/lib/dashboard/use-home-words';
 
 import { KpiCard } from './kpi-card';
@@ -26,8 +26,9 @@ export function FigureCards({ cards, overview }: Props) {
     <div className={GRID}>
       {cards.map(({ figure, ...card }) => {
         const label = words.t(`figures.${figure}`);
-        const { value, note } = FIGURES[figure](overview, words);
-        const said = words.formats.list([value, note].filter((part) => part != null));
+        const read: Figure = FIGURES[figure](overview, words);
+        const { value, note } = read;
+        const said = read.said ?? words.formats.list([value, note].filter((part) => part != null));
         const isKnown = value !== null;
         return (
           <KpiCard

@@ -122,5 +122,9 @@
   "andOthers": {
     "people": "{count, plural, one {y {count} más} other {y {count} más}}",
     "incidents": "{count, plural, one {y {count} más} other {y {count} más}}"
+  },
+  "children": {
+    "notLoaded": "No se ha podido cargar la lista de tus hijos.",
+    "none": "No hay ningún hijo vinculado a tu cuenta. Pide al centro que lo haga."
   }
 }

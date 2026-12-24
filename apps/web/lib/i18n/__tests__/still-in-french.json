@@ -53,7 +53,6 @@
   "components/crud/payslip-component-form.tsx",
   "components/crud/payslip-generate-form.tsx",
   "components/crud/staff-form.tsx",
-  "components/dashboard/children-panel.tsx",
   "components/error-boundary.tsx",
   "components/hr/contract-dialogs.tsx",
   "components/hr/contracts-section.tsx",

@@ -42,7 +42,10 @@ const incidentOf = (type: SecurityIncidentType, location: string | null): Securi
   updatedAt: '',
 });
 
-const PUPILS = ['s1', 's2', 's3'].map((id) => pupil(id, 'لينا', 'الحداد', 'c1'));
+const PUPILS = [null, 'المجموعة الأولى', 'المجموعة الأولى'].map((className, i) => ({
+  ...pupil(`s${i}`, 'لينا', 'الحداد', 'c1'),
+  className,
+}));
 const entryOf = (studentId: string) => ({
   id: `j-${studentId}`,
   studentId,
@@ -91,3 +94,5 @@ readsInArabic('The same in a nursery', { ...inNursery, role: 'SCHOOL_ADMIN' });
 readsInArabic('The first screen of the staff', { ...inSchool, role: 'STAFF' });
 readsInArabic('The first screen of a teacher', { ...inSchool, role: 'TEACHER' });
 readsInArabic('The first screen of an educator', { ...inNursery, role: 'TEACHER' });
+readsInArabic('The first screen of a parent', { ...inSchool, role: 'PARENT' });
+readsInArabic('The first screen of a parent of a nursery', { ...inNursery, role: 'PARENT' });

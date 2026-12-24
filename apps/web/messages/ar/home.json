@@ -122,5 +122,9 @@
   "andOthers": {
     "people": "{count, plural, zero {ولا أحد غيرهم} one {وشخص آخر} two {وشخصان آخران} few {و{count} آخرون} many {و{count} آخرون} other {و{count} آخرون}}",
     "incidents": "{count, plural, zero {ولا حادثة أخرى} one {وحادثة أخرى} two {وحادثتان أخريان} few {و{count} حوادث أخرى} many {و{count} حادثة أخرى} other {و{count} حادثة أخرى}}"
+  },
+  "children": {
+    "notLoaded": "تعذّر تحميل قائمة أبنائك.",
+    "none": "لا يوجد أي طفل مرتبط بحسابك. اطلب من المؤسسة ربطه."
   }
 }

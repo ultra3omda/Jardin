@@ -96,10 +96,19 @@ describe('money', () => {
     ).toEqual({ value: '0', note: 'Aucune facture en retard' });
   });
 
+  it('is heard with its currency, not as a number and then a word', () => {
+    const due = { pendingPayments: 3, amountDue: 150.125 };
+    const heard = (overduePayments: number) =>
+      spaced(read('amountDue', { ...due, overduePayments }).said);
+
+    expect(heard(0)).toBe('150,125 TND');
+    expect(heard(2)).toBe('150,125 TND, dont 2 en retard');
+  });
+
   it('tells a parent what is left to pay, and what is late in it', () => {
     const due = { pendingPayments: 3, amountDue: 150.125, overdueAmount: 50 };
 
-    expect(read('amountDue', { ...due, overduePayments: 0 })).toEqual({
+    expect(read('amountDue', { ...due, overduePayments: 0 })).toMatchObject({
       value: '150,125',
       note: 'TND',
     });
