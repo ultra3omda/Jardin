@@ -43,10 +43,14 @@ const READ_ATTRIBUTES = ['aria-label', 'alt', 'title', 'placeholder'];
 /** Announced as another language, such as the names in the language switcher; keys to press. */
 const LATIN_ON_PURPOSE = '[lang]:not([lang="ar"]), kbd';
 
+/** Written in the page for the browser. */
+const READ_BY_NOBODY = 'script, style';
+
 /** Words in Latin letters that an Arabic reader or screen reader meets in `element`. */
 export function latinWords(element: Element): string[] {
   const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll(LATIN_ON_PURPOSE).forEach((foreign) => foreign.remove());
+  const others = copy.querySelectorAll(`${LATIN_ON_PURPOSE}, ${READ_BY_NOBODY}`);
+  others.forEach((other) => other.remove());
   const labels = READ_ATTRIBUTES.flatMap((name) =>
     Array.from(copy.querySelectorAll(`[${name}]`), (node) => node.getAttribute(name)),
   );
