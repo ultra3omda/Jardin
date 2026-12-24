@@ -7,6 +7,7 @@ import { Button, colors } from '@klasso/ui-mobile';
 import { ConfirmedAction } from '@/components/school-life/confirmed-action';
 import { invoiceInstalments, remindParents, type UnpaidInstalment } from '@/lib/api/fees';
 import { newsOfInvoices, newsOfReminders, type News } from '@/lib/billing/unpaid-news';
+import { formatAmount } from '@/lib/school/money';
 
 interface UnpaidActionsProps {
   /** What is ticked, at least one instalment. */
@@ -18,11 +19,16 @@ interface UnpaidActionsProps {
 const idsOf = (instalments: UnpaidInstalment[]) =>
   instalments.map(({ installmentId }) => installmentId);
 
+/** As the API makes them: one for all that a child owes for one day, whatever the fees. */
+const invoicesFor = (instalments: UnpaidInstalment[]): number =>
+  new Set(instalments.map(({ studentId, dueDate }) => `${studentId} ${dueDate}`)).size;
+
 /** What can be done with what is ticked. Families see it at once, so each action asks first. */
 export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsProps) {
   const { t } = useTranslation();
   const [asked, setAsked] = useState<'invoice' | 'remind' | null>(null);
   const toInvoice = chosen.filter(({ invoiceId }) => invoiceId === null);
+  const toInvoiceTotal = toInvoice.reduce((sum, { amount }) => sum + amount, 0);
   const invoices = [...new Set(chosen.map(({ invoiceId }) => invoiceId))];
   const payable = invoices.length === 1 ? invoices[0] : null;
   const question = { outdates: ['billing'], onClose: () => setAsked(null) };
@@ -57,7 +63,10 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
         <ConfirmedAction
           {...question}
           title={t('unpaid.invoiceQuestion', { count: toInvoice.length })}
-          message={t('unpaid.invoiceText')}
+          message={t('unpaid.invoiceText', {
+            count: invoicesFor(toInvoice),
+            amount: formatAmount(toInvoiceTotal),
+          })}
           confirmLabel={t('unpaid.invoice')}
           notDone={t('unpaid.notInvoiced')}
           act={async () => onInvoiced(newsOfInvoices(await invoiceInstalments(idsOf(toInvoice))))}

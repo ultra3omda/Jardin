@@ -104,8 +104,9 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 
 **De la rentrée au paiement** : un frais se crée dans *Référentiel de frais*, puis s'affecte à une classe
 ou à un niveau, avec ses échéances, dans *Affectations de frais*. Ce qui est en retard se lit dans
-*Impayés* : on y fait la facture, on relance la famille, on encaisse. Une facture hors frais se crée
-dans *Facturation*. Un paiement en espèces n'entre dans la *Caisse du jour* que si elle est ouverte.
+*Impayés* : on y fait les factures (une par élève et par date d'échéance), on relance la famille, on
+encaisse. Une facture hors frais se crée dans *Facturation*. Un paiement en espèces n'entre dans la
+*Caisse du jour* que si elle est ouverte.
 
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les

@@ -39,8 +39,7 @@ export class InvoiceChangesService {
     const isForFamily = !!dto.studentId && (await this.isCurrentStudent(tenantId, dto.studentId));
 
     const invoice = await this.prisma.$transaction(async (tx) => {
-      const created = await createInvoice(tx, {
-        tenantId,
+      const created = await createInvoice(tx, tenantId, {
         studentId: dto.studentId ?? null,
         title: dto.title.trim(),
         dueDate: toDateColumn(dto.dueDate),

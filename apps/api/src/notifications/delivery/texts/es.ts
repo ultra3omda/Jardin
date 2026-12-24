@@ -48,6 +48,13 @@ export const es: NoticeCatalogue = {
     body: `Se ha emitido una nueva factura de ${format.money(amount, currency)} para ${student}.`,
     action: 'Ver la factura',
   }),
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'Nuevas facturas',
+    body:
+      `Se han emitido ${count} facturas para ${student}, por un total de ${format.money(total, currency)}. ` +
+      `Vencen entre el ${format.day(firstDay)} y el ${format.day(lastDay)}.`,
+    action: 'Ver mis facturas',
+  }),
   'payment-reminder': ({ student, total, currency, dues }, format) => {
     const title = 'Recordatorio de pago';
     const left = `Importe pendiente de pago de ${student}: ${format.money(total, currency)}.`;

@@ -26,8 +26,7 @@ describe('The number of an invoice (e2e)', () => {
   /** An invoice written by another part of the API, in its own transaction. */
   const write = (tenantId: string, andThen: () => void = () => undefined) =>
     harness.prisma.$transaction(async (tx) => {
-      const { number } = await createInvoice(tx, {
-        tenantId,
+      const { number } = await createInvoice(tx, tenantId, {
         studentId: null,
         title: INVOICE.title,
         dueDate: new Date(INVOICE.dueDate),

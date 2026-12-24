@@ -52,7 +52,7 @@ export class UnpaidController {
 
   @Post('unpaid/invoice')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Invoice a selection: one invoice per pupil, one line per instalment' })
+  @ApiOperation({ summary: 'Invoice a selection: one invoice per pupil and per due day' })
   @ApiOkResponse({ type: InvoicedInstallmentsDto })
   invoiceMany(
     @CurrentUser() user: AuthenticatedUser,

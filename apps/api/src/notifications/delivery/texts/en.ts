@@ -48,6 +48,13 @@ export const en: NoticeCatalogue = {
     body: `A new invoice of ${format.money(amount, currency)} has been issued for ${student}.`,
     action: 'See the invoice',
   }),
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'New invoices',
+    body:
+      `${count} invoices have been issued for ${student}, ${format.money(total, currency)} in total. ` +
+      `They are due from ${format.day(firstDay)} to ${format.day(lastDay)}.`,
+    action: 'See my invoices',
+  }),
   'payment-reminder': ({ student, total, currency, dues }, format) => {
     const title = 'Payment reminder';
     const left = `There is ${format.money(total, currency)} left to pay for ${student}.`;

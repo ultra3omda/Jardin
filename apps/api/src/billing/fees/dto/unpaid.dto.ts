@@ -64,7 +64,7 @@ export class InstallmentIdsDto {
 }
 
 export class InvoicedInstallmentsDto {
-  @ApiProperty({ description: 'Invoices made: one per pupil' }) invoices!: number;
+  @ApiProperty({ description: 'Invoices made: one per pupil and per due day' }) invoices!: number;
   @ApiProperty({ description: 'Instalments they hold' }) installments!: number;
   @ApiProperty({ description: 'What they come to' }) amount!: number;
   @ApiProperty({ description: 'Already invoiced, paid or taken back in the meantime' })

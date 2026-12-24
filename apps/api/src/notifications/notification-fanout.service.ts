@@ -102,6 +102,15 @@ export class NotificationFanoutService {
     return this.delivery.tell(tenantId, parentUserId, { subject: 'invoice', ...invoice });
   }
 
+  /** Several invoices were issued at once for a pupil: one message for all of them. */
+  fanoutInvoices(
+    tenantId: string,
+    parentUserId: string,
+    invoices: Omit<NoticeOf<'invoices'>, 'subject'>,
+  ): Promise<void> {
+    return this.delivery.tell(tenantId, parentUserId, { subject: 'invoices', ...invoices });
+  }
+
   /** Fees of a pupil are past due: one message with the total and what it is made of. */
   fanoutPaymentReminder(
     tenantId: string,

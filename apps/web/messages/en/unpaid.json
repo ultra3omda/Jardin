@@ -19,7 +19,7 @@
   "invoice": "Invoice",
   "collect": "Record a payment",
   "invoiceQuestion": "{count, plural, one {Invoice {count} instalment?} other {Invoice {count} instalments?}}",
-  "invoiceText": "{schoolType, select, kindergarten {One invoice per child, with one line per instalment. The parents see it in their app.} other {One invoice per student, with one line per instalment. The parents see it in their app.}}",
+  "invoiceText": "{schoolType, select, kindergarten {{count, plural, one {{count} invoice for {amount}. The parents see it in their app.} other {{count} invoices, one per child and per due date, {amount} in total. The parents see them in their app.}}} other {{count, plural, one {{count} invoice for {amount}. The parents see it in their app.} other {{count} invoices, one per student and per due date, {amount} in total. The parents see them in their app.}}}}",
   "invoiced": "{count, plural, one {{count} invoice created.} other {{count} invoices created.}}",
   "alreadyInvoiced": "{count, plural, one {{count} instalment was already invoiced, paid or removed.} other {{count} instalments were already invoiced, paid or removed.}}",
   "notInvoiced": "Nothing has been invoiced.",

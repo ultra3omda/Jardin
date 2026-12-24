@@ -279,6 +279,9 @@ describe('invoicing what is late', () => {
     expect(buttons(screen)).not.toContain('Encaisser un paiement');
     await screen.press('Facturer');
     expect(screen.shows('Facturer 1 échéance ?')).toBe(true);
+    expect(screen.texts().map(plain)).toContain(
+      '1 facture de 80,000 TND. Les parents la voient dans leur application.',
+    );
     await screen.pressInDialog('Facturer');
 
     expect(sent).toEqual([{ installmentIds: ['u1'] }]);
@@ -291,6 +294,28 @@ describe('invoicing what is late', () => {
       pathname: '/(app)/manage/finance',
       params: { receive: 'invoice-1' },
     });
+  });
+
+  it('says how many invoices that makes: one per child and per due day', async () => {
+    const november = { label: 'Décembre', dueDate: '2026-12-05T00:00:00.000Z' };
+    const owed = [
+      LINA,
+      instalment('u6', 'Lina Ben Ali', { studentId: 'u1', feeName: 'Cantine', amount: 20.5 }),
+      instalment('u7', 'Lina Ben Ali', { studentId: 'u1', ...november }),
+      instalment('u8', 'Nour Jaziri'),
+      // On an invoice already: it makes none.
+      { ...ADAM, ...november },
+    ];
+    const screen = await open({ [UNPAID]: () => json(200, owed) });
+
+    await tick(screen, 'Tout sélectionner');
+    await screen.press('Facturer');
+
+    expect(screen.shows('Facturer 4 échéances ?')).toBe(true);
+    expect(screen.texts().map(plain)).toContain(
+      "3 factures, une par enfant et par date d'échéance, 260,500 TND en tout. " +
+        'Les parents les voient dans leur application.',
+    );
   });
 
   it('sends only what is on no invoice yet, and says what was invoiced meanwhile', async () => {

@@ -212,7 +212,7 @@ export const listUnpaid = (token: string, filter: UnpaidFilter): Promise<UnpaidI
   apiGet(withQuery(`${BASE}/unpaid`, { ...filter }), token);
 
 export interface InvoicedInstalments {
-  /** One per pupil. */
+  /** One per pupil and per due day. */
   invoices: number;
   /** Already invoiced, paid or taken back in the meantime. */
   skipped: number;

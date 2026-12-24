@@ -29,6 +29,15 @@ const NOTICES: Notice[] = [
   { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'late', is: 'present' },
   { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND', invoiceId: 'f1' },
   {
+    subject: 'invoices',
+    student: 'Lina Ayari',
+    count: 3,
+    total: 1250.5,
+    currency: 'TND',
+    firstDay: DAY,
+    lastDay: new Date('2027-02-05T00:00:00Z'),
+  },
+  {
     subject: 'payment-reminder',
     student: 'Lina Ayari',
     studentId: 's1',
@@ -169,6 +178,16 @@ describe('the text of a notice', () => {
     expect(read({ ...noticeOf('invoice'), amount: 1250.5, currency: 'DT' }).body).toContain(
       '1 250,500 DT',
     );
+  });
+
+  it('tells of several invoices at once: how many, their total, and when they are due', () => {
+    expect(read(noticeOf('invoices'))).toMatchObject({
+      title: 'Nouvelles factures',
+      body:
+        '3 factures ont été émises pour Lina Ayari, pour un total de 1 250,500 TND. ' +
+        'Échéances du 2 décembre 2026 au 5 février 2027.',
+      action: 'Voir mes factures',
+    });
   });
 
   describe('about what is past due', () => {

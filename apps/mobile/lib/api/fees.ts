@@ -59,7 +59,7 @@ const send = <Answer>(action: 'invoice' | 'remind', installmentIds: string[]): P
     body: JSON.stringify({ installmentIds }),
   });
 
-/** One invoice for each pupil, with a line for each instalment. */
+/** One invoice for all that a pupil owes for one day, with a line for each instalment. */
 export const invoiceInstalments = (installmentIds: string[]): Promise<InvoicedInstalments> =>
   send('invoice', installmentIds);
 

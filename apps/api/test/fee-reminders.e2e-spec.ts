@@ -95,9 +95,10 @@ describe('Reminding the families (e2e)', () => {
     await remind(...late);
 
     const { body } = await harness.as(mother).get('/api/billing/my-invoices').expect(200);
-    expect(body.items).toMatchObject([{ amount: 600 }]);
+    expect(body.items).toMatchObject([{ amount: 300 }, { amount: 300 }]);
     const lines = await office.unpaid();
-    expect(new Set(lines.map(({ invoiceId }) => invoiceId))).toEqual(new Set([body.items[0].id]));
+    const shown = body.items.map(({ id }: { id: string }) => id);
+    expect(lines.map(({ invoiceId }) => invoiceId).sort()).toEqual(shown.sort());
     expect(await harness.traces(office.school, 'fee.invoiced')).toHaveLength(1);
     // One message: the reminder, without a "new invoice" next to it.
     expect((await reminderOf(mother)).type).toBe(NotificationType.PAYMENT_REMINDER);
@@ -107,7 +108,7 @@ describe('Reminding the families (e2e)', () => {
     const { mother, late } = await owing();
     await office.invoice(...late);
     const [first] = await office.unpaid();
-    await office.pay(first!.invoiceId!, 420.5);
+    await office.pay(first!.invoiceId!, 120.5);
     await office.prisma.notification.deleteMany({ where: { userId: mother.user.id } });
 
     const { body } = await remind(...late);
@@ -118,15 +119,14 @@ describe('Reminding the families (e2e)', () => {
         (await received(mother)).find(({ type }) => type === NotificationType.PAYMENT_REMINDER)!,
       (found) => found !== undefined,
     );
-    expect(text).toMatch(/179,500\sTND/);
-    expect(text).not.toContain('Tranche 1');
+    expect(text).toMatch(/479,500\sTND/);
+    expect(text).toMatch(/Tranche 1\) : 179,500/);
   });
 
   it('writes to nobody about what is paid, or not due yet', async () => {
     const { mother, late, upcoming } = await owing();
     await office.invoice(...late);
-    const [first] = await office.unpaid();
-    await office.pay(first!.invoiceId!, 600);
+    for (const { invoiceId } of await office.unpaid()) await office.pay(invoiceId!, 300);
 
     const { body } = await remind(...late, ...upcoming);
 

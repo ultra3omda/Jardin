@@ -48,6 +48,14 @@ export const ar: NoticeCatalogue = {
     body: `صدرت فاتورة جديدة بمبلغ ${format.money(amount, currency)} باسم ${student}.`,
     action: 'الاطلاع على الفاتورة',
   }),
+  // The number stands alone: what is counted changes with it, not a figure after a colon.
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'فواتير جديدة',
+    body:
+      `عدد الفواتير الصادرة باسم ${student}: ${count}، بمبلغ جملي قدره ${format.money(total, currency)}. ` +
+      `آجال الدفع من ${format.day(firstDay)} إلى ${format.day(lastDay)}.`,
+    action: 'الاطلاع على فواتيري',
+  }),
   'payment-reminder': ({ student, total, currency, dues }, format) => {
     const title = 'تذكير بالدفع';
     const left = `المبلغ المتبقي للدفع باسم ${student}: ${format.money(total, currency)}.`;

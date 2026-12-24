@@ -10,6 +10,7 @@ import {
   type UnpaidInstalment,
 } from '@/lib/api/fees';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
@@ -21,9 +22,15 @@ interface Props {
   onClose: () => void;
 }
 
+/** As the API makes them: one for all that a pupil owes for one day, whatever the fees. */
+const invoicesFor = (instalments: UnpaidInstalment[]): number =>
+  new Set(instalments.map(({ studentId, dueDate }) => `${studentId} ${dueDate}`)).size;
+
 /** Families see an invoice as soon as it exists: this asks first. */
 export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
   const t = useSchoolTexts('unpaid');
+  const { money } = useFormats();
+  const total = instalments.reduce((sum, { amount }) => sum + amount, 0);
   const notDone = t('notInvoiced');
   const { isPending, send } = useSending(invoiceInstalments, notDone);
   const newsOf = ({ invoices, skipped }: InvoicedInstalments) => [
@@ -34,7 +41,7 @@ export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
     <ConfirmDialog
       open
       title={t('invoiceQuestion', { count: instalments.length })}
-      description={t('invoiceText')}
+      description={t('invoiceText', { count: invoicesFor(instalments), amount: money(total) })}
       confirmLabel={t('invoice')}
       loading={isPending}
       onConfirm={() => send(instalments, (answer) => onDone(newsOf(answer)))}

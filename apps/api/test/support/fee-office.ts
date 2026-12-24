@@ -110,10 +110,27 @@ export class FeeOffice {
     return this.post('fee-assignments/bulk', { feeTypeId, installments: 1, ...terms });
   }
 
+  /** A class whose pupils owe 900 dinars in three months, the first of which is `late` days late. */
+  async owing(size: number, late = 40) {
+    const { schoolClass, pupils } = await this.classOf(size);
+    const fee = await this.fee();
+    await this.assign(fee.id, {
+      classId: schoolClass.id,
+      installments: 3,
+      firstDueDate: dayFromNow(-late),
+    });
+    return { schoolClass, pupils, fee };
+  }
+
   async unpaid(query = ''): Promise<UnpaidLine[]> {
     const { status, body } = await this.get(`unpaid${query}`);
     if (status !== 200) throw new Error(`Unpaid refused: ${JSON.stringify(body)}`);
     return body;
+  }
+
+  /** Everything that is owed, late or to come, the oldest first. */
+  async owed(): Promise<UnpaidLine[]> {
+    return [...(await this.unpaid()), ...(await this.unpaid('?when=upcoming'))];
   }
 
   /** Invoices these lines of "Impayés" together. */

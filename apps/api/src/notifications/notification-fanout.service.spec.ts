@@ -93,6 +93,23 @@ describe('NotificationFanoutService', () => {
       { type: 'INVOICE', body: expect.stringMatching(/40,00\s€/), data: { invoiceId: 'f1' } },
     ],
     [
+      'several invoices made at once',
+      (to: NotificationFanoutService) =>
+        to.fanoutInvoices('t1', 'u1', {
+          student: 'Lina',
+          count: 2,
+          total: 160,
+          currency: 'TND',
+          firstDay: new Date('2026-12-05'),
+          lastDay: new Date('2027-01-05'),
+        }),
+      {
+        type: 'INVOICE',
+        body: expect.stringMatching(/^2 factures .* 160,000\sTND/),
+        data: { studentName: 'Lina', count: 2, amount: 160 },
+      },
+    ],
+    [
       'an observation',
       (to: NotificationFanoutService) => to.fanoutObservation('t1', 'u1', 'Des progrès', 's1'),
       { type: 'OBSERVATION', body: 'Des progrès', data: { studentId: 's1' } },

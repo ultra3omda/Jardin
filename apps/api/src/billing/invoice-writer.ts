@@ -14,7 +14,6 @@ export interface NewInvoiceLine {
 }
 
 export interface NewInvoice {
-  tenantId: string;
   studentId: string | null;
   title: string;
   dueDate: Date;
@@ -25,22 +24,67 @@ export interface NewInvoice {
 }
 
 /**
- * Writes an invoice and its lines in the caller's transaction, and gives it its
- * number. Every invoice goes through here, whether typed by the direction or made
- * from an instalment, so that its total is always the sum of its lines, to the
- * millime, and that the numbers of a school follow each other.
+ * Writes invoices and their lines in the caller's transaction, and numbers them in the
+ * order given. Every invoice goes through here, whether typed by the direction or made
+ * from instalments, so that its total is always the sum of its lines, to the millime,
+ * and that the numbers of a school follow each other.
+ *
+ * A few statements, however many invoices: whoever writes another one waits for the end.
  */
+export async function createInvoices(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  invoices: readonly NewInvoice[],
+): Promise<{ id: string; amount: Prisma.Decimal }[]> {
+  if (invoices.length === 0) return [];
+  const drawnUp = invoices.map(({ lines, ...invoice }) => ({
+    ...invoice,
+    ...addUp(lines),
+    id: createId(),
+  }));
+
+  const year = Number((await todayAt(tx, tenantId)).split('-')[0]);
+  const numbers = await takeInvoiceNumbers(tx, { tenantId, year }, invoices.length);
+  await tx.invoice.createMany({
+    data: drawnUp.map(({ id, studentId, title, amount, dueDate, ...invoice }, rank) => ({
+      id,
+      tenantId,
+      number: numbers[rank],
+      studentId,
+      feeTypeId: invoice.feeTypeId ?? null,
+      title,
+      amount,
+      currency: invoice.currency ?? 'TND',
+      status: InvoiceStatus.PENDING,
+      dueDate,
+      notes: invoice.notes ?? null,
+    })),
+  });
+  await tx.invoiceItem.createMany({
+    data: drawnUp.flatMap(({ id, items }) => items.map((item) => ({ ...item, invoiceId: id }))),
+  });
+  return drawnUp.map(({ id, amount }) => ({ id, amount }));
+}
+
+/** One invoice, read back as every answer describes it. */
 export async function createInvoice(
   tx: Prisma.TransactionClient,
+  tenantId: string,
   invoice: NewInvoice,
 ): Promise<InvoiceWithDetail> {
-  if (invoice.lines.length === 0) {
+  const [{ id }] = await createInvoices(tx, tenantId, [invoice]);
+  return tx.invoice.findFirstOrThrow({ where: { id, tenantId }, include: INVOICE_DETAIL });
+}
+
+/** What each line comes to, and the total: neither is ever typed. */
+function addUp(lines: readonly NewInvoiceLine[]) {
+  if (lines.length === 0) {
     throw new BadRequestException({
       code: 'INVOICE_ITEMS_REQUIRED',
       message: 'Ajoutez au moins une ligne à la facture.',
     });
   }
-  const items = invoice.lines.map((line) => {
+  const items = lines.map((line) => {
     const unitPrice = new Prisma.Decimal(line.unitPrice).toDecimalPlaces(MILLIMES);
     return {
       id: createId(),
@@ -50,7 +94,6 @@ export async function createInvoice(
       amount: unitPrice.mul(line.quantity),
     };
   });
-
   const amount = items.reduce((sum, item) => sum.add(item.amount), new Prisma.Decimal(0));
   if (amount.gt(HIGHEST_AMOUNT)) {
     throw new BadRequestException({
@@ -58,24 +101,5 @@ export async function createInvoice(
       message: "Le total d'une facture ne peut pas atteindre 10 millions de dinars.",
     });
   }
-
-  const year = Number((await todayAt(tx, invoice.tenantId)).split('-')[0]);
-  const [number] = await takeInvoiceNumbers(tx, { tenantId: invoice.tenantId, year }, 1);
-  return tx.invoice.create({
-    data: {
-      id: createId(),
-      tenantId: invoice.tenantId,
-      number,
-      studentId: invoice.studentId,
-      feeTypeId: invoice.feeTypeId ?? null,
-      title: invoice.title,
-      amount,
-      currency: invoice.currency ?? 'TND',
-      status: InvoiceStatus.PENDING,
-      dueDate: invoice.dueDate,
-      notes: invoice.notes ?? null,
-      items: { create: items },
-    },
-    include: INVOICE_DETAIL,
-  });
+  return { items, amount };
 }

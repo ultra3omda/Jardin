@@ -19,7 +19,7 @@
   "invoice": "Facturer",
   "collect": "Encaisser",
   "invoiceQuestion": "{count, plural, one {Facturer {count} échéance ?} other {Facturer {count} échéances ?}}",
-  "invoiceText": "{schoolType, select, kindergarten {Une seule facture par enfant, avec une ligne par échéance. Les parents la voient dans leur application.} other {Une seule facture par élève, avec une ligne par échéance. Les parents la voient dans leur application.}}",
+  "invoiceText": "{schoolType, select, kindergarten {{count, plural, one {{count} facture de {amount}. Les parents la voient dans leur application.} other {{count} factures, une par enfant et par date d'échéance, {amount} en tout. Les parents les voient dans leur application.}}} other {{count, plural, one {{count} facture de {amount}. Les parents la voient dans leur application.} other {{count} factures, une par élève et par date d'échéance, {amount} en tout. Les parents les voient dans leur application.}}}}",
   "invoiced": "{count, plural, one {{count} facture créée.} other {{count} factures créées.}}",
   "alreadyInvoiced": "{count, plural, one {{count} échéance était déjà facturée, payée ou retirée.} other {{count} échéances étaient déjà facturées, payées ou retirées.}}",
   "notInvoiced": "Rien n'est facturé.",

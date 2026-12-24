@@ -1,12 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { FeeAssignmentStatus } from '@prisma/client';
 
-import { FamilyNoticesService } from '../../attendance/classroom/family-notices.service';
+import {
+  type Family,
+  FamilyNoticesService,
+} from '../../attendance/classroom/family-notices.service';
 import { schoolOf } from '../../attendance/classroom/school-checks';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../../common/audit/audit-trail.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { groupBy } from '../../imports/educakids/group-by';
 import { NotificationFanoutService } from '../../notifications/notification-fanout.service';
 import type { InvoicedInstallmentsDto } from './dto/unpaid.dto';
 import { holdAssignments } from './held-assignments';
@@ -14,7 +18,7 @@ import {
   amountOf,
   FEE_CURRENCY,
   invoicedEvent,
-  type InvoicedPupil,
+  type InvoicedDay,
   invoiceInstalments,
 } from './invoice-instalments';
 import { LONG_WRITE } from './long-write';
@@ -76,7 +80,7 @@ export class InstalmentInvoicesService {
     user: AuthenticatedUser,
     installmentIds: readonly string[],
     meta: RequestMeta,
-  ): Promise<InvoicedPupil[]> {
+  ): Promise<InvoicedDay[]> {
     const tenantId = schoolOf(user);
     const wanted = new Set(installmentIds);
     const invoiced = await this.prisma.$transaction(async (tx) => {
@@ -92,21 +96,37 @@ export class InstalmentInvoicesService {
     return invoiced;
   }
 
-  private tellParents(tenantId: string, invoiced: readonly InvoicedPupil[]): void {
+  /** One message per parent and pupil, however many invoices. */
+  private tellParents(tenantId: string, invoiced: readonly InvoicedDay[]): void {
     const current = invoiced.filter(({ isCurrent }) => isCurrent);
-    const byPupil = new Map(current.map((invoice) => [invoice.studentId, invoice]));
-    this.families.schedule(
-      tenantId,
-      [...byPupil.keys()],
-      ({ parentUserId, studentId, studentName }) => {
-        const { amount, invoiceId } = byPupil.get(studentId)!;
-        return this.fanout.fanoutInvoice(tenantId, parentUserId, {
-          student: studentName,
-          amount: amount.toNumber(),
-          currency: FEE_CURRENCY,
-          invoiceId,
-        });
-      },
+    const byPupil = groupBy(current, ({ studentId }) => studentId);
+    this.families.schedule(tenantId, [...byPupil.keys()], (family) =>
+      this.tell(tenantId, family, byPupil.get(family.studentId)!),
     );
+  }
+
+  private tell(
+    tenantId: string,
+    { parentUserId, studentName: student }: Family,
+    invoices: readonly InvoicedDay[],
+  ): Promise<void> {
+    const [first] = invoices as readonly [InvoicedDay];
+    const total = amountOf(invoices);
+    if (invoices.length === 1) {
+      return this.fanout.fanoutInvoice(tenantId, parentUserId, {
+        student,
+        amount: total,
+        currency: FEE_CURRENCY,
+        invoiceId: first.invoiceId,
+      });
+    }
+    return this.fanout.fanoutInvoices(tenantId, parentUserId, {
+      student,
+      count: invoices.length,
+      total,
+      currency: FEE_CURRENCY,
+      firstDay: first.dueDate,
+      lastDay: invoices.at(-1)!.dueDate,
+    });
   }
 }

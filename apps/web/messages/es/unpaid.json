@@ -19,7 +19,7 @@
   "invoice": "Facturar",
   "collect": "Registrar un pago",
   "invoiceQuestion": "{count, plural, one {¿Facturar {count} plazo?} other {¿Facturar {count} plazos?}}",
-  "invoiceText": "{schoolType, select, kindergarten {Una sola factura por niño, con una línea por plazo. La familia la ve en su aplicación.} other {Una sola factura por alumno, con una línea por plazo. La familia la ve en su aplicación.}}",
+  "invoiceText": "{schoolType, select, kindergarten {{count, plural, one {{count} factura de {amount}. La familia la ve en su aplicación.} other {{count} facturas, una por niño y por fecha de vencimiento, {amount} en total. Las familias las ven en su aplicación.}}} other {{count, plural, one {{count} factura de {amount}. La familia la ve en su aplicación.} other {{count} facturas, una por alumno y por fecha de vencimiento, {amount} en total. Las familias las ven en su aplicación.}}}}",
   "invoiced": "{count, plural, one {{count} factura creada.} other {{count} facturas creadas.}}",
   "alreadyInvoiced": "{count, plural, one {{count} plazo ya estaba facturado, pagado o quitado.} other {{count} plazos ya estaban facturados, pagados o quitados.}}",
   "notInvoiced": "No se ha facturado nada.",

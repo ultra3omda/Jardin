@@ -6,6 +6,8 @@ import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { MOST_UNPAID, type Reminders, type UnpaidInstalment } from '@/lib/api/fees';
+import type { AuthTenant } from '@/lib/auth/types';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
 import { useToastStore } from '@/lib/ui/use-toast';
 
@@ -181,6 +183,9 @@ describe('An instalment to collect', () => {
     await user.click(await screen.findByRole('button', { name }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText('Facturer 1 échéance ?')).toBeInTheDocument();
+    expect(
+      dialog.getByText(/^1 facture de 80,000.TND\. Les parents la voient dans leur application\.$/),
+    ).toBeInTheDocument();
     expect(sentTo(sent, INVOICE)).toEqual([]);
 
     await confirm(user, 'Facturer');
@@ -194,6 +199,36 @@ describe('An instalment to collect', () => {
     await user.click(screen.getByRole('button', { name: 'Fermer le message' }));
     expect(screen.queryByRole('status', { name: 'Résultat' })).toBeNull();
   });
+
+  it.each([
+    ['PRIMARY', 'élève'],
+    ['KINDERGARTEN', 'enfant'],
+  ] as const)(
+    'says how many invoices that makes: one per pupil and per day (%s)',
+    async (type, pupil) => {
+      useAuthStore.setState({ tenant: { type } as AuthTenant });
+      const november = { label: 'Tranche 2', dueDate: '2026-11-05T00:00:00.000Z' };
+      const { user } = open(() => [
+        LINA,
+        { ...LINA, installmentId: 'n5', feeName: 'Cantine', amount: 20.5 },
+        { ...LINA, installmentId: 'n6', studentId: 's3', studentName: 'Adam Jaziri' },
+        { ...LINA, installmentId: 'n7', ...november },
+        // On an invoice already: it makes none.
+        { ...NOUR, ...november },
+      ]);
+      await rowOf(/Adam/);
+      await user.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
+      await user.click(screen.getByRole('button', { name: 'Facturer' }));
+
+      const dialog = within(await screen.findByRole('dialog'));
+      expect(dialog.getByText('Facturer 4 échéances ?')).toBeInTheDocument();
+      // The spaces of an amount do not break: any will do.
+      expect(dialog.getByText(/factures/).textContent?.replace(/\s/g, ' ')).toBe(
+        `3 factures, une par ${pupil} et par date d'échéance, 260,500 TND en tout. ` +
+          'Les parents les voient dans leur application.',
+      );
+    },
+  );
 
   it('is invoiced with the others, without those that were already', async () => {
     const { sent, user } = open(() => [LINA, LINA_NEXT, NOUR], {
