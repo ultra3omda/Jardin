@@ -3,9 +3,11 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { act } from 'react';
+
 import MyFileScreen from '@/app/(app)/manage/my-file';
 import { formatAmount } from '@/lib/school/money';
-import { visit } from '@/lib/test-utils/expo-router-mock';
+import { router, visit } from '@/lib/test-utils/expo-router-mock';
 
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
 import {
@@ -59,6 +61,19 @@ beforeEach(() => {
 afterEach(async () => {
   await close();
   jest.useRealTimers();
+});
+
+describe('the parts of the file', () => {
+  it('move to the one a notification is about, even when the file is open on another', async () => {
+    await openMyFile({ 'GET /api/hr/payslips': () => pageOf() }, 'leaves');
+    expect(buttonNames()).toContain('Demander un congé');
+
+    await press('Fiches de paie');
+    expect(buttonNames()).not.toContain('Demander un congé');
+
+    await act(async () => router.setParams({ tab: 'leaves' }));
+    expect(buttonNames()).toContain('Demander un congé');
+  });
 });
 
 describe('my leave', () => {

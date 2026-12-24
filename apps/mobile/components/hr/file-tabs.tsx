@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useState, type ComponentType } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { ComponentType } from 'react';
 import { View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
@@ -11,15 +11,22 @@ interface FilePart {
   Content: ComponentType;
 }
 
-/** The parts of a staff file, one at a time. The address may say which comes first: `?tab=`. */
+/**
+ * The parts of a staff file, one at a time. The address says which, `?tab=`: a notification can
+ * then open another one although the file is already on the screen.
+ */
 export function FileTabs({ parts }: { parts: readonly [FilePart, ...FilePart[]] }) {
+  const router = useRouter();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const [wanted, setWanted] = useState(tab);
-  const { value, Content } = parts.find((part) => part.value === wanted) ?? parts[0];
+  const { value, Content } = parts.find((part) => part.value === tab) ?? parts[0];
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
       <View style={{ margin: 16, marginBottom: 0 }}>
-        <SegmentedTabs tabs={parts} value={value} onChange={setWanted} />
+        <SegmentedTabs
+          tabs={parts}
+          value={value}
+          onChange={(chosen) => router.setParams({ tab: chosen })}
+        />
       </View>
       <Content />
     </View>
