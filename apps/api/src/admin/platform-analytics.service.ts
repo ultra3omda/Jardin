@@ -62,7 +62,7 @@ export class PlatformAnalyticsService {
         take: MAX_DEMO_AUDIT_ROWS,
       }),
       this.prisma.tenantSubscription.findMany({
-        where: { status: 'ACTIVE' },
+        where: { status: 'ACTIVE', tenant: { slug: NOT_DEMO_SLUG } },
         select: { plan: { select: { price: true, interval: true } } },
       }),
     ]);
