@@ -3,9 +3,11 @@ name: Seed demo data
 # Runs ON THE SERVER through the restricted deploy key (see
 # deploy/bin/maintenance.sh): the database is not reachable from the Internet.
 #
-#   reset = false → migrate deploy + idempotent demo seed (prod or preprod)
-#   reset = true  → DROPS ALL DATA first. Preprod only: the server refuses
-#                   `reset-and-seed-demo` on prod whatever this workflow sends.
+#   nothing ticked → migrate deploy + idempotent demo seed (prod or preprod)
+#   refresh        → puts both demo schools back to today, as every night, and
+#                    touches no other school (prod or preprod)
+#   reset          → DROPS ALL DATA first. Preprod only: the server refuses
+#                    `reset-and-seed-demo` on prod whatever this workflow sends.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +16,10 @@ on:
         type: choice
         options: [preprod, prod]
         default: preprod
+      refresh:
+        description: "Remet seulement les deux écoles de démonstration à la date d'aujourd'hui"
+        type: boolean
+        default: false
       reset:
         description: 'DANGER (préprod uniquement) : efface TOUTES les données avant le seed'
         type: boolean
@@ -40,6 +46,12 @@ jobs:
           echo "::error::La remise à zéro n'est autorisée que sur preprod."
           exit 1
 
+      - name: Refuse two choices at once
+        if: ${{ inputs.reset == true && inputs.refresh == true }}
+        run: |
+          echo "::error::Choisissez : remettre les écoles de démonstration à jour, ou tout effacer."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run on the server
@@ -48,4 +60,4 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           ssh-key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
-          command: maintenance ${{ inputs.environment }} ${{ inputs.reset && 'reset-and-seed-demo' || 'seed-demo' }}
+          command: maintenance ${{ inputs.environment }} ${{ inputs.reset && 'reset-and-seed-demo' || inputs.refresh && 'reset-demo-tenants' || 'seed-demo' }}

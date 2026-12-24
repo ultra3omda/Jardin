@@ -57,7 +57,7 @@ nothing() { # command... -> true when it prints nothing
 # a text typed in a form must not reach the log.
 typed_texts_in_expressions() {
   grep -hoE '\$\{\{[^}]*\}\}' "$WORKFLOWS_DIR"/*.yml | grep -oE 'inputs\.[a-z_]+' | sort -u \
-    | grep -vxE 'inputs\.(environment|dry_run|confirm|reset|skip_tests)'
+    | grep -vxE 'inputs\.(environment|dry_run|confirm|reset|refresh|skip_tests)'
 }
 
 default_of() { # workflow input -> its default value
@@ -120,6 +120,9 @@ INPUTS
 
 for name in import-educakids backfill-student-links; do
   check "$name: only simulates by default" test "$(default_of "$name" dry_run)" = 'true'
+done
+for input in reset refresh; do
+  check "seed-demo: $input is off by default" test "$(default_of seed-demo "$input")" = 'false'
 done
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
