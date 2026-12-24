@@ -22,6 +22,7 @@ import {
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { changedFields } from '@/lib/validation/changed-fields';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -85,6 +86,7 @@ function ContactForm({ contact }: { contact: SchoolContactDetails }) {
     },
     onSuccess: (saved) => client.setQueryData(SCHOOL_CONTACT_KEY, saved),
   });
+  useUnsavedChanges(form.formState.isDirty);
   const send = useSendOnce(async (values: Typed) => {
     form.reset(typedFrom(await change.mutateAsync(values)));
     toast.success(t('saved'));

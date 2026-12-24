@@ -93,6 +93,20 @@ describe('how to reach the school, as its invoices say it', () => {
     expect(screen.getByLabelText('Matricule fiscal')).toHaveValue('12');
   });
 
+  it('is not left without a word while something typed is not saved', async () => {
+    const isHeld = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    open();
+    const taxId = await screen.findByLabelText('Matricule fiscal');
+    expect(isHeld()).toBe(false);
+
+    await userEvent.type(taxId, '12');
+    expect(isHeld()).toBe(true);
+
+    await save();
+    await screen.findByText('Coordonnées enregistrées.');
+    expect(isHeld()).toBe(false);
+  });
+
   it('does not show empty fields when it could not be loaded', async () => {
     fakeSchoolApi({ [CONTACT]: () => refuse(503) });
     renderScreen(<SchoolContact />);
