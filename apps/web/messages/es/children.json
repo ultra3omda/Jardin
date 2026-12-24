@@ -8,6 +8,6 @@
   "attendance": "Asistencia",
   "recentAttendance": "Asistencia reciente",
   "reportCardsText": "Descargar el boletín de notas",
-  "payments": "Pagos",
-  "paymentsText": "Facturas y pagos"
+  "payments": "Mis facturas",
+  "paymentsText": "Lo que queda por pagar y lo que has pagado"
 }

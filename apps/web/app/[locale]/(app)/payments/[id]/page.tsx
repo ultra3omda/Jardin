@@ -30,7 +30,7 @@ function FamilyInvoice({ id }: { id: string }) {
   return (
     <InvoiceView
       invoice={invoice}
-      back={{ href: LIST, label: t('paymentsTitle') }}
+      back={{ href: LIST, label: t('familyTitle') }}
       actions={<InvoicePdf invoice={invoice} />}
     />
   );

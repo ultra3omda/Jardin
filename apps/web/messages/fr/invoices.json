@@ -3,6 +3,7 @@
   "text": "Les factures des familles, et ce qu'elles ont payé.",
   "paymentsTitle": "Paiements",
   "paymentsText": "Les factures qui restent à payer, et de quoi enregistrer chaque paiement.",
+  "familyTitle": "Mes factures",
   "new": "Nouvelle facture",
   "addFirst": "Créez-en une avec « Nouvelle facture ».",
   "none": "Aucune facture",

@@ -177,7 +177,7 @@ it.each<[string, TenantType, shown: string[], cards: string[]]>([
     'en',
     'PRIMARY_SCHOOL',
     ['To handle', 'TND 350.500', '3 invoices to pay', '1 overdue invoice', 'Average: 13.46/20'],
-    ['Marks', 'Homework', 'Timetable', 'Attendance', 'Payments', 'Calendar'],
+    ['Marks', 'Homework', 'Timetable', 'Attendance', 'My invoices', 'Calendar'],
   ],
   [
     'es',

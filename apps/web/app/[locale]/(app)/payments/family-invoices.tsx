@@ -23,7 +23,7 @@ export function FamilyInvoices() {
   const { data, isLoading, refetch } = useMyInvoices();
   return (
     <div className="space-y-6">
-      <PageHeader title={t('paymentsTitle')} description={t('childrenText')} />
+      <PageHeader title={t('familyTitle')} description={t('childrenText')} />
       {isLoading ? (
         <TableSkeleton rows={4} cols={3} />
       ) : !data ? (

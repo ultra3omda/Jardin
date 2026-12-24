@@ -3,6 +3,7 @@
   "text": "The invoices sent to families, and what they have paid.",
   "paymentsTitle": "Payments",
   "paymentsText": "The invoices still to be paid, and a way to record each payment.",
+  "familyTitle": "My invoices",
   "new": "New invoice",
   "addFirst": "Create one with “New invoice”.",
   "none": "No invoices",

@@ -109,7 +109,7 @@ describe('The page of a child, for their parents', () => {
       'Présences',
     ]);
     expect(screen.queryByText('Bulletins')).not.toBeInTheDocument();
-    expect(screen.getByText('Paiements')).toBeInTheDocument();
+    expect(screen.getByText('Mes factures')).toBeInTheDocument();
   });
 
   it('does not say that the child is unknown when the children could not be read', async () => {
