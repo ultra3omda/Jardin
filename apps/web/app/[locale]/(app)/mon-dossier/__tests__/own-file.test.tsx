@@ -141,7 +141,7 @@ describe('the payslips of an employee', () => {
     const buttons = inWindow()
       .getAllByRole('button')
       .map((button) => button.textContent || button.getAttribute('aria-label'));
-    expect(buttons.sort()).toEqual(['Fermer la fenêtre', 'Télécharger']);
+    expect(buttons.sort()).toEqual(['Fermer la fenêtre', 'Télécharger le PDF']);
   });
 
   it('say why one was cancelled', async () => {

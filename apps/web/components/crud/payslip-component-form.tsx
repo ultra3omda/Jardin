@@ -1,8 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { LINE_KINDS, namesOf } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -30,16 +31,20 @@ export interface PayslipComponentFormProps {
   onSubmit: (values: PayslipLineValues, emptyForm: () => void) => void;
 }
 
-const isSameText = (one: string, other: string): boolean =>
-  one.trim().localeCompare(other.trim(), 'fr', { sensitivity: 'base' }) === 0;
+const isSameText = (one: string, other: string, locale: string): boolean =>
+  one.trim().localeCompare(other.trim(), locale, { sensitivity: 'base' }) === 0;
 
 export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipComponentFormProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  const locale = useLocale();
   const form = useForm<PayslipLineValues>({
     resolver: useSchemaResolver(payslipLineSchema(useTranslations('hr.problems'))),
     defaultValues: { label: '', kind: 'EARNING' },
   });
   const [label, kind] = form.watch(['label', 'kind']);
-  const twin = lines.find((line) => line.kind === kind && isSameText(line.label, label));
+  const twin = lines.find((line) => line.kind === kind && isSameText(line.label, label, locale));
 
   return (
     <Form {...form}>
@@ -54,9 +59,9 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
             name="label"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Libellé</FormLabel>
+                <FormLabel>{t('payslips.label')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Prime de rentrée" {...field} />
+                  <Input placeholder={t('payslips.labelExample')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -67,11 +72,14 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
             name="kind"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Type</FormLabel>
+                <FormLabel>{tFields('type')}</FormLabel>
                 <FormControl>
                   <select className={SELECT_CLASS} {...field}>
-                    <option value="EARNING">Gain</option>
-                    <option value="DEDUCTION">Retenue</option>
+                    {Object.entries(namesOf(LINE_KINDS, t)).map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
                   </select>
                 </FormControl>
                 <FormMessage />
@@ -81,17 +89,19 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
           <NumberField
             control={form.control}
             name="amount"
-            label="Montant (TND)"
+            label={t('inDinars', { label: t('payslips.amount') })}
             required
           />
         </div>
         {twin && (
           <p role="status" className="text-sm text-amber-800">
-            {`${kind === 'EARNING' ? 'Un gain' : 'Une retenue'} « ${twin.label} » est déjà sur cette fiche.`}
+            {t(kind === 'EARNING' ? 'payslips.twinEarning' : 'payslips.twinDeduction', {
+              label: twin.label,
+            })}
           </p>
         )}
         <Button type="submit" variant="outline" size="sm" disabled={pending}>
-          {pending ? 'Veuillez patienter…' : 'Ajouter'}
+          {tCommon(pending ? 'pleaseWait' : 'add')}
         </Button>
       </form>
     </Form>

@@ -1,4 +1,10 @@
-import type { ContractType, LeaveStatus, LeaveType, PayslipStatus } from '@/lib/api/hr';
+import type {
+  ContractType,
+  LeaveStatus,
+  LeaveType,
+  PayslipLineKind,
+  PayslipStatus,
+} from '@/lib/api/hr';
 import type { TextsOf } from '@/lib/i18n/texts-of';
 
 import type { ContractStanding } from './contract-text';
@@ -68,13 +74,19 @@ export const LEAVE_TONES: Record<LeaveStatus, Tone> = {
   CANCELLED: 'neutral',
 };
 
-interface StatusLook {
-  label: string;
-  tone: Tone;
-}
+export const PAYSLIP_STATUSES = {
+  DRAFT: 'payslipStatuses.DRAFT',
+  ISSUED: 'payslipStatuses.ISSUED',
+  CANCELLED: 'payslipStatuses.CANCELLED',
+} as const satisfies Record<PayslipStatus, string>;
 
-export const PAYSLIP_STATUSES: Record<PayslipStatus, StatusLook> = {
-  DRAFT: { label: 'Brouillon', tone: 'waiting' },
-  ISSUED: { label: 'Émise', tone: 'good' },
-  CANCELLED: { label: 'Annulée', tone: 'neutral' },
+export const PAYSLIP_TONES: Record<PayslipStatus, Tone> = {
+  DRAFT: 'waiting',
+  ISSUED: 'good',
+  CANCELLED: 'neutral',
 };
+
+export const LINE_KINDS = {
+  EARNING: 'lineKinds.EARNING',
+  DEDUCTION: 'lineKinds.DEDUCTION',
+} as const satisfies Record<PayslipLineKind, string>;

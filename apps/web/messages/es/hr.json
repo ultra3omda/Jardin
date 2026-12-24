@@ -107,7 +107,62 @@
     "notSent": "La solicitud no se ha enviado."
   },
   "payslips": {
-    "title": "Nóminas"
+    "title": "Nóminas",
+    "intro": "Se elaboran mes a mes a partir del contrato de cada empleado.",
+    "count": "{count, plural, one {{count} nómina} other {{count} nóminas}}",
+    "generateOne": "Generar una nómina",
+    "generate": "Generar",
+    "notLoaded": "No se han podido cargar las nóminas.",
+    "none": "No hay nóminas",
+    "noneText": "Genera la primera a partir del contrato de un empleado.",
+    "month": "Mes",
+    "gross": "Bruto",
+    "net": "Neto a pagar",
+    "deductions": "Retenciones",
+    "open": "Abrir",
+    "one": "Nómina",
+    "oneOf": "Nómina: {name}",
+    "oneNotLoaded": "No se ha podido cargar esta nómina.",
+    "generated": "Nómina generada. Sigue siendo un borrador hasta que se emita.",
+    "notGenerated": "La nómina no se ha generado.",
+    "newNotGenerated": "La nueva nómina no se ha generado.",
+    "generateNew": "Generar una nueva nómina",
+    "fromContract": "La nómina parte del salario base del contrato vigente ese mes. Después añades los devengos y las retenciones.",
+    "detail": "Detalle de la nómina",
+    "legal": "Este documento no sustituye a la declaración legal. Klasso no calcula las cotizaciones a la CNSS ni el impuesto sobre la renta: los importes son los que ha introducido el centro.",
+    "earningLine": "{label} <light>(devengo)</light>",
+    "deductionLine": "{label} <light>(retención)</light>",
+    "issuedOn": "Emitida el {day}",
+    "cancelledOn": "Anulada el {day}. Motivo: {reason}",
+    "replaces": "Sustituye a la nómina anulada el {day} (neto {net}). Motivo: {reason}",
+    "replacesIssued": "Sustituye a la nómina emitida el {issued} y anulada el {day} (neto {net}). Motivo: {reason}",
+    "negative": "El neto a pagar es negativo: las retenciones superan el bruto. Corrige las líneas para poder emitir la nómina.",
+    "addLine": "Añadir una línea",
+    "addEither": "Añadir un devengo o una retención",
+    "lineNotAdded": "La línea no se ha añadido.",
+    "lineNotRemoved": "La línea no se ha quitado.",
+    "label": "Concepto",
+    "labelExample": "Prima de inicio de curso",
+    "amount": "Importe",
+    "twinEarning": "Ya hay un devengo «{label}» en esta nómina.",
+    "twinDeduction": "Ya hay una retención «{label}» en esta nómina.",
+    "issue": "Emitir",
+    "issueQuestion": "¿Emitir esta nómina?",
+    "issueText": "{name}, {month}. Neto a pagar: {net}. {name} podrá leerla y descargarla. Una nómina emitida ya no se modifica.",
+    "issued": "Nómina emitida.",
+    "notIssued": "La nómina no se ha emitido.",
+    "deleteQuestion": "¿Eliminar este borrador?",
+    "deleteText": "{name}, {month}. La nómina y sus líneas se borran. Podrás generarla de nuevo.",
+    "draftDeleted": "Borrador eliminado.",
+    "draftNotDeleted": "El borrador no se ha eliminado.",
+    "cancelQuestion": "¿Anular esta nómina?",
+    "cancelText": "{name}, {month}. {name} leerá el motivo. Después podrás generar una nueva nómina para este mes.",
+    "cancelReason": "Motivo de la anulación",
+    "cancel": "Anular la nómina",
+    "cancelled": "Nómina anulada.",
+    "notCancelled": "La nómina no se ha anulado.",
+    "pdfInFrench": "El PDF está en francés.",
+    "fileName": "Nómina {month} {name}"
   },
   "employee": "Empleado",
   "searchEmployee": "Buscar un empleado",
@@ -138,6 +193,12 @@
       "notLoaded": "No se han podido cargar tus permisos.",
       "noneText": "Todavía no has solicitado ningún permiso.",
       "cancelText": "Permiso solicitado {days}. La dirección ya no tendrá que responder."
+    },
+    "payslips": {
+      "title": "Mis nóminas",
+      "intro": "Cada nómina aparece aquí en cuanto la dirección la emite.",
+      "notLoaded": "No se han podido cargar tus nóminas.",
+      "noneText": "La dirección todavía no ha emitido ninguna para ti."
     }
   },
   "leaveTypes": {
@@ -151,5 +212,14 @@
     "APPROVED": "Aprobado",
     "REJECTED": "Rechazado",
     "CANCELLED": "Anulado"
+  },
+  "payslipStatuses": {
+    "DRAFT": "Borrador",
+    "ISSUED": "Emitida",
+    "CANCELLED": "Anulada"
+  },
+  "lineKinds": {
+    "EARNING": "Devengo",
+    "DEDUCTION": "Retención"
   }
 }

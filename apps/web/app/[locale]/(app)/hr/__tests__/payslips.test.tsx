@@ -144,7 +144,20 @@ describe('a draft payslip', () => {
     await openOne();
 
     expect(inWindow().getByText(/ne remplace pas la déclaration légale/)).toHaveTextContent(
-      /Klasso ne calcule ni les cotisations CNSS ni l’impôt sur le revenu/,
+      /Klasso ne calcule ni les cotisations CNSS ni l'impôt sur le revenu/,
+    );
+  });
+
+  it('lists what adds to the basic salary, and what is taken from it', async () => {
+    const bonus = { id: 'line-2', label: 'Prime', kind: 'EARNING', amount: '50.5' } as const;
+    school(aPayslip({ components: [bonus, ADVANCE] }));
+    await openOne();
+
+    expect(inWindow().getByRole('row', { name: /^Prime \(gain\)/ })).toHaveTextContent(
+      /\+50,500 TND/,
+    );
+    expect(inWindow().getByRole('row', { name: /^Avance \(retenue\)/ })).toHaveTextContent(
+      /-90,000 TND/,
     );
   });
 
@@ -213,7 +226,7 @@ describe('a draft payslip', () => {
     const user = await openOne();
 
     await press(user, 'Émettre');
-    expect(screen.getAllByRole('dialog').at(-1)).toHaveAccessibleDescription(/1\s250,500 TND/);
+    expect(screen.getAllByRole('dialog').at(-1)).toHaveAccessibleDescription(/1\s250,500\sTND/);
     expect(written(sent)).toEqual([]);
     await press(user, 'Émettre');
 
@@ -266,7 +279,7 @@ describe('an issued payslip', () => {
     expect(screen.getAllByRole('dialog').at(-1)).toHaveAccessibleDescription(/Salma Gharbi lira/);
     await press(user, 'Annuler la fiche');
     expect(await inWindow().findByText('Ce champ est obligatoire.')).toBeInTheDocument();
-    await user.type(inWindow().getByLabelText('Motif de l’annulation'), reason);
+    await user.type(inWindow().getByLabelText("Motif de l'annulation"), reason);
     await press(user, 'Annuler la fiche');
 
     expect(await inWindow().findByText(/Annulée le 02\/12\/2026/)).toBeInTheDocument();
@@ -293,14 +306,12 @@ describe('an issued payslip', () => {
     school(aPayslip(ISSUED), { [`GET ${ONE}/pdf`]: () => answer });
     const user = await openOne();
 
-    await press(user, 'Télécharger');
-    expect(await inWindow().findByRole('alert')).toHaveTextContent(
-      'La fiche n’est pas téléchargée.',
-    );
+    await press(user, 'Télécharger le PDF');
+    expect(await inWindow().findByRole('alert')).toHaveTextContent("Le PDF n'est pas téléchargé.");
     expect(save).not.toHaveBeenCalled();
 
     answer = '%PDF';
-    await press(user, 'Télécharger');
+    await press(user, 'Télécharger le PDF');
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect((save.mock.contexts[0] as HTMLAnchorElement).download).toBe(
       'Fiche de paie novembre 2026 Salma Gharbi.pdf',
