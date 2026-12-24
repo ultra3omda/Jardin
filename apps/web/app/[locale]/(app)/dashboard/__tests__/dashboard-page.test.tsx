@@ -125,7 +125,7 @@ describe('the direction of a primary school', () => {
     await screen.findByText('Élèves');
 
     expect(card('Factures en retard')).toHaveTextContent(/1\s*450,125 TND à recouvrer/);
-    expect(card('Factures en retard')).toHaveAttribute('href', '/billing');
+    expect(card('Factures en retard')).toHaveAttribute('href', '/billing?status=OVERDUE');
     expect(card('Présence aujourd’hui')).toHaveTextContent(/92 %\s*Appel fait dans 1 classe sur 2/);
     expect(card('Moyenne générale')).toHaveTextContent(/12,50\s*Trimestre 1/);
   });

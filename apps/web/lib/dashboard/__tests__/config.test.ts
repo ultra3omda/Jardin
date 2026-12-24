@@ -27,7 +27,8 @@ describe.each(CASES)('the first screen of $role in a $school', ({ role, school }
       ...toDoItems(role, FULL_DAY).map(({ href }) => href),
     ];
 
-    expect(links.filter((href) => !open.includes(href))).toEqual([]);
+    // What follows the page in the address narrows its list.
+    expect(links.filter((href) => !open.includes(href.split('?')[0]!))).toEqual([]);
   });
 
   it('has a figure on every card, at most four of them', () => {

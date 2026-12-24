@@ -5,6 +5,8 @@ import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { UserRole } from '@/lib/auth/types';
 import { formatMoney } from '@/lib/ui/format-money';
 
+import { LATE_INVOICES } from './config';
+
 /** What waits for someone today, the most urgent first. */
 export function toDoItems(role: UserRole, overview: DashboardOverview): ToDoItem[] {
   switch (role) {
@@ -28,7 +30,7 @@ function lateInvoices({ overduePayments, overdueAmount }: DashboardOverview): To
       value: String(overduePayments),
       label: overduePayments > 1 ? 'factures en retard' : 'facture en retard',
       detail: `${formatMoney(overdueAmount ?? 0)} à recouvrer`,
-      href: '/billing',
+      href: LATE_INVOICES,
       cta: 'Voir',
       tone: 'danger',
     },

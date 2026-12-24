@@ -47,6 +47,9 @@ export interface DashboardConfig {
   panels: PanelId[];
 }
 
+/** The invoices narrowed to those that are late, by the name that the API gives to this state. */
+export const LATE_INVOICES = '/billing?status=OVERDUE';
+
 const JOURNAL: ActionConfig = { label: 'Journal du jour', href: '/journal', icon: BookOpen };
 const MESSAGES: ActionConfig = { label: 'Messages', href: '/messages', icon: Mail };
 const REGISTER: ActionConfig = { label: 'Faire l’appel', href: '/absences', icon: ClipboardList };
@@ -89,7 +92,7 @@ const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
       label: 'Factures en retard',
       variant: 'orange',
       icon: CreditCard,
-      href: '/billing',
+      href: LATE_INVOICES,
     },
     {
       figure: 'average',

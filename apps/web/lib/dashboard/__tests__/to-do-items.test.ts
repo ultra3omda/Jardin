@@ -25,7 +25,8 @@ describe('invoices', () => {
     expect(invoices).toMatchObject({
       value: '1',
       label: 'facture en retard',
-      href: '/billing',
+      // The list it counts, not every invoice of the school.
+      href: '/billing?status=OVERDUE',
       cta: 'Voir',
     });
     expect(spaced(invoices?.detail)).toBe('450,125 TND à recouvrer');
