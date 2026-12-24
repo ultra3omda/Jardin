@@ -42,10 +42,10 @@ export const LEAVE_TYPES = {
   OTHER: 'hr.leaveTypes.OTHER',
 } as const satisfies Record<LeaveType, Text>;
 
-export const LINE_KIND_LABELS: Record<PayslipLineKind, string> = {
-  EARNING: 'Gain',
-  DEDUCTION: 'Retenue',
-};
+export const LINE_KINDS = {
+  EARNING: 'hr.lineKinds.EARNING',
+  DEDUCTION: 'hr.lineKinds.DEDUCTION',
+} as const satisfies Record<PayslipLineKind, Text>;
 
 /** A status as a chip shows it. */
 export interface StatusLook {
@@ -92,10 +92,16 @@ export const LEAVE_COLORS: Record<LeaveStatus, string> = {
   CANCELLED: OVER,
 };
 
-export const PAYSLIP_STATUSES: Record<PayslipStatus, StatusLook> = {
-  DRAFT: { label: 'Brouillon', color: WAITING },
-  ISSUED: { label: 'Émise', color: SUCCESS_TEXT },
-  CANCELLED: { label: 'Annulée', color: OVER },
+export const PAYSLIP_STATUSES = {
+  DRAFT: 'hr.payslipStatuses.DRAFT',
+  ISSUED: 'hr.payslipStatuses.ISSUED',
+  CANCELLED: 'hr.payslipStatuses.CANCELLED',
+} as const satisfies Record<PayslipStatus, Text>;
+
+export const PAYSLIP_COLORS: Record<PayslipStatus, string> = {
+  DRAFT: WAITING,
+  ISSUED: SUCCESS_TEXT,
+  CANCELLED: OVER,
 };
 
 /** The choices of a `Picker`, in the order they are written above. */

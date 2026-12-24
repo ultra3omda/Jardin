@@ -16,10 +16,6 @@ export function labelledAmount(label: string, amount: string, currency: string):
   return i18n.t('common.labelled', { label, value: formatAmount(Number(amount), currency) });
 }
 
-export function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 /** « du 04/01/2027 au 06/01/2027 », or « le 04/01/2027 ». */
 export function daysOff({
   startDate,
@@ -71,7 +67,3 @@ export function balanceText({
 export function monthText(period: string): string {
   return formatDay(`${period}-01`, { month: 'long', year: 'numeric' });
 }
-
-/** Also at the bottom of the printed payslip. */
-export const LEGAL_NOTICE =
-  "Ce document ne remplace pas la déclaration légale. Klasso ne calcule ni les cotisations CNSS ni l'impôt sur le revenu : les montants sont ceux que l'école a saisis.";

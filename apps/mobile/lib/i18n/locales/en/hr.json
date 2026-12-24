@@ -74,7 +74,57 @@
     "requestNotCancelled": "The request has not been cancelled."
   },
   "payslips": {
-    "title": "Payslips"
+    "title": "Payslips",
+    "count": "{{count}} payslip",
+    "count_plural": "{{count}} payslips",
+    "generateOne": "Generate a payslip",
+    "generate": "Generate",
+    "notLoaded": "The payslips could not be loaded.",
+    "none": "No payslips",
+    "noneText": "Generate the first one from an employee's contract.",
+    "month": "Month",
+    "gross": "Gross",
+    "net": "Net pay",
+    "deductions": "Deductions",
+    "open": "Open",
+    "one": "Payslip",
+    "oneNotLoaded": "This payslip could not be loaded.",
+    "newNotGenerated": "The new payslip has not been generated.",
+    "generateNew": "Generate a new payslip",
+    "fromContract": "The payslip starts from the basic salary of the contract in force that month. You then add the earnings and the deductions.",
+    "legal": "This document does not replace the legal declaration. Klasso calculates neither the social security contributions (CNSS) nor the income tax: the amounts are those the school entered.",
+    "earningLine": "{{label}} (earning)",
+    "deductionLine": "{{label}} (deduction)",
+    "issuedOn": "Issued on {{day}}",
+    "cancelledOn": "Cancelled on {{day}}. Reason: {{reason}}",
+    "replaces": "Replaces the payslip cancelled on {{day}} (net {{net}}). Reason: {{reason}}",
+    "replacesIssued": "Replaces the payslip issued on {{issued}} and cancelled on {{day}} (net {{net}}). Reason: {{reason}}",
+    "negative": "The net pay is negative: the deductions exceed the gross pay. Correct the lines so that you can issue the payslip.",
+    "addEither": "Add an earning or a deduction",
+    "lineNotAdded": "The line has not been added.",
+    "lineNotRemoved": "The line has not been removed.",
+    "label": "Item",
+    "labelExample": "Back-to-school bonus",
+    "amount": "Amount",
+    "twinEarning": "An earning “{{label}}” is already on this payslip.",
+    "twinDeduction": "A deduction “{{label}}” is already on this payslip.",
+    "issue": "Issue",
+    "issueQuestion": "Issue this payslip?",
+    "issueText": "{{name}}, {{month}}. Net pay: {{net}}. {{name}} will be able to read and download it. An issued payslip can no longer be changed.",
+    "notIssued": "The payslip has not been issued.",
+    "deleteQuestion": "Delete this draft?",
+    "deleteText": "{{name}}, {{month}}. The payslip and its lines are erased. You can generate it again.",
+    "cancelQuestion": "Cancel this payslip?",
+    "cancelText": "{{name}}, {{month}}. {{name}} will read the reason. You can then generate a new payslip for this month.",
+    "cancelReason": "Reason for the cancellation",
+    "cancel": "Cancel the payslip",
+    "pdfInFrench": "The PDF is in French.",
+    "fileName": "Payslip {{month}} {{name}}",
+    "loading": "Loading the payslip",
+    "openPdf": "Open the PDF",
+    "notOpened": "The payslip has not been opened.",
+    "downloadPdf": "Download the PDF",
+    "notDownloaded": "The PDF has not been downloaded."
   },
   "days": {
     "between": "from {{first}} to {{last}}",
@@ -102,6 +152,11 @@
       "notLoaded": "Your leave could not be loaded.",
       "noneText": "You have not requested any leave yet.",
       "cancelText": "Leave requested {{days}}. The school management will no longer have to answer it."
+    },
+    "payslips": {
+      "intro": "Each payslip appears here as soon as the school management has issued it.",
+      "notLoaded": "Your payslips could not be loaded.",
+      "noneText": "The school management has not issued any for you yet."
     }
   },
   "noEmployeeFound": "No employee matches.",
@@ -112,7 +167,10 @@
     "threeDecimals": "An amount has three decimals at most.",
     "tooLarge": "This amount is too large.",
     "endBeforeStart": "The end date cannot be before the start date.",
-    "reason": "Give the reason."
+    "reason": "Give the reason.",
+    "month": "Enter the month, for example 2026-12.",
+    "label": "Enter the item.",
+    "amount": "Enter the amount."
   },
   "employeesNotLoaded": "The employees could not be loaded.",
   "start": "Start",
@@ -131,5 +189,15 @@
   },
   "status": "Status",
   "allStatuses": "All statuses",
-  "reason": "Reason"
+  "reason": "Reason",
+  "payslipStatuses": {
+    "DRAFT": "Draft",
+    "ISSUED": "Issued",
+    "CANCELLED": "Cancelled"
+  },
+  "lineKinds": {
+    "EARNING": "Earning",
+    "DEDUCTION": "Deduction"
+  },
+  "monthFormat": "YYYY-MM"
 }

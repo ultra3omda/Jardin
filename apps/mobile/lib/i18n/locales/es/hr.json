@@ -74,7 +74,57 @@
     "requestNotCancelled": "La solicitud no se ha anulado."
   },
   "payslips": {
-    "title": "Nóminas"
+    "title": "Nóminas",
+    "count": "{{count}} nómina",
+    "count_plural": "{{count}} nóminas",
+    "generateOne": "Generar una nómina",
+    "generate": "Generar",
+    "notLoaded": "No se han podido cargar las nóminas.",
+    "none": "No hay nóminas",
+    "noneText": "Genera la primera a partir del contrato de un empleado.",
+    "month": "Mes",
+    "gross": "Bruto",
+    "net": "Neto a pagar",
+    "deductions": "Retenciones",
+    "open": "Abrir",
+    "one": "Nómina",
+    "oneNotLoaded": "No se ha podido cargar esta nómina.",
+    "newNotGenerated": "La nueva nómina no se ha generado.",
+    "generateNew": "Generar una nueva nómina",
+    "fromContract": "La nómina parte del salario base del contrato vigente ese mes. Después añades los devengos y las retenciones.",
+    "legal": "Este documento no sustituye a la declaración legal. Klasso no calcula las cotizaciones a la CNSS ni el impuesto sobre la renta: los importes son los que ha introducido el centro.",
+    "earningLine": "{{label}} (devengo)",
+    "deductionLine": "{{label}} (retención)",
+    "issuedOn": "Emitida el {{day}}",
+    "cancelledOn": "Anulada el {{day}}. Motivo: {{reason}}",
+    "replaces": "Sustituye a la nómina anulada el {{day}} (neto {{net}}). Motivo: {{reason}}",
+    "replacesIssued": "Sustituye a la nómina emitida el {{issued}} y anulada el {{day}} (neto {{net}}). Motivo: {{reason}}",
+    "negative": "El neto a pagar es negativo: las retenciones superan el bruto. Corrige las líneas para poder emitir la nómina.",
+    "addEither": "Añadir un devengo o una retención",
+    "lineNotAdded": "La línea no se ha añadido.",
+    "lineNotRemoved": "La línea no se ha quitado.",
+    "label": "Concepto",
+    "labelExample": "Prima de inicio de curso",
+    "amount": "Importe",
+    "twinEarning": "Ya hay un devengo «{{label}}» en esta nómina.",
+    "twinDeduction": "Ya hay una retención «{{label}}» en esta nómina.",
+    "issue": "Emitir",
+    "issueQuestion": "¿Emitir esta nómina?",
+    "issueText": "{{name}}, {{month}}. Neto a pagar: {{net}}. {{name}} podrá leerla y descargarla. Una nómina emitida ya no se modifica.",
+    "notIssued": "La nómina no se ha emitido.",
+    "deleteQuestion": "¿Eliminar este borrador?",
+    "deleteText": "{{name}}, {{month}}. La nómina y sus líneas se borran. Podrás generarla de nuevo.",
+    "cancelQuestion": "¿Anular esta nómina?",
+    "cancelText": "{{name}}, {{month}}. {{name}} leerá el motivo. Después podrás generar una nueva nómina para este mes.",
+    "cancelReason": "Motivo de la anulación",
+    "cancel": "Anular la nómina",
+    "pdfInFrench": "El PDF está en francés.",
+    "fileName": "Nómina {{month}} {{name}}",
+    "loading": "Cargando la nómina",
+    "openPdf": "Abrir el PDF",
+    "notOpened": "La nómina no se ha abierto.",
+    "downloadPdf": "Descargar el PDF",
+    "notDownloaded": "El PDF no se ha descargado."
   },
   "days": {
     "between": "del {{first}} al {{last}}",
@@ -102,6 +152,11 @@
       "notLoaded": "No se han podido cargar tus permisos.",
       "noneText": "Todavía no has solicitado ningún permiso.",
       "cancelText": "Permiso solicitado {{days}}. La dirección ya no tendrá que responder."
+    },
+    "payslips": {
+      "intro": "Cada nómina aparece aquí en cuanto la dirección la emite.",
+      "notLoaded": "No se han podido cargar tus nóminas.",
+      "noneText": "La dirección todavía no ha emitido ninguna para ti."
     }
   },
   "noEmployeeFound": "Ningún empleado coincide.",
@@ -112,7 +167,10 @@
     "threeDecimals": "Un importe tiene tres decimales como máximo.",
     "tooLarge": "Este importe es demasiado alto.",
     "endBeforeStart": "La fecha de fin no puede ser anterior a la fecha de inicio.",
-    "reason": "Indica el motivo."
+    "reason": "Indica el motivo.",
+    "month": "Indica el mes, por ejemplo 2026-12.",
+    "label": "Pon un concepto a esta línea.",
+    "amount": "Indica el importe."
   },
   "employeesNotLoaded": "No se ha podido cargar la lista de empleados.",
   "start": "Inicio",
@@ -131,5 +189,15 @@
   },
   "status": "Estado",
   "allStatuses": "Todos los estados",
-  "reason": "Motivo"
+  "reason": "Motivo",
+  "payslipStatuses": {
+    "DRAFT": "Borrador",
+    "ISSUED": "Emitida",
+    "CANCELLED": "Anulada"
+  },
+  "lineKinds": {
+    "EARNING": "Devengo",
+    "DEDUCTION": "Retención"
+  },
+  "monthFormat": "AAAA-MM"
 }

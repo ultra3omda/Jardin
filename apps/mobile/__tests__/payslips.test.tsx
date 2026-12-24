@@ -7,7 +7,7 @@ import { Linking, Platform } from 'react-native';
 
 import StaffFileScreen from '@/app/(app)/manage/hr';
 import { API_BASE_URL } from '@/lib/api/client';
-import type { Payslip } from '@/lib/api/hr';
+import type { Payslip, PayslipLine } from '@/lib/api/hr';
 import { formatAmount } from '@/lib/school/money';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 
@@ -104,6 +104,19 @@ describe('the list of the payslips', () => {
   });
 });
 
+it('a status and a kind of line that are newer than the app show their code', async () => {
+  const kind = 'IN_KIND' as PayslipLine['kind'];
+  const status = 'PAID' as Payslip['status'];
+  const line = { id: 'line-9', label: 'Panier', kind, amount: '40' };
+  await openPayslips(payslipOf({ status, components: [line] }));
+  expect(texts()).toContain('PAID');
+
+  await openTheOnly();
+
+  expect(texts().filter((text) => text === 'PAID')).toHaveLength(2);
+  expect(texts()).toContain('Panier (IN_KIND)');
+});
+
 describe('a new payslip', () => {
   const made = (store: Store): Routes => ({
     'POST /api/hr/payslips': () => (store.payslip = payslipOf()),
@@ -191,8 +204,8 @@ describe('a draft', () => {
     const written = texts();
     const amountOf = (label: string) => written[written.lastIndexOf(label) + 1];
     expect(amountOf('Salaire de base')).toBe(formatAmount(1450.5));
-    expect(amountOf('Prime (gain)')).toBe(`+ ${formatAmount(100)}`);
-    expect(amountOf('Avance (retenue)')).toBe(`− ${formatAmount(50.125)}`);
+    expect(amountOf('Prime (gain)')).toBe(`+${formatAmount(100)}`);
+    expect(amountOf('Avance (retenue)')).toBe(formatAmount(-50.125));
     expect(amountOf('Brut')).toBe(formatAmount(1550.5));
     expect(amountOf('Retenues')).toBe(formatAmount(50.125));
     expect(amountOf('Net à payer')).toBe(formatAmount(1500.375));
@@ -248,10 +261,10 @@ describe('a draft', () => {
     await openTheOnly();
 
     await type('Libellé', 'prime');
-    expect(texts()).toContain('« Prime » est déjà sur cette fiche.');
+    expect(texts()).toContain('Un gain « Prime » est déjà sur cette fiche.');
     await press('Type.');
     await press('Retenue');
-    expect(texts()).not.toContain('« Prime » est déjà sur cette fiche.');
+    expect(said()).not.toContain('« Prime » est déjà sur cette fiche.');
 
     await type('Montant (TND)', '12.3456');
     await press('Ajouter');
@@ -354,6 +367,7 @@ describe('an issued payslip', () => {
     await openTheOnly();
 
     await press('Annuler la fiche');
+    expect(texts()).toContain('Annuler cette fiche de paie ?');
     await press('Annuler la fiche');
     expect(texts()).toContain('Donnez le motif.');
     expect(sent(calls)).toEqual([]);
@@ -381,6 +395,8 @@ describe('an issued payslip', () => {
       'POST /api/document-links': () => (isRefused ? refuse(500) : { url }),
     }));
     await openTheOnly();
+    // Only said to who reads the app in another language.
+    expect(said()).not.toContain('Le PDF est en français.');
 
     await press('Ouvrir le PDF');
     expect(said()).toContain("La fiche n'est pas ouverte.");
@@ -400,10 +416,18 @@ describe('an issued payslip', () => {
     Object.assign(globalThis, { document: { createElement: () => link } });
     jest.replaceProperty(Platform, 'OS', 'web');
     jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
-    await openPayslips(issued, () => ({ [`GET ${ONE}/pdf`]: () => 'pdf' }));
+    let isDown = true;
+    await openPayslips(issued, () => ({
+      [`GET ${ONE}/pdf`]: () => (isDown ? refuse(500) : 'pdf'),
+    }));
     await openTheOnly();
 
-    await press('Télécharger');
+    await press('Télécharger le PDF');
+    expect(said()).toContain("Le PDF n'est pas téléchargé.");
+    expect(link.click).not.toHaveBeenCalled();
+
+    isDown = false;
+    await press('Télécharger le PDF');
 
     expect(link).toMatchObject({
       href: 'blob:file',
