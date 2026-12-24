@@ -1,21 +1,20 @@
-import { parseDecimal, sanitizeDecimal } from '@klasso/ui-mobile';
+import { sanitizeDecimal } from '@klasso/ui-mobile';
 import { isCalendarDay } from '@/lib/api/school-day';
+import { isTooPrecise, readAmount } from '@/lib/billing/millimes';
 import i18n from '@/lib/i18n';
 
 /** What the forms of the staff file check before anything is sent: the same as the API. */
 
 const LARGEST_AMOUNT = 9_999_999;
-const DECIMALS_OF_THE_DINAR = 3;
 
 /** `undefined` when nothing is wrong, like the `error` of a field. */
 type Problem = string | undefined;
 
 /** `missing` is said when nothing that reads as an amount was typed. */
 export function amountProblem(text: string, missing: string): Problem {
-  const amount = parseDecimal(text);
+  if (isTooPrecise(text)) return i18n.t('fields.threeDecimals');
+  const amount = readAmount(text);
   if (amount === null) return missing;
-  const [, decimals = ''] = text.split('.');
-  if (decimals.length > DECIMALS_OF_THE_DINAR) return i18n.t('fields.threeDecimals');
   return amount > LARGEST_AMOUNT ? i18n.t('hr.problems.tooLarge') : undefined;
 }
 
