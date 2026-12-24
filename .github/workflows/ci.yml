@@ -78,10 +78,11 @@ jobs:
           NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME || 'Ecole SaaS' }}
 
   # ---------------------------------------------------------------------
-  # Job 2 — API tests (unit + e2e + multi-tenant isolation)
+  # Job 2 — API tests (unit + e2e + multi-tenant isolation), in four parts:
+  # their files run one after the other, because they share a database.
   # ---------------------------------------------------------------------
   test-api:
-    name: API tests (unit + e2e + isolation, RLS session ${{ matrix.rls }})
+    name: API tests (RLS session ${{ matrix.rls }}, ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -90,6 +91,7 @@ jobs:
         # Production runs with the flag off: without that half, a write that
         # only holds together inside the request-wide transaction would pass.
         rls: ['off', 'on']
+        shard: ['1/4', '2/4', '3/4', '4/4']
     services:
       postgres:
         image: postgres:17.12-alpine
@@ -153,19 +155,66 @@ jobs:
         # schema but missing a migration). db push would mask such drift.
         run: pnpm --filter=@ecole-saas/api exec prisma migrate deploy
 
-      - name: Run API tests with coverage
-        run: pnpm --filter=@ecole-saas/api test:cov
+      # `run` is needed: pnpm keeps --shard for itself otherwise, and refuses it.
+      # A part covers a part of the code: "API coverage" holds the whole to the
+      # thresholds of vitest.config.ts.
+      - name: Run a part of the API tests
+        run: >-
+          pnpm --filter=@ecole-saas/api run test:cov --shard=${{ matrix.shard }}
+          --reporter=default --reporter=github-actions --reporter=blob
+          --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
+          --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+
+      - name: Keep what this part covered
+        if: matrix.rls == 'off'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-part-${{ strategy.job-index }}
+          path: apps/api/.vitest-reports/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # ---------------------------------------------------------------------
+  # Job 3 — Coverage of the API, on its four parts put together
+  # ---------------------------------------------------------------------
+  api-coverage:
+    name: API coverage
+    needs: test-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: api-part-*
+          path: apps/api/.vitest-reports
+          merge-multiple: true
+
+      - name: Hold the API to its thresholds
+        run: pnpm --filter=@ecole-saas/api run test:cov --merge-reports
 
       - name: Upload coverage artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: api-coverage-rls-${{ matrix.rls }}
+          name: api-coverage
           path: apps/api/coverage/
           if-no-files-found: ignore
 
   # ---------------------------------------------------------------------
-  # Job 3 — Web E2E (Playwright against full stack: web + API + Postgres)
+  # Job 4 — Web E2E (Playwright against full stack: web + API + Postgres)
   # ---------------------------------------------------------------------
   test-e2e-web:
     name: Web E2E (Playwright)
