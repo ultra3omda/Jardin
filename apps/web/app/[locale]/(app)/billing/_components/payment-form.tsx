@@ -2,7 +2,7 @@
 
 import { PAYMENT_METHODS } from '@ecole-saas/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { AmountField, LongTextField, SelectField, TextField } from '@/components/crud/form-fields';
@@ -40,9 +40,9 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
   const { id, amount, paidAmount, balance, currency } = invoice;
 
   const today = useSchoolClock().today();
-  const form = usePaymentForm(invoice, today);
-  const method = form.watch('method');
   const record = useMoneyWrite(recordPayment);
+  const form = usePaymentForm(invoice, today, record.isPending);
+  const method = form.watch('method');
   const send = useSendOnce(async ({ reference, notes, ...payment }: ReadPayment) =>
     onRecorded(
       await record.mutateAsync({
@@ -104,21 +104,24 @@ function Sum({ label, value }: { label: string; value: string }) {
 }
 
 /** Opens on the whole balance, paid today in cash: what a school records most often. */
-function usePaymentForm({ balance, currency }: Invoice, today: string) {
+function usePaymentForm({ balance, currency }: Invoice, today: string, isRecording: boolean) {
   const locale = useLocale();
   const { money } = useFormats();
   const schema = useMemo(
     () => paymentSchema({ atMost: { amount: balance, text: money(balance, currency) }, today }),
     [balance, currency, money, today],
   );
-  return useForm<TypedPayment, unknown, ReadPayment>({
+  const left = typedAmount(balance, locale);
+  const form = useForm<TypedPayment, unknown, ReadPayment>({
     resolver: useReadingResolver(schema),
-    defaultValues: {
-      amount: typedAmount(balance, locale),
-      method: 'cash',
-      reference: '',
-      paidOn: today,
-      notes: '',
-    },
+    defaultValues: { amount: left, method: 'cash', reference: '', paidOn: today, notes: '' },
   });
+
+  // The list may be older than the last payment: an amount that nobody typed follows the balance.
+  const { formState, resetField } = form;
+  const isFollowing = !formState.dirtyFields.amount && !isRecording;
+  useEffect(() => {
+    if (isFollowing) resetField('amount', { defaultValue: left });
+  }, [isFollowing, left, resetField]);
+  return form;
 }

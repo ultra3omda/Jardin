@@ -21,15 +21,18 @@ const afterwards = (overrides: object = {}) =>
   settled({ payments: [payment(), RECORDED], ...overrides });
 
 interface Scene {
+  /** As the list has it. */
   of?: object;
+  /** As it is when the window reads it again. */
+  now?: () => unknown;
   answer?: () => unknown;
 }
 
 /** Opens the window; returns what is sent to the API. */
-function open({ of = partPaid(), answer = afterwards }: Scene = {}): unknown[] {
+function open({ of = partPaid(), now = () => of, answer = afterwards }: Scene = {}): unknown[] {
   const sent: unknown[] = [];
   fakeSchoolApi({
-    [ONE]: () => of,
+    [ONE]: now,
     [`${ONE}/payments`]: (_url, init) => {
       sent.push(JSON.parse(String(init?.body)));
       return answer();
@@ -63,6 +66,24 @@ describe('recording a payment', () => {
 
     expect(amountField()).toHaveValue('250,500');
     expect(screen.getByLabelText('Payé le')).toHaveValue('2026-10-07');
+  });
+
+  it('starts from what is left now, when a colleague recorded a payment since the list was read', async () => {
+    const sent = open({ now: () => partPaid({ paidAmount: 300, balance: 50.5 }) });
+
+    await waitFor(() => expect(amountField()).toHaveValue('50,500'));
+    await record();
+    await waitFor(() => expect(sent).toMatchObject([{ amount: 50.5 }]));
+  });
+
+  it('keeps the amount that was typed while the invoice was read again', async () => {
+    let arrive: (invoice: object) => void = () => undefined;
+    open({ now: () => new Promise((resolve) => (arrive = resolve)) });
+    await type(amountField(), '20');
+    arrive(partPaid({ paidAmount: 300, balance: 50.5 }));
+
+    expect(await screen.findByText(/^50,500\sTND$/)).toBeInTheDocument();
+    expect(amountField()).toHaveValue('20');
   });
 
   it('offers the four ways a school is paid', () => {
