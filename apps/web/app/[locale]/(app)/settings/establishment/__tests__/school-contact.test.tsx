@@ -89,6 +89,24 @@ describe('how to reach the school, as its invoices say it', () => {
     expect(sent).toEqual([{ taxId: '12' }]);
   });
 
+  it('keeps what is typed while the rest is being saved, and does not say that it is', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const sent = open((changes) => answered.then(() => ({ ...known, ...changes })));
+    await userEvent.type(await screen.findByLabelText('Matricule fiscal'), '12');
+    await save();
+    await userEvent.type(screen.getByLabelText('E-mail'), 'ecole@example.com');
+    answer();
+
+    const button = await screen.findByRole('button', { name: 'Enregistrer les coordonnées' });
+    expect(button).toBeEnabled();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('ecole@example.com');
+    expect(screen.queryByText('Coordonnées enregistrées.')).not.toBeInTheDocument();
+    await save();
+    await screen.findByText('Coordonnées enregistrées.');
+    expect(sent).toEqual([{ taxId: '12' }, { contactEmail: 'ecole@example.com' }]);
+  });
+
   it('is not sent with an address that is not one', async () => {
     const sent = open();
     await userEvent.type(await screen.findByLabelText('E-mail'), 'contact');

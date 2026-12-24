@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onceSaved, onlyChanged } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -88,11 +88,19 @@ function ContactForm({ contact }: { contact: SchoolContactDetails }) {
   });
   useUnsavedChanges(form.formState.isDirty, change.isPending);
   const send = useSendOnce(async (values: Typed) => {
-    const saved = typedFrom(await change.mutateAsync(values));
+    const sent = form.getValues();
+    show(typedFrom(await change.mutateAsync(values)), sent);
+  });
+
+  /** What was typed while the rest was being saved stays, and is still to be saved. */
+  function show(saved: Typed, sent: Typed) {
+    const shown = onceSaved(saved, sent, form.getValues());
+    const typedSince = changedFields(saved, shown);
     setOpened(saved);
     form.reset(saved);
-    toast.success(t('saved'));
-  });
+    for (const field of typedSince) form.setValue(field, shown[field], { shouldDirty: true });
+    if (typedSince.length === 0) toast.success(t('saved'));
+  }
 
   return (
     <Form {...form}>
