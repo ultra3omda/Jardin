@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ export function ManageSubjectsModal({ teacher, onClose }: Props) {
   return (
     <Modal
       open
-      title={t('subjectsOf', { name: `${teacher.firstName} ${teacher.lastName}` })}
+      title={t('subjectsOf', whose(`${teacher.firstName} ${teacher.lastName}`))}
       description={t('subjectsText')}
       onClose={onClose}
     >

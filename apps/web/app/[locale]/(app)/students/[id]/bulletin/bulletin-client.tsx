@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -44,7 +45,7 @@ function PupilCards({ studentId }: BulletinClientProps): JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={pupil.data ? t('of', { name: pupilName(pupil.data) }) : t('card')}
+        title={pupil.data ? t('of', whose(pupilName(pupil.data))) : t('card')}
         description={known && tClasses('inYear', { name: known.className, year: known.schoolYear })}
       />
       {known?.period && (

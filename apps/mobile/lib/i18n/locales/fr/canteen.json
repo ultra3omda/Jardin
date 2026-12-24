@@ -6,9 +6,9 @@
   "menusToCome": "Les menus de la cantine apparaîtront ici.",
   "menusNotLoaded": "Impossible de charger les menus.",
   "noMenuYet": "Pas encore de menu.",
-  "mealsOf": "Repas de {{name}}",
-  "mealsNotLoaded": "Impossible de charger les repas de {{name}}.",
-  "knownOf": "Ce que la cantine sait de {{name}}",
+  "mealsOf": "Repas {{ofName}}",
+  "mealsNotLoaded": "Impossible de charger les repas {{ofName}}.",
+  "knownOf": "Ce que la cantine sait {{ofName}}",
   "noAllergyNoted": "Aucune allergie notée. Si {{name}} en a une, prévenez l'école.",
   "today": "{{day}} (aujourd'hui)",
   "status": {
@@ -86,7 +86,7 @@
   "allergensCompared": "Leurs allergènes sont affichés sur le menu et comparés aux allergies des enfants.",
   "noAllergens": "Allergènes non renseignés",
   "diet": "Régime",
-  "dietOf": "Régime de {{name}}",
+  "dietOf": "Régime {{ofName}}",
   "dietUnknown": "Régime non défini",
   "dietAndAllergies": "{{diet}} · allergies : {{allergies}}",
   "dietsNotLoaded": "Impossible de charger les régimes.",
@@ -94,6 +94,6 @@
   "allergiesExample": "Arachides, lactose…",
   "notesExample": "Précisions éventuelles",
   "removeDiet": "Supprimer ce régime",
-  "removeDietQuestion": "Supprimer le régime de {{name}} ?",
+  "removeDietQuestion": "Supprimer le régime {{ofName}} ?",
   "dietLost": "La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier de santé restent affichées."
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { FormSheet, colors } from '@klasso/ui-mobile';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import type { ClassSummary } from '@/lib/api/classes';
@@ -20,7 +21,7 @@ export function ScheduleEditorSheet({ schoolClass, onClose }: ScheduleEditorShee
   return (
     <FormSheet
       visible
-      title={t('schedule.of', { name: schoolClass.name })}
+      title={t('schedule.of', whose(schoolClass.name))}
       onClose={onClose}
       footer={
         <SheetButtons

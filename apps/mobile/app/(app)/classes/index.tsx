@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { whose } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
 import { StatusChip } from '@/components/school-life/status-chip';
@@ -214,7 +215,7 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
       <Pressable
         onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
         accessibilityRole="button"
-        accessibilityLabel={t('rollCall.of', { name })}
+        accessibilityLabel={t('rollCall.of', whose(name))}
         style={{
           marginTop: 12,
           paddingVertical: 10,

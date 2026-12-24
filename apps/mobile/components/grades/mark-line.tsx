@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { colors, radius } from '@klasso/ui-mobile';
 import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { cleanMark, pupilName, scoreText } from '@/lib/grades/marks';
@@ -67,7 +68,7 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
         keyboardType="decimal-pad"
         placeholder="—"
         placeholderTextColor={colors.ink[500]}
-        accessibilityLabel={t('marks.ofPupil', { name: `${pupil.firstName} ${pupil.lastName}` })}
+        accessibilityLabel={t('marks.ofPupil', whose(`${pupil.firstName} ${pupil.lastName}`))}
         accessibilityHint={message ?? undefined}
         style={{
           width: 64,

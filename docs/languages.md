@@ -57,6 +57,14 @@ const { day, money } = useFormats();
   "count": "{count, plural, zero {لا توجد واجبات} one {واجب واحد} two {واجبان} few {{count} واجبات} many {{count} واجبًا} other {{count} واجب}}"
   ```
 
+- **Un nom après « de ».** « Le compte d'Amine », « le compte de Nour » : le texte français écrit
+  `{ofName}`, les autres langues `{name}`, et l'écran donne les deux avec `whose(name)` de
+  `@ecole-saas/shared`. Un test refuse « de {name} ».
+
+  ```tsx
+  t('closeQuestion', whose(name)) // fr « Désactiver le compte {ofName} ? », es « ¿Desactivar la cuenta de {name}? »
+  ```
+
 - **École ou jardin d'enfants.** Un texte qui parle d'élèves, de classes ou d'enseignants contient
   ses deux phrases et se lit avec `useSchoolTexts` à la place de `useTranslations` :
 

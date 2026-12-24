@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Picker, colors } from '@klasso/ui-mobile';
 import { ChildMeals } from '@/components/canteen/child-meals';
 import { useMyChildren, type MyChild } from '@/lib/api/parent';
@@ -56,7 +57,7 @@ function Meals({ kids }: { kids: MyChild[] }) {
         />
       ) : (
         <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 12 }}>
-          {t('canteen.mealsOf', { name: `${child.firstName} ${child.lastName}` })}
+          {t('canteen.mealsOf', whose(`${child.firstName} ${child.lastName}`))}
         </Text>
       )}
       <ChildMeals key={child.id} child={child} />

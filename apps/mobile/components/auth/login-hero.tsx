@@ -1,5 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
+import { whose } from '@ecole-saas/shared';
 import { ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useTenantStore } from '@/lib/tenant/store';
 
@@ -36,7 +37,7 @@ export function LoginHero() {
               borderRadius: 16,
               backgroundColor: 'rgba(255,255,255,0.18)',
             }}
-            accessibilityLabel={t('auth.logo', { name: name ?? 'Klasso' })}
+            accessibilityLabel={t('auth.logo', whose(name ?? 'Klasso'))}
           />
         ) : null}
         <View style={{ flexShrink: 1 }}>

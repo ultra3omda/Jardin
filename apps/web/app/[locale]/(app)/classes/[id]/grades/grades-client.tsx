@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { ClipboardList } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -98,7 +99,7 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
   return (
     <>
       <PageHeader
-        title={t('of', { name: className })}
+        title={t('of', whose(className))}
         description={tClasses('ofYear', { year: schoolYear })}
         actions={
           canCreate && (

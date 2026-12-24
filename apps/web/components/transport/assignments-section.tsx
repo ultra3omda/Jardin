@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -148,7 +149,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(a) => t('removeAssignmentQuestion', { name: a.studentName })}
+        title={(a) => t('removeAssignmentQuestion', whose(a.studentName))}
         consequence={(a) =>
           t('assignmentLost', {
             name: a.studentName,

@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -69,7 +70,7 @@ export function CommercialOrgsList() {
       {task?.kind === 'invitation' && (
         <InviteDirectorDialog
           title={tSchools('invitation.sendAgain')}
-          description={t('checkAddress', { name: task.organization.name })}
+          description={t('checkAddress', whose(task.organization.name))}
           email={task.organization.invitedEmail}
           send={(email) =>
             resendOrganizationInvite(requireToken(accessToken), task.organization.id, email)

@@ -1,5 +1,5 @@
 /** What only the family is told of its children. */
-import { formatMoney } from '@ecole-saas/shared';
+import { formatMoney, ofName } from '@ecole-saas/shared';
 import { TenantType } from '@prisma/client';
 
 import { fromDateColumn } from '../../../src/attendance/classroom/calendar-day';
@@ -157,7 +157,7 @@ const ofJournal = ofFamily(({ rows, school }) => {
     ).map(({ id, date, createdAt }) => ({
       about: id,
       type: 'SYSTEM' as const,
-      title: `La journée de ${child.fullName}`,
+      title: `La journée ${ofName(child.fullName)}`,
       body: `Le journal du ${dayOf(date)} est prêt pour ${child.fullName}.`,
       data: { kind: 'journal', studentId: child.id, date: fromDateColumn(asDate(date)) },
       at: asDate(createdAt),

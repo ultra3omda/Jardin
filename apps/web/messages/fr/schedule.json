@@ -7,7 +7,7 @@
   "noLesson": "{schoolType, select, kindergarten {Aucune activité} other {Aucun cours}}",
   "noLessonYet": "{schoolType, select, kindergarten {Aucune activité pour le moment.} other {Aucun cours pour le moment.}}",
   "noneMineIn": "{schoolType, select, kindergarten {Aucune activité ne vous est affectée en {year}.} other {Aucun cours ne vous est affecté en {year}.}}",
-  "notFilled": "L'emploi du temps de {name} n'est pas encore rempli.",
+  "notFilled": "L'emploi du temps {ofName} n'est pas encore rempli.",
   "nothingLinked": "Rien n'est rattaché à votre compte pour cette année scolaire.",
   "hour": "Heure",
   "toReassign": "À réattribuer",

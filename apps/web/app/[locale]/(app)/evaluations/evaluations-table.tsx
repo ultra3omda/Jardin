@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -94,7 +95,7 @@ function RowActions({ evaluation, canWrite, onEdit, onDelete }: EvaluationRowPro
       <Button asChild variant="ghost" size="sm">
         <Link
           href={`/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}` as never}
-          aria-label={tMarks('of', { name: title })}
+          aria-label={tMarks('of', whose(title))}
         >
           {tMarks('title')}
         </Link>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { Fab } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
@@ -41,7 +42,7 @@ export function VisitorsTab() {
       {isAdding ? <VisitSheet onClose={() => setAdding(false)} /> : null}
       {removing ? (
         <DeleteDialog
-          title={t('security.removeVisit', { name: removing.visitorName })}
+          title={t('security.removeVisit', whose(removing.visitorName))}
           consequence={t('security.visitLost', { moment: shown(removing.checkInAt) })}
           remove={() => deleteVisitorLog(removing.id)}
           refresh={[VISITOR_LOGS_KEY]}

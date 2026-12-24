@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -196,7 +196,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editVisit', { name: editing.studentName })}
+        title={editing && t('editVisit', whose(editing.studentName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -214,7 +214,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(v) => t('removeVisitQuestion', { name: v.studentName })}
+        title={(v) => t('removeVisitQuestion', whose(v.studentName))}
         consequence={(v) => t('visitLost', { moment: format.moment(v.visitedAt) })}
         remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
         done={t('visitRemoved')}

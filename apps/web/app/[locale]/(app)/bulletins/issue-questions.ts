@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import type { PupilCard } from '@/lib/api/bulletins';
@@ -30,14 +31,14 @@ export function useIssueQuestions() {
     const studentIds = [card.studentId];
     if (!card.generatedAt) {
       return {
-        title: t('issueQuestion', { name }),
+        title: t('issueQuestion', whose(name)),
         description: t('issueText'),
         confirmLabel: t('issue'),
         studentIds,
       };
     }
     return {
-      title: t('replaceQuestion', { name }),
+      title: t('replaceQuestion', whose(name)),
       description: t('replaceText', {
         issued: average(card.issuedAverage),
         current: average(card.average),

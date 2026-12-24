@@ -19,8 +19,8 @@ import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 
 const REPORT_CARDS = 'GET /api/bulletins/my-children';
 const PDF = 'GET /api/bulletins/adam-2/t1/pdf';
-const DOWNLOAD = 'Télécharger le bulletin Trimestre 1 de Adam Mansour';
-const OPEN = 'Ouvrir le bulletin Trimestre 1 de Adam Mansour';
+const DOWNLOAD = "Télécharger le bulletin Trimestre 1 d'Adam Mansour";
+const OPEN = "Ouvrir le bulletin Trimestre 1 d'Adam Mansour";
 const LINK = 'POST /api/document-links';
 
 const marksOf = (studentId: string, className: string): ChildGrades => ({

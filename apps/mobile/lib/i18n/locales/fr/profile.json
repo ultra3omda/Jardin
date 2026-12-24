@@ -13,7 +13,7 @@
     "COMMERCIAL": "Commercial"
   },
   "school": "Établissement",
-  "schoolLogo": "Logo de {{name}}",
+  "schoolLogo": "Logo {{ofName}}",
   "schoolTypes": {
     "KINDERGARTEN": "Jardin d'enfants",
     "PRIMARY_SCHOOL": "École primaire",

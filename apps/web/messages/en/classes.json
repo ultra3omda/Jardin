@@ -39,7 +39,7 @@
   "main": "Main",
   "choicesNotLoaded": "{schoolType, select, kindergarten {The educators and the activities could not be loaded.} other {The teachers and the subjects could not be loaded.}}",
   "noSubject": "No subject is set for this level.",
-  "leaveQuestion": "Remove {name} from {className}?",
+  "leaveQuestion": "{schoolType, select, kindergarten {Remove {name} from the group {className}?} other {Remove {name} from the class {className}?}}",
   "leaveText": "{schoolType, select, kindergarten {The “{subject}” assignment ends. The activities already placed stay in the timetable.} other {The “{subject}” assignment ends. The lessons already placed stay in the timetable.}}",
   "left": "{name} no longer has this assignment."
 }

@@ -164,7 +164,7 @@ describe('Importing pupils', () => {
     await user.upload(screen.getByLabelText(/Choisir le fichier/), file('corrige.csv'));
 
     await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument());
-    expect(screen.getByRole('status')).toHaveTextContent('Lecture de corrige.csv');
+    expect(screen.getByRole('status')).toHaveTextContent('Lecture du fichier corrige.csv');
   });
 
   it('accepts the Excel file itself', async () => {

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { Button, Choice, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SheetFooter } from '@/components/ui/sheet-footer';
@@ -56,7 +56,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
   return (
     <FormSheet
       visible
-      title={t('canteen.dietOf', { name: student.firstName })}
+      title={t('canteen.dietOf', whose(student.firstName))}
       onClose={onClose}
       footer={
         <SheetFooter
@@ -85,9 +85,7 @@ export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
       ) : null}
       {plan && isRemoving ? (
         <DeleteDialog
-          title={t('canteen.removeDietQuestion', {
-            name: `${student.firstName} ${student.lastName}`,
-          })}
+          title={t('canteen.removeDietQuestion', whose(`${student.firstName} ${student.lastName}`))}
           consequence={t('canteen.dietLost')}
           remove={() => deleteMealPlan(plan.id)}
           refresh={[MEAL_PLANS_KEY, MEALS_KEY]}

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { FormField, FormSheet } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import { SheetFooter } from '@/components/ui/sheet-footer';
@@ -89,7 +89,7 @@ export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
   return (
     <FormSheet
       visible
-      title={record ? t('health.recordOf', { name: record.studentName }) : t('health.new')}
+      title={record ? t('health.recordOf', whose(record.studentName)) : t('health.new')}
       onClose={onClose}
       footer={
         <SheetFooter

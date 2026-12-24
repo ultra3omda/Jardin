@@ -126,7 +126,7 @@ describe('a mark that is typed', () => {
     const api = installSheet();
     const screen = await openSheet();
 
-    await screen.type('Note de Adam Mansour', typed);
+    await screen.type("Note d'Adam Mansour", typed);
     await save(screen);
 
     expect(sentMarks(api)).toEqual([{ studentId: 'adam', score }]);
@@ -155,7 +155,7 @@ describe('a mark that is typed', () => {
     const screen = await openSheet();
 
     await screen.type('Note de Lina Ben Ali', '14');
-    await screen.type('Note de Adam Mansour', '16');
+    await screen.type("Note d'Adam Mansour", '16');
     await save(screen);
 
     expect(api.callsTo(PUT)).toHaveLength(2);
@@ -181,7 +181,7 @@ describe('a mark that is typed', () => {
     const screen = await openSheet();
     await screen.type('Note de Lina Ben Ali', '14');
     await screen.type('Note de Sarra Karoui', '10');
-    await screen.type('Note de Adam Mansour', '16');
+    await screen.type("Note d'Adam Mansour", '16');
     await save(screen);
 
     expect(api.callsTo(PUT)).toHaveLength(1);
@@ -206,7 +206,7 @@ describe('a mark that is typed', () => {
     const screen = await openSheet();
 
     await screen.type('Note de Lina Ben Ali', typed);
-    await screen.type('Note de Adam Mansour', '16');
+    await screen.type("Note d'Adam Mansour", '16');
     await save(screen);
 
     expect(sentMarks(api)).toEqual([{ studentId: 'adam', score: 16 }]);
@@ -285,7 +285,7 @@ describe('a mark that is typed', () => {
     installSheet();
     const screen = await openSheet();
     await screen.type('Note de Lina Ben Ali', '25');
-    await screen.type('Note de Adam Mansour', '16');
+    await screen.type("Note d'Adam Mansour", '16');
 
     marks.set('sarra', 11);
     await save(screen);

@@ -39,7 +39,7 @@
   "main": "Principal",
   "choicesNotLoaded": "{schoolType, select, kindergarten {Impossible de charger les animateurs et les activités.} other {Impossible de charger les enseignants et les matières.}}",
   "noSubject": "Aucune matière n'est définie pour ce niveau.",
-  "leaveQuestion": "Retirer {name} de {className} ?",
+  "leaveQuestion": "{schoolType, select, kindergarten {Retirer {name} du groupe {className} ?} other {Retirer {name} de la classe {className} ?}}",
   "leaveText": "{schoolType, select, kindergarten {L'affectation « {subject} » prend fin. Les activités déjà placées restent dans l'emploi du temps.} other {L'affectation « {subject} » prend fin. Les cours déjà placés restent dans l'emploi du temps.}}",
   "left": "{name} n'a plus cette affectation."
 }

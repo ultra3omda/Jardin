@@ -55,7 +55,7 @@
     "BOTH": "Aller-retour"
   },
   "assigned": "{schoolType, select, kindergarten {Enfant affecté.} other {Élève affecté.}}",
-  "removeAssignmentQuestion": "Supprimer l'affectation de {name} ?",
+  "removeAssignmentQuestion": "Supprimer l'affectation {ofName} ?",
   "assignmentLost": "{name} n'aura plus de place sur « {line} ». Trajet : {journey}.",
   "assignmentRemoved": "Affectation supprimée."
 }
