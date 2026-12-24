@@ -35,7 +35,13 @@ export function AddMovementModal({ tillId, onClose }: { tillId: string; onClose:
   });
 
   return (
-    <Modal open title={t('newMovement')} onClose={onClose} dismissible={false}>
+    <Modal
+      open
+      title={t('newMovement')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={add.isPending}
+    >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <SelectField name="kind" label={t('kind')}>
@@ -55,7 +61,7 @@ export function AddMovementModal({ tillId, onClose }: { tillId: string; onClose:
           />
           <WriteFailed what={t('notAdded')} maybe={t('maybeAdded')} error={add.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={add.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={add.isPending}>

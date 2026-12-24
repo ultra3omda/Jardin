@@ -19,7 +19,7 @@ import { payslipLineSchema, type PayslipLineValues } from '@/lib/validation/hr.s
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS } from './field-class';
-import { NumberField } from './number-field';
+import { AmountField } from './form-fields';
 
 type WrittenLine = Pick<PayslipLine, 'label' | 'kind'>;
 
@@ -86,8 +86,7 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
               </FormItem>
             )}
           />
-          <NumberField
-            control={form.control}
+          <AmountField
             name="amount"
             label={t('inDinars', { label: t('payslips.amount') })}
             required

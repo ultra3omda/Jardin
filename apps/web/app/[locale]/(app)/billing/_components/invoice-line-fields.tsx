@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, type ReactElement } from 'react';
 import { useFieldArray, useWatch, type ControllerRenderProps } from 'react-hook-form';
 
+import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -18,7 +19,6 @@ import {
 } from '@/lib/billing/invoice-schema';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
-import { DECIMALS } from '@/lib/validation/typed-amount';
 
 /** The label on its own row on a phone, everything on one row from there up. */
 const ROW = 'grid grid-cols-[5rem_1fr_2.5rem] gap-2 sm:grid-cols-[1fr_5rem_8rem_2.5rem]';
@@ -96,7 +96,7 @@ function LineFields({ index, onRemove }: { index: number; onRemove?: () => void 
         name={`lines.${index}.unitPrice`}
         label={t('linePrice', { number })}
         heading={t('unitPrice')}
-        control={(field) => <NumberInput decimals={DECIMALS} {...field} />}
+        control={(field) => <AmountInput {...field} />}
       />
       {onRemove && (
         <Button

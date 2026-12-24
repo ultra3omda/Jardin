@@ -51,6 +51,7 @@ export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClose
       description={t('closeText')}
       onClose={onClose}
       dismissible={false}
+      isBusy={close.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
@@ -71,7 +72,7 @@ export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClose
           />
           <NotClosed error={close.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={close.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={close.isPending}>

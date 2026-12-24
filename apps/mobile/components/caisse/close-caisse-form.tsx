@@ -4,13 +4,15 @@ import { View } from 'react-native';
 
 import { Button, FormField } from '@klasso/ui-mobile';
 import { MoneyRefusal } from '@/components/billing/money-refusal';
+import { AmountField } from '@/components/ui/amount-field';
 import { Notice } from '@/components/ui/notice';
 import { closeSession, type CashSession, type Closure, type Count } from '@/lib/api/cash-register';
 import { ApiError } from '@/lib/api/client';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { countProblem } from '@/lib/billing/amount-problem';
 import { gapOf, readAmount } from '@/lib/billing/millimes';
-import { formatAmount, typedAmount } from '@/lib/school/money';
+import { formatAmount } from '@/lib/school/money';
 import { CountVerdict } from './count-verdict';
 import { FormCard } from './form-card';
 import { useUnsavedInTill } from './unsaved-till';
@@ -45,18 +47,12 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
 
   return (
     <FormCard title={t('caisse.close')}>
-      <FormField
+      <AmountField
         label={t('caisse.inDinars', { label: t('caisse.counted') })}
         required
         value={typed}
         onChangeText={setTyped}
-        keyboardType="decimal-pad"
-        placeholder={typedAmount(0)}
-        error={
-          isChecked && countedAmount === null
-            ? t('finance.writeCount', { example: typedAmount(120.5) })
-            : undefined
-        }
+        error={isChecked ? countProblem(typed) : undefined}
         hint={t('caisse.countedHint')}
       />
       {variance === null ? null : (

@@ -82,7 +82,7 @@
   "noTill": "Aucune caisse n'est ouverte : ces espèces n'entreront dans aucune caisse.",
   "openedLater": "La caisse a été ouverte le {day} : les espèces reçues avant n'y entrent pas.",
   "notReceived": "Le paiement n'est pas enregistré.",
-  "maybeReceived": "Nous ne savons pas si le paiement est enregistré. Avant de recommencer, regardez les paiements de la facture.",
+  "maybeReceived": "Nous ne savons pas si le paiement est enregistré. Appuyez encore sur « Encaisser » : il ne sera pas compté deux fois.",
   "undo": "Annuler le paiement",
   "undoQuestion": "Annuler le paiement de {amount} ?",
   "undoText": "Ce montant redevient à payer sur la facture.",

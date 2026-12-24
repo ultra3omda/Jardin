@@ -68,13 +68,14 @@ export function EditExpenseModal({ expense, mayDelete, onClose }: Props) {
       description={t(mayDelete ? 'editText' : 'editTextStaff')}
       onClose={onClose}
       dismissible={false}
+      isBusy={change.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <ExpenseDetailFields today={today} expense={expense} />
           <NotSaved what={t('notRecorded')} error={change.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={change.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={change.isPending}>

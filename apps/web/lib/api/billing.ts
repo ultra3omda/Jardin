@@ -66,6 +66,12 @@ export interface Invoice {
   payments: InvoicePayment[];
 }
 
+/** What recording a payment answers. */
+export interface PaidInvoice extends Invoice {
+  /** Which of its payments was just recorded. Left out by an API older than this page. */
+  recordedPaymentId?: string;
+}
+
 export interface InvoiceTotals {
   totalBilled: number;
   totalPaid: number;
@@ -125,12 +131,15 @@ export const useMyInvoices = () =>
     apiGet(`${BASE}/my-invoices`, token),
   );
 
+export const readInvoice = (token: string, id: string): Promise<Invoice> =>
+  apiGet(`${INVOICES}/${id}`, token);
+
 /** One invoice as the direction opens it. `known` is shown until it arrives. */
 export function useInvoice(id: string, known?: Invoice) {
   const token = useAuthStore((s) => s.accessToken);
   return useQuery({
     queryKey: [...BILLING_KEY, 'invoice', id],
-    queryFn: () => apiGet<Invoice>(`${INVOICES}/${id}`, token as string),
+    queryFn: () => readInvoice(token as string, id),
     enabled: Boolean(token),
     placeholderData: known,
   });
@@ -147,11 +156,10 @@ export const changeInvoice = (
 export const cancelInvoice = (token: string, id: string): Promise<null> =>
   apiDelete(`${INVOICES}/${id}`, token);
 
-/** Answers the invoice, with its payments. */
 export const recordPayment = (
   token: string,
   { invoiceId, ...payment }: NewPayment & { invoiceId: string },
-): Promise<Invoice> => apiPost(`${INVOICES}/${invoiceId}/payments`, token, payment);
+): Promise<PaidInvoice> => apiPost(`${INVOICES}/${invoiceId}/payments`, token, payment);
 
 export const undoPayment = (
   token: string,

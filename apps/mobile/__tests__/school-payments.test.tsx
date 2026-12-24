@@ -124,6 +124,17 @@ describe('a payment', () => {
     expect(screen.shows('La facture est entièrement payée.')).toBe(true);
   });
 
+  it('is the one the API names, when a colleague recorded the same at the same moment', async () => {
+    const payments = [paymentOf('theirs', 100), paymentOf('mine', 100, { isInTill: false })];
+    const screen = await openPayment({
+      [PAY]: () => json(201, lina({ balance: 0, payments, recordedPaymentId: 'mine' })),
+    });
+
+    await screen.press('Encaisser');
+
+    expect(screen.shows('dans aucune caisse.')).toBe(true);
+  });
+
   it('is recorded once when its answer was lost, however often it is sent', async () => {
     let now = lina();
     const { calls, route } = listening(() => {

@@ -16,6 +16,7 @@
   "yours": "Your subscription",
   "notLoaded": "Your subscription could not be loaded.",
   "none": "Your school has no subscription yet.",
+  "noneText": "To get one, write to <mail>{email}</mail>.",
   "plan": "Plan",
   "state": "State",
   "states": {

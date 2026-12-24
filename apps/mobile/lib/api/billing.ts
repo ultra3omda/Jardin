@@ -54,6 +54,12 @@ export interface Invoice {
   payments: Payment[];
 }
 
+/** What recording a payment answers. */
+export interface PaidInvoice extends Invoice {
+  /** Which of its payments was just recorded. Left out by an API older than this app. */
+  recordedPaymentId?: string;
+}
+
 export interface NewInvoice {
   studentId?: string;
   title: string;
@@ -110,8 +116,8 @@ export const receiptPath = (invoiceId: string, paymentId: string): string =>
 export const createInvoice = (input: NewInvoice): Promise<Invoice> =>
   fetchApi<Invoice>('/api/billing/invoices', { method: 'POST', body: JSON.stringify(input) });
 
-export const recordPayment = (invoiceId: string, payment: NewPayment): Promise<Invoice> =>
-  fetchApi<Invoice>(`/api/billing/invoices/${invoiceId}/payments`, {
+export const recordPayment = (invoiceId: string, payment: NewPayment): Promise<PaidInvoice> =>
+  fetchApi<PaidInvoice>(`/api/billing/invoices/${invoiceId}/payments`, {
     method: 'POST',
     body: JSON.stringify(payment),
   });

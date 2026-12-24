@@ -43,6 +43,12 @@ async function lookFor(attempt: Attempt): Promise<Received | undefined> {
   return payment && { invoice, payment };
 }
 
+async function send(attempt: Attempt): Promise<Received> {
+  const { recordedPaymentId, ...invoice } = await recordPayment(attempt.invoiceId, attempt.payment);
+  const recorded = invoice.payments.find(({ id }) => id === recordedPaymentId);
+  return { invoice, payment: recorded ?? foundIn(invoice, attempt) };
+}
+
 /**
  * Records a payment. When its answer was lost, it is looked for before it is sent again: the
  * same money is never counted twice.
@@ -51,8 +57,7 @@ export async function receivePayment(attempt: Attempt): Promise<Received> {
   const arrived = attempt.isAgain && (await lookFor(attempt));
   if (arrived) return arrived;
   try {
-    const invoice = await recordPayment(attempt.invoiceId, attempt.payment);
-    return { invoice, payment: foundIn(invoice, attempt) };
+    return await send(attempt);
   } catch (error) {
     // The first one may still have been on its way when it was looked for.
     const late = attempt.isAgain && isDuplicate(error) && (await lookFor(attempt));

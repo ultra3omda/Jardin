@@ -12,6 +12,8 @@ export interface Figure {
   note?: string;
   /** Both in one sentence, where one after the other they are not one to who hears them. */
   said?: string;
+  /** Longer than any count: at the same size, it would come out of its card on a phone. */
+  isAmount?: boolean;
 }
 
 type ReadFigure = (overview: DashboardOverview, words: HomeWords) => Figure;
@@ -70,9 +72,10 @@ function amountDue(
   const currency = t('notes.currency');
   const amount = formats.money(due);
   const value = formats.number(due, DINARS);
-  if (!overduePayments) return { value, note: currency, said: amount };
+  if (!overduePayments) return { value, note: currency, said: amount, isAmount: true };
   return {
     value,
+    isAmount: true,
     note: t('notes.currencyLate', { currency, count: overduePayments }),
     said: t('toDo.amountLate', { amount, count: overduePayments }),
   };

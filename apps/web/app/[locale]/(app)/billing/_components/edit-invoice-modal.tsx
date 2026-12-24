@@ -58,6 +58,7 @@ export function EditInvoiceModal({ invoice, onClose }: { invoice: Invoice; onClo
       description={t('editText')}
       onClose={onClose}
       dismissible={false}
+      isBusy={change.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
@@ -70,7 +71,7 @@ export function EditInvoiceModal({ invoice, onClose }: { invoice: Invoice; onClo
           />
           <NotSaved what={t('notSaved')} error={change.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={change.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={change.isPending}>

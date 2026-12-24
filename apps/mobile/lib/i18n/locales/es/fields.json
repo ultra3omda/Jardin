@@ -58,6 +58,7 @@
   "notes": "Notas",
   "duration": "Duración (minutos)",
   "durationLimits": "Un número de minutos, de 1 a {{max}}",
+  "threeDecimals": "Un importe tiene tres decimales como máximo.",
   "firstName": "Nombre",
   "lastName": "Apellidos",
   "email": "Correo electrónico",

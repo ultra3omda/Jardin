@@ -113,6 +113,24 @@ describe('coming from the unpaid instalments', () => {
     expect(await screen.findByRole('dialog', RECEIVE)).toBeVisible();
   });
 
+  it('says what was received, although the page behind already knows of it', async () => {
+    let stored = partPaid();
+    const received = payment({ id: 'pay-2', amount: 250.5, isInTill: false });
+    fakeSchoolApi({
+      [ONE]: () => stored,
+      [`${ONE}/payments`]: () => (stored = settled({ payments: [payment(), received] })),
+    });
+    renderScreen(<InvoicePage params={{ id: 'inv-1' }} searchParams={{ receive: '1' }} />);
+    await screen.findByRole('dialog', RECEIVE);
+    await userEvent.click(inWindow().getByRole('button', { name: 'Encaisser' }));
+
+    expect(
+      await inWindow().findByText(/^250,500\sTND reçus pour la facture 2026-000123\.$/),
+    ).toBeInTheDocument();
+    expect(inWindow().getByText(/ dans aucune caisse\.$/)).toBeInTheDocument();
+    expect(inWindow().getByRole('button', { name: 'Télécharger le reçu' })).toBeInTheDocument();
+  });
+
   it('shows the invoice alone when it was settled in the meantime', async () => {
     comeToPay(settled());
     await title();

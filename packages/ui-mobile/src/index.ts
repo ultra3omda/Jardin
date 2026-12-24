@@ -5,7 +5,7 @@ export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';
 export { typography, type TypographyTokens } from './tokens/typography';
 export { fonts, type FontTokens } from './tokens/fonts';
 export { spacing, radius, type SpacingTokens, type RadiusTokens } from './tokens/spacing';
-export { parseDecimal, sanitizeDecimal } from './decimal';
+export { parseDecimal, plainDigits, sanitizeDecimal } from './decimal';
 
 export { AboveKeyboard } from './components/AboveKeyboard';
 export { Button } from './components/Button';

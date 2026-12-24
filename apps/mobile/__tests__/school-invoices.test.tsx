@@ -170,7 +170,8 @@ describe('a new invoice', () => {
     ['Échéance', '15/02', 'Écrivez la date ainsi : 2026-10-15'],
     ['Quantité', '0', 'Écrivez un nombre entier, de 1 à 9999.'],
     ['Quantité', '1,5', 'Écrivez un nombre entier, de 1 à 9999.'],
-    ['Prix unitaire', '12,3456', 'Tapez un montant supérieur à 0, par exemple 120,500.'],
+    ['Prix unitaire', '0', 'Tapez un montant supérieur à 0, par exemple 120,500.'],
+    ['Prix unitaire', '12,3456', 'Un montant a trois décimales au plus.'],
   ])('is not sent with « %s » %s', async (field, typed, said) => {
     const { calls, route } = listening(() => json(201, invoiceOf('i3')));
     const screen = await openIn('fr', { [CREATE]: route });

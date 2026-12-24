@@ -84,6 +84,16 @@ describe('the suppliers', () => {
     expect(sent).toEqual([{ method: 'PATCH', path: `${SUPPLIERS}/sup-1`, body: { phone: '' } }]);
   });
 
+  it('are left as they are when nothing was changed', async () => {
+    const sent = open();
+    await press(/^Modifier/);
+    await confirm('Enregistrer');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent).toEqual([]);
+    expect(screen.queryByText('Fournisseur enregistré.')).toBeNull();
+  });
+
   it('say, before one is deleted, that its expenses keep its name', async () => {
     const sent = open();
     await press(/^Supprimer/);

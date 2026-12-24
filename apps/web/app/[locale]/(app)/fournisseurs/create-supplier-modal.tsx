@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { LongTextField, TextField } from '@/components/crud/form-fields';
-import { NotSaved } from '@/components/crud/not-saved';
 import { useSendOnce } from '@/components/crud/use-send-once';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -52,6 +52,7 @@ export function SupplierModal({ supplier, onClose }: Props) {
     return changeSupplier(token, { id: supplier.id, ...changes });
   });
   const send = useSendOnce(async (values: SupplierDetails) => {
+    if (supplier && changedFields(stored, values).length === 0) return onClose();
     await write.mutateAsync(values);
     toast.success(supplier ? t('saved') : t('added'));
     onClose();
@@ -64,6 +65,7 @@ export function SupplierModal({ supplier, onClose }: Props) {
       title={supplier ? t('editTitle', { name: supplier.name }) : t('new')}
       onClose={onClose}
       dismissible={false}
+      isBusy={write.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
@@ -80,9 +82,13 @@ export function SupplierModal({ supplier, onClose }: Props) {
           </div>
           <TextField name="taxId" label={t('taxId')} maxLength={LONGEST.taxId} />
           <LongTextField name="notes" label={t('notes')} maxLength={LONGEST.notes} />
-          <NotSaved what={supplier ? t('notSaved') : t('notAdded')} error={write.error} />
+          <WriteFailed
+            what={supplier ? t('notSaved') : t('notAdded')}
+            maybe={t('maybeSaved')}
+            error={write.error}
+          />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={write.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={write.isPending}>

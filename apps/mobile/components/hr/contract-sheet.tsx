@@ -2,6 +2,7 @@ import { isoDateIn } from '@ecole-saas/shared';
 import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
+import { AmountField } from '@/components/ui/amount-field';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import type { ContractType, EmploymentContract } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
@@ -66,13 +67,12 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
         onChange={(type) => change({ type: type as ContractType })}
         options={optionsOf(namesOf(CONTRACT_TYPES))}
       />
-      <FormField
+      <AmountField
         label={t('hr.inDinars', { label: t('hr.contracts.baseSalary') })}
         required
         value={texts.baseSalary}
         onChangeText={(baseSalary) => change({ baseSalary })}
         error={problems.baseSalary}
-        keyboardType="decimal-pad"
         placeholder={typedAmount(A_SALARY)}
       />
       <FormField

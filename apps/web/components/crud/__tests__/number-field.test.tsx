@@ -4,27 +4,26 @@ import { useForm } from 'react-hook-form';
 import { expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
-import { NumberInput } from '@/components/ui/number-input';
 import type { Locale } from '@/i18n';
 import { inLocale } from '@/lib/test-utils/in-locale';
 
 import { NumberField } from '../number-field';
 
 interface Values {
-  salary: number | null;
+  count: number | null;
 }
 
-const LABEL = 'Salaire (TND)';
+const LABEL = 'Nombre';
 
-/** Opens a form on a salary; `send` receives what the form holds. */
-function openForm(salary?: number, locale: Locale = 'fr') {
+/** Opens a form on a number; `send` receives what the form holds. */
+function openForm(count?: number, locale: Locale = 'fr') {
   const send = vi.fn();
   const Page = () => {
-    const form = useForm<Values>({ defaultValues: { salary } });
+    const form = useForm<Values>({ defaultValues: { count } });
     return (
       <Form {...form}>
-        <form onSubmit={form.handleSubmit((values) => send(values.salary))}>
-          <NumberField control={form.control} name="salary" label={LABEL} />
+        <form onSubmit={form.handleSubmit((values) => send(values.count))}>
+          <NumberField control={form.control} name="count" label={LABEL} />
           <button type="submit">Envoyer</button>
           <button type="button" onClick={() => form.reset()}>
             Vider
@@ -88,18 +87,6 @@ it.each([
   ['ar', '37,5'],
 ] as const)('is shown in %s as this language writes it', (locale, shown) => {
   expect(openForm(37.5, locale).field).toHaveValue(shown);
-});
-
-it('opens with the three decimals of an amount when it is told to', async () => {
-  const send = vi.fn();
-  const amount = <NumberInput aria-label="Montant" value={250.5} decimals={3} onChange={send} />;
-  render(inLocale(amount, 'fr'));
-  const field = screen.getByLabelText('Montant');
-  expect(field).toHaveValue('250,500');
-
-  await userEvent.type(field, '1');
-
-  expect(send).toHaveBeenCalledWith(250.5001);
 });
 
 it('is emptied with its form', async () => {

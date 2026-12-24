@@ -82,7 +82,7 @@
   "noTill": "No hay ninguna caja abierta: este efectivo no entrará en ninguna.",
   "openedLater": "La caja se abrió el {day}: el efectivo recibido antes no entra en ella.",
   "notReceived": "El pago no se ha registrado.",
-  "maybeReceived": "No sabemos si el pago se ha registrado. Antes de volver a intentarlo, mira los pagos de la factura.",
+  "maybeReceived": "No sabemos si el pago se ha registrado. Pulsa «Registrar» de nuevo: no se contará dos veces.",
   "undo": "Anular el pago",
   "undoQuestion": "¿Anular el pago de {amount}?",
   "undoText": "Este importe vuelve a quedar por pagar en la factura.",

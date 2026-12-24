@@ -163,5 +163,6 @@
     "backLate": "{count, plural, one {{count} échéance en retard, {amount}, est de nouveau à régler.} other {{count} échéances, {amount}, sont de nouveau à régler, dont {late} en retard.}}"
   },
   "notSaved": "Le frais n'est pas enregistré.",
+  "maybeSaved": "Nous ne savons pas si le frais est enregistré. Avant de recommencer, regardez la liste des frais.",
   "seeAll": "Tout afficher"
 }

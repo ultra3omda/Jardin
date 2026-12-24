@@ -17,6 +17,7 @@
   "editTitle": "Modifier « {name} »",
   "saved": "Fournisseur enregistré.",
   "notSaved": "Le fournisseur n'est pas enregistré.",
+  "maybeSaved": "Nous ne savons pas si le fournisseur est enregistré. Avant de recommencer, regardez la liste des fournisseurs.",
   "delete": "Supprimer le fournisseur",
   "deleteText": "Il quitte la liste. Aucune dépense ne porte son nom.",
   "deleteKept": "{count, plural, one {Il quitte la liste. La dépense qui le concerne garde son nom.} other {Il quitte la liste. Les {count} dépenses qui le concernent gardent son nom.}}",

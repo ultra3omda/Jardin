@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Button, EmptyState, FormField } from '@klasso/ui-mobile';
+import { Button, EmptyState } from '@klasso/ui-mobile';
 import { MoneyRefusal } from '@/components/billing/money-refusal';
+import { AmountField } from '@/components/ui/amount-field';
 import { openSession } from '@/lib/api/cash-register';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { countProblem } from '@/lib/billing/amount-problem';
 import { readAmount } from '@/lib/billing/millimes';
-import { typedAmount } from '@/lib/school/money';
 import { FormCard } from './form-card';
 import { useUnsavedInTill } from './unsaved-till';
 
@@ -23,25 +24,19 @@ export function OpenCaisseForm() {
 
   function submit() {
     const openingFloat = readAmount(float);
-    if (openingFloat === null) {
-      setError(t('finance.writeCount', { example: typedAmount(120.5) }));
-      return;
-    }
-    setError(undefined);
-    open({ openingFloat });
+    setError(countProblem(float));
+    if (openingFloat !== null) open({ openingFloat });
   }
 
   return (
     <View>
       <EmptyState icon="cash-outline" title={t('caisse.none')} description={t('caisse.noneText')} />
       <FormCard title={t('caisse.open')}>
-        <FormField
+        <AmountField
           label={t('caisse.inDinars', { label: t('caisse.float') })}
           required
           value={float}
           onChangeText={setFloat}
-          keyboardType="decimal-pad"
-          placeholder={typedAmount(0)}
           error={error}
           hint={t('caisse.floatHint')}
         />

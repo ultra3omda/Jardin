@@ -163,5 +163,6 @@
     "backLate": "{count, plural, one {{count} overdue instalment, {amount}, is owed again.} other {{count} instalments, {amount}, are owed again, {late} of them overdue.}}"
   },
   "notSaved": "The fee has not been saved.",
+  "maybeSaved": "We do not know whether the fee was saved. Before trying again, look at the list of fees.",
   "seeAll": "Show everything"
 }

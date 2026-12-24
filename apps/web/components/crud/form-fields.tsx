@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { ControllerRenderProps } from 'react-hook-form';
 
+import { AmountInput } from '@/components/ui/amount-input';
 import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import {
   FormControl,
@@ -13,8 +14,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input, type InputProps } from '@/components/ui/input';
-import { NumberInput } from '@/components/ui/number-input';
-import { DECIMALS } from '@/lib/validation/typed-amount';
 
 /** The common fields of a form, inside `<Form>`: label, control, hint, and what is wrong with it. */
 interface FieldProps {
@@ -57,10 +56,17 @@ export function TextField({ name, label, hint, required, ...input }: TextFieldPr
   );
 }
 
-/** An amount in dinars, to be checked with `amountField`: `null` until one is typed. */
-export function AmountField(props: FieldProps) {
+/** An amount, in dinars unless told otherwise, to be checked with `amountField`. */
+export function AmountField({
+  currency,
+  placeholder,
+  ...props
+}: FieldProps & { currency?: string; placeholder?: string }) {
   return (
-    <Labelled {...props} control={(field) => <NumberInput decimals={DECIMALS} {...field} />} />
+    <Labelled
+      {...props}
+      control={(field) => <AmountInput {...{ currency, placeholder }} {...field} />}
+    />
   );
 }
 

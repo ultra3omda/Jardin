@@ -85,7 +85,8 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
         </div>
         <InvoiceStatusBadge status={invoice.status} isOverdue={invoice.isOverdue} />
       </div>
-      <dl className="grid grid-cols-3 gap-3 text-sm">
+      {/* As many columns as the card holds: no amount is wider than 10rem. */}
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3 text-sm">
         <Fact label={t('left')} value={money(balance, currency)} />
         <Fact label={t('amount')} value={money(amount, currency)} />
         <Fact label={t('dueDate')} value={day(dueDate)} />

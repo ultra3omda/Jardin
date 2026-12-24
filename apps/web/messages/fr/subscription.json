@@ -16,6 +16,7 @@
   "yours": "Votre abonnement",
   "notLoaded": "Impossible de charger votre abonnement.",
   "none": "Votre établissement n'a pas encore d'abonnement.",
+  "noneText": "Pour en prendre un, écrivez à <mail>{email}</mail>.",
   "plan": "Formule",
   "state": "État",
   "states": {
