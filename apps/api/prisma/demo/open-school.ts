@@ -14,6 +14,14 @@ import { DEMO_PERSONAS } from '../../src/demo-login/dto/demo-login.dto';
 import { DEMO_TIME_ZONE, instantAt, type DemoClock } from './demo-clock';
 import { phoneNumber } from './shared/people';
 
+/** Printed on the invoices of the demo. Nobody can be called there, nor written to. */
+const CONTACT = {
+  address: 'Avenue de la Démonstration, Tunis',
+  phone: phoneNumber(0),
+  contactEmail: 'contact@ecole.example',
+  taxId: null,
+};
+
 interface Persona {
   email: string;
   firstName: string;
@@ -45,6 +53,7 @@ export async function openTenant(
     locale: Locale.fr,
     timezone: DEMO_TIME_ZONE,
     brand: DEMO_TENANT_BRANDS[slug] as Prisma.InputJsonValue,
+    ...CONTACT,
     status: 'ACTIVE',
     onboardingCompletedAt: now,
     deletedAt: null,

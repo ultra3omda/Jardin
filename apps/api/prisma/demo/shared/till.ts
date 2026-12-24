@@ -100,7 +100,14 @@ export const tillId = (school: DemoSchool, session: number): string =>
   school.rowId('till', SESSIONS[session].key);
 
 /** The payments are those of the invoices: the ones in cash went through the till. */
-export function tillRows(school: DemoSchool, payments: RowOf<'Payment'>[]): SchoolRows {
+export function tillRows(
+  school: DemoSchool,
+  { Invoice: invoices = [], Payment: paid = [] }: SchoolRows,
+): SchoolRows {
+  const payments = paid.map((payment) => ({
+    ...payment,
+    label: `Paiement de la facture ${nameInTill(school, invoices, payment.invoiceId)}`,
+  }));
   const sessions = SESSIONS.map((plan, i) => ({
     plan,
     day: tillDay(school, i),
@@ -126,6 +133,13 @@ export function tillRows(school: DemoSchool, payments: RowOf<'Payment'>[]): Scho
   };
 }
 
+/** By its number and its pupil, as the school names an invoice in its till. */
+function nameInTill(school: DemoSchool, invoices: RowOf<'Invoice'>[], invoiceId: string): string {
+  const invoice = invoices.find(({ id }) => id === invoiceId);
+  const pupil = school.pupils.find(({ id }) => id === invoice?.studentId);
+  return `${invoice?.number} (${pupil?.fullName})`;
+}
+
 const cashierId = (school: DemoSchool): string => school.accountId('staff');
 const expenseId = (school: DemoSchool, { key }: ExpensePlan): string =>
   school.rowId('expense', key);
@@ -148,33 +162,34 @@ function expenseRow(school: DemoSchool, expense: ExpensePlan): RowOf<'Expense'> 
 function movementsOf(
   school: DemoSchool,
   session: number,
-  payments: RowOf<'Payment'>[],
+  payments: (RowOf<'Payment'> & { label: string })[],
 ): RowOf<'CashMovement'>[] {
   const sessionId = tillId(school, session);
   const day = tillDay(school, session);
   const createdById = cashierId(school);
   const received = payments
     .filter(({ cashSessionId }) => cashSessionId === sessionId)
-    .map(({ id, invoiceId, amount, paidAt }) => ({
+    .map(({ id, invoiceId, amount, paidAt, label, recordedById }) => ({
       id: school.rowId('cash', invoiceId),
       sessionId,
       kind: 'INCOME' as const,
       amount,
-      label: 'Encaissement facture',
+      label,
       paymentId: id,
-      createdById,
+      createdById: recordedById ?? createdById,
       createdAt: paidAt,
     }));
   const spent = EXPENSES.flatMap((expense) => {
-    const { paid, amount, category } = expense;
+    const { paid, amount, category, supplier } = expense;
     if (!('session' in paid) || paid.session !== session) return [];
     const id = expenseId(school, expense);
+    const seller = SUPPLIERS.find(({ key }) => key === supplier);
     return {
       id: school.rowId('cash', id),
       sessionId,
       kind: 'EXPENSE' as const,
       amount: new Prisma.Decimal(amount),
-      label: `Dépense: ${category}`,
+      label: `Dépense : ${category}${seller ? ` (${seller.name})` : ''}`,
       expenseId: id,
       createdById,
       createdAt: instantAt(day, paid.at),

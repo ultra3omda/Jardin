@@ -27,11 +27,13 @@ export async function takeInvoiceNumbers(
     RETURNING "lastNumber"
   `;
   const first = counter.lastNumber - count + 1;
-  return Array.from({ length: count }, (_, i) => written(year, first + i));
+  return Array.from({ length: count }, (_, i) => invoiceNumber(year, first + i));
 }
 
 const ranked = (rank: number): string => `-${String(rank).padStart(RANK_DIGITS, '0')}`;
-const written = (year: number, rank: number): string => `${year}${ranked(rank)}`;
+
+/** The number of the invoice that a school made at that rank in the year: "2026-000123". */
+export const invoiceNumber = (year: number, rank: number): string => `${year}${ranked(rank)}`;
 
 const TYPED_NUMBER = /^(?:(\d{4})-)?(\d{1,6})$/;
 
@@ -39,5 +41,5 @@ const TYPED_NUMBER = /^(?:(\d{4})-)?(\d{1,6})$/;
 export function numberLike(typed: string): Prisma.InvoiceWhereInput['number'] | null {
   const [, year, rank] = TYPED_NUMBER.exec(typed.trim()) ?? [];
   if (!rank) return null;
-  return year ? written(Number(year), Number(rank)) : { endsWith: ranked(Number(rank)) };
+  return year ? invoiceNumber(Number(year), Number(rank)) : { endsWith: ranked(Number(rank)) };
 }

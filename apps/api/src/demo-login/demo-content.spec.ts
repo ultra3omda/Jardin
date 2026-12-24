@@ -14,7 +14,7 @@ const EVERY_MODULE = [
   'Dish CanteenMenu MealPlan CanteenReservation BusRoute BusStop TransportAssignment',
   'SecurityIncident VisitorLog SafetyDrill',
   'EmploymentContract LeaveRequest Payslip PayslipComponent',
-  'FeeType FeeAssignment FeeInstallment Invoice InvoiceItem Payment',
+  'FeeType FeeAssignment FeeInstallment Invoice InvoiceCounter InvoiceItem Payment',
   'CashRegisterSession CashMovement Supplier Expense TenantSubscription PaymentTransaction',
   'Conversation ConversationParticipant Message Notification Announcement',
   'AppointmentType AppointmentSlot Appointment SchoolCalendarEvent AuditLog',
@@ -24,6 +24,9 @@ const PRIMARY_ONLY = [
   'Subject TeacherSubject GradePeriod Evaluation Grade Bulletin',
   'Homework HomeworkSubmission DisciplineIncident',
 ].flatMap((names) => names.split(' '));
+
+/** The holidays that would fall now, and a counter for each year in which invoices were made. */
+const VARYING = ['SchoolCalendarEvent', 'InvoiceCounter'];
 
 /** What takes place at school, and the column that says when. */
 const LIVED: [Prisma.ModelName, string][] = [
@@ -73,11 +76,11 @@ describe.each(DEMO_SCHOOL_SLUGS)('The school %s', (slug) => {
     expect(ids.filter((id) => !/^[a-z][a-z0-9]{23}$/.test(id))).toEqual([]);
   });
 
-  it('has the same rows every day, but the holidays that would fall now', () => {
+  it('has the same rows every day, but the holidays and the counters of the invoices', () => {
     const [first, ...others] = SOME_DAYS.map((day) => {
       const { rows } = demoSchoolOn(slug, day);
       const ids = Object.entries(rows)
-        .filter(([table]) => table !== 'SchoolCalendarEvent')
+        .filter(([table]) => !VARYING.includes(table))
         .map(([table, written]) => [table, written.length]);
       return Object.fromEntries(ids);
     });

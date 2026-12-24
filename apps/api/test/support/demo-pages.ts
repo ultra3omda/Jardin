@@ -117,7 +117,7 @@ function carePages({ clock: { today, mealDays } }: Visit): DemoPage[] {
 }
 
 function moneyPages({ clock: { today } }: Visit): DemoPage[] {
-  const isLate = ({ status, dueDate }: Row) => status === 'OVERDUE' && on(dueDate) < today;
+  const isLate = ({ isOverdue, dueDate }: Row) => isOverdue === true && on(dueDate) < today;
   const isToCome = ({ status, dueDate }: Row) => status === 'PENDING' && on(dueDate) > today;
   return [
     {
