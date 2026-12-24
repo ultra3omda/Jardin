@@ -161,7 +161,11 @@ describe('Payments (e2e)', () => {
       .set('Authorization', `Bearer ${admin.accessToken}`)
       .send({ planCode: CAPPED_PLAN_CODE })
       .expect(400);
-    expect(res.body.code).toBe('PLAN_STUDENT_LIMIT_EXCEEDED');
+    expect(res.body).toMatchObject({
+      code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
+      studentCount: STUDENT_COUNT,
+      maxStudents: 2,
+    });
   });
 
   it('return rejects a malformed orderNumber (400, no gateway round-trip)', async () => {

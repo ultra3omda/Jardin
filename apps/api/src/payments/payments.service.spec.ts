@@ -96,11 +96,11 @@ describe('PaymentsService', () => {
     prisma.student.count.mockResolvedValueOnce(250); // > plan.maxStudents (200)
     const err = (await service.checkout('std-monthly', admin, {}).catch((e) => e)) as BadRequestException;
     expect(err).toBeInstanceOf(BadRequestException);
-    // The web shows this sentence as it is: only the API knows both numbers.
-    expect(err.getResponse()).toEqual({
+    // Both numbers are sent: the site says them in the language of the reader.
+    expect(err.getResponse()).toMatchObject({
       code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
-      message:
-        'Cette formule est limitée à 200 élèves (vous en avez 250). Choisissez une formule plus large.',
+      studentCount: 250,
+      maxStudents: 200,
     });
     expect(prisma.paymentTransaction.create).not.toHaveBeenCalled();
   });

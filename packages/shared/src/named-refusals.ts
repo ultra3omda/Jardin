@@ -24,6 +24,8 @@ interface Details {
     room: string | null;
   };
   studentCount?: number;
+  /** That a subscription is for. */
+  maxStudents?: number;
   /** `2027-03-01` */
   date?: string;
   /** Of the account that has the address. */
@@ -72,7 +74,7 @@ function templateOf(texts: NamedTexts, code: NamedRefusal, { role }: Details): s
 function valuesOf(
   texts: NamedTexts,
   language: Locale,
-  { conflict, studentCount, date, role }: Details,
+  { conflict, studentCount, maxStudents, date, role }: Details,
 ): Record<string, string | null | undefined> {
   const accounts = new Map(Object.entries(texts.accounts));
   return {
@@ -81,6 +83,7 @@ function valuesOf(
     count: studentCount?.toString(),
     day: date && inWords(language, date, { day: 'numeric', month: 'long', year: 'numeric' }),
     from: conflict?.periodStart,
+    limit: maxStudents?.toString(),
     room: conflict?.room,
     subject: conflict?.subject,
     teacher: conflict?.teacherName,

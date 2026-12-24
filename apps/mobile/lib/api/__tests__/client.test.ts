@@ -64,9 +64,9 @@ describe('fetchApi errors', () => {
   });
 
   it('keeps the words of the server when they name something', async () => {
-    const message = 'Ce palier est limité à 50 élèves.';
+    const message = 'Ce fichier est limité à 50 lignes.';
     installFakeApi({
-      'POST /x': () => json(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message }),
+      'POST /x': () => json(400, { code: 'TOO_MANY_LINES', message }),
     });
 
     const error = await errorOf(fetchApi('/x', { method: 'POST' }, false));

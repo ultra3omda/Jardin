@@ -198,6 +198,8 @@ export class PaymentsService {
       throw new BadRequestException({
         code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
         message: `Cette formule est limitée à ${plan.maxStudents} élèves (vous en avez ${studentCount}). Choisissez une formule plus large.`,
+        studentCount,
+        maxStudents: plan.maxStudents,
       });
     }
     const amount = plan.price.mul(studentCount);

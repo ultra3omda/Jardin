@@ -69,8 +69,8 @@ describe('errorMessage', () => {
   });
 
   it('keeps the details that only the server knows', async () => {
-    const message = 'Ce palier est limité à 50 élèves.';
-    const error = await failure(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message });
+    const message = 'Ce fichier est limité à 50 lignes.';
+    const error = await failure(400, { code: 'TOO_MANY_LINES', message });
 
     expect(errorMessage(error)).toBe(message);
   });

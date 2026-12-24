@@ -21,10 +21,17 @@ const BODIES: Record<(typeof NAMED_REFUSALS)[number], object> = {
   ROLL_CALL_NOT_TAKEN: { date: '2027-03-01' },
   EMAIL_ALREADY_USED: { role: 'TEACHER' },
   ACCOUNT_DEACTIVATED: { role: 'PARENT' },
+  PLAN_STUDENT_LIMIT_EXCEEDED: { studentCount: 250, maxStudents: 200 },
 };
 
 /** All of it at once. */
-const BODY = { conflict, studentCount: 24, date: '2027-03-01', role: 'TEACHER' };
+const BODY = {
+  conflict,
+  studentCount: 24,
+  maxStudents: 20,
+  date: '2027-03-01',
+  role: 'TEACHER',
+};
 
 describe('namedRefusal', () => {
   it('names the other lesson in the words of the reader', () => {
@@ -45,6 +52,17 @@ describe('namedRefusal', () => {
     );
     expect(namedRefusal('en', 'ROLL_CALL_NOT_TAKEN', { date: '2027-03-01' })).toBe(
       'The roll was not called on 1 March 2027 for this class. Call it, or choose another day.',
+    );
+  });
+
+  it('says how many pupils a plan is for, and how many the school has', () => {
+    const body = { studentCount: 250, maxStudents: 200 };
+
+    expect(namedRefusal('fr', 'PLAN_STUDENT_LIMIT_EXCEEDED', body)).toBe(
+      "Cette formule s'arrête à 200 élèves et l'établissement en a 250. Choisissez une formule plus large.",
+    );
+    expect(namedRefusal('es', 'PLAN_STUDENT_LIMIT_EXCEEDED', body, true)).toBe(
+      'Este plan llega hasta 200 niños y el centro tiene 250. Elige un plan más amplio.',
     );
   });
 
