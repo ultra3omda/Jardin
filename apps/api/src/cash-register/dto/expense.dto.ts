@@ -48,7 +48,10 @@ export class CreateExpenseDto extends ExpenseDetailsDto {
   @IsCalendarDayOrTime()
   paidAt!: string;
 
-  @ApiProperty({ enum: PAYMENT_METHODS, description: 'Cash comes out of the open till' })
+  @ApiProperty({
+    enum: PAYMENT_METHODS,
+    description: 'Cash comes out of the open till, unless it was paid before that till opened',
+  })
   @IsIn(PAYMENT_METHODS)
   method!: PaymentMethod;
 }
@@ -92,7 +95,10 @@ export class ExpenseDto {
   @ApiProperty({ description: 'The supplier is no longer in the list, but keeps its name here' })
   isSupplierDeleted!: boolean;
   @ApiProperty({ type: String, nullable: true }) recordedByName!: string | null;
-  @ApiProperty({ description: 'It came out of a till: that of the moment it was recorded' })
+  @ApiProperty({
+    description:
+      'It came out of a till. False for cash spent while none was open, or before that of today was',
+  })
   isInTill!: boolean;
   @ApiProperty({
     description:

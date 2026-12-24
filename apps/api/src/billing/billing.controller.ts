@@ -173,7 +173,7 @@ export class BillingController {
   @ApiOperation({
     summary: 'Record a payment',
     description:
-      'Cash enters the open till. Answers 409 when the invoice is settled or cancelled, or when the same payment was recorded within ten seconds.',
+      'Cash enters the open till, unless it was received before that till opened. Answers 409 when the invoice is settled or cancelled, or when the same payment was recorded within ten seconds.',
   })
   @ApiResponse({ status: 201, type: InvoiceResponseDto })
   recordPayment(

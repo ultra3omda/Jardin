@@ -4,6 +4,7 @@ import { CashMovementKind, type Prisma } from '@prisma/client';
 
 import { fromDateColumn, toDateColumn } from '../attendance/classroom/calendar-day';
 import { schoolOf } from '../attendance/classroom/school-checks';
+import { timeZoneOf } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
@@ -24,9 +25,9 @@ import {
   WITH_SUPPLIER,
 } from './expense-rows';
 import { supplierOf } from './suppliers.service';
-import { addTillLine, takeBackLine, takeOpenTill } from './till';
+import { addTillLine, takeBackLine, takeTillFor } from './till';
 
-/** What the school spends. Cash comes out of the till that is open at that moment. */
+/** What the school spends. Cash comes out of the open till, unless it was spent before it opened. */
 @Injectable()
 export class ExpensesService {
   constructor(
@@ -67,11 +68,15 @@ export class ExpensesService {
     const tenantId = schoolOf(user);
     const { amount, method, supplierId = null, reference, notes } = dto;
     const category = dto.category.trim();
+    const paidAt = toDateColumn(dto.paidAt);
+    const cashDay = {
+      day: fromDateColumn(paidAt),
+      timeZone: await timeZoneOf(this.prisma, tenantId),
+    };
 
     const expense = await this.prisma.$transaction(async (tx) => {
       if (supplierId) await supplierOf(tx, tenantId, supplierId);
-      const till = method === 'cash' ? await takeOpenTill(tx, tenantId) : null;
-      const paidAt = toDateColumn(dto.paidAt);
+      const till = method === 'cash' ? await takeTillFor(tx, tenantId, cashDay) : null;
       const details = { category, amount, method, reference, notes, supplierId, paidAt };
       const created = await tx.expense.create({
         data: { id: createId(), tenantId, recordedById: user.id, ...details },

@@ -1,3 +1,4 @@
+import { takesCashOf } from '@ecole-saas/shared';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import {
@@ -36,6 +37,16 @@ export async function takeOpenTill(
 ): Promise<CashRegisterSession | null> {
   await waitForTill(tx, tenantId);
   return findOpenTill(tx, tenantId);
+}
+
+/** The open till, when it takes the cash of that day: see `takesCashOf`. */
+export async function takeTillFor(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  { day, timeZone }: { day: string; timeZone: string },
+): Promise<CashRegisterSession | null> {
+  const till = await takeOpenTill(tx, tenantId);
+  return till && takesCashOf(day, till.openedAt, timeZone) ? till : null;
 }
 
 export const TILL_NOT_FOUND = {

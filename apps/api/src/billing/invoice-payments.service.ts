@@ -7,7 +7,7 @@ import { schoolOf } from '../attendance/classroom/school-checks';
 import { timeZoneOf, todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
-import { addTillLine, takeBackLine, takeOpenTill } from '../cash-register/till';
+import { addTillLine, takeBackLine, takeTillFor } from '../cash-register/till';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { InvoiceResponseDto } from './dto/billing.dto';
@@ -31,7 +31,7 @@ export class InvoicePaymentsService {
     private readonly audit: AuditTrailService,
   ) {}
 
-  /** Records money received on an invoice. Cash also enters the till that is open. */
+  /** Records money received on an invoice. */
   async record(
     user: AuthenticatedUser,
     invoiceId: string,
@@ -46,7 +46,7 @@ export class InvoicePaymentsService {
     const settled = await this.prisma.$transaction(async (tx) => {
       const invoice = await lockInvoice(tx, tenantId, invoiceId);
       assertCanReceive(invoice, dto, isoDateIn(timeZone));
-      const payment = await receive(tx, invoice, { ...dto, paidAt, receivedBy: user.id });
+      const payment = await receive(tx, invoice, { ...dto, paidAt, timeZone, receivedBy: user.id });
       await this.audit.record(
         {
           action: 'payment.recorded',
@@ -119,17 +119,19 @@ export class InvoicePaymentsService {
 
 interface Received extends Pick<RecordPaymentDto, 'amount' | 'method' | 'reference' | 'notes'> {
   paidAt: Date;
+  timeZone: string;
   receivedBy: string;
 }
 
-/** Writes what is received. Cash also enters the till that is open, with its line. */
+/** Writes what is received. Cash also enters the open till, unless it came before that opened. */
 async function receive(
   tx: Prisma.TransactionClient,
   invoice: InvoiceWithDetail,
-  { amount, method, reference, notes, paidAt, receivedBy }: Received,
+  { amount, method, reference, notes, paidAt, timeZone, receivedBy }: Received,
 ): Promise<Payment> {
   const { id: invoiceId, tenantId } = invoice;
-  const till = method === 'cash' ? await takeOpenTill(tx, tenantId) : null;
+  const cashDay = { day: isoDateIn(timeZone, paidAt), timeZone };
+  const till = method === 'cash' ? await takeTillFor(tx, tenantId, cashDay) : null;
   const payment = await tx.payment.create({
     data: {
       id: createId(),

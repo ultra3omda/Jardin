@@ -44,7 +44,10 @@ export class ExpensesController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Record an expense. In cash, it comes out of the open till' })
+  @ApiOperation({
+    summary: 'Record an expense',
+    description: 'In cash, it comes out of the open till, unless it was paid before that opened.',
+  })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateExpenseDto,

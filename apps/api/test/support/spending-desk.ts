@@ -1,8 +1,9 @@
+import { isoDateIn } from '@ecole-saas/shared';
 import { type Tenant, UserRole } from '@prisma/client';
 
 import type { Account, SchoolHarness } from './school-harness';
 
-const TYPED = { category: 'Fournitures', amount: 250.125, paidAt: '2026-10-05', method: 'cash' };
+const TYPED = { category: 'Fournitures', amount: 250.125, method: 'cash' };
 
 /** Who writes the expenses of a school: Sonia, of its staff, records them. Ali, who runs it, corrects them. */
 export class SpendingDesk {
@@ -25,11 +26,13 @@ export class SpendingDesk {
     );
   }
 
+  /** Records what was spent today, unless told: the open till takes no cash of a day before. */
   spend(data: object = {}, by = this.sonia) {
+    const paidAt = isoDateIn(this.school.timezone);
     return this.harness
       .as(by)
       .post('/api/expenses')
-      .send({ ...TYPED, ...data });
+      .send({ ...TYPED, paidAt, ...data });
   }
 
   change(id: string, data: object) {

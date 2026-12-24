@@ -1,4 +1,5 @@
 /** What a school spends, and what the till keeps of it. */
+import { isoDateIn } from '@ecole-saas/shared';
 import { type Tenant, UserRole } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -66,7 +67,7 @@ describe('Expenses (e2e)', () => {
         isInTill: true,
         isTillClosed: false,
       });
-      expect(body.paidAt).toMatch(/^2026-10-05/);
+      expect(body.paidAt.slice(0, 'YYYY-MM-DD'.length)).toBe(isoDateIn(school.timezone));
       expect(await linesOf(till)).toMatchObject([
         {
           kind: 'EXPENSE',
@@ -117,7 +118,7 @@ describe('Expenses (e2e)', () => {
   describe('changing', () => {
     it('keeps who did it, before and after, without the notes themselves', async () => {
       const supplierId = await desk.addSupplier();
-      const { body: expense } = await desk.spend({ supplierId }).expect(201);
+      const { body: expense } = await desk.spend({ supplierId, paidAt: '2026-10-05' }).expect(201);
 
       const { body } = await desk
         .change(expense.id, {

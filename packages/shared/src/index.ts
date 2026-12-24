@@ -155,6 +155,7 @@ export * from './calendar';
 
 export * from './money';
 export * from './payment-methods';
+export * from './till-days';
 export * from './as-written';
 
 // ============================================================================
