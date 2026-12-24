@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { Toaster } from '@/components/ui/toaster';
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
 import { closeSchool, fakeSchoolApi, pupil, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
@@ -114,6 +115,51 @@ describe('Infirmerie', () => {
       method: 'PATCH',
       path: '/api/infirmary-visits/v1',
       body: { temperature: null },
+    });
+  });
+
+  describe('when a pupil is sent home', () => {
+    /** The answer of the API to the change: how many parents a message gets to. */
+    async function sendHome(reachedParents?: number) {
+      const visits = [VISIT];
+      fakeSchoolApi({
+        '/api/infirmary-visits': () => ({ items: visits, total: 1, page: 1, pageSize: 25 }),
+        '/api/infirmary-visits/v1': () => ({ ...VISIT, outcome: 'SENT_HOME', reachedParents }),
+      });
+      renderScreen(
+        <>
+          <InfirmaryVisitsSection canManage />
+          <Toaster />
+        </>,
+      );
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
+      await user.selectOptions(screen.getByLabelText('Suite donnée'), 'SENT_HOME');
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+
+    it('says that the parents are told', async () => {
+      await sendHome(2);
+
+      expect(screen.getByText('Passage enregistré. Un message part à 2 parents.')).toBeVisible();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+    });
+
+    it('says to call the family when no message gets to them', async () => {
+      await sendHome(0);
+
+      expect(screen.getByText('Passage enregistré.')).toBeVisible();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Aucun parent de Lina Ben Ali ne reçoit de message de Klasso. Appelez la famille.',
+      );
+    });
+
+    it('says nothing of the parents when the change is no news for them', async () => {
+      await sendHome();
+
+      expect(screen.getByText('Passage enregistré.')).toBeVisible();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     });
   });
 });

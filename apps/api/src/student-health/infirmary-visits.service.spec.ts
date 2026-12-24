@@ -15,6 +15,7 @@ const parent: AuthenticatedUser = { id: 'p1', email: 'p@t.test', tenantId: 't1',
 
 const visitRow = {
   id: 'v1',
+  tenantId: 't1',
   studentId: 's1',
   visitedAt: new Date('2026-05-30T09:30:00.000Z'),
   reason: 'fièvre',
@@ -46,7 +47,10 @@ function makePrisma() {
 }
 
 function makeFanout() {
-  return { fanoutInfirmaryVisit: vi.fn().mockResolvedValue(undefined) };
+  return {
+    fanoutInfirmaryVisit: vi.fn().mockResolvedValue(undefined),
+    countReachable: vi.fn().mockResolvedValue(1),
+  };
 }
 
 describe('InfirmaryVisitsService', () => {
@@ -100,6 +104,42 @@ describe('InfirmaryVisitsService', () => {
     );
     await new Promise((r) => setImmediate(r));
     expect(fanout.fanoutInfirmaryVisit).not.toHaveBeenCalled();
+  });
+
+  describe('says how many parents a message gets to', () => {
+    const visit = { studentId: 's1', visitedAt: '2026-05-30T09:30:00.000Z', reason: 'x' };
+
+    it('when a pupil is sent home', async () => {
+      const { reachedParents } = await service.create({ ...visit, outcome: 'SENT_HOME' }, staff);
+
+      expect(reachedParents).toBe(1);
+      expect(fanout.countReachable).toHaveBeenCalledWith('t1', ['p1']);
+    });
+
+    it('when a visit already recorded becomes an emergency', async () => {
+      prisma.infirmaryVisit.findFirst.mockResolvedValue({ ...visitRow, outcome: 'SENT_HOME' });
+      prisma.infirmaryVisit.update.mockResolvedValue(visitRow);
+      fanout.countReachable.mockResolvedValueOnce(0);
+
+      const { reachedParents } = await service.update('v1', { outcome: 'EMERGENCY' }, staff);
+
+      expect(reachedParents).toBe(0);
+    });
+
+    it('and none when they could not be read: the visit is recorded all the same', async () => {
+      prisma.parentStudent.findMany.mockRejectedValueOnce(new Error('The database went away'));
+
+      const saved = await service.create({ ...visit, outcome: 'EMERGENCY' }, staff);
+
+      expect(saved).toMatchObject({ id: 'v1', reachedParents: 0 });
+    });
+
+    it('but not when the visit is no news for them', async () => {
+      const saved = await service.create({ ...visit, outcome: 'RETURNED_TO_CLASS' }, staff);
+
+      expect(saved).not.toHaveProperty('reachedParents');
+      expect(fanout.countReachable).not.toHaveBeenCalled();
+    });
   });
 
   describe('when the outcome of a visit changes', () => {
