@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@/lib/api/query-client';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
+import type { AuthSessionResponse } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import fr from '@/messages/fr.json';
 
@@ -145,6 +146,31 @@ describe('the frame of a page', () => {
     expect(page).toContainElement(field);
     // Without it, the browser scrolls to the page but Tab goes on from the menu.
     expect(page).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('the colours of a page', () => {
+  const PAINT = '#tenant-brand-vars-client';
+  const open = (session: Partial<AuthSessionResponse>) => {
+    useAuthStore.getState().setSession({ ...sessionOf('fresh'), ...session });
+    fakeApi();
+    openBackOffice();
+  };
+  const agent = { id: 'agent', role: 'COMMERCIAL' } as AuthSessionResponse['user'];
+
+  it('are those of the school', () => {
+    open({});
+
+    expect(document.head.querySelector(PAINT)).toHaveTextContent('--primary:');
+  });
+
+  it('are those of Klasso for its own people, even after somebody of a school', () => {
+    open({});
+    cleanup();
+
+    open({ user: agent, tenant: null });
+
+    expect(document.head.querySelector(PAINT)).toBeNull();
   });
 });
 

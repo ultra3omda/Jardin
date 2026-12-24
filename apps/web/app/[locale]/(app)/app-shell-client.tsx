@@ -23,6 +23,8 @@ import { usePageTitle } from '@/lib/ui/use-page-title';
 import { useTabIcon } from '@/lib/ui/use-tab-icon';
 
 const CONTENT_ID = 'contenu';
+/** The colours of the school, over those of the style sheet. */
+const PAINT_ID = 'tenant-brand-vars-client';
 
 /** The back-office: its pages, once the session is open, inside their frame. */
 export function AppShellClient({ children }: { children: ReactNode }) {
@@ -75,19 +77,24 @@ function AppShell({ children }: { children: ReactNode }) {
     if (needsOnboarding) router.replace('/onboarding' as never);
   }, [needsOnboarding, router]);
 
-  const brand = useMemo(() => brandOf(tenant), [tenant]);
+  // The platform and its agents have no school: they see the colours of Klasso.
+  const brand = useMemo(() => (tenant ? brandOf(tenant) : null), [tenant]);
 
   useEffect(() => {
     if (!user) return;
-    let styleEl = document.getElementById('tenant-brand-vars-client');
+    let styleEl = document.getElementById(PAINT_ID);
+    if (!brand) {
+      styleEl?.remove();
+      return;
+    }
     if (!styleEl) {
       styleEl = document.createElement('style');
-      styleEl.id = 'tenant-brand-vars-client';
+      styleEl.id = PAINT_ID;
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = buildBrandStyleTag(brand);
   }, [brand, user]);
-  useTabIcon(brand.faviconUrl);
+  useTabIcon(brand?.faviconUrl ?? null);
 
   if (needsOnboarding) return <PageLoader />;
 
