@@ -170,6 +170,8 @@ describe('Expenses and suppliers (e2e)', () => {
         userId: ali.user.id,
         metadata: {
           expenseId: expense.id,
+          category: 'Fournitures',
+          amount: 250.125,
           values: {
             category: { from: 'Fournitures', to: 'Entretien' },
             paidAt: { from: '2026-10-05', to: '2026-10-06' },
@@ -207,7 +209,7 @@ describe('Expenses and suppliers (e2e)', () => {
             expenseId: expense.id,
             amount: 250.125,
             recordedById: sonia.user.id,
-            cashMovement: { id: line!.id, sessionId: till, amount: 250.125 },
+            cashMovement: { id: line!.id, cashSessionId: till, amount: 250.125 },
           },
         },
       ]);

@@ -75,7 +75,7 @@ describe('Changes made to an invoice (e2e)', () => {
           resource: 'invoice',
           metadata: {
             invoiceId: body.id,
-            number: body.number,
+            invoiceNumber: body.number,
             studentId: lina.id,
             amount: 91,
             dueDate: '2026-10-05',
@@ -124,7 +124,11 @@ describe('Changes made to an invoice (e2e)', () => {
 
   describe('editing', () => {
     it('moves the due date and the notes, and says what changed', async () => {
-      const invoice = await addInvoice(harness, school, { dueOn: '2026-10-05', notes: 'Avant' });
+      const invoice = await addInvoice(harness, school, {
+        studentId: lina.id,
+        dueOn: '2026-10-05',
+        notes: 'Avant',
+      });
 
       const { body } = await change(invoice, { dueDate: '2099-01-15', notes: '' }).expect(200);
 
@@ -135,6 +139,7 @@ describe('Changes made to an invoice (e2e)', () => {
         userId: director.user.id,
         metadata: {
           invoiceId: invoice.id,
+          studentId: lina.id,
           fields: ['dueDate', 'notes'],
           values: { dueDate: { from: '2026-10-05', to: '2099-01-15' } },
         },
@@ -219,7 +224,10 @@ describe('Changes made to an invoice (e2e)', () => {
         },
       ]);
       expect(await harness.traces(school, 'invoice.cancelled')).toMatchObject([
-        { userId: director.user.id, metadata: { invoiceId: invoice.id, amount: 300 } },
+        {
+          userId: director.user.id,
+          metadata: { invoiceId: invoice.id, amount: 300, statusBefore: 'PENDING' },
+        },
       ]);
     });
 

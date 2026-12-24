@@ -11,7 +11,11 @@ const NAMED_BY = [
   'classId',
   'subjectId',
   'gradePeriodId',
+  'supplierId',
 ];
+
+/** What it is called when no id has a name. */
+const CALLED = ['title', 'name', 'invoiceNumber', 'category', 'email'];
 
 export interface TraceSubject {
   text: string;
@@ -29,7 +33,7 @@ export function subjectOf({ details }: Trace, { names, t }: Words): TraceSubject
   if (typeof pupils === 'number') return { text: t('pupils', { count: pupils }) };
   const text =
     textFor('words', `entity_${textAt(details, 'entity')}`, t) ??
-    ['title', 'name', 'email'].map((candidate) => textAt(details, candidate)).find(Boolean);
+    CALLED.map((candidate) => textAt(details, candidate)).find(Boolean);
   return text ? { text } : null;
 }
 

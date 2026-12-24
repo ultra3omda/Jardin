@@ -207,13 +207,13 @@ function namedInTill(invoice: InvoiceWithDetail): string {
 
 /** What the journal keeps of a payment: enough to enter it again. */
 function factsOf(
-  { id: invoiceId, number, studentId }: InvoiceWithDetail,
+  { id: invoiceId, number: invoiceNumber, studentId }: InvoiceWithDetail,
   { id: paymentId, amount, method, reference, paidAt, cashSessionId }: Payment,
   timeZone: string,
 ): Prisma.InputJsonObject {
   return {
     invoiceId,
-    number,
+    invoiceNumber,
     studentId,
     paymentId,
     amount: amount.toNumber(),

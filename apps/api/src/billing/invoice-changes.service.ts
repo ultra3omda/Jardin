@@ -83,7 +83,7 @@ export class InvoiceChangesService {
         {
           action: 'invoice.updated',
           resource: 'invoice',
-          metadata: { invoiceId: id, number: before.number, ...changes },
+          metadata: { ...nameOf(before), ...changes },
         },
         user,
         meta,
@@ -129,7 +129,7 @@ export class InvoiceChangesService {
         {
           action: 'invoice.cancelled',
           resource: 'invoice',
-          metadata: { ...factsOf(invoice), status: invoice.status },
+          metadata: { ...factsOf(invoice), statusBefore: invoice.status },
         },
         user,
         meta,
@@ -162,13 +162,18 @@ export class InvoiceChangesService {
 
 /** What the journal keeps of an invoice. */
 function factsOf(invoice: InvoiceWithDetail): Prisma.InputJsonObject {
-  const { id: invoiceId, number, studentId, title, amount, dueDate } = invoice;
+  const { title, amount, dueDate } = invoice;
   return {
-    invoiceId,
-    number,
-    studentId,
+    ...nameOf(invoice),
     title,
     amount: amount.toNumber(),
     dueDate: fromDateColumn(dueDate),
   };
 }
+
+/** Which one it is, for whoever reads the journal. */
+const nameOf = ({ id: invoiceId, number: invoiceNumber, studentId }: InvoiceWithDetail) => ({
+  invoiceId,
+  invoiceNumber,
+  studentId,
+});

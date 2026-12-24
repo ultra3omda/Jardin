@@ -88,17 +88,18 @@ export class SchoolActivityService {
   private async namesOf(tenantId: string, ids: string[]): Promise<Record<string, string>> {
     if (ids.length === 0) return {};
     const where = { tenantId, id: { in: [...new Set(ids)] } };
-    const [pupils, accounts, classes, subjects, terms, tests] = await Promise.all([
+    const [pupils, accounts, classes, subjects, terms, suppliers, tests] = await Promise.all([
       this.prisma.student.findMany({ where, select: PERSON }),
       this.prisma.user.findMany({ where, select: PERSON }),
       this.prisma.class.findMany({ where, select: { id: true, name: true } }),
       this.prisma.subject.findMany({ where, select: { id: true, name: true } }),
       this.prisma.gradePeriod.findMany({ where, select: { id: true, name: true } }),
+      this.prisma.supplier.findMany({ where, select: { id: true, name: true } }),
       this.prisma.evaluation.findMany({ where, select: { id: true, title: true } }),
     ]);
     return Object.fromEntries([
       ...[...pupils, ...accounts].map((person) => [person.id, fullName(person)]),
-      ...[...classes, ...subjects, ...terms].map(({ id, name }) => [id, name]),
+      ...[...classes, ...subjects, ...terms, ...suppliers].map(({ id, name }) => [id, name]),
       ...tests.map(({ id, title }) => [id, title]),
     ]);
   }

@@ -121,9 +121,9 @@ export class SubscriptionsService {
       });
       const metadata = {
         orderNumber,
-        plan: bought.plan.code,
-        from: start.toISOString(),
-        to: currentPeriodEnd.toISOString(),
+        plan: bought.plan.name,
+        startDate: start.toISOString(),
+        endDate: currentPeriodEnd.toISOString(),
       };
       await this.audit.record(
         { action: 'subscription.activated', resource: 'subscription', metadata },

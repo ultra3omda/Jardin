@@ -14,9 +14,15 @@ import { useWords } from '../use-words';
 const PUPIL = 'a'.repeat(24);
 const CLASS_A = 'b'.repeat(24);
 const CLASS_B = 'c'.repeat(24);
+const SUPPLIER = 'd'.repeat(24);
 const UNKNOWN = 'z'.repeat(24);
 
-const NAMES = { [PUPIL]: 'Lina Haddad', [CLASS_A]: 'CP A', [CLASS_B]: 'CE1 B' };
+const NAMES = {
+  [PUPIL]: 'Lina Haddad',
+  [CLASS_A]: 'CP A',
+  [CLASS_B]: 'CE1 B',
+  [SUPPLIER]: 'Papeterie Centrale',
+};
 
 /** The words of a reader of this language. */
 const inWords = (locale: Locale): Words =>
@@ -155,6 +161,64 @@ describe('The details of a trace', () => {
     ]);
   });
 
+  it('say what was received, spent and counted', () => {
+    const payment = {
+      invoiceId: UNKNOWN,
+      invoiceNumber: '2026-000123',
+      studentId: PUPIL,
+      amount: 75.125,
+      method: 'cheque',
+      reference: '0012345',
+      paidOn: '2026-10-05',
+      cashSessionId: null,
+      reason: 'Saisi deux fois',
+    };
+    expect(lines(payment)).toEqual([
+      ['Élève', 'Lina Haddad'],
+      ['Motif', 'Saisi deux fois'],
+      ['Numéro de facture', '2026-000123'],
+      ['Montant', '75,125'],
+      ['Moyen de paiement', 'Chèque'],
+      ['Référence', '0012345'],
+      ['Payé le', '05/10/2026'],
+    ]);
+
+    const expense = {
+      category: 'Fournitures',
+      supplierId: SUPPLIER,
+      amount: 20.5,
+      method: 'cash',
+      paidAt: '2026-10-05',
+      cashMovement: { id: UNKNOWN, cashSessionId: UNKNOWN, amount: 20.5 },
+    };
+    expect(lines(expense)).toEqual([
+      ['Fournisseur', 'Papeterie Centrale'],
+      ['Montant', '20,5'],
+      ['Moyen de paiement', 'Espèces'],
+      ['Payé le', '05/10/2026'],
+      ['Mouvement de caisse retiré', 'Montant : 20,5'],
+      ['Catégorie', 'Fournitures'],
+    ]);
+
+    expect(lines({ variance: -0.5, countedAmount: 599.5, expectedAmount: 600 })).toEqual([
+      ['Solde attendu', '600'],
+      ['Montant compté', '599,5'],
+      ['Écart', '-0,5'],
+    ]);
+  });
+
+  it('keep the order of a typed number on an Arabic page', () => {
+    const values = { phone: { from: null, to: '+216 74 000 000' } };
+    const { changes } = describeTrace(trace({ values }), forDirector('ar'));
+
+    expect(changes).toEqual([
+      expect.objectContaining({ before: 'فارغ', after: '\u2068+216 74 000 000\u2069' }),
+    ]);
+    expect(lines({ invoiceNumber: '2026-000123' }, forDirector('ar'))).toEqual([
+      ['رقم الفاتورة', '\u20682026-000123\u2069'],
+    ]);
+  });
+
   it('leave out what means nothing to a school, and show it to the platform', () => {
     const details = { objectKey: 'exports/1.zip', sessionId: UNKNOWN, warpFactor: 9 };
 
@@ -177,6 +241,9 @@ describe('What an action was about', () => {
     [{ studentId: UNKNOWN, classId: CLASS_A }, { text: 'CP A' }],
     [{ subjectId: UNKNOWN, name: 'Musique' }, { text: 'Musique' }],
     [{ email: 'rim@ecole.test', reason: 'not-found' }, { text: 'rim@ecole.test' }],
+    [{ category: 'Fournitures', supplierId: SUPPLIER }, { text: 'Papeterie Centrale' }],
+    [{ category: 'Fournitures', supplierId: null }, { text: 'Fournitures' }],
+    [{ studentId: null, invoiceNumber: '2026-000123' }, { text: '2026-000123' }],
     [{ rowCount: 32, studentIds: [PUPIL] }, { text: '32 élèves' }],
     [{ entity: 'bus-routes', imported: 4 }, { text: 'Lignes de bus' }],
     [{ sessionId: UNKNOWN }, null],

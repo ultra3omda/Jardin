@@ -1,4 +1,4 @@
-import { countryName, languageName } from '@ecole-saas/shared';
+import { asWritten, countryName, languageName } from '@ecole-saas/shared';
 
 import type { Locale } from '@/i18n';
 import type { Formats } from '@/lib/i18n/use-formats';
@@ -152,7 +152,7 @@ function textOf(value: unknown, key: string, words: Words): string | null {
   if (ID.test(value)) return isTechnical ? value : null;
   if (DAY.test(value)) return formats.day(value);
   if (INSTANT.test(value)) return formats.moment(value);
-  return NAMED_CODES[key]?.(value, locale) ?? wordFor(key, value, t) ?? value;
+  return NAMED_CODES[key]?.(value, locale) ?? wordFor(key, value, t) ?? asWritten(value, locale);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

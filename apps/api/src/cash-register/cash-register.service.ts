@@ -70,7 +70,7 @@ export class CashRegisterService {
           status: CashSessionStatus.OPEN,
         },
       });
-      const metadata = { sessionId: opened.id, openingFloat: dto.openingFloat };
+      const metadata = { cashSessionId: opened.id, openingFloat: dto.openingFloat };
       const event = { action: 'cash_session.opened', resource: 'cash_session', metadata };
       await this.audit.record(event, user, meta, tx);
       return opened;
@@ -120,8 +120,13 @@ export class CashRegisterService {
       const variance = computeVariance(expectedAmount, countedAmount);
       if (variance !== 0 && !notes) throw noteRequired(expectedAmount, variance);
 
-      const { openedById } = till;
-      const metadata = { sessionId, openedById, expectedAmount, countedAmount, variance };
+      const metadata = {
+        cashSessionId: sessionId,
+        openedById: till.openedById,
+        expectedAmount,
+        countedAmount,
+        variance,
+      };
       const event = { action: 'cash_session.closed', resource: 'cash_session', metadata };
       await this.audit.record(event, user, meta, tx);
       return tx.cashRegisterSession.update({

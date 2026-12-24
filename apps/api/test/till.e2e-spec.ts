@@ -71,7 +71,7 @@ describe('Till (e2e)', () => {
         liveExpected: 100.5,
       });
       expect(await harness.traces(school, 'cash_session.opened')).toMatchObject([
-        { userId: sonia.user.id, metadata: { sessionId: body.id, openingFloat: 100.5 } },
+        { userId: sonia.user.id, metadata: { cashSessionId: body.id, openingFloat: 100.5 } },
       ]);
     });
 
@@ -152,7 +152,7 @@ describe('Till (e2e)', () => {
         {
           userId: ali.user.id,
           metadata: {
-            sessionId: till.id,
+            cashSessionId: till.id,
             openedById: sonia.user.id,
             expectedAmount: 600,
             countedAmount: 599.5,

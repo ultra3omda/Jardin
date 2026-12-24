@@ -174,7 +174,7 @@ describe('The subscription of a school (e2e)', () => {
       expect(trace).toMatchObject({
         action: 'subscription.checkout_started',
         userId: director.user.id,
-        metadata: { orderNumber, plan: monthly.code, students: 3, amount: 18 },
+        metadata: { orderNumber, plan: 'Standard', studentsCount: 3, amount: 18 },
       });
     });
   });
@@ -197,7 +197,16 @@ describe('The subscription of a school (e2e)', () => {
       const { status, currentPeriodStart, currentPeriodEnd } = subscription!;
       expect(status).toBe('ACTIVE');
       expect(currentPeriodEnd).toEqual(monthsAfter(currentPeriodStart!, 1));
-      expect(await harness.traces(school, 'subscription.activated')).toHaveLength(1);
+      expect(await harness.traces(school, 'subscription.activated')).toMatchObject([
+        {
+          metadata: {
+            orderNumber,
+            plan: 'Standard',
+            startDate: currentPeriodStart!.toISOString(),
+            endDate: currentPeriodEnd!.toISOString(),
+          },
+        },
+      ]);
     });
 
     it('writes that it is paid and that it is active together, or neither', async () => {

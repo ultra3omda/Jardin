@@ -120,7 +120,7 @@ export class ExpensesService {
         { show: ['category', 'paidAt', 'supplierId', 'reference'], hide: ['notes'] },
       );
       if (changes.fields.length === 0) return before;
-      const metadata = { expenseId: id, ...changes };
+      const metadata = { ...nameOf(before), ...changes };
       const event = { action: 'expense.updated', resource: 'expense', metadata };
       await this.audit.record(event, user, meta, tx);
       return tx.expense.update({
@@ -166,7 +166,7 @@ export class ExpensesService {
       });
     }
     await tx.cashMovement.delete({ where: { id: line.id } });
-    return { id: line.id, sessionId: line.sessionId, amount: line.amount.toNumber() };
+    return { id: line.id, cashSessionId: line.sessionId, amount: line.amount.toNumber() };
   }
 
   private async describe(expense: ExpenseRow): Promise<ExpenseDto> {
@@ -177,13 +177,13 @@ export class ExpensesService {
 
 /** What the journal keeps of an expense. */
 function factsOf(expense: ExpenseRow): Prisma.InputJsonObject {
-  const { id: expenseId, category, amount, method, supplierId, paidAt } = expense;
-  return {
-    expenseId,
-    category,
-    amount: amount.toNumber(),
-    method,
-    supplierId,
-    paidAt: fromDateColumn(paidAt),
-  };
+  const { method, supplierId, paidAt } = expense;
+  return { ...nameOf(expense), method, supplierId, paidAt: fromDateColumn(paidAt) };
 }
+
+/** Which one it is, for whoever reads the journal. */
+const nameOf = ({ id: expenseId, category, amount }: ExpenseRow) => ({
+  expenseId,
+  category,
+  amount: amount.toNumber(),
+});

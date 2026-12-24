@@ -115,8 +115,8 @@ export class PaymentsService {
       });
       const metadata = {
         orderNumber,
-        plan: plan.code,
-        students: studentCount,
+        plan: plan.name,
+        studentsCount: studentCount,
         amount: amount.toNumber(),
       };
       await this.audit.record(
