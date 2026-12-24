@@ -49,6 +49,7 @@ const TYPED_BY_PEOPLE: ReadonlySet<string> = new Set([
   'period',
   'fee',
   'instalment',
+  'employee',
   'reason',
 ]);
 

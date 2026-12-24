@@ -10,6 +10,7 @@
  *  - Multi-tenant isolation: school A admin CANNOT see/edit school B brand
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -73,6 +74,16 @@ describe('Tenant branding (e2e)', () => {
       data: { emailVerifiedAt: new Date() },
     });
     return reg.body.accessToken as string;
+  }
+
+  /** The address a school gets for a picture it is about to send. */
+  async function placeFor(token: string, kind: 'logo' | 'favicon'): Promise<string> {
+    const res = await request(app.getHttpServer())
+      .post('/api/admin/tenant/branding/upload-url')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ kind, contentType: 'image/png' })
+      .expect(200);
+    return res.body.finalUrl as string;
   }
 
   beforeAll(async () => {
@@ -195,17 +206,54 @@ describe('Tenant branding (e2e)', () => {
   });
 
   describe('PATCH /api/admin/tenant/branding', () => {
-    it('accepts valid hex + R2-prefixed logoUrl', async () => {
+    it.each(['logo', 'favicon'] as const)('takes a colour and the %s it was sent', async (kind) => {
+      const picture = await placeFor(adminA_token, kind);
+
       const res = await request(app.getHttpServer())
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({
-          primaryColor: '#ff0000',
-          logoUrl: `${R2_PUBLIC_URL}/tenants/x/logo-abc.png`,
-        })
+        .send({ primaryColor: '#ff0000', [`${kind}Url`]: picture })
         .expect(200);
+
       expect(res.body.primaryColor).toBe('#ff0000');
-      expect(res.body.logoUrl).toBe(`${R2_PUBLIC_URL}/tenants/x/logo-abc.png`);
+      expect(res.body[`${kind}Url`]).toBe(picture);
+    });
+
+    it('keeps a logo sent before the folders had this name, when the form sends it back', async () => {
+      const { id } = await prisma.tenant.findUniqueOrThrow({ where: { slug: tenantSlugA } });
+      const logoUrl = `${R2_PUBLIC_URL}/tenants/${id}/logo-abc123.png`;
+      await prisma.tenant.update({ where: { id }, data: { brand: { logoUrl } } });
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminA_token}`)
+        .send({ primaryColor: '#00ff00', logoUrl })
+        .expect(200);
+
+      expect(res.body).toMatchObject({ primaryColor: '#00ff00', logoUrl });
+    });
+
+    it('changes only what it is sent, and removes a picture', async () => {
+      const change = async (sent: object) =>
+        (
+          await request(app.getHttpServer())
+            .patch('/api/admin/tenant/branding')
+            .set('Authorization', `Bearer ${adminA_token}`)
+            .send(sent)
+            .expect(200)
+        ).body;
+      const logoUrl = await placeFor(adminA_token, 'logo');
+      await change({ logoUrl, primaryColor: '#101010', secondaryColor: '#202020' });
+
+      expect(await change({ primaryColor: '#303030' })).toMatchObject({
+        logoUrl,
+        primaryColor: '#303030',
+        secondaryColor: '#202020',
+      });
+      expect(await change({ logoUrl: null })).toMatchObject({
+        logoUrl: null,
+        primaryColor: '#303030',
+      });
     });
 
     it('rejects non-hex primaryColor', async () => {
@@ -213,6 +261,14 @@ describe('Tenant branding (e2e)', () => {
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
         .send({ primaryColor: 'red' })
+        .expect(400);
+    });
+
+    it('refuses to be left without a colour: every page is painted with it', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminA_token}`)
+        .send({ primaryColor: null })
         .expect(400);
     });
 
@@ -224,11 +280,15 @@ describe('Tenant branding (e2e)', () => {
         .expect(400);
     });
 
-    it('rejects logoUrl outside R2_PUBLIC_URL (anti-SSRF)', async () => {
+    it.each([
+      ['another site', () => 'https://evil.tld/logo.png'],
+      ['a site whose name begins like ours', () => `${R2_PUBLIC_URL}.evil.tld/logo.png`],
+      ['the folder of another school', () => placeFor(adminB_token, 'logo')],
+    ])('refuses a picture from %s', async (_where, address) => {
       const res = await request(app.getHttpServer())
         .patch('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({ logoUrl: 'https://evil.tld/logo.png' })
+        .send({ logoUrl: await address() })
         .expect(400);
       expect(res.body.code).toBe('BRAND_URL_NOT_IN_R2');
     });
@@ -296,6 +356,56 @@ describe('Tenant branding (e2e)', () => {
         .set('Authorization', `Bearer ${adminA_token}`)
         .expect(200);
       expect(after.body.primaryColor).toBe('#4f46e5');
+    });
+  });
+
+  describe('Who changed the look', () => {
+    const asDirectorOfB = (method: 'patch' | 'delete') =>
+      request(app.getHttpServer())
+        [method]('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminB_token}`)
+        .set('User-Agent', 'Browser of the director');
+
+    const tracesOfB = (action: string) =>
+      prisma.auditLog.findMany({ where: { tenant: { slug: tenantSlugB }, action } });
+
+    it('is kept with the colours, and without the address of the pictures', async () => {
+      const director = await prisma.user.findFirstOrThrow({ where: { email: adminEmailB } });
+      const look = {
+        primaryColor: '#0b7375',
+        secondaryColor: DEFAULT_BRAND.secondaryColor,
+        logoUrl: await placeFor(adminB_token, 'logo'),
+      };
+
+      await asDirectorOfB('patch').send(look).expect(200);
+
+      const traces = await tracesOfB('tenant.brand.updated');
+      expect(traces).toMatchObject([
+        { userId: director.id, resource: 'tenant', userAgent: 'Browser of the director' },
+      ]);
+      expect(traces[0]?.metadata).toEqual({
+        fields: ['primaryColor', 'logoUrl'],
+        values: { primaryColor: { from: DEFAULT_BRAND.primaryColor, to: '#0b7375' } },
+      });
+    });
+
+    it('is not kept when the form is saved as it was', async () => {
+      await asDirectorOfB('patch').send({ primaryColor: '#0b7375' }).expect(200);
+
+      expect(await tracesOfB('tenant.brand.updated')).toHaveLength(1);
+    });
+
+    it('is kept for a return to the look of Klasso, with what it took away', async () => {
+      await asDirectorOfB('delete').expect(200);
+      await asDirectorOfB('delete').expect(200);
+
+      const traces = await tracesOfB('tenant.brand.reset');
+      expect(traces.map(({ metadata }) => metadata)).toEqual([
+        {
+          fields: ['primaryColor', 'logoUrl'],
+          values: { primaryColor: { from: '#0b7375', to: DEFAULT_BRAND.primaryColor } },
+        },
+      ]);
     });
   });
 });

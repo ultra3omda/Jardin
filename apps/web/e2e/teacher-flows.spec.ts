@@ -17,7 +17,7 @@ const PAGES: [path: string, title: string][] = [
 test('The first page of a teacher shows its figures', async ({ page }) => {
   await openDemoAs(page, 'teacher');
 
-  await expect(page.getByRole('button', { name: 'Statistiques' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Évaluations à noter/ })).toBeVisible();
 });
 
 for (const [path, title] of PAGES) {

@@ -6,9 +6,13 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useModalDialog } from '@/components/ui/use-modal-dialog';
 import { filterCommands, type Command } from '@/lib/nav/commands';
 import { useStudentCommands, type StudentCommands } from '@/lib/nav/use-student-commands';
+import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { cn } from '@/lib/utils';
 
-export const SEARCH_LABEL = 'Rechercher une page ou un élève';
+/** What the search finds, in the words of the school. */
+export function useSearchLabel(): string {
+  return `Rechercher une page ou un ${useSchoolTerms().student.toLowerCase()}`;
+}
 
 interface Props {
   open: boolean;
@@ -30,6 +34,7 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const dialogProps = useModalDialog({ onClose });
+  const label = useSearchLabel();
   const students = useStudentCommands(query);
   const results = [...filterCommands(commands, query), ...students.results];
   const activeId = active < results.length ? optionId(id, active) : undefined;
@@ -69,13 +74,13 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
             ref={boxRef}
             type="text"
             role="combobox"
-            aria-label={SEARCH_LABEL}
+            aria-label={label}
             aria-autocomplete="list"
             aria-expanded={results.length > 0}
             aria-controls={`${id}-list`}
             aria-activedescendant={activeId}
             autoComplete="off"
-            placeholder={`${SEARCH_LABEL}…`}
+            placeholder={`${label}…`}
             value={query}
             onChange={(event) => {
               setActive(0);
@@ -150,7 +155,8 @@ interface SearchStatusProps {
 
 /** What the list does not say by itself. The number of results is for screen readers only. */
 function SearchStatus({ count, query, students, onRetry }: SearchStatusProps) {
-  const message = searchMessage(count, query, students);
+  const who = useSchoolTerms().students.toLowerCase();
+  const message = searchMessage(count, query, students, who);
   return (
     <div className={message ? 'px-4 py-3 text-sm text-ink-500' : 'sr-only'}>
       <p role="status" className="break-words">
@@ -169,8 +175,9 @@ function searchMessage(
   count: number,
   query: string,
   students: StudentCommands,
+  who: string,
 ): string | undefined {
-  if (students.loading) return 'Recherche des élèves…';
-  if (students.failed) return "Les élèves n'ont pas pu être recherchés.";
+  if (students.loading) return `Recherche des ${who}…`;
+  if (students.failed) return `Les ${who} n'ont pas pu être recherchés.`;
   return count === 0 ? `Aucun résultat pour « ${query.trim()} ».` : undefined;
 }

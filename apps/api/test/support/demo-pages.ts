@@ -22,7 +22,7 @@ import {
   type Visit,
 } from './demo-page';
 
-const { PARENT, TEACHER } = UserRole;
+const { PARENT, STAFF, TEACHER } = UserRole;
 const { PRIMARY_SCHOOL } = TenantType;
 
 const NOTICES_AT_LEAST = 6;
@@ -72,8 +72,11 @@ function schoolPages({ clock, classId }: Visit): DemoPage[] {
       path: 'audit',
       shows: (rows) => all(rows, ({ createdAt }) => on(createdAt) >= addDays(clock.today, -LATELY)),
     },
-    { page: 'hr', roles: TEAM, path: 'hr/contracts' },
-    { page: 'hr', roles: TEAM, path: 'hr/payslips' },
+    { page: 'mon-dossier', roles: [TEACHER, STAFF], path: 'hr/leaves' },
+    { page: 'mon-dossier', roles: [TEACHER, STAFF], path: 'hr/payslips' },
+    { page: 'mon-dossier', roles: [TEACHER, STAFF], path: 'hr/contracts' },
+    { page: 'hr', roles: DIRECTION, path: 'hr/contracts' },
+    { page: 'hr', roles: DIRECTION, path: 'hr/payslips' },
     {
       page: 'hr',
       roles: DIRECTION,

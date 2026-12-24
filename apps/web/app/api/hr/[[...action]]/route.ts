@@ -57,11 +57,14 @@ async function passthrough(
   }
 
   const upstream = await upstreamFetch(targetUrl, { method, headers, body });
-  const text = await upstream.text();
-  return new NextResponse(text || null, {
+  // The PDF of a payslip comes this way too: read as text, it would open on a blank page.
+  const content = await upstream.arrayBuffer();
+  const disposition = upstream.headers.get('content-disposition');
+  return new NextResponse(content.byteLength > 0 ? content : null, {
     status: upstream.status,
     headers: {
       'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
+      ...(disposition ? { 'Content-Disposition': disposition } : {}),
     },
   });
 }

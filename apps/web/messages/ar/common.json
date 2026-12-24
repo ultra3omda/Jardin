@@ -71,5 +71,6 @@
   "readMore": "قراءة المزيد",
   "readMoreOf": "قراءة المزيد من «{name}»",
   "readLess": "عرض أقل",
-  "readLessOf": "عرض أقل من «{name}»"
+  "readLessOf": "عرض أقل من «{name}»",
+  "siteLanguage": "لغة الموقع"
 }

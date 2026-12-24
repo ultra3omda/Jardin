@@ -1,32 +1,49 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createId } from '@paralleldrive/cuid2';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { DEFAULT_BRAND, TenantBrand } from '@ecole-saas/shared';
 
+import {
+  SchoolFilesService,
+  type UploadSlot,
+} from '../attendance/classroom/school-files.service';
+import { waitForTurn } from '../attendance/classroom/turn';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
 import {
   CreateBrandingUploadUrlDto,
   UpdateBrandingDto,
 } from './dto/update-branding.dto';
 
-const UPLOAD_TTL_S = 300;
-const ALLOWED_IMAGE_MIMES = [
-  'image/png',
-  'image/jpeg',
-  'image/svg+xml',
-  'image/x-icon',
-  'image/vnd.microsoft.icon',
-];
+const EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/svg+xml': 'svg',
+  'image/x-icon': 'ico',
+  'image/vnd.microsoft.icon': 'ico',
+};
+
+const PICTURES = ['logo', 'favicon'] as const;
+type Picture = (typeof PICTURES)[number];
+
+const folderOf = (tenantId: string, picture: Picture) => `tenants/${tenantId}/${picture}`;
+
+/** The trace of a change keeps the colours; of a picture, only that it is another one. */
+const TRACED = {
+  show: ['primaryColor', 'primaryHover', 'secondaryColor', 'emailHeaderColor'],
+  hide: ['logoUrl', 'faviconUrl'],
+} as const;
+
+type Chosen = Partial<TenantBrand>;
 
 @Injectable()
 export class TenantBrandService {
-  private readonly logger = new Logger(TenantBrandService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2: R2Service,
-    private readonly config: ConfigService,
+    private readonly files: SchoolFilesService,
+    private readonly audit: AuditTrailService,
+    private readonly tenantContext: TenantContextService,
   ) {}
 
   /**
@@ -35,12 +52,19 @@ export class TenantBrandService {
    * tenant — never throws if brand is null/empty.
    */
   async findByTenant(tenantId: string): Promise<TenantBrand> {
-    const t = await this.prisma.tenant.findUnique({
+    return { ...DEFAULT_BRAND, ...(await this.chosenBy(tenantId)) };
+  }
+
+  /** What the school chose itself, without what Klasso gives in the place of the rest. */
+  private async chosenBy(
+    tenantId: string,
+    db: Pick<Prisma.TransactionClient, 'tenant'> = this.prisma,
+  ): Promise<Chosen> {
+    const t = await db.tenant.findUnique({
       where: { id: tenantId },
       select: { brand: true },
     });
-    const stored = (t?.brand ?? {}) as Partial<TenantBrand>;
-    return { ...DEFAULT_BRAND, ...stored };
+    return (t?.brand ?? {}) as Chosen;
   }
 
   /**
@@ -61,98 +85,92 @@ export class TenantBrandService {
   }
 
   /**
-   * Update branding for a tenant. Enforces anti-SSRF: any logoUrl/faviconUrl
-   * value (other than null) MUST start with the configured R2_PUBLIC_URL.
-   * This prevents an attacker from setting brand.logoUrl =
-   * 'http://internal-metadata/admin' which would be fetched by our backend
-   * during cache warmup or image proxying.
+   * Update branding for a tenant. Only what the school chose is kept: one that
+   * only adds its logo goes on following the colours of Klasso, whatever they
+   * become.
    */
-  async update(
-    tenantId: string,
-    dto: UpdateBrandingDto,
-  ): Promise<TenantBrand> {
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    if (publicUrl) {
-      for (const field of ['logoUrl', 'faviconUrl'] as const) {
-        const value = dto[field];
-        if (value && !value.startsWith(publicUrl)) {
-          throw new BadRequestException({
-            code: 'BRAND_URL_NOT_IN_R2',
-            message: `${field} doit pointer vers ${publicUrl}`,
-          });
-        }
-      }
-    }
-
-    const current = await this.findByTenant(tenantId);
-    const next: TenantBrand = { ...current, ...dto } as TenantBrand;
-
-    await this.prisma.tenant.update({
-      where: { id: tenantId },
-      data: { brand: next as unknown as object },
-    });
-
-    this.logger.log(
-      `tenant.brand.updated tenantId=${tenantId} fields=${Object.keys(dto).join(',')}`,
+  update(tenantId: string, dto: UpdateBrandingDto, meta: RequestMeta = {}): Promise<TenantBrand> {
+    // A field of the DTO that was not sent is there all the same, undefined.
+    const sent: Chosen = Object.fromEntries(
+      Object.entries(dto).filter(([, value]) => value !== undefined),
     );
-    return next;
+    return this.change(tenantId, 'tenant.brand.updated', meta, (chosen) => {
+      this.refusePicturesFromElsewhere(tenantId, sent, chosen);
+      return { ...chosen, ...sent };
+    });
   }
 
   /** Reset brand to NULL → DEFAULT_BRAND on next read. */
-  async reset(tenantId: string): Promise<TenantBrand> {
-    await this.prisma.tenant.update({
-      where: { id: tenantId },
-      // Prisma's typed update doesn't accept `null` for a JSON column literally —
-      // cast through unknown is the documented escape hatch.
-      data: { brand: null as unknown as undefined },
+  reset(tenantId: string, meta: RequestMeta = {}): Promise<TenantBrand> {
+    return this.change(tenantId, 'tenant.brand.reset', meta, () => null);
+  }
+
+  /** Writes another look, with the trace of what it changes: one person at a time. */
+  private change(
+    tenantId: string,
+    action: string,
+    meta: RequestMeta,
+    lookAfter: (chosen: Chosen) => Chosen | null,
+  ): Promise<TenantBrand> {
+    return this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `brand:${tenantId}`);
+      const chosen = await this.chosenBy(tenantId, tx);
+      const next = lookAfter(chosen);
+      await tx.tenant.update({
+        where: { id: tenantId },
+        data: { brand: next ?? Prisma.DbNull },
+      });
+
+      const look = { ...DEFAULT_BRAND, ...next };
+      const metadata = describeChanges({ ...DEFAULT_BRAND, ...chosen }, look, TRACED);
+      if (metadata.fields.length > 0) {
+        const event = { action, resource: 'tenant', metadata };
+        await this.audit.record(event, { id: this.authorId(), tenantId }, meta, tx);
+      }
+      return look;
     });
-    this.logger.log(`tenant.brand.reset tenantId=${tenantId}`);
-    return DEFAULT_BRAND;
+  }
+
+  /** Whoever is signed in: the first settings of a school change its look too. */
+  private authorId(): string {
+    const userId = this.tenantContext.get()?.userId;
+    if (!userId) throw new Error('Nobody is signed in: a change of look has no author.');
+    return userId;
   }
 
   /**
-   * Generate a presigned PUT URL the browser uses to upload a logo/favicon
-   * directly to R2. Returns the final public URL so the client can echo it
-   * back via a subsequent PATCH /branding call (which then passes the
-   * anti-SSRF check because the URL starts with R2_PUBLIC_URL).
-   *
-   * Throws BadRequestException on bad MIME type. Throws ServiceUnavailableException
-   * (via R2Service) if R2 is not configured.
+   * A new logo or favicon must be a file this school sent to our storage:
+   * everybody's screen opens the address, and so may our own server. The one
+   * already kept is not looked at again, since the folders had another name
+   * before.
+   */
+  private refusePicturesFromElsewhere(tenantId: string, sent: Chosen, chosen: Chosen): void {
+    for (const picture of PICTURES) {
+      const address = sent[`${picture}Url`];
+      if (!address || address === chosen[`${picture}Url`]) continue;
+      if (this.files.isUploaded(address, folderOf(tenantId, picture))) continue;
+      throw new BadRequestException({
+        code: 'BRAND_URL_NOT_IN_R2',
+        message: "Cette image n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
+      });
+    }
+  }
+
+  /**
+   * A place for a new logo or favicon: the browser sends the file straight to
+   * the storage, then the address comes back with the PATCH of the branding.
    */
   async createUploadUrl(
     tenantId: string,
     dto: CreateBrandingUploadUrlDto,
-  ): Promise<{ uploadUrl: string; finalUrl: string }> {
-    if (!ALLOWED_IMAGE_MIMES.includes(dto.contentType)) {
+  ): Promise<UploadSlot> {
+    const extension = EXTENSIONS[dto.contentType];
+    if (!extension) {
       throw new BadRequestException({
         code: 'BRAND_CONTENT_TYPE_FORBIDDEN',
-        message: `contentType "${dto.contentType}" interdit (autorisés : ${ALLOWED_IMAGE_MIMES.join(', ')})`,
+        message: 'Choisissez une image au format PNG, JPEG, SVG ou ICO.',
       });
     }
-
-    const bucket = this.config.get<string>(
-      'r2.tenantAssetsBucket',
-      'ecole-saas-tenant-assets',
-    );
-    const publicUrl = this.config.get<string>('r2.publicUrl');
-    const ext =
-      dto.contentType === 'image/png'
-        ? 'png'
-        : dto.contentType === 'image/jpeg'
-          ? 'jpg'
-          : dto.contentType === 'image/svg+xml'
-            ? 'svg'
-            : 'ico';
-    const key = `tenants/${tenantId}/${dto.kind}-${createId()}.${ext}`;
-    const uploadUrl = await this.r2.signedPutUrl(
-      key,
-      dto.contentType,
-      UPLOAD_TTL_S,
-      bucket,
-    );
-    const finalUrl = publicUrl
-      ? `${publicUrl}/${key}`
-      : `r2://${bucket}/${key}`;
-    return { uploadUrl, finalUrl };
+    return this.files.openUpload(folderOf(tenantId, dto.kind), dto.contentType, extension);
   }
 }

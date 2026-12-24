@@ -118,4 +118,41 @@ export const es: NoticeCatalogue = {
     body: `El diario del ${format.day(day)} está listo para ${student}.`,
     action: 'Leer el diario',
   }),
+  leave: ({ firstDay, lastDay, ...leave }, format) => {
+    const isOneDay = firstDay.getTime() === lastDay.getTime();
+    const days = `del ${format.day(firstDay)}${isOneDay ? '' : ` al ${format.day(lastDay)}`}`;
+    const action = 'Ver mis permisos';
+    switch (leave.event) {
+      case 'requested':
+        return {
+          title: 'Solicitud de permiso',
+          body: `${leave.employee}, ${days}.`,
+          action: 'Ver las solicitudes',
+        };
+      case 'approved':
+        return { title: 'Permiso aprobado', body: `Tu permiso ${days} está aprobado.`, action };
+      case 'refused': {
+        const title = 'Permiso rechazado';
+        const body = `Tu permiso ${days} ha sido rechazado.`;
+        return {
+          title,
+          body: `${body} Motivo: ${leave.reason}`,
+          action,
+          discreet: { title, body: `${body} Abre Klasso para leer el motivo.` },
+        };
+      }
+      case 'request-cancelled':
+        return {
+          title: 'Solicitud de permiso anulada',
+          body: `La dirección ha anulado tu solicitud de permiso ${days}.`,
+          action,
+        };
+      case 'cancelled':
+        return {
+          title: 'Permiso anulado',
+          body: `La dirección ha anulado tu permiso ${days}.`,
+          action,
+        };
+    }
+  },
 };

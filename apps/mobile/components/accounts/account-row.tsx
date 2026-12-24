@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
+import { HR_KEY } from '@/lib/api/hr';
 import { DIRECTORY_KEY, type DirectoryKind, type StaffUser } from '@/lib/api/staff';
 
 /** Somebody who has, or had, access to the school. */
@@ -64,8 +65,10 @@ function useAccountChange(kind: DirectoryKind, id: string) {
     mutationFn: (isActive: boolean) => setAccountActive(kind, id, isActive),
     onSuccess: () =>
       Promise.all(
-        // The timetables say whose account is closed.
-        [DIRECTORY_KEY(kind), ['classes']].map((queryKey) => qc.invalidateQueries({ queryKey })),
+        // The timetables say whose account is closed, the staff file whose contracts stopped.
+        [DIRECTORY_KEY(kind), ['classes'], HR_KEY].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
       ),
   });
 }

@@ -118,4 +118,41 @@ export const fr: NoticeCatalogue = {
     body: `Le journal du ${format.day(day)} est prêt pour ${student}.`,
     action: 'Lire le journal',
   }),
+  leave: ({ firstDay, lastDay, ...leave }, format) => {
+    const isOneDay = firstDay.getTime() === lastDay.getTime();
+    const days = `du ${format.day(firstDay)}${isOneDay ? '' : ` au ${format.day(lastDay)}`}`;
+    const action = 'Voir mes congés';
+    switch (leave.event) {
+      case 'requested':
+        return {
+          title: 'Demande de congé',
+          body: `${leave.employee}, ${days}.`,
+          action: 'Voir les demandes',
+        };
+      case 'approved':
+        return { title: 'Congé approuvé', body: `Votre congé ${days} est approuvé.`, action };
+      case 'refused': {
+        const title = 'Congé refusé';
+        const body = `Votre congé ${days} est refusé.`;
+        return {
+          title,
+          body: `${body} Motif : ${leave.reason}`,
+          action,
+          discreet: { title, body: `${body} Ouvrez Klasso pour lire le motif.` },
+        };
+      }
+      case 'request-cancelled':
+        return {
+          title: 'Demande de congé annulée',
+          body: `La direction a annulé votre demande de congé ${days}.`,
+          action,
+        };
+      case 'cancelled':
+        return {
+          title: 'Congé annulé',
+          body: `La direction a annulé votre congé ${days}.`,
+          action,
+        };
+    }
+  },
 };

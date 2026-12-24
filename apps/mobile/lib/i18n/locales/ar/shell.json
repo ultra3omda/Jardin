@@ -9,7 +9,10 @@
     "messages": "الرسائل",
     "commercial": "المؤسسات",
     "notifications": "الإشعارات",
-    "profile": "حسابي"
+    "profile": "حسابي",
+    "children": "الأطفال",
+    "sections": "المجموعات",
+    "journal": "اليوميات"
   },
   "opening": "جارٍ فتح كلاسو",
   "slowOpening": "جارٍ الاتصال بالخادم… تبدو شبكتك بطيئة.",

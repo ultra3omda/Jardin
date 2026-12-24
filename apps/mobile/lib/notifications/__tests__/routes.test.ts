@@ -13,7 +13,9 @@ const SCREENS = [...new Set(DESTINATIONS.map(({ mobile }) => mobile))];
 
 describe.each(SCREENS)('the screen %s', (screen) => {
   it('exists', () => {
-    const file = join(__dirname, '../../../app', screen.replace(/:\w+/, '[id]'));
+    // What follows the screen in the address is the tab to open.
+    const [address] = screen.split('?');
+    const file = join(__dirname, '../../../app', address.replace(/:\w+/, '[id]'));
 
     expect(existsSync(`${file}.tsx`) || existsSync(join(file, 'index.tsx'))).toBe(true);
   });

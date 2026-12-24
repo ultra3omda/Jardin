@@ -8,6 +8,8 @@ const IN_MESSAGES_SECTION = /^\/\(app\)\/messages\/[\w-]+$/;
 const SCREENS: readonly Href[] = [
   '/(app)/life',
   '/(app)/manage/appointments',
+  '/(app)/manage/hr?tab=leaves',
+  '/(app)/manage/my-file?tab=leaves',
   '/(app)/parent/activities',
   '/(app)/parent/appointments',
   '/(app)/parent/attendance',

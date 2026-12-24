@@ -6,24 +6,31 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { colors, radius, tintOf } from '@klasso/ui-mobile';
 import { Chevron } from '@/components/ui/chevron';
 import { SectionTitle } from '@/components/ui/section-title';
-import { MANAGE_ENTRIES, MANAGE_GROUPS, hrefOf, type ManagePage } from '@/lib/manage-hub';
+import { useAuthStore } from '@/lib/auth/store';
+import { MANAGE_ENTRIES, hrefOf, type Tool } from '@/lib/manage-hub';
+import { toolGroups } from '@/lib/manage-tools';
+import { useToolTexts } from '@/lib/use-tool-texts';
 
-/** What a school runs from the phone, by domain. */
+/** The tools of the person, by domain. */
 export default function ManageHubScreen() {
   const { t } = useTranslation();
+  const role = useAuthStore((s) => s.user?.role);
+  const school = useAuthStore((s) => s.tenant?.type);
+  const groups = role && school ? toolGroups(role, school) : [];
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
     >
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 16 }}>
-        {t('manage.intro')}
+        {role === 'SCHOOL_ADMIN' ? t('manage.intro') : t('manage.myToolsIntro')}
       </Text>
-      {MANAGE_GROUPS.map(({ domain, pages }) => (
+      {groups.map(({ domain, tools }) => (
         <View key={domain} style={{ marginBottom: 18 }}>
           <SectionTitle>{t(`manage.domains.${domain}`)}</SectionTitle>
-          {pages.map((page) => (
-            <PageRow key={page} page={page} />
+          {tools.map((tool) => (
+            <ToolRow key={tool} tool={tool} />
           ))}
         </View>
       ))}
@@ -31,14 +38,12 @@ export default function ManageHubScreen() {
   );
 }
 
-function PageRow({ page }: { page: ManagePage }) {
-  const { t } = useTranslation();
-  const { icon, color } = MANAGE_ENTRIES[page];
-  const title = t(`manage.entries.${page}.title`);
-  const text = t(`manage.entries.${page}.text`);
+function ToolRow({ tool }: { tool: Tool }) {
+  const { icon, color } = MANAGE_ENTRIES[tool];
+  const { title, text } = useToolTexts()(tool);
   return (
     <Pressable
-      onPress={() => router.push(hrefOf(page))}
+      onPress={() => router.push(hrefOf(tool))}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={text}

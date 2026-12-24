@@ -23,6 +23,7 @@ export const NOTIFICATION_SUBJECTS = [
   'discipline',
   'infirmary',
   'journal',
+  'leave',
 ] as const;
 export type NotificationSubject = (typeof NOTIFICATION_SUBJECTS)[number];
 
@@ -69,6 +70,18 @@ export const NOTIFICATION_DESTINATIONS: Record<NotificationSubject, readonly Des
   discipline: [{ readers: PARENTS, web: '/discipline', mobile: '/(app)/parent/discipline' }],
   infirmary: [{ readers: PARENTS, web: '/health', mobile: '/(app)/parent/health' }],
   journal: [{ readers: PARENTS, web: '/journal', mobile: '/(app)/life' }],
+  leave: [
+    {
+      readers: ['SCHOOL_ADMIN'],
+      web: '/hr?tab=leaves',
+      mobile: '/(app)/manage/hr?tab=leaves',
+    },
+    {
+      readers: ['TEACHER', 'STAFF'],
+      web: '/mon-dossier?tab=leaves',
+      mobile: '/(app)/manage/my-file?tab=leaves',
+    },
+  ],
 };
 
 const SUBJECT_OF_TYPE: Record<string, NotificationSubject> = {
@@ -91,6 +104,7 @@ function subjectOf(type: string, data: NotificationData): NotificationSubject | 
   if (data?.severity) return 'discipline';
   if (data?.outcome) return 'infirmary';
   if (data?.kind === 'journal') return 'journal';
+  if (data?.leaveId) return 'leave';
   return null;
 }
 

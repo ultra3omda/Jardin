@@ -8,7 +8,7 @@ import { navToCommands } from '@/lib/nav/commands';
 import { getNavForUser } from '@/lib/nav/menu';
 import { useCommandPalette } from '@/lib/ui/use-command-palette';
 
-import { CommandPalette, SEARCH_LABEL } from './command-palette';
+import { CommandPalette, useSearchLabel } from './command-palette';
 import { NotificationBell } from './notification-bell';
 import { UserPill } from './user-pill';
 
@@ -20,6 +20,7 @@ interface Props {
 
 export function Topbar({ onMenuClick, isMenuOpen }: Props) {
   const { open, setOpen } = useCommandPalette();
+  const searchLabel = useSearchLabel();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
@@ -43,7 +44,7 @@ export function Topbar({ onMenuClick, isMenuOpen }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={SEARCH_LABEL}
+        aria-label={searchLabel}
         aria-haspopup="dialog"
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface px-4 py-2.5 text-[13px] text-ink-500 shadow-sm hover:text-ink-900"

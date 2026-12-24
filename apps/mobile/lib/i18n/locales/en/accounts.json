@@ -18,9 +18,9 @@
   "closed": "Account deactivated",
   "closeQuestion": "Deactivate {{name}}'s account?",
   "closeText": {
-    "teachers": "This person will no longer be able to sign in. Their lessons stay in the timetable: remember to give them to somebody else. Their upcoming appointments will be cancelled and the families told. You can reactivate the account.",
+    "teachers": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their lessons stay in the timetable: remember to give them to somebody else. Their upcoming appointments will be cancelled and the families told. You can reactivate the account.",
     "parents": "This person will no longer be able to sign in or follow their children. Their upcoming appointments will be cancelled. The links with their children are kept, and you can reactivate the account.",
-    "staff": "This person will no longer be able to sign in. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
+    "staff": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
   },
   "created": "Account created",
   "canSignIn": "{{name}} ({{email}}) can now sign in.",

@@ -36,8 +36,8 @@ export function getNavForUser(user: AuthUser, tenant: AuthTenant | null): NavSec
 function commercialNav(): NavSection[] {
   return [
     { id: 'commercial', label: 'Commercial', items: [
-      { id: 'organizations', label: 'Mes organisations', href: '/commercial',     icon: ICONS.tenants },
-      { id: 'newOrg',        label: 'Nouvelle org.',     href: '/commercial/new', icon: ICONS.enrollments },
+      { id: 'organizations', label: 'Mes organisations',     href: '/commercial',     icon: ICONS.tenants },
+      { id: 'newOrg',        label: 'Nouvelle organisation', href: '/commercial/new', icon: ICONS.enrollments },
     ]},
     { id: 'compte', label: 'Compte', items: [
       { id: 'profile', label: 'Profil', href: '/profile', icon: ICONS.branding },
@@ -48,19 +48,19 @@ function commercialNav(): NavSection[] {
 function platformNav(): NavSection[] {
   return [
     { id: 'plateforme', label: 'Plateforme', items: [
-      { id: 'dashboard',     label: 'Tableau de bord', href: '/admin',          icon: ICONS.dashboard },
-      { id: 'tenants',       label: 'Tenants',        href: '/admin/tenants',  icon: ICONS.tenants },
-      { id: 'demoRequests',  label: 'Demandes démo',  href: '/admin/demo',     icon: ICONS.bell },
-      { id: 'inviteTokens',  label: 'Invitations',    href: '/admin/invite-tokens', icon: ICONS.enrollments },
+      { id: 'dashboard',     label: 'Tableau de bord',  href: '/admin',               icon: ICONS.dashboard },
+      { id: 'tenants',       label: 'Écoles',           href: '/admin/tenants',       icon: ICONS.tenants },
+      { id: 'demoRequests',  label: 'Demandes de démo', href: '/admin/demo',          icon: ICONS.bell },
+      { id: 'inviteTokens',  label: 'Invitations',      href: '/admin/invite-tokens', icon: ICONS.enrollments },
     ]},
     { id: 'commercial', label: 'Commercial', items: [
-      { id: 'organizations', label: 'Organisations', href: '/commercial',        icon: ICONS.tenants },
-      { id: 'newOrg',        label: 'Nouvelle org.', href: '/commercial/new',    icon: ICONS.enrollments },
-      { id: 'agents',        label: 'Commerciaux',   href: '/commercial/agents', icon: ICONS.teachers },
+      { id: 'organizations', label: 'Organisations',         href: '/commercial',        icon: ICONS.tenants },
+      { id: 'newOrg',        label: 'Nouvelle organisation', href: '/commercial/new',    icon: ICONS.enrollments },
+      { id: 'agents',        label: 'Commerciaux',           href: '/commercial/agents', icon: ICONS.teachers },
     ]},
     { id: 'systeme', label: 'Système', items: [
-      { id: 'audit',     label: 'Audit logs', href: '/admin/audit',     icon: ICONS.audit },
-      { id: 'analytics', label: 'Analytics',  href: '/admin/analytics', icon: ICONS.audit },
+      { id: 'audit',     label: 'Journal d’audit', href: '/admin/audit',     icon: ICONS.audit },
+      { id: 'analytics', label: 'Analytique',      href: '/admin/analytics', icon: ICONS.audit },
     ]},
     { id: 'compte', label: 'Compte', items: [
       { id: 'profile', label: 'Profil', href: '/profile', icon: ICONS.branding },

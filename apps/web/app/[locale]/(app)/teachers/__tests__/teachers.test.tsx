@@ -75,6 +75,7 @@ describe('Closing the account of a teacher', () => {
 
     const dialog = screen.getByRole('dialog', { name: /Rim Gharbi/ });
     expect(dialog).toHaveTextContent(/À réattribuer/);
+    expect(dialog).toHaveTextContent(/contrats en cours s'arrêtent aujourd'hui/);
     expect(changesOf(sent)).toEqual([]);
 
     await user.click(within(dialog).getByRole('button', { name: 'Désactiver' }));

@@ -12,7 +12,7 @@ import fr from '@/messages/fr/index';
 import ProfilePage from './page';
 
 vi.mock('@/lib/auth/navigation', () => ({ hardNavigate: vi.fn() }));
-vi.mock('@/i18n/routing', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const DELETE = '/api/users/me/delete';
 const PASSWORD = '/api/users/me/password';

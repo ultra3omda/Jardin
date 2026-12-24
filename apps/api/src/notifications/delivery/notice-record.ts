@@ -44,7 +44,7 @@ export function recordOf(notice: Notice): NoticeRecord {
       return record(NotificationType.ACTIVITY_REPORT, { activityId: notice.activityId });
     case 'appointment':
       return record(NotificationType.APPOINTMENT, { appointmentId: notice.appointmentId });
-    // No type of their own: `severity`, `outcome` and `kind` tell them apart.
+    // No type of their own: `severity`, `outcome`, `kind` and `leaveId` tell them apart.
     case 'discipline':
       return record(NotificationType.SYSTEM, {
         studentName: notice.student,
@@ -61,6 +61,8 @@ export function recordOf(notice: Notice): NoticeRecord {
         studentId: notice.studentId,
         date: isoDateIn('UTC', notice.day),
       });
+    case 'leave':
+      return record(NotificationType.SYSTEM, { leaveId: notice.leaveId });
   }
 }
 

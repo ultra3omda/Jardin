@@ -70,7 +70,12 @@ describe('the headers', () => {
 
     const headers = await openIn('fr', <ManageLayout />);
 
-    expect(names).toHaveLength(18);
-    expect(headers.texts()).toEqual(['Gestion', ...names]);
+    // These two are pages of other folders, and « Mon dossier » is for the rest of the team.
+    const inTheFolder = names.filter((name) => !['Journal', 'Calendrier'].includes(String(name)));
+    expect(names).toHaveLength(20);
+    expect(headers.texts().filter((title) => title !== 'Mon dossier')).toEqual([
+      'Gestion',
+      ...inTheFolder,
+    ]);
   });
 });

@@ -9,6 +9,14 @@ const AT = new Date('2026-12-02T09:30:00Z');
 const DAY = new Date('2026-12-02T00:00:00Z');
 const TUNIS = 'Africa/Tunis';
 
+const LEAVE = {
+  subject: 'leave',
+  firstDay: DAY,
+  lastDay: new Date('2026-12-04T00:00:00Z'),
+  leaveId: 'l1',
+} as const;
+const REFUSED_LEAVE = { ...LEAVE, event: 'refused', reason: 'Semaine des examens' } as const;
+
 /** One notice of each kind, with facts that are easy to find again in a text. */
 const NOTICES: Notice[] = [
   { subject: 'message', sender: 'Sonia Trabelsi', conversationId: 'c1' },
@@ -50,6 +58,11 @@ const NOTICES: Notice[] = [
     (outcome): Notice => ({ subject: 'infirmary', student: 'Lina Ayari', outcome }),
   ),
   { subject: 'journal', student: 'Lina Ayari', day: DAY, studentId: 's1' },
+  { ...LEAVE, event: 'requested', employee: 'Rym Jaziri' },
+  REFUSED_LEAVE,
+  ...(['approved', 'request-cancelled', 'cancelled'] as const).map(
+    (event): Notice => ({ ...LEAVE, event }),
+  ),
 ];
 
 const read = (notice: Notice, locale: Locale = 'fr') => {
@@ -192,16 +205,18 @@ describe('the text of a notice', () => {
   });
 
   describe('with the names and the words people typed', () => {
-    const TYPED = /^(sender|other|student|title|activity|course|period|fee|instalment|reason)$/;
+    const TYPED =
+      /^(sender|other|student|title|activity|course|period|fee|instalment|employee|reason)$/;
     const LATIN = /\p{Script=Latin}/u;
     const ARABIC = /\p{Script=Arabic}/u;
 
-    /** Every notice, with these words wherever people type theirs. */
+    const isTyped = (name: string): boolean => TYPED.test(name);
+    /** Every notice that has some, with these words wherever people type theirs. */
     const typedAs = (words: string): Notice[] =>
-      NOTICES.map((notice) => {
+      NOTICES.filter((notice) => Object.keys(notice).some(isTyped)).map((notice) => {
         const facts = Object.entries(notice).map(([name, fact]) => [
           name,
-          TYPED.test(name) ? words : fact,
+          isTyped(name) ? words : fact,
         ]);
         return Object.fromEntries(facts) as Notice;
       });
@@ -237,6 +252,48 @@ describe('the text of a notice', () => {
     });
   });
 
+  describe('about a leave', () => {
+    it('tells the direction whose it is, and when', () => {
+      expect(read({ ...LEAVE, event: 'requested', employee: 'Rym Jaziri' })).toMatchObject({
+        title: 'Demande de congé',
+        body: 'Rym Jaziri, du 2 décembre 2026 au 4 décembre 2026.',
+      });
+    });
+
+    it('gives the reason of a refusal', () => {
+      expect(read(REFUSED_LEAVE)).toMatchObject({
+        title: 'Congé refusé',
+        body: 'Votre congé du 2 décembre 2026 au 4 décembre 2026 est refusé. Motif : Semaine des examens',
+      });
+    });
+
+    it.each([
+      [
+        'approved',
+        'Congé approuvé',
+        'Votre congé du 2 décembre 2026 au 4 décembre 2026 est approuvé.',
+      ],
+      [
+        'request-cancelled',
+        'Demande de congé annulée',
+        'La direction a annulé votre demande de congé du 2 décembre 2026 au 4 décembre 2026.',
+      ],
+      [
+        'cancelled',
+        'Congé annulé',
+        'La direction a annulé votre congé du 2 décembre 2026 au 4 décembre 2026.',
+      ],
+    ] as const)('says what becomes of it: %s', (event, title, body) => {
+      expect(read({ ...LEAVE, event })).toMatchObject({ title, body });
+    });
+
+    it('names a single day once', () => {
+      const { body } = read({ ...LEAVE, event: 'approved', lastDay: DAY });
+
+      expect(body).toBe('Votre congé du 2 décembre 2026 est approuvé.');
+    });
+  });
+
   it('leaves out the period of a grade that has none', () => {
     expect(read({ ...noticeOf('grade'), period: undefined }).body).toBe(
       'Une nouvelle note en Calcul a été publiée pour Lina Ayari.',
@@ -260,6 +317,13 @@ describe('what shows on a locked phone or in a list of mails', () => {
       expect(`${title} ${body}`, 'the detail is inside').toMatch(detail);
       expect(push).not.toMatch(detail);
     }
+  });
+
+  it.each(SUPPORTED_LOCALES)('keeps the reason of a refused leave for the app (%s)', (locale) => {
+    const { body, push } = read(REFUSED_LEAVE, locale);
+
+    expect(body).toContain('Semaine des examens');
+    expect(push).not.toContain('Semaine des examens');
   });
 
   it('still says that an emergency cannot wait', () => {

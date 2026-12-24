@@ -19,9 +19,15 @@ import VerifyEmailPage from './verify-email/page';
 const push = vi.fn();
 let query = '';
 
+type LinkProps = ComponentProps<'a'> & { locale?: string; replace?: boolean };
+
 vi.mock('@/i18n/routing', () => ({
   useRouter: () => ({ push }),
-  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  usePathname: () => '/register',
+  // As the real one does, puts the language in front of the address.
+  Link: ({ locale, replace: _replace, ...props }: LinkProps) => (
+    <a {...props} href={locale ? `/${locale}${props.href}` : props.href} />
+  ),
 }));
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -96,6 +102,21 @@ describe('every page around the sign-in', () => {
     expect(titles.map(({ textContent }) => textContent)).toEqual([title]);
   });
 
+  it('can be read in another language without losing the invitation', () => {
+    show(inFrame(RegisterPage), TOKEN);
+
+    const languages = within(screen.getByRole('group', { name: 'Langue du site' }));
+
+    expect(languages.getByRole('link', { name: 'العربية' })).toHaveAttribute(
+      'href',
+      `/ar/register?${TOKEN}`,
+    );
+    expect(languages.getByRole('link', { name: 'Français' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
   it('tells about the cookies', () => {
     show(inFrame(LoginPage));
     expect(screen.getByRole('region', { name: fr.cookies.label })).toBeInTheDocument();
@@ -121,6 +142,26 @@ describe('the login page', () => {
     await signIn();
 
     expect(push).toHaveBeenCalledWith(path);
+  });
+
+  it('opens in the language chosen for the account', async () => {
+    const account = { ...session, user: { ...session.user, locale: 'ar' } };
+    server.mockResolvedValue(answer(200, account));
+    show(LoginPage, 'next=/messages');
+
+    await signIn();
+
+    expect(push).toHaveBeenCalledWith('/messages', { locale: 'ar' });
+  });
+
+  it('stays in the language of the page for an account that never chose one', async () => {
+    const account = { ...session, user: { ...session.user, locale: 'fr' } };
+    server.mockResolvedValue(answer(200, account));
+    show(LoginPage);
+
+    await signIn();
+
+    expect(push).toHaveBeenCalledWith('/dashboard');
   });
 
   it('does the same from the login page of a school', async () => {

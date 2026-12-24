@@ -25,8 +25,9 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const role = useAuthStore((s) => s.user?.role);
+  const school = useAuthStore((s) => s.tenant?.type);
   const { data: unread } = useUnreadCount();
-  const tabs = getTabsForRole(role ?? 'STAFF');
+  const tabs = getTabsForRole(role ?? 'STAFF', school);
   const activeName = state.routes[state.index]?.name;
 
   return (

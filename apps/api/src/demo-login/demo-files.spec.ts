@@ -90,10 +90,10 @@ describe('The files that visitors sent to a demo school', () => {
 
   it('are in folders that this list knows, each one the API writes in', () => {
     const source = join(__dirname, '..');
-    const services = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter((file) =>
-      file.endsWith('.service.ts'),
+    const code = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter(
+      (file) => file.endsWith('.ts') && !file.endsWith('.spec.ts'),
     );
-    const written = services.flatMap((file) =>
+    const written = code.flatMap((file) =>
       [...readFileSync(join(source, file), 'utf8').matchAll(/`([a-z-]+)\/\$\{tenantId\}/g)].map(
         ([, folder]) => folder,
       ),

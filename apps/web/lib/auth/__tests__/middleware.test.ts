@@ -3,12 +3,20 @@ import { readdirSync } from 'node:fs';
 import { NextRequest, NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { routing } from '@/i18n/locale-routing';
 import { middleware } from '@/middleware';
 
 import { REFRESH_COOKIE_NAME } from '../cookies';
 
+const languages = vi.hoisted(() => ({ rules: undefined as unknown }));
+
 // Vitest cannot load this one. It only gets the visitors we let through.
-vi.mock('next-intl/middleware', () => ({ default: () => () => NextResponse.next() }));
+vi.mock('next-intl/middleware', () => ({
+  default: (rules: unknown) => {
+    languages.rules = rules;
+    return () => NextResponse.next();
+  },
+}));
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -48,6 +56,14 @@ describe('a visitor without a session', () => {
     expect(redirectOf('/fr/login')).toBeNull();
     expect(redirectOf('/fr/register?token=abc')).toBeNull();
     expect(redirectOf('/fr/t/demo-ecole/login')).toBeNull();
+  });
+});
+
+describe('the language of a visitor', () => {
+  it('is remembered for a year, by the links and the middleware alike', () => {
+    const aYear = 365 * 24 * 60 * 60;
+    expect(routing.localeCookie).toEqual({ maxAge: aYear });
+    expect(languages.rules).toBe(routing);
   });
 });
 

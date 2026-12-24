@@ -9,6 +9,8 @@ interface ConfirmedActionProps {
   /** What changes, and for whom. */
   message: string;
   confirmLabel: string;
+  /** When "Annuler" would be read as the answer: "Retour". */
+  cancelLabel?: string;
   destructive?: boolean;
   act: () => Promise<unknown>;
   /** What the screens know that is no longer true once it is done. */

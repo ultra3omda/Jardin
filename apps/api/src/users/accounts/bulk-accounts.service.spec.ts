@@ -3,6 +3,8 @@ import * as bcrypt from 'bcrypt';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
+import type { TenantContextService } from '../../common/tenant/tenant-context.service';
+import type { ParentLinksService } from '../../parent-relations/parent-links.service';
 import { BulkAccountsService, type AccountToOpen } from './bulk-accounts.service';
 import type { WelcomeMailService } from './welcome-mail.service';
 
@@ -24,7 +26,10 @@ function emptyDatabase(): PrismaService {
       Promise.resolve((where.id?.in ?? []).map((id) => ({ id }))),
     createMany: () => Promise.resolve(),
   };
+  const findUniqueOrThrow = ({ where }: { where: { id: string } }) =>
+    Promise.resolve({ id: where.id, locale: 'fr' });
   return {
+    tenant: { findUniqueOrThrow },
     user,
     $transaction: (work: (tx: { user: typeof user }) => unknown) => work({ user }),
   } as unknown as PrismaService;
@@ -45,6 +50,8 @@ describe('BulkAccountsService', () => {
       emptyDatabase(),
       { get: () => 4 } as unknown as ConfigService,
       { schedule: vi.fn() } as unknown as WelcomeMailService,
+      {} as ParentLinksService,
+      {} as TenantContextService,
     );
 
     const trace = () => Promise.resolve();

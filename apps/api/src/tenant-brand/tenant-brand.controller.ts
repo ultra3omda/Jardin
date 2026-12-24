@@ -8,14 +8,17 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { AllowDuringOnboarding } from '../auth/decorators/allow-during-onboarding.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   CreateBrandingUploadUrlDto,
   UpdateBrandingDto,
@@ -49,16 +52,17 @@ export class TenantBrandController {
   async patch(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateBrandingDto,
+    @Req() req: Request,
   ) {
-    return this.service.update(this.requireTenantId(user), dto);
+    return this.service.update(this.requireTenantId(user), dto, getRequestMeta(req));
   }
 
   @Delete()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset tenant branding to DEFAULT_BRAND (indigo)' })
   @ApiResponse({ status: 200 })
-  async reset(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.reset(this.requireTenantId(user));
+  async reset(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
+    return this.service.reset(this.requireTenantId(user), getRequestMeta(req));
   }
 
   @Post('upload-url')

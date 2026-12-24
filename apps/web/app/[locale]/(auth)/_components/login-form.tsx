@@ -14,6 +14,7 @@ import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { isLoginNotice, safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { chosenLanguage } from '@/lib/i18n/languages';
 import { usePageTitle } from '@/lib/ui/use-page-title';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
@@ -48,8 +49,12 @@ function useLogin() {
   async function signIn(values: LoginFormValues) {
     setError(null);
     try {
-      setSession(await login(values));
-      router.push(safeNextPath(next) as never);
+      const session = await login(values);
+      setSession(session);
+      const page = safeNextPath(next) as never;
+      const locale = chosenLanguage(session.user);
+      if (locale) router.push(page, { locale });
+      else router.push(page);
     } catch (err) {
       setError(err);
       const found = schoolsOf(err);

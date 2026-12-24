@@ -33,6 +33,31 @@ describe('getNavForUser', () => {
     expect(ids).not.toContain('notes');
   });
 
+  it('names the pages of the platform and of its agents in whole French words', () => {
+    const labelsOf = (role: AuthUser['role']) =>
+      getNavForUser(baseUser({ role, tenantId: null }), null).flatMap(({ items }) =>
+        items.map(({ label }) => label),
+      );
+
+    expect(labelsOf('SUPER_ADMIN')).toEqual([
+      'Tableau de bord',
+      'Écoles',
+      'Demandes de démo',
+      'Invitations',
+      'Organisations',
+      'Nouvelle organisation',
+      'Commerciaux',
+      'Journal d’audit',
+      'Analytique',
+      'Profil',
+    ]);
+    expect(labelsOf('COMMERCIAL')).toEqual([
+      'Mes organisations',
+      'Nouvelle organisation',
+      'Profil',
+    ]);
+  });
+
   it('PRIMARY_SCHOOL admin sees Notes + Bulletins + Discipline', () => {
     const sections = getNavForUser(baseUser({ role: 'SCHOOL_ADMIN' }), tenant('PRIMARY_SCHOOL'));
     const ids = sections.flatMap((s) => s.items.map((i) => i.id));

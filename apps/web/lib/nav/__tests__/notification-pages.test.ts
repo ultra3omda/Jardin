@@ -21,6 +21,9 @@ const SCHOOLS: Partial<Record<NotificationSubject, TenantType[]>> = {
   journal: ['KINDERGARTEN', 'MIXED'],
 };
 
+/** What follows the page in the address: the tab to open. */
+const TAB = /\?.*$/;
+
 const DESTINATIONS = Object.entries(NOTIFICATION_DESTINATIONS).flatMap(([subject, places]) =>
   places.flatMap(({ readers, web }) => readers.map((reader) => ({ subject, reader, web }))),
 );
@@ -33,14 +36,14 @@ const pagesOf = (role: AuthUser['role'], type: TenantType): string[] =>
 describe('the page that a notification opens', () => {
   it.each(DESTINATIONS)('exists: $web ($subject, $reader)', ({ web }) => {
     const folder = resolve(__dirname, '../../../app/[locale]/(app)');
-    const page = web.replace(/:\w+/, '[id]');
+    const page = web.replace(TAB, '').replace(/:\w+/, '[id]');
 
     expect(existsSync(`${folder}${page}/page.tsx`)).toBe(true);
   });
 
   it.each(DESTINATIONS)('is open to its reader: $web ($subject, $reader)', (destination) => {
     const { subject, reader, web } = destination;
-    const page = web.replace(/\/:\w+/, '');
+    const page = web.replace(TAB, '').replace(/\/:\w+/, '');
 
     for (const school of SCHOOLS[subject as NotificationSubject] ?? EVERY_SCHOOL) {
       expect(pagesOf(reader, school), school).toContain(page);

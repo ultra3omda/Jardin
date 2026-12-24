@@ -3,7 +3,7 @@ import { countryName, languageName } from '@ecole-saas/shared';
 import type { Locale } from '@/i18n';
 import type { Formats } from '@/lib/i18n/use-formats';
 
-import { detailName, inReadingOrder, TECHNICAL_DETAILS, wordFor } from './detail-names';
+import { AMOUNTS, detailName, inReadingOrder, TECHNICAL_DETAILS, wordFor } from './detail-names';
 import type { JournalTexts } from './journal-texts';
 
 /** What an action left in the audit trail, as the API gives it. */
@@ -48,6 +48,9 @@ const NAMED_CODES: Partial<Record<string, (code: string, locale: Locale) => stri
   locale: languageName,
 };
 const ID = /^[a-z][a-z0-9]{23}$/;
+const AMOUNT = /^-?\d+(\.\d+)?$/;
+const MILLIMES = { minimumFractionDigits: 3, maximumFractionDigits: 3 };
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}(T00:00:00\.000Z)?$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
@@ -156,6 +159,9 @@ function textsOfRecord(
 
 function textOf(value: unknown, key: string, words: Words): string | null {
   const { names, t, formats, locale, isTechnical } = words;
+  if (AMOUNTS.includes(key) && AMOUNT.test(String(value))) {
+    return formats.number(Number(value), MILLIMES);
+  }
   if (typeof value === 'boolean') return value ? t('yes') : t('no');
   if (typeof value === 'number') {
     return key === 'dayOfWeek' ? formats.weekdayTitle(value) : formats.number(value);
@@ -163,6 +169,9 @@ function textOf(value: unknown, key: string, words: Words): string | null {
   if (typeof value !== 'string' || value === '') return null;
   if (Object.hasOwn(names, value)) return names[value];
   if (ID.test(value)) return isTechnical ? value : null;
+  if (key === 'period' && MONTH.test(value)) {
+    return formats.day(`${value}-01`, { month: 'long', year: 'numeric' });
+  }
   if (DAY.test(value)) return formats.day(value);
   if (INSTANT.test(value)) return formats.moment(value);
   return NAMED_CODES[key]?.(value, locale) ?? wordFor(key, value, t) ?? value;

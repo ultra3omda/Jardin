@@ -133,6 +133,8 @@ const SCHOOL_ACTIONS = [
   'auth.email.verified',
   'auth.token_reuse_detected',
   'onboarding.completed',
+  'tenant.brand.updated',
+  'tenant.brand.reset',
   'ops.tenant_admin.password_set',
   'ops.import.completed',
 ] as const;

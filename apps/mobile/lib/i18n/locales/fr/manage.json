@@ -1,6 +1,14 @@
 {
   "title": "Gestion",
   "intro": "Gérez votre établissement directement depuis le mobile.",
+  "myTools": "Mes outils",
+  "myToolsIntro": "Tout ce que vous pouvez faire depuis votre téléphone.",
+  "run": "Gérer l'établissement",
+  "closed": {
+    "title": "Accès réservé",
+    "role": "Cet écran n'est pas ouvert à votre compte. Demandez à la direction si vous en avez besoin.",
+    "school": "Un jardin d'enfants n'utilise pas cet écran."
+  },
   "domains": {
     "scolarite": "Scolarité",
     "pedagogie": "Pédagogie",
@@ -64,8 +72,8 @@
       "text": "Échéances non réglées et relances"
     },
     "hr": {
-      "title": "Contrats",
-      "text": "Contrats du personnel"
+      "title": "Dossier du personnel",
+      "text": "Contrats, congés, fiches de paie"
     },
     "appointments": {
       "title": "Rendez-vous",
@@ -77,11 +85,49 @@
     },
     "settings": {
       "title": "Réglages",
-      "text": "Établissement et couleurs"
+      "text": "Logo et couleurs de votre école"
     },
     "imports": {
       "title": "Imports",
       "text": "Importer des données (CSV ou Excel)"
+    },
+    "students": {
+      "title": "Élèves",
+      "text": "Fiches des élèves"
+    },
+    "marks": {
+      "title": "Notes et devoirs",
+      "text": "Moyennes de vos classes, évaluations, devoirs"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "Ce que l'équipe écrit chaque jour aux familles"
+    },
+    "my-file": {
+      "title": "Mon dossier",
+      "text": "Vos congés, vos fiches de paie, votre contrat"
+    },
+    "calendar": {
+      "title": "Calendrier",
+      "text": "Vacances, jours fériés, événements"
+    }
+  },
+  "nursery": {
+    "directory": {
+      "title": "Annuaire",
+      "text": "Animateurs, parents, personnel"
+    },
+    "students": {
+      "title": "Enfants",
+      "text": "Fiches des enfants"
+    },
+    "classes": {
+      "title": "Groupes",
+      "text": "Créer un groupe, affecter un animateur"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Noter les progrès d'un enfant"
     }
   }
 }

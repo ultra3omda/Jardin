@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CookieConsent } from '@/components/CookieConsent';
 import { PageTexts } from '@/components/i18n/page-texts';
+import { LanguageSwitcher } from '@/components/landing/language-switcher';
 import type { Locale } from '@/i18n';
 
 import { WelcomePanel } from './_components/welcome-panel';
@@ -24,9 +25,14 @@ export default function AuthLayout({ children, params: { locale } }: AuthLayoutP
     <PageTexts locale={locale} domains={['auth', 'fields']}>
       <div className="grid min-h-screen grid-cols-1 bg-paper-50 md:grid-cols-2">
         <WelcomePanel />
-        <main className="flex items-center justify-center p-6 md:p-10">
-          <div className="w-full max-w-md">{children}</div>
-        </main>
+        <div className="flex flex-col p-6 md:p-10">
+          <header className="self-end">
+            <LanguageSwitcher />
+          </header>
+          <main className="flex flex-1 items-center justify-center py-6">
+            <div className="w-full max-w-md">{children}</div>
+          </main>
+        </div>
         <CookieConsent />
       </div>
     </PageTexts>

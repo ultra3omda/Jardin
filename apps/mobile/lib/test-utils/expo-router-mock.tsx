@@ -4,10 +4,17 @@
  * Assert on `router.replace` / `router.push`; set the current page with `visit`,
  * and hide or show it, as a change of tab does, with `leaveScreen` / `returnToScreen`.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
+const watching = new Set<() => void>();
+
 export const router = {
+  /** Changes the parameters of the page, which reads them again. A link to a page already open does too. */
+  setParams: jest.fn((params: Record<string, string>) => {
+    current = { ...current, params: { ...current.params, ...params } };
+    watching.forEach((readAgain) => readAgain());
+  }),
   push: jest.fn(),
   navigate: jest.fn(),
   replace: jest.fn(),
@@ -20,6 +27,7 @@ let current: { pathname: string; params: Record<string, string> } = { pathname: 
 /** Puts the test on a page, with its route parameters. */
 export function visit(pathname: string, params: Record<string, string> = {}): void {
   current = { pathname, params };
+  router.setParams.mockClear();
   router.push.mockClear();
   router.navigate.mockClear();
   router.replace.mockClear();
@@ -48,7 +56,14 @@ export function returnToScreen(): void {
 
 export const useRouter = () => router;
 export const usePathname = () => current.pathname;
-export const useLocalSearchParams = () => current.params;
+export const useLocalSearchParams = () =>
+  useSyncExternalStore(
+    (readAgain) => {
+      watching.add(readAgain);
+      return () => watching.delete(readAgain);
+    },
+    () => current.params,
+  );
 
 export function useFocusEffect(effect: () => void | (() => void)): void {
   useEffect(() => {

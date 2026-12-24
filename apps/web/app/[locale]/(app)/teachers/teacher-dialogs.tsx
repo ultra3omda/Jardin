@@ -49,7 +49,7 @@ export function TeacherDialogs({ question, onClose }: Props) {
       name={`${teacher.firstName} ${teacher.lastName}`}
       consequence={tAccounts('closeText.teachers', { mark: tSchedule('toReassign') })}
       close={(token) => updateTeacher(token, teacher.id, { isActive: false })}
-      refresh={['teachers', 'classes']}
+      refresh={['teachers', 'classes', 'hr']}
       onClose={onClose}
     />
   );

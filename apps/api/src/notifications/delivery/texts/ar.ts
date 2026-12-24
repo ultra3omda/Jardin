@@ -118,4 +118,47 @@ export const ar: NoticeCatalogue = {
     body: `يوميات ${format.day(day)} جاهزة وتخص ${student}.`,
     action: 'قراءة اليوميات',
   }),
+  leave: ({ firstDay, lastDay, ...leave }, format) => {
+    const isOneDay = firstDay.getTime() === lastDay.getTime();
+    const days = isOneDay
+      ? `يوم ${format.day(firstDay)}`
+      : `من ${format.day(firstDay)} إلى ${format.day(lastDay)}`;
+    const action = 'الاطلاع على إجازاتي';
+    switch (leave.event) {
+      case 'requested':
+        return {
+          title: 'طلب إجازة',
+          body: `${leave.employee}، ${days}.`,
+          action: 'الاطلاع على الطلبات',
+        };
+      case 'approved':
+        return {
+          title: 'تمت الموافقة على الإجازة',
+          body: `تمت الموافقة على إجازتك ${days}.`,
+          action,
+        };
+      case 'refused': {
+        const title = 'رُفضت الإجازة';
+        const body = `رُفض طلب إجازتك ${days}.`;
+        return {
+          title,
+          body: `${body} السبب: ${leave.reason}`,
+          action,
+          discreet: { title, body: `${body} افتح كلاسو لقراءة السبب.` },
+        };
+      }
+      case 'request-cancelled':
+        return {
+          title: 'أُلغي طلب الإجازة',
+          body: `ألغت الإدارة طلب إجازتك ${days}.`,
+          action,
+        };
+      case 'cancelled':
+        return {
+          title: 'أُلغيت الإجازة',
+          body: `ألغت الإدارة إجازتك ${days}.`,
+          action,
+        };
+    }
+  },
 };

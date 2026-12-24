@@ -57,6 +57,15 @@ describe('Topbar', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it.each([
+    ['SCHOOL_ADMIN', 'Direction'],
+    ['STAFF', 'Personnel'],
+    ['SUPER_ADMIN', 'Équipe Klasso'],
+  ] as const)('names a %s as the other pages do: %s', (role, name) => {
+    showTopbar(role);
+    expect(screen.getByRole('link', { name: /^Mon profil/ })).toHaveTextContent(name);
+  });
+
   it('opens the search, which leads to the chosen page', async () => {
     const user = showTopbar();
     await user.click(searchButton());

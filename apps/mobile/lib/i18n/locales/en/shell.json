@@ -9,7 +9,10 @@
     "messages": "Messages",
     "commercial": "Organisations",
     "notifications": "Alerts",
-    "profile": "Profile"
+    "profile": "Profile",
+    "children": "Children",
+    "sections": "Groups",
+    "journal": "Journal"
   },
   "opening": "Opening Klasso",
   "slowOpening": "Connecting to the server… Your network seems slow.",

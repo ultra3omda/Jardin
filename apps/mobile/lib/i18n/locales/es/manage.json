@@ -1,6 +1,14 @@
 {
   "title": "Gestión",
   "intro": "Gestiona tu centro desde el móvil.",
+  "myTools": "Mis herramientas",
+  "myToolsIntro": "Todo lo que puedes hacer desde tu móvil.",
+  "run": "Gestionar el centro",
+  "closed": {
+    "title": "Acceso reservado",
+    "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas.",
+    "school": "Una escuela infantil no utiliza esta página."
+  },
   "domains": {
     "scolarite": "Escolaridad",
     "pedagogie": "Pedagogía",
@@ -64,8 +72,8 @@
       "text": "Plazos sin pagar y recordatorios"
     },
     "hr": {
-      "title": "Contratos",
-      "text": "Contratos del personal"
+      "title": "Expediente del personal",
+      "text": "Contratos, permisos, nóminas"
     },
     "appointments": {
       "title": "Citas",
@@ -77,11 +85,49 @@
     },
     "settings": {
       "title": "Ajustes",
-      "text": "Centro y colores"
+      "text": "Logo y colores de tu centro"
     },
     "imports": {
       "title": "Importaciones",
       "text": "Importar datos (CSV o Excel)"
+    },
+    "students": {
+      "title": "Alumnos",
+      "text": "Fichas de los alumnos"
+    },
+    "marks": {
+      "title": "Notas y deberes",
+      "text": "Medias de tus clases, evaluaciones, deberes"
+    },
+    "journal": {
+      "title": "Diario",
+      "text": "Lo que el equipo escribe cada día a las familias"
+    },
+    "my-file": {
+      "title": "Mi expediente",
+      "text": "Tus permisos, tus nóminas, tu contrato"
+    },
+    "calendar": {
+      "title": "Calendario",
+      "text": "Vacaciones, festivos, eventos"
+    }
+  },
+  "nursery": {
+    "directory": {
+      "title": "Directorio",
+      "text": "Educadores, familias, personal"
+    },
+    "students": {
+      "title": "Niños",
+      "text": "Fichas de los niños"
+    },
+    "classes": {
+      "title": "Grupos",
+      "text": "Crear un grupo, asignar un educador"
+    },
+    "observations": {
+      "title": "Observaciones",
+      "text": "Anotar los progresos de un niño"
     }
   }
 }

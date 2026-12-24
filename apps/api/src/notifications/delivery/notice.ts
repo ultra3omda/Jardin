@@ -36,7 +36,14 @@ interface NoticeFacts {
   discipline: { student: string; severity: 'MINOR' | 'MAJOR' | 'SUSPENSION' };
   infirmary: { student: string; outcome: 'SENT_HOME' | 'EMERGENCY' };
   journal: { student: string; day: Date; studentId: string };
+  leave: { firstDay: Date; lastDay: Date; leaveId: string } & LeaveEvent;
 }
+
+/** What becomes of the leave of an employee. `request-cancelled`: nobody had answered it yet. */
+type LeaveEvent =
+  | { event: 'requested'; employee: string }
+  | { event: 'refused'; reason: string }
+  | { event: 'approved' | 'request-cancelled' | 'cancelled' };
 
 export type NoticeSubject = keyof NoticeFacts;
 export type NoticeOf<S extends NoticeSubject> = {

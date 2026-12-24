@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -28,13 +29,15 @@ import {
   UpdatePushTokenDto,
 } from './dto/notification-settings.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { ExportService, type ExportResult } from './export.service';
+import { ExportService, type OwnData } from './export.service';
 import { OwnAccountService } from './own-account.service';
 import { SessionsService, type SessionListItem } from './sessions.service';
 import { UsersService } from './users.service';
 
 /** The routes that check a password take as few tries as the sign-in does. */
 const PASSWORD_TRIES = { default: { limit: 10, ttl: 60_000 } };
+/** The export reads everything about somebody. */
+const EXPORTS = { default: { limit: 3, ttl: 3_600_000 } };
 
 @ApiTags('users')
 @ApiBearerAuth('access-token')
@@ -159,18 +162,17 @@ export class UsersController {
   }
 
   @Post('me/export')
+  @Throttle(EXPORTS)
   @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: 'Generate a RGPD-compatible data export (V1.5)',
+    summary: 'Everything kept about the authenticated user (right of access)',
     description:
-      'Builds a ZIP of all data stored about the user, uploads it to R2, returns a pre-signed download URL valid 24h, and emails the URL to the user. Throws 503 R2_NOT_CONFIGURED if object storage is not provisioned.',
+      'Returns one JSON document: account and preferences, school, children linked to the account, appointments, invoices, contracts, leave, issued payslips, messages sent, notifications, sessions, last actions, invitations. `about` says in French what it holds and what it does not. Nothing is stored. Three times an hour at most.',
   })
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 403, description: 'DEMO_ACCOUNT_SHARED' })
-  async exportData(
-    @CurrentUser() user: AuthenticatedUser,
-    @Req() req: Request,
-  ): Promise<ExportResult> {
+  async exportData(@CurrentUser() user: AuthenticatedUser, @Req() req: Request): Promise<OwnData> {
     return this.exports.exportForUser(user.id, getRequestMeta(req));
   }
 

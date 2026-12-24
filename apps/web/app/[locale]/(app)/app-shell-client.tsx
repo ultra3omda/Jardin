@@ -1,6 +1,5 @@
 'use client';
 
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
@@ -8,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 import { DemoBanner } from '@/components/app-shell/demo-banner';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
+import { PageOfSchool } from '@/components/app-shell/page-of-school';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
 import { Toaster } from '@/components/ui/toaster';
@@ -18,6 +18,7 @@ import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { pageTitle } from '@/lib/nav/current-page';
 import { getNavForUser } from '@/lib/nav/menu';
+import { brandOf } from '@/lib/tenant/brand-of';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
@@ -25,6 +26,8 @@ import { usePageTitle } from '@/lib/ui/use-page-title';
 import { useTabIcon } from '@/lib/ui/use-tab-icon';
 
 const CONTENT_ID = 'contenu';
+/** The colours of the school, over those of the style sheet. */
+const PAINT_ID = 'tenant-brand-vars-client';
 
 /** The back-office: its pages, once the session is open, inside their frame. */
 export function AppShellClient({ children }: { children: ReactNode }) {
@@ -80,22 +83,24 @@ function AppShell({ children }: { children: ReactNode }) {
     if (needsOnboarding) router.replace('/onboarding' as never);
   }, [needsOnboarding, router]);
 
-  const brand: TenantBrand = useMemo(() => {
-    const stored = (tenant?.brand ?? {}) as Partial<TenantBrand>;
-    return { ...DEFAULT_BRAND, ...stored };
-  }, [tenant?.brand]);
+  // The platform and its agents have no school: they see the colours of Klasso.
+  const brand = useMemo(() => (tenant ? brandOf(tenant) : null), [tenant]);
 
   useEffect(() => {
     if (!user) return;
-    let styleEl = document.getElementById('tenant-brand-vars-client');
+    let styleEl = document.getElementById(PAINT_ID);
+    if (!brand) {
+      styleEl?.remove();
+      return;
+    }
     if (!styleEl) {
       styleEl = document.createElement('style');
-      styleEl.id = 'tenant-brand-vars-client';
+      styleEl.id = PAINT_ID;
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = buildBrandStyleTag(brand);
   }, [brand, user]);
-  useTabIcon(brand.faviconUrl);
+  useTabIcon(brand?.faviconUrl ?? null);
 
   if (needsOnboarding) return <PageLoader />;
 
@@ -117,7 +122,7 @@ function AppShell({ children }: { children: ReactNode }) {
           <DemoBanner />
           <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
           <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
-            {children}
+            <PageOfSchool>{children}</PageOfSchool>
           </main>
         </div>
       </div>

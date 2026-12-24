@@ -47,6 +47,22 @@ describe('where a notification leads', () => {
     },
   );
 
+  it("leads to the leave of the whole staff, or to one's own", () => {
+    const leave = { leaveId: 'l1' };
+
+    expect(destinationOf('SYSTEM', leave, 'SCHOOL_ADMIN')).toEqual({
+      web: '/hr?tab=leaves',
+      mobile: '/(app)/manage/hr?tab=leaves',
+    });
+    for (const employee of ['TEACHER', 'STAFF'] as const) {
+      expect(destinationOf('SYSTEM', leave, employee)).toEqual({
+        web: '/mon-dossier?tab=leaves',
+        mobile: '/(app)/manage/my-file?tab=leaves',
+      });
+    }
+    expect(destinationOf('SYSTEM', leave, 'PARENT')).toBeNull();
+  });
+
   it('leads nowhere when the row does not say what it is about', () => {
     expect(destinationOf('SYSTEM', null, 'PARENT')).toBeNull();
     expect(destinationOf('SYSTEM', {}, 'PARENT')).toBeNull();

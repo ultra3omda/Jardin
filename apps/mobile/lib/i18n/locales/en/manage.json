@@ -1,6 +1,14 @@
 {
   "title": "Management",
   "intro": "Run your school from your phone.",
+  "myTools": "My tools",
+  "myToolsIntro": "Everything you can do from your phone.",
+  "run": "Run the school",
+  "closed": {
+    "title": "Restricted access",
+    "role": "This page is not open to your account. Ask the school management if you need it.",
+    "school": "A kindergarten does not use this page."
+  },
   "domains": {
     "scolarite": "Schooling",
     "pedagogie": "Teaching",
@@ -64,8 +72,8 @@
       "text": "Instalments due and reminders"
     },
     "hr": {
-      "title": "Contracts",
-      "text": "Staff contracts"
+      "title": "Staff file",
+      "text": "Contracts, leave, payslips"
     },
     "appointments": {
       "title": "Appointments",
@@ -77,11 +85,49 @@
     },
     "settings": {
       "title": "Settings",
-      "text": "School and colours"
+      "text": "Your school's logo and colours"
     },
     "imports": {
       "title": "Imports",
       "text": "Import data (CSV or Excel)"
+    },
+    "students": {
+      "title": "Students",
+      "text": "Students' files"
+    },
+    "marks": {
+      "title": "Marks and homework",
+      "text": "Averages of your classes, assessments, homework"
+    },
+    "journal": {
+      "title": "Journal",
+      "text": "What the team writes to families every day"
+    },
+    "my-file": {
+      "title": "My file",
+      "text": "Your leave, your payslips, your contract"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "text": "School holidays, public holidays, events"
+    }
+  },
+  "nursery": {
+    "directory": {
+      "title": "Directory",
+      "text": "Educators, parents, staff"
+    },
+    "students": {
+      "title": "Children",
+      "text": "Children's files"
+    },
+    "classes": {
+      "title": "Groups",
+      "text": "Create a group, assign an educator"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Note a child's progress"
     }
   }
 }

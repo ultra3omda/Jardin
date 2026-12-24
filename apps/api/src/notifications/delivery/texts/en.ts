@@ -118,4 +118,43 @@ export const en: NoticeCatalogue = {
     body: `The journal of ${format.day(day)} is ready for ${student}.`,
     action: 'Read the journal',
   }),
+  leave: ({ firstDay, lastDay, ...leave }, format) => {
+    const isOneDay = firstDay.getTime() === lastDay.getTime();
+    const days = isOneDay
+      ? `on ${format.day(firstDay)}`
+      : `from ${format.day(firstDay)} to ${format.day(lastDay)}`;
+    const action = 'See my leave';
+    switch (leave.event) {
+      case 'requested':
+        return {
+          title: 'Leave request',
+          body: `${leave.employee}, ${days}.`,
+          action: 'See the requests',
+        };
+      case 'approved':
+        return { title: 'Leave approved', body: `Your leave ${days} is approved.`, action };
+      case 'refused': {
+        const title = 'Leave refused';
+        const body = `Your leave ${days} is refused.`;
+        return {
+          title,
+          body: `${body} Reason: ${leave.reason}`,
+          action,
+          discreet: { title, body: `${body} Open Klasso to read the reason.` },
+        };
+      }
+      case 'request-cancelled':
+        return {
+          title: 'Leave request cancelled',
+          body: `The school management has cancelled your leave request ${days}.`,
+          action,
+        };
+      case 'cancelled':
+        return {
+          title: 'Leave cancelled',
+          body: `The school management has cancelled your leave ${days}.`,
+          action,
+        };
+    }
+  },
 };

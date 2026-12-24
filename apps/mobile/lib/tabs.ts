@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 
-import type { UserRole } from '@/lib/auth/types';
+import type { TenantType, UserRole } from '@/lib/auth/types';
 import type fr from '@/lib/i18n/locales/fr';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -22,6 +22,10 @@ const T = {
   classes: { name: 'classes', label: 'shell.tabs.classes', icon: 'school-outline' as IoniconName },
   pedagogy: { name: 'pedagogy', label: 'shell.tabs.pedagogy', icon: 'book-outline' as IoniconName },
   life: { name: 'life', label: 'shell.tabs.life', icon: 'color-palette-outline' as IoniconName },
+  // The words of a school that is only a nursery.
+  children: { name: 'students', label: 'shell.tabs.children', icon: 'people-outline' as IoniconName },
+  sections: { name: 'classes', label: 'shell.tabs.sections', icon: 'school-outline' as IoniconName },
+  journal: { name: 'life', label: 'shell.tabs.journal', icon: 'reader-outline' as IoniconName },
   messages: { name: 'messages', label: 'shell.tabs.messages', icon: 'chatbubbles-outline' as IoniconName },
   // COMMERCIAL — pipeline des établissements signés (rôle plateforme, sans tenant).
   commercial: { name: 'commercial', label: 'shell.tabs.commercial', icon: 'business-outline' as IoniconName },
@@ -43,10 +47,25 @@ const SUPER_ADMIN_TABS: MobileTab[] = [T.dashboard, T.notifications, T.profile];
 const COMMERCIAL_TABS: MobileTab[] = [T.dashboard, T.commercial, T.notifications, T.profile];
 
 /**
- * Resolve the bottom tab bar from the connected user's role at runtime. One
+ * A school that is only a nursery has its own words, and no marks: its journal takes their place.
+ */
+const IN_A_NURSERY = new Map<MobileTab, MobileTab>([
+  [T.students, T.children],
+  [T.classes, T.sections],
+  [T.pedagogy, T.journal],
+  [T.life, T.journal],
+]);
+
+/**
+ * Resolve the bottom tab bar from the connected user's role and school at runtime. One
  * binary serves all personas; tabs always match the JWT role.
  */
-export function getTabsForRole(role: UserRole): MobileTab[] {
+export function getTabsForRole(role: UserRole, school?: TenantType): MobileTab[] {
+  const tabs = tabsOf(role);
+  return school === 'KINDERGARTEN' ? tabs.map((tab) => IN_A_NURSERY.get(tab) ?? tab) : tabs;
+}
+
+function tabsOf(role: UserRole): MobileTab[] {
   switch (role) {
     case 'SCHOOL_ADMIN':
       return ADMIN_TABS;

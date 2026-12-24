@@ -75,7 +75,9 @@ describe('Accounts of the school', () => {
 
     await press('Désactiver Salma Trabelsi');
     expect(texts()).toContain('Désactiver le compte de Salma Trabelsi ?');
-    expect(texts().join('\n')).toMatch(/ne pourra plus se connecter.*réactiver/s);
+    expect(texts().join('\n')).toMatch(
+      /ne pourra plus se connecter.*contrats en cours s'arrêtent.*réactiver/s,
+    );
     expect(calls.map(({ route }) => route)).toEqual(['GET /api/users/teachers']);
     await press('Désactiver');
 

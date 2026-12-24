@@ -34,7 +34,9 @@ export function fakeSchoolApi(routes: Record<string, Answer>): ApiCall[] {
   global.fetch = jest.fn(async (input: string, init: RequestInit = {}) => {
     const url = new URL(input);
     const route = `${init.method ?? 'GET'} ${url.pathname}`;
-    const body: unknown = init.body ? JSON.parse(String(init.body)) : undefined;
+    // A file goes as it is, to the storage.
+    const body: unknown =
+      typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined);
     calls.push({ route, body });
     const answer = routes[route]?.(url, body) ?? refuse(404);
     return answer instanceof Refusal

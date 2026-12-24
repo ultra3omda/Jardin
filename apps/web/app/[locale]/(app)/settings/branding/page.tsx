@@ -1,53 +1,64 @@
 'use client';
 
 import type { Route } from 'next';
-import { useRouter } from '@/i18n/routing';
 import { useEffect } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useRouter } from '@/i18n/routing';
+import { useBranding } from '@/lib/api/branding';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 import { BrandingForm } from './branding-form';
 
-/**
- * V1.6 révisé 2026-05-23 PM — Client Component (le Server Component pattern
- * causait une boucle de redirect via refresh-token rotation ; cf
- * (app)/layout.tsx commentaire).
- *
- * Le parent AppShellClient gate déjà sur isHydrated+accessToken+user, donc
- * quand on monte ici, le store est garanti hydraté avec une session valide.
- * On vérifie juste le rôle et on délègue au BrandingForm.
- */
 export default function BrandingSettingsPage() {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
-  const tenant = useAuthStore((s) => s.tenant);
+  const role = useAuthStore((s) => s.user?.role);
+  const isAllowed = role === 'SCHOOL_ADMIN' || role === 'SUPER_ADMIN';
 
   useEffect(() => {
-    if (!user) return;
-    if (user.role !== 'SCHOOL_ADMIN' && user.role !== 'SUPER_ADMIN') {
-      router.replace('/dashboard' as Route);
-    }
-  }, [user, router]);
+    if (role && !isAllowed) router.replace('/dashboard' as Route);
+  }, [role, isAllowed, router]);
 
-  // Parent layout (AppShellClient) already shows a spinner until user is
-  // hydrated. By the time we render here, user is non-null. Defensive guard:
-  if (!user) return null;
-  if (user.role !== 'SCHOOL_ADMIN' && user.role !== 'SUPER_ADMIN') return null;
-
-  const stored = (tenant?.brand ?? {}) as Partial<TenantBrand>;
-  const initial: TenantBrand = { ...DEFAULT_BRAND, ...stored };
+  if (!isAllowed) return null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Apparence de votre école</h1>
         <p className="text-sm text-muted-foreground">
-          Personnalisez les couleurs, le logo et le favicon visibles par les
-          parents, enseignants et élèves.
+          Les couleurs, le logo et l’icône que voient les familles et l’équipe.
         </p>
       </header>
-      <BrandingForm initial={initial} />
+      <Branding />
+      <Card>
+        <CardHeader>
+          <CardTitle as="h2">Domaine personnalisé</CardTitle>
+          <CardDescription>Disponible avec l&apos;offre premium.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Utilisez votre propre domaine, par exemple <code>portail.votre-ecole.fr</code>, au lieu
+            de l&apos;URL actuelle.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** The form opens on what is kept, never on the look of Klasso in its place. */
+function Branding() {
+  const errorMessage = useErrorMessage();
+  const { data, error, refetch } = useBranding();
+  if (data) return <BrandingForm stored={data} />;
+  if (error) return <ErrorRetry message={errorMessage(error)} onRetry={refetch} />;
+  return (
+    <div role="status" aria-label="Chargement" className="space-y-6">
+      <Skeleton className="h-64 w-full" />
+      <Skeleton className="h-56 w-full" />
     </div>
   );
 }

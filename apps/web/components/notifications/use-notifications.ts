@@ -77,8 +77,9 @@ export function useOpenNotification(): (notification: AppNotification) => void {
   const pathname = usePathname();
   return ({ id, readAt, destination }) => {
     if (!readAt) markRead(id);
-    // Already on that page: it would go on showing what it knew before the notification.
-    if (destination?.web === pathname) void client.invalidateQueries();
+    // Already on that page, whichever tab it asks for: it would go on showing what it knew before.
+    const [page] = destination?.web.split('?') ?? [];
+    if (page === pathname) void client.invalidateQueries();
   };
 }
 
