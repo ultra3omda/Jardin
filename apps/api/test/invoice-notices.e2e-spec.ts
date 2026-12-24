@@ -79,6 +79,17 @@ describe('The notice of a cancelled invoice (e2e)', () => {
     ]);
   });
 
+  it("names the child as French does: « d'Amine », « de Lina »", async () => {
+    const amine = await harness.addPupil(school, cp, { firstName: 'Amine', lastName: 'Trabelsi' });
+    const parent = await harness.account(school, UserRole.PARENT, { locale: 'fr' });
+    await harness.linkParent(parent, amine);
+
+    await cancelOneOf(amine, '2026-000044');
+
+    const [{ body }] = await heardBy(parent);
+    expect(body).toContain("La facture 2026-000044 d'Amine Trabelsi (");
+  });
+
   it('does not reach the family of a pupil who left', async () => {
     const gone = await harness.addPupil(school, cp, { status: 'ALUMNI' });
     const father = await harness.account(school, UserRole.PARENT);

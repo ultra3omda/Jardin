@@ -1,4 +1,4 @@
-import { formatMoney, type Locale } from '@ecole-saas/shared';
+import { formatMoney, ofName, type Locale } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { NotificationType, type Prisma } from '@prisma/client';
 
@@ -9,15 +9,17 @@ interface CancelledInvoice {
   /** Its number, else its title. */
   invoice: string;
   student: string;
+  /** « d'Amine », « de Lina »: for the French sentence. */
+  ofStudent: string;
   amount: string;
 }
 
 type Words = (facts: CancelledInvoice) => { title: string; body: string };
 
 const CANCELLED: Record<Locale, Words> = {
-  fr: ({ invoice, student, amount }) => ({
+  fr: ({ invoice, ofStudent, amount }) => ({
     title: 'Facture annulée',
-    body: `La facture ${invoice} de ${student} (${amount}) est annulée : elle n'est plus à payer.`,
+    body: `La facture ${invoice} ${ofStudent} (${amount}) est annulée : elle n'est plus à payer.`,
   }),
   en: ({ invoice, student, amount }) => ({
     title: 'Invoice cancelled',
@@ -61,6 +63,7 @@ export async function tellInvoiceCancelled(
       ...CANCELLED[parent.locale]({
         invoice: isolated(invoice.number ?? invoice.title),
         student: isolated(student),
+        ofStudent: isolated(ofName(student)),
         amount: isolated(formatMoney(amount.toNumber(), currency, parent.locale)),
       }),
       data: { invoiceId: id, studentName: student, amount: amount.toNumber() },
