@@ -22,6 +22,7 @@ import { contractSchema, type ContractValues } from '@/lib/validation/hr.schemas
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS } from './field-class';
+import { AmountField } from './form-fields';
 import { NumberField } from './number-field';
 
 export interface EmploymentContractFormProps {
@@ -101,8 +102,7 @@ export function EmploymentContractForm({
               </FormItem>
             )}
           />
-          <NumberField
-            control={form.control}
+          <AmountField
             name="baseSalary"
             label={t('inDinars', { label: t('contracts.baseSalary') })}
             required

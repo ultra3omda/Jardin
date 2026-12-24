@@ -57,9 +57,16 @@ export function TextField({ name, label, hint, required, ...input }: TextFieldPr
 }
 
 /** An amount, in dinars unless told otherwise, to be checked with `amountField`. */
-export function AmountField({ currency, ...props }: FieldProps & { currency?: string }) {
+export function AmountField({
+  currency,
+  placeholder,
+  ...props
+}: FieldProps & { currency?: string; placeholder?: string }) {
   return (
-    <Labelled {...props} control={(field) => <AmountInput currency={currency} {...field} />} />
+    <Labelled
+      {...props}
+      control={(field) => <AmountInput {...{ currency, placeholder }} {...field} />}
+    />
   );
 }
 

@@ -5,6 +5,8 @@ import type { ReactElement } from 'react';
 import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
+import { EmploymentContractForm } from '@/components/crud/employment-contract-form';
+import { PayslipComponentForm } from '@/components/crud/payslip-component-form';
 import type { Locale } from '@/i18n';
 import { partPaid } from '@/lib/api/__tests__/fake-invoices';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
@@ -67,6 +69,18 @@ const FIELDS: [field: string, ui: ReactElement][] = [
   ['Amount per month', <GivenAmounts key="given" />],
   ['Advance at registration', <GivenAmounts key="advance" />],
   ['Amount per month', <FeeTypeWindow key="fee" onClose={nothing} />],
+  [
+    'Basic salary (TND)',
+    <EmploymentContractForm
+      key="salary"
+      employees={[]}
+      submitLabel="Save"
+      pending={false}
+      onSubmit={nothing}
+      onCancel={nothing}
+    />,
+  ],
+  ['Amount (TND)', <PayslipComponentForm key="payslip" pending={false} onSubmit={nothing} />],
 ];
 
 beforeEach(() => {

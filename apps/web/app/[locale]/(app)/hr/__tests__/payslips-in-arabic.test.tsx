@@ -97,7 +97,8 @@ readsInArabic('A draft payslip, and a line that it has already', {
   open: async (user) => {
     const dialog = await openOne(user);
     await user.type(dialog.getAllByRole('textbox')[0] as HTMLElement, BONUS.label);
-    await dialog.findByRole('status');
+    // The warning that quotes it, in Arabic then in French.
+    await dialog.findByText(new RegExp(`.${BONUS.label}.`));
     // Without its amount.
     await user.click(dialog.getAllByRole('button').at(-3) as HTMLElement);
     await dialog.findByRole('alert');
