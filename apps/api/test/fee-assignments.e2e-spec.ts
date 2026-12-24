@@ -19,6 +19,7 @@ interface Assignment {
   id: string;
   studentId: string;
   studentName: string;
+  feeName: string;
   status: FeeAssignmentStatus;
   totalAmount: number;
   paidAmount: number;
