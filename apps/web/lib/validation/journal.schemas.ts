@@ -5,18 +5,16 @@ import type { ChildMood, DailyLog, JournalContent } from '@/lib/api/journal';
 const SHORT_TEXT = 200;
 const LONG_TEXT = 2000;
 
-const text = (max: number) => z.string().max(max, `${max} caractères au plus`);
-
 /** An empty field means that nothing is said about it. */
 export const dailyLogSchema = z.object({
-  studentId: z.string().min(1, 'Élève requis'),
-  date: z.string().min(1, 'Date requise'),
+  studentId: z.string().min(1),
+  date: z.string().min(1),
   mood: z.enum(['', 'HAPPY', 'CALM', 'TIRED', 'UPSET', 'SICK']),
-  meals: text(SHORT_TEXT),
-  nap: text(SHORT_TEXT),
-  bathroom: text(SHORT_TEXT),
-  activitiesNote: text(LONG_TEXT),
-  generalNote: text(LONG_TEXT),
+  meals: z.string().max(SHORT_TEXT),
+  nap: z.string().max(SHORT_TEXT),
+  bathroom: z.string().max(SHORT_TEXT),
+  activitiesNote: z.string().max(LONG_TEXT),
+  generalNote: z.string().max(LONG_TEXT),
   photoUrl: z.string(),
 });
 export type DailyLogValues = z.infer<typeof dailyLogSchema>;

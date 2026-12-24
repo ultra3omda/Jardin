@@ -1,21 +1,21 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { Tabs, type TabDef } from '@/components/ui/tabs';
+import { PageHeader } from '@/components/ui/page-header';
+import { ReservedTo } from '@/components/ui/reserved-to';
+import { Tabs } from '@/components/ui/tabs';
 import { InfirmaryVisitsSection } from '@/components/health/infirmary-visits-section';
 import { VaccinationsSection } from '@/components/health/vaccinations-section';
 import { HealthRecordsSection } from '@/components/health/health-records-section';
 
-const TABS: TabDef[] = [
-  { id: 'infirmary', label: 'Infirmerie' },
-  { id: 'vaccinations', label: 'Vaccinations' },
-  { id: 'records', label: 'Dossiers médicaux' },
-];
+const TABS = ['infirmary', 'vaccinations', 'records'] as const;
 
 export default function HealthPage() {
+  const t = useTranslations('health');
   const user = useAuthStore((s) => s.user);
-  const [tab, setTab] = useState('infirmary');
+  const [tab, setTab] = useState<string>('infirmary');
 
   // RBAC (spec §4.8) : SCHOOL_ADMIN + STAFF manage, PARENT reads, TEACHER no access.
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
@@ -24,13 +24,8 @@ export default function HealthPage() {
   if (!canView) {
     return (
       <div className="space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight text-navy-900">Santé</h1>
-        </header>
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Accès non autorisé : les données de santé sont réservées à la direction, au personnel
-          infirmier et aux parents concernés.
-        </div>
+        <PageHeader title={t('title')} />
+        <ReservedTo people="staffAndParents" />
       </div>
     );
   }
@@ -39,16 +34,18 @@ export default function HealthPage() {
     <div className="space-y-6">
       {canManage ? (
         <p className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          Ces données médicales sont confidentielles. Ne les transmettez à personne sans
-          l&apos;accord des parents.
+          {t('confidential')}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Ce que l&apos;établissement a noté sur la santé de vos enfants.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('ofYourChildren')}</p>
       )}
 
-      <Tabs label="Sections santé" tabs={TABS} active={tab} onChange={setTab}>
+      <Tabs
+        label={t('title')}
+        tabs={TABS.map((id) => ({ id, label: t(id) }))}
+        active={tab}
+        onChange={setTab}
+      >
         {tab === 'infirmary' && <InfirmaryVisitsSection canManage={canManage} />}
         {tab === 'vaccinations' && <VaccinationsSection canManage={canManage} />}
         {tab === 'records' && <HealthRecordsSection canManage={canManage} />}

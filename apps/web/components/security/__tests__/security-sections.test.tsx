@@ -74,10 +74,10 @@ describe('Visiteurs', () => {
     const { user, writes } = open('/api/visitor-logs', VISITOR, <VisitorsSection />);
     expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Enregistrer un visiteur' }));
+    await user.click(screen.getByRole('button', { name: 'Nouveau visiteur' }));
     await user.type(screen.getByLabelText('Visiteur'), 'M. Trabelsi');
     setField('Entrée', '2026-12-24T14:00');
-    await user.click(screen.getByRole('button', { name: 'Créer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     const body = writes[0]!.body as Record<string, unknown>;
@@ -104,9 +104,9 @@ describe('Incidents', () => {
     const { user, writes } = open('/api/security-incidents', INCIDENT, <IncidentsSection />);
     expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Modifier/ }));
-    expect(screen.getByLabelText('Date & heure')).toHaveValue('2026-12-23T08:30');
+    expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
-    setField('Date & heure', '2026-12-23T09:30');
+    setField('Date et heure', '2026-12-23T09:30');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -119,7 +119,7 @@ describe('Exercices', () => {
     const { user, writes } = open('/api/safety-drills', DRILL, <DrillsSection />);
     expect(await screen.findByText(AT_THE_SCHOOL)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Modifier/ }));
-    expect(screen.getByLabelText('Date & heure')).toHaveValue('2026-12-23T08:30');
+    expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
     await user.clear(screen.getByLabelText('Durée (minutes)'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));

@@ -1,25 +1,21 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { useUpdateEvaluation, type Evaluation } from '@/lib/api/evaluations';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   evaluationDetailsSchema,
   type EvaluationDetailsValues,
 } from '@/lib/validation/gradebook.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { EvaluationDetailsFields } from './evaluation-details-fields';
-
-function scaleLock(gradeCount: number): string | undefined {
-  if (gradeCount === 0) return undefined;
-  const typed = gradeCount > 1 ? `${gradeCount} notes sont` : 'Une note est';
-  return `${typed} déjà saisie${gradeCount > 1 ? 's' : ''} : le barème ne peut plus changer.`;
-}
 
 interface EditEvaluationDialogProps {
   evaluation: Evaluation;
@@ -27,11 +23,12 @@ interface EditEvaluationDialogProps {
 }
 
 function useEditEvaluation({ evaluation, onClose }: EditEvaluationDialogProps) {
+  const t = useTranslations('evaluations');
   const update = useUpdateEvaluation();
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const form = useForm<EvaluationDetailsValues>({
-    resolver: zodResolver(evaluationDetailsSchema),
+    resolver: useSchemaResolver(evaluationDetailsSchema),
     defaultValues: {
       title: evaluation.title,
       date: evaluation.date.slice(0, 10),
@@ -43,7 +40,7 @@ function useEditEvaluation({ evaluation, onClose }: EditEvaluationDialogProps) {
       { id: evaluation.id, ...details },
       {
         onSuccess: () => {
-          toast.success('Évaluation modifiée.');
+          toast.success(t('saved'));
           onClose();
         },
       },
@@ -59,15 +56,19 @@ function useEditEvaluation({ evaluation, onClose }: EditEvaluationDialogProps) {
 
 /** Corrects the title, the date and the scale of a test. */
 export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Element {
+  const t = useTranslations('evaluations');
+  const tCommon = useTranslations('common');
+  const { list } = useFormats();
   const { evaluation, onClose } = props;
+  const { className, subjectName, gradePeriodName, gradeCount: count } = evaluation;
   const { form, save, isSaving, error } = useEditEvaluation(props);
   const { register, formState } = form;
 
   return (
     <Modal
       open
-      title="Modifier l'évaluation"
-      description={`${evaluation.className}, ${evaluation.subjectName}, ${evaluation.gradePeriodName}`}
+      title={t('editTitle')}
+      description={list([className, subjectName, gradePeriodName])}
       onClose={onClose}
       dismissible={!formState.isDirty}
     >
@@ -79,7 +80,7 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
             maxScore: register('maxScore', { valueAsNumber: true }),
           }}
           errors={formState.errors}
-          scaleLock={scaleLock(evaluation.gradeCount)}
+          scaleLock={count > 0 ? t('scaleLocked', { count }) : undefined}
         />
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -88,10 +89,10 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Enregistrement…' : 'Enregistrer'}
+            {tCommon(isSaving ? 'saving' : 'save')}
           </Button>
         </ModalActions>
       </form>

@@ -20,7 +20,8 @@ import {
   deleteVaccination,
   type Vaccination,
 } from '@/lib/api/health';
-import { formatDay } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { VaccinationValues } from '@/lib/validation/health.schemas';
 
 const VACCINATIONS_KEY = ['vaccinations', 'list'] as const;
@@ -36,7 +37,10 @@ function toFormValues(v: Vaccination): Partial<VaccinationValues> {
 }
 
 export function VaccinationsSection({ canManage }: { canManage: boolean }) {
-  const t = useTranslations('health');
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const { day } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -60,7 +64,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Vaccination ajoutée.');
+      toast.success(t('vaccinationAdded'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -76,7 +80,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Vaccination mise à jour.');
+      toast.success(t('vaccinationSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -84,23 +88,21 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <SearchableList
-        title="Vaccinations"
-        description="Carnet vaccinal des élèves."
+        title={t('vaccinations')}
+        description={t('vaccinationsIntro')}
         action={
           canManage ? (
-            <Button onClick={() => setCreateOpen(true)}>Ajouter une vaccination</Button>
+            <Button onClick={() => setCreateOpen(true)}>{t('addVaccination')}</Button>
           ) : undefined
         }
         list={list}
         counted={(count) => t('vaccinationCount', { count })}
-        searchLabel={canManage ? 'Rechercher un élève' : undefined}
-        errorMessage="Impossible de charger les vaccinations."
-        emptyTitle="Aucune vaccination"
-        emptyDescription="Les vaccinations enregistrées apparaîtront ici."
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('vaccinationsNotLoaded')}
+        emptyTitle={t('noVaccination')}
+        emptyDescription={t('noVaccinationText')}
         emptyAction={
-          canManage
-            ? { label: 'Ajouter une vaccination', onClick: () => setCreateOpen(true) }
-            : undefined
+          canManage ? { label: t('addVaccination'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={5}
       >
@@ -108,11 +110,11 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Vaccin</th>
-                <th className="px-4 py-3">Administré le</th>
-                <th className="px-4 py-3">Prochain rappel</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+                <th className="px-4 py-3">{tField('student')}</th>
+                <th className="px-4 py-3">{t('vaccine')}</th>
+                <th className="px-4 py-3">{t('dateGiven')}</th>
+                <th className="px-4 py-3">{t('nextBooster')}</th>
+                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -120,20 +122,34 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
                 <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{v.studentName}</td>
                   <td className="px-4 py-3">{v.vaccineName}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{day(v.administeredAt)}</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {formatDay(v.administeredAt)}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {v.nextDueAt ? formatDay(v.nextDueAt) : '—'}
+                    {v.nextDueAt ? day(v.nextDueAt) : '—'}
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
-                          Modifier
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('edit'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setEditing(v)}
+                        >
+                          {tCommon('edit')}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
-                          Supprimer
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('delete'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setDeleting(v)}
+                        >
+                          {tCommon('delete')}
                         </Button>
                       </div>
                     </td>
@@ -145,9 +161,9 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouvelle vaccination" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('addVaccination')} onClose={() => setCreateOpen(false)}>
         <VaccinationForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
@@ -156,7 +172,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={`Modifier la vaccination de ${editing?.studentName}`}
+        title={editing && t('editVaccination', { name: editing.studentName })}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -164,7 +180,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             key={editing.id}
             defaultValues={toFormValues(editing)}
             hideStudentId
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
             onCancel={() => setEditing(null)}
@@ -174,12 +190,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(v) => `Supprimer le vaccin ${v.vaccineName} de ${v.studentName} ?`}
-        consequence={() =>
-          "Il disparaîtra du carnet de vaccination, pour l'école et pour les parents."
+        title={(v) =>
+          t('removeVaccinationQuestion', { vaccine: v.vaccineName, name: v.studentName })
         }
+        consequence={() => t('vaccinationLost')}
         remove={(token, v) => deleteVaccination(token, v.id)}
-        done="Vaccination supprimée."
+        done={t('vaccinationRemoved')}
         refresh={[VACCINATIONS_KEY]}
         onClose={() => setDeleting(null)}
       />

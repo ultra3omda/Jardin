@@ -1,11 +1,10 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { Link } from '@/i18n/routing';
-import { cn } from '@/lib/utils';
+import { BackLink } from '@/components/ui/back-link';
 import { Tabs, type TabDef } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 
 interface Props {
   backHref: string;
@@ -34,13 +33,7 @@ export function DetailPage({
   const [active, setActive] = useState(defaultTab ?? tabs[0]?.id ?? '');
   return (
     <div className="space-y-5">
-      <Link
-        href={backHref as never}
-        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-        {backLabel}
-      </Link>
+      <BackLink href={backHref} label={backLabel} />
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">

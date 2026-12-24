@@ -31,7 +31,7 @@ interface List {
 
 const LISTS: List[] = [
   {
-    what: 'medical records',
+    what: 'health records',
     path: '/api/health-records',
     section: <HealthRecordsSection canManage />,
     entry: (studentName) => ({ studentName, allergies: 'Arachides' }),
@@ -82,7 +82,13 @@ const LISTS: List[] = [
     what: 'incidents',
     path: '/api/security-incidents',
     section: <IncidentsSection />,
-    entry: (location) => ({ location, type: 'THEFT', severity: 'LOW', occurredAt: AT }),
+    entry: (location) => ({
+      location,
+      type: 'THEFT',
+      severity: 'LOW',
+      status: 'OPEN',
+      occurredAt: AT,
+    }),
     count: 'incidents',
     search: 'Rechercher un incident',
   },
@@ -181,7 +187,7 @@ describe('Long lists of care, canteen, bus and safety entries', () => {
     await user.click(await screen.findByRole('button', { name: 'Suivant' }));
     await screen.findByText(nameOf(26));
 
-    await user.click(press('Supprimer'));
+    await user.click(press(`Supprimer : ${nameOf(26)}`));
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' }).at(-1)!);
 
     expect(await screen.findByText('25 visites')).toBeInTheDocument();

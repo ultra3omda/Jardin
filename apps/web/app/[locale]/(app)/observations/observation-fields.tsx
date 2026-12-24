@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
 
 import {
@@ -11,7 +12,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { OBSERVATION_CATEGORY_LABELS } from '@/lib/api/observations';
 import {
   OBSERVATION_CATEGORIES,
   type ObservationValues,
@@ -22,6 +22,8 @@ export const FIELD_CLASS =
 
 /** What an observation says: the same fields when it is written and when it is corrected. */
 export function ObservationFields() {
+  const t = useTranslations('observations');
+  const tField = useTranslations('fields');
   const { control } = useFormContext<ObservationValues>();
   return (
     <>
@@ -30,12 +32,12 @@ export function ObservationFields() {
         name="category"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Catégorie</FormLabel>
+            <FormLabel>{tField('category')}</FormLabel>
             <FormControl>
               <select className={FIELD_CLASS} {...field}>
                 {OBSERVATION_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
-                    {OBSERVATION_CATEGORY_LABELS[category]}
+                    {t(`categories.${category}`)}
                   </option>
                 ))}
               </select>
@@ -49,9 +51,9 @@ export function ObservationFields() {
         name="title"
         render={({ field }) => (
           <FormItem required>
-            <FormLabel>Titre</FormLabel>
+            <FormLabel>{tField('title')}</FormLabel>
             <FormControl>
-              <Input placeholder="Progrès en expression orale" {...field} />
+              <Input placeholder={t('titleExample')} {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -62,12 +64,12 @@ export function ObservationFields() {
         name="content"
         render={({ field }) => (
           <FormItem required>
-            <FormLabel>Observation</FormLabel>
+            <FormLabel>{t('text')}</FormLabel>
             <FormControl>
               <textarea
                 rows={4}
                 className={FIELD_CLASS}
-                placeholder="Ce que vous avez remarqué…"
+                placeholder={t('textExample')}
                 {...field}
               />
             </FormControl>
@@ -90,11 +92,9 @@ export function ObservationFields() {
                   className="h-4 w-4 rounded border-input"
                 />
               </FormControl>
-              <FormLabel>Visible par les parents</FormLabel>
+              <FormLabel>{t('visible')}</FormLabel>
             </div>
-            <FormDescription>
-              Ils sont prévenus une fois, dès qu&apos;elle devient visible.
-            </FormDescription>
+            <FormDescription>{t('visibleHint')}</FormDescription>
           </FormItem>
         )}
       />

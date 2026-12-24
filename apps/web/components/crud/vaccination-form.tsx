@@ -1,13 +1,22 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { vaccinationSchema, type VaccinationValues } from '@/lib/validation/health.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface VaccinationFormProps {
   defaultValues?: Partial<VaccinationValues>;
@@ -27,8 +36,11 @@ export function VaccinationForm({
   onSubmit,
   onCancel,
 }: VaccinationFormProps) {
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<VaccinationValues>({
-    resolver: zodResolver(vaccinationSchema),
+    resolver: useSchemaResolver(vaccinationSchema),
     defaultValues: {
       studentId: '',
       vaccineName: '',
@@ -48,7 +60,7 @@ export function VaccinationForm({
             name="studentId"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Élève</FormLabel>
+                <FormLabel>{tField('student')}</FormLabel>
                 <FormControl>
                   <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
                 </FormControl>
@@ -62,9 +74,9 @@ export function VaccinationForm({
           name="vaccineName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Vaccin</FormLabel>
+              <FormLabel>{t('vaccine')}</FormLabel>
               <FormControl>
-                <Input placeholder="DTP" {...field} />
+                <Input placeholder={t('vaccineExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -75,7 +87,7 @@ export function VaccinationForm({
           name="administeredAt"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Date d&apos;administration</FormLabel>
+              <FormLabel>{t('dateGiven')}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -88,7 +100,7 @@ export function VaccinationForm({
           name="nextDueAt"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Prochain rappel</FormLabel>
+              <FormLabel>{t('nextBooster')}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -101,9 +113,13 @@ export function VaccinationForm({
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel>{tField('notes')}</FormLabel>
               <FormControl>
-                <Input placeholder="Rappel à prévoir" {...field} value={field.value ?? ''} />
+                <Input
+                  placeholder={t('vaccinationNotesExample')}
+                  {...field}
+                  value={field.value ?? ''}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -111,10 +127,10 @@ export function VaccinationForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

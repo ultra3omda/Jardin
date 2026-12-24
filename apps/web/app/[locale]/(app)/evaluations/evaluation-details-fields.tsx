@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -23,17 +24,19 @@ export function EvaluationDetailsFields({
   dateHint,
   scaleLock,
 }: EvaluationDetailsFieldsProps): JSX.Element {
+  const t = useTranslations('evaluations');
+  const tField = useTranslations('fields');
   return (
     <>
-      <FormField label="Titre" error={errors.title?.message}>
-        <Input required placeholder="Contrôle du chapitre 3" {...fields.title} />
+      <FormField label={tField('title')} error={errors.title?.message}>
+        <Input required placeholder={t('titleExample')} {...fields.title} />
       </FormField>
-      <FormField label="Date" hint={dateHint} error={errors.date?.message}>
+      <FormField label={tField('date')} hint={dateHint} error={errors.date?.message}>
         <Input required type="date" {...fields.date} />
       </FormField>
       <FormField
-        label="Barème"
-        hint={scaleLock ?? 'La note la plus haute possible : 10, 20, 40…'}
+        label={t('scale')}
+        hint={scaleLock ?? t('scaleHint')}
         error={errors.maxScore?.message}
       >
         <Input

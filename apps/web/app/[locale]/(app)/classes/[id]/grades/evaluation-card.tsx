@@ -1,16 +1,17 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useState, type KeyboardEvent } from 'react';
 
 import type { SheetEvaluation, SheetPupil } from '@/lib/api/evaluations';
 import { pupilName } from '@/lib/grades/pupil-name';
-import { dayText } from '@/lib/grades/school-terms';
-import { scoreText } from '@/lib/grades/score-input';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 
 import { ScoreCell } from './score-cell';
-import { notSaved, type CellState } from './unsaved-marks';
+import type { CellState } from './unsaved-marks';
 
 interface EvaluationCardProps {
   classId: string;
@@ -26,6 +27,9 @@ interface EvaluationCardProps {
 
 /** One test and its marks. Folded, it keeps what was typed in it. */
 export function EvaluationCard(props: EvaluationCardProps): JSX.Element {
+  const t = useTranslations('evaluations');
+  const tMarks = useTranslations('marks');
+  const { day, list, mark } = useFormats();
   const { evaluation, problemCount, isOpen, onToggle } = props;
   const [wasOpened, setWasOpened] = useState(isOpen);
   if (isOpen && !wasOpened) setWasOpened(true);
@@ -45,16 +49,25 @@ export function EvaluationCard(props: EvaluationCardProps): JSX.Element {
           >
             <ChevronDown
               aria-hidden="true"
-              className={cn('h-4 w-4 shrink-0 transition-transform', !isOpen && '-rotate-90')}
+              className={cn(
+                'h-4 w-4 shrink-0 transition-transform',
+                !isOpen && '-rotate-90 rtl:rotate-90',
+              )}
             />
             {evaluation.title}
           </button>
         </h2>
         <p className="text-sm text-muted-foreground">
-          {evaluation.subjectName}, {dayText(evaluation.date)}, sur {scoreText(evaluation.maxScore)}
+          {list([
+            evaluation.subjectName,
+            day(evaluation.date),
+            t('outOf', { scale: mark(evaluation.maxScore) }),
+          ])}
         </p>
         {problemCount > 0 && !isOpen && (
-          <p className="w-full text-sm font-medium text-destructive">{notSaved(problemCount)}</p>
+          <p className="w-full text-sm font-medium text-destructive">
+            {tMarks('notSavedCount', { count: problemCount })}
+          </p>
         )}
       </div>
       <div id={`${id}-marks`} hidden={!isOpen} className="border-t px-5 py-3">
@@ -65,23 +78,27 @@ export function EvaluationCard(props: EvaluationCardProps): JSX.Element {
 }
 
 function MarksTable(props: EvaluationCardProps): JSX.Element {
+  const t = useTranslations('marks');
+  const tClasses = useSchoolTexts('classes');
+  const tField = useSchoolTexts('fields');
+  const { mark } = useFormats();
   const { evaluation, pupils } = props;
   const scores = new Map(evaluation.grades.map(({ studentId, score }) => [studentId, score]));
   const listed = pupils.filter(({ id, leftClass }) => !leftClass || scores.has(id));
   // In a class of a past year, everybody has left: saying so on each line tells nothing.
   const tellsWhoLeft = pupils.some(({ leftClass }) => !leftClass);
   if (listed.length === 0) {
-    return <p className="py-2 text-sm text-muted-foreground">Aucun élève dans cette classe.</p>;
+    return <p className="py-2 text-sm text-muted-foreground">{tClasses('noStudent')}</p>;
   }
   return (
     <table className="w-full text-sm">
       <thead>
         <tr className="text-start text-muted-foreground">
           <th scope="col" className="w-1/2 py-2 text-start font-medium">
-            Élève
+            {tField('student')}
           </th>
           <th scope="col" className="py-2 text-start font-medium">
-            Note sur {scoreText(evaluation.maxScore)}
+            {t('outOf', { scale: mark(evaluation.maxScore) })}
           </th>
         </tr>
       </thead>
@@ -110,14 +127,14 @@ interface MarkRowProps extends Pick<
 }
 
 function MarkRow(props: MarkRowProps): JSX.Element {
+  const t = useTranslations('marks');
+  const { mark } = useFormats();
   const { classId, evaluation, canEdit, onState, pupil, score, tellsLeft } = props;
   return (
     <tr className="border-t">
       <th scope="row" className="py-2 pe-3 text-start font-normal text-ink-900">
         {pupilName(pupil)}
-        {tellsLeft && (
-          <span className="block text-xs text-muted-foreground">a quitté la classe</span>
-        )}
+        {tellsLeft && <span className="block text-xs text-muted-foreground">{t('leftClass')}</span>}
       </th>
       <td className="py-2">
         {canEdit ? (
@@ -130,7 +147,7 @@ function MarkRow(props: MarkRowProps): JSX.Element {
             onState={onState}
           />
         ) : (
-          <span>{score === null ? '—' : scoreText(score)}</span>
+          <span>{score === null ? '—' : mark(score)}</span>
         )}
       </td>
     </tr>

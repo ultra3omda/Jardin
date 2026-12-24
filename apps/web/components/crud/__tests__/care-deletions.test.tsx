@@ -38,6 +38,8 @@ interface Deletion {
   path: string;
   entry: { id: string };
   section: JSX.Element;
+  /** What the button of the entry says of it, to tell it from the next one. */
+  about: string;
   question: string;
   consequence: RegExp;
 }
@@ -48,7 +50,8 @@ const DELETIONS: Deletion[] = [
     path: '/api/health-records',
     entry: { id: 'h1', ...LINA, allergies: 'Arachides' } as { id: string },
     section: <HealthRecordsSection canManage />,
-    question: 'Supprimer le dossier médical de Lina Ben Ali ?',
+    about: 'Lina Ben Ali',
+    question: 'Supprimer le dossier de Lina Ben Ali ?',
     consequence: /allergies.*infirmerie.*cantine/,
   },
   {
@@ -58,6 +61,7 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <InfirmaryVisitsSection canManage />,
+    about: 'Lina Ben Ali',
     question: 'Supprimer le passage de Lina Ben Ali ?',
     consequence: /23 déc\. 2026.*registre.*parents/,
   },
@@ -68,7 +72,8 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <VaccinationsSection canManage />,
-    question: 'Supprimer le vaccin DTP de Lina Ben Ali ?',
+    about: 'Lina Ben Ali',
+    question: 'Supprimer le vaccin « DTP » de Lina Ben Ali ?',
     consequence: /carnet.*parents/,
   },
   {
@@ -78,8 +83,9 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <MealPlansSection canManage />,
+    about: 'Lina Ben Ali',
     question: 'Supprimer le régime de Lina Ben Ali ?',
-    consequence: /cantine ne verra plus.*dossier médical/,
+    consequence: /cantine ne verra plus.*dossier de santé/,
   },
   {
     what: 'the menu of a day',
@@ -88,6 +94,7 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <MenusSection canManage />,
+    about: 'jeudi 24 décembre 2026',
     question: 'Supprimer le menu du jeudi 24 décembre 2026 ?',
     consequence: /réservations.*gardées/,
   },
@@ -96,6 +103,7 @@ const DELETIONS: Deletion[] = [
     path: '/api/bus-routes',
     entry: NORTH,
     section: <RoutesSection canManage />,
+    about: 'Ligne Nord',
     question: 'Supprimer « Ligne Nord » ?',
     consequence: /3 élèves.*plus de place/,
   },
@@ -106,6 +114,7 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <AssignmentsSection canManage />,
+    about: 'Lina Ben Ali',
     question: "Supprimer l'affectation de Lina Ben Ali ?",
     consequence: /plus de place sur « Ligne Nord »/,
   },
@@ -114,6 +123,7 @@ const DELETIONS: Deletion[] = [
     path: '/api/visitor-logs',
     entry: { id: 'p1', visitorName: 'Mme Gharbi', checkInAt: AT } as { id: string },
     section: <VisitorsSection />,
+    about: 'Mme Gharbi',
     question: 'Supprimer la visite de Mme Gharbi ?',
     consequence: /23 déc\. 2026.*registre des visiteurs/,
   },
@@ -124,6 +134,7 @@ const DELETIONS: Deletion[] = [
       id: string;
     },
     section: <IncidentsSection />,
+    about: 'Vol, 23 déc. 2026, 09:30',
     question: "Supprimer l'incident « Vol » ?",
     consequence: /23 déc\. 2026.*« Résoudre »/,
   },
@@ -132,6 +143,7 @@ const DELETIONS: Deletion[] = [
     path: '/api/safety-drills',
     entry: { id: 'd1', type: 'FIRE', conductedAt: AT } as { id: string },
     section: <DrillsSection />,
+    about: 'Incendie, 23 déc. 2026, 09:30',
     question: "Supprimer l'exercice « Incendie » ?",
     consequence: /23 déc\. 2026.*registre/,
   },
@@ -149,19 +161,20 @@ afterEach(() => {
 describe('Deleting an entry of the care and safety registers', () => {
   it.each(DELETIONS)(
     'asks first for $what, says what happens, and sends nothing until confirmed',
-    async ({ path, entry, section, question, consequence }) => {
+    async ({ path, entry, section, about, question, consequence }) => {
+      const remove = `Supprimer : ${about}`;
       const user = userEvent.setup();
       const register = fakeRegister(path, [entry]);
       fakeSchoolApi(register.routes);
       renderScreen(section);
 
-      await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
+      await user.click(await screen.findByRole('button', { name: remove }));
       expect(screen.getByRole('dialog', { name: question })).toHaveTextContent(consequence);
       await user.click(press('Annuler'));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(register.writes).toEqual([]);
 
-      await user.click(press('Supprimer'));
+      await user.click(press(remove));
       await user.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }),
       );
@@ -171,7 +184,7 @@ describe('Deleting an entry of the care and safety registers', () => {
       ]);
       expect(lastToast()?.variant).toBe('success');
       await waitFor(() =>
-        expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('button', { name: remove })).not.toBeInTheDocument(),
       );
     },
   );
@@ -189,8 +202,8 @@ describe('Deleting an entry of the care and safety registers', () => {
     });
     renderScreen(<RoutesSection canManage />);
 
-    await user.click(await screen.findByRole('button', { name: "Supprimer l'arrêt Ariana" }));
-    const dialog = screen.getByRole('dialog', { name: "Supprimer l'arrêt Ariana ?" });
+    await user.click(await screen.findByRole('button', { name: 'Supprimer : Ariana' }));
+    const dialog = screen.getByRole('dialog', { name: "Supprimer l'arrêt « Ariana » ?" });
     expect(dialog).toHaveTextContent(/restent sur « Ligne Nord »/);
     expect(removed).toEqual([]);
 
@@ -207,7 +220,7 @@ describe('Deleting an entry of the care and safety registers', () => {
     });
     renderScreen(<RoutesSection canManage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer' }));
+    await user.click(await screen.findByRole('button', { name: 'Supprimer : Ligne Nord' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
     await waitFor(() => expect(lastToast()?.variant).toBe('error'));

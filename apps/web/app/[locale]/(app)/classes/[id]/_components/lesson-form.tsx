@@ -1,13 +1,12 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { z } from 'zod';
 
 import { NoSubjectHint } from '@/components/classes/no-subject-hint';
-import { DAYS } from '@/components/classes/timetable-grid';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,12 +15,17 @@ import { ApiError } from '@/lib/api/http';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { say } from '@/lib/validation/say';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { NO_SUBJECT, SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
+import { SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
 import { useClassChoices, type ClassChoices } from './use-class-choices';
 
-const MISSING = 'À renseigner.';
+/** From Monday to Sunday. */
+const WEEK = [1, 2, 3, 4, 5, 6, 7];
 const MAX_SUBJECT_LENGTH = 80;
 const MAX_ROOM_LENGTH = 50;
 const ROOM_TAKEN = 'ROOM_ALREADY_USED';
@@ -29,15 +33,15 @@ const ROOM_TAKEN = 'ROOM_ALREADY_USED';
 const lessonSchema = z
   .object({
     dayOfWeek: z.coerce.number(),
-    periodStart: z.string().min(1, MISSING),
-    periodEnd: z.string().min(1, MISSING),
-    subject: z.string().trim().min(1, MISSING).max(MAX_SUBJECT_LENGTH),
+    periodStart: z.string().min(1),
+    periodEnd: z.string().min(1),
+    subject: z.string().trim().min(1).max(MAX_SUBJECT_LENGTH),
     teacherUserId: z.string(),
     room: z.string().trim().max(MAX_ROOM_LENGTH),
   })
   .refine(({ periodStart, periodEnd }) => periodStart < periodEnd, {
     path: ['periodEnd'],
-    message: 'La fin doit venir après le début.',
+    ...say('endBeforeStart'),
   });
 type LessonValues = z.infer<typeof lessonSchema>;
 
@@ -72,11 +76,16 @@ interface FieldsProps {
 }
 
 function Fields({ classId, choices, onDone }: FieldsProps) {
+  const t = useSchoolTexts('schedule');
+  const tClasses = useSchoolTexts('classes');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const errorText = useErrorMessage();
-  const terms = useSchoolTerms();
+  const { weekdayTitle } = useFormats();
+  const { isKindergarten } = useSchoolTerms();
   const add = useAddLesson(classId, onDone);
   const { register, handleSubmit, formState } = useForm<LessonValues>({
-    resolver: zodResolver(lessonSchema),
+    resolver: useSchemaResolver(lessonSchema),
     defaultValues: FIRST_LESSON,
   });
   const { errors } = formState;
@@ -90,19 +99,19 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
       onSubmit={submit()}
       className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3"
     >
-      <FormField label="Jour">
+      <FormField label={tField('day')}>
         <select className={SELECT} {...register('dayOfWeek')}>
-          {DAYS.map((day, index) => (
-            <option key={day} value={index + 1}>
-              {day}
+          {WEEK.map((dayOfWeek) => (
+            <option key={dayOfWeek} value={dayOfWeek}>
+              {weekdayTitle(dayOfWeek)}
             </option>
           ))}
         </select>
       </FormField>
-      <FormField label="Début" error={errors.periodStart?.message}>
+      <FormField label={tField('start')} error={errors.periodStart?.message}>
         <Input type="time" required {...register('periodStart')} />
       </FormField>
-      <FormField label="Fin" error={errors.periodEnd?.message}>
+      <FormField label={tField('end')} error={errors.periodEnd?.message}>
         <Input type="time" required {...register('periodEnd')} />
       </FormField>
       <SubjectField
@@ -110,18 +119,18 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
         error={errors.subject?.message}
         field={register('subject')}
       />
-      <FormField label={terms.teacher}>
+      <FormField label={tField('teacher')}>
         <select className={SELECT} {...register('teacherUserId')}>
-          <option value="">Personne pour le moment</option>
+          <option value="">{t('nobodyYet')}</option>
           <TeacherOptions teachers={choices.teachers} />
         </select>
       </FormField>
-      <FormField label="Salle" error={errors.room?.message}>
-        <Input maxLength={MAX_ROOM_LENGTH} placeholder="Salle 12" {...register('room')} />
+      <FormField label={tField('room')} error={errors.room?.message}>
+        <Input maxLength={MAX_ROOM_LENGTH} placeholder={t('roomExample')} {...register('room')} />
       </FormField>
       <div className="space-y-3 sm:col-span-full">
-        {choices.subjects.length === 0 && !terms.isKindergarten && (
-          <NoSubjectHint>{NO_SUBJECT}</NoSubjectHint>
+        {choices.subjects.length === 0 && !isKindergarten && (
+          <NoSubjectHint>{tClasses('noSubject')}</NoSubjectHint>
         )}
         {add.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -130,7 +139,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={add.isPending}>
-            {add.isPending ? 'Ajout…' : 'Ajouter le cours'}
+            {add.isPending ? tCommon('adding') : t('addLesson')}
           </Button>
           {isRoomTaken && (
             <Button
@@ -139,7 +148,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
               disabled={add.isPending}
               onClick={submit({ allowRoomConflict: true })}
             >
-              Partager la salle
+              {t('shareRoom')}
             </Button>
           )}
         </div>
@@ -155,13 +164,16 @@ interface SubjectFieldProps extends Pick<ClassChoices, 'subjects'> {
 
 /** A nursery has activities rather than subjects: they are written as the school calls them. */
 function SubjectField({ subjects, field, error }: SubjectFieldProps) {
+  const t = useTranslations('schedule');
+  const tCommon = useTranslations('common');
+  const tField = useTranslations('fields');
   const { isKindergarten } = useSchoolTerms();
   const suggestions = useId();
   if (!isKindergarten) {
     return (
-      <FormField label="Matière" error={error}>
+      <FormField label={tField('subject')} error={error}>
         <select required className={SELECT} {...field}>
-          <option value="">Choisir…</option>
+          <option value="">{tCommon('choose')}</option>
           <SubjectOptions subjects={subjects} />
         </select>
       </FormField>
@@ -169,12 +181,12 @@ function SubjectField({ subjects, field, error }: SubjectFieldProps) {
   }
   return (
     <>
-      <FormField label="Activité" error={error}>
+      <FormField label={t('activity')} error={error}>
         <Input
           required
           list={suggestions}
           maxLength={MAX_SUBJECT_LENGTH}
-          placeholder="Motricité"
+          placeholder={t('activityExample')}
           {...field}
         />
       </FormField>

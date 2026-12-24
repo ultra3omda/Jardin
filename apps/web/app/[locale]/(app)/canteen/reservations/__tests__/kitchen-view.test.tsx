@@ -124,8 +124,8 @@ describe('Repas du jour, vus par la cuisine', () => {
     const row = await rowOf('Lina Ben Ali');
 
     expect(row).toHaveTextContent('Halal : Son propre pain');
-    expect(row).toHaveTextContent('Allergie : Arachides (fiche régime, dossier médical)');
-    expect(row).toHaveTextContent('Restriction : Pas de fruits à coque (dossier médical)');
+    expect(row).toHaveTextContent('Allergie : Arachides (fiche régime, dossier de santé)');
+    expect(row).toHaveTextContent('Restriction : Pas de fruits à coque (dossier de santé)');
   });
 
   it('names the children and the dishes to check before serving', async () => {
@@ -157,7 +157,7 @@ describe('Repas du jour, vus par la cuisine', () => {
     openKitchen();
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('2 repas : 1 Standard et 1 Halal'),
+      expect(screen.getByRole('status')).toHaveTextContent('2 repas : 1 Standard, 1 Halal'),
     );
   });
 
@@ -167,7 +167,7 @@ describe('Repas du jour, vus par la cuisine', () => {
     expect(within(await rowOf('Adam Mansour')).queryByRole('button')).not.toBeInTheDocument();
     expect(
       within(await rowOf('Élyes Zouari')).getByRole('button', {
-        name: 'Réserver pour Élyes Zouari',
+        name: 'Réserver : Élyes Zouari',
       }),
     ).toBeEnabled();
   });
@@ -216,17 +216,14 @@ describe('Réserver pour une classe', () => {
   }
 
   it.each([
-    [
-      { created: 28, alreadyReserved: 0, cancelled: 0, total: 28 },
-      '28 repas réservés pour 28 élèves.',
-    ],
+    [{ created: 28, alreadyReserved: 0, cancelled: 0, total: 28 }, '28 repas réservés.'],
     [
       { created: 1, alreadyReserved: 23, cancelled: 4, total: 28 },
-      "1 repas réservé pour 28 élèves : 23 l'étaient déjà, 4 annulés n'ont pas été modifiés.",
+      '1 repas réservé. 23 élèves en avaient déjà un. 4 repas annulés restent annulés.',
     ],
     [
       { created: 0, alreadyReserved: 27, cancelled: 1, total: 28 },
-      "0 repas réservé pour 28 élèves : 27 l'étaient déjà, 1 annulé n'a pas été modifié.",
+      '0 repas réservé. 27 élèves en avaient déjà un. 1 repas annulé reste annulé.',
     ],
   ])('says what was booked and what was left alone: %j', async (booked, sentence) => {
     const { user } = openKitchen({ meals: [LINA], booked });
@@ -241,7 +238,7 @@ describe('Réserver pour une classe', () => {
     const { user } = openKitchen({ meals: [] });
     await chooseClass(user);
 
-    await user.click(screen.getByRole('button', { name: 'Réserver pour Nour Trabelsi' }));
+    await user.click(screen.getByRole('button', { name: 'Réserver : Nour Trabelsi' }));
 
     const message = fr.errors.status['404'];
     await waitFor(() => expect(lastToast()).toMatchObject({ variant: 'error', message }));
@@ -252,9 +249,9 @@ describe('Réserver pour une classe', () => {
     const { user } = openKitchen({ meals: [], book });
     await chooseClass(user);
 
-    await user.click(screen.getByRole('button', { name: 'Réserver pour Nour Trabelsi' }));
+    await user.click(screen.getByRole('button', { name: 'Réserver : Nour Trabelsi' }));
     await waitFor(() => expect(lastToast()).toMatchObject({ variant: 'error' }));
-    await user.click(screen.getByRole('button', { name: 'Réserver pour Lina Ben Ali' }));
+    await user.click(screen.getByRole('button', { name: 'Réserver : Lina Ben Ali' }));
 
     await waitFor(() => expect(lastToast()).toMatchObject({ message: 'Repas réservé.' }));
     const shown = useToastStore.getState().toasts.map(({ variant }) => variant);

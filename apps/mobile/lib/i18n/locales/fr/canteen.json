@@ -45,8 +45,8 @@
   "restriction": "Restriction",
   "places": {
     "MEAL_PLAN": "fiche régime",
-    "HEALTH_RECORD": "dossier médical",
-    "DIETARY_RESTRICTIONS": "dossier médical"
+    "HEALTH_RECORD": "dossier de santé",
+    "DIETARY_RESTRICTIONS": "dossier de santé"
   },
   "toCheck": "À vérifier : {{dishes}}",
   "tabs": {
@@ -95,5 +95,5 @@
   "notesExample": "Précisions éventuelles",
   "removeDiet": "Supprimer ce régime",
   "removeDietQuestion": "Supprimer le régime de {{name}} ?",
-  "dietLost": "La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées."
+  "dietLost": "La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier de santé restent affichées."
 }

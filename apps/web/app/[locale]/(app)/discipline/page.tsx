@@ -15,18 +15,16 @@ import {
   DISCIPLINE_KEY,
   listDiscipline,
   type DisciplineIncident,
-  type IncidentPage,
   type IncidentStatus,
 } from '@/lib/api/discipline';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { IncidentDialog } from './incident-dialog';
 import { IncidentRemoval, IncidentResolution } from './incident-question';
 import { IncidentTable, type IncidentAction } from './incident-table';
 
 const PAGE_SIZE = 25;
-
-const STATUSES: Record<IncidentStatus, string> = { OPEN: 'En cours', RESOLVED: 'Résolus' };
 
 interface Shown {
   status: IncidentStatus | '';
@@ -36,6 +34,8 @@ interface Shown {
 /** The incidents of the school; for a parent, those of their children. */
 export default function DisciplinePage() {
   const t = useTranslations('discipline');
+  const tField = useTranslations('fields');
+  const { list } = useFormats();
   const role = useAuthStore((s) => s.user?.role);
   const isDirection = role === 'SCHOOL_ADMIN';
   const canReport = isDirection || role === 'TEACHER';
@@ -44,28 +44,32 @@ export default function DisciplinePage() {
   const { data, isLoading, refetch } = useResource([...DISCIPLINE_KEY, status, page], (token) =>
     listDiscipline(token, { status, page, pageSize: PAGE_SIZE }),
   );
-  const summary = useLastKnown(data && summaryOf(data));
+  const counts = useLastKnown(data);
+  const summary =
+    counts &&
+    `${list([
+      t('openCount', { count: counts.openCount }),
+      t('resolvedCount', { count: counts.resolvedCount }),
+    ])}.`;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Discipline"
+        title={t('title')}
         description={summary}
-        actions={
-          canReport && <Button onClick={() => setReporting(true)}>Signaler un incident</Button>
-        }
+        actions={canReport && <Button onClick={() => setReporting(true)}>{t('report')}</Button>}
       />
       <FilterSelect
-        label="Statut"
+        label={tField('status')}
         value={status}
-        all="Tous les statuts"
-        options={STATUSES}
+        all={tField('allStatuses')}
+        options={{ OPEN: t('status.OPEN'), RESOLVED: t('status.RESOLVED') }}
         onChange={(chosen) => setShown({ status: chosen, page: 1 })}
       />
       {isLoading ? (
         <TableSkeleton rows={5} cols={6} />
       ) : !data ? (
-        <ErrorRetry message="Impossible de charger les incidents." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
         <NoIncident status={status} />
       ) : (
@@ -85,27 +89,22 @@ export default function DisciplinePage() {
   );
 }
 
-/** What was last said stays in view while something else is loading. */
-function useLastKnown(text: string | undefined): string | undefined {
-  const [known, setKnown] = useState(text);
-  if (text !== undefined && text !== known) setKnown(text);
-  return text ?? known;
+/** What was last read stays in view while something else is loading. */
+function useLastKnown<T>(value: T | undefined): T | undefined {
+  const [known, setKnown] = useState(value);
+  if (value !== undefined && value !== known) setKnown(value);
+  return value ?? known;
 }
 
-function summaryOf({ openCount, resolvedCount }: IncidentPage): string {
-  const open = `${openCount} incident${openCount > 1 ? 's' : ''} en cours`;
-  return `${open}, ${resolvedCount} résolu${resolvedCount > 1 ? 's' : ''}.`;
-}
+const NONE = { OPEN: 'noneOpen', RESOLVED: 'noneResolved', '': 'none' } as const;
 
 function NoIncident({ status }: { status: IncidentStatus | '' }) {
-  const kind = { OPEN: ' en cours', RESOLVED: ' résolu', '': '' }[status];
+  const t = useTranslations('discipline');
   return (
     <EmptyState
       icon={<Inbox className="h-8 w-8" aria-hidden="true" />}
-      title={`Aucun incident${kind}`}
-      description={
-        status ? 'Choisissez un autre statut pour voir les autres.' : "Rien n'a été signalé."
-      }
+      title={t(NONE[status])}
+      description={t(status ? 'otherStatus' : 'noneText')}
     />
   );
 }

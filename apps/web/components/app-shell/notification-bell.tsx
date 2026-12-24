@@ -7,6 +7,7 @@ import { NotificationRow } from '@/components/notifications/notification-row';
 import {
   useMarkAsRead,
   useNotifications,
+  useOpenNotification,
   useUnreadNotifications,
 } from '@/components/notifications/use-notifications';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -112,7 +113,7 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
         </div>
       </div>
       <div className="max-h-[min(360px,60vh)] overflow-y-auto">
-        <LatestNotifications />
+        <LatestNotifications onLeave={onClose} />
       </div>
       <div className="border-t border-paper-100 text-center">
         <Link
@@ -127,9 +128,10 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
   );
 }
 
-function LatestNotifications() {
+/** `onLeave`: the chosen one opens a page, which the panel must not cover. */
+function LatestNotifications({ onLeave }: { onLeave: () => void }) {
   const { data, isError, refetch } = useNotifications({ limit: LATEST });
-  const { markRead } = useMarkAsRead();
+  const open = useOpenNotification();
 
   if (isError && !data) {
     return (
@@ -158,7 +160,8 @@ function LatestNotifications() {
             compact
             notification={notification}
             onOpen={() => {
-              if (!notification.readAt) markRead(notification.id);
+              open(notification);
+              if (notification.destination) onLeave();
             }}
           />
         </li>

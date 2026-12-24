@@ -60,6 +60,7 @@ describe('what a form says of a field it refuses', () => {
     ],
     ['not in the list', z.enum(['A', 'B']), '', 'Faites un choix dans la liste.'],
     ['without any choice', z.array(z.string()).min(1), [], 'Choisissez au moins un élément.'],
+    ['with too many choices', z.array(z.string()).max(1), ['A', 'B'], 'Choisissez-en 1 au plus.'],
     ['an amount left empty', z.number(), Number.NaN, 'Écrivez un nombre.'],
     ['a number that is text', z.coerce.number(), 'douze', 'Écrivez un nombre.'],
     ['a part of a minute', z.number().int(), 1.5, 'Écrivez un nombre entier.'],

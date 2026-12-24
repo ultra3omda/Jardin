@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AppointmentNotices } from './appointment-notices.service';
+import { AppointmentSlotsService } from './appointment-slots.service';
+import { AppointmentViews } from './appointment-views.service';
 import { AppointmentsController } from './appointments.controller';
 import { AppointmentsService } from './appointments.service';
 
@@ -8,6 +11,6 @@ import { AppointmentsService } from './appointments.service';
 @Module({
   imports: [NotificationsModule],
   controllers: [AppointmentsController],
-  providers: [AppointmentsService],
+  providers: [AppointmentsService, AppointmentSlotsService, AppointmentViews, AppointmentNotices],
 })
 export class AppointmentsModule {}

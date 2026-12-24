@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, frenchTab, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
+import type { AuthTenant } from '@/lib/auth/types';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { ChildDetail } from '../[id]/child-detail';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
@@ -95,6 +97,19 @@ describe('The page of a child, for their parents', () => {
     expect(screen.queryByText('Musique')).not.toBeInTheDocument();
     expect(screen.getByText('Trimestre 1 2026-2027')).toBeInTheDocument();
     expect(screen.getAllByText('14,50/20')).toHaveLength(2);
+  });
+
+  it('says nothing of marks in a kindergarten, which gives none', async () => {
+    fakeSchoolRoutes(FAMILY);
+    useAuthStore.setState({ tenant: { type: 'KINDERGARTEN' } as AuthTenant });
+    await openChild();
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Infos',
+      'Présences',
+    ]);
+    expect(screen.queryByText('Bulletins')).not.toBeInTheDocument();
+    expect(screen.getByText('Paiements')).toBeInTheDocument();
   });
 
   it('does not say that the child is unknown when the children could not be read', async () => {

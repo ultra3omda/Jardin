@@ -1,14 +1,11 @@
 'use client';
 
-import { formatDateTimeIn } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import { canBeShown, useSchoolTimeZone } from '@/lib/api/classroom';
-import {
-  OBSERVATION_CATEGORY_LABELS,
-  type Observation,
-  type ObservationCategory,
-} from '@/lib/api/observations';
+import { canBeShown } from '@/lib/api/classroom';
+import type { Observation, ObservationCategory } from '@/lib/api/observations';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 const CATEGORY_BADGE: Record<ObservationCategory, string> = {
   LANGAGE: 'bg-sky-100 text-sky-800',
@@ -29,10 +26,9 @@ export function ObservationCard({
   children?: ReactNode;
 }) {
   const { title, category, studentName, authorName, content, observedAt } = observation;
-  const at = formatDateTimeIn(useSchoolTimeZone(), new Date(observedAt), 'fr', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  });
+  const t = useTranslations('observations');
+  const { dayOf, list, time } = useFormats();
+  const at = [dayOf(observedAt, { dateStyle: 'long' }), time(observedAt)];
   return (
     <article
       aria-label={title}
@@ -43,13 +39,13 @@ export function ObservationCard({
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_BADGE[category]}`}
         >
-          {OBSERVATION_CATEGORY_LABELS[category]}
+          {t(`categories.${category}`)}
         </span>
       </div>
       <div>
         <p className="text-sm font-medium">{studentName}</p>
         <p className="text-xs text-muted-foreground">
-          {[at, authorName].filter(Boolean).join(' · ')}
+          {list(authorName ? [...at, authorName] : at)}
         </p>
       </div>
       <p className="whitespace-pre-line break-words text-sm text-ink-700">{content}</p>
@@ -61,6 +57,7 @@ export function ObservationCard({
 
 /** Each opens on its own, where it can be enlarged and kept. */
 function ObservationMedia({ observation: { title, media } }: { observation: Observation }) {
+  const t = useTranslations('observations');
   const shown = media.filter(({ url }) => canBeShown(url));
   if (shown.length === 0) return null;
   return (
@@ -77,12 +74,12 @@ function ObservationMedia({ observation: { title, media } }: { observation: Obse
               // eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known
               <img
                 src={url}
-                alt={`Photo ${index + 1} : ${title}`}
+                alt={t('photo', { number: index + 1, title })}
                 loading="lazy"
                 className="h-full w-full object-cover"
               />
             ) : (
-              `Voir le film ${index + 1}`
+              t('openFilm', { number: index + 1 })
             )}
           </a>
         </li>

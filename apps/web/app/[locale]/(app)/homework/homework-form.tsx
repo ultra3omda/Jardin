@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
@@ -19,7 +19,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import type { ClassGroup } from '@/lib/api/classroom';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { homeworkSchema, type HomeworkValues } from '@/lib/validation/homework.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { AttachmentField } from './attachment-field';
 
 const FIELD_CLASS =
@@ -55,9 +57,12 @@ export function HomeworkForm({
   onSubmit,
   onCancel,
 }: HomeworkFormProps) {
+  const t = useSchoolTexts('homework');
+  const tField = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const [isSending, setSending] = useState(false);
   const form = useForm<HomeworkValues>({
-    resolver: zodResolver(homeworkSchema),
+    resolver: useSchemaResolver(homeworkSchema),
     defaultValues: {
       classId: '',
       subjectId: '',
@@ -79,9 +84,9 @@ export function HomeworkForm({
           name="title"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Titre</FormLabel>
+              <FormLabel>{tField('title')}</FormLabel>
               <FormControl>
-                <Input placeholder="Exercices p. 42" {...field} />
+                <Input placeholder={t('titleExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -92,12 +97,12 @@ export function HomeworkForm({
           name="instructions"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Consigne</FormLabel>
+              <FormLabel>{t('instructions')}</FormLabel>
               <FormControl>
                 <textarea
                   rows={4}
                   className={FIELD_CLASS}
-                  placeholder="Ce que l'élève doit faire…"
+                  placeholder={t('instructionsExample')}
                   {...field}
                 />
               </FormControl>
@@ -110,7 +115,7 @@ export function HomeworkForm({
           name="dueDate"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Échéance</FormLabel>
+              <FormLabel>{t('dueDate')}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -126,10 +131,10 @@ export function HomeworkForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending || isSending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>
@@ -142,6 +147,9 @@ function ClassField({
   classes,
   isFollowed,
 }: { form: UseFormReturn<HomeworkValues> } & Pick<HomeworkFormProps, 'classes' | 'isFollowed'>) {
+  const t = useSchoolTexts('homework');
+  const tClasses = useSchoolTexts('classes');
+  const tField = useSchoolTexts('fields');
   return (
     <FormField
       control={form.control}
@@ -149,26 +157,19 @@ function ClassField({
       // Not RHF's own `disabled`: it would take the class out of the values.
       render={({ field }) => (
         <FormItem required>
-          <FormLabel>Classe</FormLabel>
+          <FormLabel>{tField('class')}</FormLabel>
           <FormControl>
             <ClassSelect
               {...field}
               className={FIELD_CLASS}
               groups={classes.groups}
-              noClass="Choisir une classe…"
+              noClass={tClasses('choose')}
               disabled={isFollowed}
             />
           </FormControl>
-          {isFollowed && (
-            <FormDescription>
-              La classe ne change plus : des rendus sont déjà notés.
-            </FormDescription>
-          )}
+          {isFollowed && <FormDescription>{t('classFixed')}</FormDescription>}
           {classes.isError && (
-            <ChoicesNotLoaded
-              message="Les classes n'ont pas pu être chargées."
-              onRetry={classes.refetch}
-            />
+            <ChoicesNotLoaded message={tClasses('notLoaded')} onRetry={classes.refetch} />
           )}
           <FormMessage />
         </FormItem>
@@ -181,16 +182,17 @@ function SubjectField({
   form,
   subjects,
 }: { form: UseFormReturn<HomeworkValues> } & Pick<HomeworkFormProps, 'subjects'>) {
+  const tField = useTranslations('fields');
   return (
     <FormField
       control={form.control}
       name="subjectId"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Matière</FormLabel>
+          <FormLabel>{tField('subject')}</FormLabel>
           <FormControl>
             <select className={FIELD_CLASS} {...field}>
-              <option value="">— Aucune —</option>
+              <option value="">{tField('noSubject')}</option>
               {subjects.options.map(({ id, name }) => (
                 <option key={id} value={id}>
                   {name}
@@ -199,10 +201,7 @@ function SubjectField({
             </select>
           </FormControl>
           {subjects.isError && (
-            <ChoicesNotLoaded
-              message="Les matières n'ont pas pu être chargées."
-              onRetry={subjects.refetch}
-            />
+            <ChoicesNotLoaded message={tField('subjectsNotLoaded')} onRetry={subjects.refetch} />
           )}
           <FormMessage />
         </FormItem>

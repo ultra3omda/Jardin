@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NotificationFanoutService } from '../notifications/notification-fanout.service';
-import type { NotificationsService } from '../notifications/notifications.service';
 import { AttendanceNoticesService } from './attendance-notices.service';
 import { FamilyNoticesService } from './classroom/family-notices.service';
 
@@ -42,11 +41,9 @@ function setUp({ unreachable }: { unreachable?: string } = {}) {
         if (parent === unreachable) await new Promise(() => undefined);
         told.push(`${parent}: absent`);
       },
+      fanoutAttendanceCorrection: async (_: string, parent: string) =>
+        void told.push(`${parent}: finally there`),
     } as unknown as NotificationFanoutService,
-    {
-      create: async (_: string, { userId }: { userId: string }) =>
-        void told.push(`${userId}: finally there`),
-    } as unknown as NotificationsService,
   );
   return { service, told };
 }

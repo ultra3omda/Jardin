@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   useDeleteGradePeriod,
@@ -9,27 +11,6 @@ import {
 import { useToast } from '@/lib/ui/use-toast';
 
 export type TermAction = 'close' | 'reopen' | 'delete';
-
-const TEXTS: Record<TermAction, { label: string; consequence: string; done: string }> = {
-  close: {
-    label: 'Clôturer',
-    consequence:
-      'Ses évaluations et ses notes ne pourront plus être modifiées. Vous pourrez la rouvrir si une correction est nécessaire.',
-    done: 'Période clôturée.',
-  },
-  reopen: {
-    label: 'Rouvrir',
-    consequence:
-      'Ses notes pourront de nouveau être modifiées. Un bulletin déjà généré ne change que si vous le générez à nouveau. La réouverture est enregistrée à votre nom.',
-    done: 'Période rouverte.',
-  },
-  delete: {
-    label: 'Supprimer',
-    consequence:
-      'Seule une période sans évaluation ni bulletin peut être supprimée. La suppression est définitive.',
-    done: 'Période supprimée.',
-  },
-};
 
 interface TermActionDialogProps {
   action: TermAction;
@@ -48,9 +29,11 @@ export function TermActionDialog({
   const update = useUpdateGradePeriod();
   const remove = useDeleteGradePeriod();
   const toast = useToast();
-  const { label, consequence, done } = TEXTS[action];
+  const t = useTranslations('terms');
+  const tCommon = useTranslations('common');
+  const name = `${term.name} ${term.schoolYear}`;
   const then = {
-    onSuccess: () => toast.success(done),
+    onSuccess: () => toast.success(t(`${action}Done`)),
     onError: onRefused,
     onSettled: onClose,
   };
@@ -62,9 +45,11 @@ export function TermActionDialog({
   return (
     <ConfirmDialog
       open
-      title={`${label} « ${term.name} ${term.schoolYear} » ?`}
-      description={consequence}
-      confirmLabel={label}
+      title={
+        action === 'delete' ? tCommon('deleteNamed', { name }) : t(`${action}Question`, { name })
+      }
+      description={t(`${action}Text`)}
+      confirmLabel={action === 'delete' ? tCommon('delete') : t(action)}
       destructive={action === 'delete'}
       loading={update.isPending || remove.isPending}
       onConfirm={confirm}

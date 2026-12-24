@@ -8,6 +8,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { Linking } from 'react-native';
 import AnnouncementsScreen from '@/app/(app)/messages/announcements';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Announcement } from '@/lib/api/announcements';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { UserRole } from '@/lib/auth/types';
@@ -33,14 +34,12 @@ const announcement = (title: string, change: Partial<Announcement> = {}): Announ
   ...change,
 });
 
-/** The API sends all of them to everyone, whatever their audience and date. */
-const ALL = [
+/** What the API lets a parent read: made for them, and published. */
+const FOR_PARENTS = [
   announcement('Sortie annulée demain'),
   announcement('Réunion des parents', { audience: 'PARENTS' }),
-  announcement('Conseil de classe', { audience: 'TEACHERS' }),
-  announcement('Planning du ménage', { audience: 'STAFF' }),
-  announcement('Fête de fin d’année', { publishAt: '2026-06-01T08:00:00.000Z' }),
 ];
+const PLANNED = announcement('Fête de fin d’année', { publishAt: '2026-06-01T08:00:00.000Z' });
 
 const openAs = async (role: UserRole) => {
   await openSession(sessionOf({ ...PARENT, role }, 'current'));
@@ -60,21 +59,52 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-it.each<[UserRole, string[]]>([
-  ['PARENT', ['Sortie annulée demain', 'Réunion des parents']],
-  ['TEACHER', ['Sortie annulée demain', 'Conseil de classe']],
-  ['STAFF', ['Sortie annulée demain', 'Planning du ménage']],
-  [
-    'SCHOOL_ADMIN',
-    ['Sortie annulée demain', 'Réunion des parents', 'Conseil de classe', 'Planning du ménage'],
-  ],
-])('shows a %s the announcements made to them, once published', async (role, titles) => {
-  installFakeApi({ [LIST]: () => json(200, { items: ALL, total: ALL.length }) });
+it('shows in full what the API lets this person read', async () => {
+  installFakeApi({ [LIST]: () => json(200, { items: FOR_PARENTS, total: 2 }) });
 
-  const screen = await openAs(role);
+  const screen = await openAs('PARENT');
 
-  expect(screen.allByRole('header').map((header) => header.children[0])).toEqual(titles);
+  expect(screen.allByRole('header').map((header) => header.children[0])).toEqual([
+    'Sortie annulée demain',
+    'Réunion des parents',
+  ]);
   expect(screen.shows('Texte complet : Sortie annulée demain')).toBe(true);
+  expect(screen.shows('11 mars 2026 · Nadia Ben Salah')).toBe(true);
+});
+
+it('lets a text in two languages run both ways', async () => {
+  const body = 'Départ à 8 h.\nالانطلاق على الساعة 8.';
+  const items = [announcement('Sortie', { body })];
+  installFakeApi({ [LIST]: () => json(200, { items, total: 1 }) });
+
+  const screen = await openAs('PARENT');
+
+  expect(screen.root.findByType(WrittenText).props.children).toBe(body);
+});
+
+it('says to the direction what is not published yet, when it will be and for whom', async () => {
+  installFakeApi({ [LIST]: () => json(200, { items: [PLANNED, ...FOR_PARENTS], total: 3 }) });
+
+  const screen = await openAs('SCHOOL_ADMIN');
+
+  expect(screen.texts()).toContain('Programmée pour le lundi 1 juin 2026 à 09:00');
+  expect(screen.texts().filter((text) => text.startsWith('Programmée'))).toHaveLength(1);
+  expect(screen.shows('Parents · 11 mars 2026')).toBe(true);
+});
+
+it('gives the older ones on demand', async () => {
+  const api = installFakeApi({
+    [LIST]: ({ query }) =>
+      json(200, { items: [announcement(`Annonce de la page ${query.page}`)], total: 30 }),
+  });
+  const screen = await openAs('PARENT');
+  expect(screen.shows('Annonce de la page 2')).toBe(false);
+
+  await screen.press('Afficher la suite');
+
+  expect(screen.shows('Annonce de la page 1')).toBe(true);
+  expect(screen.shows('Annonce de la page 2')).toBe(true);
+  expect(api.callsTo(LIST)).toHaveLength(2);
 });
 
 it('opens the document attached to a circular', async () => {
@@ -102,8 +132,7 @@ it('ignores a document whose address is not a web page', async () => {
 });
 
 it('says that there is none for this person', async () => {
-  const forTeachers = announcement('Conseil de classe', { audience: 'TEACHERS' });
-  installFakeApi({ [LIST]: () => json(200, { items: [forTeachers], total: 1 }) });
+  installFakeApi({ [LIST]: () => json(200, { items: [], total: 0 }) });
 
   const screen = await openAs('PARENT');
 
@@ -113,7 +142,7 @@ it('says that there is none for this person', async () => {
 it('says that they could not be loaded, and tries again on demand', async () => {
   let isDown = true;
   installFakeApi({
-    [LIST]: () => (isDown ? json(403, {}) : json(200, { items: ALL, total: ALL.length })),
+    [LIST]: () => (isDown ? json(403, {}) : json(200, { items: FOR_PARENTS, total: 2 })),
   });
   const screen = await openAs('PARENT');
   expect(screen.shows('Impossible de charger les annonces.')).toBe(true);

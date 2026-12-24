@@ -1,22 +1,24 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 
-const STEPS = ['Années', 'Correspondance', 'Vérification'];
+const STEPS = ['years', 'mapping', 'review'] as const;
 
 /** Where the direction is: `current` counts from 0. */
 export function Stepper({ current }: { current: number }) {
+  const t = useTranslations('promotion');
   return (
-    <ol className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Étapes du passage de classe">
-      {STEPS.map((label, index) => (
+    <ol className="flex flex-wrap gap-x-6 gap-y-2" aria-label={t('steps')}>
+      {STEPS.map((step, index) => (
         <li
-          key={label}
+          key={step}
           aria-current={index === current ? 'step' : undefined}
           className={index === current ? 'text-sm font-semibold' : 'text-sm text-muted-foreground'}
         >
-          {index + 1}. {label}
+          {index + 1}. {t(`step.${step}`)}
         </li>
       ))}
     </ol>
@@ -55,6 +57,7 @@ interface StepCardProps extends CardProps {
 }
 
 export function StepCard({ onBack, next, error, children, ...card }: StepCardProps) {
+  const t = useTranslations('common');
   return (
     <Card {...card}>
       {children}
@@ -66,7 +69,7 @@ export function StepCard({ onBack, next, error, children, ...card }: StepCardPro
       <div className="flex justify-between gap-2">
         {onBack ? (
           <Button type="button" variant="outline" onClick={onBack}>
-            Retour
+            {t('back')}
           </Button>
         ) : (
           <span />

@@ -14,12 +14,6 @@ export const DISCIPLINE_KEY = ['discipline'] as const;
 export type DisciplineSeverity = 'MINOR' | 'MAJOR' | 'SUSPENSION';
 export type IncidentStatus = 'OPEN' | 'RESOLVED';
 
-export const SEVERITY_LABELS: Record<DisciplineSeverity, string> = {
-  MINOR: 'Mineur',
-  MAJOR: 'Majeur',
-  SUSPENSION: 'Suspension',
-};
-
 export interface DisciplineIncident {
   id: string;
   studentId: string;

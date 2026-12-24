@@ -49,8 +49,8 @@ describe('Meals of the day in the kitchen', () => {
         'Menu du jeudi 15 octobre',
         'amandes, gluten',
         'Halal : poulet seulement',
-        'Allergie : Amandes (fiche régime, dossier médical)',
-        'Restriction : Sans lactose (dossier médical)',
+        'Allergie : Amandes (fiche régime, dossier de santé)',
+        'Restriction : Sans lactose (dossier de santé)',
         'À vérifier : Couscous royal (amandes), Gâteau aux amandes',
       ]),
     );

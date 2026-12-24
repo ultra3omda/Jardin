@@ -4,16 +4,16 @@ import { UserRole, type Prisma, type Tenant } from '@prisma/client';
 
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { ResendService } from '../common/email/resend.service';
+import { InviteEmail, inviteSubject } from '../common/email/templates/invite';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { SentInviteDto } from './dto/director-invitation.dto';
 import type { InviteTokenCreatedDto, InviteTokenStatus } from './dto/invite-token-response.dto';
-import { DirectorInvitationEmail } from './emails/director-invitation';
 import { InviteTokensService } from './invite-tokens.service';
 
 const INVITE_EXPIRES_IN_DAYS = 14;
 
 /** The school somebody is invited to direct. */
-export type InvitingSchool = Pick<Tenant, 'id' | 'name' | 'brand'>;
+export type InvitingSchool = Pick<Tenant, 'id' | 'name' | 'brand' | 'locale'>;
 
 /** Whoever invites, and where their request came from. */
 export interface InviteIssuer {
@@ -82,10 +82,11 @@ export class SchoolInvitationsService {
       tenantId: null,
       kind: 'school-invite',
       to: invite.invitedEmail,
-      subject: `Rejoignez ${school.name} sur Klasso`,
-      template: DirectorInvitationEmail({
+      subject: inviteSubject(school.locale, school.name),
+      template: InviteEmail({
+        locale: school.locale,
         inviterName: await this.nameOf(inviterId),
-        schoolName: school.name,
+        tenantName: school.name,
         brand: { ...DEFAULT_BRAND, ...brand },
         registerUrl: invite.url,
         expiresInDays: INVITE_EXPIRES_IN_DAYS,

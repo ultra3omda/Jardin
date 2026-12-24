@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useDeleteSubject, useUpdateSubject, type SchoolSubject } from '@/lib/api/subjects';
 import { useToast } from '@/lib/ui/use-toast';
@@ -16,6 +18,8 @@ export function RemoveSubjectDialog({
   onRefused,
   onClose,
 }: RemoveSubjectDialogProps): JSX.Element {
+  const t = useTranslations('subjects');
+  const tCommon = useTranslations('common');
   const update = useUpdateSubject();
   const remove = useDeleteSubject();
   const toast = useToast();
@@ -29,11 +33,11 @@ export function RemoveSubjectDialog({
     return (
       <ConfirmDialog
         open
-        title={`Archiver « ${name} » ?`}
-        description="Elle ne sera plus proposée pour les évaluations et les devoirs, ni rattachée à des enseignants. Ses notes sont gardées et comptent toujours dans les moyennes. Vous pourrez la restaurer."
-        confirmLabel="Archiver"
+        title={t('archiveQuestion', { name })}
+        description={t('archiveText')}
+        confirmLabel={t('archive')}
         loading={update.isPending}
-        onConfirm={() => update.mutate({ id, archived: true }, then('Matière archivée.'))}
+        onConfirm={() => update.mutate({ id, archived: true }, then(t('archived')))}
         onCancel={onClose}
       />
     );
@@ -41,12 +45,12 @@ export function RemoveSubjectDialog({
   return (
     <ConfirmDialog
       open
-      title={`Supprimer « ${name} » ?`}
-      description="Aucune évaluation ni aucun devoir ne s'en sert. La suppression est définitive."
-      confirmLabel="Supprimer"
+      title={tCommon('deleteNamed', { name })}
+      description={t('removeText')}
+      confirmLabel={tCommon('delete')}
       destructive
       loading={remove.isPending}
-      onConfirm={() => remove.mutate(id, then('Matière supprimée.'))}
+      onConfirm={() => remove.mutate(id, then(t('removed')))}
       onCancel={onClose}
     />
   );

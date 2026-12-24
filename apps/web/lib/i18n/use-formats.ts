@@ -25,6 +25,10 @@ export interface Formats {
   day: (isoDate: string, options?: DateOptions) => string;
   /** The same as a title says it: « jeudi 15 octobre 2026 ». */
   longDay: (isoDate: string) => string;
+  /** « lundi », for a sentence: 1 is Monday. */
+  weekday: (dayOfWeek: number) => string;
+  /** « Lundi », for a heading or a choice. */
+  weekdayTitle: (dayOfWeek: number) => string;
   /** The day of an instant, by the clock of the school. */
   dayOf: (instant: string, options?: DateOptions) => string;
   /** The hour of an instant, by the clock of the school. */
@@ -36,6 +40,10 @@ export interface Formats {
   /** An amount with its currency. The API sends some as text. */
   money: (amount: number | string, currency?: string) => string;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
+  /** A mark, a scale or a coefficient, as it was given: « 12,5 ». */
+  mark: (score: number) => string;
+  /** An average, always with two decimals as on the report card: « 12,50 ». */
+  average: (average: number | null) => string;
   /** « gluten, lait », with the comma of the language. */
   list: (items: readonly string[]) => string;
 }
@@ -46,19 +54,29 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     formatDateTimeIn('UTC', new Date(isoDate.slice(0, 10)), locale, options);
   const at = (instant: string, options: DateOptions) =>
     formatDateTimeIn(timeZone, new Date(instant), locale, options);
+  // The first of January 2024 was a Monday.
+  const weekday = (dayOfWeek: number) => day(`2024-01-0${dayOfWeek}`, { weekday: 'long' });
+  const withDecimals = (text: string) => (locale === 'en' ? text : text.replace('.', ','));
 
   return {
     day,
     longDay: (isoDate) => day(isoDate, LONG_DAY),
+    weekday,
+    weekdayTitle: (dayOfWeek) => asTitle(weekday(dayOfWeek), intlLocale),
     dayOf: (instant, options = DAY) => at(instant, options),
     time: (instant) => at(instant, TIME),
     moment: (instant) => at(instant, MOMENT),
     ago: (instant, now) => timeAgo(intlLocale, instant, now),
     money: (amount, currency) => formatMoney(Number(amount), currency, locale),
     number: (value, options) => value.toLocaleString(intlLocale, options),
+    mark: (score) => withDecimals(String(score)),
+    average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
     list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
   };
 }
+
+const asTitle = (text: string, intlLocale: string) =>
+  text.charAt(0).toLocaleUpperCase(intlLocale) + text.slice(1);
 
 function timeAgo(intlLocale: string, instant: string, now = Date.now()): string {
   const seconds = Math.floor((now - new Date(instant).getTime()) / 1000);

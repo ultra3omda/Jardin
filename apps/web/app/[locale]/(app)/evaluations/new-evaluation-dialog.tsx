@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal } from '@/components/ui/modal';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -19,6 +21,7 @@ export function NewEvaluationDialog({
   schoolClass,
   ...form
 }: NewEvaluationDialogProps): JSX.Element {
+  const t = useTranslations('evaluations');
   const classes = useGradedClasses({ enabled: !schoolClass });
   const subjects = useSubjects();
   const periods = useGradePeriods();
@@ -29,7 +32,7 @@ export function NewEvaluationDialog({
   return (
     <Modal
       open
-      title={schoolClass ? `Nouvelle évaluation — ${schoolClass.name}` : 'Nouvelle évaluation'}
+      title={schoolClass ? t('newIn', { name: schoolClass.name }) : t('new')}
       onClose={form.onClose}
       dismissible={false}
     >
@@ -37,7 +40,7 @@ export function NewEvaluationDialog({
         <TableSkeleton rows={4} cols={1} />
       ) : hasFailed ? (
         <ErrorRetry
-          message="Impossible de charger les classes, les matières et les périodes."
+          message={t('formNotLoaded')}
           onRetry={() => lists.filter((list) => list.isError).forEach((list) => list.refetch())}
         />
       ) : (

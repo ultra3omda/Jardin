@@ -2,6 +2,7 @@
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
@@ -12,6 +13,7 @@ import { listSubjects } from '@/lib/api/subjects';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   homeworkChanges,
@@ -47,11 +49,14 @@ export interface HomeworkDialogProps {
 }
 
 export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
+  const t = useTranslations('homework');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
   const toast = useToast();
   const classes = useTaughtClasses();
+  const tClasses = useSchoolTexts('classes');
   const subjects = useSubjectChoices(homework);
 
   const saving = useMutation({
@@ -61,31 +66,31 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
         : createHomework(requireToken(token), homeworkInput(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: HOMEWORK_KEY });
-      toast.success(homework ? 'Devoir enregistré.' : 'Devoir créé.');
+      toast.success(t(homework ? 'saved' : 'created'));
       onClose();
     },
   });
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal
-      open
-      title={homework ? 'Modifier le devoir' : 'Nouveau devoir'}
-      onClose={onClose}
-      dismissible={false}
-    >
+    <CrudModal open title={t(homework ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
       <HomeworkForm
         defaultValues={
           homework
             ? homeworkValues(homework)
             : { dueDate: dayAfter(isoDateIn(timeZone), USUAL_DELAY_DAYS) }
         }
-        submitLabel={homework ? 'Enregistrer' : 'Créer'}
+        submitLabel={tCommon(homework ? 'save' : 'create')}
         pending={saving.isPending}
-        notSaved={<NotSaved what="Le devoir n'est pas enregistré." error={saving.error} />}
+        notSaved={<NotSaved what={t('notSaved')} error={saving.error} />}
         classes={{
           ...classes,
-          groups: withClass(classes.groups, homework?.classId, homework?.className),
+          groups: withClass(
+            classes.groups,
+            tClasses('current'),
+            homework?.classId,
+            homework?.className,
+          ),
         }}
         subjects={subjects}
         isFollowed={(homework?.submissionCount ?? 0) > 0}

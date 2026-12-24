@@ -40,7 +40,7 @@ export function Composer({
           accessibilityRole="alert"
           style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
         >
-          Message non envoyé. Vérifiez votre réseau, puis réessayez.
+          {`Message non envoyé. ${send.error.message}`}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>

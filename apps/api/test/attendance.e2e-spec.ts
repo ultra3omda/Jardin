@@ -362,8 +362,8 @@ describe('Roll call (e2e)', () => {
       await record(LATE);
 
       const [, correction] = await school.noticesReach(mother.id, 2);
-      expect(correction!.title).toBe('Amine Ayari est finalement présent(e)');
-      expect(correction!.body).toContain('arrivé(e) en retard');
+      expect(correction!.title).toBe('Absence annulée pour Amine Ayari');
+      expect(correction!.body).toContain('avait seulement du retard');
     });
 
     it('says nothing when the child is simply present', async () => {

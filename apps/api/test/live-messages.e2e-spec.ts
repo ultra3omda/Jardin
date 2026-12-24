@@ -232,9 +232,12 @@ describe('Live messages (e2e)', () => {
         .expect(204);
       await write(writer!.accessToken, 'À demain').expect(201);
 
-      await harness.eventually(news, (count) => count > 1);
+      const mails = await harness.eventually(
+        () => harness.mailsTo(parent.email),
+        (sent) => sent.length > 1,
+      );
       expect(await news()).toBe(2);
-      expect(harness.mailsTo(parent.email)).toHaveLength(2);
+      expect(mails).toHaveLength(2);
     });
 
     it('takes nothing from a closed account whose token still lasts', async () => {

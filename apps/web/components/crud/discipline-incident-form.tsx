@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -16,12 +16,13 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
-import { SEVERITY_LABELS } from '@/lib/api/discipline';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   disciplineSchema,
   SEVERITIES,
   type DisciplineValues,
 } from '@/lib/validation/discipline.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const FIELD_CLASS =
   'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -47,8 +48,11 @@ export function DisciplineIncidentForm({
   onSubmit,
   onCancel,
 }: DisciplineIncidentFormProps) {
+  const t = useTranslations('discipline');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<DisciplineValues>({
-    resolver: zodResolver(disciplineSchema),
+    resolver: useSchemaResolver(disciplineSchema),
     defaultValues: {
       studentId: '',
       type: 'MINOR',
@@ -70,7 +74,7 @@ export function DisciplineIncidentForm({
             name="studentId"
             render={({ field: { value, onChange, ref } }) => (
               <FormItem required>
-                <FormLabel>Élève</FormLabel>
+                <FormLabel>{tField('student')}</FormLabel>
                 <FormControl>
                   <StudentPicker ref={ref} value={value} onChange={onChange} />
                 </FormControl>
@@ -84,12 +88,12 @@ export function DisciplineIncidentForm({
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gravité</FormLabel>
+              <FormLabel>{t('severityOf')}</FormLabel>
               <FormControl>
                 <select className={FIELD_CLASS} {...field}>
                   {SEVERITIES.map((severity) => (
                     <option key={severity} value={severity}>
-                      {SEVERITY_LABELS[severity]}
+                      {t(`severity.${severity}`)}
                     </option>
                   ))}
                 </select>
@@ -103,7 +107,7 @@ export function DisciplineIncidentForm({
           name="occurredAt"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Date</FormLabel>
+              <FormLabel>{tField('date')}</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -116,12 +120,12 @@ export function DisciplineIncidentForm({
           name="description"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{tField('description')}</FormLabel>
               <FormControl>
                 <textarea
                   rows={3}
                   className={FIELD_CLASS}
-                  placeholder="Bavardage répété en cours."
+                  placeholder={t('descriptionExample')}
                   {...field}
                 />
               </FormControl>
@@ -134,9 +138,9 @@ export function DisciplineIncidentForm({
           name="sanction"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Sanction</FormLabel>
+              <FormLabel>{t('sanction')}</FormLabel>
               <FormControl>
-                <Input placeholder="Avertissement oral" {...field} />
+                <Input placeholder={t('sanctionExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -145,10 +149,10 @@ export function DisciplineIncidentForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

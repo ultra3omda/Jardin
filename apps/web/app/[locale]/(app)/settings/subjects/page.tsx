@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Refusal } from '@/components/grades/refusal';
@@ -17,7 +18,7 @@ import { RemoveSubjectDialog } from './_components/remove-subject-dialog';
 import { SubjectModal } from './_components/subject-modal';
 import { SubjectsTable } from './_components/subjects-table';
 
-/** Settings › Matières: what is taught, and what each subject weighs in the averages. */
+/** Settings, Subjects: what is taught, and what each subject weighs in the averages. */
 export default function SubjectsSettingsPage() {
   return useDirectionOnly() ? <SubjectsSettings /> : null;
 }
@@ -27,6 +28,8 @@ type OpenDialog =
   | { kind: 'remove'; subject: SchoolSubject };
 
 function SubjectsSettings() {
+  const t = useTranslations('subjects');
+  const tField = useTranslations('fields');
   const { data, isError, refetch } = useSchoolSubjects();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [refusal, setRefusal] = useState<unknown>(null);
@@ -39,11 +42,11 @@ function SubjectsSettings() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Matières"
-        description="Le coefficient d'une matière compte dans la moyenne générale et sur les bulletins."
+        title={t('title')}
+        description={t('intro')}
         actions={
           <Button variant="accent" onClick={() => open({ kind: 'edit' })}>
-            Nouvelle matière
+            {t('new')}
           </Button>
         }
       />
@@ -55,7 +58,7 @@ function SubjectsSettings() {
           onRemove={(subject) => open({ kind: 'remove', subject })}
         />
       ) : isError ? (
-        <ErrorRetry message="Impossible de charger les matières." onRetry={refetch} />
+        <ErrorRetry message={tField('subjectsNotLoaded')} onRetry={refetch} />
       ) : (
         <TableSkeleton rows={5} cols={4} />
       )}
@@ -74,6 +77,7 @@ interface SubjectsProps {
 }
 
 function Subjects({ subjects, ...actions }: SubjectsProps) {
+  const t = useTranslations('subjects');
   const offered = subjects.filter(({ archivedAt }) => archivedAt === null);
   const archived = subjects.filter(({ archivedAt }) => archivedAt !== null);
   return (
@@ -83,8 +87,8 @@ function Subjects({ subjects, ...actions }: SubjectsProps) {
       ) : (
         <EmptyState
           icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
-          title="Aucune matière"
-          description="Ajoutez les matières enseignées pour pouvoir créer des évaluations."
+          title={t('none')}
+          description={t('noneHint')}
         />
       )}
       {archived.length > 0 && <ArchivedSubjects subjects={archived} />}

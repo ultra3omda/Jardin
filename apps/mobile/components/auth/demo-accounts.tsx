@@ -30,12 +30,10 @@ export function DemoAccounts({ onChoose, opening, isDisabled }: DemoAccountsProp
     >
       <Text
         style={{
-          fontSize: 10,
-          fontWeight: '700',
-          letterSpacing: 1,
+          fontSize: 13,
+          fontWeight: '600',
           color: colors.ink[500],
           textAlign: 'center',
-          textTransform: 'uppercase',
           marginBottom: 12,
         }}
       >

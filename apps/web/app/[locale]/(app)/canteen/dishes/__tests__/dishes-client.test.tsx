@@ -64,9 +64,26 @@ describe('Plats de la cantine', () => {
     ]);
   });
 
+  it('reads the commas of an Arabic keyboard: two allergens are not one', async () => {
+    const { user, writes } = openCatalogue([]);
+    await user.click(await screen.findByRole('button', { name: 'Nouveau plat' }));
+
+    await user.type(inDialog().getByLabelText('Nom du plat'), 'كسكسي');
+    await user.type(inDialog().getByLabelText('Ingrédients'), 'سميد، جزر');
+    await user.type(inDialog().getByLabelText('Allergènes'), 'غلوتين، حليب');
+    await user.click(inDialog().getByRole('button', { name: 'Créer le plat' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toEqual({
+      name: 'كسكسي',
+      ingredients: ['سميد', 'جزر'],
+      allergens: ['غلوتين', 'حليب'],
+    });
+  });
+
   it('corrects the allergens of a dish, down to none', async () => {
     const { user, writes } = openCatalogue([COUSCOUS]);
-    await user.click(await screen.findByRole('button', { name: 'Modifier Couscous royal' }));
+    await user.click(await screen.findByRole('button', { name: 'Modifier : Couscous royal' }));
 
     expect(inDialog().getByLabelText('Nom du plat')).toHaveValue('Couscous royal');
     expect(inDialog().getByLabelText('Ingrédients')).toHaveValue('semoule, agneau');
@@ -85,17 +102,17 @@ describe('Plats de la cantine', () => {
 
   it('asks for a name, and refuses one that the API would refuse', async () => {
     const { user, writes } = openCatalogue([COUSCOUS]);
-    await user.click(await screen.findByRole('button', { name: 'Modifier Couscous royal' }));
+    await user.click(await screen.findByRole('button', { name: 'Modifier : Couscous royal' }));
     const name = inDialog().getByLabelText('Nom du plat');
 
     await user.clear(name);
     await user.click(inDialog().getByRole('button', { name: 'Enregistrer' }));
-    expect(name).toHaveAccessibleDescription('Nom requis');
+    expect(name).toHaveAccessibleDescription('Ce champ est obligatoire.');
 
     await user.click(name);
     await user.paste('x'.repeat(121));
     await user.click(inDialog().getByRole('button', { name: 'Enregistrer' }));
-    expect(name).toHaveAccessibleDescription('120 caractères au maximum');
+    expect(name).toHaveAccessibleDescription('Écrivez 120 caractères au plus.');
     expect(writes).toEqual([]);
   });
 
@@ -113,7 +130,7 @@ describe('Plats de la cantine', () => {
 
   it('asks before removing a dish and says that the menus keep it', async () => {
     const { user, writes } = openCatalogue([COUSCOUS], () => null);
-    await user.click(await screen.findByRole('button', { name: 'Supprimer Couscous royal' }));
+    await user.click(await screen.findByRole('button', { name: 'Supprimer : Couscous royal' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Supprimer « Couscous royal » ?' });
     expect(dialog).toHaveTextContent(/menus qui le servent déjà le gardent/);
@@ -127,7 +144,7 @@ describe('Plats de la cantine', () => {
   it('puts a dish aside, and says why when it cannot', async () => {
     const { user, writes } = openCatalogue([COUSCOUS], () => refuse(404));
 
-    await user.click(await screen.findByRole('button', { name: 'Désactiver Couscous royal' }));
+    await user.click(await screen.findByRole('button', { name: 'Désactiver : Couscous royal' }));
 
     await waitFor(() => expect(lastToast()?.message).toBe(fr.errors.status['404']));
     expect(writes[0]).toMatchObject({ method: 'PATCH', body: { active: false } });

@@ -45,7 +45,7 @@ describe('Canteen of a parent', () => {
     expect(screen.texts()).toEqual(
       expect.arrayContaining([
         'Ce que la cantine sait de Lina',
-        'Allergie : Amandes (fiche régime, dossier médical)',
+        'Allergie : Amandes (fiche régime, dossier de santé)',
         'Couscous royal',
         'amandes, gluten',
         'À vérifier : Couscous royal (amandes), Gâteau aux amandes',

@@ -23,74 +23,118 @@ export interface AllergyWarning {
  * must declare, with the foods a canteen serves most.
  */
 const SAME_ALLERGEN = [
-  'gluten, blé, froment, seigle, orge, avoine, épeautre, farine, semoule, couscous, boulgour, pain, pizza, spaghetti, macaroni, cœliaque, غلوتين, قمح, سميد, كسكسي, خبز',
-  'lait, lactose, laitier, laitière, laitage, fromage, yaourt, beurre, crème, béchamel, ricotta, mozzarella, حليب, لبن, جبن, زبدة',
-  'œuf, omelette, mayonnaise, meringue, بيض',
-  'arachide, cacahuète, cacahouète, فول سوداني, كاكاوية',
-  'fruit coque, noix, noisette, amande, pistache, cajou, pécan, macadamia, مكسرات, لوز, جوز, بندق, فستق',
-  'poisson, thon, sardine, saumon, merlan, merlu, cabillaud, anchois, dorade, daurade, سمك, حوت, تونة',
-  'crustacé, crevette, crabe, homard, langouste, langoustine, جمبري, قمرون',
-  'mollusque, moule, huître, calamar, poulpe, seiche, escargot',
+  'gluten, blé, froment, seigle, orge, avoine, épeautre, farine, semoule, couscous, boulgour, frik, pain, sandwich, pizza, pâte, spaghetti, macaroni, nouille, vermicelle, lasagne, brik, biscuit, gâteau, crêpe, cœliaque, غلوتين, جلوتين, قمح, شعير, دقيق, فرينة, سميد, كسكسي, كسكس, برغل, فريك, خبز, بيتزا, مقرونة, مكرونة, معكرونة, سباغيتي, بريك, بسكويت, كعك',
+  'lait, lactose, laitier, laitière, laitage, fromage, yaourt, beurre, crème, béchamel, ricotta, mozzarella, flan, glace, حليب, لاكتوز, لكتوز, لبن, ألبان, رايب, ياغرت, ياغورت, زبادي, جبن, جبنة, أجبان, زبدة, كريمة, قشطة, بشاميل',
+  'œuf, omelette, mayonnaise, meringue, flan, crêpe, quiche, brik, ojja, بيض, بيضة, عظم, عظمة, مايونيز, عجة, بريك',
+  'arachide, cacahuète, cacahouète, فول سوداني, كاكاوية, كاكاويه, كاكويت',
+  'fruit coque, fruit sec, noix, noisette, amande, pistache, cajou, pécan, macadamia, nougat, praliné, مكسرات, فواكه جافة, لوز, جوز, بندق, بوفريوة, فستق, كاجو',
+  'poisson, thon, sardine, saumon, merlan, merlu, cabillaud, anchois, dorade, daurade, maquereau, سمك, أسماك, حوت, تونة, تن, سردين, سردينة, سلمون',
+  'crustacé, crevette, crabe, homard, langouste, langoustine, fruit mer, قشريات, جمبري, قمرون, كروفات, غلال بحر, فواكه بحر',
+  'mollusque, moule, huître, calamar, poulpe, seiche, escargot, fruit mer, حبار, كلمار, سبيا, قرنيط, أخطبوط, محار, غلال بحر, فواكه بحر',
   'soja, tofu, صويا, صوجا',
-  'sésame, tahiné, tahini, halva, chamia, سمسم, جلجلان',
+  'sésame, tahiné, tahini, houmous, halva, chamia, سمسم, جلجلان, طحينة, شامية',
   'moutarde, خردل',
-  'céleri, كرفس',
+  'céleri, كرفس, كلافس',
   'lupin, ترمس',
   'sulfite, bisulfite',
-].map((line) => line.split(', ').map((name) => wordsOf(name).join(' ')));
+].map((line) => line.split(', ').map((name) => lettersOf(name).map(inTheSingular)));
 
 /** Words that say nothing of what the pupil may not eat (singular, without accents). */
 const SMALL_WORDS = new Set(
-  (
-    'a au aux avec d dan de des du en et la l le les ne ou par pour san sur un une من في ' +
-    'eviter interdit interdite mange manger ' +
-    'allergie allergique intolerance intolerant intolerante severe grave leger legere trace ' +
-    'risque choc anaphylactique connu connue alimentaire tout toute tou produit base حساسية'
-  ).split(' '),
+  lettersOf(
+    'a au aux avec d dan de des du en et la l le les ne ou par pour san sur un une ' +
+      'eviter interdit interdite mange manger ' +
+      'allergie allergique intolerance intolerant intolerante severe grave leger legere trace ' +
+      'risque choc anaphylactique connu connue alimentaire tout toute tou produit base ' +
+      'من في على ضد مع أو دون بدون أي كل جميع لديه لديها عنده عندها ' +
+      'حساسية حساس حساسة تحسس شديد شديدة حادة مفرطة خفيفة بسيطة غذائية ' +
+      'منتجات مشتقات مشتقاته مشتقاتها أنواع يأكل تأكل يتناول تتناول ممنوع ممنوعة يمنع تجنب',
+  ),
 );
 
-const NO_ALLERGY = new Set('aucun aucune neant non pas ras rien signaler لا يوجد'.split(' '));
+const NO_ALLERGY = new Set(
+  lettersOf('aucun aucune neant non pas ras rien signaler لا ليس ليست يوجد توجد شيء'),
+);
 
-/** Words in the singular, without accents, case nor the Arabic article. */
-function wordsOf(text: string): string[] {
+/** Words as they are typed, without accents nor case. Arabic writes some letters in two ways. */
+function lettersOf(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/œ/g, 'oe')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ـ/g, '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .split(/[^\p{L}\p{N}]+/u)
-    .map((word) => (word.length > 3 ? word.replace(/[sx]$/, '').replace(/^ال/, '') : word))
     .filter(Boolean);
 }
 
-const tellingWordsOf = (text: string): string[] =>
-  wordsOf(text).filter((word) => !SMALL_WORDS.has(word));
+function inTheSingular(word: string): string {
+  return word.length > 3 ? word.replace(/[sx]$/, '') : word;
+}
+
+/** The ways to read one word of a text. */
+type Word = readonly string[];
+
+/**
+ * Arabic writes « and », « with », « for » and « the » as the first letters of the word that
+ * follows. Some of them may also be its own: every reading is kept.
+ */
+function readingsOf(word: string): Word {
+  if (!/^[\u0621-\u064a]/.test(word)) return [inTheSingular(word)];
+  const alone = word.startsWith('و') ? [word, word.slice(1)] : [word];
+  return alone
+    .flatMap((one) => [
+      one,
+      ...(one.startsWith('ال') ? [one.slice(2)] : []),
+      ...(one.startsWith('بال') ? [one.slice(3)] : []),
+      ...(one.startsWith('لل') ? [one.slice(1), one.slice(2)] : []),
+    ])
+    .filter((reading) => reading.length > 1);
+}
+
+const isOneOf = (names: ReadonlySet<string>, word: Word): boolean =>
+  word.some((reading) => names.has(reading));
+
+const tellingWordsOf = (text: string): Word[] =>
+  lettersOf(text)
+    .map(readingsOf)
+    .filter((word) => word.length > 0 && !isOneOf(SMALL_WORDS, word));
 
 /** True for an empty field, a dash, « Aucune allergie connue », « RAS »… */
 export function saysNothing(text: string): boolean {
-  return tellingWordsOf(text).every((word) => NO_ALLERGY.has(word));
+  return tellingWordsOf(text).every((word) => isOneOf(NO_ALLERGY, word));
 }
 
 interface Reading {
   /** Lines of `SAME_ALLERGEN` it names. */
   allergens: number[];
   /** The other words. */
-  words: string[];
+  words: readonly Word[];
+}
+
+/** The words that are left once a name is taken out; the same list when it is not there. */
+function without(words: readonly Word[], name: readonly string[]): readonly Word[] {
+  const at = words.findIndex((_, start) =>
+    name.every((part, index) => words[start + index]?.includes(part)),
+  );
+  return at < 0 ? words : without([...words.slice(0, at), ...words.slice(at + name.length)], name);
 }
 
 function read(text: string): Reading {
-  const told = tellingWordsOf(text).filter((word) => !NO_ALLERGY.has(word));
-  let rest = ` ${told.join(' ')} `;
-  const allergens = SAME_ALLERGEN.flatMap((names, line) => {
-    const named = names.filter((name) => rest.includes(` ${name} `));
-    for (const name of named) rest = rest.replaceAll(` ${name} `, ' ');
-    return named.length > 0 ? [line] : [];
-  });
-  return { allergens, words: rest.split(' ').filter(Boolean) };
+  const told = tellingWordsOf(text).filter((word) => !isOneOf(NO_ALLERGY, word));
+  return {
+    allergens: SAME_ALLERGEN.flatMap((names, line) =>
+      names.some((name) => without(told, name) !== told) ? [line] : [],
+    ),
+    words: SAME_ALLERGEN.flat().reduce(without, told as readonly Word[]),
+  };
 }
 
-const areAllIn = (words: string[], others: string[]): boolean =>
-  words.length > 0 && words.every((word) => others.includes(word));
+const areAllIn = (words: readonly Word[], others: readonly Word[]): boolean =>
+  words.length > 0 &&
+  words.every((word) => others.some((other) => other.some((reading) => word.includes(reading))));
 
 function nameTheSame(a: Reading, b: Reading): boolean {
   return (
@@ -102,7 +146,7 @@ function nameTheSame(a: Reading, b: Reading): boolean {
 
 /** « Arachides, lait et œufs » is three allergies. */
 const allergiesIn = (text: string): string[] =>
-  text.split(/\s*(?:[,;/\n•+|]|\bet\b|\bou\b)\s*/i).filter((part) => !saysNothing(part));
+  text.split(/\s*(?:[,;/\n•+|،؛]|\bet\b|\bou\b|\sأو\s)\s*/i).filter((part) => !saysNothing(part));
 
 /** Reads the dishes of a day once, then tells for each pupil the ones to check. */
 export function allergenWatch(dishes: ServedDish[]): (written: string[]) => AllergyWarning[] {

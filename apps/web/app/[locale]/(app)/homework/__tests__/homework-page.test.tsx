@@ -247,9 +247,11 @@ describe('The homework given by a teacher', () => {
     await press('Nouveau devoir');
     await press('Créer');
 
-    expect(await screen.findByText('Classe requise')).toBeTruthy();
-    expect(screen.getByText('Titre requis')).toBeTruthy();
-    expect(screen.getByText('Consigne requise')).toBeTruthy();
+    const form = within(screen.getByRole('dialog'));
+    await form.findAllByRole('alert');
+    for (const label of ['Classe', 'Titre', 'Consigne']) {
+      expect(form.getByLabelText(label)).toHaveAccessibleDescription('Ce champ est obligatoire.');
+    }
     expect(sent()).toEqual([]);
   });
 
@@ -263,7 +265,7 @@ describe('The homework given by a teacher', () => {
     await screen.findByText('Aucun devoir');
     await press('Nouveau devoir');
     expect((await screen.findByRole('alert')).textContent).toContain(
-      "Les classes n'ont pas pu être chargées.",
+      'Impossible de charger les classes.',
     );
 
     isDown = false;

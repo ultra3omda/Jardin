@@ -1,32 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchApi } from './client';
 
-/**
- * G8 — Calendrier scolaire (vacances, jours fériés, événements, examens,
- * réunions). Lecture pour tout rôle authentifié. Miroir de
- * apps/api/src/calendar/calendar.controller.ts (routes /api/calendar).
- *
- * Le GET est public à tous les rôles côté serveur ; le client le consomme tel
- * quel (read-only côté parent).
- */
+import { fetchApi } from './client';
+import { formatDay } from './school-day';
+
+/** The dates of the school: holidays, days off, events, exams and meetings. */
+
 export type CalendarEventType = 'VACATION' | 'HOLIDAY' | 'EVENT' | 'EXAM' | 'MEETING';
 
 export interface CalendarEvent {
   id: string;
   title: string;
   type: CalendarEventType;
+  /** Days, given as midnight in universal time. */
   startDate: string;
   endDate: string;
-  schoolYear: string;
   notes: string | null;
 }
 
-export const CALENDAR_KEYS = {
-  all: ['calendar'] as const,
-  byYear: (schoolYear: string) => ['calendar', schoolYear] as const,
-};
-
-const TYPE_LABELS: Record<CalendarEventType, string> = {
+export const EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {
   VACATION: 'Vacances',
   HOLIDAY: 'Jour férié',
   EVENT: 'Événement',
@@ -34,49 +25,26 @@ const TYPE_LABELS: Record<CalendarEventType, string> = {
   MEETING: 'Réunion',
 };
 
-const TYPE_COLORS: Record<CalendarEventType, string> = {
-  VACATION: '#02a896',
-  HOLIDAY: '#ff4318',
-  EVENT: '#f08d00',
-  EXAM: '#671bf0',
-  MEETING: '#3b82f6',
-};
+type EventDays = Pick<CalendarEvent, 'startDate' | 'endDate'>;
 
-export function calendarTypeLabel(type: CalendarEventType): string {
-  return TYPE_LABELS[type] ?? type;
+/** When an event is: a day, or from one to another. */
+export function eventDays({ startDate, endDate }: EventDays): string {
+  const [start, end] = [startDate, endDate].map((day) =>
+    formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' }),
+  );
+  return start === end ? start! : `Du ${start} au ${end}`;
 }
 
-export function calendarTypeColor(type: CalendarEventType): string {
-  return TYPE_COLORS[type] ?? '#475569';
+/** Whether its last day is before `today` (`YYYY-MM-DD`). */
+export function isOver({ endDate }: EventDays, today: string): boolean {
+  return endDate.slice(0, 10) < today;
 }
 
-function formatDay(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-}
-
-/**
- * Plage de dates lisible. Si début == fin (même jour), affiche un seul jour ;
- * sinon « du … au … ».
- */
-export function formatEventRange(startDate: string, endDate: string): string {
-  const start = formatDay(startDate);
-  const end = formatDay(endDate);
-  if (start === end) return start;
-  return `Du ${start} au ${end}`;
-}
-
-/**
- * Calendrier scolaire. Activé pour tout rôle authentifié. Le paramètre
- * schoolYear est optionnel : sans lui, le serveur renvoie l'année courante.
- */
-export function useCalendar(role: string | undefined, schoolYear?: string) {
-  const query = schoolYear ? `?schoolYear=${encodeURIComponent(schoolYear)}` : '';
+/** The events of the school year in progress, in the order of their dates. */
+export function useCalendar() {
   return useQuery({
-    queryKey: schoolYear ? CALENDAR_KEYS.byYear(schoolYear) : CALENDAR_KEYS.all,
-    queryFn: () => fetchApi<CalendarEvent[]>(`/api/calendar${query}`),
-    enabled: role !== undefined,
+    queryKey: ['calendar'],
+    queryFn: () => fetchApi<CalendarEvent[]>('/api/calendar'),
     staleTime: 60_000,
   });
 }

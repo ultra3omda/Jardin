@@ -334,7 +334,7 @@ describe('A new observation', () => {
     await userEvent.click(inDialog().getByRole('checkbox', { name: 'Visible par les parents' }));
     await press('Créer');
 
-    expect(await screen.findByText('Observation créée pour 2 élèves.')).toBeTruthy();
+    expect(await screen.findByText('2 observations créées.')).toBeTruthy();
     expect(sent()).toEqual([
       {
         to: 'POST /api/observations/bulk',
@@ -374,20 +374,27 @@ describe('A new observation', () => {
     await screen.findByText('Aucune observation');
     await press('Nouvelle observation');
     await press('Créer');
-    expect(await inDialog().findByText('Élève requis')).toBeTruthy();
-    expect(inDialog().getByText('Titre requis')).toBeTruthy();
-    expect(inDialog().getByText('Texte requis')).toBeTruthy();
+    await inDialog().findAllByRole('alert');
+    for (const label of ['Élève', 'Titre', 'Observation']) {
+      expect(inDialog().getByLabelText(label)).toHaveAccessibleDescription(
+        'Ce champ est obligatoire.',
+      );
+    }
 
     await press('Plusieurs élèves');
     await press('Créer');
-    expect(await inDialog().findByText('Classe requise')).toBeTruthy();
+    await waitFor(() =>
+      expect(inDialog().getByLabelText('Classe')).toHaveAccessibleDescription(
+        'Ce champ est obligatoire.',
+      ),
+    );
     await waitFor(() =>
       expect(inDialog().getByLabelText<HTMLSelectElement>(/Classe/).disabled).toBe(false),
     );
     await userEvent.selectOptions(inDialog().getByLabelText(/Classe/), 'c1');
     await press('Tout décocher');
     await press('Créer');
-    expect(await inDialog().findByText('Cochez au moins un élève')).toBeTruthy();
+    expect(await inDialog().findByText('Choisissez au moins un élément.')).toBeTruthy();
     expect(sent()).toEqual([]);
   });
 
@@ -401,7 +408,7 @@ describe('A new observation', () => {
     await screen.findByText('Aucune observation');
     await press('Nouvelle observation');
     await press('Plusieurs élèves');
-    await hearAlert("Les élèves n'ont pas pu être chargés.");
+    await hearAlert('Impossible de charger les élèves.');
 
     isDown = false;
     await press('Réessayer');

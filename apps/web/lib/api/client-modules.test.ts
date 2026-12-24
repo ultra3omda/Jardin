@@ -20,7 +20,6 @@ const DOORS = new Set([
  * this list when it is moved to the helpers, never add one.
  */
 const NOT_MOVED_YET = new Set([
-  'app/[locale]/(app)/announcements/page.tsx',
   'app/[locale]/(app)/payments/[id]/page.tsx',
   'app/[locale]/(app)/payments/page.tsx',
   'app/[locale]/(app)/settings/branding/logo-uploader.tsx',

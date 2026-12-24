@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -24,12 +24,14 @@ import {
   useUpsertActivityReport,
   type ActivityReport,
 } from '@/lib/api/activity-reports';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   activityReportSchema,
   reportValues,
   type ActivityReportValues,
 } from '@/lib/validation/activity-reports.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { ReportPhotosField } from './report-photos-field';
 import { useReportDownload } from './report-reader';
 
@@ -41,25 +43,27 @@ interface Props {
   onClose: () => void;
 }
 
-/** Editor for an activity's report (compte rendu) + PDF download. */
+/** Writes what an activity was like, and gives its PDF. */
 export function ActivityReportModal({ activity, onClose }: Props) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
   const { data, isLoading, refetch } = useActivityReport(activity.id);
 
   return (
     <CrudModal
       open
-      title={`Rapport : ${activity.name}`}
+      title={tCommon('labelled', { label: t('report'), value: activity.name })}
       onClose={onClose}
       // What was typed is not lost to a press around the panel.
       dismissible={data === undefined}
     >
       {isLoading ? (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-          Chargement du rapport…
+          {t('loadingReport')}
         </p>
       ) : data === undefined ? (
         // An empty form would replace the report that could not be read.
-        <ErrorRetry message="Impossible de charger le rapport." onRetry={refetch} />
+        <ErrorRetry message={t('reportNotLoaded')} onRetry={refetch} />
       ) : (
         <ReportForm activity={activity} report={data} onClose={onClose} />
       )}
@@ -68,11 +72,14 @@ export function ActivityReportModal({ activity, onClose }: Props) {
 }
 
 function ReportForm({ activity, report, onClose }: Props & { report: ActivityReport | null }) {
+  const t = useSchoolTexts('activities');
+  const tCommon = useTranslations('common');
+  const tField = useTranslations('fields');
   const toast = useToast();
   const [isSending, setSending] = useState(false);
   const saving = useUpsertActivityReport(activity.id);
   const form = useForm<ActivityReportValues>({
-    resolver: zodResolver(activityReportSchema),
+    resolver: useSchemaResolver(activityReportSchema),
     values: reportValues(report),
     // The report may have been read again since it was opened: what is typed stays.
     resetOptions: { keepDirtyValues: true },
@@ -83,7 +90,7 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
   function save(values: ActivityReportValues) {
     saving.mutate(values, {
       onSuccess: () => {
-        toast.success('Rapport enregistré.');
+        toast.success(t('reportSaved'));
         onClose();
       },
     });
@@ -95,8 +102,7 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
         {report && <PrintedReport activity={activity} />}
         {activity.participantCount === 0 && (
           <p className="rounded-lg border border-ambre-200 bg-ambre-50 p-3 text-sm text-navy-900">
-            Aucun élève n&apos;est inscrit à cette activité : aucun parent ne lira ce rapport.
-            Ajoutez les participants pour le partager.
+            {t('nobodyReads')}
           </p>
         )}
         <FormField
@@ -104,9 +110,9 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
           name="title"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Titre</FormLabel>
+              <FormLabel>{tField('title')}</FormLabel>
               <FormControl>
-                <Input placeholder="Sortie au musée" {...field} />
+                <Input placeholder={t('reportExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -117,13 +123,9 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
           name="summary"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Résumé</FormLabel>
+              <FormLabel>{t('summary')}</FormLabel>
               <FormControl>
-                <textarea
-                  className={TEXTAREA_CLASS}
-                  placeholder="Déroulé de l'activité, temps forts, observations…"
-                  {...field}
-                />
+                <textarea className={TEXTAREA_CLASS} placeholder={t('summaryExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -149,19 +151,19 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
                   checked={field.value}
                   onChange={(e) => field.onChange(e.target.checked)}
                 />
-                Visible par les parents des participants
+                {t('visible')}
               </label>
               <FormMessage />
             </FormItem>
           )}
         />
-        <NotSaved what="Le rapport n'est pas enregistré." error={saving.error} />
+        <NotSaved what={t('reportNotSaved')} error={saving.error} />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
-            Fermer
+            {tCommon('close')}
           </Button>
           <Button type="submit" disabled={saving.isPending || isSending}>
-            {saving.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            {tCommon(saving.isPending ? 'saving' : 'save')}
           </Button>
         </ModalActions>
       </form>
@@ -170,11 +172,13 @@ function ReportForm({ activity, report, onClose }: Props & { report: ActivityRep
 }
 
 function PrintedReport({ activity }: { activity: Activity }) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
   const download = useReportDownload(activity);
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ambre-200 bg-ambre-50 p-3">
-        <p className="text-xs text-muted-foreground">Le PDF reprend la version enregistrée.</p>
+        <p className="text-xs text-muted-foreground">{t('pdfHint')}</p>
         <Button
           type="button"
           variant="outline"
@@ -182,10 +186,10 @@ function PrintedReport({ activity }: { activity: Activity }) {
           onClick={() => download.mutate()}
           disabled={download.isPending}
         >
-          {download.isPending ? 'Préparation…' : 'Télécharger le PDF'}
+          {tCommon(download.isPending ? 'preparing' : 'downloadPdf')}
         </Button>
       </div>
-      <NotSaved what="Le PDF n'est pas téléchargé." error={download.error} />
+      <NotSaved what={tCommon('pdfNotDownloaded')} error={download.error} />
     </div>
   );
 }

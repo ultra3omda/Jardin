@@ -47,5 +47,25 @@
   "unsavedLost": "{count, plural, one {{count} cambio sin guardar: se perderá.} other {{count} cambios sin guardar: se perderán.}}",
   "changeWithoutSaving": "Cambiar sin guardar",
   "stay": "Quedarse",
-  "saving": "Guardando…"
+  "saving": "Guardando…",
+  "labelled": "{label}: {value}",
+  "label": "{label}:",
+  "saved": "Guardado",
+  "actions": "Acciones",
+  "shownOf": "{shown} de {total}",
+  "deleteNamed": "¿Eliminar «{name}»?",
+  "nothingMatches": "Nada coincide con esta elección.",
+  "clearToSeeAll": "Comprueba la ortografía o borra la búsqueda para volver a verlo todo.",
+  "downloadPdf": "Descargar el PDF",
+  "preparing": "Preparando…",
+  "pdfNotDownloaded": "El PDF no se ha descargado.",
+  "continue": "Continuar",
+  "adding": "Añadiendo…",
+  "newTab": "(pestaña nueva)",
+  "editNamed": "Editar «{name}»",
+  "reservedTo": {
+    "staff": "Esta página está reservada a la dirección y al personal.",
+    "staffAndParents": "Esta página está reservada a la dirección, al personal y a las familias."
+  },
+  "quoted": "«{text}»"
 }

@@ -1,8 +1,10 @@
 'use client';
 
 import { ClipboardList } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
+import { ListPagination } from '@/components/crud/list-pagination';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -22,6 +24,7 @@ const FIRST_PAGE = 1;
 type OpenDialog = { kind: 'new' } | { kind: 'edit' | 'delete'; evaluation: Evaluation };
 
 export default function EvaluationsPage() {
+  const t = useTranslations('evaluations');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const [filters, setFilters] = useState<EvaluationFilters>({ page: FIRST_PAGE });
@@ -31,12 +34,12 @@ export default function EvaluationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Évaluations"
-        description="Celles de cette année. Pour revoir une année passée, choisissez une de ses classes ou de ses périodes."
+        title={t('title')}
+        description={t('intro')}
         actions={
           canWrite && (
             <Button variant="accent" onClick={() => setDialog({ kind: 'new' })}>
-              + Nouvelle évaluation
+              {t('new')}
             </Button>
           )
         }
@@ -67,32 +70,23 @@ interface EvaluationListProps {
 }
 
 function EvaluationList({ filters, canWrite, onPage, onOpen }: EvaluationListProps) {
+  const t = useTranslations('evaluations');
   const { data, isError, refetch } = useEvaluations(filters);
-  const page = filters.page ?? FIRST_PAGE;
-  const pages = data ? Math.max(FIRST_PAGE, Math.ceil(data.total / data.pageSize)) : page;
-  // The last evaluation of the last page was deleted.
-  useEffect(() => {
-    if (page > pages) onPage(pages);
-  }, [page, pages, onPage]);
 
   if (!data) {
     return isError ? (
-      <ErrorRetry message="Impossible de charger les évaluations." onRetry={refetch} />
+      <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
     ) : (
       <TableSkeleton rows={5} cols={8} />
     );
   }
-  if (data.items.length === 0) {
+  if (data.total === 0) {
     const isFiltered = Boolean(filters.classId || filters.gradePeriodId || filters.subjectId);
     return (
       <EmptyState
         icon={<ClipboardList className="h-8 w-8" aria-hidden="true" />}
-        title="Aucune évaluation"
-        description={
-          isFiltered
-            ? 'Aucune évaluation ne correspond à ces choix.'
-            : 'Créez une évaluation pour commencer la saisie des notes.'
-        }
+        title={t('none')}
+        description={t(isFiltered ? 'noneFound' : 'createFirst')}
       />
     );
   }
@@ -104,46 +98,13 @@ function EvaluationList({ filters, canWrite, onPage, onOpen }: EvaluationListPro
         onEdit={(evaluation) => onOpen({ kind: 'edit', evaluation })}
         onDelete={(evaluation) => onOpen({ kind: 'delete', evaluation })}
       />
-      <Pages total={data.total} page={page} pages={pages} onPage={onPage} />
+      <ListPagination
+        page={filters.page ?? FIRST_PAGE}
+        pageSize={data.pageSize}
+        total={data.total}
+        counted={t('count', { count: data.total })}
+        onPage={onPage}
+      />
     </>
-  );
-}
-
-function Pages({
-  total,
-  page,
-  pages,
-  onPage,
-}: {
-  total: number;
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-}) {
-  if (pages === FIRST_PAGE) return null;
-  return (
-    <nav className="flex items-center justify-between text-sm" aria-label="Pagination">
-      <span className="text-muted-foreground">
-        {`${total} évaluations · page ${page}/${pages}`}
-      </span>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page === FIRST_PAGE}
-          onClick={() => onPage(page - 1)}
-        >
-          ← Précédent
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= pages}
-          onClick={() => onPage(page + 1)}
-        >
-          Suivant →
-        </Button>
-      </div>
-    </nav>
   );
 }

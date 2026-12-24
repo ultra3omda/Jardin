@@ -45,8 +45,8 @@
   "restriction": "Restriction",
   "places": {
     "MEAL_PLAN": "diet record",
-    "HEALTH_RECORD": "medical record",
-    "DIETARY_RESTRICTIONS": "medical record"
+    "HEALTH_RECORD": "health record",
+    "DIETARY_RESTRICTIONS": "health record"
   },
   "toCheck": "To check: {{dishes}}",
   "tabs": {
@@ -95,5 +95,5 @@
   "notesExample": "Anything else to know",
   "removeDiet": "Delete this diet",
   "removeDietQuestion": "Delete the diet of {{name}}?",
-  "dietLost": "The canteen will no longer see this diet or the allergies written here. Those of the medical record stay visible."
+  "dietLost": "The canteen will no longer see this diet or the allergies written here. Those of the health record stay visible."
 }

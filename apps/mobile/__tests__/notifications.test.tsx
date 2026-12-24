@@ -33,7 +33,7 @@ const INVOICE: AppNotification = {
   body: "Nouvelle facture d'un montant de 300 TND pour Lina Gharbi, à régler avant la fin du mois.",
   readAt: null,
   createdAt: AN_HOUR_AGO,
-  data: { studentName: 'Lina Gharbi', amount: 300 },
+  destination: { mobile: '/(app)/parent/payments' },
 };
 
 const ABSENCE: AppNotification = {
@@ -43,7 +43,7 @@ const ABSENCE: AppNotification = {
   body: 'Lina Gharbi a été absente le 11 mars 2026.',
   readAt: AN_HOUR_AGO,
   createdAt: AN_HOUR_AGO,
-  data: { studentName: 'Lina Gharbi', justified: false },
+  destination: { mobile: null },
 };
 
 const older = (index: number): AppNotification => ({
@@ -54,11 +54,10 @@ const older = (index: number): AppNotification => ({
 
 let stored: AppNotification[];
 
-/** As the API does today: any value of `unreadOnly`, even "false", hides what was read. */
 function listOf({ query }: ApiCall): Response {
   const page = Number(query.page ?? 1);
   const limit = Number(query.limit ?? 20);
-  const matching = 'unreadOnly' in query ? stored.filter((n) => !n.readAt) : stored;
+  const matching = query.unreadOnly === 'true' ? stored.filter((n) => !n.readAt) : stored;
   return json(200, {
     items: matching.slice((page - 1) * limit, page * limit),
     total: matching.length,
@@ -114,6 +113,25 @@ it('opens the screen a notification is about and keeps it in the list, marked as
   expect(screen.byRole('button', `Nouvelle facture. ${INVOICE.body} Il y a 1 h`)).toBeDefined();
 });
 
+it('leads a teacher to the appointments they manage', async () => {
+  const request: AppNotification = {
+    ...INVOICE,
+    type: 'APPOINTMENT',
+    title: 'Rendez-vous demandé',
+    body: 'Sami Gharbi demande un rendez-vous.',
+    destination: { mobile: '/(app)/manage/appointments' },
+  };
+  stored = [request];
+  await openSession(sessionOf({ ...PARENT, role: 'TEACHER' }, 'current'));
+  const screen = await openInbox();
+
+  await screen.press(`Non lue. Rendez-vous demandé. ${request.body} Il y a 1 h`);
+
+  expect(router.navigate).toHaveBeenCalledWith('/(app)/manage/appointments', {
+    withAnchor: false,
+  });
+});
+
 it('does not pretend that a notification with nothing to open is a button', async () => {
   const screen = await openInbox();
 
@@ -140,6 +158,18 @@ it('marks everything as read without emptying the list', async () => {
   expect(screen.allByRole('button', 'Tout marquer comme lu')).toHaveLength(0);
 });
 
+it('says that the notifications could not be marked as read', async () => {
+  installFakeApi({ [LIST]: listOf, 'POST /api/notifications/read-all': () => json(503, {}) });
+  const screen = await openInbox();
+
+  await screen.press('Tout marquer comme lu');
+
+  expect(screen.byRole('alert').props.children).toBe(
+    'Le serveur ne répond pas correctement. Réessayez dans quelques instants.',
+  );
+  expect(screen.allByRole('button', 'Tout marquer comme lu')).toHaveLength(1);
+});
+
 it('gives access to the oldest notifications', async () => {
   stored = Array.from({ length: 45 }, (_, index) => older(index));
   const screen = await openInbox();
@@ -150,6 +180,24 @@ it('gives access to the oldest notifications', async () => {
   expect(screen.shows('Notification 0')).toBe(true);
   expect(screen.shows('Notification 44')).toBe(true);
   expect(screen.allByRole('button', 'Voir les notifications précédentes')).toHaveLength(0);
+});
+
+it('says that the oldest notifications did not come, and gives them on a second try', async () => {
+  stored = Array.from({ length: 45 }, (_, index) => older(index));
+  let isDown = true;
+  installFakeApi({
+    [LIST]: (call) => (isDown && call.query.page === '2' ? json(403, {}) : listOf(call)),
+  });
+  const screen = await openInbox();
+
+  await screen.press('Voir les notifications précédentes');
+  expect(screen.shows("Les notifications précédentes n'ont pas pu être chargées.")).toBe(true);
+  expect(screen.shows('Notification 0')).toBe(true);
+
+  isDown = false;
+  await screen.press('Voir les notifications précédentes');
+  expect(screen.shows('Notification 44')).toBe(true);
+  expect(screen.allByRole('alert')).toHaveLength(0);
 });
 
 it('shows a new notification as soon as the badge announces it', async () => {

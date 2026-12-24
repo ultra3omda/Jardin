@@ -2,6 +2,9 @@ import { refuse } from '@/lib/api/__tests__/fake-school-api';
 
 type Notification = { id: string; title: string; readAt: string | null };
 
+/** Its reader has no page about it. */
+export const LEADS_NOWHERE = 'Information';
+
 /** The notifications of one person on the server: reading them there changes what it answers. */
 export function fakeNotifications(titles: string[], alreadyRead: string[] = []) {
   const items: Notification[] = titles.map((title, index) => ({
@@ -36,6 +39,7 @@ export function fakeNotifications(titles: string[], alreadyRead: string[] = []) 
             ...item,
             type: 'ANNOUNCEMENT',
             body: `Texte de : ${item.title}`,
+            destination: item.title === LEADS_NOWHERE ? null : { web: '/announcements' },
             createdAt: new Date().toISOString(),
           })),
           total: wanted.length,

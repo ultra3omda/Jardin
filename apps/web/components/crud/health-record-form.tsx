@@ -1,7 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
@@ -15,7 +15,9 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { healthRecordSchema, type HealthRecordValues } from '@/lib/validation/health.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface HealthRecordFormProps {
   defaultValues?: Partial<HealthRecordValues>;
@@ -27,32 +29,31 @@ export interface HealthRecordFormProps {
   onCancel: () => void;
 }
 
-interface TextField {
-  name: keyof HealthRecordValues;
-  label: string;
-  placeholder: string;
-  hint?: string;
-}
+const FIELDS = [
+  'bloodType',
+  'allergies',
+  'chronicConditions',
+  'medications',
+  'dietaryRestrictions',
+  'doctorName',
+  'doctorPhone',
+  'emergencyContactName',
+  'emergencyContactPhone',
+  'notes',
+] as const;
 
-const READ_BY_THE_KITCHEN = 'La cantine le voit avec chaque repas de cet élève.';
+/** The examples that no language changes. The name of a doctor needs none. */
+const SAME_EXAMPLES = {
+  bloodType: 'O+',
+  doctorName: undefined,
+  doctorPhone: '+216 …',
+  emergencyContactPhone: '+216 …',
+} as const;
 
-const TEXT_FIELDS: TextField[] = [
-  { name: 'bloodType', label: 'Groupe sanguin', placeholder: 'O+' },
-  { name: 'allergies', label: 'Allergies', placeholder: 'Arachides', hint: READ_BY_THE_KITCHEN },
-  { name: 'chronicConditions', label: 'Affections chroniques', placeholder: 'Asthme léger' },
-  { name: 'medications', label: 'Traitements', placeholder: 'Ventoline si besoin' },
-  {
-    name: 'dietaryRestrictions',
-    label: 'Régime alimentaire',
-    placeholder: 'Sans porc',
-    hint: READ_BY_THE_KITCHEN,
-  },
-  { name: 'doctorName', label: 'Médecin traitant', placeholder: 'Dr. Mansour' },
-  { name: 'doctorPhone', label: 'Téléphone médecin', placeholder: '+216 ...' },
-  { name: 'emergencyContactName', label: "Contact d'urgence", placeholder: 'Mère — Fatma' },
-  { name: 'emergencyContactPhone', label: "Téléphone d'urgence", placeholder: '+216 ...' },
-  { name: 'notes', label: 'Notes', placeholder: 'Informations complémentaires' },
-];
+const isTheSame = (name: string): name is keyof typeof SAME_EXAMPLES => name in SAME_EXAMPLES;
+
+const READ_BY_THE_KITCHEN: string[] = ['allergies', 'dietaryRestrictions'];
+const PHONES: string[] = ['doctorPhone', 'emergencyContactPhone'];
 
 export function HealthRecordForm({
   defaultValues,
@@ -62,8 +63,11 @@ export function HealthRecordForm({
   onSubmit,
   onCancel,
 }: HealthRecordFormProps) {
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<HealthRecordValues>({
-    resolver: zodResolver(healthRecordSchema),
+    resolver: useSchemaResolver(healthRecordSchema),
     defaultValues: {
       studentId: '',
       bloodType: '',
@@ -89,27 +93,34 @@ export function HealthRecordForm({
             name="studentId"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Élève</FormLabel>
-              <FormControl>
-                <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
-              </FormControl>
+                <FormLabel>{tField('student')}</FormLabel>
+                <FormControl>
+                  <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         )}
-        {TEXT_FIELDS.map((f) => (
+        {FIELDS.map((name) => (
           <FormField
-            key={f.name}
+            key={name}
             control={form.control}
-            name={f.name}
+            name={name}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{f.label}</FormLabel>
+                <FormLabel>{t(`fields.${name}`)}</FormLabel>
                 <FormControl>
-                  <Input placeholder={f.placeholder} {...field} value={field.value ?? ''} />
+                  <Input
+                    type={PHONES.includes(name) ? 'tel' : 'text'}
+                    placeholder={isTheSame(name) ? SAME_EXAMPLES[name] : t(`examples.${name}`)}
+                    {...field}
+                    value={field.value ?? ''}
+                  />
                 </FormControl>
-                {f.hint && <FormDescription>{f.hint}</FormDescription>}
+                {READ_BY_THE_KITCHEN.includes(name) && (
+                  <FormDescription>{t('readByKitchen')}</FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -117,10 +128,10 @@ export function HealthRecordForm({
         ))}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

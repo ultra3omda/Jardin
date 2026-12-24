@@ -30,12 +30,6 @@ const BASE = '/api/canteen';
 
 export type ReservationStatus = 'RESERVED' | 'CANCELLED' | 'SERVED';
 
-export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
-  RESERVED: 'Réservé',
-  CANCELLED: 'Annulé',
-  SERVED: 'Servi',
-};
-
 export interface Dish {
   id: string;
   name: string;
@@ -190,7 +184,10 @@ export async function setReservationStatus(
 
 // ─── Data layer : stats ──────────────────────────────────────────────────────
 
-export async function getCanteenStats(token: string, range: CanteenStatsRange): Promise<CanteenStats> {
+export async function getCanteenStats(
+  token: string,
+  range: CanteenStatsRange,
+): Promise<CanteenStats> {
   const qs = new URLSearchParams({ from: range.from, to: range.to });
   return apiFetch(`${BASE}/reservations/stats?${qs.toString()}`, token, { method: 'GET' });
 }
@@ -232,7 +229,11 @@ export function useReservations(
   filters: ReservationFilters = {},
   options?: { enabled?: boolean },
 ): UseResourceResult<Meal[]> {
-  return useResource(reservationsKey(filters), (token) => listReservations(token, filters), options);
+  return useResource(
+    reservationsKey(filters),
+    (token) => listReservations(token, filters),
+    options,
+  );
 }
 
 export function useCanteenStats(
@@ -240,11 +241,14 @@ export function useCanteenStats(
   to: string,
   options?: { enabled?: boolean },
 ): UseResourceResult<CanteenStats> {
-  return useResource(canteenStatsKey({ from, to }), (token) => getCanteenStats(token, { from, to }), options);
+  return useResource(
+    canteenStatsKey({ from, to }),
+    (token) => getCanteenStats(token, { from, to }),
+    options,
+  );
 }
 
 // ─── Write hooks ─────────────────────────────────────────────────────────────
-
 
 export function useCreateDish() {
   const token = useAuthStore((s) => s.accessToken);

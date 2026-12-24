@@ -1,3 +1,30 @@
 {
-  "count": "{count, plural, zero {لا توجد تسجيلات} one {تسجيل واحد} two {تسجيلان} few {{count} تسجيلات} many {{count} تسجيلًا} other {{count} تسجيل}}"
+  "count": "{count, plural, zero {لا توجد تسجيلات} one {تسجيل واحد} two {تسجيلان} few {{count} تسجيلات} many {{count} تسجيلًا} other {{count} تسجيل}}",
+  "status": {
+    "PRESENT": "حاضر",
+    "ABSENT": "غائب",
+    "LATE": "متأخر",
+    "EXCUSED": "غائب بعذر"
+  },
+  "title": "الحضور والغياب",
+  "intro": "{schoolType, select, kindergarten {سجّل الغائبين والمتأخرين ثم احفظ: بقية الأطفال حاضرون.} other {سجّل الغائبين والمتأخرين ثم احفظ: بقية التلاميذ حاضرون.}}",
+  "introRead": "{schoolType, select, kindergarten {اطّلع على مناداة كل مجموعة.} other {اطّلع على مناداة كل قسم.}}",
+  "noClassHint": "{schoolType, select, kindergarten {تتم المناداة مجموعة مجموعة: على الإدارة أن تُنشئ المجموعات أولًا.} other {تتم المناداة قسمًا قسمًا: على الإدارة أن تُنشئ الأقسام أولًا.}}",
+  "noStudentHint": "{schoolType, select, kindergarten {اختر مجموعة أخرى، أو أضف أطفالًا إلى هذه المجموعة من ملفاتهم.} other {اختر قسمًا آخر، أو أضف تلاميذ إلى هذا القسم من ملفاتهم.}}",
+  "leaveQuestion": "المغادرة دون حفظ المناداة؟",
+  "notLoaded": "{schoolType, select, kindergarten {تعذّر تحميل مناداة هذه المجموعة. {reason}} other {تعذّر تحميل مناداة هذا القسم. {reason}}}",
+  "neverSaved": "لم تُحفظ المناداة بعد.",
+  "notMarked": "{schoolType, select, kindergarten {أطفال لم تُسجَّل حالتهم بعد: {number}.} other {تلاميذ لم تُسجَّل حالتهم بعد: {number}.}}",
+  "lastSaved": "آخر حفظ: {at}، بواسطة {by}.",
+  "notSaved": "لم تُحفظ المناداة.",
+  "save": "حفظ المناداة",
+  "notMarkedYet": "لم تُسجَّل حالته بعد",
+  "markedIn": "سُجّل في {name} ({year})",
+  "family": {
+    "title": "حضور أبنائي",
+    "intro": "تابع حضور أبنائك وغيابهم.",
+    "notLoaded": "تعذّر تحميل سجلّ الحضور.",
+    "empty": "لا توجد تسجيلات حضور",
+    "emptyHint": "سيظهر حضور أبنائك هنا."
+  }
 }

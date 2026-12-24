@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AnnouncementPublisher } from './announcement-publisher.service';
 import { AnnouncementsController } from './announcements.controller';
 import { AnnouncementsService } from './announcements.service';
 import { CalendarController } from './calendar.controller';
@@ -10,6 +11,6 @@ import { CalendarService } from './calendar.service';
 @Module({
   imports: [NotificationsModule],
   controllers: [AnnouncementsController, CalendarController],
-  providers: [AnnouncementsService, CalendarService],
+  providers: [AnnouncementsService, AnnouncementPublisher, CalendarService],
 })
 export class AnnouncementsModule {}

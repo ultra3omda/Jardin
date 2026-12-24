@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AttendanceStatus } from '@prisma/client';
 
-import { NotificationType } from '../notifications/dto/notification.dto';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
-import { NotificationsService } from '../notifications/notifications.service';
 import { noticeFor, type AttendanceNotice } from './attendance-changes';
-import { toDateColumn, writtenDay } from './classroom/calendar-day';
 import { FamilyNoticesService, type Family } from './classroom/family-notices.service';
 
 export interface StatusChange {
@@ -26,41 +23,12 @@ interface Notice extends StatusChange {
   kind: AttendanceNotice;
 }
 
-interface NoticeText {
-  title: string;
-  body: string;
-}
-
-function lateText(studentName: string, day: string): NoticeText {
-  return {
-    title: `Retard signalé pour ${studentName}`,
-    body: `${studentName} est arrivé(e) en retard le ${day}.`,
-  };
-}
-
-function correctionText(studentName: string, day: string, { from, to }: StatusChange): NoticeText {
-  if (from === AttendanceStatus.LATE) {
-    return {
-      title: `${studentName} est finalement à l'heure`,
-      body: `Le retard signalé pour le ${day} est annulé : ${studentName} est arrivé(e) à l'heure.`,
-    };
-  }
-  const isLate = to === AttendanceStatus.LATE;
-  return {
-    title: `${studentName} est finalement présent(e)`,
-    body: `L'absence signalée pour le ${day} est annulée : ${studentName} est ${
-      isLate ? 'arrivé(e) en retard' : 'bien présent(e)'
-    }.`,
-  };
-}
-
 /** Tells the parents what a saved sheet changed for their child, and nothing else. */
 @Injectable()
 export class AttendanceNoticesService {
   constructor(
     private readonly families: FamilyNoticesService,
     private readonly fanout: NotificationFanoutService,
-    private readonly notifications: NotificationsService,
   ) {}
 
   /** To call once the sheet is written. Returns at once. */
@@ -78,29 +46,27 @@ export class AttendanceNoticesService {
     this.families.schedule(tenantId, [...notices.keys()], tell, `attendance:${classId}:${day}`);
   }
 
-  private async tell(
+  private tell(
     tenantId: string,
     day: string,
-    { parentUserId, studentId, studentName }: Family,
+    { parentUserId, studentName }: Family,
     { kind, ...change }: Notice,
   ): Promise<void> {
-    if (kind === 'absence') {
-      const date = toDateColumn(day);
-      const isJustified = change.to === AttendanceStatus.EXCUSED;
-      await this.fanout.fanoutAbsence(tenantId, parentUserId, studentName, date, isJustified);
-      return;
+    switch (kind) {
+      case 'absence': {
+        const isJustified = change.to === AttendanceStatus.EXCUSED;
+        return this.fanout.fanoutAbsence(tenantId, parentUserId, studentName, day, isJustified);
+      }
+      case 'late':
+        return this.fanout.fanoutLateArrival(tenantId, parentUserId, studentName, day);
+      case 'correction':
+        return this.fanout.fanoutAttendanceCorrection(
+          tenantId,
+          parentUserId,
+          studentName,
+          day,
+          change,
+        );
     }
-
-    const text =
-      kind === 'late'
-        ? lateText(studentName, writtenDay(day))
-        : correctionText(studentName, writtenDay(day), change);
-    // In the application only: the fan-out service has no e-mail or push for these two yet.
-    await this.notifications.create(tenantId, {
-      userId: parentUserId,
-      type: NotificationType.ATTENDANCE,
-      ...text,
-      data: { kind, studentId, date: day, href: '/absences' },
-    });
   }
 }

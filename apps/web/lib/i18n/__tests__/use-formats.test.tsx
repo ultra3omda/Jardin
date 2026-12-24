@@ -27,6 +27,7 @@ describe.each([
     moment: '16 oct. 2026, 00:30',
     money: '1 450,500 TND',
     number: '1 234,5',
+    marks: ['12,5', '8', '12,50'],
     list: 'gluten, lait',
     ago: ['maintenant', 'il y a 5 min', 'il y a 2 h', 'il y a 1 j', 'il y a 3 j'],
   },
@@ -37,6 +38,7 @@ describe.each([
     moment: '16 Oct 2026, 00:30',
     money: 'TND 1,450.500',
     number: '1,234.5',
+    marks: ['12.5', '8', '12.50'],
     list: 'gluten, lait',
     ago: ['now', '5 min ago', '2 hr ago', '1 day ago', '3 days ago'],
   },
@@ -47,6 +49,7 @@ describe.each([
     moment: '16 oct 2026, 00:30',
     money: '1450,500 TND',
     number: '1234,5',
+    marks: ['12,5', '8', '12,50'],
     list: 'gluten, lait',
     ago: ['ahora', 'hace 5 min', 'hace 2 h', 'hace 1 d', 'hace 3 d'],
   },
@@ -57,11 +60,18 @@ describe.each([
     moment: '16 أكتوبر 2026، 00:30',
     money: '1.450,500 د.ت.',
     number: '1.234,5',
+    marks: ['12,5', '8', '12,50'],
     list: 'gluten، lait',
     ago: ['الآن', 'قبل 5 دقائق', 'قبل ساعتين', 'قبل يوم واحد', 'قبل 3 أيام'],
   },
 ])('what is written for a reader of $locale', ({ locale, ...expected }) => {
   const formats = formatsOf(locale, 'Africa/Tunis');
+
+  it('has marks as they were given, and averages as on the report card', () => {
+    const { mark, average } = formats;
+    expect([mark(12.5), mark(8), average(12.5)]).toEqual(expected.marks);
+    expect(average(null)).toBe('—');
+  });
 
   it('has the days of the calendar, which have no hour', () => {
     expect(plain(formats.day('2026-10-15'))).toBe(expected.day);
@@ -110,5 +120,18 @@ describe('the formats of a page', () => {
 
   it('say "now" of an instant that a slow clock puts in the future', () => {
     expect(formatsOf('fr', 'Africa/Tunis').ago('2026-12-23T12:00:30.000Z', NOW)).toBe('maintenant');
+  });
+});
+
+describe('the days of a week', () => {
+  it.each([
+    ['fr', 'lundi', 'Dimanche'],
+    ['en', 'Monday', 'Sunday'],
+    ['es', 'lunes', 'Domingo'],
+    ['ar', 'الاثنين', 'الأحد'],
+  ] as const)('go from Monday to Sunday in %s', (locale, first, last) => {
+    const { weekday, weekdayTitle } = formatsOf(locale, 'Africa/Tunis');
+
+    expect([weekday(1), weekdayTitle(7)]).toEqual([first, last]);
   });
 });

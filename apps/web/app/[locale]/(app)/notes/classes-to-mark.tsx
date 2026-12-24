@@ -2,6 +2,7 @@
 
 import { schoolYearOf } from '@ecole-saas/shared';
 import { BookOpen } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -14,11 +15,15 @@ import { Link } from '@/i18n/routing';
 import { useGradedClasses } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolToday } from '@/lib/grades/school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
 /** For the school: the classes a person enters marks for, one year at a time. */
 export function ClassesToMark(): JSX.Element {
+  const t = useTranslations('marks');
+  const tClasses = useSchoolTexts('classes');
+  const tField = useTranslations('fields');
   const { data, isError, refetch } = useGradedClasses();
   const [chosenYear, setChosenYear] = useState<string>();
   const thisYear = schoolYearOf(useSchoolToday());
@@ -29,13 +34,10 @@ export function ClassesToMark(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Saisie des notes"
-        description="Choisissez une classe pour saisir ou consulter ses notes."
-      />
+      <PageHeader title={t('entry')} description={t('entryIntro')} />
       {years.length > 1 && (
         <div className="sm:max-w-xs">
-          <FormField label="Année scolaire">
+          <FormField label={tField('schoolYear')}>
             <SelectBox value={year} onChange={(e) => setChosenYear(e.target.value)}>
               {years.map((name) => (
                 <option key={name}>{name}</option>
@@ -44,9 +46,7 @@ export function ClassesToMark(): JSX.Element {
           </FormField>
         </div>
       )}
-      {!data && isError && (
-        <ErrorRetry message="Impossible de charger les classes." onRetry={refetch} />
-      )}
+      {!data && isError && <ErrorRetry message={tClasses('notLoaded')} onRetry={refetch} />}
       {!data && !isError && <Loading />}
       {data && years.length === 0 && <NoClass />}
       <div className={GRID}>
@@ -69,8 +69,9 @@ export function ClassesToMark(): JSX.Element {
 }
 
 function Loading(): JSX.Element {
+  const t = useTranslations('classes');
   return (
-    <div role="status" aria-busy="true" aria-label="Chargement des classes" className={GRID}>
+    <div role="status" aria-busy="true" aria-label={t('loading')} className={GRID}>
       <Skeleton className="h-28 w-full rounded-xl" />
       <Skeleton className="h-28 w-full rounded-xl" />
     </div>
@@ -78,16 +79,14 @@ function Loading(): JSX.Element {
 }
 
 function NoClass(): JSX.Element {
+  const t = useTranslations('marks');
+  const tClasses = useSchoolTexts('classes');
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   return (
     <EmptyState
       icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
-      title="Aucune classe"
-      description={
-        isTeacher
-          ? 'La direction ne vous a pas encore confié de classe.'
-          : 'Créez une classe pour commencer la saisie des notes.'
-      }
+      title={tClasses('none')}
+      description={t(isTeacher ? 'noClassForTeacher' : 'noClassForDirection')}
     />
   );
 }

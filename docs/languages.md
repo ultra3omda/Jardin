@@ -114,7 +114,7 @@ Le même mot partout, sur le site comme dans l'application.
 | incident | incident | incidente | حادثة |
 | cantine | canteen | comedor | المطعم المدرسي |
 | menu, régime | menu, diet | menú, dieta | قائمة، نظام غذائي |
-| dossier santé | health record | ficha de salud | ملف صحي |
+| dossier de santé | health record | ficha de salud | ملف صحي |
 | ligne, arrêt (bus) | line, stop | línea, parada | خط، محطة |
 | annonce | announcement | aviso | إعلان |
 | rendez-vous | appointment | cita | موعد |

@@ -1,10 +1,15 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useForm, type Control } from 'react-hook-form';
 
-import { MEALS, MOODS, NAPS } from '@/components/journal/choices';
+import {
+  storedOf,
+  useUsualAnswers,
+  wordsOf,
+  type UsualAnswers,
+} from '@/components/journal/choices';
 import { JournalPhotoField } from '@/components/journal/journal-photo-field';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Button } from '@/components/ui/button';
@@ -18,9 +23,10 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
-import { formatDay } from '@/lib/api/classroom';
 import { listJournal, type DailyLog, type JournalWriting } from '@/lib/api/journal';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   changesTo,
   dailyLogSchema,
@@ -28,6 +34,7 @@ import {
   type DailyLogTexts,
   type DailyLogValues,
 } from '@/lib/validation/journal.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const FIELD_CLASS =
   'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -62,13 +69,17 @@ export function DailyLogForm({
   onSubmit,
   onCancel,
 }: DailyLogFormProps) {
+  const t = useTranslations('journal');
+  const tCommon = useTranslations('common');
+  const { longDay } = useFormats();
+  const usual = useUsualAnswers();
   const [isSendingPhoto, setSendingPhoto] = useState(false);
   const form = useForm<DailyLogValues>({
-    resolver: zodResolver(dailyLogSchema),
+    resolver: useSchemaResolver(dailyLogSchema),
     defaultValues: {
       studentId: entry?.studentId ?? '',
       date: entry?.date ?? day,
-      ...textsOf(entry),
+      ...inWords(textsOf(entry), usual),
     },
   });
   const { control, reset, setError, watch } = form;
@@ -78,15 +89,20 @@ export function DailyLogForm({
   const existing = useEntryOf(watch('studentId'), watch('date'), !entry);
   useEffect(() => {
     if (entry) return;
-    reset((values) => ({ ...values, ...textsOf(existing) }), { keepDirtyValues: true });
-  }, [entry, existing, reset]);
+    const said = inWords(textsOf(existing), usual);
+    reset((values) => ({ ...values, ...said }), { keepDirtyValues: true });
+  }, [entry, existing, reset, usual]);
 
   const stored = entry ?? existing;
 
   function submit({ studentId, date, ...texts }: DailyLogValues) {
-    const changes = changesTo(stored, texts);
+    const changes = changesTo(stored, {
+      ...texts,
+      meals: storedOf(usual.meals, texts.meals),
+      nap: storedOf(usual.nap, texts.nap),
+    });
     if (!stored && Object.keys(changes).length === 0) {
-      setError('root', { message: "Notez au moins une chose sur la journée de l'enfant." });
+      setError('root', { message: t('somethingNeeded') });
       return;
     }
     onSubmit({ entryId: stored?.id, studentId, date, changes });
@@ -97,17 +113,17 @@ export function DailyLogForm({
       <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
         {entry ? (
           <p className="text-sm text-ink-700">
-            {entry.studentName}, {formatDay(entry.date, 'full')}
+            {t('entryOf', { name: entry.studentName, day: longDay(entry.date) })}
           </p>
         ) : (
           <WhoAndWhen control={control} existing={existing} />
         )}
-        <MoodField control={control} />
-        <TextField control={control} name="meals" label="Repas" usual={MEALS} />
-        <TextField control={control} name="nap" label="Sieste" usual={NAPS} />
-        <TextField control={control} name="bathroom" label="Toilettes" />
-        <TextField control={control} name="activitiesNote" label="Activités" isLong />
-        <TextField control={control} name="generalNote" label="Note générale" isLong />
+        <MoodField control={control} usual={usual.mood} />
+        <TextField control={control} name="meals" label={t('fields.meals')} usual={usual.meals} />
+        <TextField control={control} name="nap" label={t('fields.nap')} usual={usual.nap} />
+        <TextField control={control} name="bathroom" label={t('fields.bathroom')} />
+        <TextField control={control} name="activitiesNote" label={t('fields.activities')} isLong />
+        <TextField control={control} name="generalNote" label={t('fields.note')} isLong />
         <JournalPhotoField
           value={watch('photoUrl')}
           onChange={(address) => form.setValue('photoUrl', address, { shouldDirty: true })}
@@ -121,10 +137,10 @@ export function DailyLogForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending || isSendingPhoto}>
-            {pending ? 'Enregistrement…' : 'Enregistrer'}
+            {tCommon(pending ? 'saving' : 'save')}
           </Button>
         </ModalActions>
       </form>
@@ -132,9 +148,23 @@ export function DailyLogForm({
   );
 }
 
+/** The usual answers, stored in French, in the words of the reader. */
+function inWords(
+  texts: DailyLogTexts,
+  usual: Record<'meals' | 'nap', UsualAnswers>,
+): DailyLogTexts {
+  return {
+    ...texts,
+    meals: wordsOf(usual.meals, texts.meals),
+    nap: wordsOf(usual.nap, texts.nap),
+  };
+}
+
 type DailyLogControl = Control<DailyLogValues>;
 
 function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?: DailyLog }) {
+  const t = useTranslations('journal');
+  const tField = useSchoolTexts('fields');
   return (
     <>
       <FormField
@@ -142,9 +172,9 @@ function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?
         name="studentId"
         render={({ field }) => (
           <FormItem required>
-            <FormLabel>Élève</FormLabel>
+            <FormLabel>{tField('student')}</FormLabel>
             <FormControl>
-              <StudentPicker {...field} placeholder="Rechercher un élève…" />
+              <StudentPicker {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -155,7 +185,7 @@ function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?
         name="date"
         render={({ field }) => (
           <FormItem required>
-            <FormLabel>Date</FormLabel>
+            <FormLabel>{tField('date')}</FormLabel>
             <FormControl>
               <Input type="date" {...field} />
             </FormControl>
@@ -163,27 +193,28 @@ function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?
           </FormItem>
         )}
       />
-      <p role="status" className="text-sm text-ink-700 empty:hidden">
-        {existing && `${existing.studentName} a déjà une entrée ce jour-là : vous la complétez.`}
+      <p role="status" className="text-sm text-ink-700">
+        {existing && t('completing', { name: existing.studentName })}
       </p>
     </>
   );
 }
 
-function MoodField({ control }: { control: DailyLogControl }) {
+function MoodField({ control, usual }: { control: DailyLogControl; usual: UsualAnswers }) {
+  const t = useTranslations('journal');
   return (
     <FormField
       control={control}
       name="mood"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Humeur</FormLabel>
+          <FormLabel>{t('fields.mood')}</FormLabel>
           <FormControl>
             <select className={`${FIELD_CLASS} h-10`} {...field}>
               <option value="">—</option>
-              {Object.entries(MOODS).map(([mood, { emoji, label }]) => (
+              {[...usual].map(([mood, words]) => (
                 <option key={mood} value={mood}>
-                  {emoji} {label}
+                  {words}
                 </option>
               ))}
             </select>
@@ -206,7 +237,7 @@ function TextField({
   name: Exclude<keyof DailyLogTexts, 'mood' | 'photoUrl'>;
   label: string;
   /** The usual answers, proposed while typing. */
-  usual?: string[];
+  usual?: UsualAnswers;
   isLong?: boolean;
 }) {
   const listId = useId();
@@ -226,8 +257,8 @@ function TextField({
           </FormControl>
           {usual && (
             <datalist id={listId}>
-              {usual.map((answer) => (
-                <option key={answer} value={answer} />
+              {[...usual.values()].map((words) => (
+                <option key={words} value={words} />
               ))}
             </datalist>
           )}

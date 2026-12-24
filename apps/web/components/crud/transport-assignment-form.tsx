@@ -1,24 +1,26 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
 import {
   transportAssignmentSchema,
   DIRECTIONS,
   type TransportAssignmentValues,
 } from '@/lib/validation/transport.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import type { BusRoute } from '@/lib/api/transport';
-
-const DIRECTION_LABELS: Record<(typeof DIRECTIONS)[number], string> = {
-  MORNING: 'Matin',
-  EVENING: 'Soir',
-  BOTH: 'Aller-retour',
-};
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -38,8 +40,11 @@ export function TransportAssignmentForm({
   onSubmit,
   onCancel,
 }: TransportAssignmentFormProps) {
+  const t = useTranslations('transport');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<TransportAssignmentValues>({
-    resolver: zodResolver(transportAssignmentSchema),
+    resolver: useSchemaResolver(transportAssignmentSchema),
     defaultValues: { studentId: '', routeId: '', stopId: '', direction: 'BOTH' },
   });
 
@@ -54,7 +59,7 @@ export function TransportAssignmentForm({
           name="studentId"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Élève</FormLabel>
+              <FormLabel>{tField('student')}</FormLabel>
               <FormControl>
                 <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
               </FormControl>
@@ -67,10 +72,10 @@ export function TransportAssignmentForm({
           name="routeId"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Ligne</FormLabel>
+              <FormLabel>{t('line')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? ''}>
-                  <option value="">— Choisir une ligne —</option>
+                  <option value="">{tCommon('choose')}</option>
                   {routes.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -87,7 +92,7 @@ export function TransportAssignmentForm({
           name="stopId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Arrêt (optionnel)</FormLabel>
+              <FormLabel>{t('stop')}</FormLabel>
               <FormControl>
                 <select
                   className={SELECT_CLASS}
@@ -95,7 +100,7 @@ export function TransportAssignmentForm({
                   value={field.value ?? ''}
                   disabled={stops.length === 0}
                 >
-                  <option value="">— Aucun —</option>
+                  <option value="">{t('withoutStop')}</option>
                   {stops.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -112,12 +117,12 @@ export function TransportAssignmentForm({
           name="direction"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Direction</FormLabel>
+              <FormLabel>{t('journey')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'BOTH'}>
-                  {DIRECTIONS.map((d) => (
-                    <option key={d} value={d}>
-                      {DIRECTION_LABELS[d]}
+                  {DIRECTIONS.map((direction) => (
+                    <option key={direction} value={direction}>
+                      {t(`journeys.${direction}`)}
                     </option>
                   ))}
                 </select>
@@ -128,10 +133,10 @@ export function TransportAssignmentForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

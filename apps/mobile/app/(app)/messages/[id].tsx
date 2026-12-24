@@ -5,11 +5,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { Button, ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
 import { Composer } from '@/components/messages/composer';
 import { MessageThread } from '@/components/messages/message-thread';
+import { NobodyReads } from '@/components/messages/nobody-reads';
 import { useThreadScroll } from '@/components/messages/use-thread-scroll';
+import { Notice } from '@/components/ui/notice';
 import { useAuthStore } from '@/lib/auth/store';
 import {
+  fullNameOf,
   otherParticipant,
-  useConversations,
+  useConversation,
   useMarkConversationRead,
   useMessages,
   type Message,
@@ -26,7 +29,9 @@ export default function ConversationScreen() {
   const thread = useMessages(conversationId, isOpen);
   const messages = thread.data ?? NO_MESSAGES;
   const { ref, follow, scrollProps } = useThreadScroll(messages);
-  const otherName = useOtherName(conversationId, meId) ?? name ?? 'Conversation';
+  const { data: conversation } = useConversation(conversationId);
+  const other = conversation && otherParticipant(conversation, meId);
+  const otherName = other ? fullNameOf(other) : (name ?? 'Conversation');
   useReadReceipt(conversationId, messages, meId, isOpen);
 
   return (
@@ -42,6 +47,9 @@ export default function ConversationScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: 12 }}
       >
+        {thread.isFetchNextPageError ? (
+          <Notice tone="error" text="Les messages précédents n'ont pas pu être chargés." />
+        ) : null}
         {thread.hasNextPage ? (
           <Button
             label="Voir les messages précédents"
@@ -65,17 +73,13 @@ export default function ConversationScreen() {
           </Text>
         )}
       </ScrollView>
-      <Composer conversationId={conversationId} onSend={follow} />
+      {other?.active === false ? (
+        <NobodyReads name={otherName} />
+      ) : (
+        <Composer conversationId={conversationId} onSend={follow} />
+      )}
     </KeyboardAvoidingView>
   );
-}
-
-/** From the list of conversations: a notification only knows the conversation. */
-function useOtherName(conversationId: string, meId: string | undefined): string | undefined {
-  const { data } = useConversations();
-  const conversation = data?.items.find((c) => c.id === conversationId);
-  const other = conversation && otherParticipant(conversation, meId);
-  return other && `${other.firstName} ${other.lastName}`.trim();
 }
 
 /** Marks the conversation as read when it is displayed, then at each message received. */

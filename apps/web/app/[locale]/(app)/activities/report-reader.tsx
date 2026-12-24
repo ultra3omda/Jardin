@@ -1,16 +1,18 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import type { Activity, WrittenReport } from '@/lib/api/activities';
 import { downloadActivityReportPdf } from '@/lib/api/activity-reports';
-import { canBeShown, useSchoolTimeZone } from '@/lib/api/classroom';
+import { canBeShown } from '@/lib/api/classroom';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { formatSchedule } from './activity-card';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useScheduleOf } from './activity-card';
 
 /** Saves the PDF of a report; `error` says why it could not. */
 export function useReportDownload(activity: Activity) {
@@ -28,7 +30,9 @@ export interface ReportReaderProps {
 
 /** What a parent reads after an activity. All of it came with the list. */
 export function ReportReader({ activity, report, onClose }: ReportReaderProps) {
-  const schedule = formatSchedule(activity, useSchoolTimeZone());
+  const tCommon = useTranslations('common');
+  const { list } = useFormats();
+  const schedule = useScheduleOf(activity);
   const download = useReportDownload(activity);
 
   return (
@@ -36,20 +40,20 @@ export function ReportReader({ activity, report, onClose }: ReportReaderProps) {
       open
       size="lg"
       title={report.title}
-      description={schedule ? `${activity.name}, ${schedule}` : activity.name}
+      description={schedule ? list([activity.name, schedule]) : activity.name}
       onClose={onClose}
     >
       <div className="space-y-4">
         <p className="whitespace-pre-line break-words text-sm text-ink-700">{report.summary}</p>
         <Photos activityName={activity.name} urls={report.photoUrls.filter(canBeShown)} />
-        <NotSaved what="Le PDF n'est pas téléchargé." error={download.error} />
+        <NotSaved what={tCommon('pdfNotDownloaded')} error={download.error} />
       </div>
       <ModalActions>
         <Button type="button" variant="outline" onClick={onClose}>
-          Fermer
+          {tCommon('close')}
         </Button>
         <Button type="button" disabled={download.isPending} onClick={() => download.mutate()}>
-          {download.isPending ? 'Préparation…' : 'Télécharger le PDF'}
+          {tCommon(download.isPending ? 'preparing' : 'downloadPdf')}
         </Button>
       </ModalActions>
     </Modal>
@@ -57,6 +61,7 @@ export function ReportReader({ activity, report, onClose }: ReportReaderProps) {
 }
 
 function Photos({ activityName, urls }: { activityName: string; urls: string[] }) {
+  const t = useTranslations('activities');
   if (urls.length === 0) return null;
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
@@ -72,7 +77,7 @@ function Photos({ activityName, urls }: { activityName: string; urls: string[] }
             {/* eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known */}
             <img
               src={url}
-              alt={`${activityName}, photo ${index + 1} sur ${urls.length}`}
+              alt={t('photoOf', { name: activityName, number: index + 1, total: urls.length })}
               loading="lazy"
               className="aspect-[4/3] w-full bg-paper-100 object-cover"
             />

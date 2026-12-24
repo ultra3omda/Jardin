@@ -13,24 +13,26 @@ import {
   radius,
   useTheme,
 } from '@klasso/ui-mobile';
+import { isoDateIn } from '@ecole-saas/shared';
 import { useAuthStore } from '@/lib/auth/store';
-import { otherParticipant, useConversations, type Conversation } from '@/lib/api/messaging';
+import {
+  fullNameOf,
+  otherParticipant,
+  useConversations,
+  type Conversation,
+} from '@/lib/api/messaging';
+import { clockTimeIn, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 import { useScreenFocus } from '@/lib/use-screen-focus';
 
 const AVATAR_COLORS = ['#f2683f', '#60a5fa', '#34d399', '#f87171', '#a78bfa', '#fb923c', '#38bdf8', '#4ade80'];
 
-function formatTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-  if (sameDay) {
-    return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
-  }
-  return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+/** The time of a message of today, else its day. */
+function formatTime(instant: string, timeZone: string): string {
+  const at = new Date(instant);
+  const day = isoDateIn(timeZone, at);
+  if (day === isoDateIn(timeZone)) return clockTimeIn(timeZone, at);
+  return formatDay(day, { day: '2-digit', month: '2-digit' });
 }
 
 function avatarColor(id: string): string {
@@ -44,9 +46,10 @@ function unreadLabel(count: number): string {
 
 function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
   const theme = useTheme();
+  const timeZone = useSchoolTimeZone();
   const other = otherParticipant(conv, meId);
   if (!other) return null;
-  const name = `${other.firstName} ${other.lastName}`.trim();
+  const name = fullNameOf(other);
   const preview = conv.lastMessage?.body ?? 'Nouvelle conversation';
   const unread = conv.unreadCount;
   const color = avatarColor(other.userId);
@@ -98,8 +101,15 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
           >
             {name}
           </Text>
-          <Text style={{ fontSize: 11, color: colors.ink[500] }}>{formatTime(conv.updatedAt)}</Text>
+          <Text style={{ fontSize: 11, color: colors.ink[500] }}>
+            {formatTime(conv.updatedAt, timeZone)}
+          </Text>
         </View>
+        {other.active ? null : (
+          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[700] }}>
+            N&apos;est plus dans l&apos;établissement
+          </Text>
+        )}
         <Text
           style={{ fontSize: 12, color: unread > 0 ? colors.ink[700] : colors.ink[500] }}
           numberOfLines={1}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { ActivityForm } from '@/components/crud/activity-form';
 import { CrudModal } from '@/components/crud/crud-modal';
@@ -12,6 +13,7 @@ import { listTeachers } from '@/lib/api/staff';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   activityInput,
@@ -47,12 +49,15 @@ export interface ActivityDialogProps {
 }
 
 export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
   const toast = useToast();
   const responsibleOptions = useResponsibleOptions(activity);
   const { groups } = useClassChoices();
+  const tClasses = useSchoolTexts('classes');
 
   const saving = useMutation({
     mutationFn: (values: ActivityValues) => {
@@ -63,26 +68,21 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['activities'] });
-      toast.success(activity ? 'Activité enregistrée.' : 'Activité créée.');
+      toast.success(t(activity ? 'saved' : 'created'));
       onClose();
     },
   });
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal
-      open
-      title={activity ? "Modifier l'activité" : 'Nouvelle activité'}
-      onClose={onClose}
-      dismissible={false}
-    >
+    <CrudModal open title={t(activity ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
       <ActivityForm
         defaultValues={activityValues(activity, timeZone)}
-        submitLabel={activity ? 'Enregistrer' : 'Créer'}
+        submitLabel={tCommon(activity ? 'save' : 'create')}
         pending={saving.isPending}
-        notSaved={<NotSaved what="L'activité n'est pas enregistrée." error={saving.error} />}
+        notSaved={<NotSaved what={t('notSaved')} error={saving.error} />}
         responsibleOptions={responsibleOptions}
-        classGroups={withClass(groups, activity?.classId, activity?.className)}
+        classGroups={withClass(groups, tClasses('current'), activity?.classId, activity?.className)}
         onSubmit={save}
         onCancel={onClose}
       />

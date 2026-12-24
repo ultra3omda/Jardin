@@ -147,7 +147,7 @@ describe('The activities page', () => {
       openSchool({ items: [] });
       renderScreen(<ActivitiesPage />);
 
-      await userEvent.click((await screen.findAllByRole('button', { name: /ajouter/i }))[0]!);
+      await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle activité' }));
       await userEvent.type(screen.getByLabelText(/^Nom/), 'Chorale');
       await press('Créer');
 
@@ -161,7 +161,7 @@ describe('The activities page', () => {
       openSchool({ items: [] });
       renderScreen(<ActivitiesPage />);
 
-      await userEvent.click((await screen.findAllByRole('button', { name: /ajouter/i }))[0]!);
+      await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle activité' }));
       await userEvent.type(screen.getByLabelText(/^Nom/), 'Chorale');
       clickTwice(screen.getByRole('button', { name: 'Créer' }));
 
@@ -173,7 +173,7 @@ describe('The activities page', () => {
       openSchool({ items: [] });
       renderScreen(<ActivitiesPage />);
 
-      await userEvent.click((await screen.findAllByRole('button', { name: /ajouter/i }))[0]!);
+      await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle activité' }));
       await userEvent.type(screen.getByLabelText(/^Nom/), 'Cirque');
       fireEvent.change(screen.getByLabelText(/^Date et heure/), {
         target: { value: '2026-10-20T14:30' },
@@ -265,7 +265,7 @@ describe('The activities page', () => {
 
       const card = await screen.findByRole('article', { name: 'Sortie au zoo' });
 
-      expect(card).toHaveTextContent('mercredi 14 oct. 2026, 14:30 · 90 min');
+      expect(card).toHaveTextContent('mercredi 14 oct. 2026, 14:30, 90 min');
     });
 
     it('goes from page to page, with the total', async () => {
@@ -346,7 +346,7 @@ describe('The activities page', () => {
       const card = await screen.findByRole('article', { name: 'Sortie au zoo' });
 
       expect(within(card).getAllByRole('button')).toHaveLength(1);
-      expect(screen.queryByRole('button', { name: /ajouter/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Nouvelle activité' })).toBeNull();
     });
   });
 
@@ -450,7 +450,7 @@ describe('The activities page', () => {
       await press('Inscrire les présents');
 
       expect(await screen.findByRole('status')).toHaveTextContent(
-        'Inscription faite : 3 élèves, dont 1 en retard.',
+        '3 élèves inscrits. Dont 1 en retard ce jour-là.',
       );
       expect(sent()[0]?.to).toBe(
         'POST /api/activities/a1/participations/fill-from-attendance?date=2026-10-14',
@@ -471,7 +471,7 @@ describe('The activities page', () => {
       await press('Inscrire les présents');
       expect(screen.getByLabelText("Jour de l'appel")).toBeDisabled();
       answer({ items: [LINA], total: 1, present: 1, late: 0, added: 1 });
-      expect(await screen.findByText('Inscription faite : 1 élève.')).toBeInTheDocument();
+      expect(await screen.findByText('1 élève inscrit.')).toBeInTheDocument();
       expect(screen.getByLabelText("Jour de l'appel")).toBeEnabled();
 
       await chooseOmar();
@@ -534,9 +534,9 @@ describe('The activities page', () => {
       clickTwice(screen.getByRole('button', { name: 'Inscrire' }));
       // The list is empty again: the pupil is added, and another one can be chosen.
       await waitFor(() => expect(screen.getByRole('combobox')).not.toHaveTextContent('Omar'));
-      clickTwice(screen.getByRole('button', { name: 'Retirer Lina Bouzid' }));
+      clickTwice(screen.getByRole('button', { name: 'Retirer : Lina Bouzid' }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Retirer Lina Bouzid' })).toBeEnabled(),
+        expect(screen.getByRole('button', { name: 'Retirer : Lina Bouzid' })).toBeEnabled(),
       );
 
       expect(sent().map(({ to }) => to)).toEqual([

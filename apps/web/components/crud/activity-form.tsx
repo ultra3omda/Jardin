@@ -1,23 +1,30 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+
 import { ClassSelect } from '@/components/attendance/class-select';
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
 import type { ClassGroup } from '@/lib/api/classroom';
-import { activitySchema, CATEGORIES, type ActivityValues } from '@/lib/validation/activities.schemas';
-
-const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
-  ART: 'Arts & Culture',
-  MUSIC: 'Musique',
-  SPORT: 'Sport',
-  OUTING: 'Sortie',
-  OTHER: 'Autre',
-};
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import {
+  activitySchema,
+  CATEGORIES,
+  type ActivityValues,
+} from '@/lib/validation/activities.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -46,8 +53,12 @@ export function ActivityForm({
   onSubmit,
   onCancel,
 }: ActivityFormProps) {
+  const t = useSchoolTexts('activities');
+  const tClasses = useSchoolTexts('classes');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<ActivityValues>({
-    resolver: zodResolver(activitySchema),
+    resolver: useSchemaResolver(activitySchema),
     defaultValues: {
       name: '',
       category: 'OTHER',
@@ -69,9 +80,9 @@ export function ActivityForm({
           name="name"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Nom</FormLabel>
+              <FormLabel>{tField('name')}</FormLabel>
               <FormControl>
-                <Input placeholder="Chorale" {...field} />
+                <Input placeholder={t('nameExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -82,12 +93,12 @@ export function ActivityForm({
           name="category"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Catégorie</FormLabel>
+              <FormLabel>{tField('category')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field}>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
-                      {CATEGORY_LABELS[c]}
+                      {t(`categories.${c}`)}
                     </option>
                   ))}
                 </select>
@@ -101,9 +112,9 @@ export function ActivityForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>{tField('description')}</FormLabel>
               <FormControl>
-                <Input placeholder="Chant choral hebdomadaire." {...field} />
+                <Input placeholder={t('descriptionExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -114,7 +125,7 @@ export function ActivityForm({
           name="scheduledAt"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Date et heure</FormLabel>
+              <FormLabel>{tField('dateAndTime')}</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} />
               </FormControl>
@@ -127,7 +138,7 @@ export function ActivityForm({
           name="durationMin"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Durée (minutes)</FormLabel>
+              <FormLabel>{tField('duration')}</FormLabel>
               <FormControl>
                 <Input type="number" min={1} max={1440} placeholder="60" {...field} />
               </FormControl>
@@ -140,9 +151,9 @@ export function ActivityForm({
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Lieu</FormLabel>
+              <FormLabel>{tField('place')}</FormLabel>
               <FormControl>
-                <Input placeholder="Salle de musique" {...field} />
+                <Input placeholder={t('placeExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -153,10 +164,10 @@ export function ActivityForm({
           name="responsibleUserId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Responsable / animateur</FormLabel>
+              <FormLabel>{t('responsible')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field}>
-                  <option value="">— Aucun —</option>
+                  <option value="">{t('nobodyYet')}</option>
                   {responsibleOptions.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -173,15 +184,16 @@ export function ActivityForm({
           name="classId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Classe (participants = présents du jour)</FormLabel>
+              <FormLabel>{tField('class')}</FormLabel>
               <FormControl>
                 <ClassSelect
                   {...field}
                   className={SELECT_CLASS}
                   groups={classGroups}
-                  noClass="— Aucune (inscription manuelle) —"
+                  noClass={tClasses('none')}
                 />
               </FormControl>
+              <FormDescription>{t('classHint')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -189,10 +201,10 @@ export function ActivityForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

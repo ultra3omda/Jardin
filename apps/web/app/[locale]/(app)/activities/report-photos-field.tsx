@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { MediaField } from '@/components/crud/media-field';
 import { uploadReportPhoto } from '@/lib/api/activity-reports';
 import { MAX_REPORT_PHOTOS } from '@/lib/validation/activity-reports.schemas';
@@ -19,10 +21,11 @@ export function ReportPhotosField({
   onChange,
   onSending,
 }: ReportPhotosFieldProps) {
+  const t = useTranslations('activities');
   return (
     <MediaField
-      label="Photos"
-      addLabel="Ajouter des photos"
+      label={t('photos')}
+      addLabel={t('addPhotos')}
       accept="image/png,image/jpeg,image/webp"
       max={MAX_REPORT_PHOTOS}
       media={photoUrls.map((url) => ({ kind: 'PHOTO', url }))}

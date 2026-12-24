@@ -2,13 +2,10 @@
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import {
-  ClassDayFilter,
-  unsavedText,
-  type ClassDay,
-} from '@/components/attendance/class-day-filter';
+import { ClassDayFilter, type ClassDay } from '@/components/attendance/class-day-filter';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DailyLogForm } from '@/components/crud/daily-log-form';
 import { NotSaved } from '@/components/crud/not-saved';
@@ -21,6 +18,7 @@ import { useClassChoices, useSchoolTimeZone, type ClassGroup } from '@/lib/api/c
 import { writeDailyLog, type DailyLog, type JournalWriting } from '@/lib/api/journal';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { useToast } from '@/lib/ui/use-toast';
 import { DayEntries } from './day-entries';
@@ -31,15 +29,18 @@ import { useGroupEntry } from './use-group-entry';
 export function StaffJournal() {
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   const { groups, defaultClassId = '', ...classes } = useClassChoices();
+  const tClasses = useSchoolTexts('classes');
 
   if (classes.isLoading) return <TableSkeleton rows={6} cols={3} />;
   if (classes.isError) {
-    return <ErrorRetry message="Impossible de charger les classes." onRetry={classes.refetch} />;
+    return <ErrorRetry message={tClasses('notLoaded')} onRetry={classes.refetch} />;
   }
   return <DayJournal groups={groups} defaultClassId={isTeacher ? defaultClassId : ''} />;
 }
 
 function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultClassId: string }) {
+  const t = useSchoolTexts('journal');
+  const tStudents = useSchoolTexts('students');
   const timeZone = useSchoolTimeZone();
   // Until a day is chosen it is today, also in a tab left open since yesterday.
   const [chosen, setChosen] = useState<Partial<ClassDay>>({});
@@ -54,15 +55,15 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Journal quotidien"
-        description="Repas, sieste, activités et photos : ce que les parents lisent de la journée."
+        title={t('title')}
+        description={t('intro')}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setWriting({})}>
-              Ajouter une entrée
+              {t('addEntry')}
             </Button>
             <Button variant="accent" onClick={() => setFilling(!isFilling)}>
-              {isFilling ? 'Voir les entrées' : 'Remplir pour la classe'}
+              {t(isFilling ? 'seeEntries' : 'fill')}
             </Button>
           </div>
         }
@@ -71,10 +72,10 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
         classId={classId}
         date={date}
         groups={groups}
-        noClass="Toutes les classes"
+        noClass={tStudents('allClasses')}
         disabled={group.isSaving}
         unsavedCount={group.unsavedCount}
-        question="Changer sans enregistrer le journal ?"
+        question={t('changeQuestion')}
         onMove={see}
       />
       {isFilling ? (
@@ -83,7 +84,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
         <>
           {group.unsavedCount > 0 && (
             <p role="status" className="text-sm text-destructive">
-              {unsavedText(group.unsavedCount)} dans « Remplir pour la classe ».
+              {t('unsavedIn', { where: t('fill') })}
             </p>
           )}
           <DayEntries
@@ -122,6 +123,7 @@ function EntryDialog({
   onSaved: (day: string) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('journal');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -129,7 +131,7 @@ function EntryDialog({
     mutationFn: (writing: JournalWriting) => writeDailyLog(requireToken(token), writing),
     onSuccess: async ({ studentName }, { date }) => {
       await queryClient.invalidateQueries({ queryKey: ['journal'] });
-      toast.success(`Entrée enregistrée : ${studentName}.`);
+      toast.success(t('entrySaved', { name: studentName }));
       onSaved(date);
     },
   });
@@ -138,7 +140,7 @@ function EntryDialog({
   return (
     <CrudModal
       open
-      title={entry ? "Modifier l'entrée" : 'Ajouter une entrée'}
+      title={t(entry ? 'editEntry' : 'addEntry')}
       onClose={onClose}
       dismissible={false}
     >
@@ -146,7 +148,7 @@ function EntryDialog({
         entry={entry}
         day={day}
         pending={saving.isPending}
-        notSaved={<NotSaved what="L'entrée n'est pas enregistrée." error={saving.error} />}
+        notSaved={<NotSaved what={t('entryNotSaved')} error={saving.error} />}
         onSubmit={save}
         onCancel={onClose}
       />

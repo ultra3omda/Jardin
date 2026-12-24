@@ -2,6 +2,7 @@
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DisciplineIncidentForm } from '@/components/crud/discipline-incident-form';
@@ -31,6 +32,8 @@ export interface IncidentDialogProps {
 }
 
 export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
+  const t = useTranslations('discipline');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
@@ -43,7 +46,7 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
         : createIncident(requireToken(token), disciplineInput(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: DISCIPLINE_KEY });
-      toast.success(incident ? 'Incident enregistré.' : 'Incident signalé.');
+      toast.success(t(incident ? 'saved' : 'reported'));
       onClose();
     },
   });
@@ -52,16 +55,16 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
   return (
     <CrudModal
       open
-      title={incident ? "Modifier l'incident" : 'Signaler un incident'}
+      title={t(incident ? 'editTitle' : 'report')}
       onClose={onClose}
       dismissible={false}
     >
       <DisciplineIncidentForm
         defaultValues={incident ? disciplineValues(incident) : { occurredAt: isoDateIn(timeZone) }}
         studentName={incident?.studentName}
-        submitLabel={incident ? 'Enregistrer' : 'Signaler'}
+        submitLabel={incident ? tCommon('save') : t('send')}
         pending={saving.isPending}
-        notSaved={<NotSaved what="L'incident n'est pas enregistré." error={saving.error} />}
+        notSaved={<NotSaved what={t('notSaved')} error={saving.error} />}
         onSubmit={save}
         onCancel={onClose}
       />

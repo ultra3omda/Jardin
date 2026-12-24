@@ -52,7 +52,7 @@ export class NotificationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: NotificationQueryDto,
   ): Promise<ListNotificationsResponseDto> {
-    return this.service.findAll(user.tenantId, user.id, query);
+    return this.service.findAll(user, query);
   }
 
   @Get('unread-count')

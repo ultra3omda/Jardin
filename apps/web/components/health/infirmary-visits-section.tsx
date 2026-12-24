@@ -22,15 +22,17 @@ import {
   type InfirmaryOutcome,
 } from '@/lib/api/health';
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { InfirmaryVisitValues } from '@/lib/validation/health.schemas';
 
 const VISITS_KEY = ['infirmary-visits', 'list'] as const;
 
-const OUTCOME_CONFIG: Record<InfirmaryOutcome, { label: string; color: string }> = {
-  RETURNED_TO_CLASS: { label: 'Retour en classe', color: 'bg-green-100 text-green-800' },
-  SENT_HOME: { label: 'Renvoyé à la maison', color: 'bg-orange-100 text-orange-800' },
-  REFERRED: { label: 'Orienté (médecin)', color: 'bg-blue-100 text-blue-800' },
-  EMERGENCY: { label: 'Urgence', color: 'bg-red-100 text-red-800' },
+const OUTCOME_COLOURS: Record<InfirmaryOutcome, string> = {
+  RETURNED_TO_CLASS: 'bg-green-100 text-green-800',
+  SENT_HOME: 'bg-orange-100 text-orange-800',
+  REFERRED: 'bg-blue-100 text-blue-800',
+  EMERGENCY: 'bg-red-100 text-red-800',
 };
 
 function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<InfirmaryVisitValues> {
@@ -45,7 +47,10 @@ function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<Infirm
 }
 
 export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
-  const t = useTranslations('health');
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const format = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -70,7 +75,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Passage enregistré.');
+      toast.success(t('visitSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -87,7 +92,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Passage mis à jour.');
+      toast.success(t('visitSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -95,19 +100,21 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <SearchableList
-        title="Infirmerie"
-        description="Journal des passages et soins."
+        title={t('infirmary')}
+        description={t('visitsIntro')}
         action={
-          canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau passage</Button> : undefined
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('newVisit')}</Button>
+          ) : undefined
         }
         list={list}
         counted={(count) => t('visitCount', { count })}
-        searchLabel={canManage ? 'Rechercher un élève' : undefined}
-        errorMessage="Impossible de charger les passages."
-        emptyTitle="Aucun passage à l'infirmerie"
-        emptyDescription="Les passages enregistrés apparaîtront ici."
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('visitsNotLoaded')}
+        emptyTitle={t('noVisit')}
+        emptyDescription={t('noVisitText')}
         emptyAction={
-          canManage ? { label: 'Nouveau passage', onClick: () => setCreateOpen(true) } : undefined
+          canManage ? { label: t('newVisit'), onClick: () => setCreateOpen(true) } : undefined
         }
         skeletonCols={5}
       >
@@ -115,51 +122,64 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Motif</th>
-                <th className="px-4 py-3">Issue</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+                <th className="px-4 py-3">{tField('student')}</th>
+                <th className="px-4 py-3">{tField('date')}</th>
+                <th className="px-4 py-3">{tField('reason')}</th>
+                <th className="px-4 py-3">{t('outcome')}</th>
+                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
               </tr>
             </thead>
             <tbody>
-              {visits.map((v) => {
-                const cfg = OUTCOME_CONFIG[v.outcome];
-                return (
-                  <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{clock.show(v.visitedAt)}</td>
-                    <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
+              {visits.map((v) => (
+                <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
+                  <td className="px-4 py-3 font-medium">{v.studentName}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
+                  <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}
+                    >
+                      {t(`outcomes.${v.outcome}`)}
+                    </span>
+                  </td>
+                  {canManage && (
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${cfg.color}`}
-                      >
-                        {cfg.label}
-                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('edit'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setEditing(v)}
+                        >
+                          {tCommon('edit')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('delete'),
+                            value: v.studentName,
+                          })}
+                          onClick={() => setDeleting(v)}
+                        >
+                          {tCommon('delete')}
+                        </Button>
+                      </div>
                     </td>
-                    {canManage && (
-                      <td className="px-4 py-3">
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" onClick={() => setEditing(v)}>
-                            Modifier
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => setDeleting(v)}>
-                            Supprimer
-                          </Button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau passage" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('newVisit')} onClose={() => setCreateOpen(false)}>
         <InfirmaryVisitForm
-          submitLabel="Créer"
+          submitLabel={tCommon('save')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
@@ -168,7 +188,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={`Modifier le passage de ${editing?.studentName}`}
+        title={editing && t('editVisit', { name: editing.studentName })}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -176,7 +196,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
             key={editing.id}
             defaultValues={toFormValues(editing, clock)}
             hideStudentId
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ visit: editing, values })}
             onCancel={() => setEditing(null)}
@@ -186,12 +206,10 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(v) => `Supprimer le passage de ${v.studentName} ?`}
-        consequence={(v) =>
-          `Le passage du ${clock.show(v.visitedAt)} disparaîtra du registre de l'infirmerie, pour l'école et pour les parents.`
-        }
+        title={(v) => t('removeVisitQuestion', { name: v.studentName })}
+        consequence={(v) => t('visitLost', { moment: format.moment(v.visitedAt) })}
         remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
-        done="Passage supprimé."
+        done={t('visitRemoved')}
         refresh={[VISITS_KEY]}
         onClose={() => setDeleting(null)}
       />

@@ -1,53 +1,35 @@
-import { Button, Section, Text } from '@react-email/components';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import type { Locale } from '@ecole-saas/shared';
 
-import { EmailLayout, bodyTextStyle, ctaButtonStyle, fallbackUrlStyle } from './layout';
+import { ActionMail, type AccountMailProps } from './action-mail';
+import { accountMailTexts } from './texts';
 
-export interface InviteEmailProps {
+export interface InviteEmailProps extends AccountMailProps {
   /** Display name of the super_admin who minted the invite */
   inviterName: string;
   /** Absolute URL pointing at /register?token=… */
   registerUrl: string;
   /** Number of days until the invite expires (passed for display) */
   expiresInDays: number;
-  /** V1.6 — tenant branding (optional, defaults to indigo).
-   *  NOTE: invites are minted BEFORE the tenant exists, so this is typically
-   *  the DEFAULT_BRAND. Kept for API consistency with other templates. */
-  brand?: TenantBrand;
-  /** V1.6 — tenant display name (defaults to "Klasso"). */
-  tenantName?: string;
 }
 
+/** Sent to the future director of a school: whoever receives it has no account yet. */
 export function InviteEmail({
   inviterName,
   registerUrl,
   expiresInDays,
-  brand,
-  tenantName,
+  ...reader
 }: InviteEmailProps) {
-  const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'Klasso';
+  const { locale, tenantName } = reader;
   return (
-    <EmailLayout
-      preview={`Vous êtes invité(e) à créer un compte ${name}`}
-      brand={b}
-      tenantName={name}
-    >
-      <Text style={bodyTextStyle}>Bonjour,</Text>
-      <Text style={bodyTextStyle}>
-        {inviterName} vous invite à créer un établissement sur {name}. Cliquez
-        sur le bouton ci-dessous pour finaliser votre inscription. Ce lien expire
-        dans {expiresInDays} jour{expiresInDays > 1 ? 's' : ''}.
-      </Text>
-      <Section style={{ margin: '24px 0' }}>
-        <Button href={registerUrl} style={ctaButtonStyle(b)}>
-          Créer mon compte
-        </Button>
-      </Section>
-      <Text style={bodyTextStyle}>Ou copiez-collez ce lien dans votre navigateur :</Text>
-      <Text style={fallbackUrlStyle}>{registerUrl}</Text>
-    </EmailLayout>
+    <ActionMail
+      {...reader}
+      texts={accountMailTexts(locale).invitation(inviterName, tenantName, expiresInDays)}
+      url={registerUrl}
+    />
   );
 }
+
+export const inviteSubject = (locale: Locale | undefined, tenantName?: string): string =>
+  accountMailTexts(locale).invitation('', tenantName, 0).subject;
 
 export default InviteEmail;

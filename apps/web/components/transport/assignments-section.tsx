@@ -9,6 +9,7 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
@@ -20,21 +21,16 @@ import {
   deleteTransportAssignment,
   listBusRoutes,
   type TransportAssignment,
-  type TransportDirection,
 } from '@/lib/api/transport';
 import type { TransportAssignmentValues } from '@/lib/validation/transport.schemas';
 
 const ASSIGNMENTS_KEY = ['transport-assignments', 'list'] as const;
 const ROUTES_KEY = ['bus-routes', 'list'] as const;
 
-const DIRECTION_LABELS: Record<TransportDirection, string> = {
-  MORNING: 'Matin',
-  EVENING: 'Soir',
-  BOTH: 'Aller-retour',
-};
-
 export function AssignmentsSection({ canManage }: { canManage: boolean }) {
-  const t = useTranslations('transport');
+  const t = useSchoolTexts('transport');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -66,7 +62,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Affectation créée.');
+      toast.success(t('assigned'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -74,27 +70,33 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <SearchableList
-        title="Affectations"
-        description="Élèves affectés aux lignes de transport."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Affecter un élève</Button> : undefined}
+        title={t('assignments')}
+        description={t('assignmentsIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('assignOne')}</Button>
+          ) : undefined
+        }
         list={list}
         counted={(count) => t('assignmentCount', { count })}
-        searchLabel={canManage ? 'Rechercher un élève' : undefined}
-        errorMessage="Impossible de charger les affectations."
-        emptyTitle="Aucune affectation"
-        emptyDescription="Les affectations de transport apparaîtront ici."
-        emptyAction={canManage ? { label: 'Affecter un élève', onClick: () => setCreateOpen(true) } : undefined}
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('assignmentsNotLoaded')}
+        emptyTitle={t('noAssignment')}
+        emptyDescription={t('noAssignmentText')}
+        emptyAction={
+          canManage ? { label: t('assignOne'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={4}
       >
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Ligne</th>
-                <th className="px-4 py-3">Arrêt</th>
-                <th className="px-4 py-3">Direction</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+                <th className="px-4 py-3">{tField('student')}</th>
+                <th className="px-4 py-3">{t('line')}</th>
+                <th className="px-4 py-3">{t('stop')}</th>
+                <th className="px-4 py-3">{t('journey')}</th>
+                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -105,13 +107,21 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
                   <td className="px-4 py-3 text-muted-foreground">{a.stopName ?? '—'}</td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                      {DIRECTION_LABELS[a.direction]}
+                      {t(`journeys.${a.direction}`)}
                     </span>
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
-                      <Button variant="outline" size="sm" onClick={() => setDeleting(a)}>
-                        Supprimer
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: a.studentName,
+                        })}
+                        onClick={() => setDeleting(a)}
+                      >
+                        {tCommon('delete')}
                       </Button>
                     </td>
                   )}
@@ -122,10 +132,10 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouvelle affectation" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('assignOne')} onClose={() => setCreateOpen(false)}>
         <TransportAssignmentForm
           routes={routes}
-          submitLabel="Créer"
+          submitLabel={t('assign')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
@@ -134,12 +144,16 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(a) => `Supprimer l'affectation de ${a.studentName} ?`}
+        title={(a) => t('removeAssignmentQuestion', { name: a.studentName })}
         consequence={(a) =>
-          `L'élève n'aura plus de place sur « ${a.routeName} » (${DIRECTION_LABELS[a.direction].toLowerCase()}).`
+          t('assignmentLost', {
+            name: a.studentName,
+            line: a.routeName,
+            journey: t(`journeys.${a.direction}`),
+          })
         }
         remove={(token, a) => deleteTransportAssignment(token, a.id)}
-        done="Affectation supprimée."
+        done={t('assignmentRemoved')}
         refresh={[ASSIGNMENTS_KEY, ROUTES_KEY]}
         onClose={() => setDeleting(null)}
       />

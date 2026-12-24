@@ -87,7 +87,7 @@ describe('Timetable of a class', () => {
     });
     const user = await openPage();
 
-    const remove = screen.getByRole('button', { name: 'Supprimer Mathématiques, lundi 08:00' });
+    const remove = screen.getByRole('button', { name: 'Supprimer : Mathématiques, lundi 08:00' });
     expect(remove).toBeVisible();
     remove.focus();
     await user.keyboard('{Enter}');
@@ -106,11 +106,11 @@ describe('Timetable of a class', () => {
     });
     const user = await openPage();
 
-    await user.click(screen.getByRole('button', { name: /Supprimer Mathématiques/ }));
+    await user.click(screen.getByRole('button', { name: /Supprimer : Mathématiques/ }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
     await waitFor(() => expect(toasts()).toContain("Ce créneau n'existe plus."));
 
-    await user.click(screen.getByRole('button', { name: 'Retirer Rim Gharbi' }));
+    await user.click(screen.getByRole('button', { name: 'Retirer : Rim Gharbi' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer' }));
     await waitFor(() => expect(toasts()).toContain("Cette affectation n'existe plus."));
 
@@ -238,7 +238,7 @@ describe('Teachers of a class', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ajouter un cours' }));
 
-    expect(await screen.findByRole('link', { name: /matières de l’école/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /matières de l'école/ })).toHaveAttribute(
       'href',
       '/settings/subjects',
     );

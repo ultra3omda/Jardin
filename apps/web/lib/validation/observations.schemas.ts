@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Observation, ObservationWords } from '@/lib/api/observations';
 import { changedFields } from './changed-fields';
+import { say, type FieldSentence } from './say';
 
 export const OBSERVATION_CATEGORIES = [
   'LANGAGE',
@@ -19,12 +20,8 @@ const CONTENT_MAX = 5000;
 
 export const observationSchema = z.object({
   category: z.enum(OBSERVATION_CATEGORIES),
-  title: z.string().trim().min(1, 'Titre requis').max(TITLE_MAX, `${TITLE_MAX} caractères au plus`),
-  content: z
-    .string()
-    .trim()
-    .min(1, 'Texte requis')
-    .max(CONTENT_MAX, `${CONTENT_MAX} caractères au plus`),
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  content: z.string().trim().min(1).max(CONTENT_MAX),
   visibleToParent: z.boolean(),
 });
 export type ObservationValues = z.infer<typeof observationSchema>;
@@ -35,17 +32,15 @@ export const newObservationSchema = observationSchema
     studentId: z.string(),
     classId: z.string(),
     studentIds: z.array(z.string()),
-    observedAt: z.string().min(1, 'Date requise'),
+    observedAt: z.string().min(1),
     media: z.array(z.object({ kind: z.enum(['PHOTO', 'VIDEO']), url: z.string() })),
   })
   .superRefine(({ isGroup, studentId, classId, studentIds }, ctx) => {
-    const isMissing = (field: string, message: string) =>
-      ctx.addIssue({ code: 'custom', path: [field], message });
-    if (!isGroup && !studentId) isMissing('studentId', 'Élève requis');
-    if (isGroup && !classId) isMissing('classId', 'Classe requise');
-    if (isGroup && classId && studentIds.length === 0) {
-      isMissing('studentIds', 'Cochez au moins un élève');
-    }
+    const refuse = (field: string, sentence: FieldSentence) =>
+      ctx.addIssue({ code: 'custom', path: [field], ...say(sentence) });
+    if (!isGroup && !studentId) refuse('studentId', 'required');
+    if (isGroup && !classId) refuse('classId', 'required');
+    if (isGroup && classId && studentIds.length === 0) refuse('studentIds', 'chooseSome');
   });
 export type NewObservationValues = z.infer<typeof newObservationSchema>;
 

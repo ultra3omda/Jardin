@@ -11,6 +11,7 @@ jest.mock(
 import SchoolLifeScreen from '@/app/(app)/life';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
+import i18n from '@/lib/i18n';
 import { installFakeApi, json, type ApiCall, type FakeApi } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock, type Screen } from '@/lib/test-utils/render';
@@ -157,6 +158,7 @@ beforeEach(() => useFakeClock(NOW));
 
 afterEach(async () => {
   await endSession(null);
+  await i18n.changeLanguage('fr');
   jest.useRealTimers();
 });
 
@@ -202,6 +204,24 @@ describe('the journal of the staff', () => {
     });
     expect(screen.shows('Une belle journée.')).toBe(false);
     expect(screen.shows('1 h')).toBe(true);
+  });
+
+  it('shows a usual answer in the language of the reader, and stores the same for everybody', async () => {
+    const api = openSchool([AZIZ]);
+    await i18n.changeLanguage('ar');
+    const screen = await openJournal();
+
+    await screen.press('تعديل: Aziz Ayari');
+    expect(screen.field('الأكل').props.value).toBe('أكل كل شيء');
+    await screen.press('القيلولة: ساعتان', 'radio');
+    expect(screen.field('القيلولة').props.value).toBe('ساعتان');
+    await screen.type('الأكل', 'النصف');
+    await screen.press('حفظ');
+
+    expect(bodyOf(api.callsTo('PATCH /api/journal/e1')[0])).toEqual({
+      meals: 'La moitié',
+      nap: '2 h',
+    });
   });
 
   it('completes the entry that the chosen child already has that day', async () => {

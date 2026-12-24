@@ -15,13 +15,15 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useClassChoices } from '@/lib/api/classroom';
 import {
   listObservations,
-  OBSERVATION_CATEGORY_LABELS,
   OBSERVATIONS_KEY,
   type Observation,
+  type ObservationCategory,
   type ObservationFilters,
 } from '@/lib/api/observations';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { OBSERVATION_CATEGORIES } from '@/lib/validation/observations.schemas';
 import { CreateObservationModal } from './create-observation-modal';
 import { EditObservationModal } from './edit-observation-modal';
 import { ObservationCard } from './observation-card';
@@ -36,7 +38,8 @@ type ObservationAction = 'share' | 'edit' | 'delete';
 
 /** What the staff reads about the pupils; the direction and the teachers write it. */
 export function ObservationsClient() {
-  const t = useTranslations('observations');
+  const t = useSchoolTexts('observations');
+  const tCommon = useTranslations('common');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN' || role === 'TEACHER';
   const [choice, setChoice] = useState(EVERYTHING);
@@ -50,11 +53,9 @@ export function ObservationsClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Observations"
-        description="Ce que l'équipe remarque dans le développement des élèves : langage, motricité, autonomie…"
-        actions={
-          canWrite && <Button onClick={() => setCreating(true)}>Nouvelle observation</Button>
-        }
+        title={t('title')}
+        description={t('intro')}
+        actions={canWrite && <Button onClick={() => setCreating(true)}>{t('new')}</Button>}
       />
       <ObservationsFilter
         choice={choice}
@@ -66,15 +67,13 @@ export function ObservationsClient() {
       {isLoading ? (
         <TableSkeleton rows={4} cols={3} />
       ) : !data ? (
-        <ErrorRetry message="Impossible de charger les observations." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
         <EmptyState
           icon={<Eye className="h-8 w-8" aria-hidden="true" />}
-          title="Aucune observation"
+          title={t('none')}
           description={
-            choice.classId || choice.category
-              ? 'Rien ne correspond à ce choix.'
-              : "Celles de l'équipe apparaîtront ici."
+            choice.classId || choice.category ? tCommon('nothingMatches') : t('noneForStaff')
           }
         />
       ) : (
@@ -101,27 +100,33 @@ function ObservationsFilter({
   choice: Choice;
   onChoose: (change: Partial<Choice>) => void;
 }) {
+  const t = useTranslations('observations');
+  const tField = useSchoolTexts('fields');
+  const tStudents = useSchoolTexts('students');
   const id = useId();
   const { groups } = useClassChoices();
+  const categories = Object.fromEntries(
+    OBSERVATION_CATEGORIES.map((category) => [category, t(`categories.${category}`)]),
+  ) as Record<ObservationCategory, string>;
   return (
     <div className="flex flex-wrap gap-3">
       <div>
         <label htmlFor={id} className="sr-only">
-          Classe
+          {tField('class')}
         </label>
         <ClassSelect
           id={id}
           groups={groups}
-          noClass="Toutes les classes"
+          noClass={tStudents('allClasses')}
           value={choice.classId}
           onChange={(classId) => onChoose({ classId })}
         />
       </div>
       <FilterSelect
-        label="Catégorie"
+        label={tField('category')}
         value={choice.category}
-        all="Toutes les catégories"
-        options={OBSERVATION_CATEGORY_LABELS}
+        all={tField('allCategories')}
+        options={categories}
         onChange={(category) => onChoose({ category })}
       />
     </div>
@@ -167,18 +172,17 @@ function StaffFooter({
   observation: Observation;
   onOpen: (action: ObservationAction) => void;
 }) {
+  const t = useTranslations('observations');
+  const tCommon = useTranslations('common');
   const actions: { action: ObservationAction; label: string }[] = [
-    {
-      action: 'share',
-      label: visibleToParent ? 'Masquer aux parents' : 'Rendre visible aux parents',
-    },
-    { action: 'edit', label: 'Modifier' },
-    { action: 'delete', label: 'Supprimer' },
+    { action: 'share', label: t(visibleToParent ? 'hide' : 'share') },
+    { action: 'edit', label: tCommon('edit') },
+    { action: 'delete', label: tCommon('delete') },
   ];
   return (
     <>
       <p className="text-xs font-medium text-muted-foreground">
-        {visibleToParent ? 'Visible par les parents' : "Réservée à l'équipe"}
+        {t(visibleToParent ? 'visible' : 'staffOnly')}
       </p>
       {canChange && (
         <div className="flex flex-wrap gap-2">
@@ -187,7 +191,7 @@ function StaffFooter({
               key={action}
               variant="outline"
               size="sm"
-              aria-label={`${label} : ${title}`}
+              aria-label={tCommon('labelled', { label, value: title })}
               onClick={() => onOpen(action)}
             >
               {label}
