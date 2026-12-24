@@ -52,12 +52,19 @@ async function classOfYear(db: Db, { tenantId, schoolYear }: FeeType, classId: s
   return found;
 }
 
-/** The level is what the school wrote on its classes: "CP" and "cp" are the same one. */
-const ofLevel = (db: Db, { tenantId, schoolYear }: FeeType, level: string) =>
-  db.class.findMany({
-    where: { tenantId, schoolYear, deletedAt: null, level: { equals: level, mode: 'insensitive' } },
-    select: { id: true, name: true },
+const asOneLevel = (written: string): string => written.trim().toLowerCase();
+
+/**
+ * The level is what the school wrote on its classes: "CP" and "cp" are the same one, as
+ * in the list of the site. Not left to the database, for which "CP_1" is also "CPA1".
+ */
+async function ofLevel(db: Db, { tenantId, schoolYear }: FeeType, level: string) {
+  const classes = await db.class.findMany({
+    where: { tenantId, schoolYear, deletedAt: null },
+    select: { id: true, name: true, level: true },
   });
+  return classes.filter((each) => asOneLevel(each.level) === asOneLevel(level));
+}
 
 const yearMismatch = (schoolYear: string) =>
   new BadRequestException({

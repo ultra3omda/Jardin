@@ -53,6 +53,19 @@ describe('Giving a fee to pupils (e2e)', () => {
       expect(billed).toEqual([...cp.pupils, ...other.pupils].map(({ id }) => id).sort());
     });
 
+    it('of a level are never those of another one that looks like it', async () => {
+      const one = await office.classOf(1, { level: 'CP_1' });
+      const same = await office.classOf(1, { level: 'cp_1 ' });
+      await office.classOf(1, { level: 'CPA1' });
+      const fee = await office.fee();
+
+      await office.assign(fee.id, { level: 'CP_1' });
+
+      const billed = (await debtsOf(fee.id)).map(({ studentId }) => studentId).sort();
+      expect(billed).toEqual([one.pupils[0]!.id, same.pupils[0]!.id].sort());
+      expect((await office.assign(fee.id, { level: '%' })).body.code).toBe('FEE_NO_STUDENT');
+    });
+
     it('are not billed when no class has that level', async () => {
       const fee = await office.fee();
 
