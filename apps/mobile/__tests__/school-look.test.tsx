@@ -25,6 +25,7 @@ import {
   RENDER_TIMEOUT_MS,
   texts,
   type,
+  typeMeanwhile,
   valueOf,
 } from './support/screen';
 
@@ -103,6 +104,22 @@ describe('the colours of the school', () => {
     await press('Enregistrer');
 
     expect(changes()).toEqual([{ primaryColor: '#123456' }]);
+  });
+
+  it('stay as they are typed while the others are being saved', async () => {
+    const changes = await openSettings({
+      [`PATCH ${LOOK}`]: (_url, body) => {
+        if (changes().length === 1) typeMeanwhile('Couleur secondaire', '#654321');
+        return { ...STORED, ...(body as object) };
+      },
+    });
+    await type('Couleur principale', '#123456');
+    await press('Enregistrer');
+
+    expect(valueOf('Couleur secondaire')).toBe('#654321');
+    expect(texts()).not.toContain(SAVED);
+    await press('Enregistrer');
+    expect(changes()[1]).toEqual({ secondaryColor: '#654321' });
   });
 
   it('are not sent when one of them is not a colour', async () => {
