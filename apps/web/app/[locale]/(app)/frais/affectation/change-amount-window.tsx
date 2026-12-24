@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -9,6 +10,7 @@ import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { changeFeeAmount, refusalDetail, useFeeWrite, type FeeAssignment } from '@/lib/api/fees';
+import { sumOf } from '@/lib/billing/parent-stats';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
@@ -70,26 +72,34 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
   );
 }
 
-function useNewTotal({ id, totalAmount }: FeeAssignment, onDone: () => void) {
+/** Otherwise the same total is worth saving: what is missing goes back into the instalments. */
+const addsUp = ({ totalAmount, installments }: FeeAssignment): boolean =>
+  sumOf(installments.map(({ amount }) => amount)) === totalAmount;
+
+function useNewTotal(assignment: FeeAssignment, onDone: () => void) {
   const t = useSchoolTexts('fees');
   const { money } = useFormats();
   const toast = useToast();
+  // The list is read again behind the window: a colleague may have given a discount since.
+  const [opened] = useState(assignment.totalAmount);
   const { control, handleSubmit, formState } = useForm<FeeTotalValues>({
     resolver: useSchemaResolver(feeTotalSchema),
-    defaultValues: { totalAmount },
+    defaultValues: { totalAmount: opened },
   });
-  const { mutate, isPending, error } = useFeeWrite(changeFeeAmount);
-  const save = handleSubmit((values) =>
+  const { mutate, isIdle, isPending, error } = useFeeWrite(changeFeeAmount);
+  const save = handleSubmit((values) => {
+    // After a first try, its answer may be lost: another amount than this one may be saved.
+    if (isIdle && values.totalAmount === opened && addsUp(assignment)) return onDone();
     mutate(
-      { id, ...values },
+      { id: assignment.id, ...values },
       {
         onSuccess: () => {
           toast.success(t('change.done'));
           onDone();
         },
       },
-    ),
-  );
+    );
+  });
   const tooLow = refusalDetail<{ invoicedAmount: number }>(error, 'FEE_AMOUNT_BELOW_INVOICED');
   return {
     control,

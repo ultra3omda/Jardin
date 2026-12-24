@@ -275,8 +275,10 @@ describe('Another amount', () => {
   });
 
   it('says in the window why it was refused', async () => {
-    const { user, dialog } = await change(OWED, () => refuseWith(503, 'UNAVAILABLE'));
+    const { user, dialog, total } = await change(OWED, () => refuseWith(503, 'UNAVAILABLE'));
 
+    await user.clear(total);
+    await user.type(total, '250');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await dialog.findByRole('alert')).toHaveTextContent(/^Le montant n'est pas modifié\./);

@@ -52,6 +52,7 @@ export function SupplierModal({ supplier, onClose }: Props) {
     return changeSupplier(token, { id: supplier.id, ...changes });
   });
   const send = useSendOnce(async (values: SupplierDetails) => {
+    if (supplier && changedFields(stored, values).length === 0) return onClose();
     await write.mutateAsync(values);
     toast.success(supplier ? t('saved') : t('added'));
     onClose();
