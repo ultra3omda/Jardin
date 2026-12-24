@@ -243,6 +243,7 @@ describe('Who owes which fee (e2e)', () => {
       expect(traces.at(-1)?.metadata).toMatchObject({
         assignmentId: owed.id,
         studentId: owed.studentId,
+        feeName: owed.feeName,
         values: { totalAmount: { from: 900, to: 750 } },
       });
     });
@@ -264,6 +265,7 @@ describe('Who owes which fee (e2e)', () => {
       expect(await lastTrace('fee_assignment.cancelled')).toMatchObject({
         assignmentId: owed.id,
         studentId: owed.studentId,
+        feeName: owed.feeName,
         totalAmount: 900,
       });
     });

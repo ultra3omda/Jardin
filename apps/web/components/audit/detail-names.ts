@@ -9,7 +9,10 @@ export const detailNames = (terms: SchoolTerms): Record<string, string> => ({
   studentId: terms.student,
   studentIds: terms.students,
   classId: terms.class,
+  level: terms.level,
   ...DETAIL_NAMES,
+  amountPerStudent: `Montant par ${terms.student.toLowerCase()}`,
+  sent: `${terms.students} relancés`,
 });
 
 /** Says nothing to a school: where a file is kept, or whether an e-mail left. */
@@ -85,7 +88,7 @@ const DETAIL_NAMES: Record<string, string> = {
   levels: 'Niveaux',
   schoolYear: 'Année scolaire',
   date: 'Date',
-  dueDate: 'À rendre le',
+  dueDate: 'Échéance',
   maxScore: 'Barème',
   score: 'Note',
   gradeCount: 'Nombre de notes',
@@ -94,6 +97,26 @@ const DETAIL_NAMES: Record<string, string> = {
   previous: 'Auparavant',
   instructions: 'Consigne',
   attachmentUrl: 'Pièce jointe',
+
+  // Fees, and what families owe for them
+  feeName: 'Frais',
+  category: 'Catégorie',
+  recurrence: 'Fréquence',
+  defaultAmount: 'Montant',
+  amountPerStudent: 'Montant par élève',
+  totalAmount: 'Montant total',
+  advanceAmount: 'Avance',
+  installments: 'Échéances',
+  sent: 'Élèves relancés',
+  withoutPhone: 'Sans téléphone',
+  amount: 'Montant',
+  recentlyReminded: "Déjà relancés depuis moins d'un jour",
+  notDue: 'Rien en retard',
+  withoutParent: 'Sans parent rattaché',
+  left: 'Partis',
+  openBalance: 'Ce qui restait à payer',
+  due: 'Déjà dû',
+  upcoming: 'À venir',
 
   // Health, meals and safety
   bloodType: 'Groupe sanguin',
@@ -202,11 +225,18 @@ export const CODES: Record<string, string> = {
   INTRUSION: 'Intrusion',
   THEFT: 'Vol',
   INJURY: 'Blessure',
+  DIVERS: 'Divers',
+  OPTIONNEL: 'Optionnel',
+  ONCE: 'Une seule fois',
+  MONTHLY: 'Chaque mois',
+  TERM: 'Chaque trimestre',
+  YEARLY: 'Chaque année',
 };
 
 /** Codes in ordinary words, which only mean something under their own name. */
 export const CODES_OF: Record<string, Record<string, string>> = {
   reason: { 'bad-password': 'Mot de passe erroné', 'not-found': 'Aucun compte à cette adresse' },
+  openBalance: { cancel: 'Échéances à venir annulées', keep: 'Dette gardée' },
   origin: {
     manual: 'Saisie directe',
     student_created: 'Ajout de la fiche',

@@ -48,7 +48,7 @@ export class AssignmentChangesService {
     const tenantId = schoolOf(user);
     return this.prisma.$transaction(async (tx) => {
       const held = await holdOne(tx, tenantId, id);
-      const { studentId, feeTypeId, installments } = held;
+      const { studentId, feeTypeId, feeType, installments } = held;
       const total = new Prisma.Decimal(totalAmount);
       if (!total.eq(held.totalAmount) || !total.eq(sumOf(installments))) {
         await moveInstalments(tx, held, total);
@@ -65,7 +65,13 @@ export class AssignmentChangesService {
           { totalAmount, advanceAmount: 0 },
           { show: ['totalAmount', 'advanceAmount'] },
         );
-        const metadata = { assignmentId: id, studentId, feeTypeId, ...changes };
+        const metadata = {
+          assignmentId: id,
+          studentId,
+          feeTypeId,
+          feeName: feeType.name,
+          ...changes,
+        };
         const event = { action: 'fee_assignment.updated', resource: 'fee_assignment', metadata };
         await this.audit.record(event, user, meta, tx);
       }
@@ -81,11 +87,12 @@ export class AssignmentChangesService {
       if (held.status === FeeAssignmentStatus.CANCELLED) return;
       assertNothingInvoiced(held);
       await cancelHeld(tx, tenantId, [held]);
-      const { studentId, feeTypeId, schoolYear, totalAmount } = held;
+      const { studentId, feeTypeId, feeType, schoolYear, totalAmount } = held;
       const metadata = {
         assignmentId: id,
         studentId,
         feeTypeId,
+        feeName: feeType.name,
         schoolYear,
         totalAmount: totalAmount.toNumber(),
       };
