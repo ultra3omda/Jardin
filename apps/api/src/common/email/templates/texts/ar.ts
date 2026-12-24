@@ -37,10 +37,21 @@ export const ar: AccountMailTexts = {
     button: 'تنزيل بياناتي',
     content: `يحتوي ملف ZIP على معلومات حسابك في ${sender}: ملفك الشخصي وعمليات تسجيل الدخول وسجل نشاطك.`,
   }),
-  invitation: (inviter, school, days) => ({
-    subject: school ? `مرحبًا بك في كلاسو — إدارة ${school}` : 'مرحبًا بك في كلاسو',
-    preview: school ? `أنت مدعو لإدارة ${school} على كلاسو` : 'أنت مدعو لفتح مؤسستك على كلاسو',
-    intro: `يدعوك ${inviter} إلى ${school ? `إدارة ${school}` : 'فتح مؤسستك'} على كلاسو. اضغط على الزر أدناه لإتمام التسجيل. تنتهي صلاحية هذا الرابط بعد ${inDays(days)}.`,
-    button: 'إنشاء حسابي',
-  }),
+  invitation: (inviter, school, days) => {
+    const link = `هذا الرابط خاص بك، ولا يعمل إلا مرة واحدة، وتنتهي صلاحيته بعد ${inDays(days)}.`;
+    if (!school) {
+      return {
+        subject: 'مرحبًا بك في كلاسو',
+        preview: 'أنت مدعو لفتح مؤسستك على كلاسو',
+        intro: `يدعوك ${inviter} إلى فتح مؤسستك على كلاسو. اضغط على الزر أدناه لإتمام التسجيل. ${link}`,
+        button: 'إنشاء حسابي',
+      };
+    }
+    return {
+      subject: `انضم إلى ${school} على كلاسو`,
+      preview: 'فضاء مؤسستك جاهز',
+      intro: `يدعوك ${inviter} إلى إدارة ${school} على كلاسو. فضاء مؤسستك جاهز، ولم يبق إلا أن تكتب اسمك وتختار كلمة المرور. ${link}`,
+      button: `الانضمام إلى ${school}`,
+    };
+  },
 };

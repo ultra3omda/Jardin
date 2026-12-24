@@ -127,9 +127,11 @@ describe('What the mails about an account say', () => {
     expect(await textOf('that invites a director', 'ar')).toContain('14 يومًا');
   });
 
-  it('invites a director to run their school on Klasso, not to open one on it', async () => {
+  it('invites a director to take over a school that is ready for them', async () => {
     const text = await textOf('that invites a director');
-    expect(text).toContain('Amine vous invite à administrer Les Jasmins sur Klasso.');
+    expect(text).toContain('Amine vous invite à diriger Les Jasmins sur Klasso.');
+    expect(text).toContain('déjà créé');
+    expect(text).toContain("ne fonctionne qu'une fois et expire dans 14 jours");
   });
 
   it('gives the end of a link in the time of the school', async () => {

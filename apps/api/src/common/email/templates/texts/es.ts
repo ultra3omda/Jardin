@@ -37,14 +37,21 @@ export const es: AccountMailTexts = {
     button: 'Descargar mis datos',
     content: `El archivo ZIP contiene la información de tu cuenta de ${sender}: tu perfil, tus conexiones y tu registro de actividad.`,
   }),
-  invitation: (inviter, school, days) => ({
-    subject: school
-      ? `Te damos la bienvenida a Klasso — dirige ${school}`
-      : 'Te damos la bienvenida a Klasso',
-    preview: school
-      ? `Te invitan a dirigir ${school} en Klasso`
-      : 'Te invitan a abrir tu centro en Klasso',
-    intro: `${inviter} te invita a ${school ? `dirigir ${school}` : 'abrir tu centro'} en Klasso. Haz clic en el botón de abajo para completar tu registro. Este enlace caduca en ${inDays(days)}.`,
-    button: 'Crear mi cuenta',
-  }),
+  invitation: (inviter, school, days) => {
+    const link = `Este enlace es personal, solo funciona una vez y caduca en ${inDays(days)}.`;
+    if (!school) {
+      return {
+        subject: 'Te damos la bienvenida a Klasso',
+        preview: 'Te invitan a abrir tu centro en Klasso',
+        intro: `${inviter} te invita a abrir tu centro en Klasso. Haz clic en el botón de abajo para completar tu registro. ${link}`,
+        button: 'Crear mi cuenta',
+      };
+    }
+    return {
+      subject: `Únete a ${school} en Klasso`,
+      preview: 'El espacio de tu centro está listo',
+      intro: `${inviter} te invita a dirigir ${school} en Klasso. El espacio de tu centro ya está creado: solo te queda indicar tu nombre y elegir una contraseña. ${link}`,
+      button: `Unirme a ${school}`,
+    };
+  },
 };

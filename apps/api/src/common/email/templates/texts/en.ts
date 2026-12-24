@@ -37,12 +37,21 @@ export const en: AccountMailTexts = {
     button: 'Download my data',
     content: `The ZIP file holds the information of your ${sender} account: your profile, your sign-ins and your activity log.`,
   }),
-  invitation: (inviter, school, days) => ({
-    subject: school ? `Welcome to Klasso — run ${school}` : 'Welcome to Klasso',
-    preview: school
-      ? `You are invited to run ${school} on Klasso`
-      : 'You are invited to open your school on Klasso',
-    intro: `${inviter} invites you to ${school ? `run ${school}` : 'open your school'} on Klasso. Click the button below to complete your registration. This link expires in ${inDays(days)}.`,
-    button: 'Create my account',
-  }),
+  invitation: (inviter, school, days) => {
+    const link = `This link is yours alone, works only once and expires in ${inDays(days)}.`;
+    if (!school) {
+      return {
+        subject: 'Welcome to Klasso',
+        preview: 'You are invited to open your school on Klasso',
+        intro: `${inviter} invites you to open your school on Klasso. Click the button below to complete your registration. ${link}`,
+        button: 'Create my account',
+      };
+    }
+    return {
+      subject: `Join ${school} on Klasso`,
+      preview: 'The space of your school is ready',
+      intro: `${inviter} invites you to run ${school} on Klasso. The space of your school is already set up: all that is left is to give your name and choose a password. ${link}`,
+      button: `Join ${school}`,
+    };
+  },
 };

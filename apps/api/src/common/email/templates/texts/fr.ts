@@ -37,12 +37,21 @@ export const fr: AccountMailTexts = {
     button: 'Télécharger mes données',
     content: `Le fichier ZIP contient les informations de votre compte ${sender} : votre profil, vos connexions et votre journal d'activité.`,
   }),
-  invitation: (inviter, school, days) => ({
-    subject: school ? `Bienvenue sur Klasso — administrer ${school}` : 'Bienvenue sur Klasso',
-    preview: school
-      ? `Vous êtes invité(e) à administrer ${school} sur Klasso`
-      : 'Vous êtes invité(e) à ouvrir votre établissement sur Klasso',
-    intro: `${inviter} vous invite à ${school ? `administrer ${school}` : 'ouvrir votre établissement'} sur Klasso. Cliquez sur le bouton ci-dessous pour finaliser votre inscription. Ce lien expire dans ${inDays(days)}.`,
-    button: 'Créer mon compte',
-  }),
+  invitation: (inviter, school, days) => {
+    const link = `Ce lien vous est personnel, ne fonctionne qu'une fois et expire dans ${inDays(days)}.`;
+    if (!school) {
+      return {
+        subject: 'Bienvenue sur Klasso',
+        preview: 'Vous êtes invité(e) à ouvrir votre établissement sur Klasso',
+        intro: `${inviter} vous invite à ouvrir votre établissement sur Klasso. Cliquez sur le bouton ci-dessous pour finaliser votre inscription. ${link}`,
+        button: 'Créer mon compte',
+      };
+    }
+    return {
+      subject: `Rejoignez ${school} sur Klasso`,
+      preview: "L'espace de votre établissement est prêt",
+      intro: `${inviter} vous invite à diriger ${school} sur Klasso. L'espace de votre établissement est déjà créé : il ne vous reste qu'à indiquer votre nom et à choisir un mot de passe. ${link}`,
+      button: `Rejoindre ${school}`,
+    };
+  },
 };
