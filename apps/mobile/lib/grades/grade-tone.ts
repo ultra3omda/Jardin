@@ -13,7 +13,7 @@ export type GradeTone = 'good' | 'ok' | 'low';
 /** The colours of the grade badge of the web: text that can be read on its tint. */
 export const GRADE_TONES: Record<GradeTone, { color: string; backgroundColor: string }> = {
   good: { color: SUCCESS_TEXT, backgroundColor: colors.status.success100 },
-  ok: { color: colors.ambre[700], backgroundColor: colors.ambre[50] },
+  ok: { color: colors.warning, backgroundColor: colors.gold[50] },
   low: { color: PROBLEM_TEXT, backgroundColor: '#fee2e2' },
 };
 
