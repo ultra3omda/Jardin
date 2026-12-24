@@ -1,9 +1,10 @@
+/**
+ * The cash desk of the school. Mirrors apps/api/src/cash-register. Every address is written whole:
+ * a test of the API (`mobile-addresses`) reads them here, and checks that they exist.
+ */
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
-
-/** The cash desk of the school. Mirrors apps/api/src/cash-register (routes /api/cash-register). */
-const BASE = '/api/cash-register';
 
 export type MovementKind = 'INCOME' | 'EXPENSE';
 
@@ -52,17 +53,17 @@ export function canAccessCashRegister(role: string | undefined): boolean {
 export function useCurrentSession(role: string | undefined) {
   return useQuery({
     queryKey: CURRENT_KEY,
-    queryFn: () => fetchApi<CashSession | null>(`${BASE}/current`),
+    queryFn: () => fetchApi<CashSession | null>('/api/cash-register/current'),
     enabled: canAccessCashRegister(role),
     staleTime: 30_000,
   });
 }
 
 const post = <Answer>(path: string, body: object): Promise<Answer> =>
-  fetchApi<Answer>(`${BASE}/${path}`, { method: 'POST', body: JSON.stringify(body) });
+  fetchApi<Answer>(path, { method: 'POST', body: JSON.stringify(body) });
 
 export const openSession = (input: { openingFloat: number }): Promise<CashSession> =>
-  post('open', input);
+  post('/api/cash-register/open', input);
 
 export interface NewMovement {
   sessionId: string;
@@ -72,7 +73,7 @@ export interface NewMovement {
 }
 
 export const addMovement = ({ sessionId, ...movement }: NewMovement): Promise<CashMovement> =>
-  post(`${sessionId}/movements`, movement);
+  post(`/api/cash-register/${sessionId}/movements`, movement);
 
 export interface Count {
   sessionId: string;
@@ -82,4 +83,4 @@ export interface Count {
 }
 
 export const closeSession = ({ sessionId, ...count }: Count): Promise<Closure> =>
-  post(`${sessionId}/close`, count);
+  post(`/api/cash-register/${sessionId}/close`, count);
