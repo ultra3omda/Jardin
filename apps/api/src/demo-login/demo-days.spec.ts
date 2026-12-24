@@ -184,6 +184,26 @@ describe.each([
     }
   });
 
+  it('are never about a child who was away that day', () => {
+    const { of } = demoSchoolOn(slug, '2026-12-23');
+    const away = new Set(
+      of('Attendance')
+        .filter(({ status }) => !CAME.has(String(status)))
+        .map(({ studentId, date }) => `${studentId} ${dayOf(date)}`),
+    );
+    const heldOn = new Map(of('Activity').map(({ id, scheduledAt }) => [id, dayOf(scheduledAt)]));
+
+    const told = [
+      ...of('Observation').map((row) => `${row.studentId} ${dayOf(row.observedAt)}`),
+      ...of('DisciplineIncident').map((row) => `${row.studentId} ${dayOf(row.occurredAt)}`),
+      ...of('ActivityParticipation')
+        .filter(({ activityId }) => (heldOn.get(activityId) ?? '') < '2026-12-23')
+        .map((row) => `${row.studentId} ${heldOn.get(row.activityId)}`),
+    ];
+    expect(away.size).toBeGreaterThan(0);
+    expect(told.filter((line) => away.has(line))).toEqual([]);
+  });
+
   it('tell the demo parent how an activity of her child went', () => {
     const { of, school } = demoSchoolOn(slug, '2026-12-23');
     const mine = new Set(school.children.map(({ id }) => id));

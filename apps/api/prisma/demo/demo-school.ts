@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 import type { Sex, TenantType, UserRole } from '@prisma/client';
 
-import type { DemoSchoolSlug } from '../../src/demo-login/demo-login.tenants';
+import { DEMO_USER_NAMES, type DemoSchoolSlug } from '../../src/demo-login/demo-login.tenants';
 import type { DemoClock } from './demo-clock';
 
 /** Age that the children of a level reach during the first year of the school year. */
@@ -83,6 +83,8 @@ export interface DemoSchool {
   rowId(...parts: (string | number)[]): string;
   /** The id of an account from the beginning of its address. */
   accountId(key: string): string;
+  /** Who holds an account: `Salma Ben Ali`. */
+  nameOf(key: string): string;
 }
 
 /** The demo parent, whose family comes first in every plan. */
@@ -119,7 +121,21 @@ export function describeSchool(
   });
   const pupils = classes.flatMap((group) => group.pupils);
   const children = pupils.filter(({ motherId }) => motherId === accountId(DEMO_PARENT));
-  return { ...about, classes, pupils, children, rowId, accountId };
+  const nameOf = (key: string) => nameOfAccount(about, key);
+  return { ...about, classes, pupils, children, rowId, accountId, nameOf };
+}
+
+function nameOfAccount({ slug, plan }: Pick<DemoSchool, 'slug' | 'plan'>, key: string): string {
+  const mothers = plan.families.map((family, i) => ({
+    key: motherKey(family, i),
+    firstName: family.mother,
+    lastName: family.lastName,
+  }));
+  const holder =
+    DEMO_USER_NAMES[addressOf(slug, key)] ??
+    [...plan.team, ...mothers].find((candidate) => candidate.key === key);
+  if (!holder) throw new Error(`Nobody has the account ${key} in this demo school`);
+  return `${holder.firstName} ${holder.lastName}`;
 }
 
 /** A child whom the texts of the demo name. */

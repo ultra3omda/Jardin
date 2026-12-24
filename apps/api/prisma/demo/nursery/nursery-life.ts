@@ -149,7 +149,7 @@ const OBSERVATIONS: ObservationPlan[] = [
     category: 'ARTISTIQUE',
     title: 'Une grande fresque de la mer',
     content: 'Le groupe a peint à trois une fresque de deux mètres. Elle est affichée à l’entrée.',
-    daysAgo: 9,
+    daysAgo: 7,
     author: 'anim',
   },
   {

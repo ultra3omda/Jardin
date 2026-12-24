@@ -3,7 +3,14 @@
  * everything in them is dated from the day they are written, never from a date
  * typed in the code.
  */
-import { DEFAULT_TIME_ZONE, isoDateIn, localDateTimeToIso, schoolYearOf } from '@ecole-saas/shared';
+import {
+  DEFAULT_TIME_ZONE,
+  formatDateTimeIn,
+  isoDateIn,
+  localDateTimeToIso,
+  schoolYearOf,
+  type Locale,
+} from '@ecole-saas/shared';
 
 /** The schools are in Tunisia, and so is their clock. */
 export const DEMO_TIME_ZONE = DEFAULT_TIME_ZONE;
@@ -85,6 +92,16 @@ export function weekdayOf(day: string): number {
 /** The instant at which a clock of the school shows that time (`08:15`). */
 export function instantAt(day: string, time: string): Date {
   return new Date(localDateTimeToIso(`${day}T${time}`, DEMO_TIME_ZONE));
+}
+
+/** A day of the coming weeks as people say it: "mardi 1er décembre", "الثلاثاء، 1 ديسمبر". */
+export function sayDay(day: string, locale: Locale = 'fr'): string {
+  const said = formatDateTimeIn('UTC', new Date(day), locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return locale === 'fr' ? said.replace(' 1 ', ' 1er ') : said;
 }
 
 /** The same day of another month; meant for days that every month has. */

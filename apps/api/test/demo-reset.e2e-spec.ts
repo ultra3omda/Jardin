@@ -77,7 +77,7 @@ async function goThrough(tenantId: string, directorId: string): Promise<void> {
       data: { id: createId(), tenantId, title: 'Non', body: 'Non', authorId: directorId },
     }),
     db.auditLog.create({
-      data: { id: createId(), tenantId, action: 'student.updated', resource: 'student:1' },
+      data: { id: createId(), tenantId, action: 'student.deleted', resource: 'student' },
     }),
     db.tenant.update({
       where: { id: tenantId },
@@ -161,7 +161,7 @@ describe('The demo schools (e2e)', () => {
         deletedAt: null,
         expoPushToken: null,
       });
-      expect(await db.auditLog.count({ where: { tenantId, action: 'student.updated' } })).toBe(0);
+      expect(await db.auditLog.count({ where: { tenantId, action: 'student.deleted' } })).toBe(0);
     });
 
     it('keep who opened the demo, and the visitors who are in it', async () => {

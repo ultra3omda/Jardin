@@ -25,6 +25,14 @@ const db = new PrismaClient();
 /** Names that only look like those of the demo: neither is in the closed list. */
 const NEIGHBOURS = ['demolins-voisine', 'demo-voisine'];
 
+/** Accounts that the content of the demo speaks of, and that only the demo schools have. */
+const TEAM = ['admin', 'prof', 'parent', 'staff'].map((key) => ({
+  key,
+  firstName: key,
+  lastName: 'Voisin',
+  role: UserRole.SCHOOL_ADMIN,
+}));
+
 describe('The reset of the demo schools, next to other schools (e2e)', () => {
   let neighbours: string[];
 
@@ -43,20 +51,11 @@ describe('The reset of the demo schools, next to other schools (e2e)', () => {
       slug: slug as DemoSchoolSlug,
       name: 'École voisine',
       clock: clockAt(NOW),
-      plan: PRIMARY_PLAN,
+      plan: { ...PRIMARY_PLAN, team: [...PRIMARY_PLAN.team, ...TEAM] },
     });
-    const team = ['admin', 'prof', 'parent', 'staff'].map((key) => ({
-      id: school.accountId(key),
-      email: `${key}@${slug}.example`,
-      passwordHash: createId(),
-      firstName: key,
-      lastName: 'Voisin',
-      role: UserRole.SCHOOL_ADMIN,
-    }));
-    await db.$transaction(async (tx) => {
-      await writeRows(tx, id, { User: team });
-      await writeRows(tx, id, schoolRows(school, { plan, passwordHash: createId() }));
-    });
+    await db.$transaction((tx) =>
+      writeRows(tx, id, schoolRows(school, { plan, passwordHash: createId() })),
+    );
     return id;
   };
 
