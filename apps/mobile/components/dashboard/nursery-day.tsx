@@ -46,7 +46,7 @@ function ChildDay({ pupil: { id, firstName, lastName }, day }: { pupil: MyChild;
         backgroundColor: colors.surface,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
         gap: 6,

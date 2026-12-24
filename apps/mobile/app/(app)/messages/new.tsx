@@ -90,7 +90,7 @@ function ContactRow({
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>

@@ -40,7 +40,7 @@ function Shortcut({ route, label, icon, color }: FamilyShortcut) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
       }}
     >

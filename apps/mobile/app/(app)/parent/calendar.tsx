@@ -106,7 +106,7 @@ function EventCard({ event }: { event: CalendarEvent }) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         borderStartWidth: 4,
         borderStartColor: color,
         padding: 14,
