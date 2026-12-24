@@ -3,9 +3,9 @@ import type { PayslipComponent, Prisma } from '@prisma/client';
 import type { CancelledPayslipDto, PayslipResponseDto } from './dto/payslip.dto';
 import { EMPLOYEE, employeeFields } from './employee';
 
-/** A payslip with its lines, in the order they were added, and whose it is. */
+/** Whose the payslip is, and its lines: the earnings, then the deductions, each as entered. */
 export const PAYSLIP_PARTS = {
-  components: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  components: { orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
   employee: EMPLOYEE,
 } satisfies Prisma.PayslipInclude;
 

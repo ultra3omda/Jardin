@@ -122,6 +122,24 @@ describe('Payslips (e2e)', () => {
         netSalary: '995',
       });
     });
+
+    it('lists what is earned, then what is taken off, each as it was entered', async () => {
+      await payroll.hire(teacher, 1000);
+      const draft = await payroll.draft(teacher, '2026-12');
+
+      await payroll.add(draft, 'DEDUCTION', 200, 'Avance').expect(201);
+      await payroll.add(draft, 'EARNING', 60, 'Prime de transport').expect(201);
+      await payroll.add(draft, 'DEDUCTION', 50, 'Absence').expect(201);
+      await payroll.add(draft, 'EARNING', 120, 'Heures en plus').expect(201);
+
+      const { body } = await payroll.read(draft).expect(200);
+      expect(body.components.map(({ label }: { label: string }) => label)).toEqual([
+        'Prime de transport',
+        'Heures en plus',
+        'Avance',
+        'Absence',
+      ]);
+    });
   });
 
   describe('issuing', () => {
