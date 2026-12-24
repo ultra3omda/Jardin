@@ -15,6 +15,7 @@
   "alreadyInvoiced_plural": "{{count}} instalments were already invoiced, paid or removed.",
   "notInvoiced": "Nothing has been invoiced.",
   "remind": "Remind the parents",
+  "remindNow": "Remind",
   "remindQuestion": "Remind the parents of {{count}} child?",
   "remindQuestion_plural": "Remind the parents of {{count}} children?",
   "remindText": "Each parent gets a single message per child, with the total and the list of what is overdue. What is not invoiced yet is invoiced first, so that they find it in their app.",

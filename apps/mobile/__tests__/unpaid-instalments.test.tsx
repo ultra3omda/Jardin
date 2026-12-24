@@ -180,7 +180,7 @@ describe('reminding the parents', () => {
     expect(screen.shows('Chaque parent reçoit un seul message par enfant')).toBe(true);
     expect(sent).toEqual([]);
 
-    await screen.pressInDialog('Relancer les parents');
+    await screen.pressInDialog('Relancer');
     expect(sent).toEqual([{ installmentIds: ['u1', 'u2'] }]);
     expect(screen.byRole('alert')).toBeTruthy();
     expect(screen.shows("Rappels en cours d'envoi aux parents de 2 enfants.")).toBe(true);
@@ -199,7 +199,7 @@ describe('reminding the parents', () => {
 
     await tick(screen, 'Lina');
     await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer les parents');
+    await screen.pressInDialog('Relancer');
     await tick(screen, 'Lina');
 
     expect(buttons(screen)).not.toContain('Facturer');
@@ -224,7 +224,7 @@ describe('reminding the parents', () => {
 
     await tick(screen, 'Tout sélectionner');
     await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer les parents');
+    await screen.pressInDialog('Relancer');
 
     const news = [
       "Rappels en cours d'envoi aux parents de 5 enfants.",
@@ -241,7 +241,7 @@ describe('reminding the parents', () => {
 
     await tick(screen, 'Lina');
     await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer les parents');
+    await screen.pressInDialog('Relancer');
 
     expect(screen.texts()).toContain(
       "Aucun rappel n'est parti.\n1 enfant : un rappel est déjà parti il y a moins de 24 heures.",
@@ -253,7 +253,7 @@ describe('reminding the parents', () => {
 
     await tick(screen, 'Lina');
     await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer les parents');
+    await screen.pressInDialog('Relancer');
     expect(screen.shows("Aucun rappel n'est parti. La raison du refus.")).toBe(true);
 
     await screen.press('Annuler');
@@ -365,7 +365,7 @@ describe('the page of what is late, in Arabic', () => {
 
     await screen.press('تذكير الأولياء');
     expectArabic(screen, 'تذكير أولياء طفلين؟');
-    await screen.pressInDialog('تذكير الأولياء');
+    await screen.pressInDialog('تذكير');
     expectArabic(
       screen,
       'يُرسَل التذكير الآن إلى أولياء طفلين.',

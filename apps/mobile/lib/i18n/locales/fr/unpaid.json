@@ -15,6 +15,7 @@
   "alreadyInvoiced_plural": "{{count}} échéances étaient déjà facturées, payées ou retirées.",
   "notInvoiced": "Rien n'est facturé.",
   "remind": "Relancer les parents",
+  "remindNow": "Relancer",
   "remindQuestion": "Relancer les parents de {{count}} enfant ?",
   "remindQuestion_plural": "Relancer les parents de {{count}} enfants ?",
   "remindText": "Chaque parent reçoit un seul message par enfant, avec le total et la liste de ce qui est en retard. Ce qui n'est pas encore facturé l'est d'abord, pour qu'il le trouve dans son application.",

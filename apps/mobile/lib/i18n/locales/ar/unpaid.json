@@ -31,6 +31,7 @@
   "alreadyInvoiced_5": "{{count}} قسط كانت مفوترة أو مدفوعة أو مُزالة.",
   "notInvoiced": "لم يُفوتَر شيء.",
   "remind": "تذكير الأولياء",
+  "remindNow": "تذكير",
   "remindQuestion_0": "تذكير الأولياء؟",
   "remindQuestion_1": "تذكير أولياء طفل واحد؟",
   "remindQuestion_2": "تذكير أولياء طفلين؟",

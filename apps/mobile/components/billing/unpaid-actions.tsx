@@ -70,7 +70,8 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
             count: new Set(chosen.map(({ studentId }) => studentId)).size,
           })}
           message={t('unpaid.remindText')}
-          confirmLabel={t('unpaid.remind')}
+          // Short: half a phone is narrow, and the question says the rest.
+          confirmLabel={t('unpaid.remindNow')}
           notDone={t('unpaid.notReminded')}
           act={async () => onReminded(newsOfReminders(await remindParents(idsOf(chosen))))}
         />

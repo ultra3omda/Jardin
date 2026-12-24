@@ -15,6 +15,7 @@
   "alreadyInvoiced_plural": "{{count}} plazos ya estaban facturados, pagados o quitados.",
   "notInvoiced": "No se ha facturado nada.",
   "remind": "Enviar un recordatorio",
+  "remindNow": "Enviar",
   "remindQuestion": "¿Enviar un recordatorio a la familia de {{count}} niño?",
   "remindQuestion_plural": "¿Enviar un recordatorio a las familias de {{count}} niños?",
   "remindText": "Cada familiar recibe un solo mensaje por hijo, con el total y la lista de lo vencido. Lo que aún no está facturado se factura antes, para que lo encuentre en su aplicación.",
