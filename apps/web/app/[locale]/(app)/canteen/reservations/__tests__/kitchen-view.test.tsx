@@ -145,6 +145,18 @@ describe('Repas du jour, vus par la cuisine', () => {
     expect(await rowOf('Lina Ben Ali')).toHaveTextContent('À vérifier : Couscous royal (amandes)');
   });
 
+  it('names once a dish that goes against two notes', async () => {
+    const yoghurt = { dish: 'Yaourt', contains: 'lait' };
+    const warnings = ['Lait', 'Sans lait de vache'].map((allergy) => ({ ...yoghurt, allergy }));
+    openKitchen({ meals: [{ ...LINA, warnings }] });
+
+    expect(within(await screen.findByRole('alert')).getByRole('listitem')).toHaveTextContent(
+      'Lina Ben Ali (CP-A) : Yaourt (lait). Noté : « Lait », « Sans lait de vache ».',
+    );
+    const row = within(await rowOf('Lina Ben Ali'));
+    expect(row.getByText('À vérifier : Yaourt (lait)')).toBeVisible();
+  });
+
   it('raises no alarm when no dish matches an allergy', async () => {
     openKitchen({ meals: [ADAM] });
 

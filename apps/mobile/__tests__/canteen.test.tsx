@@ -76,6 +76,23 @@ describe('Meals of the day in the kitchen', () => {
     expect(texts.filter((text) => text.startsWith('À vérifier :'))).toHaveLength(1);
   });
 
+  it('names once a dish that goes against two notes', async () => {
+    const yoghurt = { dish: 'Yaourt', contains: 'lait' };
+    const warnings = ['Lait', 'Sans lactose'].map((allergy) => ({ ...yoghurt, allergy }));
+    fakeCanteen({
+      menus: [MENU_WITH_DISHES],
+      meals: [mealOf('Ali Zouari', { ...ALLERGIC, warnings })],
+    });
+    const screen = await openKitchen();
+
+    expect(screen.texts()).toEqual(
+      expect.arrayContaining([
+        'Ali Zouari (CP-A) : Yaourt (lait). Noté : « Lait », « Sans lactose ».',
+        'À vérifier : Yaourt (lait)',
+      ]),
+    );
+  });
+
   it('counts the meals to prepare by diet', async () => {
     fakeCanteen({
       meals: [
