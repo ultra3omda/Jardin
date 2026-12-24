@@ -63,7 +63,9 @@ export class AssignFeeService {
     const tenantId = schoolOf(user);
     return this.prisma.$transaction(async (tx) => {
       const fee = await holdFeeType(tx, tenantId, dto.feeTypeId);
-      const { billed, alreadyAssigned, cancelledBefore, schedule } = await planOf(tx, fee, dto);
+      const { billed, alreadyAssigned, cancelledBefore, schedule } = await planOf(tx, fee, dto, {
+        hold: true,
+      });
       const assignmentIds = await writeAssignments(tx, fee, schedule, billed);
       if (billed.length > 0) {
         await this.audit.record(
@@ -96,6 +98,7 @@ async function planOf(
   db: Prisma.TransactionClient,
   fee: FeeType,
   dto: AssignFeeDto,
+  { hold = false } = {},
 ): Promise<Plan> {
   if (!fee.active) {
     throw new ConflictException({
@@ -103,7 +106,7 @@ async function planOf(
       message: "Ce frais est désactivé. Réactivez-le pour l'affecter.",
     });
   }
-  const pupils = await findTarget(db, fee, dto);
+  const pupils = await findTarget(db, fee, dto, { hold });
   const schedule = await planSchedule(db, fee, dto);
   const assigned = await db.feeAssignment.findMany({
     where: { tenantId: fee.tenantId, feeTypeId: fee.id, schoolYear: fee.schoolYear },

@@ -22,7 +22,10 @@ export class StudentArchiveService {
     private readonly audit: AuditTrailService,
   ) {}
 
-  /** `openBalance` says what becomes of what the pupil owes: refused without it when there is some. */
+  /**
+   * `openBalance` says what becomes of what the pupil owes: refused without it when there is
+   * some. The pupil goes first: whoever is giving them a fee is waited for, then counted.
+   */
   async archive(
     id: string,
     author: AuthenticatedUser,
@@ -30,15 +33,13 @@ export class StudentArchiveService {
     openBalance?: OpenBalanceChoice,
   ): Promise<void> {
     const tenantId = schoolOf(author);
-    const present = await this.prisma.student.findFirst({
-      where: { id, tenantId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!present) throw new NotFoundException(STUDENT_NOT_FOUND);
-
     await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.student.updateMany({
+        where: { id, tenantId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (count === 0) throw new NotFoundException(STUDENT_NOT_FOUND);
       const owed = await settleOpenBalance(tx, { tenantId, studentId: id, choice: openBalance });
-      await tx.student.update({ where: { id }, data: { deletedAt: new Date() } });
       const trace = {
         action: 'student.deleted',
         resource: 'student',

@@ -4,6 +4,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { dayFromNow, FeeOffice } from './support/fee-office';
+import { heldOpen, untilTheyWait } from './support/held-open';
 import { SchoolHarness } from './support/school-harness';
 
 describe('Deleting a pupil who owes something (e2e)', () => {
@@ -126,6 +127,42 @@ describe('Deleting a pupil who owes something (e2e)', () => {
     expect(late).toHaveLength(2);
     expect(upcoming).toHaveLength(1);
     expect([...late, ...upcoming].every(({ studentLeft }) => studentLeft)).toBe(true);
+  });
+
+  describe('while the class is given a fee', () => {
+    it('asks about what they were being given', async () => {
+      const { schoolClass, pupils } = await office.classOf(2);
+      const fee = await office.fee();
+      const letThrough = await heldOpen(
+        harness.accounts,
+        (tx) => tx.$executeRaw`LOCK TABLE fee_installments IN SHARE MODE`,
+      );
+      const given = office.assign(fee.id, { classId: schoolClass.id });
+      await untilTheyWait(harness.accounts, 1);
+
+      const left = remove(pupils[0]!).then(({ status, body }) => ({ status, body }));
+      await untilTheyWait(harness.accounts, 2);
+      await letThrough();
+
+      expect((await given).body).toMatchObject({ created: 2 });
+      expect(await left).toMatchObject({ status: 409, body: { code: 'STUDENT_HAS_OPEN_BALANCE' } });
+      expect(await isGone(pupils[0]!)).toBe(false);
+    });
+
+    it('leaves out whoever is already on their way out', async () => {
+      const { schoolClass, pupils } = await office.classOf(2);
+      const fee = await office.fee();
+      const finish = await heldOpen(harness.accounts, (tx) =>
+        tx.student.update({ where: { id: pupils[0]!.id }, data: { deletedAt: new Date() } }),
+      );
+
+      const given = office.assign(fee.id, { classId: schoolClass.id });
+      await untilTheyWait(harness.accounts, 1);
+      await finish();
+
+      expect((await given).body).toMatchObject({ created: 1, total: 1 });
+      expect(await office.owed()).toMatchObject([{ studentId: pupils[1]!.id }]);
+    });
   });
 
   it('refuses a choice it does not know, rather than guess', async () => {
