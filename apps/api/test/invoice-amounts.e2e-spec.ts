@@ -156,6 +156,26 @@ describe('What is owed on invoices (e2e)', () => {
       expect((await titles('')).sort()).toEqual(['of Adam', 'of Lina', 'of nobody']);
     });
 
+    // As the pickers of pupils do.
+    it('finds a name typed without its accents, and nobody for a mere sign', async () => {
+      const elyes = await harness.addPupil(school, cp, {
+        firstName: 'Élyès',
+        lastName: 'Trabelsi',
+      });
+      const maryam = await harness.addPupil(school, cp, {
+        firstName: 'مَرْيَم',
+        lastName: 'بن علي',
+      });
+      await addInvoice(harness, school, { title: 'of Élyès', studentId: elyes.id });
+      await addInvoice(harness, school, { title: 'of Maryam', studentId: maryam.id });
+      const found = (typed: string) => titles(`search=${encodeURIComponent(typed)}`);
+
+      expect(await found('trabelsi elyes')).toEqual(['of Élyès']);
+      expect(await found('مريم')).toEqual(['of Maryam']);
+      expect(await found('_')).toEqual([]);
+      expect(await found('%')).toEqual([]);
+    });
+
     it.each(['2026-000123', '2026-123', '000123', '123'])(
       'finds a number typed %s',
       async (typed) => {

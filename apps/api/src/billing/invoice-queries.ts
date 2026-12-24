@@ -2,12 +2,14 @@
  * The rule of `invoiceStateOf`, as the database reads it. What is stored tells
  * that an invoice is settled or cancelled; the payments and the day tell the rest.
  */
+import { matchesSearch } from '@ecole-saas/shared';
 import { InvoiceStatus, Prisma } from '@prisma/client';
 
 import { toDateColumn } from '../attendance/classroom/calendar-day';
-import { namedLike } from '../students/student-visibility';
 import { InvoiceFilter, type InvoiceQueryDto } from './dto/invoice-query.dto';
 import { numberLike } from './invoice-number';
+
+type Db = Pick<Prisma.TransactionClient, 'student'>;
 
 /** Something is left to pay. "Late" is no longer stored, but older rows may say it. */
 export const UNPAID = {
@@ -37,10 +39,25 @@ function showing(filter: InvoiceFilter, today: string): Prisma.InvoiceWhereInput
   }
 }
 
+async function pupilsNamed(db: Db, tenantId: string, typed: string): Promise<string[]> {
+  const pupils = await db.student.findMany({
+    where: { tenantId },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  // Matched here: ILIKE does not see through accents, and takes "_" for any letter.
+  return pupils
+    .filter(({ firstName, lastName }) => matchesSearch(`${firstName} ${lastName}`, typed))
+    .map(({ id }) => id);
+}
+
 /** What was typed: a number, whole or its last figures, else the name of a pupil. */
-function matching(search: string): Prisma.InvoiceWhereInput {
-  const number = numberLike(search);
-  return number ? { number } : { student: namedLike(search) };
+async function matching(
+  db: Db,
+  tenantId: string,
+  typed: string,
+): Promise<Prisma.InvoiceWhereInput> {
+  const number = numberLike(typed);
+  return number ? { number } : { studentId: { in: await pupilsNamed(db, tenantId, typed) } };
 }
 
 function dueBetween({ from, to }: Pick<InvoiceQueryDto, 'from' | 'to'>): Prisma.InvoiceWhereInput {
@@ -51,16 +68,17 @@ function dueBetween({ from, to }: Pick<InvoiceQueryDto, 'from' | 'to'>): Prisma.
   };
 }
 
-export function invoicesMatching(
+export async function invoicesMatching(
+  db: Db,
   tenantId: string,
   { status, search, studentId, classId, from, to }: InvoiceQueryDto,
   today: string,
-): Prisma.InvoiceWhereInput {
+): Promise<Prisma.InvoiceWhereInput> {
   return {
     tenantId,
     AND: [
       status ? showing(status, today) : {},
-      search?.trim() ? matching(search) : {},
+      search?.trim() ? await matching(db, tenantId, search) : {},
       studentId ? { studentId } : {},
       classId ? { student: { classId } } : {},
       from || to ? dueBetween({ from, to }) : {},

@@ -44,7 +44,7 @@ export class BillingService {
   async findAll(tenantId: string, query: InvoiceQueryDto): Promise<ListInvoicesResponseDto> {
     const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = query;
     const today = await todayAt(this.prisma, tenantId);
-    const where = invoicesMatching(tenantId, query, today);
+    const where = await invoicesMatching(this.prisma, tenantId, query, today);
     const [invoices, total] = await Promise.all([
       this.prisma.invoice.findMany({
         where,
