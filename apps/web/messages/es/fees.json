@@ -95,7 +95,7 @@
   },
   "change": {
     "action": "Modificar el importe",
-    "whose": "{student}: {fee}, {year}",
+    "whose": "{student}: {fee}",
     "total": "Importe total",
     "hint": "La diferencia se reparte entre los plazos aún sin facturar. Escribe 0 para una beca.",
     "hintInvoiced": "Como mínimo {amount}, ya facturados. La diferencia se reparte entre los demás plazos.",
@@ -122,7 +122,7 @@
     "openCatalogue": "Abrir el catálogo",
     "oneClass": "{schoolType, select, kindergarten {Un grupo} other {Una clase}}",
     "oneLevel": "{schoolType, select, kindergarten {Toda una franja de edad} other {Todo un nivel}}",
-    "noClass": "{schoolType, select, kindergarten {No hay grupos en {year}, el curso de esta cuota.} other {No hay clases en {year}, el curso de esta cuota.}}",
+    "noClass": "{schoolType, select, kindergarten {No hay grupos en <year></year>, el curso de esta cuota.} other {No hay clases en <year></year>, el curso de esta cuota.}}",
     "amountHint": "Déjalo vacío para {amount}, el importe del catálogo. Escribe 0 para una beca.",
     "months": "Número de meses",
     "terms": "Número de trimestres",

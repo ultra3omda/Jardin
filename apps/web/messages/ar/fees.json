@@ -95,7 +95,7 @@
   },
   "change": {
     "action": "تعديل المبلغ",
-    "whose": "{student}: {fee}، {year}",
+    "whose": "{student}: {fee}",
     "total": "المبلغ الجملي",
     "hint": "يُوزَّع الفارق على الأقساط التي لم تُفوتَر بعد. اكتب 0 في حالة منحة.",
     "hintInvoiced": "على الأقل {amount}، وهو ما فُوتر بالفعل. يُوزَّع الفارق على بقية الأقساط.",
@@ -122,7 +122,7 @@
     "openCatalogue": "فتح قائمة الرسوم",
     "oneClass": "{schoolType, select, kindergarten {مجموعة} other {قسم}}",
     "oneLevel": "{schoolType, select, kindergarten {فئة عمرية كاملة} other {مستوى كامل}}",
-    "noClass": "{schoolType, select, kindergarten {لا توجد مجموعات في {year}، سنة هذا الرسم.} other {لا توجد أقسام في {year}، سنة هذا الرسم.}}",
+    "noClass": "{schoolType, select, kindergarten {لا توجد مجموعات في <year></year>، سنة هذا الرسم.} other {لا توجد أقسام في <year></year>، سنة هذا الرسم.}}",
     "amountHint": "اتركه فارغًا لاعتماد {amount}، المبلغ المسجّل في القائمة. اكتب 0 في حالة منحة.",
     "months": "عدد الأشهر",
     "terms": "عدد الثلاثيات",

@@ -10,6 +10,7 @@ import type { FeeType } from '@/lib/api/fees';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { levelsOf } from '@/lib/school/class-levels';
 
+import { YearInText } from '../../_components/fee-cells';
 import type { AssignFeeForm } from './assign-form';
 
 interface Props {
@@ -29,7 +30,7 @@ export function TargetFields({ form, fee: { schoolYear }, classes, problem }: Pr
   if (ofTheYear.length === 0) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        {t('give.noClass', { year: schoolYear })}
+        {t.rich('give.noClass', { year: () => <YearInText year={schoolYear} /> })}
       </p>
     );
   }

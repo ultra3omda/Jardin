@@ -18,6 +18,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
+import { YearInText } from '../../_components/fee-cells';
 import { AssignOutcome } from './assign-outcome';
 
 interface Props {
@@ -77,7 +78,6 @@ export function AssignReview(props: Props) {
 /** The button that led here is gone: the focus goes to the title. */
 function Title({ fee }: { fee: FeeType }) {
   const t = useSchoolTexts('fees');
-  const { list } = useFormats();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
@@ -85,7 +85,9 @@ function Title({ fee }: { fee: FeeType }) {
       <h2 id="check" ref={title} tabIndex={-1} className="text-lg font-semibold outline-none">
         {t('give.check')}
       </h2>
-      <p className="text-sm text-muted-foreground">{list([fee.name, fee.schoolYear])}</p>
+      <p className="text-sm text-muted-foreground">
+        {fee.name} <YearInText year={fee.schoolYear} />
+      </p>
     </div>
   );
 }

@@ -196,7 +196,9 @@ describe('Another amount', () => {
 
   it('is shared between the instalments that are not invoiced, which the window lists', async () => {
     const { user, dialog, total, sent } = await change(PAID_IN_PART);
-    expect(dialog.getByText('Lina Ben Ali : Scolarité, 2026-2027')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      'Lina Ben Ali : Scolarité 2026-2027',
+    );
     const states = dialog
       .getAllByRole('row')
       .slice(1)

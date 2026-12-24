@@ -155,7 +155,9 @@ describe('What is chosen', () => {
 
     await choose(user, 'f0');
 
-    expect(screen.getByText("Aucune classe en 2025-2026, l'année de ce frais.")).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Aucune classe en 2025-2026, l'année de ce frais.",
+    );
     expect(screen.getByLabelText('Nombre de trimestres')).toHaveValue('1');
     expect(optionsOf(screen.getByLabelText('Nombre de trimestres'))).toHaveLength(4);
   });
@@ -222,7 +224,7 @@ describe('What is checked before anything is written', () => {
       screen.getByText(/^25 élèves, 10 échéances de 80,000.TND, 800,000.TND par élève$/),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Total à encaisser : 20.000,000.TND$/)).toBeInTheDocument();
-    expect(screen.getByText(/Scolarité, 2026-2027/)).toBeInTheDocument();
+    expect(title.parentElement).toHaveTextContent(/Scolarité 2026-2027$/);
     expect(screen.getAllByRole('row')).toHaveLength(11);
     expect(screen.getByText('Élève numéro 25')).toBeInTheDocument();
     expect(bodies(sent, ASSIGN)).toEqual([]);

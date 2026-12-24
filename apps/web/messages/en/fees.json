@@ -95,7 +95,7 @@
   },
   "change": {
     "action": "Change the amount",
-    "whose": "{student}: {fee}, {year}",
+    "whose": "{student}: {fee}",
     "total": "Total amount",
     "hint": "The difference is shared between the instalments not invoiced yet. Write 0 for a scholarship.",
     "hintInvoiced": "At least {amount}, already invoiced. The difference is shared between the other instalments.",
@@ -122,7 +122,7 @@
     "openCatalogue": "Open the catalogue",
     "oneClass": "{schoolType, select, kindergarten {A group} other {A class}}",
     "oneLevel": "{schoolType, select, kindergarten {A whole age group} other {A whole level}}",
-    "noClass": "{schoolType, select, kindergarten {No groups in {year}, the year of this fee.} other {No classes in {year}, the year of this fee.}}",
+    "noClass": "{schoolType, select, kindergarten {No groups in <year></year>, the year of this fee.} other {No classes in <year></year>, the year of this fee.}}",
     "amountHint": "Leave empty for {amount}, the amount in the catalogue. Write 0 for a scholarship.",
     "months": "Number of months",
     "terms": "Number of terms",

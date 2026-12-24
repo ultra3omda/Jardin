@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import {
   FEE_CATEGORIES,
@@ -151,9 +151,26 @@ for (const [line, what] of ['is not invoiced', 'is invoiced', 'is paid in part']
   });
 }
 
+/** After an Arabic word in the same text, a browser shows 2026-2027 as 2027-2026. */
+const YEAR_TURNED_ROUND = /[\u0621-\u064A][^A-Za-z]*\d{4}-\d{4}/;
+
+function expectYearsInOrder() {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const turnedRound: string[] = [];
+  while (texts.nextNode()) {
+    const text = texts.currentNode.nodeValue!;
+    if (YEAR_TURNED_ROUND.test(text)) turnedRound.push(text);
+  }
+  expect(turnedRound).toEqual([]);
+  expect(document.body).toHaveTextContent(/\d{4}-\d{4}/);
+}
+
 readsInArabic('A scholarship', {
   ...assignments,
-  open: async (user: UserEvent) => openWindow(user, amountOf(3)),
+  open: async (user: UserEvent) => {
+    await openWindow(user, amountOf(3));
+    expectYearsInOrder();
+  },
 });
 
 const pupils = ['لينا بن علي', 'نور الطرابلسي'].map((name, i) => ({
@@ -195,7 +212,10 @@ for (const recurrence of FEE_RECURRENCES) {
 
 readsInArabic('A fee whose year has no class', {
   ...giving,
-  open: async (user: UserEvent) => choose(user, 0, 'DIVERS'),
+  open: async (user: UserEvent) => {
+    await choose(user, 0, 'DIVERS');
+    expectYearsInOrder();
+  },
 });
 
 readsInArabic('What an assignment comes to', {
@@ -204,6 +224,7 @@ readsInArabic('What an assignment comes to', {
     await choose(user, 0, 'MONTHLY');
     await send(user);
     within(await screen.findByRole('table')).getAllByRole('row');
+    expectYearsInOrder();
   },
 });
 

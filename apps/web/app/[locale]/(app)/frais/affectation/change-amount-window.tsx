@@ -20,6 +20,7 @@ import {
   type TypedFeeTotal,
 } from '@/lib/validation/fees.schemas';
 
+import { YearInText } from '../_components/fee-cells';
 import { InstalmentTable, stateOf } from './instalment-table';
 
 interface Props {
@@ -38,7 +39,12 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
       open
       size="lg"
       title={t('change.action')}
-      description={t('change.whose', { student: studentName, fee: feeName, year: schoolYear })}
+      description={
+        <>
+          {t('change.whose', { student: studentName, fee: feeName })}{' '}
+          <YearInText year={schoolYear} />
+        </>
+      }
       onClose={onClose}
       dismissible={false}
     >

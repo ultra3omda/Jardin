@@ -32,3 +32,9 @@ export function OwedForCell({ what, schoolYear }: { what: string; schoolYear: st
     </FeeCell>
   );
 }
+
+/**
+ * A school year among other words. After an Arabic one, be it the name of the fee, a browser
+ * would show 2026-2027 as 2027-2026.
+ */
+export const YearInText = ({ year }: { year: string }) => <bdi>{year}</bdi>;

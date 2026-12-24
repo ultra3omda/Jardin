@@ -95,7 +95,7 @@
   },
   "change": {
     "action": "Modifier le montant",
-    "whose": "{student} : {fee}, {year}",
+    "whose": "{student} : {fee}",
     "total": "Montant total",
     "hint": "La différence est répartie sur les échéances pas encore facturées. Écrivez 0 pour une bourse.",
     "hintInvoiced": "Au moins {amount}, déjà facturés. La différence est répartie sur les autres échéances.",
@@ -122,7 +122,7 @@
     "openCatalogue": "Ouvrir le référentiel",
     "oneClass": "{schoolType, select, kindergarten {Un groupe} other {Une classe}}",
     "oneLevel": "{schoolType, select, kindergarten {Toute une tranche d'âge} other {Tout un niveau}}",
-    "noClass": "{schoolType, select, kindergarten {Aucun groupe en {year}, l'année de ce frais.} other {Aucune classe en {year}, l'année de ce frais.}}",
+    "noClass": "{schoolType, select, kindergarten {Aucun groupe en <year></year>, l'année de ce frais.} other {Aucune classe en <year></year>, l'année de ce frais.}}",
     "amountHint": "Laissez vide pour {amount}, le montant du référentiel. Écrivez 0 pour une bourse.",
     "months": "Nombre de mois",
     "terms": "Nombre de trimestres",
