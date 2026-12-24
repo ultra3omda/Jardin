@@ -25,6 +25,7 @@ on:
       - 'deploy/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.npmrc'
       - '.nvmrc'
       - '.dockerignore'
@@ -227,7 +228,6 @@ jobs:
         # EXPO_PUBLIC_* values are inlined at build time.
         env:
           EXPO_PUBLIC_API_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.klasso.tn' || 'https://api-preprod.klasso.tn' }}
-          EXPO_PUBLIC_PERSONA: ${{ vars.EXPO_PUBLIC_PERSONA || 'dev' }}
         run: pnpm --filter=@klasso/mobile build:web
 
       - name: Package the bundle
