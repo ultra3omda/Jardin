@@ -14,7 +14,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { login } from '@/lib/api/auth';
 import { demoLogin, type DemoPersona } from '@/lib/api/demo-login';
 import { interpretDemoError, interpretLoginError, type LoginFailure } from '@/lib/auth/login-flow';
-import { pathAfterLogin } from '@/lib/auth/return-path';
+import { openAfterLogin } from '@/lib/auth/return-path';
 import { saveTenantSlug } from '@/lib/auth/secure-storage';
 import { useAuthStore, type SessionEndReason } from '@/lib/auth/store';
 import { currentLanguage } from '@/lib/i18n';
@@ -72,7 +72,7 @@ export default function LoginScreen() {
       const theirs = chosenLanguage(user);
       if (theirs && theirs !== currentLanguage()) await changeLanguage(theirs);
       setTenantChoices(null);
-      router.replace(pathAfterLogin(next, user.role));
+      openAfterLogin(next, user.role);
     } catch (error) {
       const result = interpretLoginError(error);
       setTenantChoices(result.type === 'tenant-required' ? result.slugs : null);
@@ -92,7 +92,7 @@ export default function LoginScreen() {
     setProblem(null);
     try {
       const { user } = await demoLogin(persona);
-      router.replace(pathAfterLogin(next, user.role));
+      openAfterLogin(next, user.role);
     } catch (error) {
       setProblem(interpretDemoError(error));
     } finally {
