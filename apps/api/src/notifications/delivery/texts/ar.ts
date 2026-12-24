@@ -1,11 +1,11 @@
 import type { NoticeCatalogue } from './catalogue';
 
-const SEVERITY = { MINOR: 'بسيطة', MAJOR: 'خطيرة', SUSPENSION: 'إيقاف مؤقت عن الدراسة' };
+const SEVERITY = { MINOR: 'بسيطة', MAJOR: 'خطيرة', SUSPENSION: 'رفت مؤقت' };
 
 export const ar: NoticeCatalogue = {
   message: ({ sender }) => ({
     title: `رسالة جديدة من ${sender}`,
-    body: `وصلتكم رسالة جديدة من ${sender}.`,
+    body: `وصلتك رسالة جديدة من ${sender}.`,
     action: 'قراءة الرسالة',
   }),
   announcement: ({ title }) => ({
@@ -57,7 +57,7 @@ export const ar: NoticeCatalogue = {
     title: 'ملاحظة جديدة',
     body: title,
     action: 'قراءة الملاحظة',
-    discreet: { title: 'ملاحظة جديدة', body: 'افتحوا كلاسو لقراءتها.' },
+    discreet: { title: 'ملاحظة جديدة', body: 'افتح كلاسو لقراءتها.' },
   }),
   'activity-report': ({ activity, title }) => ({
     title: `تقرير: ${activity}`,
@@ -69,7 +69,7 @@ export const ar: NoticeCatalogue = {
     if (event === 'confirmed') {
       return {
         title: 'تم تأكيد الموعد',
-        body: `تم تأكيد موعدكم مع ${other}: ${format.moment(at)}.`,
+        body: `تم تأكيد موعدك مع ${other}: ${format.moment(at)}.`,
         action,
       };
     }
@@ -82,33 +82,33 @@ export const ar: NoticeCatalogue = {
     }
     return {
       title: 'طلب موعد جديد',
-      body: `وصلكم طلب موعد من ${other}${student ? ` بخصوص ${student}` : ''}: ${format.moment(at)}.${reason ? ` السبب: ${reason}.` : ''}`,
+      body: `وصلك طلب موعد من ${other}${student ? ` بخصوص ${student}` : ''}: ${format.moment(at)}.${reason ? ` السبب: ${reason}.` : ''}`,
       action,
     };
   },
   discipline: ({ student, severity }) => ({
-    title: `مخالفة انضباطية: ${student}`,
-    body: `سُجّلت مخالفة انضباطية (${SEVERITY[severity]}) تخص ${student}.`,
+    title: `حادثة انضباطية: ${student}`,
+    body: `سُجّلت حادثة انضباطية (${SEVERITY[severity]}) تخص ${student}.`,
     action: 'الاطلاع على التفاصيل',
     discreet: {
       title: `رسالة من المؤسسة بخصوص ${student}`,
-      body: 'افتحوا كلاسو لقراءتها.',
+      body: 'افتح كلاسو لقراءتها.',
     },
   }),
   infirmary: ({ student, outcome }) => {
     const action = 'الاطلاع على التفاصيل';
-    const body = 'افتحوا كلاسو لمعرفة المزيد.';
+    const body = 'افتح كلاسو لمعرفة المزيد.';
     if (outcome === 'EMERGENCY') {
       return {
-        title: `حالة عاجلة في قاعة التمريض: ${student}`,
-        body: `تتولى قاعة التمريض رعاية ${student} بصفة عاجلة. اتصلوا بالمؤسسة فورًا.`,
+        title: `حالة عاجلة في غرفة التمريض: ${student}`,
+        body: `تتولى غرفة التمريض رعاية ${student} بصفة عاجلة. اتصل بالمؤسسة فورًا.`,
         action,
-        discreet: { title: `عاجل: اتصلوا بالمؤسسة بخصوص ${student}`, body },
+        discreet: { title: `عاجل: اتصل بالمؤسسة بخصوص ${student}`, body },
       };
     }
     return {
-      title: `زيارة قاعة التمريض: ${student}`,
-      body: `بعد المرور بقاعة التمريض، نرجو اصطحاب ${student} إلى المنزل. اتصلوا بالمؤسسة.`,
+      title: `زيارة غرفة التمريض: ${student}`,
+      body: `بعد المرور بغرفة التمريض، نرجو اصطحاب ${student} إلى المنزل. اتصل بالمؤسسة.`,
       action,
       discreet: { title: `نرجو الاتصال بالمؤسسة بخصوص ${student}`, body },
     };

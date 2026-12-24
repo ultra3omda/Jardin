@@ -23,9 +23,8 @@ export const MAIL_WORDS: Record<Locale, MailWords> = {
   },
   ar: {
     greeting: (firstName) => `مرحبًا ${firstName}،`,
-    copyLink: 'أو انسخوا هذا الرابط في المتصفح:',
-    footer: (school) =>
-      `تراسلكم ${school} عبر كلاسو. للتوقف عن تلقي هذه الرسائل، افتحوا ملفكم الشخصي.`,
+    copyLink: 'أو انسخ هذا الرابط في المتصفح:',
+    footer: (school) => `تراسلك ${school} عبر كلاسو. للتوقف عن تلقي هذه الرسائل، افتح ملفك الشخصي.`,
   },
   es: {
     greeting: (firstName) => `Hola, ${firstName}:`,

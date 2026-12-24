@@ -107,6 +107,12 @@ describe.each(Object.entries(MAILS))('The mail %s', (_name, write) => {
     expect(await wordsOf(write('es'))).not.toMatch(FRENCH);
   });
 
+  it('speaks to one person, of their "centro" in Spanish', async () => {
+    // The endings of "you" and of an order when several people are spoken to.
+    expect(await wordsOf(write('ar'))).not.toMatch(/(?:كم|وا)(?!\p{L})/u);
+    expect(await wordsOf(write('es'))).not.toMatch(/escuela/i);
+  });
+
   it('is in French for whoever sends it without a language', async () => {
     expect(await wordsOf(write())).toBe(await wordsOf(write('fr')));
     expect(await wordsOf(write())).toMatch(FRENCH);

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Notice } from './notice';
 import { noticeText } from './notice-text';
+import { MAIL_WORDS } from './texts/mail';
 
 const AT = new Date('2026-12-02T09:30:00Z');
 const DAY = new Date('2026-12-02T00:00:00Z');
@@ -86,6 +87,25 @@ describe('the text of a notice', () => {
     expect(read(absence, 'en').title).toBe('Lina Ayari was marked absent');
     expect(read(absence, 'es').title).toBe('Ausencia de Lina Ayari');
     expect(read(absence, 'ar').title).toMatch(/غياب.*Lina Ayari/);
+  });
+
+  it.each([
+    ['grade', 'en', /\bmark\b/],
+    ['announcement', 'es', /\baviso\b/],
+    ['discipline', 'ar', /حادثة/],
+    ['infirmary', 'ar', /غرفة التمريض/],
+  ] as const)('names things as the site and the app do (%s, %s)', (subject, locale, word) => {
+    expect(read(noticeOf(subject), locale).body).toMatch(word);
+  });
+
+  it('speaks Arabic to one person', () => {
+    const texts = NOTICES.map((notice) => Object.values(read(notice, 'ar')).join(' '));
+    const { copyLink, footer } = MAIL_WORDS.ar;
+
+    for (const text of [...texts, copyLink, footer('')]) {
+      // The endings of "you" and of an order when several people are spoken to.
+      expect(text).not.toMatch(/(?:كم|وا)(?!\p{L})/u);
+    }
   });
 
   it('gives the hour of an appointment by the clock of the school', () => {
@@ -228,8 +248,8 @@ describe('what shows on a locked phone or in a list of mails', () => {
   it.each([
     ['fr', /disciplin|incident|suspension|infirmerie|urgence infirmerie|langage/i],
     ['en', /disciplin|incident|suspen|infirmary|nurse|langage/i],
-    ['es', /disciplin|incidente|suspensi|enfermer|langage/i],
-    ['ar', /انضباط|حادث|إيقاف|تمريض|عيادة|langage/],
+    ['es', /disciplin|incidente|expuls|enfermer|langage/i],
+    ['ar', /انضباط|حادث|رفت|تمريض|عيادة|langage/],
   ] as const)('never tells a matter of health or discipline (%s)', (locale, detail) => {
     const sensitive = NOTICES.filter(({ subject }) =>
       ['discipline', 'infirmary', 'observation'].includes(subject),

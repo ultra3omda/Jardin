@@ -1,6 +1,6 @@
 import type { NoticeCatalogue } from './catalogue';
 
-const SEVERITY = { MINOR: 'leve', MAJOR: 'grave', SUSPENSION: 'suspensión' };
+const SEVERITY = { MINOR: 'leve', MAJOR: 'grave', SUSPENSION: 'expulsión temporal' };
 
 export const es: NoticeCatalogue = {
   message: ({ sender }) => ({
@@ -9,9 +9,9 @@ export const es: NoticeCatalogue = {
     action: 'Leer el mensaje',
   }),
   announcement: ({ title }) => ({
-    title: `Anuncio: ${title}`,
-    body: `Se ha publicado un nuevo anuncio: «${title}».`,
-    action: 'Leer el anuncio',
+    title: `Aviso: ${title}`,
+    body: `Se ha publicado un nuevo aviso: «${title}».`,
+    action: 'Leer el aviso',
   }),
   grade: ({ student, course, period }) => ({
     title: `Nueva nota: ${course}`,

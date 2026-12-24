@@ -27,8 +27,8 @@ export const es: AccountMailTexts = {
     preview: `${school} te ha abierto una cuenta`,
     intro: `${school} te ha abierto una cuenta en Klasso. Elige tu contraseña para entrar. Este enlace es personal, solo funciona una vez y caduca en ${inDays(days)}.`,
     button: 'Elegir mi contraseña',
-    signIn: 'Después iniciarás sesión con esta dirección de correo, en la página de tu escuela:',
-    help: 'Si la escuela te ha dado una contraseña provisional, también funciona en esa página. Si el enlace ha caducado, pide otro desde ella.',
+    signIn: 'Después iniciarás sesión con esta dirección de correo, en la página de tu centro:',
+    help: 'Si el centro te ha dado una contraseña provisional, también funciona en esa página. Si el enlace ha caducado, pide otro desde ella.',
   }),
   dataExport: (sender, until) => ({
     subject: `Tu exportación de datos de ${sender} está lista`,
@@ -43,8 +43,8 @@ export const es: AccountMailTexts = {
       : 'Te damos la bienvenida a Klasso',
     preview: school
       ? `Te invitan a dirigir ${school} en Klasso`
-      : 'Te invitan a abrir tu escuela en Klasso',
-    intro: `${inviter} te invita a ${school ? `dirigir ${school}` : 'abrir tu escuela'} en Klasso. Haz clic en el botón de abajo para completar tu registro. Este enlace caduca en ${inDays(days)}.`,
+      : 'Te invitan a abrir tu centro en Klasso',
+    intro: `${inviter} te invita a ${school ? `dirigir ${school}` : 'abrir tu centro'} en Klasso. Haz clic en el botón de abajo para completar tu registro. Este enlace caduca en ${inDays(days)}.`,
     button: 'Crear mi cuenta',
   }),
 };
