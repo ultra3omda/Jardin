@@ -9,7 +9,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { getMyChildren } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 import { AttendancePanel, GradesPanel, OverviewPanel } from './child-panels';
 
@@ -19,7 +19,7 @@ export function ChildDetail({ id }: { id: string }) {
   const tCommon = useTranslations('common');
   const tMarks = useTranslations('marks');
   const tStudents = useSchoolTexts('students');
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   const { data, isError, refetch } = useResource(['students', 'my-children'], getMyChildren);
 
   if (isError) {

@@ -1,6 +1,8 @@
 'use client';
 
-import type { NavSection } from '@/lib/nav/menu';
+import { useTranslations } from 'next-intl';
+
+import type { NavSection } from '@/lib/nav/use-menu';
 
 interface Props {
   sections: NavSection[];
@@ -10,9 +12,10 @@ interface Props {
 
 /** First level of the menu: the domains. */
 export function DomainRail({ sections, activeId, onSelect }: Props) {
+  const t = useTranslations('shell');
   return (
     <nav
-      aria-label="Domaines"
+      aria-label={t('domainList')}
       className="flex w-[104px] shrink-0 flex-col gap-1 overflow-y-auto border-e border-white/5 py-3"
     >
       {sections.map((s) => {

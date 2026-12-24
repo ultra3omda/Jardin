@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import { listStudents } from '@/lib/api/students';
 import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { Command } from '@/lib/nav/commands';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
 const TYPING_PAUSE_MS = 200;
 const MIN_LENGTH = 2;
@@ -32,7 +32,7 @@ export interface StudentCommands {
 export function useStudentCommands(query: string): StudentCommands {
   const token = useAuthStore((s) => s.accessToken);
   const role = useAuthStore((s) => s.user?.role);
-  const { students } = useSchoolTerms();
+  const t = useSchoolTexts('shell');
   const pupilPage = role && PUPIL_PAGES[role];
   const search = query.trim();
   const [settled, setSettled] = useState('');
@@ -57,7 +57,7 @@ export function useStudentCommands(query: string): StudentCommands {
       kind: 'goto',
       label: `${firstName} ${lastName}`,
       href: `${pupilPage}/${id}`,
-      group: students,
+      group: t('pages.students'),
     })),
     loading: canSearch && (isTyping || isFetching),
     failed: canSearch && !isTyping && isLoadingError && !isFetching,

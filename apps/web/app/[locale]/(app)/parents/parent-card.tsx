@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { WriteButton } from '@/components/messages/write-button';
 import { Button } from '@/components/ui/button';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
@@ -18,6 +19,7 @@ interface Props {
 
 export function ParentCard({ parent, canManage, onAsk }: Props) {
   const t = useTranslations('parents');
+  const emailText = useEmailText();
   const { dayOf } = useFormats();
   const name = `${parent.firstName} ${parent.lastName}`;
   const isClosed = parent.deletedAt !== null;
@@ -29,7 +31,7 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
       )}
     >
       <p className={cn('text-base font-semibold', !isClosed && 'text-navy-900')}>{name}</p>
-      <p className="break-words">{parent.email}</p>
+      <p className="break-words">{emailText(parent.email)}</p>
       {parent.phone && <p dir="ltr">{parent.phone}</p>}
       <p className="text-xs">{t('registeredOn', { day: dayOf(parent.createdAt) })}</p>
       {isClosed && (

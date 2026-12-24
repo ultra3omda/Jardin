@@ -1,7 +1,10 @@
-import { schoolYearOf } from '@ecole-saas/shared';
+import type { TFunction } from 'i18next';
 
+import { schoolYearOf } from '@ecole-saas/shared';
 import type { DashboardOverview, DashboardRegister } from '@/lib/api/dashboard';
 import { averageText } from '@/lib/grades/marks';
+import { currentIntlLocale } from '@/lib/i18n';
+import type fr from '@/lib/i18n/locales/fr';
 import { formatAmount } from '@/lib/school/money';
 
 /** What a card of the first screen says. */
@@ -11,101 +14,128 @@ export interface Figure {
   note?: string;
 }
 
-/** Children are counted in groups at the nursery, pupils in classes elsewhere. */
-type ReadFigure = (overview: DashboardOverview, isNursery: boolean) => Figure;
-
-const NOT_CALLED: Figure = { value: null, note: 'Appel non fait' };
-const NOT_KNOWN: Figure = { value: null, note: 'Chiffre indisponible' };
-
-function counted(count: number | null, note?: string): Figure {
-  return count === null ? NOT_KNOWN : { value: String(count), note };
+/** What a figure is said with. */
+export interface HomeWords {
+  t: TFunction;
+  /** Children are counted in groups at the nursery, pupils in classes elsewhere. */
+  isNursery: boolean;
 }
 
+type ReadFigure = (overview: DashboardOverview, words: HomeWords) => Figure;
+
+const notCalled = ({ t }: HomeWords): Figure => ({ value: null, note: t('home.notes.notCalled') });
+const notKnown = ({ t }: HomeWords): Figure => ({ value: null, note: t('home.notes.notKnown') });
+
+function counted(count: number | null, words: HomeWords, note?: string): Figure {
+  if (count === null) return notKnown(words);
+  return { value: count.toLocaleString(currentIntlLocale()), note };
+}
+
+/** For the screens that still write in French: elsewhere, a text that counts. */
 export function countOf(count: number, one: string, several: string): string {
   return `${count} ${count > 1 ? several : one}`;
 }
 
-function classes(count: number, isNursery: boolean): string {
-  return isNursery ? countOf(count, 'groupe', 'groupes') : countOf(count, 'classe', 'classes');
-}
-
 /** In September the classes of the year are often still to be made: `0 classe` would not say it. */
-function classesOfYear({ classesCount, today }: DashboardOverview, isNursery: boolean): string {
-  if (classesCount > 0 || !today) return classes(classesCount, isNursery);
-  return `Pas de ${isNursery ? 'groupe' : 'classe'} en ${schoolYearOf(today)}`;
+function classesOfYear(
+  { classesCount, today }: DashboardOverview,
+  { t, isNursery }: HomeWords,
+): string {
+  if (classesCount > 0 || !today) {
+    return t(isNursery ? 'home.notes.groups' : 'home.notes.classes', { count: classesCount });
+  }
+  const year = schoolYearOf(today);
+  return t(isNursery ? 'home.notes.noGroup' : 'home.notes.noClass', { year });
 }
 
-function outOfAll({ totalStudents }: DashboardOverview, isNursery: boolean): string {
-  const [one, several] = isNursery ? ['enfant', 'enfants'] : ['élève', 'élèves'];
-  return `sur ${countOf(totalStudents, one, several)}`;
+function outOfAll({ totalStudents }: DashboardOverview, { t, isNursery }: HomeWords): string {
+  return t(isNursery ? 'home.notes.ofChildren' : 'home.notes.ofPupils', { count: totalStudents });
 }
 
-const REGISTER: [keyof DashboardRegister, string][] = [
-  ['present', 'Présent'],
-  ['late', 'Retard'],
-  ['absent', 'Absent'],
-  ['excused', 'Excusé'],
+function attendance(
+  { attendanceRate, classesMarked, classesCount }: DashboardOverview,
+  words: HomeWords,
+): Figure {
+  if (attendanceRate === null) return notCalled(words);
+  const { t, isNursery } = words;
+  const called = { count: classesMarked, total: classesCount };
+  return {
+    value: (attendanceRate / 100).toLocaleString(currentIntlLocale(), { style: 'percent' }),
+    note: t(isNursery ? 'home.notes.calledInGroups' : 'home.notes.calledInClasses', called),
+  };
+}
+
+const REGISTER: [keyof DashboardRegister, keyof (typeof fr)['rollCall']['status']][] = [
+  ['present', 'PRESENT'],
+  ['late', 'LATE'],
+  ['absent', 'ABSENT'],
+  ['excused', 'EXCUSED'],
 ];
 
 /** For the parent of one child a word says more than a number. */
-function childAttendance({
-  presentToday,
-  todayAttendance,
-  totalStudents,
-}: DashboardOverview): Figure {
-  if (presentToday === null) return NOT_CALLED;
+function childAttendance(
+  { presentToday, todayAttendance, totalStudents }: DashboardOverview,
+  words: HomeWords,
+): Figure {
+  const { t } = words;
+  if (presentToday === null) return notCalled(words);
   if (totalStudents > 1) {
-    return { value: `${presentToday} sur ${totalStudents}`, note: 'enfants présents' };
+    return {
+      value: t('common.shownOf', { shown: presentToday, total: totalStudents }),
+      note: t('home.notes.childrenPresent'),
+    };
   }
   const marked = REGISTER.find(([column]) => todayAttendance[column]);
-  return marked ? { value: marked[1] } : NOT_CALLED;
+  return marked ? { value: t(`rollCall.status.${marked[1]}`) } : notCalled(words);
 }
 
-function average({ averageGrade, averageTerm }: DashboardOverview): Figure {
+function average({ averageGrade, averageTerm }: DashboardOverview, { t }: HomeWords): Figure {
   if (averageGrade !== null) {
     return { value: averageText(averageGrade), note: averageTerm ?? undefined };
   }
-  return { value: null, note: averageTerm ? 'Pas encore de note' : 'Aucune période en cours' };
+  return { value: null, note: t(averageTerm ? 'home.notes.noMark' : 'home.notes.noTerm') };
 }
 
 /**
  * How each figure is read from the answer of the API. A figure without an entry here does not
- * compile, so that no card can be added empty.
+ * compile, so that no card can be added empty. Its name is in `home.figures`.
  */
 export const FIGURES = {
-  pupils: (overview, isNursery) =>
-    counted(overview.totalStudents, classesOfYear(overview, isNursery)),
+  pupils: (overview, words) =>
+    counted(overview.totalStudents, words, classesOfYear(overview, words)),
 
-  attendance: ({ attendanceRate, classesMarked, classesCount }, isNursery) =>
-    attendanceRate === null
-      ? NOT_CALLED
-      : {
-          value: `${attendanceRate} %`,
-          note: `Appel fait dans ${classes(classesMarked, isNursery)} sur ${classesCount}`,
-        },
-  present: (overview, isNursery) =>
+  attendance,
+  present: (overview, words) =>
     overview.presentToday === null
-      ? NOT_CALLED
-      : counted(overview.presentToday, outOfAll(overview, isNursery)),
+      ? notCalled(words)
+      : counted(overview.presentToday, words, outOfAll(overview, words)),
   childAttendance,
 
   average,
-  testsToGrade: ({ evalsToGrade }) =>
-    counted(evalsToGrade, evalsToGrade ? 'Il y manque des notes' : 'Toutes les notes sont saisies'),
-  lessons: ({ todayLessons }) => counted(todayLessons),
+  testsToGrade: ({ evalsToGrade }, words) =>
+    counted(
+      evalsToGrade,
+      words,
+      words.t(evalsToGrade ? 'home.notes.marksMissing' : 'home.notes.marksEntered'),
+    ),
+  lessons: ({ todayLessons }, words) => counted(todayLessons, words),
 
-  journal: (overview, isNursery) => counted(overview.journalToday, outOfAll(overview, isNursery)),
-  activities: ({ activitiesToday }) => counted(activitiesToday),
+  journal: (overview, words) => counted(overview.journalToday, words, outOfAll(overview, words)),
+  activities: ({ activitiesToday }, words) => counted(activitiesToday, words),
 
-  overdueInvoices: ({ overduePayments, overdueAmount }) =>
+  overdueInvoices: ({ overduePayments, overdueAmount }, words) =>
     counted(
       overduePayments,
-      overdueAmount ? `${formatAmount(overdueAmount)} à recouvrer` : 'Aucune échéance dépassée',
+      words,
+      overdueAmount
+        ? words.t('home.notes.toCollect', { amount: formatAmount(overdueAmount) })
+        : words.t('home.notes.noneLate'),
     ),
 
-  meals: ({ canteenToday }) => counted(canteenToday, 'pour aujourd’hui'),
-  buses: ({ busesActive }) => counted(busesActive, 'en service'),
-  infirmary: ({ infirmaryToday }) => counted(infirmaryToday, 'aujourd’hui'),
+  meals: ({ canteenToday }, words) => counted(canteenToday, words, words.t('home.notes.forToday')),
+  buses: ({ busesActive }, words) => counted(busesActive, words, words.t('home.notes.running')),
+  infirmary: ({ infirmaryToday }, words) =>
+    counted(infirmaryToday, words, words.t('home.notes.today')),
 } satisfies Record<string, ReadFigure>;
 
 export type FigureId = keyof typeof FIGURES;

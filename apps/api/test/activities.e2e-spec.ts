@@ -169,6 +169,27 @@ describe('Activities (e2e)', () => {
     expect(typeof res.body.total).toBe('number');
   });
 
+  it('finds an activity whatever the accents, the capitals and the order of the words', async () => {
+    await request(app.getHttpServer())
+      .post('/api/activities')
+      .set('Authorization', `Bearer ${teacherA.accessToken}`)
+      .send({ name: 'Éveil musical', category: 'MUSIC' })
+      .expect(201);
+    const found = async (search: string) => {
+      const { body } = await request(app.getHttpServer())
+        .get('/api/activities')
+        .query({ search })
+        .set('Authorization', `Bearer ${teacherA.accessToken}`)
+        .expect(200);
+      return { names: body.items.map(({ name }: { name: string }) => name), total: body.total };
+    };
+
+    const awakening = { names: ['Éveil musical'], total: 1 };
+    expect(await found('eveil')).toEqual(awakening);
+    expect(await found(' MUSICAL  eveil ')).toEqual(awakening);
+    expect(await found('_')).toEqual({ names: [], total: 0 });
+  });
+
   it('adding the same student to an activity twice → 201 then 400 PARTICIPATION_ALREADY_EXISTS', async () => {
     const activity = await request(app.getHttpServer())
       .post('/api/activities')

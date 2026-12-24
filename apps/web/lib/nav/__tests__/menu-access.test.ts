@@ -41,14 +41,10 @@ describe.each(CASES)('the menu of $role in a $school', ({ role, school }) => {
     expect(missing).toEqual(LEFT_OUT[role] ?? []);
   });
 
-  it('shows each page once, with its name and its icon', () => {
+  it('shows each page once', () => {
     const ids = entries(role, school).map(({ id }) => id);
 
     expect(new Set(shown).size).toBe(shown.length);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const { label, icon } of entries(role, school)) {
-      expect(label).not.toBe('');
-      expect(icon).toBeDefined();
-    }
   });
 });

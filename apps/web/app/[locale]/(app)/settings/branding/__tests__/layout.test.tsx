@@ -13,7 +13,7 @@ afterEach(closeSchool);
 
 describe.each([
   ['Établissement', EstablishmentLayout],
-  ['Apparence de votre école', BrandingLayout],
+  ['Apparence', BrandingLayout],
 ])('The page « %s »', (title, Layout) => {
   /** Stands for the page, which asks the API for things the platform is refused. */
   const page = vi.fn(() => <p>La page de l’école</p>);

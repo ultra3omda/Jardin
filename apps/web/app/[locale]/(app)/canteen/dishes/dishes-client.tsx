@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { ReservedTo } from '@/components/ui/reserved-to';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   deleteDish,
   DISH_READERS,
@@ -106,85 +107,83 @@ export function DishesClient() {
           action={{ label: t('firstDish'), onClick: () => setCreateOpen(true) }}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted/50">
-              <tr>
-                {columns.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground last:text-end"
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {data.map((dish) => (
-                <tr key={dish.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-3 text-sm font-medium">{dish.name}</td>
-                  <td className="px-4 py-3">
-                    <TagList values={dish.ingredients} tone="neutral" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <TagList values={dish.allergens} tone="warning" />
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                        dish.active
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'
-                          : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'
-                      }`}
-                    >
-                      {t(dish.active ? 'active' : 'inactive')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-end">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: dish.name,
-                        })}
-                        onClick={() => setEditing(dish)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: t(dish.active ? 'disable' : 'enable'),
-                          value: dish.name,
-                        })}
-                        disabled={updateMutation.isPending}
-                        onClick={() => toggleActive(dish)}
-                      >
-                        {t(dish.active ? 'disable' : 'enable')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: dish.name,
-                        })}
-                        onClick={() => setDeleting(dish)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
+        <WideTable label={t('dishesTitle')} className="divide-y divide-border">
+          <thead className="bg-muted/50">
+            <tr>
+              {columns.map((column) => (
+                <th
+                  key={column}
+                  scope="col"
+                  className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground last:text-end"
+                >
+                  {column}
+                </th>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {data.map((dish) => (
+              <tr key={dish.id} className="hover:bg-muted/30">
+                <td className="px-4 py-3 text-sm font-medium">{dish.name}</td>
+                <td className="px-4 py-3">
+                  <TagList values={dish.ingredients} tone="neutral" />
+                </td>
+                <td className="px-4 py-3">
+                  <TagList values={dish.allergens} tone="warning" />
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                      dish.active
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'
+                        : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'
+                    }`}
+                  >
+                    {t(dish.active ? 'active' : 'inactive')}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-end">
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: dish.name,
+                      })}
+                      onClick={() => setEditing(dish)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: t(dish.active ? 'disable' : 'enable'),
+                        value: dish.name,
+                      })}
+                      disabled={updateMutation.isPending}
+                      onClick={() => toggleActive(dish)}
+                    >
+                      {t(dish.active ? 'disable' : 'enable')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: dish.name,
+                      })}
+                      onClick={() => setDeleting(dish)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
       )}
 
       <DishModal open={createOpen} onClose={() => setCreateOpen(false)} />

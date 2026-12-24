@@ -1,8 +1,8 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -20,49 +20,42 @@ import {
 import { Input } from '@/components/ui/input';
 import { changeMyPassword } from '@/lib/api/client';
 import { endSession } from '@/lib/auth/session';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
+import { NEW_PASSWORD_MIN, resetPasswordSchema } from '@/lib/validation/auth.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Mot de passe actuel requis'),
-    newPassword: z.string().min(12, 'Au moins 12 caractères').max(128),
-    confirmPassword: z.string(),
-  })
-  .refine((typed) => typed.newPassword === typed.confirmPassword, {
-    message: 'Les mots de passe ne correspondent pas',
-    path: ['confirmPassword'],
-  });
+const passwordSchema = z.object({ currentPassword: z.string().min(1) }).and(resetPasswordSchema);
 type PasswordValues = z.infer<typeof passwordSchema>;
 
 /** A new password, which closes every session. */
 export function PasswordCard({ accessToken }: { accessToken: string }) {
+  const t = useTranslations('profile.password');
   const form = useForm<PasswordValues>({
-    resolver: zodResolver(passwordSchema),
+    resolver: useSchemaResolver(passwordSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
-  const { errors } = form.formState;
+  const { errors, isDirty } = form.formState;
   const change = useMutation({
     mutationFn: ({ currentPassword, newPassword }: PasswordValues) =>
       changeMyPassword(accessToken, { currentPassword, newPassword }),
     // The server has closed every session, this one included.
     onSuccess: () => endSession('password-changed'),
   });
+  useUnsavedChanges(isDirty, change.isPending);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle as="h2">Mot de passe</CardTitle>
-        <CardDescription>
-          Choisir un nouveau mot de passe déconnectera toutes vos sessions actives, y compris
-          celle-ci.
-        </CardDescription>
+        <CardTitle as="h2">{t('title')}</CardTitle>
+        <CardDescription>{t('intro')}</CardDescription>
       </CardHeader>
       <form
         onSubmit={(event) => void form.handleSubmit((values) => change.mutate(values))(event)}
         noValidate
       >
         <CardContent className="space-y-4">
-          <NotSaved what="Votre mot de passe n’a pas changé." error={change.error} />
-          <FormField label="Mot de passe actuel" error={errors.currentPassword?.message}>
+          <NotSaved what={t('notChanged')} error={change.error} />
+          <FormField label={t('current')} error={errors.currentPassword?.message}>
             <Input
               type="password"
               autoComplete="current-password"
@@ -70,13 +63,13 @@ export function PasswordCard({ accessToken }: { accessToken: string }) {
             />
           </FormField>
           <FormField
-            label="Nouveau mot de passe"
-            hint="Au moins 12 caractères."
+            label={t('new')}
+            hint={t('hint', { min: NEW_PASSWORD_MIN })}
             error={errors.newPassword?.message}
           >
             <Input type="password" autoComplete="new-password" {...form.register('newPassword')} />
           </FormField>
-          <FormField label="Confirmer" error={errors.confirmPassword?.message}>
+          <FormField label={t('again')} error={errors.confirmPassword?.message}>
             <Input
               type="password"
               autoComplete="new-password"
@@ -89,7 +82,7 @@ export function PasswordCard({ accessToken }: { accessToken: string }) {
             {change.isPending && (
               <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            Changer le mot de passe
+            {t('change')}
           </Button>
         </CardFooter>
       </form>

@@ -1,28 +1,29 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/routing';
 import type { MyChild } from '@/lib/api/students';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { NothingYet, Panel } from './panel';
 import { useMyChildren } from './use-my-children';
 
 /** The way of a parent to the page of each of their children. */
 export function ChildrenPanel() {
+  const t = useTranslations('home');
   const { data: children, isError, refetch } = useMyChildren(true);
 
   return (
-    <Panel title="Mes enfants">
+    <Panel title={t('figures.children')}>
       {!children && isError ? (
-        <ErrorRetry message="Impossible de charger la liste de vos enfants." onRetry={refetch} />
+        <ErrorRetry message={t('children.notLoaded')} onRetry={refetch} />
       ) : !children ? (
         <Skeleton className="h-14" />
       ) : children.length === 0 ? (
-        <NothingYet>
-          Aucun enfant n’est rattaché à votre compte. Demandez à l’établissement de le faire.
-        </NothingYet>
+        <NothingYet>{t('children.none')}</NothingYet>
       ) : (
         <ul className="flex flex-wrap gap-3">
           {children.map((child) => (
@@ -37,7 +38,7 @@ export function ChildrenPanel() {
 }
 
 function ChildLink({ child: { id, firstName, lastName, className } }: { child: MyChild }) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students');
   return (
     <Link
       href={`/children/${id}`}
@@ -53,9 +54,7 @@ function ChildLink({ child: { id, firstName, lastName, className } }: { child: M
         <span className="block text-sm font-medium text-ink-900">
           {firstName} {lastName}
         </span>
-        <span className="block text-xs text-ink-500">
-          {className ?? `Sans ${terms.class.toLowerCase()}`}
-        </span>
+        <span className="block text-xs text-ink-500">{className ?? t('withoutClass')}</span>
       </span>
     </Link>
   );

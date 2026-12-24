@@ -1,5 +1,5 @@
 import { Link } from '@/i18n/routing';
-import type { NavSection } from '@/lib/nav/menu';
+import type { NavSection } from '@/lib/nav/use-menu';
 
 interface Props {
   section: NavSection | undefined;

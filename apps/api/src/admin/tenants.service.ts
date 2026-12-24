@@ -58,7 +58,7 @@ export class TenantsService {
     if (isReservedForKlasso(slug)) {
       throw new BadRequestException({
         code: 'SLUG_RESERVED',
-        message: `Le slug "${slug}" est réservé.`,
+        message: `Le code "${slug}" est réservé.`,
       });
     }
 
@@ -66,7 +66,7 @@ export class TenantsService {
     if (existing) {
       throw new ConflictException({
         code: 'SLUG_TAKEN',
-        message: `Le slug "${slug}" est déjà utilisé.`,
+        message: `Le code "${slug}" est déjà utilisé.`,
       });
     }
 

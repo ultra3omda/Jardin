@@ -34,3 +34,10 @@ export const typography = {
 } as const;
 
 export type TypographyTokens = typeof typography;
+
+const ARABIC = /[\u0600-\u06ff]/;
+
+/** Space between letters, for Latin ones only: Arabic letters are joined, any space breaks the word. */
+export function spacingFor(text: string, spacing: number): number {
+  return ARABIC.test(text) ? 0 : spacing;
+}

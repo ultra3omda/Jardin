@@ -7,7 +7,7 @@ import { Link } from '@/i18n/routing';
 import type { LeftBehindPupil, PromotionResult } from '@/lib/api/class-promotion';
 import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 import { LeftBehind } from './left-behind';
 import { Card } from './step-card';
@@ -29,7 +29,7 @@ interface Props {
 
 export function PromotionDone({ result, leftBehind, toYear, onRestart }: Props) {
   const t = useSchoolTexts('promotion');
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   // A nursery gives no marks: it has no terms.
   const toPrepare = TO_PREPARE.filter(({ label }) => !isKindergarten || label !== 'terms');
   return (

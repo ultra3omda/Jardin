@@ -26,5 +26,6 @@
   "canSignIn": "{{name}} ({{email}}) peut maintenant se connecter.",
   "password": "Mot de passe temporaire",
   "passwordOnce": "Transmettez-le en personne : il ne sera plus affiché.",
-  "passwordNoted": "J'ai noté le mot de passe"
+  "passwordNoted": "J'ai noté le mot de passe",
+  "noEmail": "Pas d'adresse e-mail"
 }

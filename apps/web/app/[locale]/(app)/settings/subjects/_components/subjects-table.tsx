@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import type { SchoolSubject } from '@/lib/api/subjects';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -19,24 +20,22 @@ export function SubjectsTable({ subjects, ...actions }: SubjectsTableProps): JSX
   const tField = useTranslations('fields');
   const columns = [tField('subject'), t('levels'), t('coefficient'), tCommon('actions')];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {subjects.map((subject) => (
-            <SubjectRow key={subject.id} subject={subject} {...actions} />
+    <WideTable label={t('title')}>
+      <thead>
+        <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
+          {columns.map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 text-start">
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {subjects.map((subject) => (
+          <SubjectRow key={subject.id} subject={subject} {...actions} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Button } from '@klasso/ui-mobile';
 import { NewAccountSheet } from '@/components/accounts/new-account-sheet';
 import { useDirectory } from '@/lib/api/staff';
+import { emailText } from '@/lib/email-text';
 import { RemotePicker } from './remote-picker';
 
 interface ParentPickerProps {
@@ -24,9 +25,9 @@ export function ParentPicker({ value, onChange, error }: ParentPickerProps) {
       (parents.data?.items ?? []).map((parent) => ({
         value: parent.email,
         label: `${parent.firstName} ${parent.lastName}`,
-        hint: parent.email,
+        hint: emailText(parent.email, t),
       })),
-    [parents.data],
+    [parents.data, t],
   );
 
   return (

@@ -56,6 +56,16 @@ beforeEach(() => signIn('SCHOOL_ADMIN'));
 afterEach(close);
 
 describe('Accounts of the school', () => {
+  it('say that they have no address, rather than the one an import invented', async () => {
+    const invented = { ...SALMA, email: 'parent-7f3a@import.invalid' };
+    fakeSchoolApi(accountRoutes('teachers', [invented]));
+
+    await open(<DirectoryScreen />);
+
+    expect(texts()).toContain("Pas d'adresse e-mail");
+    expect(texts().join(' ')).not.toContain('import.invalid');
+  });
+
   it('include the closed ones, after the others, which can be opened again', async () => {
     fakeSchoolApi(accountRoutes('teachers', [KARIM, SALMA]));
     await open(<DirectoryScreen />);

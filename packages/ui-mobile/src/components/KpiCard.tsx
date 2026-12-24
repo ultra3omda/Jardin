@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { fonts } from '../tokens/fonts';
+import { spacingFor } from '../tokens/typography';
 import { radius } from '../tokens/spacing';
 
 export type KpiVariant = 'blue' | 'green' | 'orange' | 'amber' | 'pink' | 'purple';
@@ -94,7 +95,7 @@ export function KpiCard({ label, value, variant, sub, icon = 'stats-chart' }: Kp
           fontSize: 30,
           fontFamily: fonts.displayBold,
           lineHeight: 34,
-          letterSpacing: -0.5,
+          letterSpacing: spacingFor(value, -0.5),
         }}
       >
         {value}

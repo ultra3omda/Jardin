@@ -53,17 +53,3 @@ export function listedAs(
   if (status) return { status };
   return currentUser.role === UserRole.PARENT ? {} : { status: StudentStatus.ACTIVE };
 }
-
-/** Word by word: a full name spans two columns, whatever the order it is typed in. */
-export function namedLike(search: string | undefined): Prisma.StudentWhereInput {
-  const words = search?.trim().split(/\s+/).filter(Boolean) ?? [];
-  if (words.length === 0) return {};
-  return {
-    AND: words.map((word) => ({
-      OR: [
-        { firstName: { contains: word, mode: 'insensitive' as const } },
-        { lastName: { contains: word, mode: 'insensitive' as const } },
-      ],
-    })),
-  };
-}

@@ -14,6 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SafetyDrillForm } from '@/components/crud/safety-drill-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listSafetyDrills,
   createSafetyDrill,
@@ -110,57 +111,55 @@ export function DrillsSection() {
         emptyAction={{ label: t('newDrill'), onClick: () => setCreateOpen(true) }}
         skeletonCols={4}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('type')}</th>
-                <th className="px-4 py-3">{tField('date')}</th>
-                <th className="px-4 py-3">{t('length')}</th>
-                <th className="px-4 py-3">{tField('notes')}</th>
-                <th className="px-4 py-3">{tCommon('actions')}</th>
+        <WideTable label={t('drillsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('type')}</th>
+              <th className="px-4 py-3">{tField('date')}</th>
+              <th className="px-4 py-3">{t('length')}</th>
+              <th className="px-4 py-3">{tField('notes')}</th>
+              <th className="px-4 py-3">{tCommon('actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {drills.map((d) => (
+              <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{t(`drillTypes.${d.type}`)}</td>
+                <td className="px-4 py-3 text-muted-foreground">{moment(d.conductedAt)}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {d.durationMin ? t('minutes', { minutes: d.durationMin }) : '—'}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{d.notes ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: about(d),
+                      })}
+                      onClick={() => setEditing(d)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: about(d),
+                      })}
+                      onClick={() => setDeleting(d)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {drills.map((d) => (
-                <tr key={d.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{t(`drillTypes.${d.type}`)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{moment(d.conductedAt)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {d.durationMin ? t('minutes', { minutes: d.durationMin }) : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{d.notes ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: about(d),
-                        })}
-                        onClick={() => setEditing(d)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: about(d),
-                        })}
-                        onClick={() => setDeleting(d)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('newDrill')} onClose={() => setCreateOpen(false)}>

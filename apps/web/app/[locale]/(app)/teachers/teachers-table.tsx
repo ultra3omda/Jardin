@@ -2,7 +2,9 @@ import { useTranslations } from 'next-intl';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -32,24 +34,22 @@ export function TeachersTable({ teachers, canManage, onAsk }: Props) {
   ];
 
   return (
-    <div className="relative overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm" aria-label={t('list')}>
-        <thead className="bg-muted/50 text-navy-700">
-          <tr>
-            {columns.map((column) => (
-              <th key={column} scope="col" className={cn(CELL, 'text-start font-medium')}>
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {teachers.map((teacher) => (
-            <TeacherRow key={teacher.id} teacher={teacher} canManage={canManage} onAsk={onAsk} />
+    <WideTable label={t('list')}>
+      <thead className="bg-muted/50 text-navy-700">
+        <tr>
+          {columns.map((column) => (
+            <th key={column} scope="col" className={cn(CELL, 'text-start font-medium')}>
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {teachers.map((teacher) => (
+          <TeacherRow key={teacher.id} teacher={teacher} canManage={canManage} onAsk={onAsk} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 
@@ -59,6 +59,7 @@ interface RowProps extends Omit<Props, 'teachers'> {
 
 function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
   const t = useTranslations('accounts');
+  const emailText = useEmailText();
   const { dayOf } = useFormats();
   const isClosed = teacher.deletedAt !== null;
   return (
@@ -66,7 +67,7 @@ function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
       <td className={cn(CELL, 'font-medium', isClosed ? 'text-muted-foreground' : 'text-navy-900')}>
         {teacher.firstName} {teacher.lastName}
       </td>
-      <td className={cn(CELL, 'text-muted-foreground')}>{teacher.email}</td>
+      <td className={cn(CELL, 'text-muted-foreground')}>{emailText(teacher.email)}</td>
       <td className={CELL}>{isClosed ? <ClosedAccountBadge /> : t('active')}</td>
       <td className={cn(CELL, 'text-muted-foreground')}>{dayOf(teacher.createdAt)}</td>
       {canManage && (

@@ -16,6 +16,7 @@ import evaluations from './evaluations.json';
 import fields from './fields.json';
 import finance from './finance.json';
 import health from './health.json';
+import home from './home.json';
 import homework from './homework.json';
 import hr from './hr.json';
 import imports from './imports.json';
@@ -33,6 +34,7 @@ import rollCall from './rollCall.json';
 import sales from './sales.json';
 import schedule from './schedule.json';
 import security from './security.json';
+import settings from './settings.json';
 import setup from './setup.json';
 import shell from './shell.json';
 import students from './students.json';
@@ -59,6 +61,7 @@ export default {
   fields,
   finance,
   health,
+  home,
   homework,
   hr,
   imports,
@@ -76,6 +79,7 @@ export default {
   sales,
   schedule,
   security,
+  settings,
   setup,
   shell,
   students,

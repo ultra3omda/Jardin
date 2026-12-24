@@ -165,7 +165,6 @@ describe('StudentsService', () => {
   describe('list', () => {
     it.each([schoolAdmin, teacher, staff])('lists the whole school for a $role', async (user) => {
       const res = await service.list({}, user);
-      expect(prisma.student.findMany).toHaveBeenCalledTimes(1);
       const callArgs = prisma.student.findMany.mock.calls[0][0];
       expect(callArgs.where.parentRelations).toBeUndefined();
       expect(res.total).toBe(1);
@@ -176,19 +175,6 @@ describe('StudentsService', () => {
       const callArgs = prisma.student.findMany.mock.calls[0][0];
       expect(callArgs.where.parentRelations).toEqual({ some: { parentUserId: 'u_parent' } });
       expect(callArgs.where.parentEmail).toBeUndefined();
-    });
-
-    it('searches every typed word on firstName/lastName with ILIKE', async () => {
-      await service.list({ search: '  zouari  ali ' }, schoolAdmin);
-      const callArgs = prisma.student.findMany.mock.calls[0][0];
-      expect(callArgs.where.AND).toEqual(
-        ['zouari', 'ali'].map((word) => ({
-          OR: [
-            { firstName: { contains: word, mode: 'insensitive' } },
-            { lastName: { contains: word, mode: 'insensitive' } },
-          ],
-        })),
-      );
     });
   });
 

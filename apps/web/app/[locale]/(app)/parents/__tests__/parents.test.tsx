@@ -20,6 +20,8 @@ type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
 const SALMA = anAccount('salma', 'Salma', { role: 'PARENT', phone: '+216 22 345 678' });
 const KARIM = anAccount('karim', 'Karim', { role: 'PARENT' });
+/** Imported without an address: the import had to invent one. */
+const WITHOUT_ADDRESS = { ...SALMA, email: 'parent-7f3a@import.invalid' };
 
 function school(parents = [SALMA, KARIM], routes?: Routes) {
   let current = parents;
@@ -85,8 +87,82 @@ describe('The account of a parent', () => {
 
     expect(await screen.findByText('Salma Ben Ali')).toBeInTheDocument();
     expect(changesOf(sent)).toEqual([
-      ['PATCH', '/api/parents/salma', { firstName: 'Salma', lastName: 'Ben Ali', phone: null }],
+      ['PATCH', '/api/parents/salma', { lastName: 'Ben Ali', phone: null }],
     ]);
+  });
+
+  it('is given another address, after saying what follows', async () => {
+    const sent = school();
+    const user = await openPage();
+    const dialog = await edit(user);
+
+    const address = dialog.getByLabelText(/E-mail/);
+    expect(address).toHaveValue('salma@ecole.test');
+    expect(address).toHaveAccessibleDescription(/déconnectée/);
+    await user.clear(address);
+    await user.type(address, 'salma@famille.test');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('salma@famille.test')).toBeInTheDocument();
+    expect(changesOf(sent)).toEqual([
+      ['PATCH', '/api/parents/salma', { email: 'salma@famille.test' }],
+    ]);
+  });
+
+  it('keeps its address: it cannot be emptied', async () => {
+    const sent = school();
+    const user = await openPage();
+    const dialog = await edit(user);
+
+    await user.clear(dialog.getByLabelText(/E-mail/));
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(dialog.getByLabelText(/E-mail/)).toHaveAccessibleDescription(/obligatoire/),
+    );
+    expect(changesOf(sent)).toEqual([]);
+  });
+
+  it('says that it has no address, rather than the one an import invented', async () => {
+    const sent = school([WITHOUT_ADDRESS]);
+    const user = await openPage();
+
+    expect(cardOf('Salma').getByText("Pas d'adresse e-mail")).toBeInTheDocument();
+    const dialog = await edit(user);
+    expect(dialog.getByLabelText(/E-mail/)).toHaveValue('');
+    expect(screen.queryByText(/import\.invalid/)).not.toBeInTheDocument();
+
+    await user.type(dialog.getByLabelText(/E-mail/), 'salma@famille.test');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('salma@famille.test')).toBeInTheDocument();
+    expect(changesOf(sent)).toEqual([
+      ['PATCH', '/api/parents/salma', { email: 'salma@famille.test' }],
+    ]);
+  });
+
+  it('can have its phone corrected while its address is still unknown', async () => {
+    const sent = school([WITHOUT_ADDRESS]);
+    const user = await openPage();
+    const dialog = await edit(user);
+
+    await user.clear(dialog.getByLabelText(/Téléphone/));
+    await user.type(dialog.getByLabelText(/Téléphone/), '98 765 432');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('98 765 432')).toBeInTheDocument();
+    expect(changesOf(sent)).toEqual([['PATCH', '/api/parents/salma', { phone: '98 765 432' }]]);
+  });
+
+  it('asks nothing of the server when nothing was corrected', async () => {
+    const sent = school();
+    const user = await openPage();
+    const dialog = await edit(user);
+
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(changesOf(sent)).toEqual([]);
   });
 
   it('does not take a phone number that is not one', async () => {

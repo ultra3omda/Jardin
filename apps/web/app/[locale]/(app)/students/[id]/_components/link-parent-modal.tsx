@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { FormField } from '@/components/crud/form-page';
 import { ComboPicker } from '@/components/pickers/combo-picker';
 import { RelationOptions } from '@/components/students/relation-options';
@@ -38,6 +39,7 @@ export function LinkParentModal({ student, links, onClose }: Props) {
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
+  const emailText = useEmailText();
   const accounts = useResource(['parents', 'options'], listParents);
   const [parentUserId, setParentUserId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('MOTHER');
@@ -48,7 +50,11 @@ export function LinkParentModal({ student, links, onClose }: Props) {
   const linked = new Set(links.map((l) => l.parentUserId));
   const options = (accounts.data?.items ?? [])
     .filter((p) => !p.deletedAt && !linked.has(p.id))
-    .map((p) => ({ value: p.id, label: `${p.firstName} ${p.lastName}`, hint: p.email }));
+    .map((p) => ({
+      value: p.id,
+      label: `${p.firstName} ${p.lastName}`,
+      hint: emailText(p.email),
+    }));
 
   function submit(event: FormEvent) {
     event.preventDefault();

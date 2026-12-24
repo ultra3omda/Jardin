@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import { listStudents, type StudentSummary } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -71,33 +72,29 @@ function EnrollmentsTable({ students }: { students: StudentSummary[] }) {
   const tFields = useSchoolTexts('fields');
   const { day } = useFormats();
   return (
-    <div className="relative overflow-x-auto rounded-xl border bg-card">
-      <table className="w-full text-sm" aria-label={t('enrolments.list')}>
-        <thead className="bg-muted/50">
-          <tr className="border-b text-xs font-semibold text-muted-foreground">
-            {[tFields('student'), tFields('class'), t('enrolmentDate')].map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {students.map((s) => (
-            <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
-              <td className="px-4 py-3 font-medium">
-                <Link href={`/students/${s.id}`} className="hover:underline">
-                  {s.lastName} {s.firstName}
-                </Link>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {s.classroom || t('withoutClass')}
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">{day(s.enrollmentDate)}</td>
-            </tr>
+    <WideTable label={t('enrolments.list')}>
+      <thead className="bg-muted/50">
+        <tr className="border-b text-xs font-semibold text-muted-foreground">
+          {[tFields('student'), tFields('class'), t('enrolmentDate')].map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 text-start">
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {students.map((s) => (
+          <tr key={s.id} className="border-b last:border-0 hover:bg-muted/30">
+            <td className="px-4 py-3 font-medium">
+              <Link href={`/students/${s.id}`} className="hover:underline">
+                {s.lastName} {s.firstName}
+              </Link>
+            </td>
+            <td className="px-4 py-3 text-muted-foreground">{s.classroom || t('withoutClass')}</td>
+            <td className="px-4 py-3 text-muted-foreground">{day(s.enrollmentDate)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }

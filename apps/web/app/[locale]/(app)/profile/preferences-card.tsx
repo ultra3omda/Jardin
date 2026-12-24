@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Mail, Smartphone, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +14,7 @@ import {
   type NotificationPreferences,
 } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 
 const PREFERENCES = ['profile', 'preferences'] as const;
@@ -20,6 +23,8 @@ type Channel = 'pushEnabled' | 'emailNotificationsEnabled';
 
 /** How somebody hears of what is new, besides the bell. */
 export function PreferencesCard({ accessToken }: { accessToken: string }) {
+  const t = useSchoolTexts('profile.notifications');
+  const tCommon = useTranslations('common');
   const errorMessage = useErrorMessage();
   const client = useQueryClient();
   const { data, error, refetch } = useQuery({
@@ -37,43 +42,34 @@ export function PreferencesCard({ accessToken }: { accessToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle as="h2">Notifications</CardTitle>
-        <CardDescription>
-          Choisissez comment être averti des nouveautés : messages, notes, absences, factures,
-          annonces. Elles s’affichent toujours dans Klasso.
-        </CardDescription>
+        <CardTitle as="h2">{t('title')}</CardTitle>
+        <CardDescription>{t('intro')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <NotSaved what="Votre choix n’est pas enregistré." error={change.error} />
+        <NotSaved what={t('notSaved')} error={change.error} />
         {error && !data && (
           <ErrorRetry message={errorMessage(error)} onRetry={() => void refetch()} />
         )}
         {!error && !data && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Chargement des préférences…
+            {tCommon('loadingData')}
           </p>
         )}
         {shown && (
           <ul className="divide-y divide-border">
             <ChannelRow
               icon={Smartphone}
-              title="Notifications push (mobile)"
-              detail={
-                shown.pushRegistered
-                  ? 'Reçues sur votre application mobile Klasso.'
-                  : 'Activez-les, puis ouvrez l’application mobile pour enregistrer votre appareil.'
-              }
-              label="Activer les notifications push mobile"
+              name={t('phone')}
+              detail={t(shown.pushRegistered ? 'phoneReady' : 'phoneMissing')}
               checked={shown.pushEnabled}
               disabled={change.isPending}
               onChange={(pushEnabled) => change.mutate({ pushEnabled })}
             />
             <ChannelRow
               icon={Mail}
-              title="Notifications par e-mail"
-              detail="Envoyées à l’adresse de votre compte."
-              label="Activer les notifications par e-mail"
+              name={t('email')}
+              detail={t('emailTo')}
               checked={shown.emailNotificationsEnabled}
               disabled={change.isPending}
               onChange={(emailNotificationsEnabled) => change.mutate({ emailNotificationsEnabled })}
@@ -85,41 +81,49 @@ export function PreferencesCard({ accessToken }: { accessToken: string }) {
   );
 }
 
-interface ChannelRowProps extends SwitchProps {
+interface ChannelRowProps extends Omit<SwitchProps, 'described' | 'named'> {
   icon: LucideIcon;
-  title: string;
+  name: string;
   detail: string;
 }
 
-function ChannelRow({ icon: Icon, title, detail, ...control }: ChannelRowProps) {
+function ChannelRow({ icon: Icon, name, detail, ...control }: ChannelRowProps) {
+  const id = useId();
   return (
     <li className="flex items-center justify-between gap-4 py-3">
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="space-y-0.5">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{detail}</p>
+          <p id={`${id}-name`} className="text-sm font-medium">
+            {name}
+          </p>
+          <p id={`${id}-detail`} className="text-xs text-muted-foreground">
+            {detail}
+          </p>
         </div>
       </div>
-      <Switch {...control} />
+      <Switch {...control} named={`${id}-name`} described={`${id}-detail`} />
     </li>
   );
 }
 
 interface SwitchProps {
-  label: string;
+  /** The elements that name it and describe it. */
+  named: string;
+  described: string;
   checked: boolean;
   disabled: boolean;
   onChange: (next: boolean) => void;
 }
 
-function Switch({ label, checked, disabled, onChange }: SwitchProps) {
+function Switch({ named, described, checked, disabled, onChange }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-labelledby={named}
+      aria-describedby={described}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(

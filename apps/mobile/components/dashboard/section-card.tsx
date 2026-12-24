@@ -25,7 +25,7 @@ export function SectionCard({ title, children, link }: SectionCardProps) {
       {link ? (
         <Pressable
           onPress={() => openScreen(link.route)}
-          accessibilityRole="link"
+          accessibilityRole="button"
           hitSlop={8}
           style={{ alignSelf: 'flex-start', paddingTop: 12 }}
         >

@@ -17,6 +17,7 @@ import {
   Users,
   Utensils,
 } from 'lucide-react';
+import type { Messages } from 'next-intl';
 
 import type { TenantType, UserRole } from '@/lib/auth/types';
 import type { FigureId } from './figures';
@@ -24,8 +25,8 @@ import type { FigureId } from './figures';
 export type KpiVariant = 'blue' | 'green' | 'orange' | 'amber' | 'pink' | 'purple';
 
 export interface KpiConfig {
+  /** What the card counts. Its name is in `home.figures`. */
   figure: FigureId;
-  label: string;
   variant: KpiVariant;
   icon: LucideIcon;
   /** The page that lists what the card counts. */
@@ -33,7 +34,8 @@ export interface KpiConfig {
 }
 
 export interface ActionConfig {
-  label: string;
+  /** Its name is in `home.actions`. */
+  label: keyof Messages['home']['actions'];
   href: string;
   icon: LucideIcon;
 }
@@ -50,28 +52,17 @@ export interface DashboardConfig {
 /** The invoices narrowed to those that are late, by the name that the API gives to this state. */
 export const LATE_INVOICES = '/billing?status=OVERDUE';
 
-const JOURNAL: ActionConfig = { label: 'Journal du jour', href: '/journal', icon: BookOpen };
-const MESSAGES: ActionConfig = { label: 'Messages', href: '/messages', icon: Mail };
-const REGISTER: ActionConfig = { label: 'Faire l’appel', href: '/absences', icon: ClipboardList };
-const ACTIVITIES: ActionConfig = { label: 'Activités', href: '/activities', icon: Sparkles };
-const ANNOUNCE: ActionConfig = {
-  label: 'Créer une annonce',
-  href: '/announcements',
-  icon: Megaphone,
-};
-const INVOICES: ActionConfig = { label: 'Mes factures', href: '/payments', icon: CreditCard };
-const REPORT_CARDS: ActionConfig = { label: 'Bulletins', href: '/bulletins', icon: FileText };
+const JOURNAL: ActionConfig = { label: 'journal', href: '/journal', icon: BookOpen };
+const MESSAGES: ActionConfig = { label: 'messages', href: '/messages', icon: Mail };
+const REGISTER: ActionConfig = { label: 'rollCall', href: '/absences', icon: ClipboardList };
+const ACTIVITIES: ActionConfig = { label: 'activities', href: '/activities', icon: Sparkles };
+const ANNOUNCE: ActionConfig = { label: 'announce', href: '/announcements', icon: Megaphone };
+const INVOICES: ActionConfig = { label: 'invoices', href: '/payments', icon: CreditCard };
+const REPORT_CARDS: ActionConfig = { label: 'reportCards', href: '/bulletins', icon: FileText };
 
-const PHOTOS: KpiConfig = {
-  figure: 'photos',
-  label: 'Photos du jour',
-  variant: 'amber',
-  icon: Camera,
-  href: '/journal',
-};
+const PHOTOS: KpiConfig = { figure: 'photos', variant: 'amber', icon: Camera, href: '/journal' };
 const CHILDREN_PRESENT: KpiConfig = {
   figure: 'present',
-  label: 'Enfants présents',
   variant: 'green',
   icon: ClipboardList,
   href: '/absences',
@@ -79,33 +70,15 @@ const CHILDREN_PRESENT: KpiConfig = {
 
 const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', label: 'Élèves', variant: 'blue', icon: Users, href: '/students' },
-    {
-      figure: 'attendance',
-      label: 'Présence aujourd’hui',
-      variant: 'green',
-      icon: ClipboardList,
-      href: '/absences',
-    },
-    {
-      figure: 'overdueInvoices',
-      label: 'Factures en retard',
-      variant: 'orange',
-      icon: CreditCard,
-      href: LATE_INVOICES,
-    },
-    {
-      figure: 'average',
-      label: 'Moyenne générale',
-      variant: 'amber',
-      icon: GraduationCap,
-      href: '/notes',
-    },
+    { figure: 'pupils', variant: 'blue', icon: Users, href: '/students' },
+    { figure: 'attendance', variant: 'green', icon: ClipboardList, href: '/absences' },
+    { figure: 'overdueInvoices', variant: 'orange', icon: CreditCard, href: LATE_INVOICES },
+    { figure: 'average', variant: 'amber', icon: GraduationCap, href: '/notes' },
   ],
   actions: [
     REGISTER,
-    { label: 'Voir les paiements', href: '/payments', icon: CreditCard },
-    { label: 'Ajouter un élève', href: '/students/new', icon: PlusCircle },
+    { label: 'payments', href: '/payments', icon: CreditCard },
+    { label: 'addPupil', href: '/students/new', icon: PlusCircle },
     ANNOUNCE,
   ],
   panels: ['absences', 'grades'],
@@ -113,15 +86,9 @@ const DIRECTION_OF_A_PRIMARY: DashboardConfig = {
 
 const DIRECTION_OF_A_NURSERY: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', label: 'Enfants', variant: 'pink', icon: Users, href: '/students' },
+    { figure: 'pupils', variant: 'pink', icon: Users, href: '/students' },
     CHILDREN_PRESENT,
-    {
-      figure: 'journal',
-      label: 'Journaux remplis',
-      variant: 'blue',
-      icon: BookOpen,
-      href: '/journal',
-    },
+    { figure: 'journal', variant: 'blue', icon: BookOpen, href: '/journal' },
     PHOTOS,
   ],
   actions: [JOURNAL, ACTIVITIES, REGISTER, ANNOUNCE],
@@ -130,24 +97,12 @@ const DIRECTION_OF_A_NURSERY: DashboardConfig = {
 
 const TEACHER_OF_A_PRIMARY: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', label: 'Mes élèves', variant: 'blue', icon: Users, href: '/students' },
-    {
-      figure: 'testsToGrade',
-      label: 'Évaluations à noter',
-      variant: 'orange',
-      icon: BookOpen,
-      href: '/evaluations',
-    },
-    {
-      figure: 'lessons',
-      label: 'Cours aujourd’hui',
-      variant: 'green',
-      icon: Calendar,
-      href: '/schedule',
-    },
+    { figure: 'ownPupils', variant: 'blue', icon: Users, href: '/students' },
+    { figure: 'testsToGrade', variant: 'orange', icon: BookOpen, href: '/evaluations' },
+    { figure: 'lessons', variant: 'green', icon: Calendar, href: '/schedule' },
   ],
   actions: [
-    { label: 'Évaluations', href: '/evaluations', icon: PlusCircle },
+    { label: 'evaluations', href: '/evaluations', icon: PlusCircle },
     REGISTER,
     MESSAGES,
     REPORT_CARDS,
@@ -157,7 +112,7 @@ const TEACHER_OF_A_PRIMARY: DashboardConfig = {
 
 const EDUCATOR: DashboardConfig = {
   kpis: [
-    { figure: 'pupils', label: 'Mes enfants', variant: 'pink', icon: Users, href: '/students' },
+    { figure: 'ownPupils', variant: 'pink', icon: Users, href: '/students' },
     CHILDREN_PRESENT,
     PHOTOS,
   ],
@@ -167,48 +122,24 @@ const EDUCATOR: DashboardConfig = {
 
 const PARENT_OF_A_PUPIL: DashboardConfig = {
   kpis: [
-    { figure: 'children', label: 'Mes enfants', variant: 'pink', icon: Users },
-    {
-      figure: 'newGrades',
-      label: 'Nouvelles notes',
-      variant: 'amber',
-      icon: BookOpen,
-      href: '/notes',
-    },
-    {
-      figure: 'amountDue',
-      label: 'Reste à payer',
-      variant: 'orange',
-      icon: CreditCard,
-      href: '/payments',
-    },
+    { figure: 'children', variant: 'pink', icon: Users },
+    { figure: 'newGrades', variant: 'amber', icon: BookOpen, href: '/notes' },
+    { figure: 'amountDue', variant: 'orange', icon: CreditCard, href: '/payments' },
   ],
   actions: [
     REPORT_CARDS,
     INVOICES,
     MESSAGES,
-    { label: 'Emploi du temps', href: '/schedule', icon: Calendar },
+    { label: 'schedule', href: '/schedule', icon: Calendar },
   ],
   panels: ['grades'],
 };
 
 const PARENT_OF_A_NURSERY: DashboardConfig = {
   kpis: [
-    {
-      figure: 'childAttendance',
-      label: 'Présence',
-      variant: 'green',
-      icon: ClipboardList,
-      href: '/absences',
-    },
+    { figure: 'childAttendance', variant: 'green', icon: ClipboardList, href: '/absences' },
     PHOTOS,
-    {
-      figure: 'activities',
-      label: 'Activités du jour',
-      variant: 'pink',
-      icon: Sparkles,
-      href: '/activities',
-    },
+    { figure: 'activities', variant: 'pink', icon: Sparkles, href: '/activities' },
   ],
   actions: [JOURNAL, ACTIVITIES, MESSAGES, INVOICES],
   panels: ['journal'],
@@ -216,27 +147,15 @@ const PARENT_OF_A_NURSERY: DashboardConfig = {
 
 const STAFF: DashboardConfig = {
   kpis: [
-    {
-      figure: 'meals',
-      label: 'Repas réservés',
-      variant: 'blue',
-      icon: Utensils,
-      href: '/canteen/reservations',
-    },
-    { figure: 'buses', label: 'Lignes de bus', variant: 'orange', icon: Bus, href: '/transport' },
-    {
-      figure: 'infirmary',
-      label: 'Passages à l’infirmerie',
-      variant: 'green',
-      icon: Stethoscope,
-      href: '/health',
-    },
+    { figure: 'meals', variant: 'blue', icon: Utensils, href: '/canteen/reservations' },
+    { figure: 'buses', variant: 'orange', icon: Bus, href: '/transport' },
+    { figure: 'infirmary', variant: 'green', icon: Stethoscope, href: '/health' },
   ],
   actions: [
-    { label: 'Cantine', href: '/canteen', icon: Utensils },
-    { label: 'Transport', href: '/transport', icon: Bus },
-    { label: 'Santé', href: '/health', icon: Stethoscope },
-    { label: 'Signaler un incident', href: '/security', icon: ShieldAlert },
+    { label: 'canteen', href: '/canteen', icon: Utensils },
+    { label: 'transport', href: '/transport', icon: Bus },
+    { label: 'health', href: '/health', icon: Stethoscope },
+    { label: 'reportIncident', href: '/security', icon: ShieldAlert },
   ],
   panels: ['incidents'],
 };

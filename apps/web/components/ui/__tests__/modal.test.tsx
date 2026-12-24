@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { clientSources } from '@/lib/api/__tests__/client-sources';
+
 import { Modal, ModalActions } from '../modal';
 
 type ExampleProps = Partial<Omit<ComponentProps<typeof Modal>, 'open' | 'children'>> & {
@@ -203,6 +205,28 @@ describe('Modal', () => {
     dialog.close();
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  // Chrome does so at the second press of the back button of a phone, whatever the page answers.
+  it('opens again when the browser closes it on its own after something was typed', async () => {
+    const onClose = vi.fn();
+    const { user, dialog } = await openExample({ onClose });
+    await user.type(screen.getByLabelText('Nom'), 'CP-A');
+
+    dialog.close();
+
+    await waitFor(() => expect(dialog).toHaveAttribute('open'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Nom')).toHaveValue('CP-A');
+    expect(screen.getByLabelText('Nom')).toHaveFocus();
+  });
+
+  it('is never told that it may close because nothing is being sent', () => {
+    const careless = clientSources
+      .filter(({ code }) => /dismissible=\{![\w.]*(isPending|isSaving)\}/.test(code))
+      .map(({ path }) => path);
+
+    expect(careless).toEqual([]);
   });
 
   it('leaves Escape to a control inside that uses it', async () => {

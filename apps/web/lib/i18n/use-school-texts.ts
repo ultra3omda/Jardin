@@ -3,7 +3,7 @@
 import { useTranslations, type Messages, type NamespaceKeys, type NestedKeyOf } from 'next-intl';
 import { useMemo } from 'react';
 
-import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 import type { TextsOf } from './texts-of';
 
@@ -20,7 +20,7 @@ export function useSchoolTexts<Part extends NamespaceKeys<Messages, NestedKeyOf<
   part: Part,
 ): TextsOf<Part> {
   const t = useTranslations(part) as unknown as AnyTexts;
-  const isKindergarten = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
+  const isKindergarten = useIsKindergarten();
 
   return useMemo(() => {
     const schoolType = isKindergarten ? 'kindergarten' : 'other';

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { EmptyState, Skeleton } from '@klasso/ui-mobile';
@@ -48,12 +49,13 @@ interface FamilyProps {
 }
 
 function Family({ overview, pupils, isNursery }: FamilyProps) {
+  const { t } = useTranslation();
   if (pupils.length === 0) {
     return (
       <EmptyState
         icon="people-outline"
-        title="Aucun enfant"
-        description="Aucun enfant n’est rattaché à votre compte. Demandez à l’établissement de le faire."
+        title={t('children.none')}
+        description={t('children.noneText')}
       />
     );
   }
@@ -65,10 +67,11 @@ function Family({ overview, pupils, isNursery }: FamilyProps) {
 }
 
 function Loading() {
+  const { t } = useTranslation();
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel="Chargement"
+      accessibilityLabel={t('common.loading')}
       style={{ gap: 10, paddingTop: 8 }}
     >
       <Skeleton height={64} radius={14} />

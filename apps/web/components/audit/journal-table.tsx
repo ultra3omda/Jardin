@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 
 interface JournalTableProps {
   label: string;
@@ -16,24 +17,22 @@ interface JournalTableProps {
 export function JournalTable({ label, columns, children }: JournalTableProps) {
   const t = useTranslations('activityJournal');
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
-      <table aria-label={label} className="w-full text-sm">
-        <thead>
-          <tr className="border-b">
-            {[...columns, t('more')].map((column) => (
-              <th
-                key={column}
-                scope="col"
-                className="px-3 py-3 text-start font-medium text-muted-foreground sm:px-4"
-              >
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+    <WideTable label={label}>
+      <thead>
+        <tr className="border-b">
+          {[...columns, t('more')].map((column) => (
+            <th
+              key={column}
+              scope="col"
+              className="px-3 py-3 text-start font-medium text-muted-foreground sm:px-4"
+            >
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </WideTable>
   );
 }
 

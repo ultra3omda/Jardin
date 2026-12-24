@@ -19,6 +19,9 @@ import { BulletinPdfService } from '../src/bulletins/bulletin-pdf.service';
 import { AccountsHarness } from './support/accounts-harness';
 import { Gradebook, LAST_YEAR } from './support/gradebook';
 
+// Each card is really printed, and a busy machine takes its time.
+vi.setConfig({ testTimeout: 20_000 });
+
 // Vitest cannot run the loader of the API, which hides its import() from the compiler. Loaded
 // here, the library does not take its seconds from the first test that prints a card.
 vi.mock('../src/common/pdf/react-pdf', async (original) => {

@@ -82,7 +82,7 @@ describe('a page of the back-office that loads', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Chargement');
 
     expect(await screen.findByLabelText('Remarque')).toBeInTheDocument();
-    expect(button('Déconnexion')).toBeInTheDocument();
+    expect(button('Se déconnecter')).toBeInTheDocument();
   });
 
   it('says that the server is out of reach, keeps the session, and opens on a new try', async () => {
@@ -141,7 +141,7 @@ describe('the frame of a page', () => {
     fakeApi();
     openBackOffice();
     await screen.findByLabelText('Remarque');
-    expect(document.title).toBe('Présences/Absences — Klasso');
+    expect(document.title).toBe('Absences et présences — Klasso');
   });
 
   it('lets the keyboard jump over the menu, right to the page', async () => {
@@ -253,12 +253,12 @@ describe('signing out', () => {
     openBackOffice();
     await userEvent.type(screen.getByLabelText('Remarque'), 'Lina en retard');
 
-    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Se déconnecter'));
     await userEvent.click(button('Rester'));
     expect(screen.getByLabelText('Remarque')).toHaveValue('Lina en retard');
     expect(hardNavigate).not.toHaveBeenCalled();
 
-    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Se déconnecter'));
     await userEvent.click(button('Quitter sans enregistrer'));
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
   });
@@ -269,7 +269,7 @@ describe('signing out', () => {
     openBackOffice();
     queryClient.setQueryData(['students'], ['Lina']);
 
-    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Se déconnecter'));
 
     await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
     expect(api.to('/api/auth/logout')).toHaveLength(1);
@@ -285,7 +285,7 @@ describe('signing out', () => {
     api.signOut = noNetwork;
     openBackOffice();
 
-    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Se déconnecter'));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Vous êtes toujours connecté sur cet appareil');

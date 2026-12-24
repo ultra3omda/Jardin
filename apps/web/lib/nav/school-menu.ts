@@ -1,27 +1,23 @@
 import type { TenantType, UserRole } from '@/lib/auth/types';
-import { schoolTermsOf, type SchoolTerms } from '@/lib/school/use-school-terms';
 
-import { ICONS } from './icons';
-import type { NavItem, NavSection } from './menu';
+import { ACCOUNT, domain, page, type MenuDomain, type MenuPage } from './menu-parts';
 
 /** A mixed school has the menu of a nursery and the one of a primary school. */
 interface School {
-  terms: SchoolTerms;
   hasNursery: boolean;
   hasPrimary: boolean;
 }
 
 /** What each role finds in a school: every page made for it, and no other. */
-export function schoolMenu(role: UserRole, type: TenantType): NavSection[] {
+export function schoolMenu(role: UserRole, type: TenantType): MenuDomain[] {
   const school: School = {
-    terms: schoolTermsOf(type),
     hasNursery: type !== 'PRIMARY_SCHOOL',
     hasPrimary: type !== 'KINDERGARTEN',
   };
-  return sectionsFor(role, school).filter(({ items }) => items.length > 0);
+  return domainsFor(role, school).filter(({ items }) => items.length > 0);
 }
 
-function sectionsFor(role: UserRole, school: School): NavSection[] {
+function domainsFor(role: UserRole, school: School): MenuDomain[] {
   switch (role) {
     case 'SCHOOL_ADMIN':
       return directionMenu(school);
@@ -36,88 +32,79 @@ function sectionsFor(role: UserRole, school: School): NavSection[] {
   }
 }
 
-function page(id: string, label: string, href = `/${id}`, icon = ICONS[id]): NavItem {
-  return { id, label, href, icon };
+function only(isThere: boolean, ...pages: MenuPage[]): MenuPage[] {
+  return isThere ? pages : [];
 }
 
-function section(id: string, label: string, items: NavItem[]): NavSection {
-  return { id, label, items };
-}
+const HOME = domain('accueil', 'home', [page('dashboard')]);
 
-function only(isThere: boolean, ...items: NavItem[]): NavItem[] {
-  return isThere ? items : [];
-}
+const ACTIVITIES = page('activities');
+const BULLETINS = page('bulletins');
+const CLASSES = page('classes');
+const DISCIPLINE = page('discipline');
+const EVALUATIONS = page('evaluations');
+const HEALTH = page('health');
+const HOMEWORK = page('homework');
+const IMPORTS = page('imports');
+const JOURNAL = page('journal');
+const OBSERVATIONS = page('observations');
+const ROLL_CALLS = page('absences');
+const SECURITY = page('security');
+const STUDENTS = page('students');
+const TRANSPORT = page('transport');
 
-function home(label: string): NavSection {
-  return section('accueil', 'Accueil', [page('dashboard', label)]);
-}
-
-const ACTIVITIES = page('activities', 'Activités');
-const DISCIPLINE = page('discipline', 'Discipline');
-const EVALUATIONS = page('evaluations', 'Évaluations');
-const HEALTH = page('health', 'Santé');
-const HOMEWORK = page('homework', 'Devoirs', '/homework', ICONS.evaluations);
-const IMPORTS = page('imports', 'Importer');
-const OBSERVATIONS = page('observations', 'Observations');
-const REPORT_CARDS = page('bulletins', 'Bulletins');
-const ROLL_CALLS = page('absences', 'Présences/Absences');
-const SECURITY = page('security', 'Sécurité');
-const TRANSPORT = page('transport', 'Transport');
-
-const CANTEEN = page('canteen', 'Cantine');
+const CANTEEN = page('canteen');
 const CANTEEN_OFFICE = [
   CANTEEN,
-  page('canteenDishes', 'Plats', '/canteen/dishes'),
-  page('canteenReservations', 'Réservations cantine', '/canteen/reservations'),
-  page('canteenStats', 'Stats cantine', '/canteen/stats'),
+  page('canteenDishes', { href: '/canteen/dishes' }),
+  page('canteenReservations', { href: '/canteen/reservations' }),
+  page('canteenStats', { href: '/canteen/stats' }),
 ];
 
-const COMMUNICATION = section('communication', 'Communication', [
-  page('messages', 'Messages'),
-  page('announcements', 'Annonces'),
-  page('calendar', 'Calendrier'),
-  page('appointments', 'Rendez-vous'),
+const COMMUNICATION = domain('communication', 'communication', [
+  page('messages'),
+  page('announcements'),
+  page('calendar'),
+  page('appointments'),
 ]);
 
-const PROFILE = page('profile', 'Profil', '/profile', ICONS.branding);
-const ACCOUNT = section('compte', 'Compte', [PROFILE]);
 /** Those who work at the school, the direction aside, also find their own contract and leave. */
-const EMPLOYEE_ACCOUNT = section('compte', 'Compte', [
-  page('ownFile', 'Mon dossier', '/mon-dossier', ICONS.hrPayroll),
-  PROFILE,
+const EMPLOYEE_ACCOUNT = domain('compte', 'account', [
+  page('ownFile', { href: '/mon-dossier' }),
+  ...ACCOUNT.items,
 ]);
 
-const FINANCE = section('finance', 'Finance', [
-  page('billing', 'Facturation'),
-  page('feeTypes', 'Référentiel de frais', '/frais/types'),
-  page('feeAssign', 'Affectation de frais', '/frais/affectation'),
-  page('feeUnpaid', 'Impayés', '/frais/impayes'),
-  page('payments', 'Paiements'),
-  page('cashRegister', 'Caisse', '/caisse'),
-  page('cashClosures', 'Clôtures', '/caisse/closures'),
-  page('expenses', 'Dépenses', '/depenses'),
-  page('suppliers', 'Fournisseurs', '/fournisseurs'),
+const FINANCE = domain('finance', 'finance', [
+  page('billing'),
+  page('feeTypes', { href: '/frais/types' }),
+  page('feeAssign', { href: '/frais/affectation' }),
+  page('feeUnpaid', { href: '/frais/impayes' }),
+  page('payments'),
+  page('cashRegister', { href: '/caisse' }),
+  page('cashClosures', { href: '/caisse/closures' }),
+  page('expenses', { href: '/depenses' }),
+  page('suppliers', { href: '/fournisseurs' }),
 ]);
 
-function directionMenu({ terms, hasNursery, hasPrimary }: School): NavSection[] {
+function directionMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
   return [
-    home('Tableau de bord'),
-    section('scolarite', 'Scolarité', [
-      page('students', terms.students),
-      page('classes', terms.classes),
-      page('enrollments', 'Inscriptions'),
-      page('schedule', 'Emploi du temps'),
-      page('teachers', terms.teachers),
-      page('parents', 'Parents'),
-      page('classPromotion', 'Passage de classe', '/classes/promotion'),
+    HOME,
+    domain('scolarite', 'schooling', [
+      STUDENTS,
+      CLASSES,
+      page('enrollments'),
+      page('schedule'),
+      page('teachers'),
+      page('parents'),
+      page('classPromotion', { href: '/classes/promotion' }),
     ]),
-    section('pedagogie', 'Pédagogie', [
-      ...only(hasPrimary, page('notes', 'Notes'), REPORT_CARDS, EVALUATIONS, HOMEWORK),
-      ...only(hasNursery, page('journal', 'Journal quotidien')),
+    domain('pedagogie', 'teaching', [
+      ...only(hasPrimary, page('notes'), BULLETINS, EVALUATIONS, HOMEWORK),
+      ...only(hasNursery, JOURNAL),
       ...only(!hasPrimary, ACTIVITIES),
       OBSERVATIONS,
     ]),
-    section('vieEcole', 'Vie école', [
+    domain('vieEcole', 'schoolLife', [
       ROLL_CALLS,
       ...only(hasPrimary, DISCIPLINE),
       ...CANTEEN_OFFICE,
@@ -127,79 +114,70 @@ function directionMenu({ terms, hasNursery, hasPrimary }: School): NavSection[] 
       SECURITY,
     ]),
     FINANCE,
-    section('rh', 'RH', [page('hr', 'Contrats · Congés · Paie', '/hr', ICONS.hrPayroll)]),
+    domain('rh', 'staff', [page('hr')]),
     COMMUNICATION,
-    section('parametres', 'Paramètres', [
-      page('establishment', 'Établissement', '/settings/establishment'),
+    domain('parametres', 'settings', [
+      page('establishment', { href: '/settings/establishment' }),
       ...only(
         hasPrimary,
-        page('subjects', 'Matières', '/settings/subjects'),
-        page('gradePeriods', 'Périodes', '/settings/grade-periods'),
+        page('subjects', { href: '/settings/subjects' }),
+        page('gradePeriods', { href: '/settings/grade-periods' }),
       ),
-      page('branding', 'Apparence', '/settings/branding'),
+      page('branding', { href: '/settings/branding' }),
       IMPORTS,
-      page('activityJournal', 'Journal d’activité', '/settings/activity'),
+      page('activityJournal', { href: '/settings/activity' }),
     ]),
     ACCOUNT,
   ];
 }
 
-function teacherMenu({ terms, hasNursery, hasPrimary }: School): NavSection[] {
+function teacherMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
   return [
-    home(hasPrimary ? 'Tableau de bord' : 'Ma journée'),
-    section('pedagogie', hasPrimary ? 'Pédagogie' : 'Vie quotidienne', [
-      ...only(hasNursery, page('journal', 'Journal du jour')),
-      ...only(hasPrimary, page('notes', 'Saisir les notes'), EVALUATIONS, HOMEWORK, REPORT_CARDS),
+    hasPrimary ? HOME : domain('accueil', 'home', [page('dashboard', { name: 'myDay' })]),
+    domain('pedagogie', hasPrimary ? 'teaching' : 'everyDay', [
+      ...only(hasNursery, JOURNAL),
+      ...only(hasPrimary, page('notes', { name: 'enterNotes' }), EVALUATIONS, HOMEWORK, BULLETINS),
       ROLL_CALLS,
       ...only(hasPrimary, DISCIPLINE),
       ACTIVITIES,
       OBSERVATIONS,
     ]),
-    section('scolarite', 'Scolarité', [
-      page('classes', terms.classes),
-      page('students', terms.students),
-      page('schedule', 'Mon emploi du temps'),
-    ]),
+    domain('scolarite', 'schooling', [CLASSES, STUDENTS, page('schedule', { name: 'mySchedule' })]),
     COMMUNICATION,
     EMPLOYEE_ACCOUNT,
   ];
 }
 
-function familyMenu({ hasNursery, hasPrimary }: School): NavSection[] {
+function familyMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
   return [
-    section('mesEnfants', 'Mes enfants', [
-      page('dashboard', hasPrimary ? 'Mes enfants' : 'Mon enfant'),
-    ]),
-    section('pedagogie', hasPrimary ? 'Scolarité' : 'Quotidien', [
-      ...only(hasNursery, page('journal', 'Journal du jour')),
-      ...only(hasPrimary, page('notes', 'Notes'), REPORT_CARDS, HOMEWORK),
-      page('schedule', 'Emploi du temps'),
+    domain('mesEnfants', 'children', [page('dashboard', { name: 'myChildren' })]),
+    domain('pedagogie', hasPrimary ? 'schooling' : 'everyDay', [
+      ...only(hasNursery, JOURNAL),
+      ...only(hasPrimary, page('notes'), BULLETINS, HOMEWORK),
+      page('schedule'),
       ...only(!hasPrimary, ACTIVITIES),
       OBSERVATIONS,
     ]),
-    section('vieEcole', 'Vie école', [
-      page('absences', 'Présences'),
+    domain('vieEcole', 'schoolLife', [
+      ROLL_CALLS,
       ...only(hasPrimary, DISCIPLINE, ACTIVITIES),
       CANTEEN,
       TRANSPORT,
       HEALTH,
     ]),
     COMMUNICATION,
-    section('finance', 'Finance', [page('payments', 'Mes factures')]),
+    domain('finance', 'finance', [page('payments', { name: 'myInvoices' })]),
     ACCOUNT,
   ];
 }
 
-function staffMenu({ terms, hasPrimary }: School): NavSection[] {
+function staffMenu({ hasPrimary }: School): MenuDomain[] {
   return [
-    home('Tableau opérations'),
-    section('scolarite', terms.students, [
-      page('students', 'Annuaire'),
-      page('classes', terms.classes),
-    ]),
-    section('vieEcole', 'Vie école', [ROLL_CALLS, ...CANTEEN_OFFICE, TRANSPORT, HEALTH, SECURITY]),
-    section('pedagogie', 'Pédagogie', only(hasPrimary, REPORT_CARDS)),
-    section('outils', 'Outils', [IMPORTS]),
+    HOME,
+    domain('scolarite', 'schooling', [STUDENTS, CLASSES]),
+    domain('vieEcole', 'schoolLife', [ROLL_CALLS, ...CANTEEN_OFFICE, TRANSPORT, HEALTH, SECURITY]),
+    domain('pedagogie', 'teaching', only(hasPrimary, BULLETINS)),
+    domain('outils', 'tools', [IMPORTS]),
     COMMUNICATION,
     EMPLOYEE_ACCOUNT,
   ];

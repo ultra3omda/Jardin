@@ -115,7 +115,7 @@ describe('the choice of a language', () => {
     await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
     expect(useToastStore.getState().toasts[0]).toMatchObject({
       variant: 'error',
-      message: expect.stringContaining('La langue n’a pas été changée.'),
+      message: expect.stringContaining("La langue n'a pas été changée."),
     });
     expect(router.replace).not.toHaveBeenCalled();
   });

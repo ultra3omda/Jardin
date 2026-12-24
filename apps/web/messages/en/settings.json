@@ -1,0 +1,56 @@
+{
+  "look": {
+    "title": "Appearance",
+    "intro": "The colours, the logo and the icon that families and staff see.",
+    "loading": "Loading the appearance",
+    "colours": "Colours",
+    "coloursIntro": "Those of your school's screens and emails.",
+    "main": "Main colour",
+    "mainHint": "Buttons and links.",
+    "second": "Second colour",
+    "secondHint": "Less important buttons and labels.",
+    "mails": "Top of the emails",
+    "mailsHint": "The band at the top of your school's emails.",
+    "notColour": "Write a # followed by six digits or letters from A to F, for example #0B7A75.",
+    "pictures": "Logo and icon",
+    "picturesIntro": "{schoolType, select, kindergarten {Images of {max} KB at most. No photos of children: everybody can see them.} other {Images of {max} KB at most. No photos of students: everybody can see them.}}",
+    "logo": {
+      "title": "Logo",
+      "change": "Change the logo",
+      "add": "Add a logo",
+      "remove": "Remove the logo",
+      "file": "Logo file",
+      "notSent": "The logo was not sent.",
+      "format": "Choose a PNG, JPEG or SVG image."
+    },
+    "favicon": {
+      "title": "Browser tab icon",
+      "change": "Change the icon",
+      "add": "Add an icon",
+      "remove": "Remove the icon",
+      "file": "Icon file",
+      "notSent": "The icon was not sent.",
+      "format": "Choose a PNG, JPEG, SVG or ICO image."
+    },
+    "sent": "Image sent. Save to apply it.",
+    "tooHeavy": "Choose an image of {max} KB at most: this one is {size} KB.",
+    "notSaved": "Your school's appearance has not changed.",
+    "saved": "Your school's appearance is saved.",
+    "back": "Go back to Klasso's appearance",
+    "backQuestion": "Go back to Klasso's appearance?",
+    "backText": "Your school's colours, logo and icon are removed, for everybody. You will have to choose them again to get them back."
+  },
+  "school": {
+    "title": "School",
+    "intro": "What Klasso knows about your school, and what to give families and staff so that they can sign in.",
+    "facts": "General information",
+    "language": "Language of new accounts",
+    "timeZone": "Time zone",
+    "reference": "Reference for support",
+    "askSupport": "To change the name or the type of the school, write to <mail>{email}</mail>.",
+    "changeLook": "Change the appearance",
+    "you": "Your account",
+    "fullName": "Full name",
+    "role": "Role"
+  }
+}

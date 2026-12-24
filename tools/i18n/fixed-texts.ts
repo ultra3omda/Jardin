@@ -121,10 +121,19 @@ function isForDevelopers(node: ts.Node): boolean {
   return false;
 }
 
+/** Keys have their name on the keyboard: `<kbd>Ctrl K</kbd>`. */
+function isOnTheKeyboard(node: ts.Node): boolean {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isJsxElement(current)) return current.openingElement.tagName.getText() === 'kbd';
+  }
+  return false;
+}
+
 function isRead(node: ts.Node, text: string): boolean {
   const words = text.trim();
   if (!LETTERS.test(words)) return false;
   if (SAME_EVERYWHERE.has(words.replace(PUNCTUATION_AROUND, ''))) return false;
+  if (isOnTheKeyboard(node)) return false;
   if (ts.isJsxText(node)) return true;
   if (isForDevelopers(node) || isNameOfProperty(node)) return false;
   const receiver = receiverOf(node);

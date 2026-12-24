@@ -51,19 +51,19 @@ test_import() {
 
   local script='[exec][tsx][scripts/import-educakids.ts]'
   assert_eq 'simulates, and names the school twice' \
-    "$script[--slug][ecole-essai][--name][École Essai]" \
+    "${script}[--slug][ecole-essai][--name][École Essai]" \
     "$(script_arguments TENANT_SLUG=ecole-essai TENANT_NAME='École Essai')"
   assert_eq 'only writes when DRY_RUN is exactly "false"' \
-    "$script[--slug][ecole-essai][--name][École Essai]" \
+    "${script}[--slug][ecole-essai][--name][École Essai]" \
     "$(script_arguments TENANT_SLUG=ecole-essai TENANT_NAME='École Essai' DRY_RUN=False)"
   assert_eq 'passes the options that are filled in' \
-    "$script[--slug][ecole-essai][--name][École Essai][--school-year][2026-2027][--default-sex][F][--accept][unknown-sex:3][--apply]" \
+    "${script}[--slug][ecole-essai][--name][École Essai][--school-year][2026-2027][--default-sex][F][--accept][unknown-sex:3][--apply]" \
     "$(script_arguments TENANT_SLUG=ecole-essai TENANT_NAME='École Essai' SCHOOL_YEAR=2026-2027 DEFAULT_SEX=F ACCEPT=unknown-sex:3 DRY_RUN=false)"
   assert_eq 'leaves out the ones that are empty' \
-    "$script[--slug][ecole-essai][--name][École Essai]" \
+    "${script}[--slug][ecole-essai][--name][École Essai]" \
     "$(script_arguments TENANT_SLUG=ecole-essai TENANT_NAME='École Essai' SCHOOL_YEAR= DEFAULT_SEX= ACCEPT= DRY_RUN=)"
   assert_eq 'a value stays one argument, whatever it holds' \
-    "$script[--slug][ecole-essai][--name][\" --apply \$(echo pwned) ;]" \
+    "${script}[--slug][ecole-essai][--name][\" --apply \$(echo pwned) ;]" \
     "$(script_arguments TENANT_SLUG=ecole-essai TENANT_NAME='" --apply $(echo pwned) ;')"
 
   run_import prod "$IMPORT_TARGET"$'SCHOOL_YEAR=2026-2027\nDEFAULT_SEX=F\nACCEPT=unknown-sex:3\nDRY_RUN=false\n'
