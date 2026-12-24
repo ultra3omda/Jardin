@@ -22,14 +22,14 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   BillingDashboardStatsDto,
-  CreateInvoiceDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
-  UpdateInvoiceDto,
 } from './dto/billing.dto';
+import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
 import { InvoiceQueryDto } from './dto/invoice-query.dto';
 import { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { BillingService } from './billing.service';
+import { InvoiceChangesService } from './invoice-changes.service';
 import { InvoicePaymentsService } from './invoice-payments.service';
 
 /** V8 — Billing / Invoices & Payments (SCHOOL_ADMIN). */
@@ -39,6 +39,7 @@ import { InvoicePaymentsService } from './invoice-payments.service';
 export class BillingController {
   constructor(
     private readonly service: BillingService,
+    private readonly changes: InvoiceChangesService,
     private readonly payments: InvoicePaymentsService,
   ) {}
 
@@ -82,8 +83,9 @@ export class BillingController {
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateInvoiceDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.create(user.tenantId!, dto);
+    return this.changes.create(user, dto, getRequestMeta(req));
   }
 
   @Get('invoices/:id')
@@ -116,22 +118,34 @@ export class BillingController {
 
   @Patch('invoices/:id')
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Update invoice status, dueDate, or notes' })
+  @ApiOperation({
+    summary: 'Move the due date of an invoice, or change its notes',
+    description:
+      'The state comes from the payments. An amount is corrected by cancelling and creating again.',
+  })
   @ApiResponse({ status: 200, type: InvoiceResponseDto })
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateInvoiceDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.update(user.tenantId!, id, dto);
+    return this.changes.update(user, id, dto, getRequestMeta(req));
   }
 
   @Delete('invoices/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Cancel an invoice (soft delete — sets status to CANCELLED)' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(user.tenantId!, id);
+  @ApiOperation({
+    summary: 'Cancel an invoice',
+    description: 'Tells the parents and frees its instalments. Answers 409 when it has payments.',
+  })
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.changes.cancel(user, id, getRequestMeta(req));
   }
 
   @Post('invoices/:id/payments')

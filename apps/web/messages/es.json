@@ -152,7 +152,8 @@
       "CHEQUE_REFERENCE_REQUIRED": "Indica el número del cheque.",
       "PAYMENT_DATE_IN_FUTURE": "La fecha del pago no puede ser futura.",
       "PAYMENT_NOT_FOUND": "No se encuentra este pago. Quizá ya se haya anulado.",
-      "NO_OPEN_TILL": "Este efectivo está en una caja ya cerrada. Abre la caja: el dinero saldrá de ella."
+      "NO_OPEN_TILL": "Este efectivo está en una caja ya cerrada. Abre la caja: el dinero saldrá de ella.",
+      "INVOICE_HAS_PAYMENTS": "Esta factura tiene pagos registrados. Anúlalos primero."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

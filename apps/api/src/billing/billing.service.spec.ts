@@ -1,15 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { InvoiceStatus, Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../common/prisma/prisma.service';
-import { TenantContextService } from '../common/tenant/tenant-context.service';
-import { NotificationFanoutService } from '../notifications/notification-fanout.service';
 import { InvoicePdfService } from './invoice-pdf.service';
 import { BillingService } from './billing.service';
-import type { CreateInvoiceDto } from './dto/billing.dto';
 import { InvoiceFilter } from './dto/invoice-query.dto';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -74,19 +71,11 @@ function makePayment(amount: number, id = 'pay_0') {
 
 function buildPrismaMock() {
   return {
-    $transaction: vi.fn(),
-    // The counter of the numbers of invoices.
-    $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 1 }]),
     invoice: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
       count: vi.fn(),
       aggregate: vi.fn(),
-    },
-    student: {
-      findFirst: vi.fn(),
     },
     parentStudent: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -98,10 +87,6 @@ function buildPrismaMock() {
     },
     payment: {
       aggregate: vi.fn(),
-    },
-    // Invoices made by hand; those of an instalment: test/fee-invoices.e2e-spec.ts.
-    feeInstallment: {
-      findMany: vi.fn().mockResolvedValue([]),
     },
   };
 }
@@ -119,16 +104,7 @@ describe('BillingService', () => {
       providers: [
         BillingService,
         { provide: PrismaService, useValue: prisma },
-        { provide: NotificationFanoutService, useValue: { fanoutInvoice: vi.fn() } },
         { provide: InvoicePdfService, useValue: { render: vi.fn().mockResolvedValue(Buffer.from('pdf')) } },
-        {
-          provide: TenantContextService,
-          useValue: {
-            runDetached: (fn: () => unknown) => {
-              void Promise.resolve().then(fn).catch(() => undefined);
-            },
-          },
-        },
       ],
     }).compile();
 
@@ -182,7 +158,7 @@ describe('BillingService', () => {
     });
   });
 
-  // ─── create ────────────────────────────────────────────────────────────────
+  // ─── myInvoices ────────────────────────────────────────────────────────────
 
   describe('myInvoices', () => {
     const parentUser = { id: 'u_parent', email: 'p@demo.tn', tenantId: TENANT_A, role: 'PARENT' as const };
@@ -195,75 +171,6 @@ describe('BillingService', () => {
         tenantId: TENANT_A,
         student: { parentRelations: { some: { parentUserId: 'u_parent' } } },
       });
-    });
-  });
-
-  describe('create', () => {
-    const baseDto: CreateInvoiceDto = {
-      title: 'Facture T1 2025-2026',
-      dueDate: '2025-10-31',
-      items: [{ label: 'Frais de scolarité', quantity: 1, unitPrice: 350 }],
-    };
-
-    it('creates invoice with PENDING status and correct amount', async () => {
-      const created = makeInvoice({
-        amount: dec(350),
-        items: [
-          {
-            id: 'item_1',
-            invoiceId: 'inv_1',
-            label: 'Frais de scolarité',
-            quantity: 1,
-            unitPrice: dec(350),
-            amount: dec(350),
-          },
-        ],
-      });
-
-      prisma.$transaction.mockImplementationOnce(
-        async (fn: (tx: any) => Promise<any>) => fn(prisma),
-      );
-      prisma.invoice.create.mockResolvedValueOnce(created);
-
-      const result = await service.create(TENANT_A, baseDto);
-
-      expect(result.amount).toBe(350);
-      expect(result.status).toBe(InvoiceStatus.PENDING);
-      expect(result.tenantId).toBe(TENANT_A);
-    });
-
-    it('sums multiple items into total invoice amount', async () => {
-      // 200 * 1 + 50 * 2 = 300
-      const dto: CreateInvoiceDto = {
-        title: 'Facture multi',
-        dueDate: '2025-10-31',
-        items: [
-          { label: 'Frais T1', quantity: 1, unitPrice: 200 },
-          { label: 'Transport', quantity: 2, unitPrice: 50 },
-        ],
-      };
-      prisma.$transaction.mockImplementationOnce(
-        async (fn: (tx: any) => Promise<any>) => fn(prisma),
-      );
-      prisma.invoice.create.mockResolvedValueOnce(makeInvoice({ amount: dec(300) }));
-
-      const result = await service.create(TENANT_A, dto);
-
-      expect(result.amount).toBe(300);
-    });
-
-    it('throws BadRequestException when items array is empty', async () => {
-      await expect(service.create(TENANT_A, { ...baseDto, items: [] })).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('throws NotFoundException when studentId not found in tenant', async () => {
-      prisma.student.findFirst.mockResolvedValueOnce(null);
-
-      await expect(
-        service.create(TENANT_A, { ...baseDto, studentId: 'stu_unknown' }),
-      ).rejects.toThrow(NotFoundException);
     });
   });
 

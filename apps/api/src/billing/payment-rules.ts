@@ -34,19 +34,22 @@ export function paymentTime(timeZone: string, paidOn?: string): Date {
   return new Date(localDateTimeToIso(`${paidOn}T12:00`, timeZone));
 }
 
+export function assertNotCancelled({ status }: Pick<InvoiceWithDetail, 'status'>): void {
+  if (status !== InvoiceStatus.CANCELLED) return;
+  throw new ConflictException({
+    code: 'INVOICE_CANCELLED',
+    message: 'Cette facture est annulée : elle ne peut plus changer.',
+  });
+}
+
 /** Refuses money that the invoice, read under its lock, cannot take. */
 export function assertCanReceive(
   invoice: InvoiceWithDetail,
   { amount, method }: RecordPaymentDto,
   today: string,
 ): void {
+  assertNotCancelled(invoice);
   const { status, balance } = invoiceStateOf(invoice, today);
-  if (status === InvoiceStatus.CANCELLED) {
-    throw new ConflictException({
-      code: 'INVOICE_CANCELLED',
-      message: 'Cette facture est annulée : elle ne peut plus changer.',
-    });
-  }
   // Before the balance: the second of two clicks has to hear that the first one worked.
   const lastMoment = Date.now() - DOUBLE_CLICK_MS;
   const isDoubleClick = invoice.payments.some(

@@ -140,6 +140,9 @@ const NAMES: Record<string, string> = {
   'appointment.completed': 'Rendez-vous tenu',
   'appointment.missed': 'Rendez-vous manqué',
 
+  'invoice.created': 'Facture créée',
+  'invoice.updated': 'Facture modifiée',
+  'invoice.cancelled': 'Facture annulée',
   'payment.recorded': 'Paiement enregistré',
   'payment.reversed': 'Paiement annulé',
 

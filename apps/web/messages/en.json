@@ -152,7 +152,8 @@
       "CHEQUE_REFERENCE_REQUIRED": "Enter the number of the cheque.",
       "PAYMENT_DATE_IN_FUTURE": "The date of the payment cannot be in the future.",
       "PAYMENT_NOT_FOUND": "This payment cannot be found. It may already have been cancelled.",
-      "NO_OPEN_TILL": "This cash is in a cash desk that is already closed. Open the cash desk: the money will come out of it."
+      "NO_OPEN_TILL": "This cash is in a cash desk that is already closed. Open the cash desk: the money will come out of it.",
+      "INVOICE_HAS_PAYMENTS": "Payments are recorded on this invoice. Cancel them first."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",
