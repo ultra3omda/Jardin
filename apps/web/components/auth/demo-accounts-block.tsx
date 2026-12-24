@@ -18,6 +18,7 @@ import { useRouter } from '@/i18n/routing';
 import { demoLogin, type DemoPersona } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useIsReady } from '@/lib/ui/use-is-ready';
 import { cn } from '@/lib/utils';
 
 type School = 'primary' | 'kindergarten';
@@ -104,6 +105,7 @@ export function DemoAccountsBlock() {
   const titleId = useId();
   const [school, setSchool] = useState<School>('primary');
   const { open, opening, error } = useDemoLogin();
+  const isReady = useIsReady();
 
   return (
     <section
@@ -128,7 +130,7 @@ export function DemoAccountsBlock() {
               key={persona}
               role={role}
               isOpening={opening === persona}
-              isDisabled={opening !== null}
+              isDisabled={!isReady || opening !== null}
               onOpen={() => void open(persona)}
             />
           ))}
