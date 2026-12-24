@@ -86,6 +86,12 @@ describe('errorMessage', () => {
     expect(errorMessage(fee)).toBe(fr.errors.codes.ALREADY_INVOICED);
   });
 
+  it.each([fr, en, es, ar])('says that an instalment is already invoiced', async ({ errors }) => {
+    const taken = await failure(409, { code: 'INSTALLMENT_ALREADY_INVOICED' });
+
+    expect(errorMessage(taken, errors)).toBe(errors.codes.ALREADY_INVOICED);
+  });
+
   it('stays general when the error does not come from the API', () => {
     expect(errorMessage(new TypeError('x is not a function'))).toBe(fr.errors.generic);
     expect(errorMessage(undefined)).toBe(fr.errors.generic);

@@ -78,6 +78,7 @@
       "INVOICE_ITEMS_REQUIRED": "Ajoutez au moins une ligne à la facture.",
       "CASH_SESSION_ALREADY_OPEN": "Une caisse est déjà ouverte. Clôturez-la avant d'en ouvrir une autre.",
       "ALREADY_INVOICED": "Cette échéance est déjà facturée.",
+      "INSTALLMENT_ALREADY_INVOICED": "Cette échéance est déjà facturée.",
       "NO_STUDENTS_TO_BILL": "Ajoutez au moins un élève avant de prendre un abonnement.",
       "SLOT_IN_PAST": "Ce créneau est déjà passé. Choisissez-en un autre.",
       "SLOT_NOT_AVAILABLE": "Ce créneau n'est plus libre. Choisissez-en un autre.",

@@ -78,6 +78,7 @@
       "INVOICE_ITEMS_REQUIRED": "أضف سطرًا واحدًا على الأقل إلى الفاتورة.",
       "CASH_SESSION_ALREADY_OPEN": "يوجد صندوق مفتوح بالفعل. أغلقه قبل فتح صندوق آخر.",
       "ALREADY_INVOICED": "سبقت فوترة هذا القسط.",
+      "INSTALLMENT_ALREADY_INVOICED": "سبقت فوترة هذا القسط.",
       "NO_STUDENTS_TO_BILL": "أضف تلميذًا واحدًا على الأقل قبل الاشتراك.",
       "SLOT_IN_PAST": "انقضى هذا الموعد. اختر موعدًا آخر.",
       "SLOT_NOT_AVAILABLE": "لم يعد هذا الموعد شاغرًا. اختر موعدًا آخر.",

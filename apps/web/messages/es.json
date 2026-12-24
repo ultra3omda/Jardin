@@ -78,6 +78,7 @@
       "INVOICE_ITEMS_REQUIRED": "Añade al menos una línea a la factura.",
       "CASH_SESSION_ALREADY_OPEN": "Ya hay una caja abierta. Ciérrala antes de abrir otra.",
       "ALREADY_INVOICED": "Este plazo ya está facturado.",
+      "INSTALLMENT_ALREADY_INVOICED": "Este plazo ya está facturado.",
       "NO_STUDENTS_TO_BILL": "Añade al menos un alumno antes de suscribirte.",
       "SLOT_IN_PAST": "Esta franja horaria ya ha pasado. Elige otra.",
       "SLOT_NOT_AVAILABLE": "Esta franja horaria ya no está libre. Elige otra.",
