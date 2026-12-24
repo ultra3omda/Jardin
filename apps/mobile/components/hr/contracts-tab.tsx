@@ -1,3 +1,4 @@
+import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -12,11 +13,12 @@ import {
   useContracts,
   type EmploymentContract,
 } from '@/lib/api/hr';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { formatAmount } from '@/lib/school/money';
 import { ContractSheet } from './contract-sheet';
 import { EntryCard } from './entry-card';
-import { CONTRACT_STATUSES, CONTRACT_TYPE_LABELS } from './labels';
-import { contractDays, hoursText, whoseEntry } from './texts';
+import { CONTRACT_STANDINGS, CONTRACT_TYPE_LABELS } from './labels';
+import { contractDays, hoursText, standingOf, whoseEntry } from './texts';
 
 /** What the direction is about to do. */
 type Question =
@@ -54,12 +56,13 @@ interface ContractCardProps {
 }
 
 function ContractCard({ contract, onAsk }: ContractCardProps) {
-  const { type, status, baseSalary, currency, weeklyHours, notes } = contract;
+  const { type, baseSalary, currency, weeklyHours, notes } = contract;
   const days = `${CONTRACT_TYPE_LABELS[type]}, ${contractDays(contract)}`;
+  const standing = standingOf(contract, isoDateIn(useSchoolTimeZone()));
   return (
     <EntryCard
       title={whoseEntry(contract)}
-      status={CONTRACT_STATUSES[status]}
+      status={CONTRACT_STANDINGS[standing]}
       lines={[
         days,
         `Salaire de base : ${formatAmount(Number(baseSalary), currency)}`,
@@ -69,7 +72,7 @@ function ContractCard({ contract, onAsk }: ContractCardProps) {
       name={`${contract.employeeName}, ${days}`}
       actions={[
         { label: 'Modifier', onPress: () => onAsk({ kind: 'edit', contract }) },
-        ...(status === 'ACTIVE'
+        ...(standing === 'RUNNING'
           ? [{ label: 'Clôturer', onPress: () => onAsk({ kind: 'end', contract }) }]
           : []),
         {

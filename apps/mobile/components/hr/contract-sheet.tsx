@@ -1,10 +1,12 @@
+import { isoDateIn } from '@ecole-saas/shared';
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import type { ContractType, EmploymentContract } from '@/lib/api/hr';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { EmployeePicker } from './employee-picker';
 import { wholeNumber } from './form-checks';
 import { CONTRACT_TYPE_LABELS, optionsOf } from './labels';
-import { whoseEntry } from './texts';
+import { standingOf, whoseEntry } from './texts';
 import { useContractForm } from './use-contract-form';
 import { employeeOption, useEmployees } from './use-employees';
 
@@ -16,6 +18,10 @@ const DAY = {
 
 const MAX_NOTES = 2000;
 
+const NO_END = "Laissez vide si le contrat n'a pas de fin.";
+const RUN_AGAIN =
+  "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.";
+
 interface ContractSheetProps {
   /** The contract to correct; `null` to write a new one. */
   contract: EmploymentContract | null;
@@ -24,6 +30,7 @@ interface ContractSheetProps {
 
 export function ContractSheet({ contract, onClose }: ContractSheetProps) {
   const { texts, problems, saving, change, save } = useContractForm(contract, onClose);
+  const today = isoDateIn(useSchoolTimeZone());
   return (
     <FormSheet
       visible
@@ -77,7 +84,7 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
         value={texts.endDate}
         onChangeText={(endDate) => change({ endDate })}
         error={problems.endDate}
-        hint="Laissez vide si le contrat n'a pas de fin."
+        hint={contract && standingOf(contract, today) === 'OVER' ? RUN_AGAIN : NO_END}
         {...DAY}
       />
       <FormField

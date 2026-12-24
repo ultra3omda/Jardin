@@ -234,4 +234,14 @@ describe('my contract', () => {
     );
     expect(buttonNames().some((name) => /^(Modifier|Clôturer|Supprimer)/.test(name))).toBe(false);
   });
+
+  it('is over once its term has come, though nobody closed it', async () => {
+    const term = { startDate: '2025-09-01T00:00:00.000Z', endDate: '2026-06-30T00:00:00.000Z' };
+    await openMyFile({ 'GET /api/hr/contracts': () => pageOf(contractOf({ ...ME, ...term })) });
+
+    await press('Contrat');
+
+    expect(texts()).toContain('Terminé');
+    expect(texts()).not.toContain('En cours');
+  });
 });

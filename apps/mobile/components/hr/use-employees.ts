@@ -14,7 +14,7 @@ export function useEmployees() {
   return {
     /** Those who work at the school, by name. */
     active: people.filter(({ deletedAt }) => !deletedAt),
-    /** Those who left: their last payslip is still to be made. */
+    /** Those who left: their last payslips are still to be made. */
     former: people.filter(({ deletedAt }) => deletedAt),
     isLoading: teachers.isPending || staff.isPending,
     isError: teachers.isError || staff.isError,

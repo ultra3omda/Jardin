@@ -12,18 +12,26 @@ import { useGeneratePayslip } from './use-generate-payslip';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const MONTH_LENGTH = 'YYYY-MM'.length;
 
-/** Those who can be paid for a month: who left is, until the month their contracts stopped. */
+/** A notice period may be paid for some months after somebody has left. */
+const NOTICE_MONTHS = 3;
+
+/** Those who may be paid for a month, some who left included: their contract has the last word. */
 function employeesOf(month: string, { active, former }: Employees) {
-  const stillThere = MONTH.test(month)
-    ? former.filter(({ deletedAt }) => deletedAt && deletedAt >= month)
-    : [];
+  const mayBePaid = MONTH.test(month) ? former.filter(leftSince(month, NOTICE_MONTHS)) : [];
   return [
     ...active.map(employeeOption),
-    ...stillThere.map(employeeOption).map(({ label, ...option }) => ({
+    ...mayBePaid.map(employeeOption).map(({ label, ...option }) => ({
       ...option,
       label: `${label} (parti)`,
     })),
   ];
+}
+
+/** Whether somebody left in this month, in one of the few before it, or later. */
+function leftSince(month: string, monthsBefore: number) {
+  const [year, number] = month.split('-').map(Number);
+  const since = new Date(Date.UTC(year, number - 1 - monthsBefore)).toISOString();
+  return ({ deletedAt }: { deletedAt: string | null }) => deletedAt !== null && deletedAt >= since;
 }
 
 interface NewPayslipProps {

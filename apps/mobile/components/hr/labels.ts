@@ -1,6 +1,5 @@
 import { colors, type PickerOption } from '@klasso/ui-mobile';
 import type {
-  ContractStatus,
   ContractType,
   LeaveStatus,
   LeaveType,
@@ -8,6 +7,7 @@ import type {
   PayslipStatus,
 } from '@/lib/api/hr';
 import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
+import type { ContractStanding } from './texts';
 
 /** How the staff file is written on screen, for the direction and for the employees. */
 
@@ -38,9 +38,10 @@ export interface StatusLook {
 const WAITING = colors.ambre[700];
 const OVER = colors.ink[500];
 
-export const CONTRACT_STATUSES: Record<ContractStatus, StatusLook> = {
-  ACTIVE: { label: 'En cours', color: SUCCESS_TEXT },
-  ENDED: { label: 'Terminé', color: OVER },
+export const CONTRACT_STANDINGS: Record<ContractStanding, StatusLook> = {
+  COMING: { label: 'À venir', color: WAITING },
+  RUNNING: { label: 'En cours', color: SUCCESS_TEXT },
+  OVER: { label: 'Terminé', color: OVER },
 };
 
 export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {

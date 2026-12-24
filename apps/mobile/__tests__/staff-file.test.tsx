@@ -82,6 +82,30 @@ describe('the contracts', () => {
     );
   });
 
+  it('say where they stand today, and only one that runs can be closed', async () => {
+    await openContracts([
+      // Its last day is worked.
+      contractOf({ endDate: '2026-12-23T00:00:00.000Z' }),
+      // Nobody closed it when its term came.
+      contractOf({
+        id: 'contract-2',
+        employeeName: 'Karim Jebali',
+        endDate: '2026-12-22T00:00:00.000Z',
+      }),
+      contractOf({
+        id: 'contract-3',
+        employeeName: 'Nour Mansour',
+        startDate: '2027-01-04T00:00:00.000Z',
+      }),
+    ]);
+
+    const standings = texts().filter((text) => /^(En cours|Terminé|À venir)$/.test(text));
+    expect(standings).toEqual(['En cours', 'Terminé', 'À venir']);
+    expect(buttonNames().filter((name) => name.startsWith('Clôturer : '))).toEqual([
+      'Clôturer : Sonia Ayari, CDI, du 01/09/2026 au 23/12/2026',
+    ]);
+  });
+
   it('are said not to be there when they cannot be read, and are asked for again', async () => {
     let isDown = true;
     await openWith({
@@ -219,6 +243,24 @@ describe('the contracts', () => {
         route: 'PATCH /api/hr/contracts/contract-1',
         body: { baseSalary: 1500.75, endDate: null },
       },
+    ]);
+  });
+
+  it('run again once the end of one that is over is moved, as the form says', async () => {
+    const over = contractOf({ status: 'ENDED', endDate: '2026-10-15T00:00:00.000Z' });
+    const calls = await openContracts([over], {
+      'PATCH /api/hr/contracts/contract-1': () => contractOf(),
+    });
+
+    await press('Modifier : Sonia Ayari');
+    expect(said()).toContain(
+      "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.",
+    );
+    await type('Fin', '2027-01-10');
+    await press('Enregistrer');
+
+    expect(sent(calls)).toEqual([
+      { route: 'PATCH /api/hr/contracts/contract-1', body: { endDate: '2027-01-10' } },
     ]);
   });
 

@@ -124,16 +124,17 @@ describe('a new payslip', () => {
     expect(buttonNames()).toContain('Émettre');
   });
 
-  it('is offered for those who left, up to the month they left', async () => {
+  it('is offered for those who left, while a notice may be paid', async () => {
     const calls = await openPayslips(null, made);
     await press('Générer une fiche de paie');
 
-    await type('Mois', '2026-10');
+    // Hédi left in October.
+    await type('Mois', '2027-01');
     await press('Employé.');
     await press('Hédi Mansour (parti)');
-    await type('Mois', '2026-11');
+    await type('Mois', '2027-02');
     await press('Générer');
-    // Not paid for a month they did not work, though they had been chosen.
+    // Not offered any more, though they had been chosen for another month.
     expect(texts()).toContain('Choisissez un employé.');
     expect(sent(calls)).toEqual([]);
 
