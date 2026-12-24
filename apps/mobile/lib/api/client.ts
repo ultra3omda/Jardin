@@ -5,8 +5,9 @@
  * lib/auth/session.ts to renew the session, then replays the call once: screens
  * never have to deal with expiry.
  */
-import { readAccessToken } from '@/lib/auth/access-token';
+import { refusalCode } from '@ecole-saas/shared';
 
+import { readAccessToken } from '@/lib/auth/access-token';
 import i18n from '@/lib/i18n';
 import { refusalText } from './refusal-text';
 
@@ -96,11 +97,14 @@ function networkError(httpStatus = 0): ApiError {
 }
 
 async function errorFrom(response: Response): Promise<ApiError> {
-  const body = ((await response.json().catch(() => null)) ?? {}) as {
-    code?: string;
-    [key: string]: unknown;
-  };
-  return new ApiError(response.status, refusalText(response.status, body), body.code, body);
+  const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const code = refusalCode(body);
+  return new ApiError(
+    response.status,
+    refusalText(response.status, code, body.message),
+    code,
+    body,
+  );
 }
 
 /** An endpoint that answers `null` sends no body at all: that is a value, not a parse error. */

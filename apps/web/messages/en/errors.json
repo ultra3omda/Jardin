@@ -1,0 +1,36 @@
+{
+  "generic": "Something went wrong. Try again in a moment.",
+  "network": "Unable to reach the server. Check your internet connection, then try again.",
+  "status": {
+    "400": "Some information is not valid. Check what you entered, then try again.",
+    "401": "Your session has expired, sign in again.",
+    "403": "You do not have permission to do this.",
+    "404": "This item cannot be found. It may have been deleted.",
+    "409": "This action conflicts with existing data. Refresh the page, then try again.",
+    "413": "This file is too large.",
+    "429": "Too many attempts. Wait a minute, then try again.",
+    "unavailable": "The service is temporarily unavailable. Try again in a few moments."
+  },
+  "notice": {
+    "session-expired": "Your session has expired, sign in again.",
+    "password-changed": "Your new password is saved. Use it to sign in.",
+    "account-deleted": "Your account has been deleted."
+  },
+  "session": {
+    "title": "Klasso cannot be reached",
+    "stillSignedIn": "You are still signed in on this device",
+    "kept": "Your session is kept.",
+    "signOut": "Sign out"
+  },
+  "page": {
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This address does not exist, or no longer does. Check the link, or start again from the home page.",
+    "crashTitle": "This page could not be displayed",
+    "crashText": "Try again. If the problem continues, write to support@klasso.tn and say what you were doing.",
+    "partMissingTitle": "Part of the page could not be loaded",
+    "partMissingText": "Klasso may just have been updated, or the connection was lost. Reload the page to continue.",
+    "reload": "Reload the page",
+    "home": "Back to the home page",
+    "dashboard": "Go to the dashboard"
+  }
+}

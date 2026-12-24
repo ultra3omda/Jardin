@@ -166,14 +166,15 @@ describe('the PDF of a report card, in a browser', () => {
 
   it('is explained when it is refused', async () => {
     const { link } = installBrowser();
-    const message = "Ce bulletin n'est pas encore disponible.";
     const screen = await openReportCard({
-      [PDF]: () => json(404, { code: 'BULLETIN_NOT_ISSUED', message }),
+      [PDF]: () => json(404, { code: 'BULLETIN_NOT_ISSUED' }),
     });
 
     await screen.press(DOWNLOAD);
 
-    expect(contrastOf(screen, message)).toBeGreaterThanOrEqual(READABLE);
+    expect(contrastOf(screen, "Ce bulletin n'est pas encore disponible")).toBeGreaterThanOrEqual(
+      READABLE,
+    );
     expect(link.click).not.toHaveBeenCalled();
   });
 });

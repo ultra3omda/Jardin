@@ -331,8 +331,9 @@ describe('writing', () => {
   });
 
   it('keeps the text and gives the reason when it is refused', async () => {
-    const message = "Cette personne n'est plus dans l'établissement.";
-    installThread({ [SEND]: () => json(400, { code: 'RECIPIENT_INACTIVE', message }) });
+    const why =
+      "Cette personne n'est plus dans l'établissement : elle ne lirait pas votre message.";
+    installThread({ [SEND]: () => json(400, { code: 'RECIPIENT_INACTIVE' }) });
     const screen = await openThread();
     await screen.wait(0);
 
@@ -340,7 +341,7 @@ describe('writing', () => {
     await screen.press('Envoyer');
     await screen.wait(0);
 
-    expect(screen.allByRole('alert', `Message non envoyé. ${message}`)).toHaveLength(1);
+    expect(screen.allByRole('alert', `Message non envoyé. ${why}`)).toHaveLength(1);
     expect(screen.field('Écrire un message').props.value).toBe('Yassine est malade');
   });
 

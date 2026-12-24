@@ -149,7 +149,7 @@ describe('a mark that is typed', () => {
     const api = installSheet({
       [PUT]: (call) =>
         (call.body as SentMark).studentId === 'lina'
-          ? json(400, { code: 'STUDENT_NOT_IN_CLASS', message: "Cet élève n'est pas là." })
+          ? json(400, { code: 'STUDENT_NOT_IN_CLASS' })
           : record(call),
     });
     const screen = await openSheet();
@@ -161,7 +161,9 @@ describe('a mark that is typed', () => {
     expect(api.callsTo(PUT)).toHaveLength(2);
     expect(marks.get('adam')).toBe(16);
     expect(shown(screen, 'Lina Ben Ali')).toBe('14');
-    expect(screen.shows("Non enregistrée. Cet élève n'est pas là.")).toBe(true);
+    expect(screen.shows("Non enregistrée. Cet élève n'est pas inscrit dans cette classe.")).toBe(
+      true,
+    );
     expect(screen.shows('Note non enregistrée : BEN ALI Lina.')).toBe(true);
     expect(screen.shows('Notes enregistrées')).toBe(false);
   });
@@ -263,7 +265,7 @@ describe('a mark that is typed', () => {
     installSheet({
       [SHEET]: () =>
         json(200, sheet({ evaluation: evaluation({ isPeriodClosed }), canEdit: !isPeriodClosed })),
-      [PUT]: () => json(400, { code: 'PERIOD_CLOSED', message: 'Période clôturée.' }),
+      [PUT]: () => json(400, { code: 'PERIOD_CLOSED' }),
     });
     const screen = await openSheet();
     await screen.type('Note de Lina Ben Ali', '14');
@@ -273,7 +275,9 @@ describe('a mark that is typed', () => {
 
     expect(screen.shows('Cette période est clôturée')).toBe(true);
     expect(shown(screen, 'Lina Ben Ali')).toBe('14');
-    expect(screen.shows('Non enregistrée. Période clôturée.')).toBe(true);
+    expect(screen.shows('Non enregistrée. Cette période est clôturée : ses évaluations')).toBe(
+      true,
+    );
     expect(screen.shows('9,5/20')).toBe(true);
   });
 
@@ -327,7 +331,7 @@ describe('a mark that is cleared', () => {
     installSheet({
       [removalOf('lina')]: () => {
         marks.delete('lina');
-        return json(404, { code: 'GRADE_NOT_FOUND', message: 'Note introuvable.' });
+        return json(404, { code: 'GRADE_NOT_FOUND' });
       },
     });
     const screen = await openSheet();
@@ -345,8 +349,7 @@ describe('the sheet', () => {
   it('says in colours that can be read what is saved, what is not, and why', async () => {
     let isRefused = true;
     installSheet({
-      [PUT]: (call) =>
-        isRefused ? json(400, { code: 'PERIOD_CLOSED', message: 'Refusée.' }) : record(call),
+      [PUT]: (call) => (isRefused ? json(400, { code: 'PERIOD_CLOSED' }) : record(call)),
     });
     const screen = await openSheet();
     const { placeholderTextColor } = screen.field('Note de Lina Ben Ali').props;
@@ -356,7 +359,7 @@ describe('the sheet', () => {
     expect(contrastOf(screen, "n'est pas encore enregistrée")).toBeGreaterThanOrEqual(READABLE);
     await save(screen);
     expect(contrastOf(screen, 'Note non enregistrée')).toBeGreaterThanOrEqual(READABLE);
-    expect(contrastOf(screen, 'Refusée.')).toBeGreaterThanOrEqual(READABLE);
+    expect(contrastOf(screen, 'Cette période est clôturée :')).toBeGreaterThanOrEqual(READABLE);
 
     isRefused = false;
     await save(screen);

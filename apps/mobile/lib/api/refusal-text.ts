@@ -1,4 +1,13 @@
-import i18n from '@/lib/i18n';
+import { refusalSentence } from '@ecole-saas/shared';
+import ar from '@ecole-saas/shared/refusals/ar.json';
+import en from '@ecole-saas/shared/refusals/en.json';
+import es from '@ecole-saas/shared/refusals/es.json';
+import fr from '@ecole-saas/shared/refusals/fr.json';
+
+import i18n, { currentLanguage } from '@/lib/i18n';
+
+/** What each refusal of the API says, in the languages of the app. */
+const SENTENCES = { fr, en, es, ar };
 
 /** The statuses that have a sentence of their own: what went wrong, and what to do. */
 const EXPLAINED = [400, 401, 403, 404, 409, 413, 429] as const;
@@ -9,12 +18,13 @@ function sentenceOf(status: number): string {
 }
 
 /**
- * The sentence shown for a refused request. The server's own text is kept when
- * it was written for users: only a refusal with a code has one. Without a code
- * it comes from the framework or from a developer, in English.
+ * The sentence shown for a refused request, in the language of the app. The server's own text is
+ * kept for a code without a sentence: it names a number, a day or somebody. Without a code it
+ * comes from the framework or from a developer, in English.
  */
-export function refusalText(status: number, body: { code?: unknown; message?: unknown }): string {
-  const { code, message } = body;
-  const isForUsers = typeof code === 'string' && typeof message === 'string' && message !== code;
-  return isForUsers ? message : sentenceOf(status);
+export function refusalText(status: number, code: string | undefined, message: unknown): string {
+  if (!code) return sentenceOf(status);
+  const sentence = refusalSentence(SENTENCES[currentLanguage()], code);
+  if (sentence) return sentence;
+  return typeof message === 'string' && message !== code ? message : sentenceOf(status);
 }

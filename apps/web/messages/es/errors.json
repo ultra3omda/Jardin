@@ -1,0 +1,36 @@
+{
+  "generic": "Se ha producido un error. Inténtalo de nuevo en unos instantes.",
+  "network": "No se puede conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.",
+  "status": {
+    "400": "Algunos datos no son válidos. Revisa lo que has escrito e inténtalo de nuevo.",
+    "401": "Tu sesión ha caducado, inicia sesión de nuevo.",
+    "403": "No tienes los permisos necesarios para esta acción.",
+    "404": "No se encuentra este elemento. Es posible que se haya eliminado.",
+    "409": "Esta acción entra en conflicto con datos existentes. Actualiza la página e inténtalo de nuevo.",
+    "413": "Este archivo es demasiado grande.",
+    "429": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+    "unavailable": "El servicio no está disponible temporalmente. Inténtalo de nuevo en unos instantes."
+  },
+  "notice": {
+    "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",
+    "password-changed": "Tu nueva contraseña está guardada. Úsala para iniciar sesión.",
+    "account-deleted": "Tu cuenta se ha eliminado."
+  },
+  "session": {
+    "title": "No se puede acceder a Klasso",
+    "stillSignedIn": "Tu sesión sigue abierta en este dispositivo",
+    "kept": "Tu sesión se mantiene.",
+    "signOut": "Cerrar sesión"
+  },
+  "page": {
+    "notFoundTitle": "Página no encontrada",
+    "notFoundText": "Esta dirección no existe o ya no existe. Comprueba el enlace o vuelve a la página de inicio.",
+    "crashTitle": "No se ha podido mostrar esta página",
+    "crashText": "Inténtalo de nuevo. Si el problema continúa, escribe a support@klasso.tn indicando lo que estabas haciendo.",
+    "partMissingTitle": "No se ha podido cargar una parte de la página",
+    "partMissingText": "Puede que Klasso se acabe de actualizar o que se haya perdido la conexión. Vuelve a cargar la página para continuar.",
+    "reload": "Volver a cargar la página",
+    "home": "Volver al inicio",
+    "dashboard": "Ir al panel"
+  }
+}

@@ -24,7 +24,7 @@ const REPORT = 'POST /api/discipline';
 const RESOLVE = 'POST /api/discipline/i1/resolve';
 const REMOVE = 'DELETE /api/discipline/i1';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 const DIRECTION: AuthUser = { ...TEACHER, id: 'admin', role: 'SCHOOL_ADMIN' };
 
@@ -150,7 +150,7 @@ describe('reporting an incident', () => {
 
     await screen.press('Signaler');
 
-    expect(screen.shows("L'incident n'est pas enregistré. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'incident n'est pas enregistré. Klasso est très sollicité")).toBe(true);
     expect(screen.field('Description').props.value).toContain('le cartable de Lina');
   });
 });
@@ -189,7 +189,7 @@ describe('the incidents of the school', () => {
 
     await screen.press('Supprimer : Lina Ben Ali, 14/10/2026');
     await screen.press('Supprimer');
-    expect(screen.shows("L'incident n'est pas supprimé. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'incident n'est pas supprimé. Klasso est très sollicité")).toBe(true);
 
     isDown = false;
     await screen.press('Supprimer');

@@ -20,7 +20,7 @@ import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 
 jest.setTimeout(60_000);
 
-const REASON = 'Le service est momentanément occupé. Réessayez dans un instant.';
+const REASON = 'Klasso est très sollicité en ce moment. Réessayez dans un instant.';
 
 interface Form {
   name: string;
@@ -108,8 +108,7 @@ it.each(FORMS)('announces why $name is not saved, and keeps what was typed', asy
   ]);
   const api = installFakeApi({
     ...Object.fromEntries(reads),
-    [form.route]: () =>
-      isBusy ? json(503, { code: 'TEMPORARILY_UNAVAILABLE', message: REASON }) : json(201, {}),
+    [form.route]: () => (isBusy ? json(503, { code: 'TEMPORARILY_UNAVAILABLE' }) : json(201, {})),
   });
   const screen = await render(<WithQueries>{form.screen}</WithQueries>);
   await screen.press(form.opener);

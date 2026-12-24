@@ -25,7 +25,7 @@ const WRITE = 'POST /api/observations';
 const CHANGE = 'PATCH /api/observations/o1';
 const REMOVE = 'DELETE /api/observations/o1';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 /** Half past midnight on Thursday 15 October in Tunis; still Wednesday in London. */
 const NOW = '2026-10-14T23:30:00.000Z';
@@ -220,7 +220,9 @@ describe('writing an observation', () => {
     const screen = await open(<ManageObservationsScreen />, TEACHER);
     await fill(screen);
     await screen.press('Créer');
-    expect(screen.shows("L'observation n'est pas enregistrée. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'observation n'est pas enregistrée. Klasso est très sollicité")).toBe(
+      true,
+    );
     expect(screen.field('Observation').props.value).toBe('Sans se tromper.');
 
     // The first one may have been stored all the same: its moment tells the API so.
@@ -303,7 +305,7 @@ describe('the observations the staff reads', () => {
 
     await screen.press('Supprimer : Reconnaît les couleurs');
     await screen.press('Supprimer');
-    expect(screen.shows("L'observation n'est pas supprimée. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'observation n'est pas supprimée. Klasso est très sollicité")).toBe(true);
 
     isDown = false;
     await screen.press('Supprimer');

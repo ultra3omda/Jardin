@@ -157,8 +157,7 @@ describe('a new payslip', () => {
 
   it('says why it cannot be made, and keeps what was chosen', async () => {
     await openPayslips(null, () => ({
-      'POST /api/hr/payslips': () =>
-        refuse(400, { code: 'NO_ACTIVE_CONTRACT', message: 'Aucun contrat ne couvre ce mois.' }),
+      'POST /api/hr/payslips': () => refuse(400, { code: 'NO_ACTIVE_CONTRACT' }),
     }));
 
     await press('Générer une fiche de paie');
@@ -166,7 +165,7 @@ describe('a new payslip', () => {
     await press('Karim Jebali');
     await press('Générer');
 
-    expect(said()).toContain('Aucun contrat ne couvre ce mois.');
+    expect(said()).toContain('Aucun contrat de cette personne ne couvre ce mois.');
     expect(buttonNames()).toContain('Employé. Karim Jebali');
   });
 });

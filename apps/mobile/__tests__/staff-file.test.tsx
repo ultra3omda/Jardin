@@ -215,15 +215,14 @@ describe('the contracts', () => {
 
   it('keep what was typed when the school refuses, with the reason', async () => {
     await openContracts([contractOf()], {
-      'PATCH /api/hr/contracts/contract-1': () =>
-        refuse(404, { code: 'CONTRACT_NOT_FOUND', message: 'Ce contrat n’existe plus.' }),
+      'PATCH /api/hr/contracts/contract-1': () => refuse(404, { code: 'CONTRACT_NOT_FOUND' }),
     });
 
     await press('Modifier : Sonia Ayari');
     await type('Salaire de base (TND)', '1500');
     await press('Enregistrer');
 
-    expect(said()).toContain('Ce contrat n’existe plus.');
+    expect(said()).toContain('Ce contrat est introuvable.');
     expect(buttonNames()).toContain('Enregistrer');
   });
 

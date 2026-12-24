@@ -29,7 +29,7 @@ const FOLLOW = 'GET /api/homework/h1';
 const RECORD = 'PUT /api/homework/h1/submissions';
 const FAMILY = 'GET /api/homework/my-children';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 /** Half past midnight on Thursday 15 October in Tunis; still Wednesday in London. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
@@ -191,7 +191,7 @@ describe('giving homework', () => {
     await screen.press('Joindre un fichier');
     await screen.run(() => chooser.onchange());
     expect(isWaiting()).toBe(false);
-    expect(screen.shows('Service indisponible.')).toBe(true);
+    expect(screen.shows('Klasso est très sollicité')).toBe(true);
   });
 
   it('keeps what was typed when it is not saved, and says why', async () => {
@@ -201,7 +201,7 @@ describe('giving homework', () => {
     await screen.type('Consigne', 'Lire la page 12.');
     await screen.press('Créer');
 
-    expect(screen.shows("Le devoir n'est pas enregistré. Service indisponible.")).toBe(true);
+    expect(screen.shows("Le devoir n'est pas enregistré. Klasso est très sollicité")).toBe(true);
     expect(screen.field('Titre').props.value).toBe('Lecture');
     expect(router.replace).not.toHaveBeenCalled();
 
@@ -272,7 +272,7 @@ describe('following what is handed in', () => {
 
     await screen.press('Aya Ben Ali : Rendu', 'radio');
 
-    expect(screen.shows("« Rendu » n'est pas enregistré. Service indisponible.")).toBe(true);
+    expect(screen.shows("« Rendu » n'est pas enregistré. Klasso est très sollicité")).toBe(true);
     expect(isChosen(screen, 'Aya Ben Ali : À rendre')).toBe(true);
   });
 

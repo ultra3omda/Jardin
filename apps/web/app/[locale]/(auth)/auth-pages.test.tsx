@@ -212,7 +212,7 @@ describe('the login page', () => {
     show(LoginPage);
 
     await signIn();
-    expect(screen.getByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
+    expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
 
     await signIn();
     expect(screen.getByRole('alert')).toHaveTextContent(fr.errors.status.unavailable);
@@ -251,7 +251,7 @@ describe('the login page', () => {
     fill('Établissement', 'jasmin');
     await signIn();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
+    expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
     expect(screen.getByLabelText('Établissement')).toHaveValue('jasmin');
   });
 });

@@ -14,7 +14,11 @@ quatre langues : aucun texte ne s'écrit dans un composant.
 
 Un **domaine** est une partie du produit : `homework`, `journal`, `canteen`… Trois domaines servent
 partout : `common` (boutons, listes, attente), `fields` (formulaires, élèves à choisir) et `errors`
-(refus de l'API). Avant d'écrire un texte, regarder s'il n'y est pas déjà.
+(ce qui échoue). Avant d'écrire un texte, regarder s'il n'y est pas déjà.
+
+Les phrases des refus de l'API sont communes au site et à l'application :
+`packages/shared/src/refusals/<langue>.json`, une phrase par `code`. Un nouveau code y a sa phrase dans
+les quatre langues ; un test de l'API le vérifie.
 
 L'API écrit elle-même ce que le site et l'application se contentent de montrer, dans la langue de la
 personne qui lit :
@@ -63,8 +67,8 @@ const { day, money } = useFormats();
   courantes (obligatoire, trop court, adresse e-mail…) ont déjà leur phrase dans `fields.errors` ; une
   règle propre à un formulaire la nomme avec `say('endBeforeStart')`. Un schéma ne contient aucune
   phrase.
-- **Refus de l'API** : `useErrorMessage()`. L'API envoie un `code` ; sa phrase est dans
-  `errors.codes`.
+- **Refus de l'API** : `useErrorMessage()`. Dans l'application, `error.message` est déjà la phrase dans
+  la langue du lecteur.
 - **Fonction hors d'un composant** : elle reçoit `t` (`TextsOf<'homework'>`), elle ne le cherche pas.
 - Une page qui affiche des textes est un composant client (`'use client'`) dans `(app)`.
 - Dans une phrase ICU, l'apostrophe droite se double juste avant `{`, `}` ou `<` : `l''{name}`.

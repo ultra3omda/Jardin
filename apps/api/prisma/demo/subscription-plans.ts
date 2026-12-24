@@ -1,7 +1,7 @@
 /**
  * What Klasso sells, in every environment: a school without a plan to choose could
  * not subscribe. The prices are per pupil, and those of the public page
- * (`apps/web/messages/*.json`).
+ * (`apps/web/messages/<language>/landing.json`).
  */
 import { createId } from '@paralleldrive/cuid2';
 import { Prisma, type PrismaClient, type SubscriptionPlan } from '@prisma/client';

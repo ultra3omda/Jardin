@@ -77,9 +77,9 @@ it('confirms a request, and reads the agenda again', async () => {
 });
 
 it('says on the appointment itself why nothing changed', async () => {
-  const reason = 'Ce rendez-vous est déjà terminé ou annulé. Actualisez la page.';
+  const reason = 'Ce rendez-vous est déjà terminé ou annulé. Rechargez la liste.';
   schoolWith([appointment()], {
-    [ONE]: () => json(409, { code: 'APPOINTMENT_CLOSED', message: reason }),
+    [ONE]: () => json(409, { code: 'APPOINTMENT_CLOSED' }),
   });
   const screen = await openScreenAs();
 

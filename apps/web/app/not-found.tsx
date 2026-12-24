@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 
 import { BareDocument, primaryActionStyle } from '@/components/errors/bare-document';
 import { defaultLocale } from '@/i18n';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/errors.json';
 
-const texts = fr.errors.page;
+const texts = fr.page;
 
 export const metadata: Metadata = { title: `${texts.notFoundTitle} — Klasso` };
 

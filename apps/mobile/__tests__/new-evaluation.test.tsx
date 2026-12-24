@@ -182,7 +182,7 @@ describe('a new evaluation', () => {
 
   it('stays on screen with the reason when it is refused', async () => {
     installForm([CP_A], {
-      [CREATE]: () => json(400, { code: 'PERIOD_CLOSED', message: 'Cette période est clôturée.' }),
+      [CREATE]: () => json(400, { code: 'PERIOD_CLOSED' }),
     });
     const screen = await openForm();
     await choose(screen, 'Matière. Choisir une matière…', 'Français');
@@ -190,7 +190,7 @@ describe('a new evaluation', () => {
 
     await screen.press('Créer');
 
-    expect(contrastOf(screen, 'Cette période est clôturée.')).toBeGreaterThanOrEqual(READABLE);
+    expect(contrastOf(screen, 'Cette période est clôturée :')).toBeGreaterThanOrEqual(READABLE);
     expect(screen.field('Titre').props.value).toBe('Dictée 4');
     expect(router.replace).not.toHaveBeenCalled();
   });

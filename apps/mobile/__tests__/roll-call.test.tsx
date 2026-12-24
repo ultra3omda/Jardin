@@ -18,7 +18,7 @@ jest.setTimeout(60_000);
 const SHEET = 'GET /api/attendance/sheet';
 const SAVE = 'POST /api/attendance/bulk';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 /** Half past midnight in Tunis, still the day before in UTC. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
@@ -157,7 +157,7 @@ it('says the roll call is not saved when saving fails, and loses nothing', async
   await screen.press('Ayari Amine : Absent', 'radio');
 
   await screen.press("Enregistrer l'appel");
-  expect(screen.shows("L'appel n'est pas enregistré. Service indisponible.")).toBe(true);
+  expect(screen.shows("L'appel n'est pas enregistré. Klasso est très sollicité")).toBe(true);
   expect(screen.shows('Dernier enregistrement')).toBe(false);
   expect(isChosen(screen, 'Ayari Amine : Absent')).toBe(true);
 

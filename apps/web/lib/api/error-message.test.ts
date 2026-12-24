@@ -51,7 +51,6 @@ describe('errorMessage', () => {
   it.each([
     ['SOME_THING_NOT_FOUND', 400, fr.errors.status['404']],
     ['SOME_THING_ALREADY_EXISTS', 400, fr.errors.codes.ALREADY_EXISTS],
-    ['MEDIA_CONTENT_TYPE_FORBIDDEN', 400, fr.errors.codes.FILE_TYPE_FORBIDDEN],
   ])('understands the family of %s', async (code, status, sentence) => {
     expect(errorMessage(await failure(status, { code }))).toBe(sentence);
   });

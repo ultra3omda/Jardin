@@ -3,6 +3,7 @@
  * answer. Session renewal is covered by lib/auth/__tests__/session.test.ts.
  */
 import { ApiError, NETWORK_ERROR_CODE, fetchApi, fetchApiBlob, setAccessToken } from '../client';
+import i18n from '@/lib/i18n';
 import { empty, installFakeApi, json, networkDown, silence } from '@/lib/test-utils/fake-api';
 
 async function errorOf(call: Promise<unknown>): Promise<ApiError> {
@@ -14,8 +15,9 @@ async function errorOf(call: Promise<unknown>): Promise<ApiError> {
   return error as ApiError;
 }
 
-afterEach(() => {
+afterEach(async () => {
   setAccessToken(null);
+  await i18n.changeLanguage('fr');
 });
 
 describe('fetchApi errors', () => {
@@ -36,7 +38,32 @@ describe('fetchApi errors', () => {
     expect(error.details?.availableTenantSlugs).toEqual(['les-jasmins', 'demo-ecole']);
   });
 
-  it('says a refusal in the words of the server when they are meant for users', async () => {
+  it.each([
+    ['fr', /plus libre/],
+    ['en', /no longer free/],
+    ['es', /ya no está libre/],
+    ['ar', /لم يعد/],
+  ])('says a refusal in the language of the app: %s', async (language, sentence) => {
+    await i18n.changeLanguage(language);
+    installFakeApi({
+      'POST /x': () => json(409, { code: 'SLOT_NOT_AVAILABLE', message: 'Le texte du serveur.' }),
+    });
+
+    const error = await errorOf(fetchApi('/x', { method: 'POST' }, false));
+
+    expect(error.message).toMatch(sentence);
+  });
+
+  it('reads a code that the server sent as a message', async () => {
+    installFakeApi({ 'GET /x': () => json(403, { message: 'TENANT_REQUIRED' }) });
+
+    const error = await errorOf(fetchApi('/x', {}, false));
+
+    expect(error.code).toBe('TENANT_REQUIRED');
+    expect(error.message).toMatch(/rattaché à aucun établissement/);
+  });
+
+  it('keeps the words of the server when they name something', async () => {
     const message = 'Ce palier est limité à 50 élèves.';
     installFakeApi({
       'POST /x': () => json(400, { code: 'PLAN_STUDENT_LIMIT_EXCEEDED', message }),
@@ -50,9 +77,9 @@ describe('fetchApi errors', () => {
   it.each([
     [400, { message: ['title must be longer than or equal to 3 characters'] }, /pas valides/],
     [400, { code: 'STUDENT_REQUIRED' }, /pas valides/],
-    [401, { message: 'Invalid credentials' }, /reconnectez-vous/],
+    [401, { message: 'Unauthorized' }, /reconnectez-vous/],
     [403, { message: 'Requires one of roles: SCHOOL_ADMIN' }, /droits/],
-    [404, { code: 'CLASS_NOT_FOUND' }, /introuvable/],
+    [404, { code: 'SOMETHING_NOT_FOUND' }, /introuvable/],
     [409, { code: 'IN_USE', message: 'IN_USE' }, /données existantes/],
     [413, { message: 'request entity too large' }, /trop volumineux/],
     [429, { message: 'ThrottlerException: Too Many Requests' }, /Patientez/],
@@ -146,15 +173,14 @@ describe('fetchApiBlob', () => {
     expect(await file.text()).toBe('%PDF-1.7');
   });
 
-  it('fails with the API message, not with an unreadable file', async () => {
+  it('says why a file is refused, instead of handing over an unreadable one', async () => {
     installFakeApi({
-      'GET /report.pdf': () =>
-        json(404, { code: 'BULLETIN_NOT_ISSUED', message: 'Bulletin introuvable' }),
+      'GET /report.pdf': () => json(404, { code: 'BULLETIN_NOT_ISSUED' }),
     });
 
     const error = await errorOf(fetchApiBlob('/report.pdf'));
 
     expect(error.status).toBe(404);
-    expect(error.message).toBe('Bulletin introuvable');
+    expect(error.message).toMatch(/pas encore disponible/);
   });
 });

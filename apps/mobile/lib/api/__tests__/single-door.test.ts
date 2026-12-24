@@ -161,14 +161,16 @@ describe('a call made with an expired access token goes through', () => {
 
 it('reports a refused save as an ApiError, like every other call', async () => {
   installFakeApi({
-    'POST /api/attendance/bulk': () =>
-      json(403, { code: 'NOT_ASSIGNED_TO_CLASS', message: 'Classe non affectée' }),
+    'POST /api/attendance/bulk': () => json(403, { code: 'NOT_ASSIGNED_TO_CLASS' }),
   });
 
   const failure = saveAttendanceBulk('class-1', '2026-10-01', []);
 
   await expect(failure).rejects.toBeInstanceOf(ApiError);
-  await expect(failure).rejects.toMatchObject({ status: 403, message: 'Classe non affectée' });
+  await expect(failure).rejects.toMatchObject({
+    status: 403,
+    message: "Vous n'êtes pas affecté à cette classe.",
+  });
 });
 
 describe('source code of the app', () => {

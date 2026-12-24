@@ -28,7 +28,7 @@ const LIST = 'GET /api/activities';
 const ADD = 'POST /api/activities';
 const FILL = 'POST /api/activities/new/participations/fill-from-attendance';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 /** Twenty to eleven in the morning in Tunis. */
 const NOW = Date.parse('2026-10-15T09:40:00.000Z');
@@ -232,7 +232,7 @@ describe('recording an activity', () => {
     await screen.type('Nom', 'Cirque');
     await screen.press('Créer');
 
-    expect(screen.shows("L'activité n'est pas enregistrée. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'activité n'est pas enregistrée. Klasso est très sollicité")).toBe(true);
     expect(screen.field('Nom').props.value).toBe('Cirque');
   });
 

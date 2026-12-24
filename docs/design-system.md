@@ -178,7 +178,7 @@ Rules for all:
 - A button says what happens, and keeps its name to the end: « Publier » → « Annonce publiée ».
 - An error says what happened, then what to do. « Cette adresse est déjà utilisée. Connectez-vous, ou
   choisissez-en une autre. » Never a code or an English sentence: give each code of the API its sentence,
-  under `errors` in the four catalogues (`apps/web/messages/*.json`).
+  under `errors` in the four catalogues (`apps/web/messages/<langue>/errors.json`, `packages/shared/src/refusals`).
 - An empty page says what to do next. « Aucun élève pour l'instant. Importez votre liste, ou ajoutez
   le premier. »
 - A failure is never shown as an empty list: « Aucune absence » must be true.

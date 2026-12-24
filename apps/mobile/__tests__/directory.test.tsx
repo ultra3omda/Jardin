@@ -101,17 +101,16 @@ describe('Accounts of the school', () => {
   });
 
   it('say why the school refused', async () => {
-    const message = 'Compte introuvable.';
     fakeSchoolApi({
       ...accountRoutes('teachers', [SALMA]),
-      'PATCH /api/users/teachers/salma': () => refuse(404, { code: 'ACCOUNT_NOT_FOUND', message }),
+      'PATCH /api/users/teachers/salma': () => refuse(404, { code: 'ACCOUNT_NOT_FOUND' }),
     });
     await open(<DirectoryScreen />);
 
     await press('Désactiver Salma Trabelsi');
     await press('Désactiver');
 
-    expect(texts()).toContain(message);
+    expect(texts()).toContain("Ce compte n'existe pas ou a été fermé.");
     expect(texts()).not.toContain('Compte désactivé');
   });
 
@@ -155,10 +154,9 @@ describe('A new account', () => {
   });
 
   it('is refused with the way out when the address is that of a closed account', async () => {
-    const message = 'Cette adresse est celle d’un compte désactivé. Réactivez-le.';
     fakeSchoolApi({
       ...accountRoutes('teachers', [KARIM]),
-      'POST /api/users/teachers': () => refuse(409, { code: 'ACCOUNT_DEACTIVATED', message }),
+      'POST /api/users/teachers': () => refuse(409, { code: 'ACCOUNT_DEACTIVATED' }),
     });
     await open(<DirectoryScreen />);
 
@@ -168,6 +166,8 @@ describe('A new account', () => {
     await type('Email', 'karim@school.test');
     await press('Créer');
 
-    expect(texts()).toContain(message);
+    expect(texts()).toContain(
+      "Un compte désactivé utilise déjà cette adresse e-mail. Réactivez-le au lieu d'en créer un autre.",
+    );
   });
 });

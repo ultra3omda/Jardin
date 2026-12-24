@@ -1,4 +1,5 @@
-import old from '../en.json';
+import refusals from '@ecole-saas/shared/refusals/en.json';
+
 import accounts from './accounts.json';
 import activities from './activities.json';
 import activityJournal from './activityJournal.json';
@@ -14,6 +15,7 @@ import conversations from './conversations.json';
 import cookies from './cookies.json';
 import demo from './demo.json';
 import discipline from './discipline.json';
+import errors from './errors.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
 import health from './health.json';
@@ -42,7 +44,6 @@ import terms from './terms.json';
 import transport from './transport.json';
 
 const messages = {
-  ...old,
   accounts,
   activities,
   activityJournal,
@@ -58,6 +59,7 @@ const messages = {
   cookies,
   demo,
   discipline,
+  errors: { ...errors, codes: refusals },
   evaluations,
   fields,
   health,

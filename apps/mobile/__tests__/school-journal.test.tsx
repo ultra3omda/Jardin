@@ -24,7 +24,7 @@ const LIST = 'GET /api/journal';
 const ADD = 'POST /api/journal';
 const GROUP = 'POST /api/journal/bulk';
 
-const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE', message: 'Service indisponible.' };
+const UNAVAILABLE = { code: 'TEMPORARILY_UNAVAILABLE' };
 
 /** Half past midnight in Tunis, still the day before in UTC. */
 const NOW = Date.parse('2026-10-14T23:30:00.000Z');
@@ -253,7 +253,7 @@ describe('the journal of the staff', () => {
     await screen.type('Mot du jour', 'A bien joué.');
 
     await screen.press('Enregistrer');
-    expect(screen.shows("L'entrée n'est pas enregistrée. Service indisponible.")).toBe(true);
+    expect(screen.shows("L'entrée n'est pas enregistrée. Klasso est très sollicité")).toBe(true);
     expect(screen.field('Mot du jour').props.value).toBe('A bien joué.');
 
     isDown = false;
@@ -326,7 +326,7 @@ describe('the journal of a whole class', () => {
     await screen.press('Repas : Chedi Chaouch : Un peu', 'radio');
 
     await screen.press('Enregistrer le journal');
-    expect(screen.shows("Le journal n'est pas enregistré. Service indisponible.")).toBe(true);
+    expect(screen.shows("Le journal n'est pas enregistré. Klasso est très sollicité")).toBe(true);
 
     await screen.press('Fermer');
     await screen.press('Rester');
