@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArchiveRestore,
+  BadgeCheck,
   Banknote,
   BarChart3,
   Bell,
@@ -84,6 +85,7 @@ export const ICONS = {
   cashClosures: ArchiveRestore,
   expenses: ShoppingCart,
   suppliers: Truck,
+  subscription: BadgeCheck,
   hr: Wallet,
 
   messages: MessagesSquare,

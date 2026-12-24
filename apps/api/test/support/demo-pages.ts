@@ -139,13 +139,22 @@ function moneyPages({ clock: { today } }: Visit): DemoPage[] {
       shows: (rows) => rows.some(({ status }) => status === 'PAID') && rows.some(isToCome),
     },
     { page: 'frais/types', roles: DIRECTION, path: 'billing/fee-types' },
+    { page: 'frais/affectation', roles: DIRECTION, path: 'billing/fee-assignments' },
     {
       page: 'frais/impayes',
       roles: DIRECTION,
       path: 'billing/unpaid',
       shows: (rows) => rows.some(({ overdue }) => overdue === true),
     },
-    { page: 'payments', roles: DIRECTION, path: 'payments/plans' },
+    { page: 'payments', roles: DIRECTION, path: 'billing/invoices?status=UNPAID' },
+    {
+      page: 'billing/subscription',
+      roles: DIRECTION,
+      path: 'subscriptions/me',
+      isOneThing: true,
+      shows: ([{ status, currentPeriodEnd }]) =>
+        status === 'ACTIVE' && on(currentPeriodEnd) > today,
+    },
     {
       page: 'caisse',
       roles: OFFICE,

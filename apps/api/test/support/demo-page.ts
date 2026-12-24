@@ -14,6 +14,8 @@ export interface DemoPage {
   path: string;
   /** Where the rows are in the answer: `items` or the answer itself by default. */
   rowsIn?: string;
+  /** The answer is one thing, not a list. */
+  isOneThing?: boolean;
   shows?: (rows: Row[]) => boolean;
 }
 
