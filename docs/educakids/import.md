@@ -4,22 +4,22 @@
 > en entier ou pas du tout, et se relance sans rien doubler. Notes, absences et photos ne sont pas
 > reprises.
 >
-> **Le workflow GitHub « Import EducaKids → Klasso » ne sert pas encore** : il ne demande ni l'école ni
-> son nom, et s'arrête sans rien écrire (« TENANT_SLUG is required »). Jusqu'à sa mise à jour, simuler
-> et importer depuis un poste, avec la commande donnée plus bas.
+> Le workflow GitHub « Import EducaKids → Klasso » extrait et importe en une fois. Il se connecte à
+> EducaKids avec les secrets `EDUCAKIDS_IDENTIFIANT` et `EDUCAKIDS_PASSWORD` : y mettre d'abord ceux de
+> l'école à reprendre.
 
 ## Marche à suivre
 
 1. **Créer l'école** dans la console de la plateforme. L'import n'en crée pas : il demande son adresse
    (`slug`) **et** son nom, et refuse s'ils ne vont pas ensemble.
-2. **Simuler** : la commande ci-dessous avec `DRY_RUN=true` (ou le workflow, environnement `prod`,
-   `dry_run` coché). Rien n'est écrit, la base elle-même refuse les écritures. Le rapport finit par un
-   verdict.
+2. **Simuler** : le workflow, environnement `prod`, « Simulation » cochée. Rien n'est écrit, la base
+   elle-même refuse les écritures. Le rapport finit par un verdict.
 3. **Corriger dans EducaKids** ce que le rapport signale, puis simuler de nouveau. Un écart qu'on ne peut
-   pas corriger s'accepte par son code et son nombre, avec la ligne `--accept` que donne le verdict.
+   pas corriger s'accepte par son code et son nombre : copier dans « Écarts acceptés » ce qui suit
+   `--accept` dans le verdict.
 4. **Contrôler les totaux** : le rapport donne la somme des espèces et des chèques, à comparer avec
    EducaKids. Vérifier aussi 5 chèques (voir « Les deux dates d'un chèque »).
-5. **Importer** : mêmes options avec `DRY_RUN=false` (ou `dry_run` décoché et `confirm` = `IMPORT`). Un
+5. **Importer** : mêmes réponses, « Simulation » décochée et `IMPORT` écrit dans le dernier champ. Un
    import réel est refusé sur la préprod, qui ne contient que des personnes inventées.
 6. **Traiter la liste « À vérifier dans Klasso »** avec la direction.
 
@@ -27,7 +27,7 @@ Tant que l'école encaisse encore dans EducaKids, relancer l'import suffit : seu
 écrites.
 
 Sans le workflow, l'extraction se lance sur un poste (`tools/educakids-export/README.md`), puis l'import
-sur le serveur :
+sur le serveur, avec `DRY_RUN=true` pour simuler et `DRY_RUN=false` pour écrire :
 
 ```bash
 { printf 'TENANT_SLUG=<école>\nTENANT_NAME=<nom>\nDRY_RUN=true\n\n'

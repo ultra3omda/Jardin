@@ -115,7 +115,7 @@ Tant qu'elle n'est pas activée, l'avertissement « effacées chaque nuit » aff
 
 | Besoin | Commande |
 |---|---|
-| Une école abîmée, sans attendre la nuit | `sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> reset-demo-tenants < /dev/null` |
+| Une école abîmée, sans attendre la nuit | workflow « Seed demo data » avec `refresh`, ou `sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> reset-demo-tenants < /dev/null` |
 | Une base neuve, ou de nouvelles offres d'abonnement | workflow « Seed demo data » : migrations, offres, super-admin s'il manque, écoles de démonstration |
 | Une préprod repartie de zéro | le même workflow avec `reset` : il **efface toute la base** et n'existe pas en production |
 | En local | `pnpm --filter=@ecole-saas/api prisma:seed`, après `docker compose up -d` et `pnpm --filter=@ecole-saas/api prisma:migrate:deploy` |

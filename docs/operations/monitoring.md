@@ -10,14 +10,24 @@ un problème apparaît et quand il disparaît. Mise en service : `/mnt/klasso/mo
 
 ## 2. Hors du serveur : disponibilité
 
-Le serveur ne peut pas annoncer sa propre panne. Un service extérieur gratuit (Better Stack,
-UptimeRobot…) doit appeler ces adresses et alerter au bout de deux échecs :
+Le serveur ne peut pas annoncer sa propre panne. Le workflow `Uptime` appelle donc ces adresses depuis
+GitHub, tous les quarts d'heure :
 
 | Adresse                        | Réponse attendue                              |
 | ------------------------------ | --------------------------------------------- |
 | `https://api.klasso.tn/health` | `200` ; `503` si l'API n'atteint plus la base |
 | `https://klasso.tn/api/health` | `200`                                         |
 | `https://app.klasso.tn/`       | `200`                                         |
+
+Après trois essais manqués à une minute d'écart, l'exécution échoue et GitHub écrit à la dernière
+personne qui a modifié l'horaire du workflow. Trois limites :
+
+- il ne tourne que depuis `main`, la branche par défaut ;
+- GitHub peut le lancer avec quelques minutes de retard ;
+- GitHub l'arrête après 60 jours sans activité dans le dépôt : le réactiver alors dans l'onglet Actions.
+
+Pour être prévenu plus vite, ou par SMS, un service extérieur gratuit (Better Stack, UptimeRobot…) peut
+appeler les mêmes adresses et alerter au bout de deux échecs.
 
 Pour les sauvegardes : un contrôle de type _heartbeat_ (healthchecks.io…) attendu chaque jour, dont
 l'adresse va dans `BACKUP_HEARTBEAT_URL`. Il alerte aussi quand la sauvegarde n'a pas pu démarrer.
@@ -48,5 +58,6 @@ Les journaux des déploiements sont dans `/mnt/klasso/<env>/logs/`, ceux des tâ
 ## Avant de facturer un client
 
 - [ ] `monitoring.env` rempli, message d'essai reçu.
-- [ ] Trois contrôles extérieurs actifs, alerte d'essai reçue.
+- [ ] Workflow `Uptime` vert sur `main`, et ses e-mails d'échec activés dans les réglages de
+      notification de GitHub (« Actions »).
 - [ ] Une erreur d'essai visible dans Sentry pour le web et pour l'API.
