@@ -30,5 +30,14 @@ export async function takeInvoiceNumbers(
   return Array.from({ length: count }, (_, i) => written(year, first + i));
 }
 
-const written = (year: number, rank: number): string =>
-  `${year}-${String(rank).padStart(RANK_DIGITS, '0')}`;
+const ranked = (rank: number): string => `-${String(rank).padStart(RANK_DIGITS, '0')}`;
+const written = (year: number, rank: number): string => `${year}${ranked(rank)}`;
+
+const TYPED_NUMBER = /^(?:(\d{4})-)?(\d{1,6})$/;
+
+/** What somebody who looks for "2026-000123", "2026-123" or "123" means; null for anything else. */
+export function numberLike(typed: string): Prisma.InvoiceWhereInput['number'] | null {
+  const [, year, rank] = TYPED_NUMBER.exec(typed.trim()) ?? [];
+  if (!rank) return null;
+  return year ? written(Number(year), Number(rank)) : { endsWith: ranked(Number(rank)) };
+}

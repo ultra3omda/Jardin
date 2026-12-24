@@ -21,12 +21,12 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import {
   BillingDashboardStatsDto,
   CreateInvoiceDto,
-  InvoiceQueryDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
   RecordPaymentDto,
   UpdateInvoiceDto,
 } from './dto/billing.dto';
+import { InvoiceQueryDto } from './dto/invoice-query.dto';
 import { BillingService } from './billing.service';
 
 /** V8 — Billing / Invoices & Payments (SCHOOL_ADMIN). */
@@ -56,7 +56,10 @@ export class BillingController {
 
   @Get('invoices')
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'List invoices (paginated, optional filters: status, studentId)' })
+  @ApiOperation({
+    summary: 'List invoices, the latest first',
+    description: 'By state, pupil name or number, class, and due date.',
+  })
   @ApiResponse({ status: 200, type: ListInvoicesResponseDto })
   list(
     @CurrentUser() user: AuthenticatedUser,

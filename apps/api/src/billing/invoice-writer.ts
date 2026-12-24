@@ -4,6 +4,7 @@ import { InvoiceStatus, Prisma } from '@prisma/client';
 
 import { todayAt } from '../attendance/classroom/school-clock';
 import { takeInvoiceNumbers } from './invoice-number';
+import { INVOICE_DETAIL, type InvoiceWithDetail } from './invoice-response';
 
 /** What the columns of amounts can hold: ten figures, three of them after the point. */
 export const HIGHEST_AMOUNT = 9_999_999.999;
@@ -25,10 +26,6 @@ export interface NewInvoice {
   notes?: string | null;
   feeTypeId?: string | null;
 }
-
-const INVOICE_DETAIL = { items: true, payments: true } satisfies Prisma.InvoiceInclude;
-
-export type InvoiceWithDetail = Prisma.InvoiceGetPayload<{ include: typeof INVOICE_DETAIL }>;
 
 /**
  * Writes an invoice and its lines in the caller's transaction, and gives it its

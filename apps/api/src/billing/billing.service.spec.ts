@@ -10,6 +10,7 @@ import { NotificationFanoutService } from '../notifications/notification-fanout.
 import { InvoicePdfService } from './invoice-pdf.service';
 import { BillingService } from './billing.service';
 import type { CreateInvoiceDto } from './dto/billing.dto';
+import { InvoiceFilter } from './dto/invoice-query.dto';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,9 @@ function makeInvoice(overrides: Partial<{
   return {
     id: 'inv_1',
     tenantId: TENANT_A,
+    number: '2025-000001',
     studentId: null,
+    student: null,
     title: 'Facture T1',
     amount: dec(350),
     currency: 'TND',
@@ -72,6 +75,8 @@ function makePayment(amount: number, id = 'pay_0') {
 function buildPrismaMock() {
   return {
     $transaction: vi.fn(),
+    // The counter of the numbers of invoices.
+    $queryRaw: vi.fn().mockResolvedValue([{ lastNumber: 1 }]),
     invoice: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -89,10 +94,12 @@ function buildPrismaMock() {
     },
     tenant: {
       findFirst: vi.fn().mockResolvedValue({ name: 'École Démo' }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }),
     },
     payment: {
       create: vi.fn(),
       update: vi.fn(),
+      aggregate: vi.fn(),
     },
     // G1 — caisse : par défaut aucune session ouverte (le chemin cash est un no-op)
     // Invoices made by hand; those of an instalment: test/fee-invoices.e2e-spec.ts.
@@ -161,14 +168,15 @@ describe('BillingService', () => {
       expect(result.total).toBe(0);
     });
 
-    it('passes status filter through', async () => {
-      const inv = makeInvoice({ status: InvoiceStatus.OVERDUE });
+    // What each filter finds in a database: test/invoice-amounts.e2e-spec.ts.
+    it('says "late" next to the status, never in its place', async () => {
+      const inv = makeInvoice({ status: InvoiceStatus.OVERDUE, payments: [makePayment(100)] });
       prisma.invoice.findMany.mockResolvedValueOnce([inv]);
       prisma.invoice.count.mockResolvedValueOnce(1);
 
-      const result = await service.findAll(TENANT_A, { status: InvoiceStatus.OVERDUE });
+      const result = await service.findAll(TENANT_A, { status: InvoiceFilter.OVERDUE });
 
-      expect(result.items[0].status).toBe(InvoiceStatus.OVERDUE);
+      expect(result.items[0]).toMatchObject({ status: 'PARTIAL', isOverdue: true, balance: 250 });
     });
 
     it('returns correct pagination metadata', async () => {
@@ -189,20 +197,13 @@ describe('BillingService', () => {
     const parentUser = { id: 'u_parent', email: 'p@demo.tn', tenantId: TENANT_A, role: 'PARENT' as const };
 
     it('returns invoices for the parent children only', async () => {
-      prisma.parentStudent.findMany.mockResolvedValueOnce([{ studentId: 's1' }, { studentId: 's2' }]);
       prisma.invoice.findMany.mockResolvedValueOnce([makeInvoice({ studentId: 's1' })]);
       const res = await service.myInvoices(parentUser);
       expect(res.total).toBe(1);
-      const where = prisma.invoice.findMany.mock.calls[0][0].where;
-      expect(where.studentId).toEqual({ in: ['s1', 's2'] });
-      expect(where.tenantId).toBe(TENANT_A);
-    });
-
-    it('short-circuits to empty when the parent has no children', async () => {
-      prisma.parentStudent.findMany.mockResolvedValueOnce([]);
-      const res = await service.myInvoices(parentUser);
-      expect(res).toEqual({ items: [], total: 0, page: 1, limit: 0 });
-      expect(prisma.invoice.findMany).not.toHaveBeenCalled();
+      expect(prisma.invoice.findMany.mock.calls[0][0].where).toEqual({
+        tenantId: TENANT_A,
+        student: { parentRelations: { some: { parentUserId: 'u_parent' } } },
+      });
     });
   });
 
@@ -369,7 +370,12 @@ describe('BillingService', () => {
         async (fn: (tx: any) => Promise<any>) => fn(prisma),
       );
       prisma.payment.create.mockResolvedValueOnce({});
-      prisma.invoice.update.mockResolvedValueOnce(makeInvoice({ status: InvoiceStatus.PARTIAL }));
+      prisma.invoice.update.mockResolvedValueOnce(
+        makeInvoice({
+          status: InvoiceStatus.PARTIAL,
+          payments: [makePayment(100), makePayment(100, 'pay_1')],
+        }),
+      );
 
       const result = await service.recordPayment(TENANT_A, 'inv_1', {
         amount: 100,
@@ -401,27 +407,13 @@ describe('BillingService', () => {
   // ─── getDashboardStats ─────────────────────────────────────────────────────
 
   describe('getDashboardStats', () => {
-    it('returns correct numeric shape from aggregate results', async () => {
-      prisma.invoice.aggregate
-        .mockResolvedValueOnce({ _sum: { amount: dec(1000) } })
-        .mockResolvedValueOnce({ _sum: { amount: dec(600) } })
-        .mockResolvedValueOnce({ _sum: { amount: dec(300) }, _count: { id: 3 } })
-        .mockResolvedValueOnce({ _sum: { amount: dec(100) }, _count: { id: 1 } });
-
-      const stats = await service.getDashboardStats(TENANT_A);
-
-      expect(stats).toEqual({
-        totalBilled: 1000,
-        totalPaid: 600,
-        totalPending: 300,
-        totalOverdue: 100,
-        pendingCount: 3,
-        overdueCount: 1,
-      });
+    // The figures themselves: test/invoice-amounts.e2e-spec.ts.
+    beforeEach(() => {
+      prisma.invoice.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: 0 });
+      prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: null } });
     });
 
     it('returns zeros when no invoices exist', async () => {
-      prisma.invoice.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: { id: 0 } });
 
       const stats = await service.getDashboardStats(TENANT_A);
 
@@ -433,14 +425,15 @@ describe('BillingService', () => {
       expect(stats.pendingCount).toBe(0);
     });
 
-    it('scopes all aggregate queries to the given tenantId', async () => {
-      prisma.invoice.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: { id: 0 } });
-
+    it('asks every figure for the given school only, payments included', async () => {
       await service.getDashboardStats(TENANT_B);
 
-      prisma.invoice.aggregate.mock.calls.forEach((call: any[]) => {
-        expect((call[0] as { where: { tenantId: string } }).where.tenantId).toBe(TENANT_B);
-      });
+      const asked = [
+        ...prisma.invoice.aggregate.mock.calls.map(([{ where }]) => where),
+        ...prisma.payment.aggregate.mock.calls.map(([{ where }]) => where.invoice),
+      ];
+      expect(asked.length).toBeGreaterThan(4);
+      for (const where of asked) expect(JSON.stringify(where)).toContain(TENANT_B);
     });
   });
 

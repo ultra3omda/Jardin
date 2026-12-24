@@ -7,12 +7,17 @@ import {
 import { createId } from '@paralleldrive/cuid2';
 import { InvoiceStatus, Prisma, UserRole } from '@prisma/client';
 
+import { todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import { childrenOf } from '../students/student-visibility';
 import { syncInstallmentsWithInvoice, type InvoiceState } from './fees/installment-ledger';
 import { InvoicePdfService } from './invoice-pdf.service';
+import { schoolFigures } from './invoice-figures';
+import { invoicesMatching } from './invoice-queries';
+import { INVOICE_DETAIL, toInvoiceResponse } from './invoice-response';
 import { createInvoice } from './invoice-writer';
 
 const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
@@ -34,14 +39,14 @@ const INSTALLMENT_STATE: Record<InvoiceStatus, InvoiceState> = {
 import type {
   BillingDashboardStatsDto,
   CreateInvoiceDto,
-  InvoiceItemResponseDto,
   InvoiceResponseDto,
-  InvoiceQueryDto,
   ListInvoicesResponseDto,
-  PaymentResponseDto,
   RecordPaymentDto,
   UpdateInvoiceDto,
 } from './dto/billing.dto';
+import type { InvoiceQueryDto } from './dto/invoice-query.dto';
+
+const DEFAULT_PAGE_SIZE = 20;
 
 @Injectable()
 export class BillingService {
@@ -115,59 +120,39 @@ export class BillingService {
 
   // ───── Queries ─────
 
-  /**
-   * Lot démo parent — factures rattachées aux enfants du parent connecté
-   * (lecture seule ; le paiement en ligne arrive en Vague 7).
-   */
+  /** The invoices of the children of a parent. */
   async myInvoices(user: AuthenticatedUser): Promise<ListInvoicesResponseDto> {
     if (!user.tenantId) return { items: [], total: 0, page: 1, limit: 0 };
-    const links = await this.prisma.parentStudent.findMany({
-      where: { parentUserId: user.id, tenantId: user.tenantId },
-      select: { studentId: true },
-    });
-    const childIds = links.map((l) => l.studentId);
-    if (childIds.length === 0) return { items: [], total: 0, page: 1, limit: 0 };
-
-    const items = await this.prisma.invoice.findMany({
-      where: { tenantId: user.tenantId, studentId: { in: childIds } },
-      include: { items: true, payments: true },
+    const invoices = await this.prisma.invoice.findMany({
+      where: { tenantId: user.tenantId, student: childrenOf(user.id) },
+      include: INVOICE_DETAIL,
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
     });
+    const today = await todayAt(this.prisma, user.tenantId);
     return {
-      items: items.map((inv) => this.toInvoiceResponse(inv)),
-      total: items.length,
+      items: invoices.map((invoice) => toInvoiceResponse(invoice, today)),
+      total: invoices.length,
       page: 1,
-      limit: items.length,
+      limit: invoices.length,
     };
   }
 
   async findAll(tenantId: string, query: InvoiceQueryDto): Promise<ListInvoicesResponseDto> {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
-    const skip = (page - 1) * limit;
-
-    const where: Prisma.InvoiceWhereInput = {
-      tenantId,
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.studentId ? { studentId: query.studentId } : {}),
-    };
-
-    const [items, total] = await Promise.all([
+    const { page = 1, limit = DEFAULT_PAGE_SIZE } = query;
+    const today = await todayAt(this.prisma, tenantId);
+    const where = invoicesMatching(tenantId, query, today);
+    const [invoices, total] = await Promise.all([
       this.prisma.invoice.findMany({
         where,
-        include: {
-          items: true,
-          payments: true,
-        },
-        orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
-        skip,
+        include: INVOICE_DETAIL,
+        orderBy: [{ createdAt: 'desc' }, { number: 'desc' }],
+        skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.invoice.count({ where }),
     ]);
-
     return {
-      items: items.map((inv) => this.toInvoiceResponse(inv)),
+      items: invoices.map((invoice) => toInvoiceResponse(invoice, today)),
       total,
       page,
       limit,
@@ -177,16 +162,10 @@ export class BillingService {
   async findOne(tenantId: string, id: string): Promise<InvoiceResponseDto> {
     const invoice = await this.prisma.invoice.findFirst({
       where: { id, tenantId },
-      include: {
-        items: true,
-        payments: true,
-        student: {
-          select: { id: true, firstName: true, lastName: true },
-        },
-      },
+      include: INVOICE_DETAIL,
     });
     if (!invoice) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
-    return this.toInvoiceResponse(invoice);
+    return toInvoiceResponse(invoice, await todayAt(this.prisma, tenantId));
   }
 
   // ───── Mutations ─────
@@ -224,7 +203,7 @@ export class BillingService {
       );
     }
 
-    return this.toInvoiceResponse(created);
+    return toInvoiceResponse(created, await todayAt(this.prisma, tenantId));
   }
 
   async update(tenantId: string, id: string, dto: UpdateInvoiceDto): Promise<InvoiceResponseDto> {
@@ -254,11 +233,11 @@ export class BillingService {
           ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
           ...(paidAt !== undefined ? { paidAt } : {}),
         },
-        include: { items: true, payments: true },
+        include: INVOICE_DETAIL,
       });
     });
 
-    return this.toInvoiceResponse(updated);
+    return toInvoiceResponse(updated, await todayAt(this.prisma, tenantId));
   }
 
   async recordPayment(
@@ -341,11 +320,11 @@ export class BillingService {
       return tx.invoice.update({
         where: { id: invoiceId },
         data: { status: newStatus, paidAt },
-        include: { items: true, payments: true },
+        include: INVOICE_DETAIL,
       });
     });
 
-    return this.toInvoiceResponse(updated);
+    return toInvoiceResponse(updated, await todayAt(this.prisma, tenantId));
   }
 
   async remove(tenantId: string, id: string): Promise<void> {
@@ -363,38 +342,10 @@ export class BillingService {
   // ───── Dashboard Stats ─────
 
   async getDashboardStats(tenantId: string): Promise<BillingDashboardStatsDto> {
-    const [allInvoices, paidInvoices, pendingInvoices, overdueInvoices] = await Promise.all([
-      this.prisma.invoice.aggregate({
-        where: { tenantId, status: { not: InvoiceStatus.CANCELLED } },
-        _sum: { amount: true },
-      }),
-      this.prisma.invoice.aggregate({
-        where: { tenantId, status: InvoiceStatus.PAID },
-        _sum: { amount: true },
-      }),
-      this.prisma.invoice.aggregate({
-        where: { tenantId, status: { in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL] } },
-        _sum: { amount: true },
-        _count: { id: true },
-      }),
-      this.prisma.invoice.aggregate({
-        where: { tenantId, status: InvoiceStatus.OVERDUE },
-        _sum: { amount: true },
-        _count: { id: true },
-      }),
-    ]);
-
-    return {
-      totalBilled: Number(allInvoices._sum.amount ?? 0),
-      totalPaid: Number(paidInvoices._sum.amount ?? 0),
-      totalPending: Number(pendingInvoices._sum.amount ?? 0),
-      totalOverdue: Number(overdueInvoices._sum.amount ?? 0),
-      overdueCount: overdueInvoices._count.id ?? 0,
-      pendingCount: pendingInvoices._count.id ?? 0,
-    };
+    return schoolFigures(this.prisma, tenantId, await todayAt(this.prisma, tenantId));
   }
 
-  // ───── Private mappers ─────
+  // ───── Notices ─────
 
   /**
    * V10 — Fan-out an invoice notification to each parent of the billed student.
@@ -421,98 +372,5 @@ export class BillingService {
         this.fanout.fanoutInvoice(tenantId, p.parentUserId, studentName, amount),
       ),
     );
-  }
-
-  private toInvoiceResponse(inv: {
-    id: string;
-    tenantId: string;
-    number: string | null;
-    studentId: string | null;
-    title: string;
-    amount: Prisma.Decimal;
-    currency: string;
-    status: InvoiceStatus;
-    dueDate: Date;
-    paidAt: Date | null;
-    notes: string | null;
-    createdAt: Date;
-    updatedAt: Date;
-    items?: Array<{
-      id: string;
-      invoiceId: string;
-      label: string;
-      quantity: number;
-      unitPrice: Prisma.Decimal;
-      amount: Prisma.Decimal;
-    }>;
-    payments?: Array<{
-      id: string;
-      invoiceId: string;
-      amount: Prisma.Decimal;
-      method: string;
-      reference: string | null;
-      notes: string | null;
-      paidAt: Date;
-    }>;
-  }): InvoiceResponseDto {
-    return {
-      id: inv.id,
-      tenantId: inv.tenantId,
-      number: inv.number,
-      studentId: inv.studentId,
-      title: inv.title,
-      amount: Number(inv.amount),
-      currency: inv.currency,
-      status: inv.status,
-      dueDate: inv.dueDate,
-      paidAt: inv.paidAt,
-      notes: inv.notes,
-      createdAt: inv.createdAt,
-      updatedAt: inv.updatedAt,
-      ...(inv.items !== undefined
-        ? { items: inv.items.map((item) => this.toItemResponse(item)) }
-        : {}),
-      ...(inv.payments !== undefined
-        ? { payments: inv.payments.map((p) => this.toPaymentResponse(p)) }
-        : {}),
-    };
-  }
-
-  private toItemResponse(item: {
-    id: string;
-    invoiceId: string;
-    label: string;
-    quantity: number;
-    unitPrice: Prisma.Decimal;
-    amount: Prisma.Decimal;
-  }): InvoiceItemResponseDto {
-    return {
-      id: item.id,
-      invoiceId: item.invoiceId,
-      label: item.label,
-      quantity: item.quantity,
-      unitPrice: Number(item.unitPrice),
-      amount: Number(item.amount),
-    };
-  }
-
-  private toPaymentResponse(p: {
-    id: string;
-    invoiceId: string;
-    amount: Prisma.Decimal;
-    method: string;
-    reference: string | null;
-    notes: string | null;
-    paidAt: Date;
-  }): PaymentResponseDto {
-    return {
-      id: p.id,
-      invoiceId: p.invoiceId,
-      amount: Number(p.amount),
-      method: p.method,
-      reference: p.reference,
-      notes: p.notes,
-      paidAt: p.paidAt,
-    };
   }
 }

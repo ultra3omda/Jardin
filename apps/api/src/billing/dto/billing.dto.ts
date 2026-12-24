@@ -8,7 +8,6 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
   Min,
   MinLength,
@@ -116,34 +115,6 @@ export class RecordPaymentDto {
   notes?: string;
 }
 
-export class InvoiceQueryDto {
-  @ApiPropertyOptional({ enum: InvoiceStatus })
-  @IsOptional()
-  @IsEnum(InvoiceStatus)
-  status?: InvoiceStatus;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  studentId?: string;
-
-  @ApiPropertyOptional({ example: 1, default: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Type(() => Number)
-  page?: number;
-
-  @ApiPropertyOptional({ example: 20, default: 20, maximum: 100 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  @Type(() => Number)
-  limit?: number;
-}
-
 // ───── Response DTOs ─────
 
 export class InvoiceItemResponseDto {
@@ -170,10 +141,18 @@ export class InvoiceResponseDto {
   @ApiProperty() tenantId!: string;
   @ApiProperty({ type: String, nullable: true, example: '2026-000123' }) number!: string | null;
   @ApiPropertyOptional() studentId?: string | null;
+  @ApiProperty({ type: String, nullable: true }) studentName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The class the pupil is in today' })
+  className!: string | null;
   @ApiProperty() title!: string;
   @ApiProperty() amount!: number;
+  @ApiProperty({ description: 'What was received on it' }) paidAmount!: number;
+  @ApiProperty({ description: 'What is left to pay' }) balance!: number;
   @ApiProperty() currency!: string;
-  @ApiProperty({ enum: InvoiceStatus }) status!: InvoiceStatus;
+  @ApiProperty({ enum: InvoiceStatus, description: 'Never OVERDUE: isOverdue says it' })
+  status!: InvoiceStatus;
+  @ApiProperty({ description: 'Something is left to pay and the due date is past' })
+  isOverdue!: boolean;
   @ApiProperty() dueDate!: Date;
   @ApiPropertyOptional() paidAt?: Date | null;
   @ApiPropertyOptional() notes?: string | null;
