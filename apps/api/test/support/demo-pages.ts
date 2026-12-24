@@ -41,7 +41,8 @@ const LATELY = 15;
 const SOON = 21;
 const THIS_WEEK = 7;
 const NOTICES_AT_LEAST = 6;
-const FREE_SLOTS_AT_LEAST = 6;
+/** In the agenda of one teacher: the school has more. */
+const FREE_SLOTS_AT_LEAST = 3;
 const TILL_LINES_AT_LEAST = 5;
 
 const on = (value: unknown): string => isoDateIn(DEMO_TIME_ZONE, new Date(String(value)));
@@ -62,6 +63,12 @@ function schoolPages({ clock, classId }: Visit): DemoPage[] {
   const isOfThisYear = (rows: Row[]) =>
     all(rows, ({ schoolYear }) => schoolYear === clock.schoolYear);
   return [
+    {
+      page: 'dashboard',
+      roles: EVERYBODY,
+      path: 'dashboard/overview',
+      rowsIn: 'announcements',
+    },
     { page: 'students', roles: EVERYBODY, path: 'students' },
     { page: 'classes/promotion', roles: DIRECTION, path: 'students/directory' },
     { page: 'classes', roles: EVERYBODY, path: 'classes', shows: isOfThisYear },
