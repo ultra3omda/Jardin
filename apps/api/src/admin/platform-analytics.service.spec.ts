@@ -13,6 +13,9 @@ function buildPrisma() {
   };
 }
 
+/** Real schools only: the seeded demo ones have an address that starts with `demo-`. */
+const notDemo = { not: { startsWith: 'demo-' } };
+
 describe('PlatformAnalyticsService', () => {
   let service: PlatformAnalyticsService;
   let prisma: ReturnType<typeof buildPrisma>;
@@ -46,9 +49,7 @@ describe('PlatformAnalyticsService', () => {
       currency: 'TND',
     });
 
-    // Real figures only: seeded demo tenants (slug `demo-*`) are excluded from
-    // every count — and the nested tenant filter also drops internal super-admins.
-    const notDemo = { not: { startsWith: 'demo-' } };
+    // The nested tenant filter also drops internal super-admins.
     expect(prisma.tenant.count).toHaveBeenCalledWith({ where: { deletedAt: null, slug: notDemo } });
     expect(prisma.user.count).toHaveBeenCalledWith({
       where: { deletedAt: null, tenant: { slug: notDemo } },
@@ -76,6 +77,11 @@ describe('PlatformAnalyticsService', () => {
       arr: 26_890,
       currency: 'TND',
     });
+    expect(prisma.tenantSubscription.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant: { deletedAt: null, slug: notDemo } }),
+      }),
+    );
   });
 
   it('analytics builds cumulative monthly growth and distributions', async () => {
