@@ -12,11 +12,7 @@ import {
 } from '@/lib/grades/__tests__/fake-gradebook';
 import SubjectsSettingsPage from '../page';
 
-const replace = vi.fn();
-vi.mock('@/i18n/routing', () => ({
-  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
-  useRouter: () => ({ replace }),
-}));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const LIST = '/api/subjects';
 
@@ -50,7 +46,6 @@ const levels = () => screen.getByLabelText(/Niveaux concernés/);
 beforeEach(() => signIn('SCHOOL_ADMIN'));
 afterEach(() => {
   closeSchool();
-  replace.mockClear();
 });
 
 describe('the subjects of a school', () => {
@@ -118,15 +113,6 @@ describe('the subjects of a school', () => {
     await press(user, 'Réessayer');
 
     expect(await screen.findByRole('row', { name: /Calcul/ })).toBeInTheDocument();
-  });
-
-  it('are settings for the direction only', async () => {
-    signIn('TEACHER');
-    const { requested } = fakeGradebook(withSubjects());
-    open();
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'));
-    expect(requested).toEqual([]);
   });
 });
 

@@ -4,15 +4,10 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { AuthTenant, AuthUser, TenantType } from '@/lib/auth/types';
+import { LEFT_OUT } from '@/lib/nav/closed-page';
 import { getNavForUser } from '@/lib/nav/menu';
 
 import { CASES, PAGES, pagesFor, type SchoolRole } from './pages';
-
-/** Open to these roles, and left out of their menu on purpose. */
-const LEFT_OUT: Partial<Record<SchoolRole, string[]>> = {
-  // Each school has to say whether its staff may see the till: nothing asks it yet.
-  STAFF: ['/caisse', '/caisse/closures', '/depenses', '/fournisseurs'],
-};
 
 function entries(role: SchoolRole, type: TenantType) {
   const user = { id: 'u1', tenantId: 't1', role } as AuthUser;

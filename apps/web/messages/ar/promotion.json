@@ -1,7 +1,6 @@
 {
   "title": "{schoolType, select, kindergarten {الانتقال إلى السنة الموالية} other {الانتقال إلى السنة الموالية}}",
   "intro": "{schoolType, select, kindergarten {اختر لكل مجموعة مجموعتها في السنة الموالية، ثم تحقّق وأكّد. يمكن إلغاء الانتقال.} other {اختر لكل قسم قسمه في السنة الموالية، ثم تحقّق وأكّد. يمكن إلغاء الانتقال.}}",
-  "directionOnly": "{schoolType, select, kindergarten {الانتقال إلى السنة الموالية من صلاحيات الإدارة وحدها.} other {الانتقال إلى السنة الموالية من صلاحيات الإدارة وحدها.}}",
   "createFirst": "{schoolType, select, kindergarten {أنشئ مجموعاتك قبل بدء الانتقال.} other {أنشئ أقسامك قبل بدء الانتقال.}}",
   "manageClasses": "{schoolType, select, kindergarten {إدارة المجموعات} other {إدارة الأقسام}}",
   "steps": "مراحل الانتقال",

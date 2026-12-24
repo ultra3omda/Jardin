@@ -99,8 +99,29 @@
     "looking": "{schoolType, select, kindergarten {Buscando niños…} other {Buscando alumnos…}}",
     "failed": "{schoolType, select, kindergarten {No se ha podido buscar entre los niños.} other {No se ha podido buscar entre los alumnos.}}"
   },
-  "primaryOnly": {
-    "title": "Página de las escuelas primarias",
-    "text": "Un jardín de infancia no utiliza esta página. Encontrarás las tuyas en el menú o en el <home>panel de control</home>."
+  "closed": {
+    "primarySchools": {
+      "title": "Página de las escuelas primarias",
+      "text": "Un jardín de infancia no utiliza esta página. Encontrarás las tuyas en el menú o en el <home>panel de control</home>."
+    },
+    "noSchool": {
+      "title": "Esta página es la de un centro",
+      "action": "Ver los centros",
+      "none": "Tu cuenta no está vinculada a ningún centro.",
+      "text": "Las páginas de un centro se abren con una cuenta de ese centro."
+    },
+    "others": "Esta página está reservada {people}. Encontrarás las tuyas en el menú o en el <home>panel de control</home>.",
+    "readers": {
+      "SCHOOL_ADMIN": "a la dirección",
+      "TEACHER": "{schoolType, select, kindergarten {a los educadores} other {a los profesores}}",
+      "STAFF": "al personal",
+      "PARENT": "a las familias",
+      "SUPER_ADMIN": "a la administración de Klasso",
+      "COMMERCIAL": "a los comerciales"
+    },
+    "nurseries": {
+      "title": "Página de los jardines de infancia",
+      "text": "Una escuela primaria no utiliza esta página. Encontrarás las tuyas en el menú o en el <home>panel de control</home>."
+    }
   }
 }

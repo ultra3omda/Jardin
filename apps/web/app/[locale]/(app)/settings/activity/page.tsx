@@ -3,7 +3,6 @@
 import { History } from 'lucide-react';
 import { useState } from 'react';
 
-import { SchoolOnly } from '@/components/admin/school-only';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -20,15 +19,6 @@ const EVERYTHING: ActivityFilters = { personId: '', action: '', from: '', to: ''
 
 /** Settings › Journal d'activité: who did what at the school, for its director. */
 export default function ActivityPage() {
-  const t = useSchoolTexts('activityJournal');
-  return (
-    <SchoolOnly title={t('title')}>
-      <Activity />
-    </SchoolOnly>
-  );
-}
-
-function Activity() {
   const t = useSchoolTexts('activityJournal');
   const [filters, setFilters] = useState(EVERYTHING);
   const { data, asked, page, onPage, isStale, isError, refetch } = useFilteredList(

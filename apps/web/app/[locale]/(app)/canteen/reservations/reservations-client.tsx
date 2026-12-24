@@ -9,7 +9,6 @@ import { MealsTable, type MealRow } from '@/components/canteen/meals-table';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { ReservedTo } from '@/components/ui/reserved-to';
 import {
   useReservations,
   useReserve,
@@ -22,7 +21,6 @@ import { listClasses } from '@/lib/api/classes';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -70,21 +68,11 @@ export function ReservationsClient() {
   const t = useSchoolTexts('canteen');
   const tField = useSchoolTexts('fields');
   const tClasses = useSchoolTexts('classes');
-  const role = useAuthStore((s) => s.user?.role);
   const { today } = useSchoolClock();
   const classes = useResource(['canteen', 'classes'], listClasses);
 
   const [classId, setClassId] = useState('');
   const [date, setDate] = useState(today);
-
-  if (role !== 'SCHOOL_ADMIN' && role !== 'STAFF') {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('mealsTitle')} />
-        <ReservedTo people="staff" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
 'use client';
 
-import { Elsewhere, wayTo } from '@/components/hr/elsewhere';
+import { Elsewhere, wayTo } from '@/components/ui/elsewhere';
 import { MyContract } from '@/components/hr/my-contract';
 import { MyLeaves } from '@/components/hr/my-leaves';
 import { MyPayslips } from '@/components/hr/my-payslips';

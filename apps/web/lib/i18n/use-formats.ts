@@ -48,6 +48,8 @@ export interface Formats {
   average: (average: number | null) => string;
   /** « gluten, lait », with the comma of the language. */
   list: (items: readonly string[]) => string;
+  /** « la direction, le personnel et les parents », inside a sentence. */
+  and: (items: readonly string[]) => string;
 }
 
 export function formatsOf(locale: Locale, timeZone: string): Formats {
@@ -75,6 +77,7 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     mark: (score) => withDecimals(String(score)),
     average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
     list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
+    and: (items) => new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(items),
   };
 }
 

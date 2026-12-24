@@ -5,9 +5,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 
-import BrandingLayout from '../branding/layout';
 import BrandingSettingsPage from '../branding/page';
-import EstablishmentLayout from '../establishment/layout';
 import EstablishmentPage from '../establishment/page';
 
 const look = { ...DEFAULT_BRAND, logoUrl: 'https://files.klasso.tn/logo.png' };
@@ -30,23 +28,9 @@ async function makeEveryMistake(user: UserEvent): Promise<void> {
 
 readsInArabic('The appearance of a school', {
   role: 'SCHOOL_ADMIN',
-  page: () => (
-    <BrandingLayout>
-      <BrandingSettingsPage />
-    </BrandingLayout>
-  ),
+  page: () => <BrandingSettingsPage />,
   routes,
   open: makeEveryMistake,
-});
-
-readsInArabic('The appearance, for the platform', {
-  role: 'SUPER_ADMIN',
-  page: () => (
-    <BrandingLayout>
-      <BrandingSettingsPage />
-    </BrandingLayout>
-  ),
-  routes,
 });
 
 readsInArabic('The page of the school', {
@@ -56,11 +40,7 @@ readsInArabic('The page of the school', {
       user: user && { ...user, firstName: 'سلمى', lastName: 'بن عمر', email: '1@2.3' },
       tenant: tenant && { ...tenant, id: '42', slug: '2026', locale: 'ar' },
     }));
-    return (
-      <EstablishmentLayout>
-        <EstablishmentPage />
-      </EstablishmentLayout>
-    );
+    return <EstablishmentPage />;
   },
   routes: {},
 });

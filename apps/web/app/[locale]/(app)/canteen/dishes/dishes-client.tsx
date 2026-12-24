@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { ReservedTo } from '@/components/ui/reserved-to';
 import { WideTable } from '@/components/ui/wide-table';
 import {
   deleteDish,
@@ -19,7 +18,6 @@ import {
   type Dish,
 } from '@/lib/api/canteen-reservation';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import { DishModal } from './create-dish-modal';
@@ -47,9 +45,6 @@ export function DishesClient() {
   const tField = useSchoolTexts('fields');
   const toast = useToast();
   const errorMessage = useErrorMessage();
-  const user = useAuthStore((s) => s.user);
-
-  const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   const { data, isLoading, isError, refetch } = useDishes();
   const updateMutation = useUpdateDish();
@@ -57,15 +52,6 @@ export function DishesClient() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Dish | null>(null);
   const [deleting, setDeleting] = useState<Dish | null>(null);
-
-  if (!canManage) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('dishesTitle')} />
-        <ReservedTo people="staff" />
-      </div>
-    );
-  }
 
   function toggleActive(dish: Dish) {
     updateMutation.mutate(

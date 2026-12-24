@@ -42,10 +42,5 @@
     "refused": "Copie refusée par le navigateur : copiez la sélection.",
     "open": "Ouvrir",
     "openNamed": "Ouvrir : {label} (nouvel onglet)"
-  },
-  "noSchool": {
-    "title": "Cette page est celle d'une école",
-    "text": "Votre compte n'est rattaché à aucune école. C'est la direction qui ouvre cette page, avec son propre compte.",
-    "action": "Voir les écoles"
   }
 }

@@ -195,12 +195,3 @@ readsInArabic('The meals of a class, once it is booked', {
 readsInArabic('The figures of the canteen', { ...staff, page: () => <CanteenStatsPage /> });
 
 readsInArabic('The menus, for a parent', { ...menus, role: 'PARENT' });
-
-for (const [name, page] of [
-  ['menus', menus],
-  ['dishes', dishes],
-  ['meals', kitchen],
-  ['figures', { ...staff, page: () => <CanteenStatsPage /> }],
-] as const) {
-  readsInArabic(`The ${name} of the canteen, closed to a teacher`, { ...page, role: 'TEACHER' });
-}

@@ -1,7 +1,6 @@
 {
   "title": "{schoolType, select, kindergarten {Passage de groupe} other {Passage de classe}}",
   "intro": "{schoolType, select, kindergarten {Choisissez pour chaque groupe celui de l'année suivante, vérifiez, puis confirmez. Un passage peut être annulé.} other {Choisissez pour chaque classe celle de l'année suivante, vérifiez, puis confirmez. Un passage peut être annulé.}}",
-  "directionOnly": "{schoolType, select, kindergarten {Le passage de groupe est réservé à la direction de l'établissement.} other {Le passage de classe est réservé à la direction de l'établissement.}}",
   "createFirst": "{schoolType, select, kindergarten {Créez vos groupes avant de lancer un passage.} other {Créez vos classes avant de lancer un passage.}}",
   "manageClasses": "{schoolType, select, kindergarten {Gérer les groupes} other {Gérer les classes}}",
   "steps": "Étapes du passage",

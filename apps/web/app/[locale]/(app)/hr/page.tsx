@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { ContractsSection } from '@/components/hr/contracts-section';
-import { Elsewhere, wayTo } from '@/components/hr/elsewhere';
+import { Elsewhere, wayTo } from '@/components/ui/elsewhere';
 import { LeavesSection } from '@/components/hr/leaves-section';
 import { PayrollSection } from '@/components/hr/payroll-section';
 import { SectionTabs } from '@/components/hr/section-tabs';

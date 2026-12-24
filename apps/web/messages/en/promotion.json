@@ -1,7 +1,6 @@
 {
   "title": "{schoolType, select, kindergarten {Moving up a year} other {Moving up a year}}",
   "intro": "{schoolType, select, kindergarten {For each group, choose the one of the next year, check, then confirm. A move can be undone.} other {For each class, choose the one of the next year, check, then confirm. A move can be undone.}}",
-  "directionOnly": "{schoolType, select, kindergarten {Only the school management can move the children up to the next year.} other {Only the school management can move the students up to the next year.}}",
   "createFirst": "{schoolType, select, kindergarten {Create your groups before moving the children up.} other {Create your classes before moving the students up.}}",
   "manageClasses": "{schoolType, select, kindergarten {Manage the groups} other {Manage the classes}}",
   "steps": "Steps of the move",

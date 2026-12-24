@@ -11,23 +11,18 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useSchoolSubjects, type SchoolSubject } from '@/lib/api/subjects';
-import { useDirectionOnly } from '@/lib/grades/use-direction-only';
 
 import { ArchivedSubjects } from './_components/archived-subjects';
 import { RemoveSubjectDialog } from './_components/remove-subject-dialog';
 import { SubjectModal } from './_components/subject-modal';
 import { SubjectsTable } from './_components/subjects-table';
 
-/** Settings, Subjects: what is taught, and what each subject weighs in the averages. */
-export default function SubjectsSettingsPage() {
-  return useDirectionOnly() ? <SubjectsSettings /> : null;
-}
-
 type OpenDialog =
   | { kind: 'edit'; subject?: SchoolSubject }
   | { kind: 'remove'; subject: SchoolSubject };
 
-function SubjectsSettings() {
+/** Settings, Subjects: what is taught, and what each subject weighs in the averages. */
+export default function SubjectsSettingsPage() {
   const t = useTranslations('subjects');
   const tField = useTranslations('fields');
   const { data, isError, refetch } = useSchoolSubjects();
