@@ -49,7 +49,13 @@ export function InviteDirectorDialog({
 
   if (sending.data) return <InvitationSent invite={sending.data} onClose={onClose} />;
   return (
-    <Modal open title={title} description={description} onClose={onClose}>
+    <Modal
+      open
+      title={title}
+      description={description}
+      onClose={onClose}
+      isBusy={sending.isPending}
+    >
       <form
         noValidate
         className="space-y-4"
@@ -64,7 +70,7 @@ export function InviteDirectorDialog({
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={sending.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={sending.isPending}>

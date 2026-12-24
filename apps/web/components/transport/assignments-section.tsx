@@ -15,6 +15,8 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { TransportAssignmentForm } from '@/components/crud/transport-assignment-form';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
   listTransportAssignments,
   createTransportAssignment,
@@ -36,10 +38,9 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
   const toast = useToast();
 
   const list = usePagedList(ASSIGNMENTS_KEY, listTransportAssignments);
-  // Routes are needed for the assignment form's route/stop pickers (managers only).
-  const { data: routesData } = useResource(ROUTES_KEY, listBusRoutes, { enabled: canManage });
+  // The form lets the lines and their stops be chosen; only those who manage them open it.
+  const lines = useResource(ROUTES_KEY, listBusRoutes, { enabled: canManage });
   const assignments = list.items;
-  const routes = routesData?.items ?? [];
 
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<TransportAssignment | null>(null);
@@ -133,13 +134,17 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('assignOne')} onClose={() => setCreateOpen(false)}>
-        <TransportAssignmentForm
-          routes={routes}
-          submitLabel={t('assign')}
-          pending={createMut.isPending}
-          onSubmit={(values) => createMut.mutate(values)}
-          onCancel={() => setCreateOpen(false)}
-        />
+        {lines.isError && <ErrorRetry message={t('linesNotLoaded')} onRetry={lines.refetch} />}
+        {lines.isLoading && <TableSkeleton rows={4} cols={1} />}
+        {lines.data && (
+          <TransportAssignmentForm
+            routes={lines.data.items}
+            submitLabel={t('assign')}
+            pending={createMut.isPending}
+            onSubmit={(values) => createMut.mutate(values)}
+            onCancel={() => setCreateOpen(false)}
+          />
+        )}
       </CrudModal>
 
       <DeleteDialog

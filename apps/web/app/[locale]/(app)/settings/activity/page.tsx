@@ -48,8 +48,8 @@ function Activity() {
       />
       {!data && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
       {!data && !isError && <TableSkeleton rows={8} cols={5} />}
-      {data && data.items.length === 0 && <NothingToShow isFiltered={hasFilter(asked)} />}
-      {data && data.items.length > 0 && (
+      {data && data.total === 0 && <NothingToShow isFiltered={hasFilter(asked)} />}
+      {data && data.total > 0 && (
         <div className={isStale ? 'space-y-4 opacity-60' : 'space-y-4'} aria-busy={isStale}>
           <ActivityTable activity={data} />
           <ListPagination

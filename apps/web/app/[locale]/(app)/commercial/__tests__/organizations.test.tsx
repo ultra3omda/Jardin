@@ -68,6 +68,30 @@ describe('The schools of an agent', () => {
     await waitFor(() => expect(sent.filter(({ path }) => path === LIST)).toHaveLength(2));
   });
 
+  it('keeps the news of an invitation when the list cannot be read again', async () => {
+    let reads = 0;
+    const { user } = await openPage([], {
+      [`GET ${LIST}`]: () => {
+        reads += 1;
+        return reads === 1 ? [anOrganization()] : refuseWith(503, 'DOWN');
+      },
+      [`POST ${JASMINS}/resend-invite`]: () => ({
+        id: 'i2',
+        url: 'https://klasso.test/register?token=nouveau',
+        expiresAt: '2026-12-30T08:00:00.000Z',
+        invitedEmail: 'lina@ecole.example',
+        emailSent: true,
+      }),
+    });
+
+    await user.click(inRow('Jasmins').getByRole('button', { name: /^Renvoyer l'invitation/ }));
+    await user.click(inDialog().getByRole('button', { name: "Envoyer l'invitation" }));
+    await waitFor(() => expect(reads).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(screen.getByRole('dialog', { name: 'Invitation envoyée' })).toBeInTheDocument();
+  });
+
   it('needs no invitation once it is set up, whatever became of the last one', async () => {
     await openPage([
       anOrganization({ status: 'ACTIVE', onboardingCompleted: true }),

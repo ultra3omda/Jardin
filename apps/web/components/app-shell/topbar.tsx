@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { navToCommands } from '@/lib/nav/commands';
 import { getNavForUser } from '@/lib/nav/menu';
+import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { useCommandPalette } from '@/lib/ui/use-command-palette';
 
 import { CommandPalette, useSearchLabel } from './command-palette';
@@ -63,7 +64,7 @@ export function Topbar({ onMenuClick, isMenuOpen }: Props) {
         open={open}
         commands={commands}
         onClose={() => setOpen(false)}
-        onNavigate={(href) => router.push(href)}
+        onNavigate={(href) => leaveOnceAgreed(() => router.push(href))}
       />
     </header>
   );

@@ -87,7 +87,7 @@ describe('The sales agents', () => {
 
   it('says why the account could not be closed', async () => {
     const { user } = await openPage({
-      [`PATCH ${AGENTS}/sami`]: () => refuseWith(404, 'ACCOUNT_NOT_FOUND', 'Compte introuvable.'),
+      [`PATCH ${AGENTS}/sami`]: () => refuseWith(404, 'ACCOUNT_NOT_FOUND'),
     });
 
     await user.click(screen.getByRole('button', { name: 'Désactiver Sami Gharbi' }));
@@ -95,7 +95,7 @@ describe('The sales agents', () => {
 
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
-        'Compte introuvable.',
+        "Ce compte n'existe pas ou a été fermé.",
       ]),
     );
   });

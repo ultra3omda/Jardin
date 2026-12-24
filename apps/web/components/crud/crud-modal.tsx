@@ -1,15 +1,9 @@
-import type { ReactNode } from 'react';
+import { Modal, type ModalProps } from '@/components/ui/modal';
 
-import { Modal } from '@/components/ui/modal';
-
-export interface CrudModalProps {
-  open: boolean;
-  title: ReactNode;
-  onClose: () => void;
-  /** `false` for a long form: Escape and a press around the panel no longer lose the input. */
-  dismissible?: boolean;
-  children: ReactNode;
-}
+export type CrudModalProps = Pick<
+  ModalProps,
+  'open' | 'title' | 'onClose' | 'dismissible' | 'isBusy' | 'children'
+>;
 
 /** The dialog of the list pages: a `Modal` around a create or edit form. */
 export function CrudModal(props: CrudModalProps) {

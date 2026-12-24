@@ -13,6 +13,7 @@ import {
   TERMS,
   todayIs,
 } from '@/lib/grades/__tests__/fake-gradebook';
+import { useUnsavedWork } from '@/lib/ui/unsaved-work';
 import { GradesClient } from '../grades-client';
 
 vi.mock('@/i18n/routing', () => ({
@@ -265,6 +266,30 @@ describe('a mark that is typed', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('makes whoever leaves wait while it is being saved, and asks them otherwise', async () => {
+    let answer: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => (answer = resolve));
+    const unsaved = () => [...useUnsavedWork.getState().holders.values()];
+    fakeGradebook(
+      { [GRID]: () => sheet() },
+      {
+        [PUT]: async (body) => {
+          await pending;
+          return accepts(body)();
+        },
+      },
+    );
+    const user = open();
+
+    await user.type(await cell('Adam MANSOUR'), '9');
+    expect(unsaved()).toEqual(['typed']);
+    await user.tab();
+    await waitFor(() => expect(unsaved()).toEqual(['saving']));
+
+    answer();
+    await waitFor(() => expect(unsaved()).toEqual([]));
+  });
+
   it('waits for the connection, then leaves by itself', async () => {
     const { sent } = fakeGradebook({ [GRID]: () => sheet() }, { [PUT]: (body) => accepts(body)() });
     const user = open();
@@ -273,6 +298,7 @@ describe('a mark that is typed', () => {
 
     await mark(user, 'Adam MANSOUR', '9');
     expect(line('MANSOUR Adam')).toHaveTextContent('En attente de connexion…');
+    expect([...useUnsavedWork.getState().holders.values()]).toEqual(['typed']);
     expect(sent).toEqual([]);
 
     act(() => onlineManager.setOnline(true));

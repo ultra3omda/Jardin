@@ -102,9 +102,15 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
   const [asksRemoval, setAsksRemoval] = useState(false);
   const save = useSaveMark({ classId, evaluationId, studentId: pupil.id });
   const trouble = useProblem(save, isRefused ? draft : null, maxScore);
-  const state = trouble.problem ? 'problem' : draft === null ? null : 'waiting';
+  const isSent = save.isPending && !isWaitingForNetwork(save) && valueOf(draft) === save.variables;
+  const unsaved = isSent ? 'sent' : 'typed';
+  const state = trouble.problem ? 'problem' : draft === null ? null : unsaved;
   useReport(`${evaluationId}:${pupil.id}`, state, onState);
 
+  function valueOf(text: string | null) {
+    const typed = readScore(text ?? '', maxScore);
+    return typed.kind === 'score' ? typed.score : null;
+  }
   function type(text: string) {
     setDraft(text);
     setIsRefused(false);
@@ -124,9 +130,8 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
   }
   function commit() {
     if (draft === null) return;
-    const typed = readScore(draft, maxScore);
-    if (typed.kind === 'refused') return setIsRefused(true);
-    const next = typed.kind === 'score' ? typed.score : null;
+    if (readScore(draft, maxScore).kind === 'refused') return setIsRefused(true);
+    const next = valueOf(draft);
     if (save.isPending && next === save.variables) return;
     if (!save.isPending && next === score) return restore();
     if (next === null) return setAsksRemoval(true);
@@ -146,6 +151,9 @@ function useScoreCell({ classId, evaluationId, pupil, score, maxScore, onState }
 }
 
 type SaveMark = ReturnType<typeof useSaveMark>;
+
+/** It is also paused while it waits for the previous change of the same mark. */
+const isWaitingForNetwork = (save: SaveMark) => save.isPaused && !onlineManager.isOnline();
 
 /** Why what is typed is not on record: it is not a mark, or saving it failed. */
 function useProblem(save: SaveMark, refusedText: string | null, maxScore: number) {
@@ -173,11 +181,7 @@ function useReport(cell: string, state: CellState | null, onState: ScoreCellProp
 function useProgress(save: SaveMark): string | null {
   const t = useTranslations('marks');
   const tCommon = useTranslations('common');
-  if (save.isPending) {
-    // Also paused while it waits for the previous change of the same mark.
-    const isOffline = save.isPaused && !onlineManager.isOnline();
-    return isOffline ? t('offline') : tCommon('saving');
-  }
+  if (save.isPending) return isWaitingForNetwork(save) ? t('offline') : tCommon('saving');
   if (!save.isSuccess) return null;
   return t(save.data === null ? 'removed' : 'saved');
 }

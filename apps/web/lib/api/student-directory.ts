@@ -57,8 +57,8 @@ export function useStudentDirectory({
   return {
     data: isActive ? query.data : undefined,
     isLoading: !isHydrated || (isActive && query.isPending),
-    isError: query.isError,
-    error: query.error,
+    isError: query.isLoadingError,
+    error: query.isLoadingError ? query.error : null,
     refetch: () => void query.refetch(),
   };
 }

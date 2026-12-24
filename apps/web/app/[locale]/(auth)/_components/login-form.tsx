@@ -62,7 +62,7 @@ function useLogin() {
     }
   }
 
-  return { signIn, error, schools };
+  return { signIn, error, schools, forgetSchools: () => setSchools([]) };
 }
 
 /** Under the address of a school, its logo and its name; elsewhere, a welcome. */
@@ -146,12 +146,19 @@ export function LoginForm() {
   const tFields = useTranslations('fields');
   const authPath = useAuthPath();
   const school = useSchoolOfAddress();
-  const { signIn, error, schools } = useLogin();
+  const { signIn, error, schools, forgetSchools } = useLogin();
   const form = useForm<LoginFormValues>({
     resolver: useSchemaResolver(loginSchema),
     defaultValues: { email: '', password: '', tenantSlug: school?.slug ?? '' },
   });
   const { control, formState, handleSubmit } = form;
+
+  /** The schools to choose from are those of the address they were found with. */
+  function changeAddress() {
+    if (schools.length === 0) return;
+    forgetSchools();
+    form.setValue('tenantSlug', school?.slug ?? '');
+  }
 
   return (
     <div className="space-y-6">
@@ -167,6 +174,7 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             dir="ltr"
+            onType={changeAddress}
           />
           <PasswordField
             control={control}

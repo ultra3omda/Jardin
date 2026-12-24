@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
+import { LeaveQuestion } from '@/components/app-shell/leave-question';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { PageOfSchool } from '@/components/app-shell/page-of-school';
@@ -22,6 +23,7 @@ import { getNavForUser } from '@/lib/nav/menu';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
+import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { usePageTitle } from '@/lib/ui/use-page-title';
 import { useTabIcon } from '@/lib/ui/use-tab-icon';
 
@@ -114,7 +116,7 @@ function AppShell({ children }: { children: ReactNode }) {
       </a>
       <div className="flex min-h-screen bg-paper-50">
         <Sidebar
-          onLogout={() => void endSession()}
+          onLogout={() => leaveOnceAgreed(() => void endSession())}
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}
         />
@@ -126,6 +128,7 @@ function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
+      <LeaveQuestion />
       <Toaster />
     </>
   );

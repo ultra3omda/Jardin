@@ -9,6 +9,8 @@ import {
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
+import { getStudent } from '@/lib/api/students';
+import { useResource } from '@/lib/hooks/use-resource';
 import * as csv from '@/lib/ui/export-csv';
 import { useToastStore } from '@/lib/ui/use-toast';
 import { StudentsList } from '../students-list';
@@ -141,6 +143,59 @@ describe('The list of pupils', () => {
       '/api/students/s2',
     ]);
     expect(toasts()).toEqual(['2 élèves archivés.']);
+  });
+
+  it('goes back a page once the last pupil of the last one is archived', async () => {
+    let isArchived = false;
+    school({
+      'GET /api/students': ({ query }) => {
+        const isFirst = query.get('page') === '1';
+        const items = isFirst ? [LINA] : isArchived ? [] : [ELYES];
+        return { items, total: isArchived ? 25 : 26, page: isFirst ? 1 : 2, pageSize: 25 };
+      },
+      'DELETE /api/students/s2': () => {
+        isArchived = true;
+        return null;
+      },
+    });
+    const user = await openList();
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Sélectionner Élyes Zouari' }));
+    await user.click(screen.getByRole('button', { name: 'Archiver' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
+
+    expect(await screen.findByRole('row', { name: /Ben Ali Lina/ })).toBeInTheDocument();
+    expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
+  });
+
+  it('reads the file of an archived pupil again, wherever it is shown', async () => {
+    const File = () => {
+      const file = useResource(['student', 's1'], (token) => getStudent(token, 's1'));
+      return <p>{file.data?.archivedAt ? 'Dossier archivé' : 'Dossier ouvert'}</p>;
+    };
+    let archivedAt: string | null = null;
+    school({
+      'GET /api/students/s1': () => ({ ...LINA, archivedAt }),
+      'DELETE /api/students/s1': () => {
+        archivedAt = '2026-12-23T10:00:00.000Z';
+        return null;
+      },
+    });
+    const user = userEvent.setup();
+    render(
+      <>
+        <StudentsList />
+        <File />
+      </>,
+      { wrapper: frenchTab() },
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Sélectionner Lina Ben Ali' }));
+    await user.click(screen.getByRole('button', { name: 'Archiver' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
+
+    expect(await screen.findByText('Dossier archivé')).toBeInTheDocument();
   });
 
   it('names the pupils that could not be archived, and why', async () => {

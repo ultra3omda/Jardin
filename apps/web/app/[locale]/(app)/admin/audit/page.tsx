@@ -41,14 +41,14 @@ export default function AdminAuditPage() {
       />
       {!data && isError && <ErrorRetry message={t('platform.notLoaded')} onRetry={refetch} />}
       {!data && !isError && <TableSkeleton rows={8} cols={6} />}
-      {data && data.items.length === 0 && (
+      {data && data.total === 0 && (
         <EmptyState
           icon={<History className="h-8 w-8" aria-hidden="true" />}
           title={t('platform.none')}
           description={t('platform.nothingMatches')}
         />
       )}
-      {data && data.items.length > 0 && (
+      {data && data.total > 0 && (
         <div className={isStale ? 'space-y-4 opacity-60' : 'space-y-4'} aria-busy={isStale}>
           <AuditTable entries={data.items} />
           <ListPagination

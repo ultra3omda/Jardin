@@ -124,6 +124,37 @@ describe('The invitations of the platform', () => {
     );
   });
 
+  it('can be sent while there is none yet', async () => {
+    const { user } = openPage({ [`GET ${INVITES}`]: () => [] });
+    await screen.findByText('Aucune invitation');
+
+    await user.click(screen.getByRole('button', { name: 'Inviter à créer une école' }));
+
+    expect(inDialog().getByLabelText(/Adresse e-mail/)).toBeInTheDocument();
+  });
+
+  it('keep a link that is shown once when the list cannot be read again', async () => {
+    let reads = 0;
+    const { user } = openPage({
+      [`GET ${INVITES}`]: () => {
+        reads += 1;
+        return reads === 1 ? [anInvite()] : refuseWith(503, 'DOWN');
+      },
+      [`POST ${INVITES}`]: () => ({ ...anInvite(), url: 'https://klasso.test/register?token=t' }),
+    });
+    await rowOf(/lina@ecole/);
+
+    await user.click(screen.getByRole('button', { name: 'Inviter à créer une école' }));
+    await user.type(inDialog().getByLabelText(/Adresse e-mail/), 'nour@ecole.example');
+    await user.click(inDialog().getByRole('button', { name: "Créer l'invitation" }));
+    await waitFor(() => expect(reads).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(inDialog().getByLabelText("Lien d'invitation")).toHaveValue(
+      'https://klasso.test/register?token=t',
+    );
+  });
+
   it('let somebody create their own school, with a link shown once', async () => {
     const { sent, user } = openPage({
       [`POST ${INVITES}`]: () => ({

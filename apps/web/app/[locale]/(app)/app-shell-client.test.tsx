@@ -9,6 +9,7 @@ import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/
 import { hardNavigate } from '@/lib/auth/navigation';
 import type { AuthSessionResponse, AuthTenant, TenantType } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import fr from '@/messages/fr/index';
 
 import { AppShellClient } from './app-shell-client';
@@ -28,6 +29,7 @@ function RollCall() {
   const token = useAuthStore((s) => s.accessToken);
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
+  useUnsavedChanges(note !== '');
 
   useEffect(() => setNote(''), [token]);
 
@@ -245,6 +247,22 @@ describe('a page that stays open longer than a token lasts', () => {
 });
 
 describe('signing out', () => {
+  it('asks first when something typed on the page would be lost', async () => {
+    useAuthStore.getState().setSession(sessionOf('fresh'));
+    fakeApi();
+    openBackOffice();
+    await userEvent.type(screen.getByLabelText('Remarque'), 'Lina en retard');
+
+    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Rester'));
+    expect(screen.getByLabelText('Remarque')).toHaveValue('Lina en retard');
+    expect(hardNavigate).not.toHaveBeenCalled();
+
+    await userEvent.click(button('Déconnexion'));
+    await userEvent.click(button('Quitter sans enregistrer'));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalledWith('/fr/login'));
+  });
+
   it('closes the session on the server and leaves nothing in the page', async () => {
     useAuthStore.getState().setSession(sessionOf('fresh'));
     const api = fakeApi();

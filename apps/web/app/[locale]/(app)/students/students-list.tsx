@@ -124,7 +124,7 @@ export function StudentsList() {
         <TableSkeleton rows={8} cols={6} />
       ) : pages.isError ? (
         <ErrorRetry message={tFields('studentsNotLoaded')} onRetry={pages.refetch} />
-      ) : students.length === 0 ? (
+      ) : pages.total === 0 ? (
         <NoStudent filter={filter} canWrite={canWrite} />
       ) : (
         <>

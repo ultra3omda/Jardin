@@ -48,7 +48,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
   const [isFilling, setFilling] = useState(false);
   const [writing, setWriting] = useState<{ entry?: DailyLog } | null>(null);
   const group = useGroupEntry(classId, date, isFilling);
-  useUnsavedChanges(group.unsavedCount > 0);
+  useUnsavedChanges(group.unsavedCount > 0, group.isSaving);
 
   const see = (change: Partial<ClassDay>) => setChosen({ ...chosen, ...change });
 

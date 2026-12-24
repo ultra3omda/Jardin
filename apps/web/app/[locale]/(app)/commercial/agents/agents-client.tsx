@@ -47,13 +47,15 @@ function AgentsList() {
   const tAccounts = useTranslations('accounts');
   const accessToken = useAuthStore((s) => s.accessToken);
   const [leaving, setLeaving] = useState<CommercialAgent | null>(null);
-  const { data, isError, refetch } = useQuery({
+  const { data, isLoadingError, refetch } = useQuery({
     queryKey: ['commercial', 'agents'],
     queryFn: () => listAgents(requireToken(accessToken)),
     enabled: !!accessToken,
   });
 
-  if (isError) return <ErrorRetry message={t('notLoaded')} onRetry={() => void refetch()} />;
+  if (isLoadingError) {
+    return <ErrorRetry message={t('notLoaded')} onRetry={() => void refetch()} />;
+  }
   if (!data) return <Skeleton className="h-32 w-full rounded-lg" />;
   if (data.length === 0) {
     return (

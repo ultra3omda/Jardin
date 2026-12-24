@@ -72,5 +72,8 @@
   "readMoreOf": "قراءة المزيد من «{name}»",
   "readLess": "عرض أقل",
   "readLessOf": "عرض أقل من «{name}»",
-  "siteLanguage": "لغة الموقع"
+  "siteLanguage": "لغة الموقع",
+  "leaveQuestion": "هل تغادر دون حفظ؟",
+  "leaveText": "ما أدخلته في هذه الصفحة غير محفوظ، وسيضيع.",
+  "leaveWithoutSaving": "المغادرة دون حفظ"
 }

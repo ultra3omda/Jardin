@@ -39,7 +39,7 @@ export default function EnrollmentsPage() {
         <TableSkeleton rows={8} cols={3} />
       ) : pages.isError ? (
         <ErrorRetry message={t('enrolments.notLoaded')} onRetry={pages.refetch} />
-      ) : pages.students.length === 0 ? (
+      ) : pages.total === 0 ? (
         <EmptyState
           icon={<Users className="h-8 w-8" />}
           title={isFiltered ? t('noneHere') : t('none')}

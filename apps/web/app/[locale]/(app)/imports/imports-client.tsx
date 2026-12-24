@@ -31,7 +31,10 @@ export function ImportsClient() {
     enabled: !!accessToken,
   });
 
-  if (error) return <ErrorRetry message={errorText(error)} onRetry={() => void refetch()} />;
+  // Only while there is nothing else: reading the lists again must not take the report away.
+  if (!data && error) {
+    return <ErrorRetry message={errorText(error)} onRetry={() => void refetch()} />;
+  }
   if (!data) return <Skeleton className="h-52 w-full rounded-lg" />;
   const [first] = data;
   if (!first) return <p className="text-sm text-muted-foreground">{t('none')}</p>;

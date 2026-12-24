@@ -33,7 +33,7 @@ export function InviteTokensList() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const [isCreating, setIsCreating] = useState(false);
   const [toRevoke, setToRevoke] = useState<InviteToken | null>(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['admin', 'invite-tokens'],
     queryFn: () => listInviteTokens(requireToken(accessToken)),
     enabled: !!accessToken,
@@ -41,25 +41,27 @@ export function InviteTokensList() {
   const invites = data ?? [];
 
   return (
-    <ResourceListPage
-      title={t('title')}
-      description={t('intro')}
-      action={
-        <Button type="button" variant="accent" onClick={() => setIsCreating(true)}>
-          {t('new')}
-        </Button>
-      }
-      isLoading={isLoading}
-      isError={isError}
-      isEmpty={invites.length === 0}
-      onRetry={() => void refetch()}
-      errorMessage={t('notLoaded')}
-      emptyTitle={t('none')}
-      emptyDescription={t('noneText')}
-      emptyIcon={<Mail className="h-8 w-8" aria-hidden="true" />}
-      skeletonCols={6}
-    >
-      <InvitesTable invites={invites} onRevoke={setToRevoke} />
+    <>
+      <ResourceListPage
+        title={t('title')}
+        description={t('intro')}
+        action={
+          <Button type="button" variant="accent" onClick={() => setIsCreating(true)}>
+            {t('new')}
+          </Button>
+        }
+        isLoading={isLoading}
+        isError={isLoadingError}
+        isEmpty={invites.length === 0}
+        onRetry={() => void refetch()}
+        errorMessage={t('notLoaded')}
+        emptyTitle={t('none')}
+        emptyDescription={t('noneText')}
+        emptyIcon={<Mail className="h-8 w-8" aria-hidden="true" />}
+        skeletonCols={6}
+      >
+        <InvitesTable invites={invites} onRevoke={setToRevoke} />
+      </ResourceListPage>
       {isCreating && <CreateInviteModal onClose={() => setIsCreating(false)} />}
       {toRevoke && (
         <ConfirmAction
@@ -77,7 +79,7 @@ export function InviteTokensList() {
           onClose={() => setToRevoke(null)}
         />
       )}
-    </ResourceListPage>
+    </>
   );
 }
 

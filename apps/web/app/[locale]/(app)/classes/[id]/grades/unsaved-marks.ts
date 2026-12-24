@@ -4,8 +4,8 @@ import { useCallback, useState } from 'react';
 
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
-/** A mark not on record yet: `waiting` to leave or on its way, or stopped by a `problem`. */
-export type CellState = 'waiting' | 'problem';
+/** A mark not on record yet: `typed` only, `sent` to the server, or stopped by a `problem`. */
+export type CellState = 'typed' | 'sent' | 'problem';
 
 /** The marks of the sheet that are not on record, by cell (`evaluation:pupil`). */
 export function useUnsavedMarks() {
@@ -17,7 +17,10 @@ export function useUnsavedMarks() {
       return new Map(state ? [...others, [cell, state]] : others);
     });
   }, []);
-  useUnsavedChanges(cells.size > 0);
+  useUnsavedChanges(
+    cells.size > 0,
+    [...cells.values()].every((state) => state === 'sent'),
+  );
 
   const problems = [...cells].filter(([, state]) => state === 'problem').map(([cell]) => cell);
   return {

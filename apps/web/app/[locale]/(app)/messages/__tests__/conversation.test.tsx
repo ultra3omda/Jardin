@@ -155,6 +155,20 @@ describe('A conversation', () => {
     await waitFor(() => expect(timesRead(sent)).toBe(1));
   });
 
+  it('leaves a message unread until the tab where it arrives is looked at', async () => {
+    const tab = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const sent = schoolWith([ASKED]);
+    renderScreen(<Conversation />);
+    await within(log()).findByText(ASKED.body);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(timesRead(sent)).toBe(0);
+
+    tab.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+
+    await waitFor(() => expect(timesRead(sent)).toBe(1));
+  });
+
   it('keeps a message that arrives while the others are being read again', async () => {
     const thanks = message('m4', 'nadia', 'Merci beaucoup', '2026-12-22T09:06:00.000Z');
     let answerLate = (_: unknown): void => undefined;

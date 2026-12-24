@@ -53,7 +53,13 @@ export function CreateInviteModal({ onClose }: { onClose: () => void }) {
 
   if (creation.data) return <InvitationCreated invite={creation.data} onClose={onClose} />;
   return (
-    <Modal open title={t('new')} description={t('newText')} onClose={onClose}>
+    <Modal
+      open
+      title={t('new')}
+      description={t('newText')}
+      onClose={onClose}
+      isBusy={creation.isPending}
+    >
       <form
         noValidate
         className="space-y-4"
@@ -77,7 +83,7 @@ export function CreateInviteModal({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={creation.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={creation.isPending}>

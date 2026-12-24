@@ -13,6 +13,7 @@ import {
 } from '@/lib/api/__tests__/fake-school-api';
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { holdUnsaved, NOTHING_UNSAVED, useUnsavedWork } from '@/lib/ui/unsaved-work';
 import fr from '@/messages/fr/index';
 
 import { Topbar } from '../topbar';
@@ -45,6 +46,7 @@ const searchButton = () => screen.getByRole('button', { name: 'Rechercher une pa
 
 afterEach(() => {
   closeSchool();
+  useUnsavedWork.setState(NOTHING_UNSAVED);
   push.mockReset();
   vi.restoreAllMocks();
 });
@@ -70,6 +72,17 @@ describe('Topbar', () => {
     const user = showTopbar();
     await user.click(searchButton());
     await user.keyboard('classes{Enter}');
+    expect(push).toHaveBeenCalledWith('/classes');
+  });
+
+  it('leads there only once the person agrees to lose what is not saved', async () => {
+    holdUnsaved('roll-call', 'typed');
+    const user = showTopbar();
+    await user.click(searchButton());
+    await user.keyboard('classes{Enter}');
+    expect(push).not.toHaveBeenCalled();
+
+    useUnsavedWork.getState().asked?.();
     expect(push).toHaveBeenCalledWith('/classes');
   });
 

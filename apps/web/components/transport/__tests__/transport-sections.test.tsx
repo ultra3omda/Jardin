@@ -3,11 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { fakeRegister } from '@/lib/api/__tests__/fake-register';
-import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  closeSchool,
+  fakeSchoolApi,
+  pupil,
+  refuse,
+  signIn,
+} from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { BusRoute } from '@/lib/api/transport';
 import { useToastStore } from '@/lib/ui/use-toast';
 import fr from '@/messages/fr/index';
+import { AssignmentsSection } from '../assignments-section';
 import { RoutesSection } from '../routes-section';
 
 const NORTH: BusRoute = {
@@ -94,5 +101,54 @@ describe('Lignes de bus', () => {
     );
     expect(useToastStore.getState().toasts).toEqual([]);
     expect(screen.getByLabelText("Nom de l'arrêt")).toHaveValue('Ariana Centre');
+  });
+});
+
+describe('Affecter un élève à une ligne', () => {
+  const SOUTH: BusRoute = { ...NORTH, id: 'b2', name: 'Ligne Sud', stops: [] };
+
+  function openAssignments(lines: () => unknown) {
+    const register = fakeRegister('/api/transport-assignments', []);
+    fakeSchoolApi({
+      ...register.routes,
+      '/api/bus-routes': lines,
+      '/api/students/directory': () => ({ items: [pupil('s1', 'Lina', 'Ben Ali')], total: 1 }),
+    });
+    renderScreen(<AssignmentsSection canManage />);
+    return { user: userEvent.setup(), writes: register.writes };
+  }
+
+  const openForm = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click((await screen.findAllByRole('button', { name: 'Affecter un élève' }))[0]!);
+
+  it('forgets the stop of a line when another one is chosen', async () => {
+    const { user, writes } = openAssignments(() => ({ items: [NORTH, SOUTH], total: 2 }));
+    await openForm(user);
+    await user.click(await screen.findByRole('combobox', { name: 'Élève' }));
+    await user.type(screen.getByRole('combobox', { name: 'Rechercher un élève' }), 'Lina');
+    await user.click(await screen.findByRole('option', { name: /Lina Ben Ali/ }));
+    await user.selectOptions(screen.getByLabelText('Ligne'), 'Ligne Nord');
+    await user.selectOptions(screen.getByLabelText('Arrêt'), 'Menzah');
+
+    await user.selectOptions(screen.getByLabelText('Ligne'), 'Ligne Sud');
+    await user.click(screen.getByRole('button', { name: 'Affecter' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toEqual({ studentId: 's1', routeId: 'b2', direction: 'BOTH' });
+  });
+
+  it('says that the lines are missing instead of offering none, and reads them again', async () => {
+    let isDown = true;
+    const { user } = openAssignments(() =>
+      isDown ? refuse(503) : { items: [NORTH, SOUTH], total: 2 },
+    );
+    await openForm(user);
+
+    expect(await screen.findByText('Impossible de charger les lignes.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ligne')).toBeNull();
+
+    isDown = false;
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('option', { name: 'Ligne Nord' })).toBeInTheDocument();
   });
 });

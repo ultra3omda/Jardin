@@ -21,6 +21,7 @@ import {
 } from '@/lib/api/messaging';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { usePageVisible } from '@/lib/ui/use-page-visible';
 
 import { listenToMessages } from './live-messages';
 
@@ -130,7 +131,10 @@ function useLiveMessages(conversationId: string, add: Thread['add']): void {
   }, [add, conversationId, queryClient, userId]);
 }
 
-/** Once when the conversation is opened, then at each message received. */
+/**
+ * Once when the conversation is opened, then at each message received. In a tab left behind,
+ * nobody reads: they wait until it is looked at.
+ */
 function useReadReceipt(conversationId: string, messages: Message[]): void {
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -142,7 +146,8 @@ function useReadReceipt(conversationId: string, messages: Message[]): void {
   });
   const lastReceived = messages.filter(({ senderId }) => senderId !== userId).at(-1);
   const unreadId = lastReceived?.readAt ? undefined : lastReceived?.id;
+  const isVisible = usePageVisible();
   useEffect(() => {
-    if (unreadId) markRead();
-  }, [unreadId, markRead]);
+    if (unreadId && isVisible) markRead();
+  }, [unreadId, isVisible, markRead]);
 }

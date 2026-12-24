@@ -74,7 +74,16 @@ export function TransportAssignmentForm({
             <FormItem required>
               <FormLabel>{t('line')}</FormLabel>
               <FormControl>
-                <select className={SELECT_CLASS} {...field} value={field.value ?? ''}>
+                <select
+                  className={SELECT_CLASS}
+                  {...field}
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    // The stops of the former line are not on this one.
+                    form.setValue('stopId', '');
+                  }}
+                >
                   <option value="">{tCommon('choose')}</option>
                   {routes.map((r) => (
                     <option key={r.id} value={r.id}>

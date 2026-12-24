@@ -44,7 +44,7 @@ export function useStudentCommands(query: string): StudentCommands {
 
   const canSearch = Boolean(token && pupilPage) && search.length >= MIN_LENGTH;
   const isTyping = settled !== search;
-  const { data, isFetching, isError, refetch } = useQuery({
+  const { data, isFetching, isLoadingError, refetch } = useQuery({
     queryKey: ['students', 'search', settled],
     queryFn: () => listStudents(token as string, { search: settled, pageSize: MAX_RESULTS }),
     enabled: canSearch && !isTyping,
@@ -60,7 +60,7 @@ export function useStudentCommands(query: string): StudentCommands {
       group: students,
     })),
     loading: canSearch && (isTyping || isFetching),
-    failed: canSearch && !isTyping && isError && !isFetching,
+    failed: canSearch && !isTyping && isLoadingError && !isFetching,
     retry: () => void refetch(),
   };
 }

@@ -46,7 +46,10 @@ export function useForEachStudent({ send, done }: EachStudentAction) {
         const names = namesOf(refused.map(({ student }) => student));
         toast.error(tCommon('labelled', { label: names, value: reason }));
       }
-      return queryClient.invalidateQueries({ queryKey: ['students'] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['students'] }),
+        ...succeeded.map(({ id }) => queryClient.invalidateQueries({ queryKey: ['student', id] })),
+      ]);
     },
     onError: (error) => toast.error(errorText(error)),
   });

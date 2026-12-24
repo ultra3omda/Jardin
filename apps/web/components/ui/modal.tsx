@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useModalDialog } from '@/components/ui/use-modal-dialog';
@@ -25,8 +25,13 @@ export interface ModalProps {
   description?: ReactNode;
   /** `sm` stays a small card on phones; the others fill the screen there. */
   size?: keyof typeof PANEL_WIDTH;
-  /** `false` for a form with unsaved input: only the buttons close it. */
+  /**
+   * Whether Escape, a press around the panel and the back gesture close it. Left out, they do
+   * until something is typed in it: only the buttons can then lose that.
+   */
   dismissible?: boolean;
+  /** While the server answers with something it gives only once: nothing closes the window. */
+  isBusy?: boolean;
   /** `false` when the buttons of the dialog already are the only two answers. */
   closeButton?: boolean;
   children: ReactNode;
@@ -37,7 +42,7 @@ export interface ModalProps {
  * content between them scrolls; the focus enters the first field and goes back to the
  * element that opened it.
  *
- *   <Modal open={creating} title="Nouvelle annonce" onClose={close} dismissible={false}>
+ *   <Modal open={creating} title="Nouvelle annonce" onClose={close}>
  *     <form onSubmit={submit} className="space-y-4">
  *       …fields…
  *       <ModalActions>
@@ -61,14 +66,20 @@ function OpenModal({
   title,
   description,
   size = 'md',
-  dismissible = true,
+  dismissible,
+  isBusy = false,
   closeButton = true,
   children,
 }: Omit<ModalProps, 'open'>) {
   const t = useTranslations('common');
   const id = useId();
   const bodyRef = useRef<HTMLDivElement>(null);
-  const dialogProps = useModalDialog({ onClose, dismissible, focusWithin: bodyRef });
+  const [isTyped, setIsTyped] = useState(false);
+  const dialogProps = useModalDialog({
+    onClose,
+    dismissible: !isBusy && (dismissible ?? !isTyped),
+    focusWithin: bodyRef,
+  });
   const isCard = size === 'sm';
 
   return (
@@ -107,6 +118,7 @@ function OpenModal({
               size="icon"
               className="-me-2 -mt-1.5 shrink-0"
               aria-label={t('closeWindow')}
+              disabled={isBusy}
               onClick={onClose}
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -116,7 +128,7 @@ function OpenModal({
         {/* `scroll-pb-24` keeps a field reached with Tab from hiding behind the action bar.
             The padding is on the inner element: on the scroller, it would lift that bar. */}
         <div className="min-h-0 flex-1 scroll-pb-24 overflow-y-auto">
-          <div ref={bodyRef} className="px-6 pb-6 pt-1">
+          <div ref={bodyRef} className="px-6 pb-6 pt-1" onChange={() => setIsTyped(true)}>
             {children}
           </div>
         </div>

@@ -72,6 +72,7 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
       open
       title={tCommon('labelled', { label: t('participants'), value: activity.name })}
       onClose={onClose}
+      dismissible
     >
       <div className="space-y-6">
         {activity.classId ? (

@@ -10,12 +10,13 @@ vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 const SCHOOL_SIZE = 600;
 
-/** A school of 600, sorted by name, that answers one page at a time. */
-function bigSchool() {
+/** A school of 600, sorted by name, that answers one page at a time. `gone` is no longer there. */
+function bigSchool({ gone }: { gone?: number } = {}) {
   return fakeSchoolRoutes({
     'GET /api/students': ({ query }) => {
       const page = Number(query.get('page') ?? 1);
       const pageSize = Number(query.get('pageSize') ?? 25);
+      if (page === gone) return { items: [], total: (page - 1) * pageSize, page, pageSize };
       const matching = query.get('search') || query.get('classId') ? 40 : SCHOOL_SIZE;
       const first = (page - 1) * pageSize;
       const items = Array.from({ length: Math.min(pageSize, matching - first) }, (_, i) => ({
@@ -100,6 +101,17 @@ describe('Enrolments', () => {
     await user.selectOptions(screen.getByLabelText('Filtrer par classe'), 'c7');
 
     expect(await screen.findByText('Nom0 Lina')).toBeInTheDocument();
+  });
+
+  it('goes back a page when the one on screen is gone', async () => {
+    const sent = bigSchool({ gone: 2 });
+    const user = await openPage();
+
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    await waitFor(() => expect(sent.at(-1)?.query.get('page')).toBe('2'));
+
+    expect(await screen.findByText('Nom0 Lina')).toBeInTheDocument();
+    expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
   });
 
   it('opens the file of a pupil', async () => {

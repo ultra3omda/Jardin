@@ -48,7 +48,7 @@ function Subjects({ teacherId, onClose }: SubjectsProps) {
   const subjects = useSubjects();
   const taught = useTaughtSubjects(teacherId);
 
-  if (subjects.isError || taught.isError) {
+  if (subjects.isError || taught.isLoadingError) {
     return (
       <ErrorRetry
         message={tFields('subjectsNotLoaded')}

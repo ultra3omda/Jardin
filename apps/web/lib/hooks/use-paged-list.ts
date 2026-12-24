@@ -26,6 +26,7 @@ export interface PagedList<T> {
   isLoading: boolean;
   /** The page on screen is the previous one, until the one asked for arrives. */
   isStale: boolean;
+  /** There is nothing to show: a refresh that fails later leaves the list as it was. */
   isError: boolean;
   refetch: () => void;
 }
@@ -55,7 +56,7 @@ export function usePagedList<T>(
   }, [typed, search]);
 
   const enabled = isHydrated && !!accessToken;
-  const { data, isPending, isPlaceholderData, isError, refetch } = useQuery({
+  const { data, isPending, isPlaceholderData, isLoadingError, refetch } = useQuery({
     queryKey: [...key, { page, search }],
     queryFn: () =>
       fetchPage(accessToken as string, { page, pageSize: PAGE_SIZE, search: search || undefined }),
@@ -80,7 +81,7 @@ export function usePagedList<T>(
     search,
     isLoading: !isHydrated || (enabled && isPending),
     isStale: isPlaceholderData,
-    isError,
+    isError: isLoadingError,
     refetch: () => void refetch(),
   };
 }

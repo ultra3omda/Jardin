@@ -70,7 +70,7 @@ function ClassRollCall({
   const { classId = defaultClassId, date = isoDateIn(timeZone) } = chosen;
   const rollCall = useRollCall(classId, date);
   const { unsavedCount, isSaving } = rollCall;
-  useUnsavedChanges(unsavedCount > 0);
+  useUnsavedChanges(unsavedCount > 0, isSaving);
 
   return (
     <>

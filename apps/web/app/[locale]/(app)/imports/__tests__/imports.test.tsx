@@ -122,6 +122,43 @@ describe('Importing a list', () => {
     expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
   });
 
+  it('keeps the passwords on the screen when the lists cannot be read again', async () => {
+    let reads = 0;
+    const { user } = await send(
+      {
+        'GET /api/imports/entities': () => {
+          reads += 1;
+          return reads === 1 ? ENTITIES : refuseWith(503, 'DOWN');
+        },
+        [PARENTS]: ({ query }) =>
+          query.get('dryRun') === 'true'
+            ? aReport({ entity: 'parents' })
+            : aReport({
+                entity: 'parents',
+                dryRun: false,
+                imported: 1,
+                accounts: [
+                  {
+                    firstName: 'Nour',
+                    lastName: 'Ayari',
+                    email: 'nour@example.tn',
+                    tempPassword: 'x7-K2',
+                  },
+                ],
+              }),
+      },
+      'parents',
+    );
+
+    // Every screen is read again once the accounts are open; the API is being restarted.
+    await user.click(await screen.findByRole('button', { name: 'Importer 2 lignes' }));
+    expect(await screen.findByText('x7-K2')).toBeInTheDocument();
+    await waitFor(() => expect(reads).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(screen.getByText('x7-K2')).toBeInTheDocument();
+  });
+
   it('says that there is nothing to import when the school has it all', async () => {
     await send({ [DIETS]: () => aReport({ toImport: 0 }) });
 

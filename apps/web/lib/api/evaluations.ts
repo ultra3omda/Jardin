@@ -169,6 +169,8 @@ export function useSaveMark(mark: Mark) {
   const token = useAuthStore((s) => s.accessToken);
   const client = useQueryClient();
   return useMutation({
+    // Without a network a mark waits, its cell says so, and it leaves when the network is back.
+    networkMode: 'online',
     // Two changes of the same mark leave one after the other: the last one typed stays.
     scope: { id: `mark:${mark.evaluationId}:${mark.studentId}` },
     mutationFn: (score: number | null) => sendMark(requireToken(token), mark, score),

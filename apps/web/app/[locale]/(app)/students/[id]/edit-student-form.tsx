@@ -52,8 +52,8 @@ export function EditStudentForm({ student, onClose }: Props) {
     defaultValues: toFormValues(student),
   });
   const { dirtyFields, isDirty } = form.formState;
-  useUnsavedChanges(isDirty || photo !== undefined);
   const save = useSaveStudent(student.id, onClose);
+  useUnsavedChanges(isDirty || photo !== undefined, save.isPending);
 
   const submit = form.handleSubmit((values) => {
     const changes = toChanges(values, dirtyFields);

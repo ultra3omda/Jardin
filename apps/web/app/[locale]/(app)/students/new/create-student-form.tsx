@@ -78,8 +78,6 @@ export function CreateStudentForm() {
     resolver: useSchemaResolver(createStudentSchema),
     defaultValues: EMPTY_FORM,
   });
-  useUnsavedChanges(form.formState.isDirty && !created);
-
   const create = useMutation({
     mutationFn: (values: CreateStudentFormValues) =>
       createStudent(requireToken(accessToken), values),
@@ -88,6 +86,7 @@ export function CreateStudentForm() {
       setCreated(student);
     },
   });
+  useUnsavedChanges(form.formState.isDirty && !created, create.isPending);
 
   if (created) {
     const startAgain = () => {

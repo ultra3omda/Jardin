@@ -10,6 +10,8 @@ describe('reading a mark that was typed', () => {
     [' 0 ', 0],
     ['20', 20],
     ['14,', 14],
+    ['١٥', 15],
+    ['١٢٫٥', 12.5],
   ])('takes %s', (typed, score) => {
     expect(readScore(typed, 20)).toEqual({ kind: 'score', score });
   });
@@ -26,6 +28,7 @@ describe('reading a mark that was typed', () => {
     ['1e1', 'not-a-number'],
     ['12,5,5', 'not-a-number'],
     ['12,345', 'too-precise'],
+    ['٢٥', 'out-of-scale'],
   ])('refuses %s: %s', (typed, problem) => {
     expect(readScore(typed, 20)).toEqual({ kind: 'refused', problem });
   });

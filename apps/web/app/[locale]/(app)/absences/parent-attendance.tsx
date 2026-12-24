@@ -32,7 +32,7 @@ export function ParentAttendance() {
       description={t('family.intro')}
       isLoading={isLoading}
       isError={isError}
-      isEmpty={days.length === 0}
+      isEmpty={data?.total === 0}
       onRetry={refetch}
       errorMessage={t('family.notLoaded')}
       emptyIcon={<CalendarCheck className="h-8 w-8" aria-hidden="true" />}

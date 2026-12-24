@@ -34,7 +34,7 @@ export function CreateAccountDialog({ title, create, refresh, onClose }: Props) 
 
   if (open.data) return <TemporaryPassword account={open.data} onClose={onClose} />;
   return (
-    <CrudModal open title={title} onClose={onClose}>
+    <CrudModal open title={title} onClose={onClose} isBusy={open.isPending}>
       {open.error && (
         <p role="alert" className="mb-4 text-sm text-destructive">
           {errorText(open.error)}

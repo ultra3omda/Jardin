@@ -1,3 +1,5 @@
+import { readNumber } from '@/lib/ui/read-number';
+
 /** Why what was typed is not a mark on this scale. */
 export type ScoreProblem = 'not-a-number' | 'out-of-scale' | 'too-precise';
 
@@ -6,18 +8,16 @@ export type ReadScore =
   | { kind: 'score'; score: number }
   | { kind: 'refused'; problem: ScoreProblem };
 
-const NUMBER = /^-?\d+([.,]\d*)?$/;
 /** Quarters and tenths: nobody marks finer, a third decimal is a slip of the finger. */
-const TWO_DECIMALS = /^\d+([.,]\d{0,2})?$/;
+const DECIMALS = 2;
 
-/** Reads a mark typed with a comma or a dot. Nothing typed is not a zero: it is no mark. */
+/** Reads a mark, typed on any keyboard. Nothing typed is not a zero: it is no mark. */
 export function readScore(typed: string, maxScore: number): ReadScore {
-  const text = typed.trim();
-  if (text === '') return { kind: 'empty' };
-  if (!NUMBER.test(text)) return { kind: 'refused', problem: 'not-a-number' };
-  const score = Number(text.replace(',', '.'));
+  const score = readNumber(typed);
+  if (score === null) return { kind: 'empty' };
+  if (Number.isNaN(score)) return { kind: 'refused', problem: 'not-a-number' };
   if (score < 0 || score > maxScore) return { kind: 'refused', problem: 'out-of-scale' };
-  if (!TWO_DECIMALS.test(text)) return { kind: 'refused', problem: 'too-precise' };
+  if (Number(score.toFixed(DECIMALS)) !== score) return { kind: 'refused', problem: 'too-precise' };
   return { kind: 'score', score };
 }
 

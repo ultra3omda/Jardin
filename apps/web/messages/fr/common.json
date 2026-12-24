@@ -72,5 +72,8 @@
   "readMoreOf": "Lire la suite de « {name} »",
   "readLess": "Réduire",
   "readLessOf": "Réduire « {name} »",
-  "siteLanguage": "Langue du site"
+  "siteLanguage": "Langue du site",
+  "leaveQuestion": "Quitter sans enregistrer ?",
+  "leaveText": "Ce que vous avez saisi sur cette page n'est pas enregistré : il sera perdu.",
+  "leaveWithoutSaving": "Quitter sans enregistrer"
 }

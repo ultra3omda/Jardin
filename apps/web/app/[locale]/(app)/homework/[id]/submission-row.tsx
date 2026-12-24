@@ -33,7 +33,7 @@ export function SubmissionRow({ homeworkId, submission }: SubmissionRowProps) {
 
   const comment = typed ?? submission.feedback ?? '';
   const isCommentChanged = comment.trim() !== (submission.feedback ?? '');
-  useUnsavedChanges(isCommentChanged);
+  useUnsavedChanges(isCommentChanged, recording.isPending);
   // While it is being saved, the choice just made; after a failure, what is stored.
   const status = recording.isPending ? recording.variables.status : submission.status;
 

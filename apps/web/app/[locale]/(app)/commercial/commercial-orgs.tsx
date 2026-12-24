@@ -32,7 +32,7 @@ export function CommercialOrgsList() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [task, setTask] = useState<Task | null>(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['commercial', 'organizations'],
     queryFn: () => listOrganizations(requireToken(accessToken)),
     enabled: !!accessToken,
@@ -41,25 +41,27 @@ export function CommercialOrgsList() {
   const close = () => setTask(null);
 
   return (
-    <ResourceListPage
-      title={t('title')}
-      description={t('intro')}
-      action={
-        <Button asChild variant="accent">
-          <Link href="/commercial/new">{t('new')}</Link>
-        </Button>
-      }
-      isLoading={isLoading}
-      isError={isError}
-      isEmpty={rows.length === 0}
-      onRetry={() => void refetch()}
-      errorMessage={t('notLoaded')}
-      emptyTitle={t('none')}
-      emptyDescription={t('noneText')}
-      emptyIcon={<Building2 className="h-8 w-8" aria-hidden="true" />}
-      skeletonCols={5}
-    >
-      <OrganizationsTable organizations={rows} onTask={setTask} />
+    <>
+      <ResourceListPage
+        title={t('title')}
+        description={t('intro')}
+        action={
+          <Button asChild variant="accent">
+            <Link href="/commercial/new">{t('new')}</Link>
+          </Button>
+        }
+        isLoading={isLoading}
+        isError={isLoadingError}
+        isEmpty={rows.length === 0}
+        onRetry={() => void refetch()}
+        errorMessage={t('notLoaded')}
+        emptyTitle={t('none')}
+        emptyDescription={t('noneText')}
+        emptyIcon={<Building2 className="h-8 w-8" aria-hidden="true" />}
+        skeletonCols={5}
+      >
+        <OrganizationsTable organizations={rows} onTask={setTask} />
+      </ResourceListPage>
       {task?.kind === 'contract' && (
         <ContractDialog organization={task.organization} onClose={close} />
       )}
@@ -75,7 +77,7 @@ export function CommercialOrgsList() {
           onClose={close}
         />
       )}
-    </ResourceListPage>
+    </>
   );
 }
 

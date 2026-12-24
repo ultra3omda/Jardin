@@ -254,6 +254,28 @@ describe('the login page', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou mot de passe incorrect.');
     expect(screen.getByLabelText('Établissement')).toHaveValue('jasmin');
   });
+
+  it('forgets the schools of an address when another one is typed', async () => {
+    const availableTenants = [
+      { slug: 'jasmin', name: 'École Les Jasmins' },
+      { slug: 'olivier', name: 'Jardin des Oliviers' },
+    ];
+    server.mockResolvedValueOnce(answer(400, { code: 'TENANT_SLUG_REQUIRED', availableTenants }));
+    server.mockResolvedValueOnce(answer(401, { message: 'Invalid credentials' }));
+    show(LoginPage);
+    await signIn();
+    fill('Établissement', 'jasmin');
+
+    fill('E-mail', 'nadia@parent.example');
+    expect(screen.queryByLabelText('Établissement')).not.toBeInTheDocument();
+    await click('Se connecter');
+
+    const [, request] = server.mock.lastCall!;
+    expect(JSON.parse(String(request?.body))).toEqual({
+      email: 'nadia@parent.example',
+      password: 'Secret-123',
+    });
+  });
 });
 
 describe('the page for a forgotten password', () => {

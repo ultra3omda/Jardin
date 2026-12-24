@@ -72,5 +72,8 @@
   "readMoreOf": "Leer más de «{name}»",
   "readLess": "Mostrar menos",
   "readLessOf": "Mostrar menos de «{name}»",
-  "siteLanguage": "Idioma del sitio"
+  "siteLanguage": "Idioma del sitio",
+  "leaveQuestion": "¿Salir sin guardar?",
+  "leaveText": "Lo que has escrito en esta página no está guardado: se perderá.",
+  "leaveWithoutSaving": "Salir sin guardar"
 }

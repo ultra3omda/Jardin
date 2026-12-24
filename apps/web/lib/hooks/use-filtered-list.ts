@@ -21,7 +21,7 @@ export function useFilteredList<Filters, Page>(
 ) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const { asked, page, onPage } = useAsked(filters);
-  const { data, isPlaceholderData, isError, refetch } = useQuery({
+  const { data, isPlaceholderData, isLoadingError, refetch } = useQuery({
     queryKey: [...key, asked, page],
     queryFn: () => fetchPage(requireToken(accessToken), { ...asked, page }),
     enabled: !!accessToken,
@@ -35,7 +35,8 @@ export function useFilteredList<Filters, Page>(
     onPage,
     /** What is on screen is the previous answer, until the one asked for arrives. */
     isStale: isPlaceholderData,
-    isError,
+    /** There is nothing to show: a refresh that fails later leaves the list as it was. */
+    isError: isLoadingError,
     refetch: () => void refetch(),
   };
 }

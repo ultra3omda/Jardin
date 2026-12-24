@@ -1,15 +1,18 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { browserTab, closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToastStore } from '@/lib/ui/use-toast';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import fr from '@/messages/fr/index';
 
 import { LanguageChoice } from '../language-choice';
+import { LeaveQuestion } from '../leave-question';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('@/i18n/routing', () => ({
@@ -27,11 +30,12 @@ const accountIn = (locale: string) => ({
 const saves = ({ body }: { body: unknown }) => accountIn((body as { locale: string }).locale);
 
 /** Somebody reads the list of pupils, in one of the languages. */
-function read(locale: 'fr' | 'ar') {
+function read(locale: 'fr' | 'ar', others?: ReactNode) {
   window.history.replaceState(null, '', `/${locale}/students?page=2`);
   render(
     <NextIntlClientProvider locale={locale} messages={fr}>
       <LanguageChoice />
+      {others}
     </NextIntlClientProvider>,
     { wrapper: browserTab() },
   );
@@ -48,6 +52,29 @@ beforeEach(() => {
 afterEach(closeSchool);
 
 describe('the choice of a language', () => {
+  it('asks first when it would lose what is not saved on the page', async () => {
+    const RollCall = () => {
+      useUnsavedChanges(true);
+      return null;
+    };
+    const sent = fakeSchoolRoutes({ [SAVE]: saves });
+    read(
+      'fr',
+      <>
+        <RollCall />
+        <LeaveQuestion />
+      </>,
+    );
+
+    await choose('English');
+    expect(sent).toEqual([]);
+    await choose('Quitter sans enregistrer');
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/students?page=2', { locale: 'en' }),
+    );
+  });
+
   it('shows the languages under their own names, and which one is on', () => {
     fakeSchoolRoutes({});
     read('ar');

@@ -20,7 +20,7 @@ export function TenantsList() {
   const { number } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['admin', 'tenants'],
     queryFn: () => listTenants(accessToken!),
     enabled: !!accessToken,
@@ -38,7 +38,7 @@ export function TenantsList() {
         </Button>
       }
       isLoading={isLoading}
-      isError={isError}
+      isError={isLoadingError}
       isEmpty={rows.length === 0}
       onRetry={() => void refetch()}
       errorMessage={t('schools.notLoaded')}

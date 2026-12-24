@@ -8,6 +8,7 @@ import { useSaveProfile } from '@/lib/api/profile';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { LANGUAGES } from '@/lib/i18n/languages';
+import { leaveOnceAgreed } from '@/lib/ui/unsaved-work';
 import { useToast } from '@/lib/ui/use-toast';
 
 /** The language of the account, for the pages on every device and for the e-mails. */
@@ -18,8 +19,13 @@ export function LanguageChoice() {
   const toast = useToast();
   const errorMessage = useErrorMessage();
 
-  async function choose(language: Locale) {
-    if (language === pageLanguage && language === accountLanguage) return;
+  function choose(language: Locale) {
+    // The page of the language on screen stays; another one opens in its place.
+    if (language !== pageLanguage) leaveOnceAgreed(() => void change(language));
+    else if (language !== accountLanguage) void change(language);
+  }
+
+  async function change(language: Locale) {
     try {
       await save.mutateAsync({ locale: language });
     } catch (error) {
@@ -38,7 +44,7 @@ export function LanguageChoice() {
           aria-label={LANGUAGES[language].name}
           aria-current={language === pageLanguage ? 'true' : undefined}
           disabled={save.isPending}
-          onClick={() => void choose(language)}
+          onClick={() => choose(language)}
           className={`min-h-8 min-w-8 rounded-md px-2 text-xs ${
             language === pageLanguage ? 'bg-white/10 text-white' : 'hover:text-white'
           }`}

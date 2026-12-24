@@ -39,7 +39,7 @@ export function FamilyJournal() {
       description={t('familyIntro')}
       isLoading={isLoading}
       isError={isError && !data}
-      isEmpty={entries.length === 0}
+      isEmpty={data?.total === 0}
       onRetry={refetch}
       errorMessage={t('notLoaded')}
       emptyIcon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
