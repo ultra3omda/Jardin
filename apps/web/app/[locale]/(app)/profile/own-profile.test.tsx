@@ -170,12 +170,22 @@ describe('the export of one’s own data', () => {
   });
 
   it('says why there is none', async () => {
-    openProfile({ [EXPORT]: () => refuseWith(429, 'TOO_MANY') });
+    openProfile({ [EXPORT]: () => refuseWith(403, 'DEMO_ACCOUNT_SHARED') });
 
     await press('Télécharger mes données');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Trop de/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/partagé entre les visiteurs/);
     expect(file.name).toBe('');
+  });
+
+  it('asks somebody who took it three times to wait an hour, and not a minute', async () => {
+    openProfile({ [EXPORT]: () => refuseWith(429, 'TOO_MANY_REQUESTS') });
+
+    await press('Télécharger mes données');
+
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent(/trois fois en une heure\. Réessayez dans une heure\.$/);
+    expect(refusal).not.toHaveTextContent(/minute/);
   });
 
   it.each([

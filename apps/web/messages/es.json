@@ -24,6 +24,7 @@
       "NEW_PASSWORD_SAME_AS_CURRENT": "La nueva contraseña debe ser distinta de la actual.",
       "DEMO_ACCOUNTS_DISABLED": "Las cuentas de demostración no están disponibles.",
       "DEMO_ACCOUNT_SHARED": "Esta cuenta de demostración la comparten los visitantes: sus datos no se pueden exportar.",
+      "OWN_DATA_TAKEN_TOO_OFTEN": "Has pedido tus datos tres veces en una hora. Vuelve a intentarlo dentro de una hora.",
       "DEMO_SCHOOL_LIMIT": "El centro de demostración solo admite archivos pequeños. Deja unas diez personas y vuelve a intentarlo.",
       "INVITE_TOKEN_UNKNOWN": "Este enlace de invitación no es válido. Solicita uno nuevo.",
       "INVITE_TOKEN_EXPIRED": "Este enlace de invitación ha caducado. Solicita uno nuevo.",

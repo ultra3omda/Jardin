@@ -9,8 +9,12 @@ import type { Locale } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { saveFile } from '@/lib/ui/save-file';
 
+import { ApiError } from './api-error';
 import { exportOwnData, updateProfile } from './client';
+import { apiFailure } from './error-message';
 import { useSchoolClock } from './school-clock';
+
+const TOO_MANY_REQUESTS = 429;
 
 export interface ProfileChanges {
   firstName?: string;
@@ -40,6 +44,12 @@ export function useSaveProfile() {
   });
 }
 
+/** Three times an hour at most, when the other limits of the API ask to wait a minute. */
+function askToWaitAnHour(error: unknown): never {
+  if (!(error instanceof ApiError) || error.status !== TOO_MANY_REQUESTS) throw error;
+  throw apiFailure(TOO_MANY_REQUESTS, 'OWN_DATA_TAKEN_TOO_OFTEN', error.body);
+}
+
 /**
  * Everything Klasso keeps about the person, saved as a file. Answers the name of the file. The
  * server keeps no copy of it.
@@ -50,7 +60,7 @@ export function useExportOwnData() {
 
   return useMutation({
     mutationFn: async () => {
-      const data = await exportOwnData(requireToken(token));
+      const data = await exportOwnData(requireToken(token)).catch(askToWaitAnHour);
       const name = `mes-donnees-klasso-${today()}.json`;
       saveFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
       return name;
