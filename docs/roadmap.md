@@ -64,7 +64,7 @@ flaky build Docker API.
 |---|---|---|
 | 1. Fondations | Comptes et sessions (API, web, mobile) · site public en quatre langues · composants partagés et contrastes · déploiement, sauvegardes et surveillance du serveur | 🔄 préprod |
 | 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | 🔄 préprod |
-| 3. Finitions | Traduction du back-office et du mobile (faite pour les modules métier ; restent les menus, les accueils, la RH et le profil) · accessibilité · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 en cours |
+| 3. Finitions | Menus, accueils, RH, profil et réglages en quatre langues · mots du jardin d'enfants sur le téléphone · icônes, écran de lancement et installation de l'app web · accessibilité des tableaux · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 préprod |
 
 **Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
 workflows GitHub, activation de la RLS, textes et mentions légales.
