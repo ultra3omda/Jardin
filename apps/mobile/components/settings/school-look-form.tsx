@@ -22,18 +22,25 @@ const COLOUR_LENGTH = '#RRGGBB'.length;
 /** The logo and the colours of the school. What is saved applies at once, for everybody. */
 export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
   const { t } = useTranslation();
+  // What is kept is read again while the page is open, and a colleague may have changed it.
+  const [opened, setOpened] = useState(stored);
   const [look, setLook] = useState(stored);
   const [isChecked, setChecked] = useState(false);
   const saving = useChangeBranding();
 
   const set = (part: Partial<TenantBrand>) => setLook((before) => ({ ...before, ...part }));
-  const changed = changedFields(stored, look);
+  const changed = changedFields(opened, look);
   const isUnsaved = changed.length > 0;
+
+  function show(saved: TenantBrand) {
+    setOpened(saved);
+    setLook(saved);
+  }
 
   function submit() {
     setChecked(true);
     if (!COLOURS.every(({ field }) => isHexColor(look[field]))) return;
-    saving.mutate(onlyChanged(look, changed), { onSuccess: setLook });
+    saving.mutate(onlyChanged(look, changed), { onSuccess: show });
   }
 
   return (

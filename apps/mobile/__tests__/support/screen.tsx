@@ -27,6 +27,12 @@ export async function open(screen: JSX.Element): Promise<void> {
   await settle();
 }
 
+/** Asks again for what is on the screen, as the app does when it comes back to the front. */
+export async function readAgain(): Promise<void> {
+  await act(async () => client?.invalidateQueries());
+  await settle();
+}
+
 /** Closes the screen, whose texts have to be readable to the end. */
 export async function close(): Promise<void> {
   try {

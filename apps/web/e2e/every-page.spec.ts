@@ -12,6 +12,13 @@ const MENUS = [
   ['staff', 'STAFF'],
 ] as const;
 
+/**
+ * These have a title of their own: the home page greets its reader, two pages of the parents speak
+ * of their children, and the finance pages are still to be named after the menu.
+ */
+const TITLED_OTHERWISE = ['dashboard', 'notes', 'myInvoices', 'feeTypes', 'feeAssign'];
+const PARENTS_TITLE_OTHERWISE = [...TITLED_OTHERWISE, 'absences'];
+
 /** Some forty pages for the direction. */
 const WHOLE_MENU_TIMEOUT_MS = 120_000;
 
@@ -33,15 +40,20 @@ for (const [role, code] of MENUS) {
     await openDemoAs(page, role);
     const failures = failuresOf(page);
     const domains = page.getByRole('navigation', { name: fr.shell.domainList });
+    const title = page.getByRole('heading', { level: 1 });
+    const titledOtherwise = role === 'parent' ? PARENTS_TITLE_OTHERWISE : TITLED_OTHERWISE;
 
     for (const { name, items } of schoolMenu(code, 'PRIMARY_SCHOOL')) {
       const domain = fr.shell.domains[name];
-      for (const [place, { href }] of items.entries()) {
+      for (const [place, { name: entry, href }] of items.entries()) {
         await domains.getByRole('button', { name: domain, exact: true }).click();
-        await page.getByRole('navigation', { name: domain }).getByRole('link').nth(place).click();
+        const link = page.getByRole('navigation', { name: domain }).getByRole('link').nth(place);
+        const [label = ''] = (await link.innerText()).split('\n');
+        await link.click();
 
         await expect(page).toHaveURL(new RegExp(`${href}$`));
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(title).toBeVisible();
+        if (!titledOtherwise.includes(entry)) await expect(title).toHaveText(label);
         await expectLoaded(page);
         expect(failures, `behind ${href}`).toEqual([]);
       }

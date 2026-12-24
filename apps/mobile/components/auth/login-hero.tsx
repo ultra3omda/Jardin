@@ -1,8 +1,16 @@
-import { Image, Text, View } from 'react-native';
+import { Image, Text, View, type ImageSourcePropType } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { whose } from '@ecole-saas/shared';
 import { ZelligePattern, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useTenantStore } from '@/lib/tenant/store';
+
+const KLASSO_BOOK: ImageSourcePropType = require('../../assets/notification-icon.png');
+const LOGO_FRAME = {
+  width: 56,
+  height: 56,
+  borderRadius: 16,
+  backgroundColor: 'rgba(255,255,255,0.18)',
+} as const;
 
 /**
  * Top of the login: the logo and name of the establishment when it has chosen
@@ -31,18 +39,14 @@ export function LoginHero() {
         {logoUrl ? (
           <Image
             source={{ uri: logoUrl }}
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              backgroundColor: 'rgba(255,255,255,0.18)',
-            }}
+            style={LOGO_FRAME}
             accessibilityLabel={t('auth.logo', whose(name ?? 'Klasso'))}
           />
         ) : null}
+        {name ? null : <KlassoMark />}
         <View style={{ flexShrink: 1 }}>
           <Text style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}>
-            {name ?? '📘 Klasso'}
+            {name ?? 'Klasso'}
           </Text>
           <Text
             style={{
@@ -72,6 +76,15 @@ export function LoginHero() {
           }}
         />
       </Text>
+    </View>
+  );
+}
+
+/** The open book of the icon of the app. The name beside it says the rest. */
+function KlassoMark() {
+  return (
+    <View style={[LOGO_FRAME, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Image source={KLASSO_BOOK} style={{ width: 32, height: 32 }} alt="" />
     </View>
   );
 }

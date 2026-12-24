@@ -34,11 +34,11 @@ export function WayIn({ icon, title, detail, route }: WayInProps) {
       <Ionicons name={icon} size={22} color={colors.ambre[500]} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '700', color: colors.white }}>{title}</Text>
-        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }} numberOfLines={2}>
+        <Text style={{ fontSize: 12, color: colors.ink[300], marginTop: 2 }} numberOfLines={2}>
           {detail}
         </Text>
       </View>
-      <Chevron towards="next" color={colors.muted} />
+      <Chevron towards="next" color={colors.ink[300]} />
     </Pressable>
   );
 }

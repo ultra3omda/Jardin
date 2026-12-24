@@ -11,6 +11,8 @@ import {
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
+import { getStudent } from '@/lib/api/students';
+import { useResource } from '@/lib/hooks/use-resource';
 import { useToastStore } from '@/lib/ui/use-toast';
 import ParentsPage from '../page';
 
@@ -107,6 +109,35 @@ describe('The account of a parent', () => {
     expect(changesOf(sent)).toEqual([
       ['PATCH', '/api/parents/salma', { email: 'salma@famille.test' }],
     ]);
+  });
+
+  it('is corrected in the file of its child too, already read in this tab', async () => {
+    let contact = 'salma@ecole.test';
+    school(undefined, {
+      'GET /api/students/lina': () => ({ id: 'lina', parentEmail: contact }),
+    });
+    function ContactOfLina() {
+      const { data } = useResource(['student', 'lina'], (token) => getStudent(token, 'lina'));
+      return <p>Contact de Lina : {data?.parentEmail}</p>;
+    }
+    const user = userEvent.setup();
+    render(
+      <>
+        <ParentsPage />
+        <ContactOfLina />
+      </>,
+      { wrapper: frenchTab() },
+    );
+    await screen.findByRole('list', { name: 'Parents' });
+    await screen.findByText('Contact de Lina : salma@ecole.test');
+    const dialog = await edit(user);
+
+    contact = 'salma@famille.test';
+    await user.clear(dialog.getByLabelText(/E-mail/));
+    await user.type(dialog.getByLabelText(/E-mail/), contact);
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('Contact de Lina : salma@famille.test')).toBeInTheDocument();
   });
 
   it('keeps its address: it cannot be emptied', async () => {

@@ -107,11 +107,12 @@ reconnecter avec un compte de la préprod.
 
 ## 4. Assets & métadonnées (à compléter avant soumission)
 
-- **Icône / splash** : un placeholder Klasso (K blanc sur indigo) est déjà
-  généré dans `assets/` et référencé par `app.json`. Pour la version finale,
-  remplace les fichiers à l'identique (mêmes chemins/tailles) ou relance
-  `node scripts/generate-placeholder-icons.mjs`. Spécs : `icon.png` 1024×1024
-  **opaque** (pas d'alpha pour iOS).
+- **Icônes et écran de lancement** : le livre ouvert du site, blanc sur corail,
+  dessiné par `node scripts/generate-placeholder-icons.mjs` dans `assets/`
+  (stores) et `public/` (version web, sur l'écran d'accueil). Pour un autre dessin, remplace
+  les fichiers aux mêmes chemins et aux mêmes tailles : `app-pictures.test.ts`
+  les vérifie, par exemple `icon.png` en 1024×1024 **opaque** (l'App Store
+  refuse la transparence).
 - **Captures d'écran** (obligatoires) :
   - iOS : 6,7″ (1290×2796) + 5,5″ — depuis le simulateur ou un device.
   - Android : téléphone (≥ 2 captures) + une *feature graphic* 1024×500.
@@ -161,7 +162,7 @@ reconnecter avec un compte de la préprod.
 - [ ] Suppression du compte montrée au contrôle des stores : *Profil → Sécurité → Supprimer mon compte*.
 - [ ] `api.klasso.tn` opérationnel + CORS app OK.
 - [ ] `EAS_PROJECT_ID` configuré.
-- [ ] Icône/splash **définitifs** (remplacer le placeholder).
+- [ ] Icône et écran de lancement vus sur un vrai téléphone (build preview).
 - [ ] Politique de confidentialité en ligne.
 - [ ] Captures d'écran iOS + Android + feature graphic Android.
 - [ ] `eas.json` submit rempli (Apple IDs / service account Google).

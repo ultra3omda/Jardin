@@ -21,6 +21,17 @@ Klasso est **un seul produit SaaS multi-tenant** :
 > direction, ses enseignants et ses parents, sur le **même** site web et la **même** app mobile —
 > les données et le branding (logo, couleurs) étant propres à chaque établissement.
 
+### Mettre Klasso sur un téléphone
+
+En attendant les stores, la version web de l'application s'installe depuis le navigateur. Ouvrir
+`https://app.klasso.tn`, puis :
+
+- **Android (Chrome)** : menu ⋮ → *Ajouter à l'écran d'accueil* → *Installer* ;
+- **iPhone (Safari)** : bouton *Partager* → *Sur l'écran d'accueil*.
+
+Klasso a alors son icône et s'ouvre dans sa propre fenêtre. Les notifications sur l'écran du téléphone
+demandent l'application des stores ; dans la version web, elles se lisent dans l'onglet **Notifs**.
+
 ---
 
 ## 2. Comptes de démonstration
@@ -50,8 +61,8 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 |---|---|---|
 | **Super-admin Klasso** | `support@klasso.tn` (un vrai compte, sans bouton) | Crée et administre les établissements clients, voit les statistiques plateforme (MRR, abonnements), l'audit, les demandes de démo. |
 
-> Sur le téléphone, le premier écran demande le « Code de l'établissement » (`demo-ecole` ou
-> `demo-maternelle`), puis l'adresse e-mail et le mot de passe.
+> Sur le téléphone aussi, l'adresse e-mail et le mot de passe suffisent : Klasso trouve l'établissement.
+> « Saisir le code de l'établissement » (`demo-ecole`, par exemple) montre d'abord son nom et ses couleurs.
 
 ---
 
@@ -66,7 +77,7 @@ Le **super-admin** (`support@klasso.tn`) gère le portefeuille de clients depuis
 4. La direction crée ensuite elle-même les comptes de son équipe et des parents : un par un, ou d'un coup avec **Importer des données**.
 
 Résultat : un **nouvel établissement isolé**, à ses couleurs, accessible sur le même site
-(`/t/<code>/login`) et dans la même app (le code demandé au premier écran). La direction retrouve ces
+(`/t/<code>/login`) et dans la même app (« Saisir le code de l'établissement »). La direction retrouve ces
 adresses, à donner aux familles, dans **Paramètres → Établissement**.
 
 ### Suivre l'activité plateforme

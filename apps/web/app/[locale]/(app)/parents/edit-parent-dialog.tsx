@@ -106,6 +106,7 @@ function useSaveParent(parentId: string, onSaved: () => void) {
       // The files of the children show the name and the address too.
       void queryClient.invalidateQueries({ queryKey: ['parent-relations'] });
       void queryClient.invalidateQueries({ queryKey: ['students'] });
+      void queryClient.invalidateQueries({ queryKey: ['student'] });
       onSaved();
     },
   });

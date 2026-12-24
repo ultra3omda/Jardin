@@ -91,7 +91,7 @@ describe('Diets of the canteen', () => {
     await press('Ali Zouari');
     await press('Supprimer ce régime');
 
-    expect(texts()).toContain('Supprimer le régime de Ali Zouari ?');
+    expect(texts()).toContain("Supprimer le régime d'Ali Zouari ?");
     expect(texts().join()).toContain('La cantine ne verra plus ce régime');
     expect(removals()).toEqual([]);
 

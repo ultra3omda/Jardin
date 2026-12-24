@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -146,8 +146,9 @@ describe('the look of the school', () => {
 });
 
 describe('what is chosen and not saved', () => {
+  const unsaved = () => useUnsavedWork.getState().holders.size;
+
   it('is held: leaving would lose it', async () => {
-    const unsaved = () => useUnsavedWork.getState().holders.size;
     openPage();
     write(await mainColour(), '#123456');
     expect(unsaved()).toBe(1);
@@ -156,6 +157,29 @@ describe('what is chosen and not saved', () => {
 
     await screen.findByText(/est enregistrée/);
     expect(unsaved()).toBe(0);
+  });
+});
+
+describe('what a colleague changes while the page is open', () => {
+  const COLLEAGUES_LOGO = 'https://files.klasso.tn/tenants/t1/logo/colleague.png';
+
+  it('is neither held here nor put back as it was', async () => {
+    let stored = STORED;
+    const asked = openPage({
+      [`GET ${BRANDING}`]: () => stored,
+      [`PATCH ${BRANDING}`]: ({ body }) => ({ ...stored, ...(body as object) }),
+    });
+    await mainColour();
+    stored = { ...STORED, logoUrl: COLLEAGUES_LOGO };
+    await act(() => queryClient.invalidateQueries({ queryKey: ['branding'] }));
+    expect(asked('GET')).toHaveLength(2);
+    expect(useUnsavedWork.getState().holders.size).toBe(0);
+
+    write(await mainColour(), '#123456');
+    await press('Enregistrer');
+
+    await waitFor(() => expect(logoOfTheMenu()).toHaveAttribute('src', COLLEAGUES_LOGO));
+    expect(asked('PATCH')[0]?.body).toEqual({ primaryColor: '#123456' });
   });
 });
 

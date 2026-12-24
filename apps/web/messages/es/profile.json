@@ -43,7 +43,7 @@
   },
   "notifications": {
     "title": "Notificaciones",
-    "intro": "{schoolType, select, kindergarten {Cómo enterarte de las novedades: mensajes, diario del día, ausencias, facturas, anuncios. Siempre aparecen en Klasso.} other {Cómo enterarte de las novedades: mensajes, notas, ausencias, facturas, anuncios. Siempre aparecen en Klasso.}}",
+    "intro": "{schoolType, select, kindergarten {Cómo enterarte de las novedades: mensajes, diario del día, ausencias, facturas, avisos. Siempre aparecen en Klasso.} other {Cómo enterarte de las novedades: mensajes, notas, ausencias, facturas, avisos. Siempre aparecen en Klasso.}}",
     "phone": "Notificaciones en tu teléfono",
     "phoneReady": "Las muestra la aplicación Klasso.",
     "phoneMissing": "Ningún teléfono las recibe todavía. Abre la aplicación Klasso en el tuyo y acepta las notificaciones.",

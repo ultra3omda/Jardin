@@ -97,7 +97,7 @@ describe('the list of evaluations', () => {
     expect(screen.shows('Trimestre 1 · 01/12/2026 · 3 notes')).toBe(true);
     expect(api.calls.map(({ path }) => path)).not.toContain('/api/subjects');
 
-    await screen.press('Saisir les notes de Contrôle 1, CP-A');
+    await screen.press('Saisir les notes de « Contrôle 1 », CP-A');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/(app)/pedagogy/evaluations/[id]',
       params: { id: '1' },
@@ -172,7 +172,7 @@ describe('the list of evaluations', () => {
     const screen = await openList();
 
     expect(screen.shows('Trimestre 1 (clôturé)')).toBe(true);
-    expect(screen.allByRole('button', 'Voir les notes de Contrôle 1, CP-A')).toHaveLength(1);
+    expect(screen.allByRole('button', 'Voir les notes de « Contrôle 1 », CP-A')).toHaveLength(1);
   });
 
   it('points at the evaluation left with marks that are not saved', async () => {
