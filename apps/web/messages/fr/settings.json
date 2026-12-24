@@ -1,0 +1,56 @@
+{
+  "look": {
+    "title": "Apparence",
+    "intro": "Les couleurs, le logo et l'icône que voient les familles et l'équipe.",
+    "loading": "Chargement de l'apparence",
+    "colours": "Couleurs",
+    "coloursIntro": "Celles des écrans et des e-mails de votre établissement.",
+    "main": "Couleur principale",
+    "mainHint": "Les boutons et les liens.",
+    "second": "Couleur secondaire",
+    "secondHint": "Les boutons et les étiquettes moins importants.",
+    "mails": "En-tête des e-mails",
+    "mailsHint": "Le bandeau en haut des e-mails de votre établissement.",
+    "notColour": "Écrivez un # suivi de six chiffres ou lettres de A à F, par exemple #0B7A75.",
+    "pictures": "Logo et icône",
+    "picturesIntro": "{schoolType, select, kindergarten {Des images de {max} Ko au plus. Pas de photo d'enfant : tout le monde peut les voir.} other {Des images de {max} Ko au plus. Pas de photo d'élève : tout le monde peut les voir.}}",
+    "logo": {
+      "title": "Logo",
+      "change": "Changer le logo",
+      "add": "Ajouter un logo",
+      "remove": "Retirer le logo",
+      "file": "Fichier du logo",
+      "notSent": "Le logo n'est pas envoyé.",
+      "format": "Choisissez une image PNG, JPEG ou SVG."
+    },
+    "favicon": {
+      "title": "Icône de l'onglet du navigateur",
+      "change": "Changer l'icône",
+      "add": "Ajouter une icône",
+      "remove": "Retirer l'icône",
+      "file": "Fichier de l'icône",
+      "notSent": "L'icône n'est pas envoyée.",
+      "format": "Choisissez une image PNG, JPEG, SVG ou ICO."
+    },
+    "sent": "Image envoyée. Enregistrez pour l'appliquer.",
+    "tooHeavy": "Choisissez une image de {max} Ko au plus : celle-ci en fait {size}.",
+    "notSaved": "L'apparence de votre établissement n'a pas changé.",
+    "saved": "L'apparence de votre établissement est enregistrée.",
+    "back": "Revenir à l'apparence de Klasso",
+    "backQuestion": "Revenir à l'apparence de Klasso ?",
+    "backText": "Les couleurs, le logo et l'icône de votre établissement sont retirés, pour tout le monde. Il faudra les choisir de nouveau pour les retrouver."
+  },
+  "school": {
+    "title": "Établissement",
+    "intro": "Ce que Klasso sait de votre établissement, et ce qu'il faut donner aux familles et à l'équipe pour y entrer.",
+    "facts": "Informations générales",
+    "language": "Langue des nouveaux comptes",
+    "timeZone": "Fuseau horaire",
+    "reference": "Référence pour le support",
+    "askSupport": "Pour changer le nom ou le type de l'établissement, écrivez à <mail>{email}</mail>.",
+    "changeLook": "Changer l'apparence",
+    "you": "Votre compte",
+    "fullName": "Nom complet",
+    "role": "Rôle"
+  }
+}

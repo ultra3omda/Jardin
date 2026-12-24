@@ -37,6 +37,7 @@ import sales from './sales.json';
 import schedule from './schedule.json';
 import schools from './schools.json';
 import security from './security.json';
+import settings from './settings.json';
 import shell from './shell.json';
 import students from './students.json';
 import subjects from './subjects.json';
@@ -82,6 +83,7 @@ const messages = {
   schedule,
   schools,
   security,
+  settings,
   shell,
   students,
   subjects,

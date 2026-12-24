@@ -1,72 +1,76 @@
 'use client';
 
 import { Building2, Palette, User, type LucideIcon } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { languageTitle } from '@/components/admin/language-title';
+import { ltr } from '@/components/admin/left-to-right';
+import { SchoolAddresses } from '@/components/admin/school-addresses';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link } from '@/i18n/routing';
-import type { TenantType } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
-import { LANGUAGES } from '@/lib/i18n/languages';
 
-const SCHOOL_TYPES: Record<TenantType, string> = {
-  PRIMARY_SCHOOL: 'École primaire',
-  KINDERGARTEN: 'Jardin d’enfants',
-  MIXED: 'Jardin d’enfants et école primaire',
-};
+/** In English, whatever the language of the page. */
+const asNamed = (timeZone: string) => (
+  <bdi dir="ltr" lang="en">
+    {timeZone}
+  </bdi>
+);
+
+const mailTo = (address: ReactNode) => (
+  <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className="underline hover:text-navy-700">
+    {address}
+  </a>
+);
 
 /** What Klasso knows about the school. Its name and its type are changed by the support. */
 export default function EstablishmentPage() {
+  const t = useTranslations('settings');
+  const tFields = useTranslations('fields');
+  const locale = useLocale();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
   if (!user || !tenant) return null;
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader
-        title="Établissement"
-        description="Les informations de votre école, et ce qui la distingue à l’écran."
-      />
+      <PageHeader title={t('school.title')} description={t('school.intro')} />
 
-      <Section icon={Building2} title="Informations générales">
+      <Section icon={Building2} title={t('school.facts')}>
         <Facts
           facts={[
-            ['Nom de l’établissement', tenant.name],
-            ['Type', SCHOOL_TYPES[tenant.type]],
-            ['Langue', LANGUAGES[tenant.locale].name],
-            ['Fuseau horaire', tenant.timezone],
-            ['Identifiant', tenant.slug],
-            ['Référence pour le support', tenant.id],
+            [tFields('schoolName'), tenant.name],
+            [tFields('schoolType'), tFields(`schoolTypes.${tenant.type}`)],
+            [t('school.language'), languageTitle(tenant.locale, locale)],
+            [t('school.timeZone'), asNamed(tenant.timezone)],
+            [t('school.reference'), ltr(tenant.id)],
           ]}
         />
         <p className="border-t bg-paper-50 px-6 py-3 text-xs text-muted-foreground">
-          Pour changer le nom ou le type de l’établissement, écrivez à{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="underline hover:text-navy-700">
-            {SUPPORT_EMAIL}
-          </a>
-          .
+          {t.rich('school.askSupport', { email: SUPPORT_EMAIL, mail: mailTo })}
         </p>
       </Section>
 
-      <Section icon={Palette} title="Apparence">
+      <SchoolAddresses slug={tenant.slug} />
+
+      <Section icon={Palette} title={t('look.title')}>
         <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="text-sm text-muted-foreground">
-            Les couleurs, le logo et l’icône que voient les familles et l’équipe.
-          </p>
+          <p className="text-sm text-muted-foreground">{t('look.intro')}</p>
           <Button asChild variant="outline">
-            <Link href="/settings/branding">Changer l’apparence</Link>
+            <Link href="/settings/branding">{t('school.changeLook')}</Link>
           </Button>
         </div>
       </Section>
 
-      <Section icon={User} title="Compte administrateur">
+      <Section icon={User} title={t('school.you')}>
         <Facts
           facts={[
-            ['Nom complet', `${user.firstName} ${user.lastName}`],
-            ['Email', user.email],
-            ['Rôle', user.role === 'SCHOOL_ADMIN' ? 'Administrateur' : user.role],
+            [t('school.fullName'), `${user.firstName} ${user.lastName}`],
+            [tFields('email'), ltr(user.email)],
+            [t('school.role'), tFields('roles.SCHOOL_ADMIN')],
           ]}
         />
       </Section>
@@ -92,7 +96,7 @@ function Section({ icon: Icon, title, children }: SectionProps) {
   );
 }
 
-function Facts({ facts }: { facts: readonly (readonly [name: string, value: string])[] }) {
+function Facts({ facts }: { facts: readonly (readonly [name: string, value: ReactNode])[] }) {
   return (
     <dl className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
       {facts.map(([name, value]) => (

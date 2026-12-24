@@ -1,6 +1,7 @@
 'use client';
 
-import { changedFields, isHexColor, type TenantBrand } from '@ecole-saas/shared';
+import { changedFields, isHexColor, onlyChanged, type TenantBrand } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -10,19 +11,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ColorInput } from '@/components/ui/color-input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useChangeBranding } from '@/lib/api/branding';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
-import { LogoUploader } from './logo-uploader';
+import { LARGEST_KB, LogoUploader } from './logo-uploader';
 
 /** `primaryHover` is not offered: nothing is painted with it. */
 const COLOURS = [
-  ['primaryColor', 'Couleur principale', 'Les boutons et les liens.'],
-  ['secondaryColor', 'Couleur secondaire', 'Les boutons et les étiquettes moins importants.'],
-  ['emailHeaderColor', 'En-tête des e-mails', 'Le bandeau en haut des e-mails de votre école.'],
-] as const satisfies readonly (readonly [keyof TenantBrand, string, string])[];
-
-const NOT_A_COLOUR = 'Écrivez un # suivi de six chiffres ou lettres de A à F, par exemple #0B7A75.';
-const BACK_TO_KLASSO = 'Revenir à l’apparence de Klasso';
+  ['primaryColor', 'main'],
+  ['secondaryColor', 'second'],
+  ['emailHeaderColor', 'mails'],
+] as const satisfies readonly (readonly [keyof TenantBrand, string])[];
 
 /** The colours and the pictures of the school. What is saved applies at once. */
 export function BrandingForm({ stored }: { stored: TenantBrand }) {
@@ -30,17 +29,18 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
   const [isChecked, setIsChecked] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const change = useChangeBranding();
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('settings.look');
+  const tCommon = useTranslations('common');
 
   const set = (part: Partial<TenantBrand>) => setBrand((before) => ({ ...before, ...part }));
   const changed = changedFields(stored, brand);
+  useUnsavedChanges(changed.length > 0, change.isPending);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setIsChecked(true);
     if (!COLOURS.every(([field]) => isHexColor(brand[field]))) return;
-    const changes = Object.fromEntries(changed.map((field) => [field, brand[field]]));
-    change.mutate(changes, { onSuccess: setBrand });
+    change.mutate(onlyChanged(brand, changed), { onSuccess: setBrand });
   }
 
   const backToKlasso = () =>
@@ -50,22 +50,22 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
     <form onSubmit={submit} noValidate className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle as="h2">Couleurs</CardTitle>
-          <CardDescription>Celles des écrans et des e-mails de votre école.</CardDescription>
+          <CardTitle as="h2">{t('colours')}</CardTitle>
+          <CardDescription>{t('coloursIntro')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {COLOURS.map(([field, label, hint]) => (
+            {COLOURS.map(([field, colour]) => (
               <FormField
                 key={field}
-                label={label}
-                hint={hint}
-                error={isChecked && !isHexColor(brand[field]) ? NOT_A_COLOUR : null}
+                label={t(colour)}
+                hint={t(`${colour}Hint`)}
+                error={isChecked && !isHexColor(brand[field]) ? t('notColour') : null}
               >
                 <ColorInput
                   value={brand[field]}
-                  onChange={(colour) => set({ [field]: colour })}
-                  pickerLabel={`${label} (sélecteur visuel)`}
+                  onChange={(chosen) => set({ [field]: chosen })}
+                  pickerLabel={tCommon('colourPickerOf', { label: t(colour) })}
                 />
               </FormField>
             ))}
@@ -75,10 +75,8 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
 
       <Card>
         <CardHeader>
-          <CardTitle as="h2">Logo et icône</CardTitle>
-          <CardDescription>
-            {`Des images de 500 Ko au plus. Pas de photo d’${terms.student.toLowerCase()} : tout le monde peut les voir.`}
-          </CardDescription>
+          <CardTitle as="h2">{t('pictures')}</CardTitle>
+          <CardDescription>{t('picturesIntro', { max: LARGEST_KB })}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <LogoUploader kind="logo" url={brand.logoUrl} onChange={(logoUrl) => set({ logoUrl })} />
@@ -90,10 +88,10 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
         </CardContent>
       </Card>
 
-      <NotSaved what="L’apparence de votre école n’a pas changé." error={change.error} />
+      <NotSaved what={t('notSaved')} error={change.error} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={change.isPending}>
-          {change.isPending ? 'Enregistrement…' : 'Enregistrer'}
+          {tCommon(change.isPending ? 'saving' : 'save')}
         </Button>
         <Button
           type="button"
@@ -101,19 +99,17 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
           disabled={change.isPending}
           onClick={() => setIsAsking(true)}
         >
-          {BACK_TO_KLASSO}
+          {t('back')}
         </Button>
         <p role="status" className="text-sm text-ink-500">
-          {change.isSuccess &&
-            changed.length === 0 &&
-            'L’apparence de votre école est enregistrée.'}
+          {change.isSuccess && changed.length === 0 && t('saved')}
         </p>
       </div>
       <ConfirmDialog
         open={isAsking}
-        title={`${BACK_TO_KLASSO} ?`}
-        description="Les couleurs, le logo et l’icône de votre école sont retirés, pour tout le monde. Il faudra les choisir de nouveau pour les retrouver."
-        confirmLabel={BACK_TO_KLASSO}
+        title={t('backQuestion')}
+        description={t('backText')}
+        confirmLabel={t('back')}
         destructive
         loading={change.isPending}
         onConfirm={backToKlasso}

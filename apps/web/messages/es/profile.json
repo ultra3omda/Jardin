@@ -18,5 +18,50 @@
     "password": "Tu contraseña actual",
     "confirm": "Eliminar mi cuenta",
     "running": "Eliminando…"
+  },
+  "title": "Mi perfil",
+  "intro": "Tus datos, tu contraseña, tus notificaciones y los dispositivos donde tu cuenta está abierta.",
+  "identity": {
+    "title": "Datos personales",
+    "intro": "Tu nombre y tu idioma.",
+    "language": "Idioma",
+    "languageHint": "Para las páginas de Klasso, y para los correos y las notificaciones que recibes.",
+    "askDirection": "Para cambiar de dirección, pídelo a la dirección de tu centro.",
+    "askSupport": "Para cambiar de dirección, escribe a <ltr>{email}</ltr>.",
+    "notSaved": "Tus datos no están guardados.",
+    "saved": "Tus datos están guardados."
+  },
+  "password": {
+    "title": "Contraseña",
+    "intro": "Una contraseña nueva cierra la sesión en todos tus dispositivos, incluido este.",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "again": "Confirma la contraseña",
+    "hint": "Al menos {min} caracteres.",
+    "change": "Cambiar la contraseña",
+    "notChanged": "Tu contraseña no ha cambiado."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "intro": "{schoolType, select, kindergarten {Cómo enterarte de las novedades: mensajes, diario del día, ausencias, facturas, anuncios. Siempre aparecen en Klasso.} other {Cómo enterarte de las novedades: mensajes, notas, ausencias, facturas, anuncios. Siempre aparecen en Klasso.}}",
+    "phone": "Notificaciones en tu teléfono",
+    "phoneReady": "Las muestra la aplicación Klasso.",
+    "phoneMissing": "Ningún teléfono las recibe todavía. Abre la aplicación Klasso en el tuyo y acepta las notificaciones.",
+    "email": "Notificaciones por correo",
+    "emailTo": "Se envían a la dirección de tu cuenta.",
+    "notSaved": "Tu elección no está guardada."
+  },
+  "data": {
+    "title": "Mis datos",
+    "intro": "Descarga lo que Klasso guarda sobre ti, o elimina tu cuenta.",
+    "download": "Descargar mis datos",
+    "family": "Un archivo con los hijos vinculados a tu cuenta, tus citas, las facturas de tus hijos y sus pagos, tu ficha y tus preferencias, los mensajes que has enviado, tus notificaciones, tus conexiones y tus últimas acciones. No incluye el expediente escolar de tus hijos: pide una copia al centro.",
+    "employee": "Un archivo con tus contratos, tus permisos y tus nóminas, tu ficha y tus preferencias, los mensajes que has enviado, tus notificaciones, tus conexiones y tus últimas acciones. No incluye lo que has escrito para el centro: pide una copia a la dirección.",
+    "others": "Un archivo con tu ficha y tus preferencias, los mensajes que has enviado, tus notificaciones, tus conexiones y tus últimas acciones.",
+    "notDownloaded": "Tus datos no se han descargado.",
+    "file": "mis-datos-klasso-{day}",
+    "saved": "Tus datos están en el archivo <ltr>{file}</ltr>.",
+    "closing": "Eliminación de la cuenta",
+    "closingText": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso."
   }
 }
