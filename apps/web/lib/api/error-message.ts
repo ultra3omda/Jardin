@@ -1,14 +1,23 @@
 import { DEFAULT_LOCALE, namedRefusal, refusalSentence, type Locale } from '@ecole-saas/shared';
 import refusals from '@ecole-saas/shared/refusals/fr.json';
+import inNursery from '@ecole-saas/shared/refusals/nursery/fr.json';
 
 import errors from '@/messages/fr/errors.json';
 
 import { ApiError, NO_ANSWER_STATUS } from './api-error';
 
-const FRENCH = { ...errors, codes: refusals };
+const FRENCH = { ...errors, codes: refusals, inNursery };
 
 /** The `errors` namespace of the translations, in any language. */
 export type ErrorTexts = typeof FRENCH;
+
+/** Whoever reads the sentence: in a nursery, it speaks of children, groups and educators. */
+interface Reader {
+  texts: ErrorTexts;
+  language: Locale;
+  isNursery: boolean;
+}
+const IN_FRENCH: Reader = { texts: FRENCH, language: DEFAULT_LOCALE, isNursery: false };
 
 type Failure = Pick<ApiError, 'status' | 'code' | 'body'>;
 
@@ -23,21 +32,24 @@ export function errorMessage(
   error: unknown,
   texts: ErrorTexts = FRENCH,
   language: Locale = DEFAULT_LOCALE,
+  isNursery = false,
 ): string {
-  return error instanceof ApiError ? failureMessage(error, texts, language) : texts.generic;
+  if (!(error instanceof ApiError)) return texts.generic;
+  return failureMessage(error, { texts, language, isNursery });
 }
 
 /** The error of a failed call. Its `message` can be shown as it is, in French. */
 export function apiFailure(status: number, code?: string, body?: unknown): ApiError {
-  const message = failureMessage({ status, code, body }, FRENCH, DEFAULT_LOCALE);
+  const message = failureMessage({ status, code, body }, IN_FRENCH);
   return new ApiError(status, message, code, body);
 }
 
-function failureMessage(failure: Failure, texts: ErrorTexts, language: Locale): string {
+function failureMessage(failure: Failure, { texts, language, isNursery }: Reader): string {
   const { status, code = '', body } = failure;
+  const sentences = isNursery ? { ...texts.codes, ...texts.inNursery } : texts.codes;
   return (
-    namedRefusal(language, code, body) ??
-    refusalSentence(texts.codes, code) ??
+    namedRefusal(language, code, body, isNursery) ??
+    refusalSentence(sentences, code) ??
     writtenForUsers(failure) ??
     familyMessage(code, texts) ??
     statusMessage(status, texts)

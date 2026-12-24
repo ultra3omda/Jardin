@@ -23,6 +23,9 @@ const BODIES: Record<(typeof NAMED_REFUSALS)[number], object> = {
   ACCOUNT_DEACTIVATED: { role: 'PARENT' },
 };
 
+/** All of it at once. */
+const BODY = { conflict, studentCount: 24, date: '2027-03-01', role: 'TEACHER' };
+
 describe('namedRefusal', () => {
   it('names the other lesson in the words of the reader', () => {
     const say = (language: Locale) =>
@@ -55,6 +58,20 @@ describe('namedRefusal', () => {
     expect(namedRefusal('fr', 'ACCOUNT_DEACTIVATED', { role: 'SCHOOL_ADMIN' })).toContain(
       'Contactez le support',
     );
+  });
+
+  it('speaks of children, groups and educators in a nursery', () => {
+    const say = (language: Locale, code: string) => namedRefusal(language, code, BODY, true);
+
+    expect(say('fr', 'CLASS_NOT_EMPTY')).toBe(
+      'Enfants encore dans ce groupe : 24. Changez-les de groupe avant de le supprimer.',
+    );
+    expect(say('en', 'EMAIL_ALREADY_USED')).toContain('an educator account');
+    expect(say('ar', 'TEACHER_ALREADY_TEACHING')).toContain('نشاط');
+    expect(say('es', 'ROLL_CALL_NOT_TAKEN')).toContain('grupo');
+    expect(
+      NAMED_REFUSALS.filter((code) => /élève|classe|enseign/i.test(say('fr', code) ?? 'classe')),
+    ).toEqual([]);
   });
 
   it.each(NAMED_REFUSALS)('says %s in each language, in its own words', (code) => {

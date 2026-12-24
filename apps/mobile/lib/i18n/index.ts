@@ -126,4 +126,9 @@ export function speakAsIn(school: TenantType | undefined): void {
   i18n.setDefaultNamespace(school === 'KINDERGARTEN' ? 'nursery' : 'translation');
 }
 
+/** Whether the texts are now those of a nursery. */
+export function speaksAsANursery(): boolean {
+  return i18n.options.defaultNS === 'nursery';
+}
+
 export default i18n;

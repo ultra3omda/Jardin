@@ -20,7 +20,8 @@ Les phrases des refus de l'API sont communes au site et à l'application :
 `packages/shared/src/refusals/<langue>.json`, une phrase par `code`. Un nouveau code y a sa phrase dans
 les quatre langues ; un test de l'API le vérifie. Un refus qui nomme quelqu'un, une classe ou un jour
 s'écrit dans `packages/shared/src/named-refusals-texts.ts`, et l'API envoie ce qu'il nomme à côté du
-code.
+code. Un refus qui parle d'élèves, de classes ou d'enseignants a sa seconde phrase, pour un jardin
+d'enfants, sous le même code dans `refusals/nursery/<langue>.json`.
 
 L'API écrit elle-même ce que le site et l'application se contentent de montrer, dans la langue de la
 personne qui lit :

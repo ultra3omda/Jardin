@@ -1,6 +1,9 @@
 /** A nursery has children, groups and educators, where a school has pupils, classes and teachers. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 
+import refusals from '@ecole-saas/shared/refusals/fr.json';
+
+import { refusalText } from '@/lib/api/refusal-text';
 import { useAuthStore } from '@/lib/auth/store';
 import type { TenantType } from '@/lib/auth/types';
 import i18n from '@/lib/i18n';
@@ -93,6 +96,17 @@ describe('the words of a nursery', () => {
     openSchool('KINDERGARTEN');
     useAuthStore.getState().clear();
     expect(i18n.t('students.title')).toBe('Élèves');
+  });
+
+  it('are those of the refusals too', () => {
+    const say = (code: string, rest = {}) => refusalText(409, code, { code, ...rest });
+    openSchool('PRIMARY_SCHOOL');
+    expect(say('CLASS_NOT_FOUND')).toBe("Cette classe n'existe pas ou a été supprimée.");
+
+    openSchool('KINDERGARTEN');
+    expect(say('CLASS_NOT_FOUND')).toBe("Ce groupe n'existe pas ou a été supprimé.");
+    expect(say('CLASS_NOT_EMPTY', { studentCount: 3 })).toMatch(/^Enfants encore dans ce groupe/);
+    expect(say('IMPORT_BUSY')).toBe(refusals.IMPORT_BUSY);
   });
 
   it('leave the other texts as they are', () => {
