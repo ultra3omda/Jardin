@@ -196,6 +196,8 @@ describe('a new evaluation', () => {
 
     await user.selectOptions(dialog().getByLabelText(/Matière/), 'm');
     await user.type(dialog().getByLabelText(/Titre/), 'Tables de 7');
+    await user.clear(dialog().getByLabelText(/Barème/));
+    await user.type(dialog().getByLabelText(/Barème/), '7,5');
     await user.click(dialog().getByRole('button', { name: 'Créer' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -209,7 +211,7 @@ describe('a new evaluation', () => {
           gradePeriodId: 't2',
           title: 'Tables de 7',
           date: '2027-02-10',
-          maxScore: 20,
+          maxScore: 7.5,
         },
       },
     ]);
@@ -232,12 +234,13 @@ describe('a new evaluation', () => {
     const { sent } = fakeGradebook(school([]));
     const user = await openForm();
 
+    await user.clear(dialog().getByLabelText(/Barème/));
     await user.click(dialog().getByRole('button', { name: 'Créer' }));
 
     await dialog().findAllByRole('alert');
-    for (const label of [/Classe/, /Matière/, /Titre/]) {
+    for (const label of [/Classe/, /Matière/, /Titre/, /Barème/]) {
       expect(dialog().getByLabelText(label)).toHaveAccessibleDescription(
-        'Ce champ est obligatoire.',
+        /Ce champ est obligatoire\.$/,
       );
     }
     expect(sent).toEqual([]);
@@ -257,14 +260,17 @@ describe('correcting an evaluation', () => {
     });
     const user = await openCorrection(dictation());
     const title = dialog().getByLabelText(/Titre/);
+    const scale = dialog().getByLabelText(/Barème/);
 
     await user.clear(title);
     await user.type(title, 'Dictée 5');
+    await user.clear(scale);
+    await user.type(scale, '12,5');
     await user.click(dialog().getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent.map(({ body }) => body)).toEqual([
-      { title: 'Dictée 5', date: '2027-02-02', maxScore: 10 },
+      { title: 'Dictée 5', date: '2027-02-02', maxScore: 12.5 },
     ]);
   });
 

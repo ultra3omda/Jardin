@@ -80,12 +80,18 @@ describe('Infirmerie', () => {
     await choosePupil(user);
     await user.type(screen.getByLabelText('Date et heure'), '2026-12-24T10:15');
     await user.type(screen.getByLabelText('Motif'), 'Chute');
+    await user.type(screen.getByLabelText('Température (°C)'), '37,8');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({
       method: 'POST',
-      body: { studentId: 's1', visitedAt: '2026-12-24T06:15:00.000Z', reason: 'Chute' },
+      body: {
+        studentId: 's1',
+        visitedAt: '2026-12-24T06:15:00.000Z',
+        reason: 'Chute',
+        temperature: 37.8,
+      },
     });
   });
 
@@ -99,6 +105,7 @@ describe('Infirmerie', () => {
     expect(screen.queryByRole('combobox', { name: 'Élève' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
+    expect(screen.getByLabelText('Température (°C)')).toHaveValue('38,5');
     await user.clear(screen.getByLabelText('Température (°C)'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 

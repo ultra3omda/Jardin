@@ -50,10 +50,10 @@ readsInArabic('A new subject, sent with nothing right', {
   open: async (user) => {
     await user.click((await screen.findAllByRole('button'))[0] as HTMLElement);
     const dialog = within(await screen.findByRole('dialog'));
-    const [, emoji, levels] = dialog.getAllByRole('textbox');
+    const [, emoji, coefficient, levels] = dialog.getAllByRole('textbox');
     await user.type(emoji as HTMLElement, 'رياضيات كثيرة');
     await user.type(levels as HTMLElement, 'ث'.repeat(31));
-    await user.clear(dialog.getByRole('spinbutton'));
+    await user.clear(coefficient as HTMLElement);
     await pressLast(user, dialog);
     await dialog.findAllByRole('alert');
   },

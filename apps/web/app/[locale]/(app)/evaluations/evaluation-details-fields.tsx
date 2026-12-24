@@ -1,16 +1,22 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { UseFormRegisterReturn } from 'react-hook-form';
+import type { ControllerRenderProps, UseFormRegisterReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import type { EvaluationDetailsValues } from '@/lib/validation/gradebook.schemas';
 
 type DetailName = keyof EvaluationDetailsValues;
+/** The same for a new test, whose form asks for more. */
+type Scale = Pick<
+  ControllerRenderProps<EvaluationDetailsValues, 'maxScore'>,
+  'name' | 'value' | 'onChange' | 'onBlur' | 'ref'
+>;
 
 interface EvaluationDetailsFieldsProps {
-  fields: Record<DetailName, UseFormRegisterReturn>;
+  fields: Record<'title' | 'date', UseFormRegisterReturn> & { maxScore: Scale };
   errors: Partial<Record<DetailName, { message?: string }>>;
   dateHint?: string;
   /** Why the scale cannot change any more, when it cannot. */
@@ -39,10 +45,8 @@ export function EvaluationDetailsFields({
         hint={scaleLock ?? t('scaleHint')}
         error={errors.maxScore?.message}
       >
-        <Input
+        <NumberInput
           required
-          type="number"
-          step="any"
           readOnly={Boolean(scaleLock)}
           className="read-only:bg-muted"
           {...fields.maxScore}

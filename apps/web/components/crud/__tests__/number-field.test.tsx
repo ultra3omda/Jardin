@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form';
 import { expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
+import type { Locale } from '@/i18n';
+import { inLocale } from '@/lib/test-utils/in-locale';
 
 import { NumberField } from '../number-field';
 
@@ -14,7 +16,7 @@ interface Values {
 const LABEL = 'Salaire (TND)';
 
 /** Opens a form on a salary; `send` receives what the form holds. */
-function openForm(salary?: number) {
+function openForm(salary?: number, locale: Locale = 'fr') {
   const send = vi.fn();
   const Page = () => {
     const form = useForm<Values>({ defaultValues: { salary } });
@@ -30,7 +32,7 @@ function openForm(salary?: number) {
       </Form>
     );
   };
-  render(<Page />);
+  render(inLocale(<Page />, locale));
   return { send, user: userEvent.setup(), field: screen.getByLabelText(LABEL) };
 }
 
@@ -76,6 +78,15 @@ it('holds nothing, not zero, once it is cleared', async () => {
 
   expect(send).toHaveBeenCalledWith(null);
   expect(field).toHaveValue('');
+});
+
+it.each([
+  ['fr', '37,5'],
+  ['en', '37.5'],
+  ['es', '37,5'],
+  ['ar', '37,5'],
+] as const)('is shown in %s as this language writes it', (locale, shown) => {
+  expect(openForm(37.5, locale).field).toHaveValue(shown);
 });
 
 it('is emptied with its form', async () => {

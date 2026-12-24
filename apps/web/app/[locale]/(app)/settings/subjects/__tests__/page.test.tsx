@@ -156,7 +156,7 @@ describe('the subject form', () => {
     await press(user, 'Nouvelle matière');
     await user.type(screen.getByLabelText(/Nom/), '  Musique ');
     await user.clear(screen.getByLabelText(/Coefficient/));
-    await user.type(screen.getByLabelText(/Coefficient/), '2.5');
+    await user.type(screen.getByLabelText(/Coefficient/), '2,5');
     await user.type(levels(), 'CP, CE1 ، CP,, CE2');
     const add = screen.getByRole('button', { name: 'Créer' });
     await user.click(add);

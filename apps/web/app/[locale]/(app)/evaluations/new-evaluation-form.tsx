@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { OptionsByYear } from '@/components/grades/options-by-year';
@@ -46,17 +46,14 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
   const { day } = useFormats();
   const evaluation = useNewEvaluation(props);
   const { form, term, save, isSaving, error } = evaluation;
-  const { register, formState } = form;
+  const { register, control, formState } = form;
+  const { field: maxScore } = useController({ control, name: 'maxScore' });
 
   return (
     <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
       <ClassSubjectAndTerm {...props} {...evaluation} />
       <EvaluationDetailsFields
-        fields={{
-          title: register('title'),
-          date: register('date'),
-          maxScore: register('maxScore', { valueAsNumber: true }),
-        }}
+        fields={{ title: register('title'), date: register('date'), maxScore }}
         errors={formState.errors}
         dateHint={
           term && isOutside(form.watch('date'), term)

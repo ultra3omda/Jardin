@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/crud/number-field';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import {
   Form,
@@ -14,6 +15,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   infirmaryVisitSchema,
@@ -24,6 +26,9 @@ import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+
+/** Shown in the empty field, to say that a decimal is welcome. */
+const USUAL_TEMPERATURE = 37.5;
 
 export interface InfirmaryVisitFormProps {
   defaultValues?: Partial<InfirmaryVisitValues>;
@@ -46,6 +51,7 @@ export function InfirmaryVisitForm({
   const t = useSchoolTexts('health');
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
+  const { mark } = useFormats();
   const form = useForm<InfirmaryVisitValues>({
     resolver: useSchemaResolver(infirmaryVisitSchema),
     defaultValues: {
@@ -115,31 +121,11 @@ export function InfirmaryVisitForm({
             </FormItem>
           )}
         />
-        <FormField
+        <NumberField
           control={form.control}
           name="temperature"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('temperature')}</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  step="0.1"
-                  min={30}
-                  max={45}
-                  placeholder="37.5"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  value={field.value ?? ''}
-                  onChange={(e) =>
-                    field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)
-                  }
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('temperature')}
+          placeholder={mark(USUAL_TEMPERATURE)}
         />
         <FormField
           control={form.control}

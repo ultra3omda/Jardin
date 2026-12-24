@@ -1,12 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { NumberInput } from '@/components/ui/number-input';
 import { useCreateSubject, useUpdateSubject, type SchoolSubject } from '@/lib/api/subjects';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
@@ -87,7 +88,7 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
 function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.Element {
   const t = useTranslations('subjects');
   const tField = useTranslations('fields');
-  const { register } = form;
+  const { register, control } = form;
   const { errors } = form.formState;
   return (
     <>
@@ -97,21 +98,19 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
       <FormField label={t('emoji')} hint={t('emojiHint')} error={errors.emoji?.message}>
         <Input id="subject-emoji" placeholder="📐" {...register('emoji')} />
       </FormField>
-      <FormField
-        label={t('coefficient')}
-        hint={t('coefficientHint')}
-        error={errors.coefficient?.message}
-      >
-        <Input
-          id="subject-coeff"
-          required
-          type="number"
-          min={1}
-          max={10}
-          step="any"
-          {...register('coefficient', { valueAsNumber: true })}
-        />
-      </FormField>
+      <Controller
+        control={control}
+        name="coefficient"
+        render={({ field }) => (
+          <FormField
+            label={t('coefficient')}
+            hint={t('coefficientHint')}
+            error={errors.coefficient?.message}
+          >
+            <NumberInput id="subject-coeff" required {...field} />
+          </FormField>
+        )}
+      />
       <FormField label={t('levelsField')} hint={t('levelsHint')} error={errors.levels?.message}>
         <Input id="subject-levels" placeholder={t('levelsExample')} {...register('levels')} />
       </FormField>

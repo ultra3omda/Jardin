@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -62,7 +62,8 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
   const { evaluation, onClose } = props;
   const { className, subjectName, gradePeriodName, gradeCount: count } = evaluation;
   const { form, save, isSaving, error } = useEditEvaluation(props);
-  const { register, formState } = form;
+  const { register, control, formState } = form;
+  const { field: maxScore } = useController({ control, name: 'maxScore' });
 
   return (
     <Modal
@@ -74,11 +75,7 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
     >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <EvaluationDetailsFields
-          fields={{
-            title: register('title'),
-            date: register('date'),
-            maxScore: register('maxScore', { valueAsNumber: true }),
-          }}
+          fields={{ title: register('title'), date: register('date'), maxScore }}
           errors={formState.errors}
           scaleLock={count > 0 ? t('scaleLocked', { count }) : undefined}
         />

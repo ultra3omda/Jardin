@@ -27,10 +27,10 @@ function tooBig({ type, maximum, inclusive }: z.ZodTooBigIssue, t: Texts): strin
 }
 
 function wrongType({ expected, received }: z.ZodInvalidTypeIssue, t: Texts): string {
+  if (received === 'undefined' || received === 'null') return t('required');
   if (expected === 'integer') return t('wholeNumber');
-  // A number field left empty is a number too for the browser: « not a number ».
-  if (expected === 'number') return t('number');
-  return received === 'undefined' || received === 'null' ? t('required') : t('invalid');
+  // Left empty, a field for numbers of the browser holds one too: « not a number ».
+  return expected === 'number' ? t('number') : t('invalid');
 }
 
 /** Says what is wrong with a field, and what to do, in the language of the page. */

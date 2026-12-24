@@ -22,7 +22,7 @@ export const infirmaryVisitSchema = z.object({
   visitedAt: z.string().min(1),
   reason: z.string().min(1).max(2000),
   treatment: z.string().max(2000).optional(),
-  temperature: z.coerce.number().min(30).max(45).optional(),
+  temperature: z.number().min(30).max(45).nullish(),
   outcome: z.enum(OUTCOMES).optional(),
 });
 export type InfirmaryVisitValues = z.infer<typeof infirmaryVisitSchema>;
