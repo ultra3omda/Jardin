@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { WrittenText } from '@/components/ui/written-text';
-import type { CancelledPayslip, Payslip, PayslipLine } from '@/lib/api/hr';
+import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/lib/api/hr';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
@@ -16,8 +16,6 @@ interface Props {
   /** What can be done with a line, on its right. */
   lineAction?: (line: PayslipLine) => ReactNode;
 }
-
-const light = (words: ReactNode) => <span className="text-xs text-muted-foreground">{words}</span>;
 
 /** What a payslip says, for the direction and for its employee. */
 export function PayslipSheet({ payslip, lineAction }: Props) {
@@ -36,18 +34,14 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
         <table aria-label={t('payslips.detail')} className="w-full text-sm">
           <tbody>
             <Row label={t('contracts.baseSalary')} amount={amount(baseSalary)} />
-            {components.map((line) => {
-              const isDeduction = line.kind === 'DEDUCTION';
-              const text = isDeduction ? 'payslips.deductionLine' : 'payslips.earningLine';
-              return (
-                <Row
-                  key={line.id}
-                  label={t.rich(text, { label: line.label, light })}
-                  amount={(isDeduction ? taken : added)(line.amount)}
-                  action={lineAction?.(line)}
-                />
-              );
-            })}
+            {components.map((line) => (
+              <Row
+                key={line.id}
+                label={<LineName line={line} />}
+                amount={(line.kind === 'DEDUCTION' ? taken : added)(line.amount)}
+                action={lineAction?.(line)}
+              />
+            ))}
             <Row label={t('payslips.gross')} amount={amount(grossSalary)} />
             <Row label={t('payslips.deductions')} amount={amount(totalDeductions)} />
             <Row
@@ -62,6 +56,26 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
       </div>
       <p className="text-xs text-ink-500">{t('payslips.legal')}</p>
     </div>
+  );
+}
+
+const LINES = {
+  EARNING: 'payslips.earningLine',
+  DEDUCTION: 'payslips.deductionLine',
+} as const satisfies Record<PayslipLineKind, string>;
+
+const light = (words: ReactNode) => <span className="text-xs text-muted-foreground">{words}</span>;
+
+/** « Prime (gain) »: what a line is for, and what it does to the pay. */
+function LineName({ line: { label, kind } }: { line: PayslipLine }) {
+  const t = useTranslations('hr');
+  const text: (typeof LINES)[PayslipLineKind] | undefined = LINES[kind];
+  if (text) return t.rich(text, { label, light });
+  // A kind that is newer than this page shows its code.
+  return (
+    <>
+      {label} {light(`(${kind})`)}
+    </>
   );
 }
 
