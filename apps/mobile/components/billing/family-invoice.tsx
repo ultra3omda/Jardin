@@ -1,0 +1,56 @@
+import { useTranslation } from 'react-i18next';
+import { Text, View } from 'react-native';
+
+import { colors } from '@klasso/ui-mobile';
+import { invoicePdfPath, type Invoice } from '@/lib/api/billing';
+import { useSchoolTimeZone } from '@/lib/api/school-day';
+import { methodName, numberOf, paymentDay } from '@/lib/billing/invoice-words';
+import { listOf } from '@/lib/i18n/punctuation';
+import { formatAmount } from '@/lib/school/money';
+import { InvoiceCard } from './invoice-card';
+import { PdfButton } from './pdf-button';
+import { ReceiptButton } from './receipt-button';
+
+/** An invoice as a family reads it: what the school received for it, and its documents. */
+export function FamilyInvoice({ invoice }: { invoice: Invoice }) {
+  const { t } = useTranslation();
+  const label = t('payments.download');
+  return (
+    <InvoiceCard invoice={invoice}>
+      <View style={{ gap: 12, marginTop: 12 }}>
+        {invoice.payments.length > 0 ? <PaymentsReceived invoice={invoice} /> : null}
+        <PdfButton
+          path={invoicePdfPath(invoice.id)}
+          fileName={`facture-${invoice.number ?? invoice.id}.pdf`}
+          label={label}
+          spoken={t('common.labelled', { label, value: numberOf(invoice) })}
+          notDownloaded={t('payments.notDownloaded')}
+        />
+      </View>
+    </InvoiceCard>
+  );
+}
+
+function PaymentsReceived({ invoice }: { invoice: Invoice }) {
+  const { t } = useTranslation();
+  const zone = useSchoolTimeZone();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink[900] }}>
+        {t('payments.history')}
+      </Text>
+      {invoice.payments.map((payment) => (
+        <View key={payment.id} style={{ gap: 8 }}>
+          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
+            {listOf([
+              formatAmount(payment.amount, invoice.currency),
+              methodName(payment.method),
+              paymentDay(payment, zone),
+            ])}
+          </Text>
+          <ReceiptButton invoice={invoice} payment={payment} />
+        </View>
+      ))}
+    </View>
+  );
+}
