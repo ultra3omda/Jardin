@@ -1,6 +1,6 @@
 {
   "account": "Informations du compte",
-  "email": "Email",
+  "email": "E-mail",
   "firstName": "Prénom",
   "lastName": "Nom",
   "role": "Rôle",
@@ -27,5 +27,27 @@
   },
   "signOutTitle": "Déconnexion",
   "signOutQuestion": "Voulez-vous vraiment vous déconnecter ?",
-  "version": "Klasso, version {{version}}"
+  "version": "Klasso, version {{version}}",
+  "security": "Sécurité",
+  "mailsIn": "Vos e-mails et vos notifications arrivent en {{language}}.",
+  "receiveSo": "Les recevoir dans cette langue",
+  "password": {
+    "change": "Changer le mot de passe",
+    "text": "Tous vos appareils seront ensuite déconnectés, celui-ci compris.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "again": "Confirmez le mot de passe",
+    "hint": "Au moins {{min}} caractères.",
+    "missing": "Écrivez votre mot de passe actuel.",
+    "tooShort": "Écrivez au moins {{min}} caractères.",
+    "different": "Les deux mots de passe sont différents.",
+    "show": "Afficher les mots de passe",
+    "hide": "Masquer les mots de passe"
+  },
+  "closing": {
+    "question": "Supprimer votre compte ?",
+    "text": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso. Vos rendez-vous à venir seront annulés. Votre établissement garde les dossiers scolaires et les factures où votre nom figure.",
+    "password": "Votre mot de passe actuel",
+    "confirm": "Supprimer mon compte"
+  }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { chosenLanguage } from '@ecole-saas/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useLocale } from 'next-intl';
@@ -23,7 +24,7 @@ import { locales, type Locale } from '@/i18n';
 import { useSaveProfile } from '@/lib/api/profile';
 import type { AuthUser, UserRole } from '@/lib/auth/types';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
-import { chosenLanguage, LANGUAGES } from '@/lib/i18n/languages';
+import { LANGUAGES } from '@/lib/i18n/languages';
 
 const NAME_MAX_LENGTH = 100;
 

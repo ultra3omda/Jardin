@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { chosenLanguage } from '@ecole-saas/shared';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -15,13 +16,27 @@ import { demoLogin, type DemoPersona } from '@/lib/api/demo-login';
 import { interpretDemoError, interpretLoginError, type LoginFailure } from '@/lib/auth/login-flow';
 import { pathAfterLogin } from '@/lib/auth/return-path';
 import { saveTenantSlug } from '@/lib/auth/secure-storage';
-import { useAuthStore } from '@/lib/auth/store';
+import { useAuthStore, type SessionEndReason } from '@/lib/auth/store';
+import { currentLanguage } from '@/lib/i18n';
+import { changeLanguage } from '@/lib/i18n/change-language';
 import { usePushesLeft } from '@/lib/notifications/use-pushes-left';
 import { useChosenSchool } from '@/lib/tenant/use-chosen-school';
 import { siteUrl } from '@/lib/web-site';
 
-/** What the screen has to explain: a session that ended by itself, or a failed attempt. */
-type Problem = 'sessionExpired' | 'notInSchool' | LoginFailure;
+/** Why an attempt failed. */
+type Problem = 'notInSchool' | LoginFailure;
+
+/** What to know of the session that has just ended. A logout says nothing: it was asked for. */
+const ENDINGS = {
+  expired: 'auth.sessionExpired',
+  'password-changed': 'auth.passwordChanged',
+  'account-deleted': 'auth.accountDeleted',
+} as const satisfies Partial<Record<SessionEndReason, string>>;
+
+function lastEnding() {
+  const { endReason } = useAuthStore.getState();
+  return endReason === null || endReason === 'logout' ? null : endReason;
+}
 
 export default function LoginScreen() {
   const { t, i18n } = useTranslation();
@@ -31,10 +46,10 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isReadable, setReadable] = useState(false);
   const [pending, setPending] = useState<'login' | DemoPersona | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(() =>
-    useAuthStore.getState().endReason === 'expired' ? 'sessionExpired' : null,
-  );
+  const [ending, setEnding] = useState(lastEnding);
+  const [problem, setProblem] = useState<Problem | null>(null);
   // Multi-tenant: slugs to choose from when one email exists in several schools.
   const [tenantChoices, setTenantChoices] = useState<string[] | null>(null);
   const school = useChosenSchool();
@@ -45,6 +60,7 @@ export default function LoginScreen() {
   async function handleLogin(tenantSlug = school.slug) {
     if (pending || !email.trim() || !password) return;
     setPending('login');
+    setEnding(null);
     setProblem(null);
     try {
       const { user } = await login({
@@ -53,6 +69,8 @@ export default function LoginScreen() {
         ...(tenantSlug ? { tenantSlug } : {}),
       });
       if (tenantSlug) await saveTenantSlug(tenantSlug);
+      const theirs = chosenLanguage(user);
+      if (theirs && theirs !== currentLanguage()) await changeLanguage(theirs);
       setTenantChoices(null);
       router.replace(pathAfterLogin(next, user.role));
     } catch (error) {
@@ -70,6 +88,7 @@ export default function LoginScreen() {
   async function handleDemo(persona: DemoPersona) {
     if (pending) return;
     setPending(persona);
+    setEnding(null);
     setProblem(null);
     try {
       const { user } = await demoLogin(persona);
@@ -112,10 +131,8 @@ export default function LoginScreen() {
             {t('auth.subtitle')}
           </Text>
 
-          {problem === 'sessionExpired' ? (
-            <Notice tone="info" text={t('auth.sessionExpired')} />
-          ) : null}
-          {problem && problem !== 'sessionExpired' ? (
+          {ending ? <Notice tone="info" text={t(ENDINGS[ending])} /> : null}
+          {problem ? (
             <Notice tone="error" text={t(`auth.failures.${problem}`, { school: school.name })} />
           ) : null}
           {problem === 'notInSchool' ? (
@@ -137,9 +154,15 @@ export default function LoginScreen() {
               label={t('auth.password')}
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
+              secureTextEntry={!isReadable}
+              autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="current-password"
               onSubmitEditing={() => void handleLogin()}
+            />
+            <TextLink
+              label={t(isReadable ? 'auth.hidePassword' : 'auth.showPassword')}
+              onPress={() => setReadable(!isReadable)}
             />
           </View>
 

@@ -35,6 +35,14 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'fr';
 
+/**
+ * The language somebody chose for their account. An account is in French until then: French says
+ * nothing, and the pages stay in the language they are read in.
+ */
+export function chosenLanguage({ locale }: { locale?: Locale }): Locale | undefined {
+  return locale === DEFAULT_LOCALE ? undefined : locale;
+}
+
 // ============================================================================
 // Users & Roles
 // ============================================================================

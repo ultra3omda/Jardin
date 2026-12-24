@@ -21,7 +21,7 @@ async function openForm(answer: () => unknown) {
   );
   await screen.type('Prénom', AMEL.firstName);
   await screen.type('Nom', AMEL.lastName);
-  await screen.type('Email', AMEL.email);
+  await screen.type('E-mail', AMEL.email);
   return { screen, onClose };
 }
 

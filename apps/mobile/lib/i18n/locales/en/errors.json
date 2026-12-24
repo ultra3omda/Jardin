@@ -9,6 +9,6 @@
     "404": "This item cannot be found. It may have been deleted.",
     "409": "This action conflicts with existing data. Open the screen again, then retry.",
     "413": "This file is too large.",
-    "429": "Too many attempts. Wait a minute, then try again."
+    "429": "Too many requests in a short time. Wait a while, then try again."
   }
 }

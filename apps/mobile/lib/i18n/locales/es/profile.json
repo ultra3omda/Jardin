@@ -27,5 +27,27 @@
   },
   "signOutTitle": "Cerrar sesión",
   "signOutQuestion": "¿Seguro que quieres cerrar sesión?",
-  "version": "Klasso, versión {{version}}"
+  "version": "Klasso, versión {{version}}",
+  "security": "Seguridad",
+  "mailsIn": "Tus correos y notificaciones llegan en {{language}}.",
+  "receiveSo": "Recibirlos en este idioma",
+  "password": {
+    "change": "Cambiar la contraseña",
+    "text": "Después se cerrará la sesión en todos tus dispositivos, también en este.",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "again": "Confirma la contraseña",
+    "hint": "Al menos {{min}} caracteres.",
+    "missing": "Escribe tu contraseña actual.",
+    "tooShort": "Escribe al menos {{min}} caracteres.",
+    "different": "Las dos contraseñas son distintas.",
+    "show": "Mostrar las contraseñas",
+    "hide": "Ocultar las contraseñas"
+  },
+  "closing": {
+    "question": "¿Eliminar tu cuenta?",
+    "text": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Tus próximas citas se cancelarán. Tu centro conserva los expedientes escolares y las facturas donde figura tu nombre.",
+    "password": "Tu contraseña actual",
+    "confirm": "Eliminar mi cuenta"
+  }
 }

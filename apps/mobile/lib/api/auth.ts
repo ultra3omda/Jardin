@@ -1,7 +1,8 @@
 import { fetchApi } from './client';
 import { deleteTenantSlug, getRefreshToken } from '@/lib/auth/secure-storage';
 import { endSession, openSession, revokeRefreshToken } from '@/lib/auth/session';
-import type { AuthSessionResponse } from '@/lib/auth/types';
+import { useAuthStore } from '@/lib/auth/store';
+import type { AuthSessionResponse, Locale, MeResponse } from '@/lib/auth/types';
 import { reportError } from '@/lib/log';
 import { deletePushTokenFromServer, giveUpPushes } from '@/lib/notifications/push';
 
@@ -65,4 +66,23 @@ function atMost<T>(limitMs: number, work: Promise<T>): Promise<T | undefined> {
 export async function changePassword(input: ChangePasswordInput): Promise<void> {
   await fetchApi('/api/users/me/password', { method: 'POST', body: JSON.stringify(input) });
   await endSession('password-changed');
+}
+
+/** Puts an end to the account, then leaves this device as a logout does. */
+export async function closeAccount(currentPassword: string): Promise<void> {
+  await fetchApi('/api/users/me/delete', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword }),
+  });
+  await endSession('account-deleted');
+  await deleteTenantSlug();
+}
+
+/** The language of the e-mails and notifications somebody receives. */
+export async function saveAccountLanguage(locale: Locale): Promise<void> {
+  const { user } = await fetchApi<MeResponse>('/api/users/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ locale }),
+  });
+  useAuthStore.getState().patchUser({ locale: user.locale });
 }

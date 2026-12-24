@@ -9,6 +9,6 @@
     "404": "No se encuentra este elemento. Es posible que se haya eliminado.",
     "409": "Esta acción entra en conflicto con datos existentes. Vuelve a abrir la pantalla e inténtalo de nuevo.",
     "413": "Este archivo es demasiado grande.",
-    "429": "Demasiados intentos. Espera un minuto y vuelve a intentarlo."
+    "429": "Demasiadas solicitudes en poco tiempo. Espera un momento y vuelve a intentarlo."
   }
 }

@@ -20,7 +20,7 @@ const ORGANIZATIONS = 'POST /api/commercial/organizations';
 const CREATE = "Créer l'organisation";
 const NAME = "Nom de l'établissement";
 const CODE = "Code de l'établissement";
-const BY_EMAIL = "Envoyer l'invitation par email";
+const BY_EMAIL = "Envoyer l'invitation par e-mail";
 const LINK = 'https://klasso.test/fr/register?token=abc';
 
 const created = (inviteEmailSent: boolean) =>
@@ -44,7 +44,7 @@ async function openForm(answer: () => Response = () => created(true)) {
 
 async function fillIn(screen: Screen) {
   await screen.type(NAME, ' Les Jasmins ');
-  await screen.type('Email', ' amel@jasmins.test ');
+  await screen.type('E-mail', ' amel@jasmins.test ');
   await screen.type('Prénom', ' Amel ');
   await screen.type('Nom', ' Ben Salah ');
 }
@@ -89,7 +89,7 @@ describe('The code of a new school', () => {
 describe('A new school', () => {
   it('is not sent before each field is right, and each one says what it needs', async () => {
     const { screen, sent } = await openForm();
-    await screen.type('Email', 'amel');
+    await screen.type('E-mail', 'amel');
 
     await screen.press(CREATE);
 
@@ -98,7 +98,7 @@ describe('A new school', () => {
       expect.arrayContaining([
         "Indiquez le nom de l'établissement, en deux caractères au moins.",
         'De 3 à 63 caractères : des lettres minuscules sans accent, des chiffres et des tirets.',
-        "Vérifiez l'adresse email.",
+        "Vérifiez l'adresse e-mail.",
         'Prénom requis',
         'Nom requis',
       ]),
@@ -204,7 +204,7 @@ describe('Once the school is created', () => {
     await screen.press(CREATE);
 
     expect(screen.texts()).toContain(
-      "L'email d'invitation n'est pas parti. Transmettez vous-même ce lien à amel@jasmins.test.",
+      "L'e-mail d'invitation n'est pas parti. Transmettez vous-même ce lien à amel@jasmins.test.",
     );
   });
 

@@ -38,7 +38,7 @@
   "motherTongue": "Langue maternelle",
   "enrolmentDate": "Date d'inscription",
   "previousSchooling": "Scolarité antérieure",
-  "contactEmail": "Email de contact",
+  "contactEmail": "E-mail de contact",
   "siblings": "Frères et sœurs",
   "address": "Adresse",
   "city": "Ville",
@@ -53,7 +53,7 @@
     "OTHER": "Autre"
   },
   "newParent": "Créer un nouveau parent",
-  "parentEmail": "Email du parent ou tuteur",
+  "parentEmail": "E-mail du parent ou tuteur",
   "parentOnWebsite": "Le parent se change sur le site web, depuis la fiche de l'élève.",
   "archive": "Archiver l'élève",
   "archiveQuestion": "Archiver {{name}} ?",

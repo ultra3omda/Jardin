@@ -144,7 +144,7 @@ describe('A new account', () => {
     await press('Ajouter un compte');
     await type('Prénom', 'Amel');
     await type('Nom', 'Ben Salah');
-    await type('Email', 'amel@school.test');
+    await type('E-mail', 'amel@school.test');
     await press('Créer');
 
     expect(texts()).toContain('Jasmin-4821');
@@ -163,7 +163,7 @@ describe('A new account', () => {
     await press('Ajouter un compte');
     await type('Prénom', 'Karim');
     await type('Nom', 'Gharbi');
-    await type('Email', 'karim@school.test');
+    await type('E-mail', 'karim@school.test');
     await press('Créer');
 
     expect(texts()).toContain(

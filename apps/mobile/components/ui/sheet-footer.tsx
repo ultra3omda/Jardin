@@ -9,13 +9,21 @@ interface SheetFooterProps {
   onSubmit: () => void;
   onCancel: () => void;
   saving: { isPending: boolean; error: Error | null };
+  /** It cannot be undone: the button is red. */
+  destructive?: boolean;
 }
 
 /**
  * The buttons of a form in a sheet. The reason why nothing was saved stands above them:
  * after the last field of a long form, it would be out of sight.
  */
-export function SheetFooter({ submitLabel, onSubmit, onCancel, saving }: SheetFooterProps) {
+export function SheetFooter({
+  submitLabel,
+  onSubmit,
+  onCancel,
+  saving,
+  destructive = false,
+}: SheetFooterProps) {
   const { t } = useTranslation();
   return (
     <View style={{ gap: 12 }}>
@@ -29,7 +37,12 @@ export function SheetFooter({ submitLabel, onSubmit, onCancel, saving }: SheetFo
           <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label={submitLabel} onPress={onSubmit} loading={saving.isPending} />
+          <Button
+            label={submitLabel}
+            variant={destructive ? 'danger' : 'primary'}
+            onPress={onSubmit}
+            loading={saving.isPending}
+          />
         </View>
       </View>
     </View>

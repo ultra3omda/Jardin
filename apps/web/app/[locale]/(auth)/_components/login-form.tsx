@@ -1,5 +1,6 @@
 'use client';
 
+import { chosenLanguage } from '@ecole-saas/shared';
 import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -14,7 +15,6 @@ import { ApiError, login } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { isLoginNotice, safeNextPath } from '@/lib/auth/login-redirect';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { chosenLanguage } from '@/lib/i18n/languages';
 import { usePageTitle } from '@/lib/ui/use-page-title';
 import { loginSchema, type LoginFormValues } from '@/lib/validation/auth.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';

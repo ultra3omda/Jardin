@@ -109,7 +109,7 @@ describe('New pupil', () => {
     await press('Créer un nouveau parent');
     await type('Prénom', 'Nadia');
     await type('Nom', 'Zouari');
-    await type('Email', ' nadia@school.test ');
+    await type('E-mail', ' nadia@school.test ');
     await type('Téléphone', '+216 22 345 678');
     await press('Créer');
 

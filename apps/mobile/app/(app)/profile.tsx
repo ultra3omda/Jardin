@@ -6,10 +6,12 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import type { TenantBrand } from '@ecole-saas/shared';
-import { Button, ConfirmDialog, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
+import { Button, ConfirmDialog, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { logout } from '@/lib/api/auth';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { SectionCard } from '@/components/profile/section-card';
+import { SecurityCard } from '@/components/profile/security-card';
 import { LegalLinks } from '@/components/ui/legal-links';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -35,8 +37,7 @@ export default function ProfileScreen() {
   // the establishment card is simply hidden for them.
   if (!user) return null;
 
-  const initials =
-    `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
+  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || 'K';
   const logoUrl = (tenant?.brand as Partial<TenantBrand> | null)?.logoUrl ?? null;
   const appVersion = Constants.expoConfig?.version ?? '—';
 
@@ -93,7 +94,9 @@ export default function ProfileScreen() {
           </Text>
         </View>
         {tenant ? (
-          <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 8, fontFamily: fonts.body }}>
+          <Text
+            style={{ fontSize: 13, color: colors.ink[500], marginTop: 8, fontFamily: fonts.body }}
+          >
             {tenant.name}
           </Text>
         ) : null}
@@ -147,10 +150,24 @@ export default function ProfileScreen() {
               >
                 {tenant.name}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2, fontFamily: fonts.body }}>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.ink[500],
+                  marginTop: 2,
+                  fontFamily: fonts.body,
+                }}
+              >
                 {t(`profile.schoolTypes.${tenant.type}`)}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2, fontFamily: fonts.body }}>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.ink[500],
+                  marginTop: 2,
+                  fontFamily: fonts.body,
+                }}
+              >
                 {t('profile.schoolCode', { code: tenant.slug })}
               </Text>
             </View>
@@ -162,6 +179,8 @@ export default function ProfileScreen() {
       <SectionCard icon="language-outline" title={t('profile.language')}>
         <LanguageSwitcher />
       </SectionCard>
+
+      <SecurityCard />
 
       {/* Logout — destructive, matches the confirm dialog's red */}
       <View style={{ marginTop: 8 }}>
@@ -191,49 +210,6 @@ export default function ProfileScreen() {
         onCancel={() => setConfirmOpen(false)}
       />
     </ScrollView>
-  );
-}
-
-function SectionCard({
-  icon,
-  title,
-  children,
-}: {
-  icon: IoniconName;
-  title: string;
-  children: React.ReactNode;
-}) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        padding: 16,
-        gap: 12,
-        borderWidth: 1,
-        borderColor: colors.line,
-        shadowColor: colors.ink[900],
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 3 },
-        elevation: 2,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name={icon} size={16} color={theme.primary} />
-        <Text
-          style={{
-            fontSize: 13,
-            fontFamily: fonts.bodyBold,
-            color: colors.ink[500],
-          }}
-        >
-          {title}
-        </Text>
-      </View>
-      {children}
-    </View>
   );
 }
 

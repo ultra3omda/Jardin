@@ -1,31 +1,68 @@
-import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { languageName } from '@ecole-saas/shared';
+import { useMutation } from '@tanstack/react-query';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Choice, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
-import { LANGUAGES, setAppLanguage, type AppLanguage } from '@/lib/i18n';
+import { Refusal } from '@/components/ui/refusal';
+import { TextLink } from '@/components/ui/text-link';
+import { saveAccountLanguage } from '@/lib/api/auth';
+import { useAuthStore } from '@/lib/auth/store';
+import { LANGUAGES, currentLanguage, type AppLanguage } from '@/lib/i18n';
+import { changeLanguage } from '@/lib/i18n/change-language';
 
 /**
  * In-app language picker (fr / en / es / ar). Switching updates the UI text
  * immediately; for Arabic the RTL layout fully flips only after an app restart,
- * so we prompt the user when the direction changes.
+ * so we prompt the user when the direction changes. The e-mails and the
+ * notifications follow, in the language of the account.
  */
 export function LanguageSwitcher() {
-  const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const [current, setCurrent] = useState<string>(i18n.language);
+  const saving = useMutation({ mutationFn: saveAccountLanguage });
 
   async function choose(code: AppLanguage) {
-    if (code === current) return;
-    setCurrent(code);
-    const { rtlChanged } = await setAppLanguage(code);
-    if (rtlChanged) {
-      Alert.alert(t('profile.restart.title'), t('profile.restart.text'));
-    }
+    if (code === currentLanguage()) return;
+    await changeLanguage(code);
+    saving.mutate(code);
   }
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t('profile.language')} style={{ gap: 8 }}>
+    <View style={{ gap: 8 }}>
+      <Languages onChoose={(code) => void choose(code)} />
+      {saving.isPending ? null : (
+        <MailsElsewhere onReceiveSo={() => saving.mutate(currentLanguage())} />
+      )}
+      <Refusal error={saving.error} />
+    </View>
+  );
+}
+
+/** Says that the e-mails and notifications come in another language than the app. */
+function MailsElsewhere({ onReceiveSo }: { onReceiveSo: () => void }) {
+  const { t } = useTranslation();
+  const theirs = useAuthStore((s) => s.user?.locale);
+  const current = currentLanguage();
+  if (!theirs || theirs === current) return null;
+  return (
+    <View>
+      <Text style={{ fontSize: 13, fontFamily: fonts.body, color: colors.ink[700] }}>
+        {t('profile.mailsIn', { language: languageName(theirs, current) })}
+      </Text>
+      <TextLink label={t('profile.receiveSo')} onPress={onReceiveSo} />
+    </View>
+  );
+}
+
+function Languages({ onChoose }: { onChoose: (code: AppLanguage) => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const current = currentLanguage();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('profile.language')}
+      style={{ gap: 8 }}
+    >
       {LANGUAGES.map((lang) => {
         const active = lang.code === current;
         return (
@@ -33,7 +70,7 @@ export function LanguageSwitcher() {
             key={lang.code}
             role="radio"
             isChosen={active}
-            onPress={() => void choose(lang.code)}
+            onPress={() => onChoose(lang.code)}
             accessibilityLabel={lang.label}
             style={{
               flexDirection: 'row',
@@ -56,9 +93,7 @@ export function LanguageSwitcher() {
             >
               {lang.label}
             </Text>
-            {active ? (
-              <Ionicons name="checkmark-circle" size={20} color={theme.primary} />
-            ) : null}
+            {active ? <Ionicons name="checkmark-circle" size={20} color={theme.primary} /> : null}
           </Choice>
         );
       })}

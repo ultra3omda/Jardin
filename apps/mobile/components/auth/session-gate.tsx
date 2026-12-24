@@ -60,11 +60,11 @@ export function SessionGate({
   }
 }
 
-/** Remembers the page that was asked for, except after a logout: someone else may come next. */
+/** Remembers the page that was asked for, except when somebody left: another may come next. */
 function RedirectToLogin() {
   const pathname = usePathname();
   const endReason = useAuthStore((s) => s.endReason);
-  const hasLeft = endReason === 'logout' || endReason === 'password-changed';
+  const hasLeft = endReason !== null && endReason !== 'expired';
   if (hasLeft || pathname === '/') return <Redirect href="/(auth)/login" />;
   return <Redirect href={{ pathname: '/(auth)/login', params: { next: pathname } }} />;
 }

@@ -17,6 +17,7 @@ import { getRefreshToken } from '@/lib/auth/secure-storage';
 import { endSession, openSession } from '@/lib/auth/session';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { empty, installFakeApi } from '@/lib/test-utils/fake-api';
+import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
 import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 
@@ -27,9 +28,11 @@ beforeEach(async () => {
   await openSession(SESSION);
   visit('/profile');
   screen = await render(
-    <SessionGate allow="ready">
-      <ProfileScreen />
-    </SessionGate>,
+    <WithQueries>
+      <SessionGate allow="ready">
+        <ProfileScreen />
+      </SessionGate>
+    </WithQueries>,
   );
 });
 

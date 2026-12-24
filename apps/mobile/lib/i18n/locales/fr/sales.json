@@ -38,7 +38,7 @@
     "codeTaken": "Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.",
     "codeReserved": "Ce code est réservé à Klasso. Choisissez-en un autre.",
     "director": "Directeur",
-    "byEmail": "Envoyer l'invitation par email",
+    "byEmail": "Envoyer l'invitation par e-mail",
     "contractOnWebsite": "Le contrat signé (PDF) s'ajoute depuis le site web.",
     "submit": "Créer l'organisation"
   },
@@ -46,7 +46,7 @@
     "title": "Organisation créée",
     "text": "{{name}} ouvrira dès que son directeur aura répondu à l'invitation.",
     "sentTo": "L'invitation est partie à {{email}}.",
-    "notSentTo": "L'email d'invitation n'est pas parti. Transmettez vous-même ce lien à {{email}}.",
+    "notSentTo": "L'e-mail d'invitation n'est pas parti. Transmettez vous-même ce lien à {{email}}.",
     "passOn": "Transmettez vous-même ce lien à {{email}}.",
     "link": "Lien d'invitation",
     "forThemOnly": "Valable jusqu'au {{day}}. Ne le donnez qu'à cette personne.",

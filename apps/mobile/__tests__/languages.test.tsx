@@ -17,12 +17,14 @@ import { TranslatedUi } from '@/components/ui/translated-ui';
 import { fetchApi } from '@/lib/api/client';
 import { formatDay, formatLongDay, formatMoment } from '@/lib/api/school-day';
 import { endSession, openSession } from '@/lib/auth/session';
+import { useAuthStore } from '@/lib/auth/store';
+import type { Locale } from '@/lib/auth/types';
 import i18n from '@/lib/i18n';
 import { getTabsForRole } from '@/lib/tabs';
 import { installFakeApi, json, networkDown } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render } from '@/lib/test-utils/render';
-import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
+import { PARENT, SCHOOL, sessionOf } from '@/lib/test-utils/sessions';
 
 afterEach(async () => {
   await endSession(null);
@@ -60,9 +62,22 @@ describe('the tabs', () => {
 });
 
 describe('the profile', () => {
-  it('changes language at once', async () => {
+  const ACCOUNT = 'PATCH /api/users/me';
+  const MAILS_IN_FRENCH = 'Your emails and notifications arrive in French.';
+  const savedIn = (locale: Locale) => json(200, { user: { ...PARENT, locale }, tenant: SCHOOL });
+
+  async function openProfile() {
     await openSession(sessionOf(PARENT, 'profile'));
-    const screen = await render(<ProfileScreen />);
+    return render(
+      <WithQueries>
+        <ProfileScreen />
+      </WithQueries>,
+    );
+  }
+
+  it('changes language at once', async () => {
+    installFakeApi({ [ACCOUNT]: () => savedIn('en') });
+    const screen = await openProfile();
     expect(screen.shows('Informations du compte')).toBe(true);
 
     await screen.press('English', 'radio');
@@ -71,6 +86,45 @@ describe('the profile', () => {
     expect(screen.shows('Informations du compte')).toBe(false);
     await screen.press('Sign out');
     expect(screen.shows('Do you really want to sign out?')).toBe(true);
+  });
+
+  it('changes the language of the e-mails and notifications with it', async () => {
+    const api = installFakeApi({ [ACCOUNT]: () => savedIn('en') });
+    const screen = await openProfile();
+
+    await screen.press('English', 'radio');
+
+    expect(api.callsTo(ACCOUNT).map(({ body }) => body)).toEqual([{ locale: 'en' }]);
+    expect(useAuthStore.getState().user?.locale).toBe('en');
+    expect(screen.shows(MAILS_IN_FRENCH)).toBe(false);
+  });
+
+  it('says when they keep the former one, and tries again', async () => {
+    let isRefused = true;
+    installFakeApi({ [ACCOUNT]: () => (isRefused ? json(429, {}) : savedIn('en')) });
+    const screen = await openProfile();
+
+    await screen.press('English', 'radio');
+    expect(screen.shows(MAILS_IN_FRENCH)).toBe(true);
+    expect(screen.allByRole('alert')).toHaveLength(1);
+
+    isRefused = false;
+    await screen.press('Receive them in this language');
+    expect(screen.shows(MAILS_IN_FRENCH)).toBe(false);
+    expect(screen.allByRole('alert')).toHaveLength(0);
+  });
+
+  it('proposes the language of the phone to whoever never chose one', async () => {
+    await i18n.changeLanguage('ar');
+    const api = installFakeApi({ [ACCOUNT]: () => savedIn('ar') });
+    const screen = await openProfile();
+    expect(screen.shows('باللغة الفرنسية')).toBe(true);
+    expect(api.calls).toHaveLength(0);
+
+    await screen.press('استلامها بهذه اللغة');
+
+    expect(api.callsTo(ACCOUNT).map(({ body }) => body)).toEqual([{ locale: 'ar' }]);
+    expect(screen.shows('باللغة الفرنسية')).toBe(false);
   });
 });
 
