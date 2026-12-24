@@ -11,7 +11,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { hashRefreshToken } from '../src/auth/utils/token.utils';
 import { ResendService } from '../src/common/email/resend.service';
-import { BulkAccountsService } from '../src/users/accounts/bulk-accounts.service';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -129,11 +128,15 @@ describe('Accounts created by a school (e2e)', () => {
     const [alone, listed] = [person(), person()];
 
     const opened = await create('teachers', alone, accessToken).expect(201);
-    const { accounts } = await harness.app
-      .get(BulkAccountsService)
-      .create(arabic.id, UserRole.TEACHER, [{ row: 1, ...listed }]);
+    const line = [listed.firstName, listed.lastName, listed.email].join(',');
+    const list = await harness.http
+      .post('/api/imports/teachers?dryRun=false')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .attach('file', Buffer.from(`Prénom,Nom,Email\n${line}`), 'teachers.csv')
+      .expect(201);
 
-    for (const { email, tempPassword } of [opened.body, ...accounts]) {
+    expect(list.body.accounts).toHaveLength(1);
+    for (const { email, tempPassword } of [opened.body, ...list.body.accounts]) {
       const session = await login(email, tempPassword).expect(200);
       expect(session.body.user).toMatchObject({ locale: 'ar' });
     }
