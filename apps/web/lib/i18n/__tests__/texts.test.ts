@@ -48,6 +48,8 @@ function sayingsOf(texts: object): Entry[] {
 
 const variablesOf = (text: string) =>
   [...new Set([...text.matchAll(/\{(\w+)[},]/g)].map(([, name]) => name))].sort();
+/** French alone writes « d'Amine » where the others write the name (`whose`). */
+const inEveryLanguage = (variable: string) => (variable === 'ofName' ? 'name' : variable);
 const tagsOf = (text: string) => [...new Set(text.match(/<\/?\w+>/g) ?? [])].sort();
 const formsOf = (text: string) =>
   text.includes(', plural,')
@@ -67,7 +69,7 @@ const describeTexts = (texts: object, read: (text: string) => unknown) =>
 
 describe('the texts of the site', () => {
   it.each(TRANSLATIONS)('are all there in %s, with the variables and tags of French', (locale) => {
-    const parts = (text: string) => [...variablesOf(text), ...tagsOf(text)];
+    const parts = (text: string) => [...variablesOf(text).map(inEveryLanguage), ...tagsOf(text)];
     expect(describeTexts(MESSAGES[locale], parts)).toEqual(describeTexts(fr, parts));
   });
 
@@ -81,6 +83,13 @@ describe('the texts of the site', () => {
   it('have both forms of a number in French', () => {
     const forms = new Set(sayingsOf(fr).map(([, text]) => formsOf(text)));
     expect([...forms].filter((form) => form !== 'none' && form !== FORMS.fr)).toEqual([]);
+  });
+
+  it("say « d'Amine », and not « de Amine »: write {ofName}, and give `whose(name)`", () => {
+    const wrong = textsOf(fr).filter(([, text]) =>
+      /\bde \{(name|names|title|className)\}/.test(text),
+    );
+    expect(wrong).toEqual([]);
   });
 
   it.each(Object.keys(MESSAGES) as Locale[])('can all be shown in %s', (locale) => {

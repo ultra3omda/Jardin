@@ -1,3 +1,4 @@
+import { ofName } from '@ecole-saas/shared';
 import { onlineManager } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -65,7 +66,7 @@ function open(props: { periodId?: string; evaluationId?: string } = {}) {
 }
 
 const card = (title: string) => within(screen.getByRole('region', { name: new RegExp(title) }));
-const cell = (name: string) => screen.findByLabelText(`Note de ${name}`);
+const cell = (name: string) => screen.findByLabelText(`Note ${ofName(name)}`);
 /** What stands on the line of a pupil, in words. */
 const line = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
 
@@ -113,7 +114,7 @@ describe('the grade sheet of a class', () => {
 
     await user.click(screen.getByRole('button', { name: 'Lecture' }));
 
-    expect(card('Lecture').getByLabelText('Note de Adam MANSOUR')).toHaveValue('');
+    expect(card('Lecture').getByLabelText("Note d'Adam MANSOUR")).toHaveValue('');
   });
 
   it('opens the evaluation it was called for', async () => {
@@ -457,6 +458,6 @@ describe('a new evaluation of the sheet', () => {
     expect(sent[0].body).toMatchObject({ classId: 'c1', gradePeriodId: 't2', maxScore: 20 });
     expect(card('Conjugaison').getByLabelText('Note de Lina BEN ALI')).toHaveValue('');
     // What was being typed in another evaluation is still there.
-    expect(card('Dictée 4').getByLabelText('Note de Adam MANSOUR')).toHaveValue('155');
+    expect(card('Dictée 4').getByLabelText("Note d'Adam MANSOUR")).toHaveValue('155');
   });
 });

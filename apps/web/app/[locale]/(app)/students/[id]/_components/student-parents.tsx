@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -87,7 +88,7 @@ export function StudentParents({ student, links, canWrite }: Props) {
       <ConfirmDialog
         open={leaving !== null}
         title={t('unlinkQuestion', { name: leaving ? nameOf(leaving) : '' })}
-        description={t('unlinkText', { name: student.firstName })}
+        description={t('unlinkText', whose(student.firstName))}
         confirmLabel={t('unlink')}
         destructive
         loading={unlink.isPending}

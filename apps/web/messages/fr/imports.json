@@ -10,7 +10,7 @@
     "csv": "Modèle CSV",
     "file": "Modèle - {list}"
   },
-  "reading": "Lecture de {file}…",
+  "reading": "Lecture du fichier {file}…",
   "done": "{count, plural, one {{count} ligne importée} other {{count} lignes importées}}",
   "toCorrect": "{count, plural, one {{count} ligne à corriger} other {{count} lignes à corriger}}",
   "toImport": "{count, plural, one {{count} ligne à importer} other {{count} lignes à importer}}",

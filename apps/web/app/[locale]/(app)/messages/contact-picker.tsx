@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { forwardRef, useState } from 'react';
 
@@ -22,7 +23,7 @@ function useDescription(): (contact: Contact) => string {
   const { list } = useFormats();
   return (contact) =>
     contact.role === 'PARENT' && contact.about.length > 0
-      ? t('parentOf', { names: list(contact.about) })
+      ? t('parentOf', whose(list(contact.about)))
       : list([roleName(contact, tFields), ...contact.about]);
 }
 

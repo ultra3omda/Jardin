@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -179,7 +179,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editDiet', { name: editing.studentName })}
+        title={editing && t('editDiet', whose(editing.studentName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -197,7 +197,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(p) => t('removeDietQuestion', { name: p.studentName })}
+        title={(p) => t('removeDietQuestion', whose(p.studentName))}
         consequence={() => t('dietLost')}
         remove={(token, p) => deleteMealPlan(token, p.id)}
         done={t('dietRemoved')}

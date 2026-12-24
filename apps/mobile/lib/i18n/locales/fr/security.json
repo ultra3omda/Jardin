@@ -61,7 +61,7 @@
   "cameIn": "Entrée {{moment}}",
   "badgeNumber": "badge {{number}}",
   "wentOut": "sortie {{moment}}",
-  "removeVisit": "Supprimer la visite de {{name}} ?",
+  "removeVisit": "Supprimer la visite {{ofName}} ?",
   "visitLost": "La visite du {{moment}} disparaîtra du registre des visiteurs.",
   "newDrill": "Nouvel exercice",
   "noDrill": "Aucun exercice",

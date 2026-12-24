@@ -21,7 +21,7 @@ export function PlatformFigures() {
     return (
       <ActivityIndicator
         accessibilityLabel={t('common.loading')}
-        color={colors.ambre[500]}
+        color={colors.action}
         style={{ marginVertical: 32 }}
       />
     );

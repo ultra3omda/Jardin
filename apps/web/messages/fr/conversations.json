@@ -23,7 +23,7 @@
   "peopleNotLoaded": "Impossible de charger les personnes.",
   "nobodyNamed": "Personne ne correspond à « {text} ».",
   "nobodyYet": "Il n'y a encore personne à qui écrire.",
-  "parentOf": "Parent de {names}",
+  "parentOf": "Parent {ofName}",
   "opening": "Ouverture…",
   "messagesNotLoaded": "Impossible de charger les messages.",
   "loadingMessages": "Chargement des messages",

@@ -1,5 +1,5 @@
 /** What anybody can be told: a message, an announcement, an appointment. */
-import { formatDateTimeIn } from '@ecole-saas/shared';
+import { formatDateTimeIn, ofName } from '@ecole-saas/shared';
 
 import { DEMO_TIME_ZONE } from '../demo-clock';
 import { asDate, demoAccounts, type Notice, type NoticeReader, type Told } from './notice';
@@ -12,7 +12,7 @@ const ofMessages: NoticeReader = ({ rows, nameOf }) =>
         to: userId,
         about: id,
         type: 'MESSAGE' as const,
-        title: `Nouveau message de ${nameOf(senderId)}`,
+        title: `Nouveau message ${ofName(nameOf(senderId))}`,
         body: `${nameOf(senderId)} vous a envoyé un nouveau message.`,
         data: { conversationId },
         at: asDate(createdAt),

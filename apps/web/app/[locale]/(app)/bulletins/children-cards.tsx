@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -92,7 +93,7 @@ function CardLine({ child, card, download }: CardLineProps): JSX.Element {
         variant="outline"
         size="sm"
         disabled={download.isPending}
-        aria-label={t('downloadTermOf', { name, term })}
+        aria-label={t('downloadTermOf', { ...whose(name), term })}
         onClick={() =>
           download.mutate({
             path: cardPath(child.studentId, card.gradePeriodId),

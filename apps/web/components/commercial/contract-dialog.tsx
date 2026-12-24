@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -47,7 +48,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['commercial'] });
-      toast.success(t('saved', { name: organization.name }));
+      toast.success(t('saved', whose(organization.name)));
       onClose();
     },
     onError: (error) => setProblem(errorMessage(error)),
@@ -65,7 +66,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
     <Modal
       open
       size="lg"
-      title={t(isFirst ? 'firstOf' : 'allOf', { name: organization.name })}
+      title={t(isFirst ? 'firstOf' : 'allOf', whose(organization.name))}
       onClose={onClose}
       dismissible={isBlank(draft) && !saving.isPending}
     >

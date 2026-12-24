@@ -62,7 +62,7 @@ describe('NotificationFanoutService', () => {
     [
       'a message',
       (to: NotificationFanoutService) => to.fanoutMessage('t1', 'u1', 'Alice', 'c1'),
-      { type: 'MESSAGE', title: 'Nouveau message de Alice', data: { conversationId: 'c1' } },
+      { type: 'MESSAGE', title: "Nouveau message d'Alice", data: { conversationId: 'c1' } },
     ],
     [
       'a grade',

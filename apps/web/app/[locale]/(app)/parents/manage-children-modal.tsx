@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
@@ -41,7 +42,7 @@ export function ManageChildrenModal({ parent, onClose }: Props) {
   return (
     <Modal
       open
-      title={t('childrenOf', { name: `${parent.firstName} ${parent.lastName}` })}
+      title={t('childrenOf', whose(`${parent.firstName} ${parent.lastName}`))}
       description={t('childrenText')}
       onClose={onClose}
     >

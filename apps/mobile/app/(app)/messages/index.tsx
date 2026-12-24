@@ -67,7 +67,7 @@ function ThreadRow({ conv, meId }: { conv: Conversation; meId?: string }) {
         alignItems: 'center',
         gap: 12,
         borderWidth: 1,
-        borderColor: unread > 0 ? 'rgba(242,104,63,0.25)' : colors.paper[100],
+        borderColor: unread > 0 ? 'rgba(242,104,63,0.25)' : colors.line,
         marginBottom: 8,
       }}
     >
@@ -150,7 +150,7 @@ function AnnouncementsLink() {
         alignItems: 'center',
         gap: 12,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         marginBottom: 16,
       }}
     >

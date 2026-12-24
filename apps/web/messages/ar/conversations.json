@@ -23,7 +23,7 @@
   "peopleNotLoaded": "تعذّر تحميل الأشخاص.",
   "nobodyNamed": "لا أحد يطابق «{text}».",
   "nobodyYet": "لا يوجد بعد من يمكن مراسلته.",
-  "parentOf": "وليّ {names}",
+  "parentOf": "وليّ {name}",
   "opening": "جارٍ الفتح…",
   "messagesNotLoaded": "تعذّر تحميل الرسائل.",
   "loadingMessages": "جارٍ تحميل الرسائل",

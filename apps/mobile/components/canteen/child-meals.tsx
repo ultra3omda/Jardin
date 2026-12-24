@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { isoDateIn } from '@ecole-saas/shared';
+import { isoDateIn, whose } from '@ecole-saas/shared';
 import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
   MEALS_KEY,
@@ -50,7 +50,7 @@ export function ChildMeals({ child }: { child: MyChild }) {
   if (!meals.data) {
     return (
       <ErrorState
-        message={t('canteen.mealsNotLoaded', { name: child.firstName })}
+        message={t('canteen.mealsNotLoaded', whose(child.firstName))}
         onRetry={() => void meals.refetch()}
       />
     );
@@ -100,7 +100,7 @@ function KnownDiet({ child, meal }: { child: MyChild; meal: Meal }) {
         accessibilityRole="header"
         style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
       >
-        {t('canteen.knownOf', { name: child.firstName })}
+        {t('canteen.knownOf', whose(child.firstName))}
       </Text>
       <PupilDiet meal={meal} />
       {meal.allergies.length === 0 ? (

@@ -1,12 +1,13 @@
 'use client';
 
 import {
+  clearSelection,
   isAllSelected,
   isStudentSelected,
   selectAllStudents,
-  clearSelection,
-  toggleStudent,
   type StudentSelection,
+  toggleStudent,
+  whose,
 } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
@@ -139,7 +140,7 @@ function StudentRow(props: Options & { student: StudentSummary }) {
           <Link
             href={`/students/${student.id}`}
             className="text-sm font-medium text-primary hover:underline"
-            aria-label={t('openNamed', { name })}
+            aria-label={t('openNamed', whose(name))}
           >
             {t('open')}
           </Link>

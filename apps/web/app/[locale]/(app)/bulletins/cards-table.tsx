@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -83,7 +84,7 @@ function CardRow({
               variant="ghost"
               size="sm"
               disabled={isBusy}
-              aria-label={t(isIssued ? 'downloadOf' : 'previewOf', { name })}
+              aria-label={t(isIssued ? 'downloadOf' : 'previewOf', whose(name))}
               onClick={() => onRead(card)}
             >
               {t(isIssued ? 'download' : 'preview')}
@@ -93,7 +94,7 @@ function CardRow({
             <Button
               variant="ghost"
               size="sm"
-              aria-label={t(isIssued ? 'issueAgainOf' : 'issueOf', { name })}
+              aria-label={t(isIssued ? 'issueAgainOf' : 'issueOf', whose(name))}
               onClick={() => onIssue(card)}
             >
               {t(isIssued ? 'issueAgain' : 'issue')}

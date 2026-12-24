@@ -1,6 +1,6 @@
 {
   "title": "Faire l'appel",
-  "of": "Faire l'appel de {{name}}",
+  "of": "Faire l'appel {{ofName}}",
   "status": {
     "PRESENT": "Présent",
     "ABSENT": "Absent",

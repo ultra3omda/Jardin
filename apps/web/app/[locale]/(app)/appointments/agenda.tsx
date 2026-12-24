@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { CalendarClock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -179,7 +180,7 @@ function Answers({ appointment, parent, onCancel }: RowProps & { parent: string 
     );
   const labelOf = (status: Answer) =>
     status === 'CONFIRMED' ? tCommon('confirm') : t(`statuses.${status}`);
-  const named = (label: string) => tCommon('labelled', { label, value: t('of', { name: parent }) });
+  const named = (label: string) => tCommon('labelled', { label, value: t('of', whose(parent)) });
 
   return (
     <div className="flex flex-wrap gap-2">

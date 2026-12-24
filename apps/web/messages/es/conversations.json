@@ -23,7 +23,7 @@
   "peopleNotLoaded": "No se han podido cargar las personas.",
   "nobodyNamed": "Nadie coincide con «{text}».",
   "nobodyYet": "Todavía no hay nadie a quien escribir.",
-  "parentOf": "Familiar de {names}",
+  "parentOf": "Familiar de {name}",
   "opening": "Abriendo…",
   "messagesNotLoaded": "No se han podido cargar los mensajes.",
   "loadingMessages": "Cargando los mensajes",

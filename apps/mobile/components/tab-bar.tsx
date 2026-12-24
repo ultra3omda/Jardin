@@ -10,6 +10,19 @@ import { useAuthStore } from '@/lib/auth/store';
 import { listOf } from '@/lib/i18n/punctuation';
 import { getTabsForRole } from '@/lib/tabs';
 
+type TabState = BottomTabBarProps['state'];
+
+const FIRST_SCREEN = 'dashboard';
+
+/** From the first screen, the button of the phone leaves the app instead of going back. */
+function withNothingBehind(state: TabState, first: TabState['routes'][number]): TabState {
+  return {
+    ...state,
+    index: state.routes.indexOf(first),
+    history: [{ type: 'route', key: first.key }],
+  };
+}
+
 /** Inactive "-outline" icon → its filled variant when the tab is active. */
 function filledName(name: string): string {
   return name.endsWith('-outline') ? name.replace('-outline', '') : name;
@@ -59,9 +72,9 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
             target: route!.key,
             canPreventDefault: true,
           });
-          if (!isActive && !event.defaultPrevented) {
-            navigation.navigate(route!.name);
-          }
+          if (isActive || event.defaultPrevented) return;
+          if (tab.name === FIRST_SCREEN) navigation.reset(withNothingBehind(state, route!));
+          else navigation.navigate(route!.name);
         }
 
         return (

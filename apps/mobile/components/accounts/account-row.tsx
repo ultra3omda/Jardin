@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
@@ -48,7 +49,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
       <Refusal error={change.error} />
       <ConfirmDialog
         visible={isAsking}
-        title={t('accounts.closeQuestion', { name })}
+        title={t('accounts.closeQuestion', whose(name))}
         message={t(`accounts.closeText.${kind}`)}
         confirmLabel={t('accounts.close')}
         destructive

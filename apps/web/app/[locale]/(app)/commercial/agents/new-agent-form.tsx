@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -46,7 +47,7 @@ export function NewAgentForm() {
     mutationFn: (values: NewAgent) => createAgent(requireToken(accessToken), values),
     onSuccess: ({ firstName, lastName }) => {
       reset(EMPTY);
-      toast.success(t('created', { name: `${firstName} ${lastName}` }));
+      toast.success(t('created', whose(`${firstName} ${lastName}`)));
     },
     // Even refused: the address may belong to an agent whose account was closed.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['commercial', 'agents'] }),

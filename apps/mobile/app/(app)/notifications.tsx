@@ -64,7 +64,7 @@ function NotifSkeleton() {
         alignItems: 'flex-start',
         gap: 12,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <View
@@ -163,7 +163,7 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
     alignItems: 'flex-start',
     gap: 12,
     borderWidth: 1,
-    borderColor: isUnread ? 'rgba(242,104,63,0.2)' : colors.paper[100],
+    borderColor: isUnread ? 'rgba(242,104,63,0.2)' : colors.line,
   } as const;
 
   if (!onPress) return <View style={style}>{content}</View>;

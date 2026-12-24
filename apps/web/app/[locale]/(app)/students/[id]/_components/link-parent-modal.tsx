@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
@@ -67,7 +68,7 @@ export function LinkParentModal({ student, links, onClose }: Props) {
     <Modal
       open
       title={t('linkParent')}
-      description={t('linkText', { name: student.firstName })}
+      description={t('linkText', whose(student.firstName))}
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-4">

@@ -11,13 +11,13 @@
     "ACTIVE": "Ouverte",
     "SUSPENDED": "Suspendue"
   },
-  "checkAddress": "Vérifiez l'adresse du directeur de {name}. Le lien envoyé précédemment ne fonctionnera plus.",
+  "checkAddress": "Vérifiez l'adresse du directeur {ofName}. Le lien envoyé précédemment ne fonctionnera plus.",
   "contracts": "Contrats",
   "contract": {
     "add": "Ajouter un contrat",
-    "firstOf": "Contrat de {name}",
-    "allOf": "Contrats de {name}",
-    "saved": "Contrat de {name} enregistré.",
+    "firstOf": "Contrat {ofName}",
+    "allOf": "Contrats {ofName}",
+    "saved": "Contrat {ofName} enregistré.",
     "save": "Enregistrer le contrat",
     "last": "Dernier contrat enregistré",
     "searching": "Recherche du fichier…",
@@ -54,7 +54,7 @@
     "closeNamed": "Désactiver {name}",
     "closeText": "Cette personne sera déconnectée et ne pourra plus se connecter. Les écoles qu'elle a inscrites et leurs contrats sont conservés.",
     "passwordHint": "{min} caractères au moins. Aucun e-mail ne part : communiquez-le vous-même.",
-    "created": "Compte de {name} créé.",
+    "created": "Compte {ofName} créé.",
     "create": "Créer le commercial"
   }
 }

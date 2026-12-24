@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 
@@ -62,7 +63,7 @@ function Week({ classId }: { classId: string }) {
       <EmptyState
         icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
         title={t('noLesson')}
-        description={t('notFilled', { name: data.name })}
+        description={t('notFilled', whose(data.name))}
       />
     );
   }

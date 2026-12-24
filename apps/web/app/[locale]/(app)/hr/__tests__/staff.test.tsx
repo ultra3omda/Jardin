@@ -163,7 +163,7 @@ describe('closing the account of an employee', () => {
 
     await user.click(inRow('Amine', 'Désactiver'));
     const question = screen.getByRole('dialog', {
-      name: 'Désactiver le compte de Amine Gharbi ?',
+      name: "Désactiver le compte d'Amine Gharbi ?",
     });
     await waitFor(() => {
       expect(question).toHaveAccessibleDescription(
@@ -186,7 +186,7 @@ describe('closing the account of an employee', () => {
     );
 
     await user.click(within(question).getByRole('button', { name: 'Désactiver' }));
-    await waitFor(() => expect(toasts()).toEqual(['Le compte de Amine Gharbi est désactivé.']));
+    await waitFor(() => expect(toasts()).toEqual(["Le compte d'Amine Gharbi est désactivé."]));
     expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/amine`, { isActive: false }]]);
   });
 

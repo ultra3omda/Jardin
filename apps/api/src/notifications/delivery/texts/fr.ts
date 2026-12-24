@@ -1,10 +1,12 @@
+import { ofName } from '@ecole-saas/shared';
+
 import type { NoticeCatalogue } from './catalogue';
 
 const SEVERITY = { MINOR: 'mineur', MAJOR: 'majeur', SUSPENSION: 'suspension' };
 
 export const fr: NoticeCatalogue = {
   message: ({ sender }) => ({
-    title: `Nouveau message de ${sender}`,
+    title: `Nouveau message ${ofName(sender)}`,
     body: `${sender} vous a envoyé un nouveau message.`,
     action: 'Lire le message',
   }),
@@ -123,7 +125,7 @@ export const fr: NoticeCatalogue = {
     };
   },
   journal: ({ student, day }, format) => ({
-    title: `La journée de ${student}`,
+    title: `La journée ${ofName(student)}`,
     body: `Le journal du ${format.day(day)} est prêt pour ${student}.`,
     action: 'Lire le journal',
   }),

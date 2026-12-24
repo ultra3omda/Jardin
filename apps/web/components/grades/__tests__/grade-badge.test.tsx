@@ -13,8 +13,13 @@ describe('GradeBadge', () => {
     expect(screen.getByText('—')).toBeTruthy();
   });
 
-  it('applies the good tone for a high grade', () => {
-    render(<GradeBadge value={18} outOf={20} />);
-    expect(screen.getByText('18,00/20').className).toContain('green');
+  // The coral of the brand looks red: a passing mark in coral reads as a failure.
+  it.each([
+    [18, 'text-green-800'],
+    [13, 'text-amber-800'],
+    [7, 'text-red-800'],
+  ])('writes %d out of 20 in the colour of what it is worth', (value, colour) => {
+    render(<GradeBadge value={value} />);
+    expect(screen.getByText(`${value},00/20`)).toHaveClass(colour);
   });
 });
