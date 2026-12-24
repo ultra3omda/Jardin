@@ -25,7 +25,8 @@
   },
   "days": {
     "one": "le {day}",
-    "between": "du {first} au {last}"
+    "between": "du {first} au {last}",
+    "since": "à partir du {day}"
   },
   "contractTypes": {
     "CDI": "CDI",
@@ -34,12 +35,62 @@
     "TEMPS_PARTIEL": "Temps partiel"
   },
   "contracts": {
-    "title": "Contrats"
+    "title": "Contrats",
+    "intro": "{schoolType, select, kindergarten {Contrats de travail des animateurs et du personnel.} other {Contrats de travail des enseignants et du personnel.}}",
+    "count": "{count, plural, one {{count} contrat} other {{count} contrats}}",
+    "new": "Nouveau contrat",
+    "notLoaded": "Impossible de charger les contrats.",
+    "none": "Aucun contrat",
+    "noneText": "Une fiche de paie part du contrat de l'employé : commencez par le créer.",
+    "type": "Type de contrat",
+    "baseSalary": "Salaire de base",
+    "dates": "Période",
+    "weeklyHours": "Heures par semaine",
+    "over": "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.",
+    "edit": "Modifier le contrat",
+    "create": "Créer le contrat",
+    "created": "Contrat créé.",
+    "saved": "Contrat enregistré.",
+    "notSaved": "Le contrat n'est pas enregistré.",
+    "end": "Clôturer",
+    "endQuestion": "Clôturer ce contrat ?",
+    "endText": "{name} : le contrat s'arrête aujourd'hui. Le mois en cours reste payé à partir de ce contrat, les mois suivants ne le seront plus.",
+    "ended": "Contrat clôturé.",
+    "notEnded": "Le contrat n'est pas clôturé.",
+    "deleteQuestion": "Supprimer ce contrat ?",
+    "deleteText": "{name}, {type}. À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste.",
+    "deleted": "Contrat supprimé.",
+    "notDeleted": "Le contrat n'est pas supprimé.",
+    "hoursUnknown": "Non précisé"
   },
   "leave": {
     "title": "Congés"
   },
   "payslips": {
     "title": "Fiches de paie"
+  },
+  "employee": "Employé",
+  "searchEmployee": "Rechercher un employé",
+  "chooseEmployee": "Choisir un employé…",
+  "employeesNotLoaded": "Impossible de charger la liste des employés.",
+  "haveLeft": "Ont quitté l'établissement",
+  "whoLeft": "{name} <light>(parti)</light>",
+  "inDinars": "{label} (TND)",
+  "standings": {
+    "COMING": "À venir",
+    "RUNNING": "En cours",
+    "OVER": "Terminé"
+  },
+  "problems": {
+    "threeDecimals": "Un montant a trois décimales au plus.",
+    "month": "Indiquez le mois, par exemple 2026-12."
+  },
+  "own": {
+    "contract": {
+      "title": "Mon contrat",
+      "intro": "Tel que la direction l'a enregistré. Signalez-lui toute erreur.",
+      "notLoaded": "Impossible de charger votre contrat.",
+      "noneText": "La direction n'a pas encore enregistré votre contrat."
+    }
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { newPayslipSchema, type NewPayslipValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface PayslipGenerateFormProps {
   /** The month proposed first: `2026-12`. */
@@ -41,7 +42,7 @@ export function PayslipGenerateForm({
   onCancel,
 }: PayslipGenerateFormProps) {
   const form = useForm<NewPayslipValues>({
-    resolver: zodResolver(newPayslipSchema),
+    resolver: useSchemaResolver(newPayslipSchema(useTranslations('hr.problems'))),
     defaultValues: { period, userId: '' },
   });
   const former = formerOf(form.watch('period'));

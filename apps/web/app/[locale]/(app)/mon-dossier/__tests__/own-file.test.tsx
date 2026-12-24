@@ -185,7 +185,7 @@ describe('the contract of an employee', () => {
     const row = screen.getByRole('row', { name: /CDI/ });
     expect(row).toHaveTextContent(/1\s250,500 TND/);
     expect(row).toHaveTextContent('01/09/2026');
-    expect(row).toHaveTextContent('30 h');
+    expect(row).toHaveTextContent('30 heures');
     expect(row).toHaveTextContent('En cours');
   });
 

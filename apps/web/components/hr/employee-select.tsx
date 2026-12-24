@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { forwardRef, type SelectHTMLAttributes } from 'react';
 
 import { SELECT_CLASS } from '@/components/crud/field-class';
@@ -28,15 +29,14 @@ export const EmployeeSelect = forwardRef<HTMLSelectElement, Props>(function Empl
   { employees, former = [], oneself, ...select },
   ref,
 ) {
+  const t = useTranslations('hr');
   return (
     <select ref={ref} className={SELECT_CLASS} {...select}>
       <option value="" disabled={!oneself}>
-        {oneself ?? 'Choisir un employé…'}
+        {oneself ?? t('chooseEmployee')}
       </option>
       {options(employees)}
-      {former.length > 0 && (
-        <optgroup label="Ont quitté l’établissement">{options(former)}</optgroup>
-      )}
+      {former.length > 0 && <optgroup label={t('haveLeft')}>{options(former)}</optgroup>}
     </select>
   );
 });

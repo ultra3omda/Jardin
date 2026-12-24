@@ -8,6 +8,7 @@ import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { standingOf } from './contract-text';
+import { CONTRACT_TYPES, nameOf } from './labels';
 import { useDaysOff } from './leave-text';
 
 const WHOLE_FILE = { page: 1, pageSize: 100 };
@@ -30,7 +31,10 @@ export function useWhatStops(userId: string): string[] {
     const standing = standingOf(contract, today);
     // Its term has come already: it keeps its end.
     if (standing === 'OVER') return [];
-    const about = { type: t(`contractTypes.${contract.type}`), day: day(contract.startDate) };
+    const about = {
+      type: nameOf(CONTRACT_TYPES, contract.type, t),
+      day: day(contract.startDate),
+    };
     return [t(standing === 'COMING' ? 'staff.closing.coming' : 'staff.closing.running', about)];
   };
   const { items, total } = requests.data;

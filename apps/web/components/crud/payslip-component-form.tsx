@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import type { PayslipLine } from '@/lib/api/hr';
 import { payslipLineSchema, type PayslipLineValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS } from './field-class';
 import { NumberField } from './number-field';
@@ -34,7 +35,7 @@ const isSameText = (one: string, other: string): boolean =>
 
 export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipComponentFormProps) {
   const form = useForm<PayslipLineValues>({
-    resolver: zodResolver(payslipLineSchema),
+    resolver: useSchemaResolver(payslipLineSchema(useTranslations('hr.problems'))),
     defaultValues: { label: '', kind: 'EARNING' },
   });
   const [label, kind] = form.watch(['label', 'kind']);

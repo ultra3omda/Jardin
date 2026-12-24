@@ -1,6 +1,5 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 
@@ -22,6 +21,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 import { reasonSchema, type ReasonValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   title: string;
@@ -53,7 +53,7 @@ export function ReasonDialog({
   const queryClient = useQueryClient();
   const toast = useToast();
   const form = useForm<ReasonValues>({
-    resolver: zodResolver(reasonSchema),
+    resolver: useSchemaResolver(reasonSchema),
     defaultValues: { reason: '' },
   });
   const action = useMutation({

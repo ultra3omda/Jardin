@@ -64,9 +64,9 @@ describe('the contracts of the staff', () => {
     await openContracts();
 
     expect(rowOf('Salma Gharbi')).toHaveTextContent(/1\s250,500 TND/);
-    expect(rowOf('Salma Gharbi')).toHaveTextContent('01/09/2026');
+    expect(rowOf('Salma Gharbi')).toHaveTextContent('à partir du 01/09/2026');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
-    expect(rowOf('Rim Gharbi')).toHaveTextContent('01/09/2026 → 30/11/2026');
+    expect(rowOf('Rim Gharbi')).toHaveTextContent('du 01/09/2026 au 30/11/2026');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Terminé');
   });
 
@@ -84,7 +84,7 @@ describe('the contracts of the staff', () => {
     expect(rowOf('Amine')).toHaveTextContent('Terminé');
     expect(rowOf('Nour')).toHaveTextContent('À venir');
     expect(screen.getByRole('button', { name: /^Clôturer/ })).toHaveAccessibleName(
-      'Clôturer le contrat de Salma Gharbi',
+      'Clôturer : Salma Gharbi',
     );
   });
 
@@ -140,15 +140,19 @@ describe('the contracts of the staff', () => {
     await user.click(screen.getByRole('button', { name: 'Nouveau contrat' }));
     await user.click(inWindow().getByRole('button', { name: 'Créer le contrat' }));
 
-    expect(await inWindow().findByText('Indiquez le salaire de base.')).toBeInTheDocument();
+    expect(await inWindow().findAllByText('Ce champ est obligatoire.')).toHaveLength(3);
+    expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveAccessibleDescription(
+      'Ce champ est obligatoire.',
+    );
     expect(written(sent)).toEqual([]);
   });
 
   it.each([
-    ['Salaire de base (TND)', '1.450,750', 'Écrivez un nombre, par exemple 1450,750.'],
+    ['Salaire de base (TND)', '1.450,750', 'Écrivez un nombre.'],
     ['Salaire de base (TND)', '1450,7505', 'Un montant a trois décimales au plus.'],
-    ['Heures / semaine (optionnel)', '37,5', 'Un nombre entier d’heures.'],
-    ['Heures / semaine (optionnel)', '35 h', 'Un nombre entier d’heures.'],
+    ['Heures par semaine (facultatif)', '37,5', 'Écrivez un nombre entier.'],
+    ['Heures par semaine (facultatif)', '35 h', 'Écrivez un nombre.'],
+    ['Heures par semaine (facultatif)', '81', 'Écrivez 80 ou moins.'],
   ])('are not written with %s: « %s »', async (field, typed, reason) => {
     const sent = school();
     const user = await openContracts();
@@ -169,12 +173,12 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(inRow('Salma', 'Modifier'));
-    expect(inWindow().getByLabelText('Fin (optionnel)')).toHaveValue('2027-06-30');
+    expect(inWindow().getByLabelText('Fin (facultatif)')).toHaveValue('2027-06-30');
     expect(inWindow().queryByText(/Ce contrat est terminé/)).not.toBeInTheDocument();
     await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
-    await user.clear(inWindow().getByLabelText('Fin (optionnel)'));
-    await user.clear(inWindow().getByLabelText('Heures / semaine (optionnel)'));
-    expect(inWindow().getByLabelText('Heures / semaine (optionnel)')).toHaveValue('');
+    await user.clear(inWindow().getByLabelText('Fin (facultatif)'));
+    await user.clear(inWindow().getByLabelText('Heures par semaine (facultatif)'));
+    expect(inWindow().getByLabelText('Heures par semaine (facultatif)')).toHaveValue('');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>
@@ -194,9 +198,9 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(inRow('Rim', 'Modifier'));
-    const end = inWindow().getByLabelText('Fin (optionnel)');
+    const end = inWindow().getByLabelText('Fin (facultatif)');
     expect(end).toHaveAccessibleDescription(
-      'Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l’effacez.',
+      "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.",
     );
     await user.clear(end);
     await user.type(end, '2027-01-10');
@@ -221,7 +225,7 @@ describe('the contracts of the staff', () => {
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     expect(await inWindow().findByRole('alert')).toHaveTextContent(
-      /Le contrat n’est pas enregistré.*date de fin/,
+      /Le contrat n'est pas enregistré.*date de fin/,
     );
     expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveValue('1300');
     expect(toasts()).toEqual([]);
@@ -235,7 +239,7 @@ describe('the contracts of the staff', () => {
     const user = await openContracts();
 
     await user.click(inRow('Salma', button));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName(/Salma Gharbi/);
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^Salma Gharbi/);
     expect(written(sent)).toEqual([]);
     await user.click(inWindow().getByRole('button', { name: button }));
 

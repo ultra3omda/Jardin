@@ -1,6 +1,5 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -18,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 
@@ -44,7 +44,7 @@ export function LeaveRequestForm({
   onCancel,
 }: LeaveRequestFormProps) {
   const form = useForm<LeaveValues>({
-    resolver: zodResolver(leaveSchema),
+    resolver: useSchemaResolver(leaveSchema),
     defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
   const [userId, startDate] = form.watch(['userId', 'startDate']);

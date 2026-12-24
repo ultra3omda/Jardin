@@ -1,51 +1,72 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { SearchableList } from '@/components/crud/searchable-list';
-import { HR_KEY, listContracts } from '@/lib/api/hr';
+import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
-import { formatMoney } from '@/lib/ui/format-money';
-import { countOf } from '@/lib/ui/count-of';
+import { useFormats } from '@/lib/i18n/use-formats';
 
-import { contractDays, standingOf } from './contract-text';
-import { CONTRACT_STANDINGS, CONTRACT_TYPE_LABELS } from './labels';
+import { standingOf, useContractDays } from './contract-text';
+import { CONTRACT_STANDINGS, CONTRACT_TONES, CONTRACT_TYPES, nameOf } from './labels';
 import { StaffTable } from './staff-table';
 import { StatusPill } from './status-pill';
 
-const COLUMNS = ['Type', 'Salaire de base', 'Période', 'Heures par semaine', 'Statut'];
+/** « 30 heures ». */
+const HOURS = { style: 'unit', unit: 'hour', unitDisplay: 'long' } as const;
 
 /** An employee reads their contract, and those before it. */
 export function MyContract() {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
   const list = usePagedList([...HR_KEY, 'contracts', 'mine'], listContracts);
-  const today = useSchoolClock().today();
+  const columns = [
+    tFields('type'),
+    t('contracts.baseSalary'),
+    t('contracts.dates'),
+    t('contracts.weeklyHours'),
+    tFields('status'),
+  ];
   return (
     <SearchableList
-      title="Mon contrat"
-      description="Tel que la direction l’a enregistré. Signalez-lui toute erreur."
+      title={t('own.contract.title')}
+      description={t('own.contract.intro')}
       list={list}
-      counted={(count) => countOf(count, 'contrat', 'contrats')}
-      errorMessage="Impossible de charger votre contrat."
-      emptyTitle="Aucun contrat"
-      emptyDescription="La direction n’a pas encore enregistré votre contrat."
-      skeletonCols={COLUMNS.length}
+      counted={(count) => t('contracts.count', { count })}
+      errorMessage={t('own.contract.notLoaded')}
+      emptyTitle={t('contracts.none')}
+      emptyDescription={t('own.contract.noneText')}
+      skeletonCols={columns.length}
     >
-      <StaffTable label="Mon contrat" columns={COLUMNS}>
+      <StaffTable label={t('own.contract.title')} columns={columns}>
         {list.items.map((contract) => (
-          <tr key={contract.id} className="border-b last:border-0 hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium">{CONTRACT_TYPE_LABELS[contract.type]}</td>
-            <td className="whitespace-nowrap px-4 py-3">
-              {formatMoney(contract.baseSalary, contract.currency)}
-            </td>
-            <td className="px-4 py-3 text-muted-foreground">{contractDays(contract)}</td>
-            <td className="px-4 py-3">
-              {contract.weeklyHours === null ? 'Non précisé' : `${contract.weeklyHours} h`}
-            </td>
-            <td className="px-4 py-3">
-              <StatusPill {...CONTRACT_STANDINGS[standingOf(contract, today)]} />
-            </td>
-          </tr>
+          <MyContractRow key={contract.id} contract={contract} />
         ))}
       </StaffTable>
     </SearchableList>
+  );
+}
+
+function MyContractRow({ contract }: { contract: EmploymentContract }) {
+  const t = useTranslations('hr');
+  const { money, number } = useFormats();
+  const contractDays = useContractDays();
+  const { type, baseSalary, currency, weeklyHours } = contract;
+  const standing = standingOf(contract, useSchoolClock().today());
+  return (
+    <tr className="border-b last:border-0 hover:bg-slate-50">
+      <td className="px-4 py-3 font-medium">{nameOf(CONTRACT_TYPES, type, t)}</td>
+      <td className="whitespace-nowrap px-4 py-3">{money(baseSalary, currency)}</td>
+      <td className="px-4 py-3 text-muted-foreground first-letter:uppercase">
+        {contractDays(contract)}
+      </td>
+      <td className="px-4 py-3">
+        {weeklyHours === null ? t('contracts.hoursUnknown') : number(weeklyHours, HOURS)}
+      </td>
+      <td className="px-4 py-3">
+        <StatusPill label={t(CONTRACT_STANDINGS[standing])} tone={CONTRACT_TONES[standing]} />
+      </td>
+    </tr>
   );
 }

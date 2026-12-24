@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale } from 'next-intl';
+
 import { listStaffAccounts, type StaffUser } from '@/lib/api/staff';
 import { listTeacherAccounts } from '@/lib/api/teachers';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -23,10 +25,11 @@ const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${l
 
 /** The teachers and the rest of the staff: those who can have a contract. */
 export function useEmployees(): Employees {
+  const locale = useLocale();
   const teachers = useResource(['teachers', 'accounts'], listTeacherAccounts);
   const staff = useResource(STAFF_ACCOUNTS_KEY, listStaffAccounts);
   const people = [...(teachers.data?.items ?? []), ...(staff.data?.items ?? [])].sort((a, b) =>
-    nameOf(a).localeCompare(nameOf(b), 'fr'),
+    nameOf(a).localeCompare(nameOf(b), locale),
   );
   return {
     active: people.filter(({ deletedAt }) => !deletedAt),

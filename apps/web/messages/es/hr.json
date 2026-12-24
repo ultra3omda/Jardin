@@ -25,7 +25,8 @@
   },
   "days": {
     "one": "del {day}",
-    "between": "del {first} al {last}"
+    "between": "del {first} al {last}",
+    "since": "desde el {day}"
   },
   "contractTypes": {
     "CDI": "Contrato indefinido",
@@ -34,12 +35,62 @@
     "TEMPS_PARTIEL": "Contrato a tiempo parcial"
   },
   "contracts": {
-    "title": "Contratos"
+    "title": "Contratos",
+    "intro": "{schoolType, select, kindergarten {Contratos de trabajo de los educadores y del personal.} other {Contratos de trabajo de los profesores y del personal.}}",
+    "count": "{count, plural, one {{count} contrato} other {{count} contratos}}",
+    "new": "Nuevo contrato",
+    "notLoaded": "No se han podido cargar los contratos.",
+    "none": "No hay contratos",
+    "noneText": "Una nómina parte del contrato del empleado: empieza por crearlo.",
+    "type": "Tipo de contrato",
+    "baseSalary": "Salario base",
+    "dates": "Periodo",
+    "weeklyHours": "Horas por semana",
+    "over": "Este contrato ha terminado. Se reanuda si pones una fecha de fin futura o si la borras.",
+    "edit": "Editar el contrato",
+    "create": "Crear el contrato",
+    "created": "Contrato creado.",
+    "saved": "Contrato guardado.",
+    "notSaved": "El contrato no se ha guardado.",
+    "end": "Finalizar",
+    "endQuestion": "¿Finalizar este contrato?",
+    "endText": "{name}: el contrato termina hoy. El mes en curso se sigue pagando según este contrato; los meses siguientes, ya no.",
+    "ended": "Contrato finalizado.",
+    "notEnded": "El contrato no se ha finalizado.",
+    "deleteQuestion": "¿Eliminar este contrato?",
+    "deleteText": "{name}, {type}. Solo para un contrato introducido por error. Si alguien se va, usa mejor «Finalizar»: el contrato sigue en la lista.",
+    "deleted": "Contrato eliminado.",
+    "notDeleted": "El contrato no se ha eliminado.",
+    "hoursUnknown": "Sin especificar"
   },
   "leave": {
     "title": "Permisos"
   },
   "payslips": {
     "title": "Nóminas"
+  },
+  "employee": "Empleado",
+  "searchEmployee": "Buscar un empleado",
+  "chooseEmployee": "Elegir un empleado…",
+  "employeesNotLoaded": "No se ha podido cargar la lista de empleados.",
+  "haveLeft": "Han dejado el centro",
+  "whoLeft": "{name} <light>(ya no trabaja aquí)</light>",
+  "inDinars": "{label} (TND)",
+  "standings": {
+    "COMING": "Próximo",
+    "RUNNING": "En vigor",
+    "OVER": "Terminado"
+  },
+  "problems": {
+    "threeDecimals": "Un importe tiene tres decimales como máximo.",
+    "month": "Indica el mes, por ejemplo 2026-12."
+  },
+  "own": {
+    "contract": {
+      "title": "Mi contrato",
+      "intro": "Tal como lo registró la dirección. Avísala de cualquier error.",
+      "notLoaded": "No se ha podido cargar tu contrato.",
+      "noneText": "La dirección todavía no ha registrado tu contrato."
+    }
   }
 }

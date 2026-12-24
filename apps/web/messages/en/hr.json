@@ -25,7 +25,8 @@
   },
   "days": {
     "one": "on {day}",
-    "between": "from {first} to {last}"
+    "between": "from {first} to {last}",
+    "since": "from {day}"
   },
   "contractTypes": {
     "CDI": "Permanent contract",
@@ -34,12 +35,62 @@
     "TEMPS_PARTIEL": "Part-time contract"
   },
   "contracts": {
-    "title": "Contracts"
+    "title": "Contracts",
+    "intro": "{schoolType, select, kindergarten {Employment contracts of the educators and the staff.} other {Employment contracts of the teachers and the staff.}}",
+    "count": "{count, plural, one {{count} contract} other {{count} contracts}}",
+    "new": "New contract",
+    "notLoaded": "The contracts could not be loaded.",
+    "none": "No contracts",
+    "noneText": "A payslip starts from the employee's contract: create it first.",
+    "type": "Type of contract",
+    "baseSalary": "Basic salary",
+    "dates": "Period",
+    "weeklyHours": "Hours per week",
+    "over": "This contract has ended. It resumes if you enter an end date to come, or clear it.",
+    "edit": "Edit the contract",
+    "create": "Create the contract",
+    "created": "Contract created.",
+    "saved": "Contract saved.",
+    "notSaved": "The contract has not been saved.",
+    "end": "End",
+    "endQuestion": "End this contract?",
+    "endText": "{name}: the contract ends today. The current month is still paid from this contract, the following months no longer are.",
+    "ended": "Contract ended.",
+    "notEnded": "The contract has not been ended.",
+    "deleteQuestion": "Delete this contract?",
+    "deleteText": "{name}, {type}. Only for a contract entered by mistake. When somebody leaves, use “End” instead: the contract stays in the list.",
+    "deleted": "Contract deleted.",
+    "notDeleted": "The contract has not been deleted.",
+    "hoursUnknown": "Not specified"
   },
   "leave": {
     "title": "Leave"
   },
   "payslips": {
     "title": "Payslips"
+  },
+  "employee": "Employee",
+  "searchEmployee": "Search for an employee",
+  "chooseEmployee": "Choose an employee…",
+  "employeesNotLoaded": "The list of employees could not be loaded.",
+  "haveLeft": "Have left the school",
+  "whoLeft": "{name} <light>(left)</light>",
+  "inDinars": "{label} (TND)",
+  "standings": {
+    "COMING": "Upcoming",
+    "RUNNING": "In force",
+    "OVER": "Ended"
+  },
+  "problems": {
+    "threeDecimals": "An amount has three decimals at most.",
+    "month": "Enter the month, for example 2026-12."
+  },
+  "own": {
+    "contract": {
+      "title": "My contract",
+      "intro": "As the school management recorded it. Report any mistake to them.",
+      "notLoaded": "Your contract could not be loaded.",
+      "noneText": "The school management has not recorded your contract yet."
+    }
   }
 }

@@ -265,7 +265,7 @@ describe('an issued payslip', () => {
     await press(user, 'Annuler la fiche');
     expect(screen.getAllByRole('dialog').at(-1)).toHaveAccessibleDescription(/Salma Gharbi lira/);
     await press(user, 'Annuler la fiche');
-    expect(await inWindow().findByText('Donnez le motif.')).toBeInTheDocument();
+    expect(await inWindow().findByText('Ce champ est obligatoire.')).toBeInTheDocument();
     await user.type(inWindow().getByLabelText('Motif de l’annulation'), reason);
     await press(user, 'Annuler la fiche');
 

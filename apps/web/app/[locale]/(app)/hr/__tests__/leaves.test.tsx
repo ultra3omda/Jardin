@@ -118,7 +118,7 @@ describe('a leave written by the direction', () => {
     await user.type(inWindow().getByLabelText('Fin'), '2027-01-04');
     await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
 
-    expect(await inWindow().findByText(/ne peut pas être avant/)).toBeInTheDocument();
+    expect(await inWindow().findByText('La fin doit être après le début.')).toBeInTheDocument();
     expect(written(sent)).toEqual([]);
   });
 });
@@ -194,7 +194,7 @@ describe('the leave of the staff', () => {
     await user.click(inRow('Salma', 'Refuser'));
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/lira/);
     await user.click(inWindow().getByRole('button', { name: 'Refuser' }));
-    expect(await inWindow().findByText('Donnez le motif.')).toBeInTheDocument();
+    expect(await inWindow().findByText('Ce champ est obligatoire.')).toBeInTheDocument();
     expect(written(sent)).toEqual([]);
 
     await user.type(inWindow().getByLabelText('Motif du refus'), 'Conseil de classe');
