@@ -5,6 +5,7 @@ import type { AuditEvent } from '../../common/audit/audit-trail.service';
 import { groupBy } from '../../imports/educakids/group-by';
 import { createInvoice } from '../invoice-writer';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
+import { oldestFirst } from './instalment-dues';
 
 export interface InvoicedPupil {
   studentId: string;
@@ -77,9 +78,7 @@ async function invoicePupil(
   unsorted: readonly Line[],
   locale: Locale,
 ): Promise<InvoicedPupil> {
-  const lines = [...unsorted].sort(
-    (a, b) => a.instalment.dueDate.getTime() - b.instalment.dueDate.getTime(),
-  );
+  const lines = [...unsorted].sort((a, b) => oldestFirst(a.instalment, b.instalment));
   const { assignment } = lines[0]!;
   const { studentId, feeTypeId } = assignment;
   const isOneFee = lines.every((line) => line.assignment.feeTypeId === feeTypeId);

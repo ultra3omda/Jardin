@@ -116,6 +116,46 @@ describe('What is unpaid (e2e)', () => {
       expect(await office.unpaid()).toMatchObject([{ label: 'Tranche 2', invoiceId: null }]);
     });
 
+    it('goes from the oldest day to the latest, and by name within a day', async () => {
+      const { pupils } = await owing(6);
+      const names = pupils.map(({ firstName, lastName }) => `${firstName} ${lastName}`);
+
+      const late = await office.unpaid();
+
+      expect(late.map(({ studentName }) => studentName)).toEqual([...names, ...names]);
+      expect(labels(late.slice(0, 6))).toEqual(names.map(() => 'Tranche 1'));
+    });
+
+    it('settles in their order the instalments of an invoice moved to one day', async () => {
+      const { schoolClass } = await office.classOf(1);
+      const fee = await office.fee({ defaultAmount: 100, recurrence: 'MONTHLY' });
+      await office.assign(fee.id, {
+        classId: schoolClass.id,
+        installments: 12,
+        firstDueDate: dayFromNow(-20),
+      });
+      const every = [...(await office.unpaid()), ...(await office.unpaid('?when=upcoming'))];
+      const { body } = await office.get('fee-assignments');
+      await office.invoice(...every);
+      const [{ invoiceId }] = (await office.unpaid()) as [UnpaidLine];
+      // What a new due date does to the instalments that an invoice bills.
+      await office.prisma.feeInstallment.updateMany({
+        where: { tenantId: office.school.id, invoiceId },
+        data: { dueDate: new Date(dayFromNow(-1)) },
+      });
+
+      await office.pay(invoiceId!, 250);
+
+      const inOrder = Array.from({ length: 12 }, (_, index) => `Tranche ${index + 1}`);
+      expect(labels(body.items[0].installments)).toEqual(inOrder);
+      const [owed] = (await office.get('fee-assignments')).body.items;
+      expect(labels(owed.installments)).toEqual(inOrder);
+      expect(owed.installments.map(({ left }: { left: number }) => left)).toEqual([
+        0, 0, 50, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+      ]);
+      expect(labels(await office.unpaid())).toEqual(inOrder.slice(2));
+    });
+
     it('can be read by class, pupil, fee and year', async () => {
       const { pupils, schoolClass, fee } = await owing(2);
       const other = await owing(1);

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { groupBy } from '../../imports/educakids/group-by';
 import type { SkippedPupilsDto } from './dto/unpaid.dto';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
+import { oldestFirst } from './instalment-dues';
 
 /** Trace of a round of reminders: it also tells who may not be written to again yet. */
 export const REMINDERS_SENT = 'fee.reminders_sent';
@@ -84,7 +85,7 @@ function pastDue(
     .filter(
       ({ instalment: { id, dueDate, left } }) => wanted.has(id) && dueDate < today && left.gt(0),
     )
-    .sort((a, b) => a.instalment.dueDate.getTime() - b.instalment.dueDate.getTime());
+    .sort((a, b) => oldestFirst(a.instalment, b.instalment));
 }
 
 /** The main contacts of each pupil; all their parents when the school named none. */

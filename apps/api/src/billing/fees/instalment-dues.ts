@@ -15,13 +15,21 @@ export interface InstalmentDue {
   isFree: boolean;
 }
 
-/** The same order everywhere: the money received settles the first that is still owed. */
-export const OLDEST_FIRST = [
-  { dueDate: 'asc' },
-  { createdAt: 'asc' },
-  { label: 'asc' },
-  { id: 'asc' },
-] satisfies Prisma.FeeInstallmentOrderByWithRelationInput[];
+export type InstalmentRank = Pick<FeeInstallment, 'id' | 'label' | 'dueDate' | 'createdAt'>;
+
+/** 10 for "Tranche 10". An advance has no number, and comes first. */
+const numberIn = (label: string): number => Number(/\d+$/.exec(label)?.[0] ?? 0);
+
+/**
+ * Sort callback, the same order everywhere: the money received settles the first
+ * that is still owed. The instalments of an invoice given more time are all due on
+ * one day, hence their number.
+ */
+export const oldestFirst = (a: InstalmentRank, b: InstalmentRank): number =>
+  a.dueDate.getTime() - b.dueDate.getTime() ||
+  a.createdAt.getTime() - b.createdAt.getTime() ||
+  numberIn(a.label) - numberIn(b.label) ||
+  a.id.localeCompare(b.id);
 
 const NOTHING = new Prisma.Decimal(0);
 /** An invoice may be marked paid without a payment: an import, or by hand. */
@@ -64,12 +72,18 @@ async function duesOnInvoices(
     }),
     db.feeInstallment.findMany({
       where: { tenantId, invoiceId: { in: invoiceIds } },
-      select: { id: true, amount: true, invoiceId: true },
-      orderBy: OLDEST_FIRST,
+      select: {
+        id: true,
+        label: true,
+        dueDate: true,
+        createdAt: true,
+        amount: true,
+        invoiceId: true,
+      },
     }),
   ]);
 
-  const byInvoice = groupBy(instalments, ({ invoiceId }) => invoiceId);
+  const byInvoice = groupBy([...instalments].sort(oldestFirst), ({ invoiceId }) => invoiceId);
   const dues = new Map<string, DueOnInvoice>();
   for (const { id: invoiceId, status, payments } of invoices) {
     let received =

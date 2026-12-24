@@ -1,12 +1,19 @@
 import { InstallmentStatus, InvoiceStatus, Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
-import { duesOf, type InstalmentFacts } from './instalment-dues';
+import { duesOf, type InstalmentFacts, type InstalmentRank, oldestFirst } from './instalment-dues';
 
 const { CANCELLED, PAID, PARTIAL, PENDING } = InvoiceStatus;
 
-const instalment = (id: string, amount: number, facts: Partial<InstalmentFacts> = {}) => ({
+const instalment = (
+  id: string,
+  amount: number,
+  facts: Partial<InstalmentFacts & InstalmentRank> = {},
+) => ({
   id,
+  label: id,
+  dueDate: new Date('2026-10-05'),
+  createdAt: new Date('2026-09-01'),
   amount: new Prisma.Decimal(amount),
   status: InstallmentStatus.PENDING,
   invoiceId: null,
@@ -62,9 +69,9 @@ describe('What is left to pay on an instalment', () => {
     const onInvoice = { invoiceId: 'a' };
     const dues = await duesAmong(
       [
-        instalment('october', 200, onInvoice),
-        instalment('november', 200, onInvoice),
-        instalment('december', 200, onInvoice),
+        instalment('december', 200, { ...onInvoice, dueDate: new Date('2026-12-05') }),
+        instalment('october', 200, { ...onInvoice, dueDate: new Date('2026-10-05') }),
+        instalment('november', 200, { ...onInvoice, dueDate: new Date('2026-11-05') }),
       ],
       { a: [PARTIAL, 250.001] },
     );
@@ -92,5 +99,42 @@ describe('What is left to pay on an instalment', () => {
     const dues = await duesAmong([instalment('one', 300, { invoiceId: 'a' })], { a: [CANCELLED] });
 
     expect(dues).toEqual({ one: { invoiceId: null, left: 300, isFree: true } });
+  });
+});
+
+describe('The order of the instalments', () => {
+  /** The same labels, once these instalments are in order. */
+  const inOrder = (...instalments: Partial<InstalmentRank>[]) =>
+    instalments
+      .map((each, index) => instalment(`${index}`, 100, each))
+      .sort(oldestFirst)
+      .map(({ label }) => label);
+
+  it.each([
+    ['fr', 'Avance', 'Tranche'],
+    ['en', 'Advance', 'Instalment'],
+    ['es', 'Anticipo', 'Plazo'],
+    ['ar', 'تسبقة', 'القسط'],
+  ])('starts with the advance and counts beyond nine, on one day (%s)', (_, advance, part) => {
+    expect(
+      inOrder(
+        { label: `${part} 10` },
+        { label: `${part} 2` },
+        { label: advance },
+        { label: `${part} 1` },
+      ),
+    ).toEqual([advance, `${part} 1`, `${part} 2`, `${part} 10`]);
+  });
+
+  it('puts what was added to the fee later after the rest of its day', () => {
+    expect(
+      inOrder({ label: 'Complément', createdAt: new Date('2026-11-02') }, { label: 'Tranche 3' }),
+    ).toEqual(['Tranche 3', 'Complément']);
+  });
+
+  it('looks at the day before anything else', () => {
+    expect(
+      inOrder({ label: 'Tranche 1', dueDate: new Date('2027-01-05') }, { label: 'Tranche 2' }),
+    ).toEqual(['Tranche 2', 'Tranche 1']);
   });
 });

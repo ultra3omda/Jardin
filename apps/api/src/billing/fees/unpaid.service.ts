@@ -6,8 +6,9 @@ import { schoolOf } from '../../attendance/classroom/school-checks';
 import { todayAt } from '../../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { compareByName } from '../../students/student-name-search';
 import { type ListUnpaidQueryDto, MOST_UNPAID, type UnpaidInstallmentDto } from './dto/unpaid.dto';
-import { duesOf, type InstalmentDue } from './instalment-dues';
+import { duesOf, type InstalmentDue, oldestFirst } from './instalment-dues';
 
 const WITH_PUPIL = {
   assignment: {
@@ -31,14 +32,20 @@ const WITH_PUPIL = {
 
 type InstalmentOfPupil = Prisma.FeeInstallmentGetPayload<{ include: typeof WITH_PUPIL }>;
 
+/** The oldest day first and, within a day, the pupils as in every other list. */
+const byDayThenName = (a: InstalmentOfPupil, b: InstalmentOfPupil): number =>
+  a.dueDate.getTime() - b.dueDate.getTime() ||
+  compareByName(a.assignment.student, b.assignment.student) ||
+  oldestFirst(a, b);
+
 /** G2 — "Impayés": what the families still owe on the fees of their children. */
 @Injectable()
 export class UnpaidService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The oldest first, at most {@link MOST_UNPAID}. An instalment is late the day after
-   * its date, and leaves the list as soon as its invoice is settled.
+   * The oldest first, then by name, at most {@link MOST_UNPAID}. An instalment is late
+   * the day after its date, and leaves the list as soon as its invoice is settled.
    */
   async list(user: AuthenticatedUser, query: ListUnpaidQueryDto): Promise<UnpaidInstallmentDto[]> {
     const tenantId = schoolOf(user);
@@ -57,11 +64,11 @@ export class UnpaidService {
         },
       },
       include: WITH_PUPIL,
-      orderBy: [{ dueDate: 'asc' }, { assignmentId: 'asc' }, { id: 'asc' }],
     });
     const dues = await duesOf(this.prisma, tenantId, instalments);
     return instalments
       .filter(({ id }) => dues.get(id)!.left.gt(0))
+      .sort(byDayThenName)
       .slice(0, MOST_UNPAID)
       .map((instalment) => toUnpaidDto(instalment, dues.get(instalment.id)!, today));
   }

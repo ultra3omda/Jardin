@@ -2,7 +2,7 @@ import { FeeAssignmentStatus, Prisma, StudentStatus } from '@prisma/client';
 
 import { fromDateColumn } from '../../attendance/classroom/calendar-day';
 import type { FeeAssignmentDto } from './dto/fee-assignments.dto';
-import { type InstalmentDue, OLDEST_FIRST } from './instalment-dues';
+import { type InstalmentDue, oldestFirst } from './instalment-dues';
 
 export const ASSIGNMENT_DETAIL = {
   feeType: { select: { name: true } },
@@ -16,7 +16,7 @@ export const ASSIGNMENT_DETAIL = {
       class: { select: { name: true } },
     },
   },
-  installments: { orderBy: OLDEST_FIRST },
+  installments: true,
 } satisfies Prisma.FeeAssignmentInclude;
 
 export type AssignmentWithDetail = Prisma.FeeAssignmentGetPayload<{
@@ -41,7 +41,9 @@ export function toFeeAssignmentDto(
   dues: ReadonlyMap<string, InstalmentDue>,
 ): FeeAssignmentDto {
   const { id, studentId, student, feeTypeId, feeType, schoolYear, totalAmount } = assignment;
-  const instalments = assignment.installments.map((each) => ({ ...each, ...dues.get(each.id)! }));
+  const instalments = [...assignment.installments]
+    .sort(oldestFirst)
+    .map((each) => ({ ...each, ...dues.get(each.id)! }));
   const balance = instalments.reduce((sum, { left }) => sum.add(left), NOTHING);
   const paid = instalments.reduce((sum, { amount, left }) => sum.add(amount).sub(left), NOTHING);
   return {

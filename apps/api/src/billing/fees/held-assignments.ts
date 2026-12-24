@@ -1,10 +1,10 @@
 import { FeeAssignmentStatus, type FeeInstallment, Prisma, StudentStatus } from '@prisma/client';
 
-import { duesOf, type InstalmentDue, OLDEST_FIRST } from './instalment-dues';
+import { duesOf, type InstalmentDue, oldestFirst } from './instalment-dues';
 import { lockAssignments } from './installment-ledger';
 
 const DETAIL = {
-  installments: { orderBy: OLDEST_FIRST },
+  installments: true,
   feeType: { select: { name: true } },
   student: { select: { firstName: true, lastName: true, status: true, deletedAt: true } },
 } satisfies Prisma.FeeAssignmentInclude;
@@ -45,7 +45,9 @@ export async function holdAssignments(
   );
   return assignments.map((assignment) => ({
     ...assignment,
-    installments: assignment.installments.map((each) => ({ ...each, ...dues.get(each.id)! })),
+    installments: [...assignment.installments]
+      .sort(oldestFirst)
+      .map((each) => ({ ...each, ...dues.get(each.id)! })),
   }));
 }
 
