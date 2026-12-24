@@ -69,6 +69,28 @@ describe('the report card document', () => {
     expect(lines).toContain('13,14 / 20');
   });
 
+  // « 6 » marks right against « 16 · 16,5 » read as 616.
+  it.each([
+    ['with', 2],
+    ['without', undefined],
+  ])('keeps the marks apart from how many they are, %s a coefficient', async (_, coefficient) => {
+    const cells: { text: string; width: number; paddingLeft: number }[] = [];
+    const Text: ReactPdfPrimitives['Text'] = ({ style, children }) => {
+      const { width = '0', paddingLeft = 0 } = Object.assign({}, ...[style].flat());
+      cells.push({ text: String(children), width: parseFloat(width), paddingLeft });
+      return null;
+    };
+    const subjects = [{ subjectId: 's1', subjectName: 'Dessin', coefficient, average: 6, grades }];
+
+    await render(buildBulletinDocument({ ...primitives, Text }, [card({ subjects })]));
+
+    const line = cells.slice(cells.findIndex(({ text }) => text === 'Dessin')).slice(0, 5);
+    const columns = coefficient === undefined ? line.slice(0, 4) : line;
+    expect(columns.at(-1)).toMatchObject({ text: '16', paddingLeft: expect.any(Number) });
+    expect(columns.at(-1)!.paddingLeft).toBeGreaterThan(0);
+    expect(columns.reduce((sum, { width }) => sum + width, 0)).toBe(100);
+  });
+
   // A quarter of a point rounded to a tenth is no longer the mark on the pupil's paper.
   it('prints each mark as the teacher gave it, brought to 20', async () => {
     const given = [16, 12.25, 7.5, 28 / 3];
