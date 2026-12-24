@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { isHexColor, type TenantBrand } from '@ecole-saas/shared';
 import { Button, FormField, colors, radius } from '@klasso/ui-mobile';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import { NotDone } from '@/components/ui/not-done';
 import { useChangeBranding } from '@/lib/api/branding';
 import { SUCCESS_TEXT } from '@/lib/grades/grade-tone';
@@ -41,6 +42,7 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
 
   const set = (part: Partial<TenantBrand>) => setLook((before) => ({ ...before, ...part }));
   const changes = changesOf(stored, look);
+  const isUnsaved = Object.keys(changes).length > 0;
 
   function submit() {
     setChecked(true);
@@ -70,12 +72,13 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
         ))}
       </Section>
       <NotDone what="L'apparence de votre école n'a pas changé." error={saving.error} />
-      {saving.isSuccess && Object.keys(changes).length === 0 ? (
+      {saving.isSuccess && !isUnsaved ? (
         <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: SUCCESS_TEXT }}>
           L&apos;apparence de votre école est enregistrée.
         </Text>
       ) : null}
       <Button label="Enregistrer" onPress={submit} loading={saving.isPending} />
+      <LeaveQuestion isUnsaved={isUnsaved} isSaving={saving.isPending} />
     </View>
   );
 }

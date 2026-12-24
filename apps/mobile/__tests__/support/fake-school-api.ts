@@ -3,7 +3,7 @@ import { useAuthStore } from '@/lib/auth/store';
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { SCHOOL } from '@/lib/test-utils/sessions';
 
-/** What the API answers for one route: a body, or `refuse(status)`. */
+/** What the API answers for one route, at once or later: a body, or `refuse(status)`. */
 type Answer = (url: URL, body: unknown) => unknown;
 
 class Refusal {
@@ -38,7 +38,7 @@ export function fakeSchoolApi(routes: Record<string, Answer>): ApiCall[] {
     const body: unknown =
       typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined);
     calls.push({ route, body });
-    const answer = routes[route]?.(url, body) ?? refuse(404);
+    const answer = (await routes[route]?.(url, body)) ?? refuse(404);
     return answer instanceof Refusal
       ? new Response(JSON.stringify(answer.body), { status: answer.status })
       : new Response(JSON.stringify(answer), { status: 200 });

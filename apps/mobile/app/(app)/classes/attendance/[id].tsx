@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/attendance';
 import { DayField } from '@/components/school-life/day-field';
 import { StatusChoice } from '@/components/school-life/status-choice';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import { WrittenText } from '@/components/ui/written-text';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n, { currentLanguage } from '@/lib/i18n';
@@ -32,7 +33,8 @@ export default function AttendanceScreen() {
   const [chosenDate, setChosenDate] = useState<string | null>(null);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
-  const date = chosenDate ?? isoDateIn(timeZone);
+  const today = isoDateIn(timeZone);
+  const date = chosenDate ?? today;
   const rollCall = useRollCall(classId, date);
   const { sheet, unsavedCount, isSaving } = rollCall;
 
@@ -55,6 +57,7 @@ export default function AttendanceScreen() {
 
       <DayField
         day={date}
+        latest={today}
         onDay={(day) => (unsavedCount > 0 ? setPendingDate(day) : moveTo(day))}
         disabled={isSaving}
       />
@@ -71,6 +74,7 @@ export default function AttendanceScreen() {
         onConfirm={() => pendingDate && moveTo(pendingDate)}
         onCancel={() => setPendingDate(null)}
       />
+      <LeaveQuestion isUnsaved={unsavedCount > 0} isSaving={isSaving} />
     </ScrollView>
   );
 }

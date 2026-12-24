@@ -41,6 +41,7 @@ export function GroupJournalSheet({ classId, day, onClose }: GroupJournalSheetPr
       visible
       title={t('journal.fill')}
       onClose={() => (unsavedCount > 0 ? setLeaving(true) : onClose())}
+      hasOwnQuestion
       footer={children.length > 0 ? <SaveBar group={group} /> : undefined}
     >
       <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 14 }}>

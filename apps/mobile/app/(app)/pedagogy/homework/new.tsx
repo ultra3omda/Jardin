@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
 import { AttachmentField } from '@/components/school-life/attachment-field';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
 import { useHomeworkForm, type HomeworkForm } from '@/components/school-life/use-homework-form';
+import { FormScreen } from '@/components/ui/form-screen';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import { useSubjects } from '@/lib/api/subjects';
 
 const TITLE_MAX = 200;
@@ -21,11 +23,7 @@ export default function NewHomeworkScreen() {
   const { texts, errors, change, saveError } = form;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
-    >
+    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
       <ClassAndSubject form={form} />
       <FormField
         label={t('fields.title')}
@@ -84,7 +82,8 @@ export default function NewHomeworkScreen() {
           />
         </View>
       </View>
-    </ScrollView>
+      <LeaveQuestion isUnsaved={form.isUnsaved} isSaving={form.isSaving} />
+    </FormScreen>
   );
 }
 

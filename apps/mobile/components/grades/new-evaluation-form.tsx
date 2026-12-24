@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import type { ClassSummary } from '@/lib/api/classes';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import type { Subject } from '@/lib/api/subjects';
@@ -57,6 +58,7 @@ export function NewEvaluationForm({ subjects, onCancel, ...props }: NewEvaluatio
           <Button label={t('common.create')} onPress={form.submit} loading={form.isSaving} />
         </View>
       </View>
+      <LeaveQuestion isUnsaved={form.isUnsaved} isSaving={form.isSaving} />
     </>
   );
 }

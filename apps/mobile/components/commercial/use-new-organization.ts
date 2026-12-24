@@ -1,3 +1,4 @@
+import { changedFields } from '@ecole-saas/shared';
 import { useState } from 'react';
 
 import { ApiError } from '@/lib/api/client';
@@ -107,6 +108,7 @@ export function useNewOrganization(creation: Creation) {
     isEmailed,
     setIsEmailed,
     submit,
+    isUnsaved: changedFields(NOTHING_TYPED, typed).length > 0,
     isSending: creation.isPending,
     /** Why the school was not created. */
     refusal: codeRefusal ? refusedCode : creation.error?.message,

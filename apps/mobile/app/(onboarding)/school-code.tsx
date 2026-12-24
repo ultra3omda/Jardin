@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, FormField, colors, fonts, radius } from '@klasso/ui-mobile';
 import { LoginHero } from '@/components/auth/login-hero';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Notice } from '@/components/ui/notice';
 import { TextLink } from '@/components/ui/text-link';
 import { ApiError } from '@/lib/api/client';
@@ -45,54 +46,46 @@ export default function SchoolCodeScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <LoginHero />
-        <View style={{ padding: 24, gap: 14 }}>
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontSize: 20,
-              fontFamily: fonts.displayBold,
-              color: colors.ink[900],
-              textAlign: 'center',
-            }}
-          >
-            {t('onboarding.title')}
-          </Text>
-          <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
-            {t('onboarding.subtitle')}
-          </Text>
-          {problem ? <Notice tone="error" text={t(`onboarding.${problem}`)} /> : null}
+    <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
+      <LoginHero />
+      <View style={{ padding: 24, gap: 14 }}>
+        <Text
+          accessibilityRole="header"
+          style={{
+            fontSize: 20,
+            fontFamily: fonts.displayBold,
+            color: colors.ink[900],
+            textAlign: 'center',
+          }}
+        >
+          {t('onboarding.title')}
+        </Text>
+        <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
+          {t('onboarding.subtitle')}
+        </Text>
+        {problem ? <Notice tone="error" text={t(`onboarding.${problem}`)} /> : null}
 
-          <FormField
-            label={t('onboarding.code')}
-            value={code}
-            onChangeText={setCode}
-            placeholder={t('onboarding.placeholder')}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={() => void openLoginOf(typed)}
-            editable={opening === null}
-          />
-          <Button
-            label={t('onboarding.continue')}
-            onPress={() => void openLoginOf(typed)}
-            loading={opening !== null && opening === typed}
-            disabled={!typed || opening !== null}
-          />
-          <TextLink
-            label={t('onboarding.withoutCode')}
-            onPress={() => router.replace(LOGIN_PAGE)}
-          />
-          <DemoSchools opening={opening} onChoose={(slug) => void openLoginOf(slug)} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <FormField
+          label={t('onboarding.code')}
+          value={code}
+          onChangeText={setCode}
+          placeholder={t('onboarding.placeholder')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+          onSubmitEditing={() => void openLoginOf(typed)}
+          editable={opening === null}
+        />
+        <Button
+          label={t('onboarding.continue')}
+          onPress={() => void openLoginOf(typed)}
+          loading={opening !== null && opening === typed}
+          disabled={!typed || opening !== null}
+        />
+        <TextLink label={t('onboarding.withoutCode')} onPress={() => router.replace(LOGIN_PAGE)} />
+        <DemoSchools opening={opening} onChoose={(slug) => void openLoginOf(slug)} />
+      </View>
+    </FormScreen>
   );
 }
 

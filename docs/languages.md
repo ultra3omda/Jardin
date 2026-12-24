@@ -18,7 +18,9 @@ partout : `common` (boutons, listes, attente), `fields` (formulaires, élèves �
 
 Les phrases des refus de l'API sont communes au site et à l'application :
 `packages/shared/src/refusals/<langue>.json`, une phrase par `code`. Un nouveau code y a sa phrase dans
-les quatre langues ; un test de l'API le vérifie.
+les quatre langues ; un test de l'API le vérifie. Un refus qui nomme quelqu'un, une classe ou un jour
+s'écrit dans `packages/shared/src/named-refusals-texts.ts`, et l'API envoie ce qu'il nomme à côté du
+code.
 
 L'API écrit elle-même ce que le site et l'application se contentent de montrer, dans la langue de la
 personne qui lit :

@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { act } from 'react-test-renderer';
+
 import { StudentForm } from '@/components/students/student-form';
 import type { StudentFile } from '@/lib/api/students';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
@@ -190,6 +193,31 @@ describe('Existing pupil', () => {
 
     expect(saved()).toEqual([{ route: 'PATCH /api/students/s1', body: { city: 'Sousse' } }]);
     expect(onSuccess).toHaveBeenCalledWith(ALI);
+  });
+
+  it('keeps what a colleague corrected while the form was open', async () => {
+    const calls = fakeSchoolApi({
+      'GET /api/classes': () => CLASSES,
+      'PATCH /api/students/s1': () => ALI,
+    });
+    let hearOf: (student: StudentFile) => void = () => undefined;
+    function OpenFile() {
+      const [student, setStudent] = useState(ALI);
+      hearOf = setStudent;
+      return (
+        <StudentForm mode="edit" student={student} onSuccess={jest.fn()} onCancel={jest.fn()} />
+      );
+    }
+    await open(<OpenFile />);
+
+    await type('Ville', 'Sousse');
+    // The page asks for the file again when the phone wakes up, for instance.
+    await act(async () => hearOf({ ...ALI, addressLine: '3 rue de Marseille' }));
+    await press('Enregistrer');
+
+    expect(calls.filter(({ route }) => route.startsWith('PATCH'))).toEqual([
+      { route: 'PATCH /api/students/s1', body: { city: 'Sousse' } },
+    ]);
   });
 
   it('loses the medical notes, the address and the city that were erased', async () => {

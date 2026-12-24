@@ -224,6 +224,22 @@ it('takes no mark while it is being saved: it would be lost', async () => {
   expect(isBlocked('Bouzid Baya : Absent')).toBeFalsy();
 });
 
+it('has no day to come: nobody can be there before the day itself', async () => {
+  const api = openClass([AMINE, BAYA]);
+  const screen = await openScreen();
+
+  await screen.press('Jour suivant');
+  await screen.type('Date', '2026-10-16');
+
+  expect(screen.shows("Ce jour n'est pas encore arrivé")).toBe(true);
+  expect(api.callsTo(SHEET).map(({ query }) => query.date)).toEqual(['2026-10-15']);
+
+  await screen.press('Jour précédent');
+  expect(screen.shows("Ce jour n'est pas encore arrivé")).toBe(false);
+  await screen.press('Jour suivant');
+  expect(screen.field('Date').props.value).toBe('2026-10-15');
+});
+
 it('goes one day back without typing a date', async () => {
   const api = openClass([AMINE, BAYA]);
   const screen = await openScreen();

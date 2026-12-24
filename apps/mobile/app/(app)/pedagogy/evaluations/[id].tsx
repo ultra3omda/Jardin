@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { MarkSheet } from '@/components/grades/mark-sheet';
+import { FormScreen } from '@/components/ui/form-screen';
 import { useEvaluationDetail } from '@/lib/api/evaluations';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
@@ -15,10 +16,8 @@ export default function GradeEntryScreen() {
   const refreshControl = useRefreshControl(refetch);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
+    <FormScreen
       contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={refreshControl}
     >
@@ -42,6 +41,6 @@ export default function GradeEntryScreen() {
           ))}
         </View>
       )}
-    </ScrollView>
+    </FormScreen>
   );
 }

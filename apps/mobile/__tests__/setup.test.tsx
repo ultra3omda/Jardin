@@ -8,12 +8,13 @@ import SetupScreen from '@/app/(onboarding)/setup';
 import { endSession, openSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/store';
 import i18n from '@/lib/i18n';
-import { installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
+import { empty, installFakeApi, json, type FakeApi } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, type Screen } from '@/lib/test-utils/render';
 import { SCHOOL, TEACHER, sessionOf } from '@/lib/test-utils/sessions';
 
 const COMPLETE = 'POST /api/onboarding/complete';
+const LOGOUT = 'POST /api/auth/logout';
 let api: FakeApi;
 let screen: Screen;
 
@@ -96,6 +97,18 @@ it('keeps what was typed when the server refuses', async () => {
   expect(screen.shows('Le serveur ne répond pas correctement.')).toBe(true);
   expect(screen.field("Nom de l'établissement").props.value).toBe('Les Petits Génies');
   expect(useAuthStore.getState().tenant?.onboardingCompleted).toBe(false);
+});
+
+it('lets out somebody who signed in with the wrong account', async () => {
+  await openSetup();
+  installFakeApi({
+    'DELETE /api/users/me/push-token': () => empty(204),
+    [LOGOUT]: () => empty(204),
+  });
+
+  await screen.press('Se déconnecter');
+
+  expect(useAuthStore.getState()).toMatchObject({ user: null, endReason: 'logout' });
 });
 
 it('speaks the language of the phone', async () => {

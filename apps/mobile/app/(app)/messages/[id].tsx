@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { Button, ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
 import { Composer } from '@/components/messages/composer';
 import { MessageThread } from '@/components/messages/message-thread';
 import { NobodyReads } from '@/components/messages/nobody-reads';
 import { useThreadScroll } from '@/components/messages/use-thread-scroll';
+import { PageAboveKeyboard } from '@/components/ui/form-screen';
 import { Notice } from '@/components/ui/notice';
 import { useAuthStore } from '@/lib/auth/store';
 import {
@@ -37,11 +38,7 @@ export default function ConversationScreen() {
   useReadReceipt(conversationId, messages, meId, isOpen);
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
+    <PageAboveKeyboard>
       <Stack.Screen options={{ title: otherName }} />
       <ScrollView
         ref={ref}
@@ -80,7 +77,7 @@ export default function ConversationScreen() {
       ) : (
         <Composer conversationId={conversationId} onSend={follow} />
       )}
-    </KeyboardAvoidingView>
+    </PageAboveKeyboard>
   );
 }
 

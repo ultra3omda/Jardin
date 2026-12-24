@@ -77,5 +77,11 @@
   "noBrowser": "This device has no browser to open the document with.",
   "callNumber": "Call {{number}}",
   "photoUnreadable": "This image cannot be read. Choose a JPEG, PNG or WebP photo.",
-  "back": "Back"
+  "back": "Back",
+  "leaveQuestion": "Leave without saving?",
+  "leaveText": "What you entered on this page is not saved: it will be lost.",
+  "leaveWithoutSaving": "Leave without saving",
+  "closeQuestion": "Close without saving?",
+  "typedLost": "What you entered is not saved: it will be lost.",
+  "closeWithoutSaving": "Close without saving"
 }

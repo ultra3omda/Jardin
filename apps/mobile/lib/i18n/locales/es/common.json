@@ -77,5 +77,11 @@
   "noBrowser": "Este dispositivo no tiene navegador para abrir el documento.",
   "callNumber": "Llamar al {{number}}",
   "photoUnreadable": "Esta imagen no se puede leer. Elige una foto JPEG, PNG o WebP.",
-  "back": "Volver"
+  "back": "Volver",
+  "leaveQuestion": "¿Salir sin guardar?",
+  "leaveText": "Lo que has escrito en esta página no está guardado: se perderá.",
+  "leaveWithoutSaving": "Salir sin guardar",
+  "closeQuestion": "¿Cerrar sin guardar?",
+  "typedLost": "Lo que has escrito no está guardado: se perderá.",
+  "closeWithoutSaving": "Cerrar sin guardar"
 }

@@ -3,7 +3,7 @@ import { deleteTenantSlug, getRefreshToken } from '@/lib/auth/secure-storage';
 import { endSession, openSession, revokeRefreshToken } from '@/lib/auth/session';
 import type { AuthSessionResponse } from '@/lib/auth/types';
 import { reportError } from '@/lib/log';
-import { deletePushTokenFromServer } from '@/lib/notifications/push';
+import { deletePushTokenFromServer, giveUpPushes } from '@/lib/notifications/push';
 
 /** What a logout grants to each of its two steps on the server: the user is waiting. */
 const LOGOUT_STEP_LIMIT_MS = 3_000;
@@ -44,17 +44,19 @@ export async function logout(): Promise<void> {
 
 async function closeOnServer(): Promise<void> {
   // First, while the session is open: this call is authenticated.
-  await atMost(LOGOUT_STEP_LIMIT_MS, deletePushTokenFromServer());
+  const isGone = await atMost(LOGOUT_STEP_LIMIT_MS, deletePushTokenFromServer());
+  // Nobody waits for it: what does not work now is tried again on the sign-in page.
+  if (!isGone) void giveUpPushes().catch((error: unknown) => reportError('pushes', error));
   // Read afterwards: that call may have renewed the session, hence changed the token.
   const refreshToken = await getRefreshToken();
   if (refreshToken) await revokeRefreshToken(refreshToken, LOGOUT_STEP_LIMIT_MS);
 }
 
-/** Waits for the work, but no longer than the limit. */
-function atMost(limitMs: number, work: Promise<void>): Promise<void> {
+/** Waits for the work, but no longer than the limit: past it, there is no answer. */
+function atMost<T>(limitMs: number, work: Promise<T>): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout>;
-  const limit = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, limitMs);
+  const limit = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), limitMs);
   });
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }

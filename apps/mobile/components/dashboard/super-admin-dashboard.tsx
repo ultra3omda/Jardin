@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 
-import { Card, KpiCard, colors, type KpiVariant } from '@klasso/ui-mobile';
+import { Card, ErrorState, KpiCard, colors, type KpiVariant } from '@klasso/ui-mobile';
 import {
   ADMIN_AUDIT_KEY,
   ADMIN_OVERVIEW_KEY,
@@ -45,7 +45,7 @@ export function SuperAdminDashboard() {
       ]
     : [];
 
-  const auditItems = auditQuery.data?.items ?? [];
+  const events = auditQuery.data?.items;
 
   return (
     <View>
@@ -53,8 +53,11 @@ export function SuperAdminDashboard() {
         <View style={{ paddingVertical: 32, alignItems: 'center' }}>
           <ActivityIndicator color={colors.ambre[500]} />
         </View>
-      ) : overviewQuery.isError ? (
-        <Text style={{ color: colors.status.danger500 }}>Impossible de charger les analytics.</Text>
+      ) : !o ? (
+        <ErrorState
+          message="Impossible de charger les chiffres de la plateforme."
+          onRetry={() => void overviewQuery.refetch()}
+        />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {kpis.map((k, i) => (
@@ -83,10 +86,15 @@ export function SuperAdminDashboard() {
         </Text>
         {auditQuery.isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} />
-        ) : auditItems.length === 0 ? (
+        ) : !events ? (
+          <ErrorState
+            message="Impossible de charger le journal d'audit."
+            onRetry={() => void auditQuery.refetch()}
+          />
+        ) : events.length === 0 ? (
           <Text style={{ fontSize: 13, color: colors.ink[500] }}>Aucun événement récent.</Text>
         ) : (
-          auditItems.slice(0, 15).map((a, i) => (
+          events.slice(0, 15).map((a, i) => (
             <View
               key={a.id}
               style={{

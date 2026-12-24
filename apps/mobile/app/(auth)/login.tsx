@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, colors, fonts } from '@klasso/ui-mobile';
 import { DemoAccounts } from '@/components/auth/demo-accounts';
 import { LoginHero } from '@/components/auth/login-hero';
 import { TenantPickerModal } from '@/components/auth/tenant-picker-modal';
+import { FormScreen } from '@/components/ui/form-screen';
 import { LegalLinks } from '@/components/ui/legal-links';
 import { Notice } from '@/components/ui/notice';
 import { TextLink } from '@/components/ui/text-link';
@@ -15,6 +16,7 @@ import { interpretDemoError, interpretLoginError, type LoginFailure } from '@/li
 import { pathAfterLogin } from '@/lib/auth/return-path';
 import { saveTenantSlug } from '@/lib/auth/secure-storage';
 import { useAuthStore } from '@/lib/auth/store';
+import { usePushesLeft } from '@/lib/notifications/use-pushes-left';
 import { useChosenSchool } from '@/lib/tenant/use-chosen-school';
 import { siteUrl } from '@/lib/web-site';
 
@@ -36,6 +38,7 @@ export default function LoginScreen() {
   // Multi-tenant: slugs to choose from when one email exists in several schools.
   const [tenantChoices, setTenantChoices] = useState<string[] | null>(null);
   const school = useChosenSchool();
+  usePushesLeft();
 
   // Without a slug the API finds the establishment by itself, and asks which one when there are
   // several; the slug is then the one picked, or the one whose code was given on this device.
@@ -90,11 +93,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+    <>
+      <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
         <LoginHero />
 
         <View style={{ padding: 24, gap: 14 }}>
@@ -166,7 +166,7 @@ export default function LoginScreen() {
           />
           <LegalLinks />
         </View>
-      </ScrollView>
+      </FormScreen>
 
       <TenantPickerModal
         visible={tenantChoices !== null}
@@ -175,6 +175,6 @@ export default function LoginScreen() {
         onClose={() => setTenantChoices(null)}
         loading={pending === 'login'}
       />
-    </KeyboardAvoidingView>
+    </>
   );
 }

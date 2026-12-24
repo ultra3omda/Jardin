@@ -11,6 +11,11 @@ export interface UiTexts {
   searchInList: string;
   noResult: string;
   somethingWentWrong: string;
+  /** Before a sheet closes with something typed in it. */
+  closeQuestion: string;
+  typedLost: string;
+  closeWithoutSaving: string;
+  stay: string;
   /** Title of the column of hours in a timetable. */
   hour: string;
   /** From Monday to Sunday, as short as the head of a column. */
@@ -27,6 +32,10 @@ const IN_FRENCH: UiTexts = {
   searchInList: 'Rechercher dans la liste',
   noResult: 'Aucun résultat.',
   somethingWentWrong: 'Une erreur est survenue.',
+  closeQuestion: 'Fermer sans enregistrer ?',
+  typedLost: "Ce que vous avez saisi n'est pas enregistré : il sera perdu.",
+  closeWithoutSaving: 'Fermer sans enregistrer',
+  stay: 'Rester',
   hour: 'Heure',
   shortDays: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
 };

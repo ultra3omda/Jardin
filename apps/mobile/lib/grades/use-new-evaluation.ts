@@ -1,3 +1,4 @@
+import { changedFields } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -65,7 +66,7 @@ export function useNewEvaluation({ classes, periods, onCreated }: NewEvaluationO
   const client = useQueryClient();
   const today = useSchoolToday();
   const [problems, setProblems] = useState<Problems>({});
-  const [typed, setTyped] = useState<NewEvaluationValues>({
+  const [opened] = useState<NewEvaluationValues>({
     classId: classes.length === 1 ? classes[0].id : '',
     subjectId: '',
     gradePeriodId: '',
@@ -73,6 +74,7 @@ export function useNewEvaluation({ classes, periods, onCreated }: NewEvaluationO
     date: today,
     maxScore: USUAL_SCALE,
   });
+  const [typed, setTyped] = useState(opened);
   const create = useMutation({
     mutationFn: createEvaluation,
     onSuccess: ({ id }) => {
@@ -101,6 +103,7 @@ export function useNewEvaluation({ classes, periods, onCreated }: NewEvaluationO
       const maxScore = parseDecimal(values.maxScore) ?? 0;
       create.mutate({ ...values, title: values.title.trim(), maxScore });
     },
+    isUnsaved: !create.isSuccess && changedFields(opened, typed).length > 0,
     isSaving: create.isPending,
     refusal: create.error?.message,
   };

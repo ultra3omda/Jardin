@@ -1,9 +1,12 @@
+import { changedFields } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FormField, Picker, colors } from '@klasso/ui-mobile';
+import { FormScreen } from '@/components/ui/form-screen';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import { SectionTitle } from '@/components/ui/section-title';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { createStudent, updateStudent, type StudentFile } from '@/lib/api/students';
@@ -32,9 +35,11 @@ interface StudentFormProps {
 /** Writes the file of a pupil, new or known. For the direction. */
 export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormProps) {
   const { t } = useTranslation();
-  const [form, setForm] = useState<StudentFormValues>(() => valuesOf(student));
+  // The file may be read again behind the form: what was typed is told from what it opened with.
+  const [opened] = useState<StudentFormValues>(() => valuesOf(student));
+  const [form, setForm] = useState(opened);
   const [errors, setErrors] = useState<StudentFormErrors>({});
-  const saving = useStudentSaving(student, onSuccess);
+  const saving = useStudentSaving(student, opened, onSuccess);
   const save = useSendOnce(saving.mutateAsync);
 
   /** What a field needs to hold one of the values. */
@@ -58,11 +63,7 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
-    >
+    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
       <Section title={t('students.sections.identity')}>
         <FormField label={t('fields.firstName')} required {...text('firstName')} />
         <FormField label={t('fields.lastName')} required {...text('lastName')} />
@@ -132,19 +133,24 @@ export function StudentForm({ mode, student, onSuccess, onCancel }: StudentFormP
         onCancel={onCancel}
         saving={saving}
       />
-    </ScrollView>
+      <LeaveQuestion
+        isUnsaved={!saving.isSuccess && changedFields(opened, form).length > 0}
+        isSaving={saving.isPending}
+      />
+    </FormScreen>
   );
 }
 
 function useStudentSaving(
   student: StudentFile | undefined,
+  opened: StudentFormValues,
   onSuccess: (saved: StudentFile) => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (form: StudentFormValues): Promise<StudentFile> => {
       if (!student) return createStudent(toNewStudent(form));
-      const changes = changesOf(valuesOf(student), form);
+      const changes = changesOf(opened, form);
       return Object.keys(changes).length > 0 ? updateStudent(student.id, changes) : student;
     },
     onSuccess: (saved) => {

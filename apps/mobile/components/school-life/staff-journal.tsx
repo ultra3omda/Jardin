@@ -46,7 +46,8 @@ function DayJournal({ classes, ownClassId }: { classes: PickerOption[]; ownClass
   const timeZone = useSchoolTimeZone();
   // Until a day is chosen it is today, also in an app left open since yesterday.
   const [chosen, setChosen] = useState<{ classId?: string; day?: string }>({});
-  const { classId = ownClassId, day = isoDateIn(timeZone) } = chosen;
+  const today = isoDateIn(timeZone);
+  const { classId = ownClassId, day = today } = chosen;
   const [writing, setWriting] = useState<{ entry?: DailyLogEntry } | null>(null);
   const [isFilling, setFilling] = useState(false);
 
@@ -60,7 +61,7 @@ function DayJournal({ classes, ownClassId }: { classes: PickerOption[]; ownClass
         onChange={(next) => setChosen({ ...chosen, classId: next })}
         options={[...classes, { value: '', label: t('classes.all') }]}
       />
-      <DayField day={day} onDay={see} />
+      <DayField day={day} latest={today} onDay={see} />
 
       <View style={{ gap: 10, marginBottom: 12 }}>
         {classId ? (

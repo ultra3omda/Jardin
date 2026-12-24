@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
 import { NewEvaluationForm } from '@/components/grades/new-evaluation-form';
+import { FormScreen } from '@/components/ui/form-screen';
 import { useMyClasses } from '@/lib/api/classes';
 import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useSubjects } from '@/lib/api/subjects';
@@ -20,11 +21,7 @@ export default function NewEvaluationScreen() {
   const failed = [classes, subjects, periods].filter(({ isError }) => isError);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
-    >
+    <FormScreen contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
       {classes.data && subjects.data && periods.data ? (
         <NewEvaluationForm
           classes={classes.data}
@@ -51,6 +48,6 @@ export default function NewEvaluationScreen() {
           ))}
         </View>
       )}
-    </ScrollView>
+    </FormScreen>
   );
 }

@@ -97,5 +97,11 @@
   "noBrowser": "لا يوجد متصفّح على هذا الجهاز لفتح المستند.",
   "callNumber": "الاتصال بالرقم {{number}}",
   "photoUnreadable": "لا يمكن قراءة هذه الصورة. اختر صورة JPEG أو PNG أو WebP.",
-  "back": "رجوع"
+  "back": "رجوع",
+  "leaveQuestion": "هل تغادر دون حفظ؟",
+  "leaveText": "ما أدخلته في هذه الصفحة غير محفوظ، وسيضيع.",
+  "leaveWithoutSaving": "المغادرة دون حفظ",
+  "closeQuestion": "هل تغلق دون حفظ؟",
+  "typedLost": "ما أدخلته غير محفوظ، وسيضيع.",
+  "closeWithoutSaving": "الإغلاق دون حفظ"
 }

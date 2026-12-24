@@ -1,4 +1,4 @@
-import { isoDateIn } from '@ecole-saas/shared';
+import { changedFields, isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -37,13 +37,15 @@ export function useHomeworkForm(onSaved: (homework: Homework) => void) {
   const queryClient = useQueryClient();
   const classes = useTaughtClassChoices();
   const [errors, setErrors] = useState<HomeworkErrors>({});
-  const [typed, setTyped] = useState<HomeworkTexts>(() => ({
+  const [opened] = useState<HomeworkTexts>(() => ({
+    classId: undefined,
     subjectId: '',
     title: '',
     instructions: '',
     dueDate: dayAfter(isoDateIn(timeZone), USUAL_DELAY_DAYS),
     attachmentUrl: '',
   }));
+  const [typed, setTyped] = useState(opened);
   const texts = { ...typed, classId: typed.classId ?? classes.onlyClassId };
 
   const saving = useMutation({
@@ -74,6 +76,7 @@ export function useHomeworkForm(onSaved: (homework: Homework) => void) {
         attachmentUrl: texts.attachmentUrl || undefined,
       });
     },
+    isUnsaved: !saving.isSuccess && changedFields(opened, typed).length > 0,
     isSaving: saving.isPending,
     saveError: saving.error,
   };

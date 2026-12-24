@@ -7,6 +7,7 @@ import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
 import { useUiTexts } from '../texts';
+import { AboveKeyboard } from './AboveKeyboard';
 import { Choice } from './Choice';
 
 export interface PickerOption {
@@ -114,9 +115,11 @@ export function Picker({
         onRequestClose={() => setOpen(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(15,20,25,0.4)', justifyContent: 'flex-end' }}>
+          <AboveKeyboard style={{ maxHeight: '80%' }}>
           <View
             style={{
-              maxHeight: '80%',
+              // Without this, a long list goes on below the screen instead of scrolling.
+              flexShrink: 1,
               backgroundColor: colors.paper[50],
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,
@@ -220,6 +223,7 @@ export function Picker({
               }}
             />
           </View>
+          </AboveKeyboard>
         </View>
       </Modal>
     </View>

@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { fetchApi } from '@/lib/api/client';
+import { forgetPushesLeft, hasPushesLeft, rememberPushesLeft } from '@/lib/auth/secure-storage';
 import i18n from '@/lib/i18n';
 
 /**
@@ -99,17 +100,34 @@ export async function savePushTokenToServer(token: string): Promise<void> {
 }
 
 /**
- * Remove the device push token on the backend (`DELETE /api/users/me/push-token`).
- * Best-effort: logout must succeed even if this network call fails.
+ * Remove the device push token on the backend (`DELETE /api/users/me/push-token`), and say
+ * whether it is gone. Best-effort: logout must succeed even if this network call fails.
  *
  * Nothing to do on the web build: it registers no token, and the API keeps one
  * per user, so the call would silence that person's phone.
  */
-export async function deletePushTokenFromServer(): Promise<void> {
-  if (Platform.OS === 'web') return;
+export async function deletePushTokenFromServer(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
   try {
     await fetchApi<void>('/api/users/me/push-token', { method: 'DELETE' });
+    return true;
   } catch {
-    // Offline: the next account to register this device takes the token over.
+    return false;
   }
+}
+
+/**
+ * When the API could not be told, the phone gives up its address: whoever holds it next must not
+ * read what is still sent there. Android needs the network for that too, so it is remembered
+ * until it works.
+ */
+export async function giveUpPushes(): Promise<void> {
+  await rememberPushesLeft();
+  await Notifications.unregisterForNotificationsAsync();
+  await forgetPushesLeft();
+}
+
+/** Tries again what the last logout could not do. */
+export async function giveUpPushesLeft(): Promise<void> {
+  if (Platform.OS !== 'web' && (await hasPushesLeft())) await giveUpPushes();
 }

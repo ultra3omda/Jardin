@@ -4,22 +4,26 @@ import { Pressable, View } from 'react-native';
 
 import { FormField, colors, radius } from '@klasso/ui-mobile';
 import { Chevron } from '@/components/ui/chevron';
+import { refusalText } from '@/lib/api/refusal-text';
 import { dayAfter, formatDay, isCalendarDay } from '@/lib/api/school-day';
 
 interface DayFieldProps {
   day: string;
   /** Called with a whole day only: what is half typed stays in the field. */
   onDay: (day: string) => void;
+  /** Today, for what cannot be written before the day itself. */
+  latest?: string;
   disabled?: boolean;
 }
 
 /** The day a screen is about: one step back or forward, or typed. */
-export function DayField({ day, onDay, disabled }: DayFieldProps) {
+export function DayField({ day, onDay, latest, disabled }: DayFieldProps) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState<string | null>(null);
+  const isToCome = (text: string) => latest !== undefined && isCalendarDay(text) && text > latest;
 
   function type(text: string) {
-    if (!isCalendarDay(text)) {
+    if (!isCalendarDay(text) || isToCome(text)) {
       setTyped(text);
       return;
     }
@@ -43,6 +47,7 @@ export function DayField({ day, onDay, disabled }: DayFieldProps) {
           onBlur={() => setTyped(null)}
           editable={!disabled}
           hint={typed === null ? undefined : t('common.stillShowing', { day: formatDay(day) })}
+          error={typed && isToCome(typed) ? refusalText(400, 'DAY_TO_COME', {}) : undefined}
           placeholder={t('fields.dateFormat')}
           autoCapitalize="none"
           keyboardType="numbers-and-punctuation"
@@ -51,7 +56,7 @@ export function DayField({ day, onDay, disabled }: DayFieldProps) {
       <Step
         label={t('common.nextDay')}
         towards="next"
-        disabled={disabled}
+        disabled={disabled || isToCome(dayAfter(day))}
         onPress={() => type(dayAfter(day))}
       />
     </View>
@@ -88,6 +93,7 @@ function Step({
         borderWidth: 1,
         borderColor: colors.line,
         backgroundColor: colors.surface,
+        opacity: disabled ? 0.4 : 1,
       }}
     >
       <Chevron towards={towards} color={colors.ink[700]} />

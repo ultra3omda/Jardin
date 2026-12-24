@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, colors } from '@klasso/ui-mobile';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import type { EvaluationWithGrades } from '@/lib/api/evaluations';
 import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
 import { pupilName, scoreText } from '@/lib/grades/marks';
@@ -58,6 +59,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
         }}
         onCancel={() => setAsksRemoval(false)}
       />
+      <LeaveQuestion isUnsaved={rows.some(isUnsaved)} isSaving={isSaving} />
     </View>
   );
 }

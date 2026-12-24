@@ -1,7 +1,9 @@
+import { useContext } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { sanitizeDecimal } from '../decimal';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { SheetTyping } from './sheet-question';
 
 interface FormFieldProps extends Omit<TextInputProps, 'style'> {
   /** Field label shown above the input. */
@@ -33,6 +35,11 @@ export function FormField({
   ...inputProps
 }: FormFieldProps) {
   const isDecimal = inputProps.keyboardType === 'decimal-pad';
+  const noteTyping = useContext(SheetTyping);
+  function type(text: string) {
+    noteTyping?.();
+    onChangeText?.(isDecimal ? sanitizeDecimal(text) : text);
+  }
   return (
     <View style={{ marginBottom: 14 }}>
       <Text
@@ -43,7 +50,7 @@ export function FormField({
       </Text>
       <TextInput
         {...inputProps}
-        onChangeText={isDecimal ? (text) => onChangeText?.(sanitizeDecimal(text)) : onChangeText}
+        onChangeText={type}
         multiline={multiline}
         placeholderTextColor={colors.muted}
         accessibilityLabel={label}

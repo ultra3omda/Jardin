@@ -77,5 +77,11 @@
   "noBrowser": "Cet appareil n'a pas de navigateur pour ouvrir le document.",
   "callNumber": "Appeler le {{number}}",
   "photoUnreadable": "Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.",
-  "back": "Retour"
+  "back": "Retour",
+  "leaveQuestion": "Quitter sans enregistrer ?",
+  "leaveText": "Ce que vous avez saisi sur cette page n'est pas enregistré : il sera perdu.",
+  "leaveWithoutSaving": "Quitter sans enregistrer",
+  "closeQuestion": "Fermer sans enregistrer ?",
+  "typedLost": "Ce que vous avez saisi n'est pas enregistré : il sera perdu.",
+  "closeWithoutSaving": "Fermer sans enregistrer"
 }

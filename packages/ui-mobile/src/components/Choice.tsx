@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { Platform, Pressable, type PressableProps } from 'react-native';
+import { SheetTyping } from './sheet-question';
 
 interface ChoiceProps extends Omit<
   PressableProps,
@@ -33,14 +35,19 @@ function chosenWithSpace(onPress: () => void) {
  */
 export function Choice({ role, isChosen, onPress, disabled, ...props }: ChoiceProps) {
   const state = role === 'tab' ? { 'aria-selected': isChosen } : { 'aria-checked': isChosen };
-  const keyboard = Platform.OS === 'web' && !disabled ? chosenWithSpace(onPress) : null;
+  const noteTyping = useContext(SheetTyping);
+  function choose() {
+    if (role !== 'tab') noteTyping?.();
+    onPress();
+  }
+  const keyboard = Platform.OS === 'web' && !disabled ? chosenWithSpace(choose) : null;
   return (
     <Pressable
       {...props}
       {...state}
       {...keyboard}
       accessibilityRole={role}
-      onPress={onPress}
+      onPress={choose}
       disabled={disabled}
     />
   );

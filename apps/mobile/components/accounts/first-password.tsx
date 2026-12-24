@@ -1,25 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { Button, FormSheet, colors, radius } from '@klasso/ui-mobile';
+import { colors, radius } from '@klasso/ui-mobile';
 import type { StaffMutationResult } from '@/lib/api/staff';
 
-interface FirstPasswordSheetProps {
-  account: StaffMutationResult;
-  onClose: () => void;
-}
-
 /** The password of an account that was just opened: it is shown this once. */
-export function FirstPasswordSheet({ account, onClose }: FirstPasswordSheetProps) {
+export function FirstPassword({ account }: { account: StaffMutationResult }) {
   const { t } = useTranslation();
   const { firstName, lastName, email, tempPassword } = account;
   return (
-    <FormSheet
-      visible
-      title={t('accounts.created')}
-      onClose={onClose}
-      footer={<Button label={t('accounts.passwordNoted')} onPress={onClose} />}
-    >
+    <>
       <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 12 }}>
         {t('accounts.canSignIn', { name: `${firstName} ${lastName}`, email })}
       </Text>
@@ -44,6 +34,6 @@ export function FirstPasswordSheet({ account, onClose }: FirstPasswordSheetProps
           </Text>
         </View>
       ) : null}
-    </FormSheet>
+    </>
   );
 }

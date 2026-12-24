@@ -1,7 +1,8 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { SchoolLookForm } from '@/components/settings/school-look-form';
+import { FormScreen } from '@/components/ui/form-screen';
 import { useBranding } from '@/lib/api/branding';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -13,11 +14,7 @@ export default function ManageSettingsScreen() {
   const tenant = useAuthStore((state) => state.tenant);
   const { data: look, isError, refetch } = useBranding();
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      contentContainerStyle={{ padding: 16, gap: 16 }}
-      keyboardShouldPersistTaps="handled"
-    >
+    <FormScreen contentContainerStyle={{ padding: 16, gap: 16 }}>
       {tenant ? (
         <View style={{ gap: 2 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink[900] }}>
@@ -44,6 +41,6 @@ export default function ManageSettingsScreen() {
           <Skeleton height={LOADING_HEIGHT} radius={radius.lg} />
         </View>
       )}
-    </ScrollView>
+    </FormScreen>
   );
 }

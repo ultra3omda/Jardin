@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   Button,
@@ -14,7 +14,10 @@ import {
 } from '@klasso/ui-mobile';
 import { SessionGate } from '@/components/auth/session-gate';
 import { ColourChoice } from '@/components/onboarding/colour-choice';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Notice } from '@/components/ui/notice';
+import { TextLink } from '@/components/ui/text-link';
+import { logout } from '@/lib/api/auth';
 import { completeOnboarding } from '@/lib/api/onboarding';
 import { useAuthStore } from '@/lib/auth/store';
 
@@ -57,36 +60,32 @@ function SetupForm() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.paper[50] }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-        <SetupHeader colour={colour} />
-        <View style={{ padding: 24, gap: 16 }}>
-          <Text
-            style={{
-              fontSize: 15,
-              lineHeight: 22,
-              fontFamily: fonts.body,
-              color: colors.ink[700],
-            }}
-          >
-            {t('setup.intro')}
-          </Text>
-          <FormField
-            label={t('setup.name')}
-            required
-            value={name}
-            onChangeText={setName}
-            error={isNameMissing ? t('setup.nameTooShort') : undefined}
-          />
-          <ColourChoice value={colour} onChange={setColour} />
-          {opening.error ? <Notice tone="error" text={opening.error.message} /> : null}
-          <Button label={t('setup.submit')} onPress={submit} loading={opening.isPending} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <FormScreen contentContainerStyle={{ flexGrow: 1 }}>
+      <SetupHeader colour={colour} />
+      <View style={{ padding: 24, gap: 16 }}>
+        <Text
+          style={{
+            fontSize: 15,
+            lineHeight: 22,
+            fontFamily: fonts.body,
+            color: colors.ink[700],
+          }}
+        >
+          {t('setup.intro')}
+        </Text>
+        <FormField
+          label={t('setup.name')}
+          required
+          value={name}
+          onChangeText={setName}
+          error={isNameMissing ? t('setup.nameTooShort') : undefined}
+        />
+        <ColourChoice value={colour} onChange={setColour} />
+        {opening.error ? <Notice tone="error" text={opening.error.message} /> : null}
+        <Button label={t('setup.submit')} onPress={submit} loading={opening.isPending} />
+        <TextLink label={t('shell.signOut')} onPress={() => void logout()} />
+      </View>
+    </FormScreen>
   );
 }
 

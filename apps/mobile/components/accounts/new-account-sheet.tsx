@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FormField, FormSheet } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/staff';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import i18n from '@/lib/i18n';
+import { FirstPassword } from './first-password';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** 8 to 40 digits, spaces or phone punctuation, as the API takes them. */
@@ -43,13 +44,44 @@ function findErrors(kind: DirectoryKind, texts: AccountTexts): Partial<AccountTe
 interface NewAccountSheetProps {
   kind: DirectoryKind;
   onClose: () => void;
-  /** With the password to pass on, which is shown once. */
-  onCreated: (created: StaffMutationResult) => void;
+  onCreated?: (created: StaffMutationResult) => void;
 }
 
-/** Opens an account of the school. */
+/**
+ * Opens an account of the school, then shows its password, once. Both share one sheet: an iPhone
+ * does not open a second one while the first is closing.
+ */
 export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetProps) {
   const { t } = useTranslation();
+  const form = useNewAccount(kind, onCreated);
+  const { created, isSending } = form;
+
+  return (
+    <FormSheet
+      visible
+      title={t(created ? 'accounts.created' : `accounts.new.${kind}`)}
+      onClose={onClose}
+      isBusy={isSending}
+      footer={
+        created ? (
+          <Button label={t('accounts.passwordNoted')} onPress={onClose} />
+        ) : (
+          <SheetButtons
+            label={t('common.create')}
+            onSubmit={form.submit}
+            isSubmitting={isSending}
+            onClose={onClose}
+            mustWait
+          />
+        )
+      }
+    >
+      {created ? <FirstPassword account={created} /> : <AccountFields kind={kind} form={form} />}
+    </FormSheet>
+  );
+}
+
+function useNewAccount(kind: DirectoryKind, onCreated: NewAccountSheetProps['onCreated']) {
   const queryClient = useQueryClient();
   const [texts, setTexts] = useState(NOTHING_TYPED);
   const [errors, setErrors] = useState<Partial<AccountTexts>>({});
@@ -60,7 +92,7 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
     mutationFn: (input: StaffCreateInput) => createDirectoryUser(kind, input),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: DIRECTORY_KEY(kind) });
-      onCreated(created);
+      onCreated?.(created);
     },
   });
   const send = useSendOnce(creation.mutateAsync);
@@ -78,20 +110,26 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
     send(hasPhone(kind) ? { ...person, phone } : person);
   }
 
+  return {
+    texts,
+    errors,
+    change,
+    submit,
+    created: creation.data,
+    refusal: creation.error,
+    isSending: creation.isPending,
+  };
+}
+
+interface AccountFieldsProps {
+  kind: DirectoryKind;
+  form: ReturnType<typeof useNewAccount>;
+}
+
+function AccountFields({ kind, form: { texts, errors, change, refusal } }: AccountFieldsProps) {
+  const { t } = useTranslation();
   return (
-    <FormSheet
-      visible
-      title={t(`accounts.new.${kind}`)}
-      onClose={onClose}
-      footer={
-        <SheetButtons
-          label={t('common.create')}
-          onSubmit={submit}
-          isSubmitting={creation.isPending}
-          onClose={onClose}
-        />
-      }
-    >
+    <>
       <FormField
         label={t('fields.firstName')}
         required
@@ -127,7 +165,7 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
           keyboardType="phone-pad"
         />
       ) : null}
-      <Refusal error={creation.error} />
-    </FormSheet>
+      <Refusal error={refusal} />
+    </>
   );
 }

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
+import { NewAccountSheet } from '@/components/accounts/new-account-sheet';
 import { useDirectory } from '@/lib/api/staff';
-import { AddParentSheet } from './add-parent-sheet';
 import { RemotePicker } from './remote-picker';
 
 interface ParentPickerProps {
@@ -51,7 +51,13 @@ export function ParentPicker({ value, onChange, error }: ParentPickerProps) {
           onPress={() => setIsAdding(true)}
         />
       </View>
-      {isAdding ? <AddParentSheet onClose={() => setIsAdding(false)} onCreated={onChange} /> : null}
+      {isAdding ? (
+        <NewAccountSheet
+          kind="parents"
+          onClose={() => setIsAdding(false)}
+          onCreated={({ email }) => onChange(email)}
+        />
+      ) : null}
     </>
   );
 }
