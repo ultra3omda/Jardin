@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+import fr from '../messages/fr/index';
+
+const { auth, fields, platform, schools } = fr;
+
 const SUPER_EMAIL = process.env.SUPER_ADMIN_EMAIL;
 const SUPER_PASSWORD = process.env.SUPER_ADMIN_PASSWORD;
 
@@ -10,30 +14,36 @@ test.describe('Super_admin tenant provisioning', () => {
 
   test('login → create tenant → see URLs', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel(/Email/).first().fill(SUPER_EMAIL!);
-    await page.getByLabel(/Mot de passe/).fill(SUPER_PASSWORD!);
-    await page.getByRole('button', { name: /Se connecter/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await page.getByLabel(fields.email, { exact: true }).fill(SUPER_EMAIL!);
+    await page.getByLabel(auth.password, { exact: true }).fill(SUPER_PASSWORD!);
+    await page.getByRole('button', { name: auth.signIn, exact: true }).click();
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 15_000 });
 
-    await page.getByRole('link', { name: /Administration/i }).click();
-    await expect(page).toHaveURL(/\/admin\/tenants/);
-    await expect(page.getByRole('heading', { name: /Écoles/i })).toBeVisible();
-
-    await page.getByRole('link', { name: /Nouvelle école/i }).click();
-    await expect(page).toHaveURL(/\/admin\/tenants\/new/);
+    await page.goto('/admin/tenants');
+    await expect(
+      page.getByRole('heading', { level: 1, name: platform.schools.title, exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('link', { name: platform.newSchool.title, exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/tenants\/new$/);
 
     const uniqueSlug = `e2e-${Date.now().toString(36)}`;
-    await page.getByLabel(/Nom de l'école/).fill(`E2E ${uniqueSlug}`);
-    await page.getByLabel(/Slug/).fill(uniqueSlug);
-    await page.getByLabel(/Prénom/).fill('E2E');
-    await page.getByLabel(/^Nom de l'admin/).fill('Test');
-    await page.getByLabel(/Email de l'admin/).fill(`admin@${uniqueSlug}.test`);
-    await page.getByLabel(/Envoyer l'email/).uncheck();
+    await page.getByLabel(fields.schoolName, { exact: true }).fill(`E2E ${uniqueSlug}`);
+    await page.getByLabel(fields.schoolCode, { exact: true }).fill(uniqueSlug);
+    await page.getByLabel(fields.firstName, { exact: true }).fill('E2E');
+    await page.getByLabel(fields.lastName, { exact: true }).fill('Test');
+    await page.getByLabel(fields.email, { exact: true }).fill(`admin@${uniqueSlug}.test`);
+    await page.getByLabel(platform.newSchool.sendNow, { exact: true }).uncheck();
 
-    await page.getByRole('button', { name: /Créer l'école/i }).click();
+    await page.getByRole('button', { name: platform.newSchool.submit, exact: true }).click();
 
-    await expect(page.getByText(/École « E2E /)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(`Code école : ${uniqueSlug}`)).toBeVisible();
-    await expect(page.locator('code', { hasText: `t/${uniqueSlug}/login` })).toBeVisible();
+    // The addresses to pass on: the one that invites the director, and the one of the school.
+    const address = (name: string) => page.getByRole('textbox', { name, exact: true });
+    await expect(page.getByRole('heading', { level: 1, name: uniqueSlug })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(address(schools.invitation.directorLink)).toHaveValue(/\/register\?token=./);
+    await expect(address(schools.addresses.signIn)).toHaveValue(
+      new RegExp(`/t/${uniqueSlug}/login$`),
+    );
   });
 });
