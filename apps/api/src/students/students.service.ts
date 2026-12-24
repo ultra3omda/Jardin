@@ -9,6 +9,8 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import type { OpenBalanceChoice } from '../billing/fees/dto/open-balance.dto';
+import { settleOpenBalance } from '../billing/fees/leaving-balance';
 import { schoolYearToday } from '../classes/class-lookup';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -320,10 +322,12 @@ export class StudentsService {
     );
   }
 
+  /** `openBalance` says what becomes of what the pupil owes: refused without it when there is some. */
   async softDelete(
     id: string,
     currentUser: AuthenticatedUser,
     meta: RequestMeta = {},
+    openBalance?: OpenBalanceChoice,
   ): Promise<void> {
     if (!currentUser.tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
@@ -336,6 +340,8 @@ export class StudentsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      const { tenantId } = existing;
+      const owed = await settleOpenBalance(tx, { tenantId, studentId: id, choice: openBalance });
       await tx.student.update({
         where: { id },
         data: { deletedAt: new Date() },
@@ -347,7 +353,7 @@ export class StudentsService {
           resource: 'student',
           tenantId: existing.tenantId,
           userId: currentUser.id,
-          metadata: { studentId: id },
+          metadata: { studentId: id, ...(owed && { openBalance, ...owed }) },
           ip: meta.ip,
           userAgent: meta.userAgent,
         },

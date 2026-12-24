@@ -30,6 +30,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { DeleteStudentQueryDto } from '../billing/fees/dto/open-balance.dto';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
@@ -195,12 +196,14 @@ export class StudentsController {
   @Roles(UserRole.SCHOOL_ADMIN)
   @ApiOperation({ summary: 'Archive a student (SCHOOL_ADMIN only)' })
   @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: 'STUDENT_HAS_OPEN_BALANCE, with `due` and `upcoming`' })
   async softDelete(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Query() { openBalance }: DeleteStudentQueryDto,
     @Req() req: Request,
   ): Promise<void> {
-    await this.students.softDelete(id, user, getRequestMeta(req));
+    await this.students.softDelete(id, user, getRequestMeta(req), openBalance);
   }
 
   @Post(':id/restore')

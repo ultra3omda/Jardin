@@ -97,7 +97,10 @@ describe('StudentsService', () => {
             update: vi.fn().mockResolvedValue(makeRow()),
           },
           // Lot 3 — la classe est résolue par id/nom dans la tx.
-          tenant: { findUnique: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }) },
+          tenant: {
+            findUnique: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }),
+            findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }),
+          },
           class: {
             findMany: vi.fn().mockResolvedValue([
               { id: 'cls_1', name: 'CP-A' },
@@ -106,6 +109,9 @@ describe('StudentsService', () => {
           },
           // Parent obligatoire : lien ParentStudent créé dans la tx.
           parentStudent: { create: vi.fn().mockResolvedValue({}) },
+          // Un élève qui ne doit rien ; les autres cas sont dans test/fee-leaving.e2e-spec.ts.
+          feeAssignment: { findMany: vi.fn().mockResolvedValue([]) },
+          invoice: { findMany: vi.fn().mockResolvedValue([]) },
           auditLog: { create: vi.fn().mockResolvedValue({}) },
         }),
       ),
