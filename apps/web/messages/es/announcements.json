@@ -41,5 +41,7 @@
   "replace": "Sustituir el PDF",
   "removeText": "Nadie podrá volver a leerlo. Esta acción no se puede deshacer.",
   "remove": "Eliminar el aviso",
-  "removed": "Aviso eliminado."
+  "removed": "Aviso eliminado.",
+  "withoutEmail": "{count, plural, one {Un familiar no tiene correo electrónico y no recibe los avisos.} other {{count} familiares no tienen correo electrónico y no reciben los avisos.}}",
+  "seeWithoutEmail": "{count, plural, one {Ver a este familiar} other {Ver a estos familiares}}"
 }

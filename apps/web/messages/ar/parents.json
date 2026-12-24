@@ -19,5 +19,8 @@
   "unlinked": "أُلغي الربط مع {name}.",
   "childToLink": "الطفل المراد ربطه",
   "relationToChild": "صلة القرابة بالطفل",
-  "linkChild": "ربط هذا الطفل"
+  "linkChild": "ربط هذا الطفل",
+  "withoutEmail": "بدون بريد إلكتروني ({count})",
+  "withoutEmailText": "لا يصل إليهم أي شيء مما يرسله Klasso. أضف بريدهم الإلكتروني وستصلهم رسالة لفتح حساباتهم.",
+  "allHaveEmail": "لكل وليّ بريد إلكتروني."
 }
