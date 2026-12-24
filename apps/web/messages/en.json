@@ -165,7 +165,10 @@
       "PLAN_NOT_FOUND": "This subscription plan is no longer available.",
       "PLAN_STUDENT_LIMIT_EXCEEDED": "This plan does not cover all your students. Choose a larger one.",
       "TRANSACTION_NOT_FOUND": "This payment could not be found.",
-      "INVALID_ORDER_NUMBER": "This payment number is incomplete."
+      "INVALID_ORDER_NUMBER": "This payment number is incomplete.",
+      "DEMO_NO_PAYMENT": "Online payment is not open in a demo school.",
+      "INVALID_AMOUNT": "This plan has no price: it cannot be paid for.",
+      "NOT_YOUR_INVOICE": "This invoice is not for one of your children."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

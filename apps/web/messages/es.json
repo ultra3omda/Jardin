@@ -165,7 +165,10 @@
       "PLAN_NOT_FOUND": "Este plan de suscripción ya no está disponible.",
       "PLAN_STUDENT_LIMIT_EXCEEDED": "Este plan no cubre a todos tus alumnos. Elige uno más amplio.",
       "TRANSACTION_NOT_FOUND": "No se encuentra este pago.",
-      "INVALID_ORDER_NUMBER": "Este número de pago está incompleto."
+      "INVALID_ORDER_NUMBER": "Este número de pago está incompleto.",
+      "DEMO_NO_PAYMENT": "El pago en línea no está abierto en un centro de demostración.",
+      "INVALID_AMOUNT": "Este plan no tiene precio: no se puede pagar.",
+      "NOT_YOUR_INVOICE": "Esta factura no es de ninguno de tus hijos."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

@@ -165,7 +165,10 @@
       "PLAN_NOT_FOUND": "Cette formule d'abonnement n'est plus proposée.",
       "PLAN_STUDENT_LIMIT_EXCEEDED": "Cette formule ne couvre pas tous vos élèves. Choisissez une formule plus large.",
       "TRANSACTION_NOT_FOUND": "Ce paiement est introuvable.",
-      "INVALID_ORDER_NUMBER": "Ce numéro de paiement est incomplet."
+      "INVALID_ORDER_NUMBER": "Ce numéro de paiement est incomplet.",
+      "DEMO_NO_PAYMENT": "Le paiement en ligne n'est pas ouvert dans une école de démonstration.",
+      "INVALID_AMOUNT": "Cette formule n'a pas de prix : elle ne peut pas être payée.",
+      "NOT_YOUR_INVOICE": "Cette facture n'est pas celle d'un de vos enfants."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

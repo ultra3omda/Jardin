@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -14,6 +15,7 @@ import { schoolOf } from '../attendance/classroom/school-checks';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { MILLIMES } from '../common/validation/is-amount';
 import { CURRENT_STUDENT } from '../students/student-roster';
@@ -58,6 +60,7 @@ export class PaymentsService {
     private readonly config: ConfigService,
     private readonly audit: AuditTrailService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly demoSchools: DemoSchoolsService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
   ) {}
 
@@ -87,6 +90,7 @@ export class PaymentsService {
     meta: RequestMeta,
   ): Promise<CheckoutResponseDto> {
     const tenantId = schoolOf(user);
+    await this.assertNotDemo(tenantId);
     const bill = await this.billOf(tenantId, planCode);
     const { plan, studentCount, amount } = bill;
     const orderNumber = `SUB${createId().slice(0, ORDER_ID_LENGTH)}`; // ≤ 32 chars, unique
@@ -158,6 +162,15 @@ export class PaymentsService {
       this.logger.error(`callback verify failed for ${orderNumber}: ${String(error)}`);
       throw new ServiceUnavailableException({ code: 'PAYMENT_NOT_VERIFIED' });
     }
+  }
+
+  /** Anybody can sign in as the director of a demo school: the bank must not be asked for them. */
+  private async assertNotDemo(tenantId: string): Promise<void> {
+    if (!(await this.demoSchools.isDemo(tenantId))) return;
+    throw new ForbiddenException({
+      code: 'DEMO_NO_PAYMENT',
+      message: "Le paiement en ligne n'est pas ouvert dans une école de démonstration.",
+    });
   }
 
   /** The price of a plan is for one pupil: those of today are counted, not those who left. */

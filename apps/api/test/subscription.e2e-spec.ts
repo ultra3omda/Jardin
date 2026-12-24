@@ -143,6 +143,31 @@ describe('The subscription of a school (e2e)', () => {
       ).toBe(0);
     });
 
+    it('is not open to a demo school, where anybody is the director, and stays open next door', async () => {
+      const asked = vi.spyOn(bank, 'createPayment');
+      const demo = await harness.openSchool({ slug: `demo-${createId()}` });
+      const visitor = await harness.account(demo, UserRole.SCHOOL_ADMIN);
+      await harness.addPupil(demo, null);
+
+      const refused = await harness
+        .as(visitor)
+        .post('/api/payments/checkout')
+        .send({ planCode: monthly.code })
+        .expect(403);
+
+      expect(refused.body).toMatchObject({
+        code: 'DEMO_NO_PAYMENT',
+        message: "Le paiement en ligne n'est pas ouvert dans une école de démonstration.",
+      });
+      expect(asked).not.toHaveBeenCalled();
+      const ofDemo = { where: { tenantId: demo.id } };
+      expect(await harness.prisma.tenantSubscription.count(ofDemo)).toBe(0);
+      expect(await harness.prisma.paymentTransaction.count(ofDemo)).toBe(0);
+      expect(await harness.traces(demo, 'subscription.')).toEqual([]);
+
+      await checkout().expect(201);
+    });
+
     it('leaves a trace of who did it', async () => {
       const orderNumber = await startPaying();
       const [trace] = await harness.traces(school, 'subscription.');

@@ -51,7 +51,7 @@ export class PaymentsController {
   @ApiOperation({
     summary: 'Start a subscription payment → returns the gateway redirect URL',
     description:
-      'For the pupils of today. 503 PAYMENTS_NOT_CONFIGURED until the bank is set up, 502 PAYMENT_GATEWAY_FAILED when it does not answer: nothing is written.',
+      'For the pupils of today. 403 DEMO_NO_PAYMENT in a demo school, 503 PAYMENTS_NOT_CONFIGURED until the bank is set up, 502 PAYMENT_GATEWAY_FAILED when it does not answer: nothing is written.',
   })
   @ApiResponse({ status: 201, type: CheckoutResponseDto })
   checkout(

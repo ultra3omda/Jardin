@@ -3,6 +3,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { PaymentsService } from './payments.service';
 import { MockGateway } from './gateway/mock.gateway';
@@ -53,6 +54,7 @@ describe('PaymentsService', () => {
       config as never,
       { record: vi.fn() } as never,
       {} as SubscriptionsService,
+      { isDemo: async () => false } as unknown as DemoSchoolsService,
       gateway,
     );
   });
