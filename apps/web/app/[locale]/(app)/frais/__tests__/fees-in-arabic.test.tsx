@@ -1,3 +1,4 @@
+import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -5,12 +6,14 @@ import {
   FEE_CATEGORIES,
   FEE_RECURRENCES,
   type FeeAssignment,
+  type FeeAssignmentPreview,
   type FeeAssignmentStatus,
   type FeeType,
 } from '@/lib/api/fees';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { openWindow, sendAsItIs } from '@/lib/test-utils/without-words';
 
+import AssignFeePage from '../affectation/new/page';
 import FeeAssignmentsPage from '../affectation/page';
 import FeeTypesPage from '../types/page';
 
@@ -152,3 +155,69 @@ readsInArabic('A scholarship', {
   ...assignments,
   open: async (user: UserEvent) => openWindow(user, amountOf(3)),
 });
+
+const pupils = ['لينا بن علي', 'نور الطرابلسي'].map((name, i) => ({
+  id: `s${i}`,
+  name,
+  className: 'الأولى أ',
+}));
+const PREVIEW: FeeAssignmentPreview = {
+  students: pupils,
+  alreadyAssigned: 3,
+  cancelledBefore: pupils,
+  perStudent: { total: 200, installments: [instalment, { ...instalment, label: 'القسط 2' }] },
+};
+const giving = {
+  ...direction,
+  routes: {
+    ...direction.routes,
+    '/api/billing/fee-types': () => fees.map((fee) => ({ ...fee, active: true })),
+    '/api/billing/fee-assignments/preview': () => PREVIEW,
+  },
+  page: () => <AssignFeePage />,
+};
+const choose = async (user: UserEvent, place: number, value: string) =>
+  user.selectOptions((await screen.findAllByRole('combobox'))[place]!, value);
+const send = async (user: UserEvent) => user.click(screen.getAllByRole('button').at(-1)!);
+
+for (const recurrence of FEE_RECURRENCES) {
+  readsInArabic(`A fee to assign, due ${recurrence}, without a date`, {
+    ...giving,
+    open: async (user: UserEvent) => {
+      await choose(user, 0, recurrence);
+      await choose(user, 1, '');
+      await user.clear(document.querySelector('input[type="date"]')!);
+      await send(user);
+      await screen.findAllByRole('alert');
+    },
+  });
+}
+
+readsInArabic('A fee whose year has no class', {
+  ...giving,
+  open: async (user: UserEvent) => choose(user, 0, 'DIVERS'),
+});
+
+readsInArabic('What an assignment comes to', {
+  ...giving,
+  open: async (user: UserEvent) => {
+    await choose(user, 0, 'MONTHLY');
+    await send(user);
+    within(await screen.findByRole('table')).getAllByRole('row');
+  },
+});
+
+for (const [what, preview] of [
+  ['nobody', { ...PREVIEW, students: [], cancelledBefore: [] }],
+  ['a scholarship', { ...PREVIEW, perStudent: { total: 0, installments: [] } }],
+] as const) {
+  readsInArabic(`An assignment that comes to ${what}`, {
+    ...giving,
+    routes: { ...giving.routes, '/api/billing/fee-assignments/preview': () => preview },
+    open: async (user: UserEvent) => {
+      await choose(user, 0, 'MONTHLY');
+      await send(user);
+      await screen.findByRole('heading', { level: 2 });
+    },
+  });
+}
