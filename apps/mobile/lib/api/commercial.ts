@@ -113,15 +113,12 @@ export function useCreateOrganization() {
   });
 }
 
-export const canDownloadContract = Platform.OS === 'web';
+/** Whether a contract can be opened: only from the app opened in a browser, for now. */
+export const canOpenContract = (): boolean => Platform.OS === 'web';
 
-/**
- * Web-only : récupère l'URL signée du dernier contrat (PDF privé R2) puis ouvre
- * le PDF dans un nouvel onglet. Natif différé (cohérent avec le reste du
- * mobile : pas d'écriture fichier locale pour l'instant).
- */
+/** Opens the last contract of a school, a private PDF, at an address that works for a while. */
 export async function openContractPdf(id: string): Promise<void> {
-  if (Platform.OS !== 'web') return;
+  if (!canOpenContract()) return;
   const { url } = await fetchApi<{ url: string; fileName: string }>(
     `/api/commercial/organizations/${encodeURIComponent(id)}/contract`,
   );

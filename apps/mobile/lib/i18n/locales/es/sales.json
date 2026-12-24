@@ -1,0 +1,55 @@
+{
+  "title": "Organizaciones",
+  "intro": "Los centros que has inscrito, sus directores y sus contratos.",
+  "new": "Nueva organización",
+  "notLoaded": "No se han podido cargar las organizaciones.",
+  "none": "No hay organizaciones",
+  "noneText": "Los centros que inscribas aparecerán aquí.",
+  "status": "Estado",
+  "states": {
+    "PENDING_ONBOARDING": "Aún sin abrir",
+    "ACTIVE": "Abierto",
+    "SUSPENDED": "Suspendido"
+  },
+  "code": "Código del centro",
+  "direction": {
+    "title": "Dirección",
+    "active": "Dirección activa",
+    "invited": "Invitación pendiente",
+    "expired": "Invitación caducada",
+    "missing": "Sin director"
+  },
+  "contracts": "Contratos",
+  "contractCount": "{{count}} contrato",
+  "contractCount_plural": "{{count}} contratos",
+  "one": {
+    "title": "Organización",
+    "notLoaded": "No se ha podido cargar la organización.",
+    "unknown": "Este centro no existe o ya no existe.",
+    "openContract": "Abrir el contrato firmado",
+    "contractOnWebsite": "El contrato firmado se abre desde el sitio web.",
+    "notTheirs": "Otra persona se ocupa de este centro.",
+    "noContract": "No se encuentra este contrato."
+  },
+  "create": {
+    "intro": "Inscribe el centro e invita a su director: elegirá su contraseña y lo abrirá.",
+    "codeHint": "Aparece en la dirección de inicio de sesión y se escribe en la aplicación móvil. Letras minúsculas sin tildes, cifras y guiones.",
+    "codeWrong": "De {{min}} a {{max}} caracteres: letras minúsculas sin tildes, cifras y guiones.",
+    "codeTaken": "Otro centro ya utiliza este código. Elige otro.",
+    "codeReserved": "Este código está reservado a Klasso. Elige otro.",
+    "director": "Director",
+    "byEmail": "Enviar la invitación por correo electrónico",
+    "contractOnWebsite": "El contrato firmado (PDF) se añade desde el sitio web.",
+    "submit": "Crear la organización"
+  },
+  "created": {
+    "title": "Organización creada",
+    "text": "{{name}} abrirá en cuanto su director responda a la invitación.",
+    "sentTo": "La invitación se ha enviado a {{email}}.",
+    "notSentTo": "El correo de invitación no se ha enviado. Haz llegar tú este enlace a {{email}}.",
+    "passOn": "Haz llegar tú este enlace a {{email}}.",
+    "link": "Enlace de invitación",
+    "forThemOnly": "Válido hasta el {{day}}. Entrégaselo solo a esta persona.",
+    "done": "Listo"
+  }
+}

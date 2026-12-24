@@ -29,6 +29,7 @@ import pedagogy from './pedagogy.json';
 import profile from './profile.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
+import sales from './sales.json';
 import schedule from './schedule.json';
 import security from './security.json';
 import setup from './setup.json';
@@ -70,6 +71,7 @@ export default {
   profile,
   reportCards,
   rollCall,
+  sales,
   schedule,
   security,
   setup,
