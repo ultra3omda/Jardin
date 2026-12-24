@@ -1,6 +1,12 @@
 import { intlLocaleOf } from './calendar';
 import type { Locale } from './index';
-import { NAMED_REFUSALS, NAMED_TEXTS, type NamedRefusal } from './named-refusals-texts';
+import {
+  NAMED_REFUSALS,
+  NAMED_TEXTS,
+  NURSERY_TEXTS,
+  type NamedRefusal,
+  type NamedTexts,
+} from './named-refusals-texts';
 
 export { NAMED_REFUSALS, type NamedRefusal };
 
@@ -27,29 +33,48 @@ interface Details {
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 /**
- * Says a refusal with what it names, « Rim Gharbi enseigne déjà… », in the language of the reader.
- * None when the answer does not hold it all: the plain sentence of the code is left to say it.
+ * Says a refusal with what it names, « Rim Gharbi enseigne déjà… », in the language of the reader,
+ * and in the words of a nursery when the school is one. None when the answer does not hold it
+ * all: the plain sentence of the code is left to say it.
  */
-export function namedRefusal(language: Locale, code: string, body: unknown): string | undefined {
+export function namedRefusal(
+  language: Locale,
+  code: string,
+  body: unknown,
+  isNursery = false,
+): string | undefined {
   const named = NAMED_REFUSALS.find((known) => known === code);
   if (!named || !body) return undefined;
-  const template = templateOf(language, named, body);
-  const values = valuesOf(language, body);
+  const texts = textsOf(language, isNursery);
+  const template = templateOf(texts, named, body);
+  const values = valuesOf(texts, language, body);
   const isWhole = [...template.matchAll(PLACEHOLDER)].every(([, name]) => values[name]);
   return isWhole ? template.replace(PLACEHOLDER, (_, name) => values[name] ?? '') : undefined;
 }
 
-function templateOf(language: Locale, code: NamedRefusal, { role }: Details): string {
-  const { sentences, directionDeactivated } = NAMED_TEXTS[language];
+function textsOf(language: Locale, isNursery: boolean): NamedTexts {
+  const usual = NAMED_TEXTS[language];
+  if (!isNursery) return usual;
+  const { sentences, accounts } = NURSERY_TEXTS[language];
+  return {
+    ...usual,
+    sentences: { ...usual.sentences, ...sentences },
+    accounts: { ...usual.accounts, ...accounts },
+  };
+}
+
+function templateOf(texts: NamedTexts, code: NamedRefusal, { role }: Details): string {
+  const { sentences, directionDeactivated } = texts;
   const isForKlasso = code === 'ACCOUNT_DEACTIVATED' && role === 'SCHOOL_ADMIN';
   return isForKlasso ? directionDeactivated : sentences[code];
 }
 
 function valuesOf(
+  texts: NamedTexts,
   language: Locale,
   { conflict, studentCount, date, role }: Details,
 ): Record<string, string | null | undefined> {
-  const accounts = new Map(Object.entries(NAMED_TEXTS[language].accounts));
+  const accounts = new Map(Object.entries(texts.accounts));
   return {
     account: role && accounts.get(role),
     class: conflict?.className,

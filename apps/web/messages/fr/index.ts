@@ -1,4 +1,5 @@
 import refusals from '@ecole-saas/shared/refusals/fr.json';
+import inNursery from '@ecole-saas/shared/refusals/nursery/fr.json';
 
 import accounts from './accounts.json';
 import activities from './activities.json';
@@ -71,7 +72,7 @@ const messages = {
   cookies,
   demo,
   discipline,
-  errors: { ...errors, codes: refusals },
+  errors: { ...errors, codes: refusals, inNursery },
   evaluations,
   expenses,
   fees,

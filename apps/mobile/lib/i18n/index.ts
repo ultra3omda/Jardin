@@ -4,6 +4,8 @@ import * as Localization from 'expo-localization';
 import { I18nManager, Platform } from 'react-native';
 import { intlLocaleOf } from '@ecole-saas/shared';
 
+import type { TenantType } from '@/lib/auth/types';
+
 import fr from './locales/fr';
 import en from './locales/en';
 import es from './locales/es';
@@ -85,11 +87,13 @@ void i18n.use(initReactI18next).init({
   lng: initialLang,
   fallbackLng: 'fr',
   resources: {
-    fr: { translation: fr },
-    en: { translation: en },
-    es: { translation: es },
-    ar: { translation: ar },
+    fr: { translation: fr, nursery: fr.nursery },
+    en: { translation: en, nursery: en.nursery },
+    es: { translation: es, nursery: es.nursery },
+    ar: { translation: ar, nursery: ar.nursery },
   },
+  // What a nursery does not say in its own words, it says like every school.
+  fallbackNS: 'translation',
   interpolation: {
     escapeValue: false,
   },
@@ -111,6 +115,20 @@ export async function setAppLanguage(code: AppLanguage): Promise<{ rtlChanged: b
   }
   applyDirection(code);
   return { rtlChanged: Platform.OS !== 'web' && I18nManager.isRTL !== isRtlLocale(code) };
+}
+
+/**
+ * A school that is only a nursery has children, groups and educators, where the others have
+ * pupils, classes and teachers. `nursery.json` says those texts in its words, under the same
+ * keys: they are read first while its session is open.
+ */
+export function speakAsIn(school: TenantType | undefined): void {
+  i18n.setDefaultNamespace(school === 'KINDERGARTEN' ? 'nursery' : 'translation');
+}
+
+/** Whether the texts are now those of a nursery. */
+export function speaksAsANursery(): boolean {
+  return i18n.options.defaultNS === 'nursery';
 }
 
 export default i18n;

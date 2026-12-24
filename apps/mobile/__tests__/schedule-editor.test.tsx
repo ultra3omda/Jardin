@@ -170,7 +170,7 @@ describe('A new lesson', () => {
     await type('Début', '09:00');
     await type('Fin', '09:45');
     await type('Activité', 'Motricité');
-    await press('Ajouter le créneau');
+    await press("Ajouter l'activité");
 
     expect(sent()[0]?.body).toMatchObject({ subject: 'Motricité' });
   });

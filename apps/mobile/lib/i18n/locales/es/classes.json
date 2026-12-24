@@ -13,10 +13,10 @@
   "currentYear": "{{year}} (en curso)",
   "nextYear": "{{year}} (próximo)",
   "assign": "Asignar",
-  "assignTeacher": "Asignar un docente",
-  "assignTeacherTo": "Asignar un docente a {{name}}",
+  "assignTeacher": "Asignar un profesor",
+  "assignTeacherTo": "Asignar un profesor a {{name}}",
   "allSubjects": "Todas las asignaturas",
-  "goesWith": "La clase desaparece con su horario y sus docentes asignados. Su nombre vuelve a estar disponible.",
+  "goesWith": "La clase desaparece con su horario y sus profesores asignados. Su nombre vuelve a estar disponible.",
   "nameExample": "1.º A",
   "levelExample": "1.º de Primaria"
 }

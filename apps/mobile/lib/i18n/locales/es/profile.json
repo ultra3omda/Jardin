@@ -6,7 +6,7 @@
   "role": "Función",
   "roles": {
     "SCHOOL_ADMIN": "Dirección",
-    "TEACHER": "Docente",
+    "TEACHER": "Profesor",
     "PARENT": "Familia",
     "STAFF": "Personal",
     "SUPER_ADMIN": "Superadministrador",

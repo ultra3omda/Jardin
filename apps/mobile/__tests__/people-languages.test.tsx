@@ -226,7 +226,7 @@ describe('the form of a pupil', () => {
   it('names what is missing', async () => {
     const screen = await openIn('ar', <NewStudentScreen />);
 
-    await screen.press('إنشاء ملف التلميذ');
+    await screen.press('تسجيل التلميذ');
 
     expectArabic(screen, 'أدخل الاسم', 'أدخل اللقب', 'اختر الجنس', 'اختر القسم', 'اختر الوليّ');
   });

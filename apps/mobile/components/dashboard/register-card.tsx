@@ -13,7 +13,7 @@ const REGISTER = [
 ] as const;
 
 /** Who is at school today, once a register is called. */
-export function RegisterCard({ overview, isNursery }: RegisterCardProps) {
+export function RegisterCard({ overview }: { overview: DashboardOverview }) {
   const { t } = useTranslation();
   const { attendanceTaken, todayAttendance, absentStudents } = overview;
   if (!attendanceTaken) {
@@ -40,25 +40,18 @@ export function RegisterCard({ overview, isNursery }: RegisterCardProps) {
         ))}
       </View>
       {absentStudents.map((pupil, index) => (
-        <MissingPupil key={index} pupil={pupil} isNursery={isNursery} />
+        <MissingPupil key={index} pupil={pupil} />
       ))}
       {others > 0 ? (
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 8 }}>
-          {t(isNursery ? 'home.register.otherChildren' : 'home.register.otherPupils', {
-            count: others,
-          })}
+          {t('home.register.otherPupils', { count: others })}
         </Text>
       ) : null}
     </SectionCard>
   );
 }
 
-interface RegisterCardProps {
-  overview: DashboardOverview;
-  isNursery: boolean;
-}
-
-function MissingPupil({ pupil, isNursery }: { pupil: DashboardAbsentStudent; isNursery: boolean }) {
+function MissingPupil({ pupil }: { pupil: DashboardAbsentStudent }) {
   const { t } = useTranslation();
   return (
     <View
@@ -70,7 +63,7 @@ function MissingPupil({ pupil, isNursery }: { pupil: DashboardAbsentStudent; isN
           {pupil.name}
         </Text>
         <Text style={{ fontSize: 12, color: colors.ink[500] }} numberOfLines={1}>
-          {pupil.className ?? t(isNursery ? 'home.register.withoutGroup' : 'children.noClass')}
+          {pupil.className ?? t('children.noClass')}
         </Text>
       </View>
       <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[700] }}>

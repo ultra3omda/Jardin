@@ -32,6 +32,19 @@ describe('errorMessage', () => {
     expect(errorMessage(error, ar.errors)).toMatch(/البريد الإلكتروني/);
   });
 
+  it('speaks to a nursery of its children, groups and educators', async () => {
+    const say = async (status: number, body: object) =>
+      errorMessage(await failure(status, body), fr.errors, 'fr', true);
+
+    expect(await say(404, { code: 'CLASS_NOT_FOUND' })).toBe(
+      "Ce groupe n'existe pas ou a été supprimé.",
+    );
+    expect(await say(409, { code: 'CLASS_NOT_EMPTY', studentCount: 3 })).toMatch(
+      /^Enfants encore dans ce groupe : 3\./,
+    );
+    expect(await say(409, { code: 'EMAIL_ALREADY_USED' })).toBe(fr.errors.codes.EMAIL_ALREADY_USED);
+  });
+
   it('gives codes with the same meaning the same sentence', async () => {
     const [taken, alreadyUsed] = await Promise.all([
       failure(409, { code: 'EMAIL_TAKEN', message: 'Cette adresse e-mail est déjà utilisée.' }),

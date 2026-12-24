@@ -5,8 +5,20 @@ import ar from './refusals/ar.json';
 import en from './refusals/en.json';
 import es from './refusals/es.json';
 import fr from './refusals/fr.json';
+import nurseryAr from './refusals/nursery/ar.json';
+import nurseryEn from './refusals/nursery/en.json';
+import nurseryEs from './refusals/nursery/es.json';
+import nurseryFr from './refusals/nursery/fr.json';
 
 const french = Object.entries(fr);
+
+const OF_A_SCHOOL = /(?<!\p{L})(élèves?|classes?|enseignante?s?)(?!\p{L})/iu;
+/** Refusals of the marks and of the homework, which a nursery does not have. */
+const FOR_SCHOOLS_ONLY = [
+  'HOMEWORK_ALREADY_TRACKED',
+  'NO_GRADES_IN_PERIOD',
+  'PERIOD_YEAR_MISMATCH',
+];
 
 describe('the sentences of the refusals', () => {
   it.each([
@@ -23,6 +35,33 @@ describe('the sentences of the refusals', () => {
 
     expect(all.filter(([, sentence]) => /[{}<>]|\s$|^\s|^$/.test(sentence))).toEqual([]);
     expect(all.filter(([, sentence]) => !/[.؟?]$/.test(sentence))).toEqual([]);
+  });
+});
+
+describe('the sentences of a nursery', () => {
+  it('are there for every refusal that speaks of pupils, classes or teachers', () => {
+    const forgotten = french
+      .filter(([code, sentence]) => OF_A_SCHOOL.test(sentence) && !(code in nurseryFr))
+      .map(([code]) => code);
+
+    expect(forgotten.sort()).toEqual(FOR_SCHOOLS_ONLY);
+    expect(Object.values(nurseryFr).filter((sentence) => OF_A_SCHOOL.test(sentence))).toEqual([]);
+  });
+
+  it.each([
+    ['fr', nurseryFr, fr],
+    ['en', nurseryEn, en],
+    ['es', nurseryEs, es],
+    ['ar', nurseryAr, ar],
+  ])('say in %s what a school is told, in other words', (_, nursery, school) => {
+    const said: Record<string, string> = school;
+
+    expect(Object.keys(nursery)).toEqual(Object.keys(nurseryFr));
+    expect(
+      Object.entries(nursery).filter(
+        ([code, sentence]) => !said[code] || said[code] === sentence || !/[.؟?]$/.test(sentence),
+      ),
+    ).toEqual([]);
   });
 });
 

@@ -20,7 +20,8 @@ Les phrases des refus de l'API sont communes au site et à l'application :
 `packages/shared/src/refusals/<langue>.json`, une phrase par `code`. Un nouveau code y a sa phrase dans
 les quatre langues ; un test de l'API le vérifie. Un refus qui nomme quelqu'un, une classe ou un jour
 s'écrit dans `packages/shared/src/named-refusals-texts.ts`, et l'API envoie ce qu'il nomme à côté du
-code.
+code. Un refus qui parle d'élèves, de classes ou d'enseignants a sa seconde phrase, pour un jardin
+d'enfants, sous le même code dans `refusals/nursery/<langue>.json`.
 
 L'API écrit elle-même ce que le site et l'application se contentent de montrer, dans la langue de la
 personne qui lit :
@@ -75,9 +76,12 @@ const { day, money } = useFormats();
 - Une page qui affiche des textes est un composant client (`'use client'`) dans `(app)`.
 - Dans une phrase ICU, l'apostrophe droite se double juste avant `{`, `}` ou `<` : `l''{name}`.
 
-Dans l'application mobile, les règles sont les mêmes avec `useTranslation('homework')` ; un texte
-qui compte s'écrit `count` et `count_plural` (`count_0` à `count_5` en arabe), et `formatDay`,
-`formatAmount`, `listOf` jouent le rôle de `useFormats`.
+Dans l'application mobile, les règles sont les mêmes avec `useTranslation()` ; un texte qui compte
+s'écrit `count` et `count_plural` (`count_0` à `count_5` en arabe), et `formatDay`, `formatAmount`,
+`listOf` jouent le rôle de `useFormats`. Les mots d'un jardin d'enfants y sont dans un fichier à part,
+`nursery.json`, sous la même clé que le texte de l'école : `students.title` se lit « Enfants » dès que
+la session est celle d'un jardin d'enfants, sans rien changer à l'écran. Un test réclame cette seconde
+phrase pour tout texte qui parle d'élèves, de classes ou d'enseignants.
 
 ## De droite à gauche
 

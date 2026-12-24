@@ -18,12 +18,7 @@ export function FigureGrid({ role, school, overview }: FigureGridProps) {
   return (
     <View style={FIGURE_GRID}>
       {figureCards(role, school).map((card) => (
-        <FigureCard
-          key={card.figure}
-          card={card}
-          overview={overview}
-          isNursery={school === 'KINDERGARTEN'}
-        />
+        <FigureCard key={card.figure} card={card} overview={overview} />
       ))}
     </View>
   );

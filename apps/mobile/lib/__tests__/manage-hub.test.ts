@@ -1,15 +1,12 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import fr from '@/lib/i18n/locales/fr';
-import { DOMAIN_ORDER, MANAGE_ENTRIES, MANAGE_PAGES, TOOLS, hrefOf } from '@/lib/manage-hub';
+import { DOMAIN_ORDER, MANAGE_PAGES, hrefOf } from '@/lib/manage-hub';
 import { toolGroups, toolsFor, whyClosed } from '@/lib/manage-tools';
 
 const SCREENS = readdirSync(join(__dirname, '../../app/(app)/manage'))
   .map((file) => file.replace(/\.tsx$/, ''))
   .filter((screen) => screen !== 'index' && screen !== '_layout');
-
-const { entries, nursery } = fr.manage;
 
 describe('the management hub', () => {
   it('knows every screen of its folder, and nothing else', () => {
@@ -90,27 +87,6 @@ describe('the tools of each role', () => {
   it('are none for a parent and for the people of the platform', () => {
     expect(toolsFor('PARENT', 'PRIMARY_SCHOOL')).toEqual([]);
     expect(toolsFor('SUPER_ADMIN', 'PRIMARY_SCHOOL')).toEqual([]);
-  });
-});
-
-describe('the words of the nursery', () => {
-  const OF_A_SCHOOL = /élève|classe|enseignant/i;
-  const inANursery = TOOLS.filter((tool) =>
-    (MANAGE_ENTRIES[tool].schools ?? ['KINDERGARTEN']).includes('KINDERGARTEN'),
-  );
-
-  it('replace those of a school, wherever a tool speaks of pupils, classes or teachers', () => {
-    const toReplace = inANursery.filter((tool) =>
-      OF_A_SCHOOL.test(Object.values(entries[tool]).join()),
-    );
-
-    expect(Object.keys(nursery).sort()).toEqual(toReplace.sort());
-  });
-
-  it('hold none of them', () => {
-    const said = Object.values(nursery).flatMap((texts) => Object.values(texts));
-
-    expect(said.filter((text) => OF_A_SCHOOL.test(text))).toEqual([]);
   });
 });
 

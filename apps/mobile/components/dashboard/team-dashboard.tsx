@@ -25,7 +25,7 @@ export function TeamDashboard({ role, school }: { role: UserRole; school: Tenant
       <ToolsLink role={role} school={school} />
       {data ? (
         <>
-          <RegisterCard overview={data} isNursery={school === 'KINDERGARTEN'} />
+          <RegisterCard overview={data} />
           <AnnouncementsCard announcements={data.announcements} />
         </>
       ) : null}

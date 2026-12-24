@@ -9,7 +9,6 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { useAuthStore } from '@/lib/auth/store';
 import { MANAGE_ENTRIES, hrefOf, type Tool } from '@/lib/manage-hub';
 import { toolGroups } from '@/lib/manage-tools';
-import { useToolTexts } from '@/lib/use-tool-texts';
 
 /** The tools of the person, by domain. */
 export default function ManageHubScreen() {
@@ -40,7 +39,9 @@ export default function ManageHubScreen() {
 
 function ToolRow({ tool }: { tool: Tool }) {
   const { icon, color } = MANAGE_ENTRIES[tool];
-  const { title, text } = useToolTexts()(tool);
+  const { t } = useTranslation();
+  const title = t(`manage.entries.${tool}.title`);
+  const text = t(`manage.entries.${tool}.text`);
   return (
     <Pressable
       onPress={() => router.push(hrefOf(tool))}

@@ -23,6 +23,7 @@ import journal from './journal.json';
 import manage from './manage.json';
 import marks from './marks.json';
 import notifications from './notifications.json';
+import nursery from './nursery.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import payments from './payments.json';
@@ -67,6 +68,7 @@ export default {
   manage,
   marks,
   notifications,
+  nursery,
   observations,
   onboarding,
   payments,
