@@ -8,15 +8,14 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 
+import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { schoolYearToday } from '../classes/class-lookup';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { R2Service } from '../common/r2/r2.service';
+import { circularFolder } from './circular-folder';
 import { CreateEventDto } from './dto/calendar.dto';
-
-const ATTACHMENT_TTL_S = 300;
 
 const END_BEFORE_START = {
   code: 'END_BEFORE_START',
@@ -56,7 +55,7 @@ function firstDayOf(schoolYear: string): Date {
 export class CalendarService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2: R2Service,
+    private readonly files: SchoolFilesService,
     private readonly config: ConfigService,
     private readonly auditTrail: AuditTrailService,
   ) {}
@@ -116,12 +115,10 @@ export class CalendarService {
     if (contentType !== 'application/pdf') {
       throw new BadRequestException(ONLY_PDF);
     }
-    const publicUrl = this.config.get<string>('r2.publicUrl');
     // Without a public address the document could be sent, but never opened.
-    if (!publicUrl) throw new ServiceUnavailableException(NO_STORAGE);
-    const bucket = this.config.get<string>('r2.tenantAssetsBucket', 'ecole-saas-tenant-assets');
-    const key = `circulars/${tenantId}/${createId()}.pdf`;
-    const uploadUrl = await this.r2.signedPutUrl(key, contentType, ATTACHMENT_TTL_S, bucket);
-    return { uploadUrl, finalUrl: `${publicUrl}/${key}`, expiresIn: ATTACHMENT_TTL_S };
+    if (!this.config.get<string>('r2.publicUrl')) {
+      throw new ServiceUnavailableException(NO_STORAGE);
+    }
+    return this.files.openUpload(circularFolder(tenantId), contentType, 'pdf');
   }
 }

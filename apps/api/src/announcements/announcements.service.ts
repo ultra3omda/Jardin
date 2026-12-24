@@ -7,6 +7,7 @@ import {
 import { createId } from '@paralleldrive/cuid2';
 import { type Announcement, AnnouncementKind, type Prisma } from '@prisma/client';
 
+import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
@@ -15,6 +16,7 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
 import { announcementsReadableBy, isDirection } from './announcement-audience';
 import { AnnouncementPublisher } from './announcement-publisher.service';
+import { circularFolder } from './circular-folder';
 import type {
   AnnouncementResponseDto,
   CreateAnnouncementDto,
@@ -28,6 +30,10 @@ const WITH_AUTHOR = {
 
 type Row = Prisma.AnnouncementGetPayload<{ include: typeof WITH_AUTHOR }>;
 
+/** With the document it has already, when it has one. */
+type CircularToBe = Pick<Announcement, 'tenantId' | 'kind'> &
+  Partial<Pick<Announcement, 'attachmentUrl'>>;
+
 @Injectable()
 export class AnnouncementsService {
   constructor(
@@ -35,6 +41,7 @@ export class AnnouncementsService {
     private readonly publisher: AnnouncementPublisher,
     private readonly tenantContext: TenantContextService,
     private readonly auditTrail: AuditTrailService,
+    private readonly files: SchoolFilesService,
   ) {}
 
   async list(query: PageQueryDto, user: AuthenticatedUser): Promise<ListAnnouncementsResponseDto> {
@@ -63,7 +70,7 @@ export class AnnouncementsService {
   ): Promise<AnnouncementResponseDto> {
     const tenantId = schoolOf(user);
     const kind = dto.kind ?? AnnouncementKind.NEWS;
-    const attachmentUrl = documentOf(kind, dto.attachmentUrl);
+    const attachmentUrl = this.documentOf({ tenantId, kind }, dto.attachmentUrl);
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.announcement.create({
         data: {
@@ -103,8 +110,8 @@ export class AnnouncementsService {
         ...(publishAt !== undefined && { publishAt: new Date(publishAt) }),
         ...(changesDocument && {
           kind: newKind,
-          attachmentUrl: documentOf(
-            newKind,
+          attachmentUrl: this.documentOf(
+            { ...existing, kind: newKind },
             attachmentUrl === undefined ? existing.attachmentUrl : attachmentUrl,
           ),
         }),
@@ -123,6 +130,29 @@ export class AnnouncementsService {
       const metadata = { announcementId: id, title, authorId };
       const event = { action: 'announcement.deleted', resource: 'announcement', metadata };
       await this.auditTrail.record(event, user, meta, tx);
+    });
+  }
+
+  /**
+   * A circular is a document with a few words around it; a piece of news has none.
+   * Families open it: it must be a file sent to our own storage, for this school.
+   */
+  private documentOf(
+    { tenantId, kind, attachmentUrl: current }: CircularToBe,
+    chosen: string | null = null,
+  ): string | null {
+    if (kind === AnnouncementKind.NEWS) return null;
+    if (!chosen) {
+      throw new BadRequestException({
+        code: 'CIRCULAR_NEEDS_DOCUMENT',
+        message: 'Joignez le document PDF de la circulaire.',
+      });
+    }
+    if (chosen === current || this.files.isUploaded(chosen, circularFolder(tenantId)))
+      return chosen;
+    throw new BadRequestException({
+      code: 'ATTACHMENT_URL_FORBIDDEN',
+      message: "Cette pièce jointe n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
     });
   }
 
@@ -156,18 +186,6 @@ function schoolOf(user: AuthenticatedUser): string {
     });
   }
   return user.tenantId;
-}
-
-/** A circular is a document with a few words around it; a piece of news has none. */
-function documentOf(kind: AnnouncementKind, attachmentUrl: string | null = null): string | null {
-  if (kind === AnnouncementKind.NEWS) return null;
-  if (!attachmentUrl) {
-    throw new BadRequestException({
-      code: 'CIRCULAR_NEEDS_DOCUMENT',
-      message: 'Joignez le document PDF de la circulaire.',
-    });
-  }
-  return attachmentUrl;
 }
 
 function toResponse(row: Row): AnnouncementResponseDto {

@@ -5,6 +5,7 @@
  * Bootstrap identique aux autres e2e (mirror canteen.e2e-spec.ts).
  */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
 import { Locale, TenantType, UserRole } from '@prisma/client';
@@ -19,9 +20,11 @@ const TENANT_A_SLUG = 'g8-cal-a';
 const TENANT_B_SLUG = 'g8-cal-b';
 const EMAIL_DOMAIN = 'g8-cal-test.fr';
 const PASSWORD = 'G8CalTest1234!';
+const STORAGE = 'https://assets.klasso.test';
 
 interface SeedActor {
   id: string;
+  tenantId: string;
   email: string;
   accessToken: string;
 }
@@ -46,6 +49,7 @@ describe('Calendar & circulars (e2e)', () => {
     app.setGlobalPrefix('api', { exclude: ['health'] });
     await app.init();
     prisma = moduleRef.get(PrismaService);
+    moduleRef.get(ConfigService).set('r2.publicUrl', STORAGE);
 
     await cleanup(prisma);
 
@@ -104,7 +108,7 @@ describe('Calendar & circulars (e2e)', () => {
         body: 'Veuillez consulter le PDF.',
         audience: 'PARENTS',
         kind: 'CIRCULAIRE',
-        attachmentUrl: 'https://pub.r2.dev/circulars/x.pdf',
+        attachmentUrl: `${STORAGE}/circulars/${adminA.tenantId}/x.pdf`,
       })
       .expect(201);
     expect(res.body.kind).toBe('CIRCULAIRE');
@@ -139,7 +143,7 @@ async function seedUser(
     .post('/api/auth/login')
     .send({ email, password: PASSWORD })
     .expect(200);
-  return { id: user.id, email, accessToken: login.body.accessToken };
+  return { id: user.id, tenantId, email, accessToken: login.body.accessToken };
 }
 
 async function cleanup(prisma: PrismaService): Promise<void> {

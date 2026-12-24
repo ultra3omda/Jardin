@@ -3,13 +3,14 @@
  *
  * Requires the same env as the other e2e specs (DATABASE_URL, JWT_*_SECRET, migrations).
  */
+import { ConfigService } from '@nestjs/config';
 import { type Tenant, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PDF = 'https://assets.klasso.test/circulars/sortie.pdf';
+const STORAGE = 'https://assets.klasso.test';
 
 const inDays = (days: number): string => new Date(Date.now() + days * DAY_MS).toISOString();
 
@@ -20,10 +21,14 @@ describe('Announcements (e2e)', () => {
   let teacher: Account;
   let staff: Account;
   let parent: Account;
+  /** Sent by the form of the school. */
+  let PDF: string;
 
   beforeAll(async () => {
     harness = await SchoolHarness.start('announcements');
+    harness.accounts.moduleRef.get(ConfigService).set('r2.publicUrl', STORAGE);
     school = await harness.openSchool({ timezone: 'Africa/Tunis' });
+    PDF = `${STORAGE}/circulars/${school.id}/sortie.pdf`;
     direction = await harness.account(school, UserRole.SCHOOL_ADMIN);
     teacher = await harness.account(school, UserRole.TEACHER);
     staff = await harness.account(school, UserRole.STAFF);
@@ -244,6 +249,49 @@ describe('Announcements (e2e)', () => {
         .send({ ...text, ...wrong })
         .expect(400);
       await harness.as(direction).patch(`/api/announcements/${id}`).send(wrong).expect(400);
+    });
+
+    it('a document that was not sent to the folder of the school', async () => {
+      const elsewhere = await harness.openSchool();
+      const { id } = await publish(direction, { title: 'Bonne annonce' });
+      const text = { title: 'Circulaire', body: 'Texte' };
+
+      for (const attachmentUrl of [
+        'https://files.example.org/circulaire.pdf',
+        `${STORAGE}/circulars/${elsewhere.id}/sortie.pdf`,
+        `${STORAGE}/circulars/${school.id}/../${elsewhere.id}/sortie.pdf`,
+      ]) {
+        const wrong = { kind: 'CIRCULAIRE', attachmentUrl };
+        const answers = [
+          await harness
+            .as(direction)
+            .post('/api/announcements')
+            .send({ ...text, ...wrong }),
+          await harness.as(direction).patch(`/api/announcements/${id}`).send(wrong),
+        ];
+        for (const { status, body } of answers) {
+          expect(status).toBe(400);
+          expect(body).toMatchObject({ code: 'ATTACHMENT_URL_FORBIDDEN' });
+        }
+      }
+    });
+
+    it('nothing of a circular whose document was sent long ago to another place', async () => {
+      const { id } = await publish(direction, {
+        title: 'Ancienne',
+        kind: 'CIRCULAIRE',
+        attachmentUrl: PDF,
+      });
+      const attachmentUrl = 'https://old-storage.example.org/circulaire.pdf';
+      await harness.prisma.announcement.update({ where: { id }, data: { attachmentUrl } });
+
+      const { body } = await harness
+        .as(direction)
+        .patch(`/api/announcements/${id}`)
+        .send({ title: 'Ancienne circulaire', kind: 'CIRCULAIRE', attachmentUrl })
+        .expect(200);
+
+      expect(body).toMatchObject({ title: 'Ancienne circulaire', attachmentUrl });
     });
 
     it('a circular without its document', async () => {

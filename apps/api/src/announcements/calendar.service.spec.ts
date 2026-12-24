@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 
+import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { R2Service } from '../common/r2/r2.service';
@@ -12,10 +13,11 @@ const PDF = 'application/pdf';
 function serverWith(publicUrl?: string) {
   const signedPutUrl = vi.fn().mockResolvedValue('https://storage.test/put');
   const get = (key: string, fallback?: string) => (key === 'r2.publicUrl' ? publicUrl : fallback);
+  const config = { get } as unknown as ConfigService;
   const service = new CalendarService(
     {} as PrismaService,
-    { signedPutUrl } as unknown as R2Service,
-    { get } as unknown as ConfigService,
+    new SchoolFilesService({ signedPutUrl } as unknown as R2Service, config),
+    config,
     {} as AuditTrailService,
   );
   return { service, signedPutUrl };
