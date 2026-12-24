@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
 import { LeaveQuestion } from '@/components/app-shell/leave-question';
+import { OutOfDateNotice } from '@/components/app-shell/out-of-date-notice';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { PageOfSchool } from '@/components/app-shell/page-of-school';
@@ -120,6 +121,7 @@ function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <DemoBanner />
           <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
+          <OutOfDateNotice />
           <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
             <PageOfSchool>{children}</PageOfSchool>
           </main>

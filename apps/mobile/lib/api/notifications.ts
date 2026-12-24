@@ -77,6 +77,7 @@ export function useUnreadCount() {
       return latest;
     },
     refetchInterval: UNREAD_COUNT_REFRESH_MS,
+    meta: { isBackground: true },
   });
 }
 
