@@ -18,7 +18,10 @@ export class CsvRowErrorDto {
   @ApiProperty({ example: 5, description: '1-indexed line number (header = line 1)' })
   row!: number;
 
-  @ApiProperty({ example: "Classe : « CP-Z » n'existe pas pour l'année 2026-2027." })
+  @ApiProperty({
+    example: "Classe : « CP-Z » n'existe pas pour l'année 2026-2027.",
+    description: 'What to correct, in the language of `locale`',
+  })
   message!: string;
 }
 
@@ -32,7 +35,10 @@ export class ImportRowDto {
   @ApiProperty({ enum: ImportVerdict })
   verdict!: ImportVerdict;
 
-  @ApiProperty({ type: [String], description: 'What to correct, or what to know' })
+  @ApiProperty({
+    type: [String],
+    description: 'What to correct, or what to know, in the language of `locale`',
+  })
   messages!: string[];
 }
 

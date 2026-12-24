@@ -16,6 +16,17 @@ Un **domaine** est une partie du produit : `homework`, `journal`, `canteen`… T
 partout : `common` (boutons, listes, attente), `fields` (formulaires, élèves à choisir) et `errors`
 (refus de l'API). Avant d'écrire un texte, regarder s'il n'y est pas déjà.
 
+L'API écrit elle-même ce que le site et l'application se contentent de montrer, dans la langue de la
+personne qui lit :
+
+- `apps/api/src/imports/texts` : les colonnes, les modèles et les remarques d'un fichier à importer ;
+- `apps/api/src/notifications/delivery/texts` : les avis envoyés aux familles et à l'équipe ;
+- `apps/api/src/common/email/templates` : les e-mails des comptes.
+
+Chaque action écrite dans le journal d'activité (`AuditTrailService.record`) a son nom dans
+`activityJournal.actions` et, si elle concerne une école, sa place dans `SCHOOL_ACTIONS`
+(`apps/web/components/audit/action-names.ts`) : un test de l'API le vérifie.
+
 `messages/<langue>/index.ts` rassemble les domaines d'une langue ; il change quand un domaine est
 ajouté. Une page publique ne reçoit que ses textes (`<PageTexts domains={['landing']}>`) ; les pages
 des personnes connectées reçoivent toute leur langue en une fois (`<AppTexts>`).
@@ -93,6 +104,7 @@ Le même mot partout, sur le site comme dans l'application.
 | direction | school management | dirección | الإدارة |
 | équipe | staff | equipo | الفريق |
 | établissement | school | centro | مؤسسة |
+| code de l'établissement | school code | código del centro | رمز المؤسسة |
 | *enfant* (jardin) | child (children) | niño | طفل (أطفال) |
 | *groupe* (jardin) | group | grupo | مجموعة (مجموعات) |
 | *animateur* (jardin) | educator | educador | منشّط (منشّطون) |
