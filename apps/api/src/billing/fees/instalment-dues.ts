@@ -15,6 +15,14 @@ export interface InstalmentDue {
   isFree: boolean;
 }
 
+/** The same order everywhere: the money received settles the first that is still owed. */
+export const OLDEST_FIRST = [
+  { dueDate: 'asc' },
+  { createdAt: 'asc' },
+  { label: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.FeeInstallmentOrderByWithRelationInput[];
+
 const NOTHING = new Prisma.Decimal(0);
 /** An invoice may be marked paid without a payment: an import, or by hand. */
 const EVERYTHING = new Prisma.Decimal(Infinity);
@@ -57,7 +65,7 @@ async function duesOnInvoices(
     db.feeInstallment.findMany({
       where: { tenantId, invoiceId: { in: invoiceIds } },
       select: { id: true, amount: true, invoiceId: true },
-      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+      orderBy: OLDEST_FIRST,
     }),
   ]);
 

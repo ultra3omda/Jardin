@@ -1,10 +1,10 @@
 import { FeeAssignmentStatus, type FeeInstallment, Prisma, StudentStatus } from '@prisma/client';
 
-import { duesOf, type InstalmentDue } from './instalment-dues';
+import { duesOf, type InstalmentDue, OLDEST_FIRST } from './instalment-dues';
 import { lockAssignments } from './installment-ledger';
 
 const DETAIL = {
-  installments: { orderBy: [{ dueDate: 'asc' }, { id: 'asc' }] },
+  installments: { orderBy: OLDEST_FIRST },
   feeType: { select: { name: true } },
   student: { select: { firstName: true, lastName: true, status: true, deletedAt: true } },
 } satisfies Prisma.FeeAssignmentInclude;

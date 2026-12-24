@@ -3,7 +3,9 @@ import { Module } from '@nestjs/common';
 import { ClassroomModule } from '../../attendance/classroom/classroom.module';
 import { NotificationsModule } from '../../notifications/notifications.module';
 import { AssignFeeService } from './assign-fee.service';
+import { AssignmentChangesService } from './assignment-changes.service';
 import { FeeAssignmentsController } from './fee-assignments.controller';
+import { FeeAssignmentsService } from './fee-assignments.service';
 import { FeesController } from './fees.controller';
 import { FeesService } from './fees.service';
 import { InstalmentInvoicesService } from './instalment-invoices.service';
@@ -17,6 +19,8 @@ import { UnpaidService } from './unpaid.service';
   controllers: [FeesController, FeeAssignmentsController, UnpaidController],
   providers: [
     AssignFeeService,
+    AssignmentChangesService,
+    FeeAssignmentsService,
     FeesService,
     InstalmentInvoicesService,
     UnpaidRemindersService,

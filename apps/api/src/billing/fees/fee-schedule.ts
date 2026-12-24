@@ -40,16 +40,15 @@ const MONTHS_APART: Record<FeeRecurrence, number> = { ONCE: 1, MONTHLY: 1, TERM:
 /** Their amount is the one of a period, not of the year. */
 const COMES_BACK: readonly FeeRecurrence[] = [FeeRecurrence.MONTHLY, FeeRecurrence.TERM];
 
-const LABELS: Record<Locale, { advance: string; part: string }> = {
-  fr: { advance: 'Avance', part: 'Tranche' },
-  en: { advance: 'Advance', part: 'Instalment' },
-  es: { advance: 'Anticipo', part: 'Plazo' },
-  ar: { advance: 'تسبقة', part: 'القسط' },
+const LABELS: Record<Locale, { advance: string; part: string; extra: string }> = {
+  fr: { advance: 'Avance', part: 'Tranche', extra: 'Complément' },
+  en: { advance: 'Advance', part: 'Instalment', extra: 'Additional amount' },
+  es: { advance: 'Anticipo', part: 'Plazo', extra: 'Complemento' },
+  ar: { advance: 'تسبقة', part: 'القسط', extra: 'مبلغ إضافي' },
 };
 
-/** What an instalment is called: "Tranche 2". */
-export const labelOfPart = (rank: number, locale: Locale): string =>
-  `${LABELS[locale].part} ${rank}`;
+/** What is added to a fee once all of it is invoiced. */
+export const labelOfExtra = (locale: Locale): string => LABELS[locale].extra;
 
 /** The day of the month on which fees are due: this month's while it has not passed. */
 export function firstDueDateAfter(today: string): string {
@@ -72,7 +71,7 @@ export function scheduleOf(terms: ScheduleTerms): FeeSchedule {
   if (advance > total) throw advanceExceedsAmount();
 
   const parts = splitAmount(fromMillimes(total - advance), installments).map((amount, index) => ({
-    label: labelOfPart(index + 1, locale),
+    label: `${LABELS[locale].part} ${index + 1}`,
     dueDate: monthsAfter(terms.firstDueDate, index * MONTHS_APART[recurrence]),
     amount,
   }));
