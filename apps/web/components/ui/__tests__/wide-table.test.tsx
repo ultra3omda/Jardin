@@ -82,7 +82,7 @@ describe('A table wider than the screen', () => {
 });
 
 /** Their own lots give them the shared table. */
-const NOT_MOVED_YET = /\/(billing|caisse|depenses|fournisseurs|frais|payments)\/|components\/hr\//;
+const NOT_MOVED_YET = /\/(billing|caisse|depenses|fournisseurs|frais|payments)\//;
 
 describe('Every table that scrolls sideways', () => {
   it('is the shared one', () => {

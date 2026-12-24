@@ -1,21 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
 import { HR_KEY, addPayslipLine, type Payslip, type PayslipLineKind } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n, { currentIntlLocale } from '@/lib/i18n';
+import { typedAmount } from '@/lib/school/money';
 import { amountProblem, hasProblem } from './form-checks';
-import { LINE_KIND_LABELS, optionsOf } from './labels';
+import { LINE_KINDS, namesOf, optionsOf } from './labels';
 import { NotDone } from '@/components/ui/not-done';
 
 const MAX_LABEL = 160;
 
+/** An example of what to type. */
+const A_BONUS = 100;
+
 const EMPTY = { label: '', kind: 'EARNING' as PayslipLineKind, amount: '' };
 
 const problemsOf = ({ label, amount }: typeof EMPTY) => ({
-  label: label.trim() ? undefined : 'Donnez un libellé à cette ligne.',
-  amount: amountProblem(amount, 'Indiquez le montant.'),
+  label: label.trim() ? undefined : i18n.t('hr.problems.label'),
+  amount: amountProblem(amount, i18n.t('hr.problems.amount')),
 });
 
 /** The line that is typed. It stays until the school has recorded it, then makes room. */
@@ -46,53 +52,65 @@ function useLineForm(payslipId: string) {
 }
 
 const isSameText = (one: string, other: string): boolean =>
-  one.trim().localeCompare(other.trim(), 'fr', { sensitivity: 'base' }) === 0;
+  one.trim().localeCompare(other.trim(), currentIntlLocale(), { sensitivity: 'base' }) === 0;
+
+const TWINS = {
+  EARNING: 'hr.payslips.twinEarning',
+  DEDUCTION: 'hr.payslips.twinDeduction',
+} as const satisfies Record<PayslipLineKind, string>;
+
+/** Says that the same line is already there: often a mistake, and sometimes two bonuses. */
+function twinText({ components }: Payslip, { label, kind }: typeof EMPTY): string | undefined {
+  const twin = components.find((line) => line.kind === kind && isSameText(line.label, label));
+  return twin && i18n.t(TWINS[kind], { label: twin.label });
+}
 
 /** Adds an earning or a deduction to a draft. The totals come back from the server. */
 export function PayslipLineForm({ payslip }: { payslip: Payslip }) {
+  const { t } = useTranslation();
   const { texts, problems, adding, change, add } = useLineForm(payslip.id);
-  const { label, kind, amount } = texts;
-  // The same line twice is often a mistake, and sometimes two bonuses.
-  const twin = payslip.components.find(
-    (line) => line.kind === kind && isSameText(line.label, label),
-  );
   return (
     <View>
       <Text
         accessibilityRole="header"
         style={{ fontSize: 14, fontWeight: '700', color: colors.ink[900], marginBottom: 10 }}
       >
-        Ajouter un gain ou une retenue
+        {t('hr.payslips.addEither')}
       </Text>
       <FormField
-        label="Libellé"
+        label={t('hr.payslips.label')}
         required
-        value={label}
-        onChangeText={(text) => change({ label: text })}
+        value={texts.label}
+        onChangeText={(label) => change({ label })}
         error={problems.label}
-        hint={twin && `« ${twin.label} » est déjà sur cette fiche.`}
-        placeholder="Prime de rentrée"
+        hint={twinText(payslip, texts)}
+        placeholder={t('hr.payslips.labelExample')}
         maxLength={MAX_LABEL}
       />
       <Picker
-        label="Type"
+        label={t('fields.type')}
         required
-        value={kind}
-        onChange={(chosen) => change({ kind: chosen as PayslipLineKind })}
-        options={optionsOf(LINE_KIND_LABELS)}
+        value={texts.kind}
+        onChange={(kind) => change({ kind: kind as PayslipLineKind })}
+        options={optionsOf(namesOf(LINE_KINDS))}
       />
       <FormField
-        label="Montant (TND)"
+        label={t('hr.inDinars', { label: t('hr.payslips.amount') })}
         required
-        value={amount}
-        onChangeText={(text) => change({ amount: text })}
+        value={texts.amount}
+        onChangeText={(amount) => change({ amount })}
         error={problems.amount}
         keyboardType="decimal-pad"
-        placeholder="100.000"
+        placeholder={typedAmount(A_BONUS)}
       />
       <View style={{ gap: 8 }}>
-        <NotDone what="La ligne n'est pas ajoutée." error={adding.error} />
-        <Button label="Ajouter" variant="secondary" onPress={add} loading={adding.isPending} />
+        <NotDone what={t('hr.payslips.lineNotAdded')} error={adding.error} />
+        <Button
+          label={t('common.add')}
+          variant="secondary"
+          onPress={add}
+          loading={adding.isPending}
+        />
       </View>
     </View>
   );

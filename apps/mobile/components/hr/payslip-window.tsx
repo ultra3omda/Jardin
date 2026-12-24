@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, FormSheet } from '@klasso/ui-mobile';
@@ -25,9 +26,14 @@ interface PayslipWindowProps {
  * a second one while the first is closing.
  */
 export function PayslipWindow({ id: opened, onClose }: PayslipWindowProps) {
+  const { t } = useTranslation();
   const [id, setId] = useState(opened);
   return (
-    <FormSheet visible title={id ? 'Fiche de paie' : 'Générer une fiche de paie'} onClose={onClose}>
+    <FormSheet
+      visible
+      title={t(id ? 'hr.payslips.one' : 'hr.payslips.generateOne')}
+      onClose={onClose}
+    >
       {id ? (
         <PayslipFrame id={id}>
           {(payslip) => <PayslipContent payslip={payslip} onReplaced={setId} onClose={onClose} />}
@@ -72,6 +78,7 @@ interface AskProps {
 }
 
 function Draft({ payslip, onAsk }: AskProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const removing = useMutation({
     mutationFn: (lineId: string) => removePayslipLine(payslip.id, lineId),
@@ -86,18 +93,13 @@ function Draft({ payslip, onAsk }: AskProps) {
         onRemove={(line) => remove(line.id)}
         isChanging={removing.isPending}
       />
-      <NotDone what="La ligne n'est pas retirée." error={removing.error} />
-      {isNegative ? (
-        <Notice
-          tone="error"
-          text="Le net à payer est négatif : les retenues dépassent le brut. Corrigez les lignes pour pouvoir émettre la fiche."
-        />
-      ) : null}
+      <NotDone what={t('hr.payslips.lineNotRemoved')} error={removing.error} />
+      {isNegative ? <Notice tone="error" text={t('hr.payslips.negative')} /> : null}
       <PayslipLineForm payslip={payslip} />
       <SideBySide>
-        <Button label="Supprimer" variant="secondary" onPress={() => onAsk('delete')} />
+        <Button label={t('common.delete')} variant="secondary" onPress={() => onAsk('delete')} />
         <Button
-          label="Émettre"
+          label={t('hr.payslips.issue')}
           onPress={() => onAsk('issue')}
           disabled={isNegative || removing.isPending}
         />
@@ -120,18 +122,23 @@ function SideBySide({ children }: { children: [ReactNode, ReactNode] }) {
 
 /** Issued, or cancelled since: nothing in it changes any more. */
 function Settled({ payslip, onAsk, onReplaced }: AskProps & { onReplaced: (id: string) => void }) {
+  const { t } = useTranslation();
   const { userId, period, status } = payslip;
   const { making, generate } = useGeneratePayslip(onReplaced);
   return (
     <>
       <PayslipDetails payslip={payslip} />
       <DownloadPayslip payslip={payslip} />
-      <NotDone what="La nouvelle fiche n'est pas générée." error={making.error} />
+      <NotDone what={t('hr.payslips.newNotGenerated')} error={making.error} />
       {status === 'ISSUED' ? (
-        <Button label="Annuler la fiche" variant="secondary" onPress={() => onAsk('cancel')} />
+        <Button
+          label={t('hr.payslips.cancel')}
+          variant="secondary"
+          onPress={() => onAsk('cancel')}
+        />
       ) : (
         <Button
-          label="Générer une nouvelle fiche"
+          label={t('hr.payslips.generateNew')}
           onPress={() => generate({ userId, period })}
           loading={making.isPending}
         />

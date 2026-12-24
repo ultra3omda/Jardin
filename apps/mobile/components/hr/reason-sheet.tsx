@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
 
 import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
@@ -10,10 +11,11 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 const MAX_LENGTH = 500;
 
 interface ReasonSheetProps {
+  /** The question: « Refuser ce congé ? » */
   title: string;
   /** What is about to change, and who reads the reason. */
   description: string;
-  /** Name of the field: "Motif du refus". */
+  /** Name of the field: « Motif du refus ». */
   label: string;
   confirmLabel: string;
   act: (reason: string) => Promise<unknown>;
@@ -29,6 +31,7 @@ export function ReasonSheet({
   act,
   onClose,
 }: ReasonSheetProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [isMissing, setMissing] = useState(false);
@@ -69,7 +72,7 @@ export function ReasonSheet({
         required
         value={reason}
         onChangeText={setReason}
-        error={isMissing ? 'Donnez le motif.' : undefined}
+        error={isMissing ? t('hr.problems.reason') : undefined}
         multiline
         maxLength={MAX_LENGTH}
       />

@@ -99,7 +99,7 @@ describe('my leave', () => {
         'Du 04/01/2027 au 06/01/2027 (3 jours)',
         'Motif : Mariage',
         'En attente',
-        'Sans solde',
+        'Congé sans solde',
         'Réponse : Examens cette semaine',
         'Refusé',
       ]),
@@ -115,7 +115,7 @@ describe('my leave', () => {
     await press('Demander un congé');
     expect(buttonNames().some((name) => name.startsWith('Pour.'))).toBe(false);
     await press('Type de congé.');
-    await press('Maladie');
+    await press('Congé maladie');
     await type('Début', '2027-01-06');
     await type('Fin', '2027-01-04');
     await press('Envoyer la demande');

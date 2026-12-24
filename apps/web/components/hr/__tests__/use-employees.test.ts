@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { anAccount } from '@/components/accounts/__tests__/an-account';
-import { payableIn } from '../use-employees';
+import { employeeOption, payableIn } from '../use-employees';
+
+describe('the choice of an employee', () => {
+  it('tells two people of the same name apart by their address', () => {
+    expect(employeeOption(anAccount('rim', 'Rim')).label).toBe('Rim Gharbi (rim@ecole.test)');
+  });
+
+  it('leaves out an address that an import had to invent', () => {
+    const rim = anAccount('rim', 'Rim', { email: 'rim@ecole.invalid' });
+
+    expect(employeeOption(rim).label).toBe('Rim Gharbi');
+  });
+});
 
 describe('those who left and may still be paid', () => {
   const rim = anAccount('rim', 'Rim', { deletedAt: '2026-09-30T17:00:00.000Z' });

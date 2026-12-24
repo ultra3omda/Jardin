@@ -4,7 +4,7 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import StaffFileScreen from '@/app/(app)/manage/hr';
-import type { EmploymentContract, LeaveRequest } from '@/lib/api/hr';
+import type { EmploymentContract, LeaveRequest, LeaveStatus, LeaveType } from '@/lib/api/hr';
 import { formatAmount } from '@/lib/school/money';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 
@@ -104,6 +104,14 @@ describe('the contracts', () => {
     expect(buttonNames().filter((name) => name.startsWith('Clôturer : '))).toEqual([
       'Clôturer : Sonia Ayari, CDI, du 01/09/2026 au 23/12/2026',
     ]);
+  });
+
+  it('of a kind that is newer than the app show its code', async () => {
+    await openContracts([contractOf({ type: 'APPRENTI' as EmploymentContract['type'] })]);
+
+    expect(texts()).toContain('APPRENTI, à partir du 01/09/2026');
+    await press('Supprimer : Sonia Ayari');
+    expect(said()).toContain('Sonia Ayari, APPRENTI. À réserver à un contrat saisi par erreur.');
   });
 
   it('are said not to be there when they cannot be read, and are asked for again', async () => {
@@ -319,12 +327,25 @@ describe('the leave of the staff', () => {
         'Motif : Mariage',
         'Karim Jebali',
         'Refusé',
-        'Maladie, le 04/01/2027 (1 jour)',
+        'Congé maladie, le 04/01/2027 (1 jour)',
         'Réponse : Certificat manquant',
       ]),
     );
     // Nothing is left to decide about the second one.
     expect(buttonNames().filter((name) => name.includes('Karim'))).toEqual([]);
+  });
+
+  it('of a kind or a status that is newer than the app shows its code, and is left alone', async () => {
+    await openLeaves([
+      leaveOf({ type: 'TRAINING' as LeaveType, status: 'ON_HOLD' as LeaveStatus }),
+      leaveOf({ id: 'leave-2', employeeName: 'Karim Jebali' }),
+    ]);
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(['ON_HOLD', 'TRAINING, du 04/01/2027 au 06/01/2027 (3 jours)']),
+    );
+    expect(buttonNames().filter((name) => name.includes('Sonia'))).toEqual([]);
+    expect(buttonNames().filter((name) => name.includes('Karim'))).toHaveLength(3);
   });
 
   it('can be narrowed to what waits for an answer', async () => {
@@ -372,7 +393,7 @@ describe('the leave of the staff', () => {
 
     await press('Approuver : Sonia A.');
 
-    expect(said()).toContain('Sonia A., maladie du 04/01/2027');
+    expect(said()).toContain('Congé maladie du 04/01/2027 au 06/01/2027, pour Sonia A.');
     expect(said()).not.toContain('Congés payés');
   });
 
@@ -382,6 +403,7 @@ describe('the leave of the staff', () => {
     });
 
     await press('Refuser : Sonia Ayari');
+    expect(texts()).toContain('Refuser ce congé ?');
     await press('Refuser');
     expect(texts()).toContain('Donnez le motif.');
     expect(sent(calls)).toEqual([]);

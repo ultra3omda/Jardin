@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-export const createStaffSchema = z.object({
-  firstName: z.string().trim().min(1, 'Le prénom est requis').max(100, 'Le prénom est trop long'),
-  lastName: z.string().trim().min(1, 'Le nom est requis').max(100, 'Le nom est trop long'),
-  email: z.string().trim().email('Adresse e-mail invalide'),
-});
+const MAX_NAME = 100;
+const name = z.string().trim().min(1).max(MAX_NAME);
+const email = z.string().trim().email();
+
+export const createStaffSchema = z.object({ firstName: name, lastName: name, email });
 
 export const editStaffSchema = z.object({
-  firstName: z.string().trim().min(1, 'Le prénom est requis').max(100, 'Le prénom est trop long'),
-  lastName: z.string().trim().min(1, 'Le nom est requis').max(100, 'Le nom est trop long'),
+  firstName: name,
+  lastName: name,
   /** Left out where the address is not corrected. */
-  email: z.string().trim().email('Adresse e-mail invalide').optional(),
+  email: email.optional(),
 });
 
 export type CreateStaffValues = z.infer<typeof createStaffSchema>;

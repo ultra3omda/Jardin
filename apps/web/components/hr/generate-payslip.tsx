@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
@@ -19,6 +20,7 @@ const MONTH_LENGTH = 'YYYY-MM'.length;
 
 /** Makes the draft of a month, from the contract that was in force. */
 export function useGeneratePayslip(onMade: (id: string) => void) {
+  const t = useTranslations('hr.payslips');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -27,7 +29,7 @@ export function useGeneratePayslip(onMade: (id: string) => void) {
       generatePayslip(requireToken(token), wanted),
     onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
-      toast.success('Fiche de paie générée. Elle reste un brouillon jusqu’à son émission.');
+      toast.success(t('generated'));
       onMade(id);
     },
   });
@@ -40,19 +42,20 @@ interface Props {
 }
 
 export function GeneratePayslip({ onMade, onClose }: Props) {
+  const t = useTranslations('hr.payslips');
   const clock = useSchoolClock();
   const { active, former, isError, refetch } = useEmployees();
   const { making, generate } = useGeneratePayslip(onMade);
 
   return (
-    <CrudModal open title="Générer une fiche de paie" onClose={onClose} dismissible={false}>
+    <CrudModal open title={t('generateOne')} onClose={onClose} dismissible={false}>
       {isError && <EmployeesNotLoaded onRetry={refetch} />}
       <PayslipGenerateForm
         period={clock.today().slice(0, MONTH_LENGTH)}
         employees={active.map(employeeOption)}
         formerOf={(period) => payableIn(period, former).map(employeeOption)}
         pending={making.isPending}
-        notSaved={<NotSaved what="La fiche n’est pas générée." error={making.error} />}
+        notSaved={<NotSaved what={t('notGenerated')} error={making.error} />}
         onSubmit={generate}
         onCancel={onClose}
       />

@@ -2,49 +2,38 @@ import { changedFields } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { ContractChanges, ContractInput, EmploymentContract } from '@/lib/api/hr';
+import type { TextsOf } from '@/lib/i18n/texts-of';
+
+import { say } from './say';
+
+/** What only the staff file has to explain. The forms give it to their schema. */
+type Problems = TextsOf<'hr.problems'>;
 
 const MAX_AMOUNT = 9_999_999;
 const MILLIME = 0.001;
 const MAX_TEXT = 2000;
-const END_BEFORE_START = 'La date de fin ne peut pas être avant la date de début.';
-const NOT_A_NUMBER = 'Écrivez un nombre, par exemple 1450,750.';
 
-const amount = (missing: string) =>
-  z
-    .number({
-      // The field gives `NaN` for a text that does not read as a number.
-      errorMap: (_, { data }) => ({ message: Number.isNaN(data) ? NOT_A_NUMBER : missing }),
-    })
-    .min(0, 'Un montant ne peut pas être négatif.')
-    .max(MAX_AMOUNT, 'Ce montant est trop grand.')
-    .multipleOf(MILLIME, 'Un montant a trois décimales au plus.');
-
-const employee = z.string().min(1, 'Choisissez un employé.');
-const startDay = z.string().min(1, 'Choisissez la date de début.');
+const amount = (t: Problems) =>
+  z.number().min(0).max(MAX_AMOUNT).multipleOf(MILLIME, t('threeDecimals'));
 
 // ─── Contracts ───────────────────────────────────────────────────────────────
-const WHOLE_HOURS = 'Un nombre entier d’heures.';
-const HOURS_RANGE = 'Entre 1 et 80 heures.';
+const MAX_WEEKLY_HOURS = 80;
 
-export const contractSchema = z
-  .object({
-    userId: employee,
-    type: z.enum(['CDI', 'CDD', 'VACATAIRE', 'TEMPS_PARTIEL']),
-    baseSalary: amount('Indiquez le salaire de base.'),
-    startDate: startDay,
-    endDate: z.string(),
-    weeklyHours: z
-      .number({ invalid_type_error: WHOLE_HOURS })
-      .int(WHOLE_HOURS)
-      .min(1, HOURS_RANGE)
-      .max(80, HOURS_RANGE)
-      .nullable(),
-  })
-  .refine(({ startDate, endDate }) => !endDate || endDate >= startDate, {
-    path: ['endDate'],
-    message: END_BEFORE_START,
-  });
-export type ContractValues = z.infer<typeof contractSchema>;
+export const contractSchema = (t: Problems) =>
+  z
+    .object({
+      userId: z.string().min(1),
+      type: z.enum(['CDI', 'CDD', 'VACATAIRE', 'TEMPS_PARTIEL']),
+      baseSalary: amount(t),
+      startDate: z.string().min(1),
+      endDate: z.string(),
+      weeklyHours: z.number().int().min(1).max(MAX_WEEKLY_HOURS).nullable(),
+    })
+    .refine(({ startDate, endDate }) => !endDate || endDate >= startDate, {
+      path: ['endDate'],
+      ...say('endBeforeStart'),
+    });
+export type ContractValues = z.infer<ReturnType<typeof contractSchema>>;
 
 /** The fields of the form for a contract. */
 export function contractValues(contract: EmploymentContract): ContractValues {
@@ -80,13 +69,13 @@ export const leaveSchema = z
     /** Whom it is for; empty for oneself. */
     userId: z.string(),
     type: z.enum(['PAID', 'SICK', 'UNPAID', 'OTHER']),
-    startDate: startDay,
-    endDate: z.string().min(1, 'Choisissez la date de fin.'),
-    reason: z.string().trim().max(MAX_TEXT, `${MAX_TEXT} caractères au plus.`),
+    startDate: z.string().min(1),
+    endDate: z.string().min(1),
+    reason: z.string().trim().max(MAX_TEXT),
   })
   .refine(({ startDate, endDate }) => !startDate || !endDate || endDate >= startDate, {
     path: ['endDate'],
-    message: END_BEFORE_START,
+    ...say('endBeforeStart'),
   });
 export type LeaveValues = z.infer<typeof leaveSchema>;
 
@@ -94,28 +83,28 @@ export type LeaveValues = z.infer<typeof leaveSchema>;
 /** A month as it is typed and sent: `2026-12`. */
 export const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export const newPayslipSchema = z.object({
-  period: z.string().regex(PERIOD, 'Indiquez le mois, par exemple 2026-12.'),
-  userId: employee,
-});
-export type NewPayslipValues = z.infer<typeof newPayslipSchema>;
+export const newPayslipSchema = (t: Problems) =>
+  z.object({
+    period: z.string().regex(PERIOD, t('month')),
+    userId: z.string().min(1),
+  });
+export type NewPayslipValues = z.infer<ReturnType<typeof newPayslipSchema>>;
 
 const MAX_LABEL = 160;
 
-export const payslipLineSchema = z.object({
-  label: z
-    .string()
-    .trim()
-    .min(1, 'Donnez un libellé à cette ligne.')
-    .max(MAX_LABEL, `${MAX_LABEL} caractères au plus.`),
-  kind: z.enum(['EARNING', 'DEDUCTION']),
-  amount: amount('Indiquez le montant.'),
-});
-export type PayslipLineValues = z.infer<typeof payslipLineSchema>;
+export const payslipLineSchema = (t: Problems) =>
+  z.object({
+    label: z.string().trim().min(1).max(MAX_LABEL),
+    kind: z.enum(['EARNING', 'DEDUCTION']),
+    amount: amount(t),
+  });
+export type PayslipLineValues = z.infer<ReturnType<typeof payslipLineSchema>>;
 
 // ─── Reasons ─────────────────────────────────────────────────────────────────
+const MAX_REASON = 500;
+
 /** A reason that the employee will read. */
 export const reasonSchema = z.object({
-  reason: z.string().trim().min(1, 'Donnez le motif.').max(500, '500 caractères au plus.'),
+  reason: z.string().trim().min(1).max(MAX_REASON),
 });
 export type ReasonValues = z.infer<typeof reasonSchema>;

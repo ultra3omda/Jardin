@@ -1,13 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { answerLeave, cancelLeave, HR_KEY, type LeaveRequest } from '@/lib/api/hr';
-import { ofPerson } from '@/lib/ui/of-person';
 
-import { LEAVE_TYPE_LABELS } from './labels';
+import { LEAVE_STATUSES, LEAVE_TYPES, nameOf } from './labels';
 import { useLeaveBalance } from './leave-balance';
-import { balanceText, whenOff } from './leave-text';
+import { useBalanceText, useDaysOff } from './leave-text';
 import { ReasonDialog } from './reason-dialog';
 
 /** What the direction decides about a leave. */
@@ -31,27 +32,40 @@ export function LeaveQuestions({
   return <CancelLeave leave={leave} onClose={onClose} />;
 }
 
+/** What a question is about: « Congé payé du 04/01/2027 au 06/01/2027, pour Salma Gharbi. » */
+function useWhatWasAsked({ leave }: Pick<Props, 'leave'>): string {
+  const t = useTranslations('hr');
+  const daysOff = useDaysOff();
+  return t('leave.asked', {
+    type: nameOf(LEAVE_TYPES, leave.type, t),
+    days: daysOff(leave),
+    name: leave.employeeName,
+  });
+}
+
 function Approval({ leave, onClose }: Props) {
-  const { id, userId, employeeName, type, startDate } = leave;
+  const t = useTranslations('hr');
+  const { id, userId, employeeName: name, type, startDate } = leave;
+  const balanceText = useBalanceText();
   const balance = useLeaveBalance({
     userId,
     year: startDate.slice(0, 4),
     isNeeded: type === 'PAID',
   });
   const sentences = [
-    `${LEAVE_TYPE_LABELS[type]} ${whenOff(leave)}.`,
+    useWhatWasAsked({ leave }),
     balance && balanceText(balance),
-    `${employeeName} reçoit une notification.`,
+    t('leave.told', { name }),
   ];
   return (
     <ConfirmedAction
-      title={`Approuver le congé ${ofPerson(employeeName)} ?`}
+      title={t('leave.approveQuestion')}
       description={sentences.filter(Boolean).join(' ')}
-      confirmLabel="Approuver"
+      confirmLabel={t('leave.approve')}
       act={(token) => answerLeave(token, id, { status: 'APPROVED' })}
       outdates={HR_KEY}
-      done="Congé approuvé."
-      notDone="Le congé n’est pas approuvé."
+      done={t('leave.approved')}
+      notDone={t('leave.notApproved')}
       onDone={onClose}
       onCancel={onClose}
     />
@@ -59,16 +73,17 @@ function Approval({ leave, onClose }: Props) {
 }
 
 function Refusal({ leave, onClose }: Props) {
-  const { id, employeeName, type } = leave;
+  const t = useTranslations('hr');
+  const { id, employeeName: name } = leave;
   return (
     <ReasonDialog
-      title={`Refuser le congé ${ofPerson(employeeName)} ?`}
-      description={`${LEAVE_TYPE_LABELS[type]} ${whenOff(leave)}. ${employeeName} lira le motif du refus.`}
-      label="Motif du refus"
-      confirmLabel="Refuser"
+      title={t('leave.refuseQuestion')}
+      description={`${useWhatWasAsked({ leave })} ${t('leave.readsRefusal', { name })}`}
+      label={t('leave.refusalReason')}
+      confirmLabel={t('leave.refuse')}
       act={(token, reviewNote) => answerLeave(token, id, { status: 'REJECTED', reviewNote })}
-      done="Congé refusé."
-      notDone="Le congé n’est pas refusé."
+      done={t('leave.refused')}
+      notDone={t('leave.notRefused')}
       onClose={onClose}
     />
   );
@@ -76,22 +91,27 @@ function Refusal({ leave, onClose }: Props) {
 
 /** Takes back a request nobody has answered, or a leave that was accepted. */
 function CancelLeave({ leave, onClose }: Props) {
-  const { id, employeeName, status } = leave;
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
+  const { id, employeeName: name, status } = leave;
   const isAccepted = status === 'APPROVED';
-  const what = isAccepted ? 'le congé' : 'la demande';
-  const consequence = isAccepted
-    ? 'Les jours ne sont plus décomptés ; le congé reste dans la liste, marqué « Annulé ».'
-    : 'Elle disparaît de la liste.';
+  const sentences = [
+    useWhatWasAsked({ leave }),
+    isAccepted
+      ? t('leave.cancelLeaveText', { status: t(LEAVE_STATUSES.CANCELLED) })
+      : t('leave.cancelRequestText'),
+    t('leave.told', { name }),
+  ];
   return (
     <ConfirmAction
-      title={`Annuler ${what} ${ofPerson(employeeName)} ?`}
-      description={`Congé ${whenOff(leave)}. ${consequence} ${employeeName} reçoit une notification.`}
-      confirmLabel={`Annuler ${what}`}
-      cancelLabel="Retour"
+      title={t(isAccepted ? 'leave.cancelLeaveQuestion' : 'leave.cancelRequestQuestion')}
+      description={sentences.join(' ')}
+      confirmLabel={t(isAccepted ? 'leave.cancelLeave' : 'leave.cancelRequest')}
+      cancelLabel={tCommon('back')}
       destructive
       action={(token) => cancelLeave(token, id)}
       refresh={HR_KEY}
-      done={isAccepted ? 'Congé annulé.' : 'Demande annulée.'}
+      done={t(isAccepted ? 'leave.leaveCancelled' : 'leave.requestCancelled')}
       onClose={onClose}
     />
   );
