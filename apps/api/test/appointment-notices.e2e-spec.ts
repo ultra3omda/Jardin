@@ -68,6 +68,13 @@ describe('What people learn about their appointments (e2e)', () => {
       ({ length }) => length >= count,
     );
 
+  // A push leaves on its own, at times after the mail.
+  const pushesTo = ({ user }: Account, count: number) =>
+    harness.accounts.eventually(
+      () => shown.filter(({ to }) => to === user.expoPushToken),
+      ({ length }) => length >= count,
+    );
+
   const mailsTo = ({ user }: Account, count: number) =>
     harness.accounts.eventually(
       () => harness.accounts.mailsTo(user.email).map(({ subject }) => subject),
@@ -96,7 +103,7 @@ describe('What people learn about their appointments (e2e)', () => {
       body: `Sami Gharbi demande un rendez-vous au sujet de Lina Gharbi : ${spokenAt('14:00')}. Motif : ${REASON}.`,
     });
     expect(await mailsTo(teacher, 1)).toEqual(['Nouvelle demande de rendez-vous']);
-    const pushes = shown.filter(({ to }) => to === teacher.user.expoPushToken);
+    const pushes = await pushesTo(teacher, 1);
     expect(pushes).toHaveLength(1);
     expect(JSON.stringify([request, pushes])).not.toContain('divorçons');
   });
