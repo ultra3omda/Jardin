@@ -244,7 +244,7 @@ describe('a school whose code was given on this device', () => {
   it('is forgotten once another code is asked for', async () => {
     await openForSchool();
 
-    await screen.press('Changer de code établissement');
+    await screen.press("Changer d'établissement");
 
     expect(router.replace).toHaveBeenCalledWith('/(onboarding)/school-code');
     expect(await getSavedTenantSlug()).toBeNull();
