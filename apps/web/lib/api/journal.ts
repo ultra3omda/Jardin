@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, uploadToStorage } from '@/lib/api/http';
+import { readyToSend } from '@/lib/ui/resize-image';
 
 export type ChildMood = 'HAPPY' | 'CALM' | 'TIRED' | 'UPSET' | 'SICK';
 
@@ -87,9 +88,10 @@ export const writeGroupJournal = (
 export const getJournalPhotoUploadUrl = (token: string, contentType: string) =>
   apiPost<JournalPhotoUploadResponse>(`${BASE}/photo-upload-url`, token, { contentType });
 
-/** Upload a photo to R2 (signed URL) and return its final public URL. */
+/** Sends the photo of the day, and gives its address. */
 export async function uploadJournalPhoto(token: string, file: File): Promise<string> {
-  const signed = await getJournalPhotoUploadUrl(token, file.type);
-  await uploadToStorage(signed.uploadUrl, file);
+  const photo = await readyToSend(file);
+  const signed = await getJournalPhotoUploadUrl(token, photo.type);
+  await uploadToStorage(signed.uploadUrl, photo);
   return signed.finalUrl;
 }

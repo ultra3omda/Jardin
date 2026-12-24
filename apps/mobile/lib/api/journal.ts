@@ -1,3 +1,4 @@
+import { PHOTO_SIDE } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import i18n from '@/lib/i18n';
@@ -143,6 +144,7 @@ export function pickAndUploadJournalPhoto(): Promise<string | null> {
   return pickAndUpload({
     slotPath: '/api/journal/photo-upload-url',
     accept: 'image/png,image/jpeg,image/webp',
+    photoSide: PHOTO_SIDE,
     failure: i18n.t('journal.photoNotSent'),
   });
 }

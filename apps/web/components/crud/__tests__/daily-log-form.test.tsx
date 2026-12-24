@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DailyLog } from '@/lib/api/journal';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { browserThatDraws } from '@/lib/test-utils/browser-that-draws';
 import { inLocale } from '@/lib/test-utils/in-locale';
 
 import { DailyLogForm } from '../daily-log-form';
@@ -12,12 +13,14 @@ import { DailyLogForm } from '../daily-log-form';
 describe('DailyLogForm', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     useAuthStore.setState({ accessToken: null });
   });
 
   it('announces that the photo could not be sent', async () => {
     const user = userEvent.setup();
     useAuthStore.setState({ accessToken: 'token' });
+    browserThatDraws();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     render(
       <QueryClientProvider client={new QueryClient()}>

@@ -13,6 +13,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { Activity } from '@/lib/api/activities';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { browserThatDraws } from '@/lib/test-utils/browser-that-draws';
 import ActivitiesPage from '../page';
 
 const PHOTO = 'https://assets.example.test/activity-reports/t1/a1/photo.jpg';
@@ -422,6 +423,7 @@ describe('The activities page', () => {
     });
 
     it('keeps the photos already sent when the next one fails', async () => {
+      browserThatDraws();
       openSchool();
       renderScreen(<ActivitiesPage />);
       const photo = (name: string) => new File(['…'], name, { type: 'image/jpeg' });

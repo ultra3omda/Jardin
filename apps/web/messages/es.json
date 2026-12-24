@@ -45,6 +45,7 @@
       "TENANT_REQUIRED": "Esta cuenta no está vinculada a ningún centro.",
       "R2_NOT_CONFIGURED": "El envío de archivos no está disponible por el momento.",
       "UPLOAD_FAILED": "No se ha podido enviar el archivo. Comprueba tu conexión e inténtalo de nuevo.",
+      "PHOTO_UNREADABLE": "Esta imagen no se puede leer. Elige una foto JPEG, PNG o WebP.",
       "FILE_TYPE_FORBIDDEN": "Este tipo de archivo no está admitido.",
       "ATTACHMENT_MUST_BE_PDF": "Solo se admiten archivos PDF.",
       "ALREADY_EXISTS": "Este elemento ya existe. Modifícalo en lugar de crear otro.",

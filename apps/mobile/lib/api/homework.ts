@@ -1,3 +1,4 @@
+import { PAGE_SIDE } from '@ecole-saas/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import i18n from '@/lib/i18n';
@@ -144,6 +145,7 @@ export function pickAndUploadAttachment(): Promise<string | null> {
   return pickAndUpload({
     slotPath: '/api/homework/attachment-upload-url',
     accept: 'image/png,image/jpeg,image/webp,application/pdf',
+    photoSide: PAGE_SIDE,
     failure: i18n.t('homework.attachmentNotSent'),
   });
 }

@@ -45,6 +45,7 @@
       "TENANT_REQUIRED": "Ce compte n'est rattaché à aucun établissement.",
       "R2_NOT_CONFIGURED": "L'envoi de fichiers n'est pas disponible pour le moment.",
       "UPLOAD_FAILED": "L'envoi du fichier a échoué. Vérifiez votre connexion, puis réessayez.",
+      "PHOTO_UNREADABLE": "Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.",
       "FILE_TYPE_FORBIDDEN": "Ce type de fichier n'est pas accepté.",
       "ATTACHMENT_MUST_BE_PDF": "Seuls les fichiers PDF sont acceptés.",
       "ALREADY_EXISTS": "Cet élément existe déjà. Modifiez-le au lieu d'en créer un autre.",

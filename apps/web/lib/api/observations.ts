@@ -1,3 +1,5 @@
+import { readyToSend } from '@/lib/ui/resize-image';
+
 import { apiDelete, apiGet, apiPatch, apiPost, uploadToStorage } from './http';
 import type { Page } from './page';
 
@@ -99,11 +101,12 @@ export async function uploadObservationMedia(
   token: string,
   file: File,
 ): Promise<ObservationMediaInput> {
+  const media = await readyToSend(file);
   const { uploadUrl, finalUrl, kind } = await apiPost<{
     uploadUrl: string;
     finalUrl: string;
     kind: ObservationMediaInput['kind'];
-  }>(`${BASE}/media-upload-url`, token, { contentType: file.type });
-  await uploadToStorage(uploadUrl, file);
+  }>(`${BASE}/media-upload-url`, token, { contentType: media.type });
+  await uploadToStorage(uploadUrl, media);
   return { kind, url: finalUrl };
 }

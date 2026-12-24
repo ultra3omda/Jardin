@@ -45,6 +45,7 @@
       "TENANT_REQUIRED": "هذا الحساب غير مرتبط بأي مؤسسة.",
       "R2_NOT_CONFIGURED": "إرسال الملفات غير متاح حاليًا.",
       "UPLOAD_FAILED": "تعذّر إرسال الملف. تحقّق من اتصالك ثم أعد المحاولة.",
+      "PHOTO_UNREADABLE": "لا يمكن قراءة هذه الصورة. اختر صورة JPEG أو PNG أو WebP.",
       "FILE_TYPE_FORBIDDEN": "نوع الملف هذا غير مقبول.",
       "ATTACHMENT_MUST_BE_PDF": "تُقبل ملفات PDF فقط.",
       "ALREADY_EXISTS": "هذا العنصر موجود بالفعل. عدّله بدل إنشاء عنصر آخر.",

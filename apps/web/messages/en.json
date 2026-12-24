@@ -45,6 +45,7 @@
       "TENANT_REQUIRED": "This account is not linked to any school.",
       "R2_NOT_CONFIGURED": "File uploads are not available at the moment.",
       "UPLOAD_FAILED": "The file could not be sent. Check your connection, then try again.",
+      "PHOTO_UNREADABLE": "This image cannot be read. Choose a JPEG, PNG or WebP photo.",
       "FILE_TYPE_FORBIDDEN": "This type of file is not accepted.",
       "ATTACHMENT_MUST_BE_PDF": "Only PDF files are accepted.",
       "ALREADY_EXISTS": "This item already exists. Edit it instead of creating another one.",

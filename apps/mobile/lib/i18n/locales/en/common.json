@@ -75,5 +75,6 @@
     "days_plural": "{{count}} days ago"
   },
   "noBrowser": "This device has no browser to open the document with.",
-  "callNumber": "Call {{number}}"
+  "callNumber": "Call {{number}}",
+  "photoUnreadable": "This image cannot be read. Choose a JPEG, PNG or WebP photo."
 }

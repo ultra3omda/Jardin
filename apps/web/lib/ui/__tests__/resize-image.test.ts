@@ -1,24 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { resizeImage } from '../resize-image';
+import { browserThatCannotRead, browserThatDraws } from '@/lib/test-utils/browser-that-draws';
 
-const drawImage = vi.fn();
-const canvasOf = () => drawImage.mock.contexts.at(-1) as { canvas: HTMLCanvasElement };
-
-/** A browser that reads a photo of that size. jsdom can neither decode nor draw. */
-function browserReading(width: number, height: number) {
-  const decode = vi.fn(async () => ({ width, height, close: vi.fn() }));
-  vi.stubGlobal('createImageBitmap', decode);
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
-    this: HTMLCanvasElement,
-  ) {
-    return { canvas: this, drawImage, fillRect: vi.fn() } as unknown as null;
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) =>
-    done(new Blob(['light'], { type })),
-  );
-  return decode;
-}
+import { readyToSend, resizeImage } from '../resize-image';
 
 const fromPhone = new File(['heavy, with the place it was taken'], 'IMG_2041.png', {
   type: 'image/png',
@@ -27,7 +11,6 @@ const fromPhone = new File(['heavy, with the place it was taken'], 'IMG_2041.png
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  drawImage.mockClear();
 });
 
 describe('resizeImage', () => {
@@ -37,17 +20,17 @@ describe('resizeImage', () => {
     ['a very long one', 6000, 3, 512, 1],
     ['one already small', 200, 100, 200, 100],
   ])('brings %s to 512 pixels at most, without distorting it', async (_, w, h, width, height) => {
-    browserReading(w, h);
+    const { drawn } = browserThatDraws(w, h);
 
-    await resizeImage(fromPhone);
+    await resizeImage(fromPhone, 512);
 
-    expect(canvasOf().canvas).toMatchObject({ width, height });
+    expect(drawn()).toMatchObject({ width, height });
   });
 
   it('makes a new JPEG, which carries nothing of the original file', async () => {
-    browserReading(4000, 3000);
+    browserThatDraws();
 
-    const photo = await resizeImage(fromPhone);
+    const photo = await resizeImage(fromPhone, 512);
 
     expect(photo.type).toBe('image/jpeg');
     expect(photo.name).toBe('photo.jpg');
@@ -55,18 +38,42 @@ describe('resizeImage', () => {
   });
 
   it('keeps a photo taken with the phone upright', async () => {
-    const decode = browserReading(4000, 3000);
+    const { decode } = browserThatDraws();
 
-    await resizeImage(fromPhone);
+    await resizeImage(fromPhone, 512);
 
     expect(decode).toHaveBeenCalledWith(fromPhone, { imageOrientation: 'from-image' });
   });
 
   it('fails on a file that is not an image', async () => {
-    vi.stubGlobal('createImageBitmap', async () => {
-      throw new DOMException('The source image could not be decoded.', 'InvalidStateError');
-    });
+    browserThatCannotRead();
 
-    await expect(resizeImage(fromPhone)).rejects.toThrow('could not be decoded');
+    await expect(resizeImage(fromPhone, 512)).rejects.toThrow('could not be decoded');
+  });
+});
+
+describe('a file that somebody chose', () => {
+  it('is redrawn at the size of a screen when it is a photo', async () => {
+    const { drawn } = browserThatDraws(4000, 3000);
+
+    const sent = await readyToSend(fromPhone);
+
+    expect(drawn()).toMatchObject({ width: 1600, height: 1200 });
+    expect(await sent.text()).toBe('light');
+  });
+
+  it.each(['application/pdf', 'video/mp4'])('goes as it is otherwise (%s)', async (type) => {
+    const file = new File(['whole'], 'file', { type });
+
+    expect(await readyToSend(file)).toBe(file);
+  });
+
+  it('is refused with what to do when it cannot be opened', async () => {
+    browserThatCannotRead();
+
+    await expect(readyToSend(fromPhone)).rejects.toMatchObject({
+      code: 'PHOTO_UNREADABLE',
+      message: 'Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.',
+    });
   });
 });

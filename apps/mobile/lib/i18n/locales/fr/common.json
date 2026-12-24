@@ -75,5 +75,6 @@
     "days_plural": "Il y a {{count}} j"
   },
   "noBrowser": "Cet appareil n'a pas de navigateur pour ouvrir le document.",
-  "callNumber": "Appeler le {{number}}"
+  "callNumber": "Appeler le {{number}}",
+  "photoUnreadable": "Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP."
 }

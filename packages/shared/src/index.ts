@@ -105,6 +105,7 @@ export * from './tenant-brand';
 export * from './student-selection';
 export * from './student-import';
 export * from './csv';
+export * from './resize-image';
 
 // ============================================================================
 // Recherche dans une liste (sans accents, dans tous les ordres)

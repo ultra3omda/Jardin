@@ -17,6 +17,7 @@ import { apiBlob, apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import { readyToSend } from '@/lib/ui/resize-image';
 import { saveFile } from '@/lib/ui/save-file';
 import type { WrittenReport } from './activities';
 
@@ -99,21 +100,15 @@ export function useUpsertActivityReport(activityId: string) {
 
 // ─── Photo upload helper ─────────────────────────────────────────────────────
 
-/**
- * Upload one photo for an activity report: request a signed URL, PUT the raw
- * file to it, and return the public `finalUrl` to store in `photoUrls`.
- */
+/** Sends one photo for the report of an activity, and gives the address to save with it. */
 export async function uploadReportPhoto(
   token: string,
   activityId: string,
   file: File,
 ): Promise<string> {
-  const { uploadUrl, finalUrl } = await requestReportPhotoUploadUrl(
-    token,
-    activityId,
-    file.type || 'application/octet-stream',
-  );
-  await uploadToStorage(uploadUrl, file);
+  const photo = await readyToSend(file);
+  const { uploadUrl, finalUrl } = await requestReportPhotoUploadUrl(token, activityId, photo.type);
+  await uploadToStorage(uploadUrl, photo);
   return finalUrl;
 }
 

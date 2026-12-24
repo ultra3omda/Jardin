@@ -1,5 +1,7 @@
+import { lightened } from '@ecole-saas/shared';
 import { Platform } from 'react-native';
 
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 
 interface UploadSlot {
@@ -17,6 +19,11 @@ interface UploadRequest {
   accept: string;
   /** Why the chosen file cannot be sent, if it cannot. */
   whatIsWrong?: (file: File) => string | null;
+  /**
+   * Longest side of a photo, which is then redrawn: lighter, and without the place where it was
+   * taken. Without it, an image goes as it is.
+   */
+  photoSide?: number;
   /** What to say when the storage did not take the file. */
   failure: string;
 }
@@ -41,13 +48,15 @@ export async function pickAndUpload({
   slot,
   accept,
   whatIsWrong,
+  photoSide,
   failure,
 }: UploadRequest): Promise<string | null> {
   if (Platform.OS !== 'web') return null;
-  const file = await chooseFile(accept);
-  if (!file) return null;
-  const wrong = whatIsWrong?.(file);
+  const chosen = await chooseFile(accept);
+  if (!chosen) return null;
+  const wrong = whatIsWrong?.(chosen);
   if (wrong) throw new Error(wrong);
+  const file = photoSide ? await redrawn(chosen, photoSide) : chosen;
 
   const signed = await fetchApi<UploadSlot>(slotPath, {
     method: 'POST',
@@ -60,6 +69,14 @@ export async function pickAndUpload({
   });
   if (!sent.ok) throw new Error(failure);
   return signed.finalUrl;
+}
+
+async function redrawn(file: File, longestSide: number): Promise<File> {
+  try {
+    return await lightened(file, longestSide);
+  } catch {
+    throw new Error(i18n.t('common.photoUnreadable'));
+  }
 }
 
 /** Opens the file chooser of the browser. `null` when nothing was chosen. */

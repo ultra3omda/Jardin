@@ -5,6 +5,8 @@ export const NO_ANSWER_STATUS = 0;
 export const NETWORK_ERROR = 'NETWORK_ERROR';
 export const INVALID_ANSWER = 'INVALID_ANSWER';
 export const UPLOAD_FAILED = 'UPLOAD_FAILED';
+/** The chosen file could not be opened as an image: nothing was sent. */
+export const PHOTO_UNREADABLE = 'PHOTO_UNREADABLE';
 /** The session is over: refused by the API, closed, or replaced by another one. */
 export const SESSION_EXPIRED = 'SESSION_EXPIRED';
 /** This browser has no session at all. */

@@ -1,5 +1,6 @@
 'use client';
 
+import { PORTRAIT_SIDE } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -33,7 +34,7 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
   async function choose(file: File) {
     setIsUnreadable(false);
     try {
-      onChange(await resizeImage(file));
+      onChange(await resizeImage(file, PORTRAIT_SIDE));
     } catch {
       setIsUnreadable(true);
     }

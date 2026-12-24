@@ -14,6 +14,7 @@ import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { Observation } from '@/lib/api/observations';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { browserThatDraws } from '@/lib/test-utils/browser-that-draws';
 import { useToastStore } from '@/lib/ui/use-toast';
 import ObservationsPage from '../page';
 
@@ -140,6 +141,7 @@ afterEach(() => {
   closeSchool();
   useToastStore.getState().clear();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('The observations the staff reads', () => {
@@ -311,6 +313,7 @@ describe('A new observation', () => {
   });
 
   it('is about the pupils ticked in a class, and keeps the photos and films already added', async () => {
+    browserThatDraws();
     openSchool({ items: [] });
     openPage();
     await screen.findByText('Aucune observation');

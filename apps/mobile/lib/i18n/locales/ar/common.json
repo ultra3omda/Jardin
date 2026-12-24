@@ -95,5 +95,6 @@
     "days_5": "منذ {{count}} يوم"
   },
   "noBrowser": "لا يوجد متصفّح على هذا الجهاز لفتح المستند.",
-  "callNumber": "الاتصال بالرقم {{number}}"
+  "callNumber": "الاتصال بالرقم {{number}}",
+  "photoUnreadable": "لا يمكن قراءة هذه الصورة. اختر صورة JPEG أو PNG أو WebP."
 }
