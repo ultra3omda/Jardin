@@ -73,6 +73,7 @@ it.each<[Locale, UserRole, TenantType, string, string[]]>([
     'Hola, Test.',
     ['Mis alumnos: 14, 2 clases', 'Evaluaciones por corregir: 2, Faltan notas'],
   ],
+  ['fr', 'TEACHER', 'KINDERGARTEN', 'Bonjour, Test.', ['Enfants de mes groupes : 14, 2 groupes']],
   [
     'en',
     'TEACHER',
