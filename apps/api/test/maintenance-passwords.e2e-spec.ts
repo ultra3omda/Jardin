@@ -174,6 +174,7 @@ describe('Giving an access back from the server (e2e)', () => {
 
       const { code, output } = await run('set-tenant-admin-password', args, {
         ADMIN_PASSWORD: password,
+        OPERATOR: 'somebody',
       });
 
       expect(output).toContain(director.id);
@@ -182,7 +183,8 @@ describe('Giving an access back from the server (e2e)', () => {
       }
       expect(code).toBe(0);
       expect((await signIn(director.email, password)).status).toBe(200);
-      await tracesOf(director.id);
+      // Who started it is only written in the journal.
+      expect(await tracesOf(director.id)).toMatchObject([{ metadata: { operator: 'somebody' } }]);
     }, 30_000);
 
     it('ends in failure when nothing was done, and still names nobody', async () => {
