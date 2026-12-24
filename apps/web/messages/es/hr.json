@@ -185,7 +185,8 @@
       "title": "Mi contrato",
       "intro": "Tal como lo registró la dirección. Avísala de cualquier error.",
       "notLoaded": "No se ha podido cargar tu contrato.",
-      "noneText": "La dirección todavía no ha registrado tu contrato."
+      "noneText": "La dirección todavía no ha registrado tu contrato.",
+      "tab": "Contrato"
     },
     "leave": {
       "title": "Mis permisos",
@@ -221,5 +222,6 @@
   "lineKinds": {
     "EARNING": "Devengo",
     "DEDUCTION": "Retención"
-  }
+  },
+  "onlyEmployees": "{schoolType, select, kindergarten {Esta página es la de los educadores y el personal. La dirección encuentra sus contratos, permisos y nóminas en el <link>expediente del personal</link>.} other {Esta página es la de los profesores y el personal. La dirección encuentra sus contratos, permisos y nóminas en el <link>expediente del personal</link>.}}"
 }

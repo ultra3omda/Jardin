@@ -185,7 +185,8 @@
       "title": "My contract",
       "intro": "As the school management recorded it. Report any mistake to them.",
       "notLoaded": "Your contract could not be loaded.",
-      "noneText": "The school management has not recorded your contract yet."
+      "noneText": "The school management has not recorded your contract yet.",
+      "tab": "Contract"
     },
     "leave": {
       "title": "My leave",
@@ -221,5 +222,6 @@
   "lineKinds": {
     "EARNING": "Earning",
     "DEDUCTION": "Deduction"
-  }
+  },
+  "onlyEmployees": "{schoolType, select, kindergarten {This page is for the educators and the staff. The school management finds their contracts, leave and payslips in the <link>staff file</link>.} other {This page is for the teachers and the staff. The school management finds their contracts, leave and payslips in the <link>staff file</link>.}}"
 }

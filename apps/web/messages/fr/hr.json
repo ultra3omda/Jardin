@@ -185,7 +185,8 @@
       "title": "Mon contrat",
       "intro": "Tel que la direction l'a enregistré. Signalez-lui toute erreur.",
       "notLoaded": "Impossible de charger votre contrat.",
-      "noneText": "La direction n'a pas encore enregistré votre contrat."
+      "noneText": "La direction n'a pas encore enregistré votre contrat.",
+      "tab": "Contrat"
     },
     "leave": {
       "title": "Mes congés",
@@ -221,5 +222,6 @@
   "lineKinds": {
     "EARNING": "Gain",
     "DEDUCTION": "Retenue"
-  }
+  },
+  "onlyEmployees": "{schoolType, select, kindergarten {Cette page est celle des animateurs et du personnel. La direction trouve leurs contrats, congés et fiches de paie dans le <link>dossier du personnel</link>.} other {Cette page est celle des enseignants et du personnel. La direction trouve leurs contrats, congés et fiches de paie dans le <link>dossier du personnel</link>.}}"
 }

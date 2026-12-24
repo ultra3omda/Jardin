@@ -24,7 +24,6 @@
   "app/[locale]/(app)/frais/types/create-fee-type-modal.tsx",
   "app/[locale]/(app)/frais/types/fee-types-client.tsx",
   "app/[locale]/(app)/frais/types/page.tsx",
-  "app/[locale]/(app)/mon-dossier/page.tsx",
   "app/[locale]/(app)/payments/[id]/page.tsx",
   "app/[locale]/(app)/payments/page.tsx",
   "app/[locale]/(app)/profile/identity-card.tsx",
