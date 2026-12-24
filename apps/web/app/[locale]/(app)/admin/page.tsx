@@ -1,86 +1,102 @@
 'use client';
 
-import { Link } from '@/i18n/routing';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
-import { useResource } from '@/lib/hooks/use-resource';
-import { getOverview, type Overview } from '@/lib/api/admin-analytics';
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
-interface StatCard {
-  label: string;
-  value: number;
-}
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { KpiSkeleton } from '@/components/ui/kpi-skeleton';
+import { PageHeader } from '@/components/ui/page-header';
+import { Link } from '@/i18n/routing';
+import { getOverview, type Overview } from '@/lib/api/admin-analytics';
+import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 
 export default function AdminOverviewPage() {
-  const overview = useResource<Overview>(['admin', 'overview'], (token) => getOverview(token));
-
-  const cards: StatCard[] = overview.data
-    ? [
-        { label: 'Établissements', value: overview.data.tenants },
-        { label: 'Utilisateurs', value: overview.data.users },
-        { label: 'Élèves', value: overview.data.students },
-        { label: 'Demandes de démo en attente', value: overview.data.pendingDemoRequests },
-      ]
-    : [];
+  const t = useTranslations('platform.overview');
+  const { data, isError, refetch } = useResource<Overview>(['admin', 'overview'], getOverview);
 
   return (
-    <ResourceListPage
-      title="Tableau de bord plateforme"
-      description="Vue d'ensemble de tous les établissements."
-      isLoading={overview.isLoading}
-      isError={overview.isError}
-      isEmpty={false}
-      onRetry={overview.refetch}
-      errorMessage="Impossible de charger les indicateurs de la plateforme."
-      emptyTitle=""
-      skeletonCols={4}
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.label} className="rounded-xl border bg-white p-4 shadow-sm">
-            <p className="text-sm text-muted-foreground">{card.label}</p>
-            <p className="mt-1 text-3xl font-semibold text-navy-900">{card.value}</p>
-          </div>
-        ))}
-        {overview.data && (
-          <div className="rounded-xl border bg-white p-4 shadow-sm">
-            <p className="text-sm text-muted-foreground">Revenu mensuel récurrent (MRR)</p>
-            <p className="mt-1 text-3xl font-semibold text-navy-900">
-              {Number(overview.data.mrr).toLocaleString('fr-FR')} {overview.data.currency}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {overview.data.activeSubscriptions} abonnement(s) actif(s) · ARR{' '}
-              {Number(overview.data.arr).toLocaleString('fr-FR')} {overview.data.currency}
-            </p>
-          </div>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader title={t('title')} description={t('intro')} />
+      {data ? (
+        <Figures overview={data} />
+      ) : isError ? (
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
+      ) : (
+        <KpiSkeleton />
+      )}
+      <Shortcuts />
+    </div>
+  );
+}
 
-      <div className="mt-6 flex flex-wrap gap-3">
+function Figures({ overview }: { overview: Overview }) {
+  const t = useTranslations('platform');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const { money, number } = useFormats();
+  const { activeSubscriptions, arr, currency, mrr } = overview;
+  return (
+    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Figure label={t('overview.schools')} value={number(overview.tenants)} />
+      <Figure label={t('overview.users')} value={number(overview.users)} />
+      <Figure label={tFields('students')} value={number(overview.students)} />
+      <Figure label={t('overview.waitingDemos')} value={number(overview.pendingDemoRequests)} />
+      {/* An amount is long: with one column it would come out of its card. */}
+      <Figure label={t('revenue.monthly')} value={money(mrr, currency)} className="sm:col-span-2">
+        <Detail>{t('revenue.subscriptionCount', { count: activeSubscriptions })}</Detail>
+        <Detail>
+          {tCommon('labelled', { label: t('revenue.yearly'), value: money(arr, currency) })}
+        </Detail>
+      </Figure>
+    </dl>
+  );
+}
+
+interface FigureProps {
+  label: string;
+  value: string;
+  className?: string;
+  /** What explains the figure, under it. */
+  children?: ReactNode;
+}
+
+function Figure({ label, value, className, children }: FigureProps) {
+  return (
+    <div className={cn('rounded-xl border bg-white p-4 shadow-sm', className)}>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-3xl font-semibold text-navy-900">{value}</dd>
+      {children}
+    </div>
+  );
+}
+
+function Detail({ children }: { children: ReactNode }) {
+  return <dd className="mt-1 text-xs text-muted-foreground">{children}</dd>;
+}
+
+/** Where the platform team goes from here, even when the figures cannot be read. */
+function Shortcuts() {
+  const t = useTranslations('platform');
+  const places = [
+    { href: '/admin/tenants', label: t('overview.manageSchools') },
+    { href: '/admin/demo', label: t('demo.title') },
+    { href: '/admin/analytics', label: t('analytics.link') },
+    { href: '/admin/audit', label: t('overview.auditLog') },
+  ];
+  return (
+    <div className="flex flex-wrap gap-3">
+      {places.map(({ href, label }) => (
         <Link
-          href="/admin/tenants"
+          key={href}
+          href={href}
           className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
         >
-          Gérer les établissements
+          {label}
         </Link>
-        <Link
-          href="/admin/demo"
-          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-        >
-          Demandes de démo
-        </Link>
-        <Link
-          href="/admin/analytics"
-          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-        >
-          Analytique
-        </Link>
-        <Link
-          href="/admin/audit"
-          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-        >
-          Journal d&apos;audit
-        </Link>
-      </div>
-    </ResourceListPage>
+      ))}
+    </div>
   );
 }

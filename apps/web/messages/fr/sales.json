@@ -1,0 +1,60 @@
+{
+  "title": "Organisations",
+  "intro": "Les écoles que vous avez inscrites, leur directeur et leurs contrats.",
+  "new": "Nouvelle organisation",
+  "notLoaded": "Impossible de charger les organisations.",
+  "none": "Aucune organisation",
+  "noneText": "Les écoles que vous inscrivez apparaîtront ici.",
+  "state": "État",
+  "states": {
+    "PENDING_ONBOARDING": "Pas encore ouverte",
+    "ACTIVE": "Ouverte",
+    "SUSPENDED": "Suspendue"
+  },
+  "checkAddress": "Vérifiez l'adresse du directeur de {name}. Le lien envoyé précédemment ne fonctionnera plus.",
+  "contracts": "Contrats",
+  "contract": {
+    "add": "Ajouter un contrat",
+    "firstOf": "Contrat de {name}",
+    "allOf": "Contrats de {name}",
+    "saved": "Contrat de {name} enregistré.",
+    "save": "Enregistrer le contrat",
+    "last": "Dernier contrat enregistré",
+    "searching": "Recherche du fichier…",
+    "signed": "Contrat signé",
+    "signedPdf": "Contrat signé (PDF)",
+    "later": "Pas encore signé ? Laissez cette partie vide : vous l'ajouterez depuis la liste de vos organisations.",
+    "signedOn": "Date de signature",
+    "reference": "Référence (facultatif)",
+    "chooseFile": "Choisir le fichier",
+    "changeFile": "Changer de fichier",
+    "noFile": "Aucun fichier choisi",
+    "problems": {
+      "noFile": "Choisissez le fichier du contrat.",
+      "notPdf": "Le contrat doit être un fichier PDF.",
+      "noDates": "Renseignez la date de signature et la date de début du contrat.",
+      "endsBeforeStart": "La date de fin du contrat précède sa date de début.",
+      "halfFilled": "Choisissez le fichier du contrat, ou videz cette partie : vous pourrez ajouter le contrat plus tard."
+    },
+    "end": "Fin (facultatif)",
+    "notes": "Notes (facultatif)"
+  },
+  "create": {
+    "intro": "Inscrivez l'école et invitez son directeur : il choisira son mot de passe et l'ouvrira.",
+    "submit": "Créer l'organisation",
+    "seeAll": "Voir mes organisations"
+  },
+  "agents": {
+    "title": "Commerciaux",
+    "intro": "Un commercial inscrit des écoles, invite leur directeur et enregistre leurs contrats. Il ne voit aucune donnée des écoles.",
+    "accounts": "Comptes existants",
+    "notLoaded": "Impossible de charger les commerciaux.",
+    "none": "Aucun commercial",
+    "noneText": "Créez le premier compte avec le formulaire ci-dessus.",
+    "closeNamed": "Désactiver {name}",
+    "closeText": "Cette personne sera déconnectée et ne pourra plus se connecter. Les écoles qu'elle a inscrites et leurs contrats sont conservés.",
+    "passwordHint": "{min} caractères au moins. Aucun e-mail ne part : communiquez-le vous-même.",
+    "created": "Compte de {name} créé.",
+    "create": "Créer le commercial"
+  }
+}

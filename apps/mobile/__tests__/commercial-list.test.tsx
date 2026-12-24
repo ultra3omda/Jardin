@@ -3,8 +3,9 @@ import { cloneElement, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import CommercialOrgsScreen from '@/app/(app)/commercial/index';
-import { fakeSchoolApi, signIn } from './support/fake-school-api';
-import { close, open, RENDER_TIMEOUT_MS, touch } from './support/screen';
+import { anOrganization } from './support/an-organization';
+import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
+import { close, open, press, RENDER_TIMEOUT_MS, texts, touch } from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
@@ -28,36 +29,88 @@ const PHONE = {
   insets: { top: 47, right: 0, bottom: 34, left: 0 },
 };
 
-const school = (name: string, status: string) => ({
-  id: name.toLowerCase(),
-  name,
-  slug: name.toLowerCase(),
-  status,
-  inviteStatus: 'consumed',
-  contractsCount: 1,
+const ORGANIZATIONS = 'GET /api/commercial/organizations';
+
+const JASMINS = anOrganization();
+const OLIVIERS = anOrganization({
+  id: 'oliviers',
+  name: 'Les Oliviers',
+  slug: 'les-oliviers',
+  status: 'PENDING_ONBOARDING',
+  onboardingCompleted: false,
+  inviteStatus: 'pending',
+  contractsCount: 2,
 });
 
-afterEach(close);
-
-it('opens the school that is touched', async () => {
-  signIn('COMMERCIAL');
-  fakeSchoolApi({
-    'GET /api/commercial/organizations': () => [
-      school('Jasmins', 'ACTIVE'),
-      school('Oliviers', 'PENDING_ONBOARDING'),
-      school('Palmiers', 'SUSPENDED'),
-    ],
-  });
-  await open(
+const openList = () =>
+  open(
     <SafeAreaProvider initialMetrics={PHONE}>
       <CommercialOrgsScreen />
     </SafeAreaProvider>,
   );
 
-  await touch('Jasmins, Active');
+beforeEach(() => signIn('COMMERCIAL'));
+afterEach(close);
 
-  expect(router.push).toHaveBeenCalledWith({
-    pathname: '/(app)/commercial/[id]',
-    params: { id: 'jasmins' },
+describe('The schools of a sales agent', () => {
+  it('open when they are touched, and are announced with all that their card says', async () => {
+    fakeSchoolApi({ [ORGANIZATIONS]: () => [JASMINS, OLIVIERS] });
+    await openList();
+
+    await touch(
+      "Les Jasmins, Ouverte, Direction active, 1 contrat, Code de l'établissement : les-jasmins",
+    );
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(app)/commercial/[id]',
+      params: { id: 'jasmins' },
+    });
+  });
+
+  it('say in words where they stand', async () => {
+    fakeSchoolApi({ [ORGANIZATIONS]: () => [OLIVIERS] });
+    await openList();
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        'Les Oliviers',
+        '2 contrats',
+        'Pas encore ouverte',
+        "Code de l'établissement : les-oliviers",
+        'Invitation en attente',
+      ]),
+    );
+    expect(texts().join('\n')).not.toMatch(/onboarding|admin| · /i);
+  });
+
+  it.each([
+    ['was answered', { inviteStatus: 'consumed', onboardingCompleted: false }, 'Direction active'],
+    ['was never sent, the school being set up', { inviteStatus: null }, 'Direction active'],
+    ['has expired', { inviteStatus: 'expired', onboardingCompleted: false }, 'Invitation expirée'],
+    ['was never sent', { inviteStatus: null, onboardingCompleted: false }, 'Pas de directeur'],
+  ] as const)('tell who runs them when the invitation %s', async (_when, state, words) => {
+    fakeSchoolApi({ [ORGANIZATIONS]: () => [anOrganization(state)] });
+    await openList();
+
+    expect(texts()).toContain(words);
+  });
+
+  it('can be asked for again when they did not come', async () => {
+    let isDown = true;
+    fakeSchoolApi({ [ORGANIZATIONS]: () => (isDown ? refuse(503) : [JASMINS]) });
+    await openList();
+    expect(texts()).toContain('Impossible de charger les organisations.');
+
+    isDown = false;
+    await press('Réessayer');
+
+    expect(texts()).toContain('Les Jasmins');
+  });
+
+  it('say where they will come from when there is none yet', async () => {
+    fakeSchoolApi({ [ORGANIZATIONS]: () => [] });
+    await openList();
+
+    expect(texts()).toContain('Les écoles que vous inscrivez apparaîtront ici.');
   });
 });

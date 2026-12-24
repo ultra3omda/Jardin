@@ -1,6 +1,7 @@
 'use client';
 
 import { School } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,6 +14,7 @@ import { useDirectionOnly } from '@/lib/grades/use-direction-only';
  * refuses it one: it is told so. Anyone else goes back to the dashboard.
  */
 export function SchoolOnly({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTranslations('schools.noSchool');
   const hasSchool = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
   if (!useDirectionOnly()) return null;
   if (hasSchool) return <>{children}</>;
@@ -21,9 +23,9 @@ export function SchoolOnly({ title, children }: { title: string; children: React
       <PageHeader title={title} />
       <EmptyState
         icon={<School className="h-8 w-8" aria-hidden="true" />}
-        title="Cette page est celle d'une école"
-        description="Votre compte n'est rattaché à aucune école. C'est la direction qui ouvre cette page, avec son propre compte."
-        action={{ label: 'Voir les écoles', href: '/admin/tenants' }}
+        title={t('title')}
+        description={t('text')}
+        action={{ label: t('action'), href: '/admin/tenants' }}
       />
     </div>
   );

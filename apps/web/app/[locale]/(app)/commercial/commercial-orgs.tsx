@@ -2,9 +2,11 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { InviteDirectorDialog } from '@/components/admin/invite-director-dialog';
+import { ltr } from '@/components/admin/left-to-right';
 import { DirectionBadge, directionState } from '@/components/admin/school-direction';
 import { ContractDialog } from '@/components/commercial/contract-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
@@ -14,16 +16,9 @@ import {
   listOrganizations,
   resendOrganizationInvite,
   type OrganizationSummary,
-  type TenantStatus,
 } from '@/lib/api/commercial';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-
-const STATUS_LABELS: Record<TenantStatus, string> = {
-  PENDING_ONBOARDING: 'Pas encore ouverte',
-  ACTIVE: 'Ouverte',
-  SUSPENDED: 'Suspendue',
-};
 
 /** What is being done for a school of the list. */
 interface Task {
@@ -32,6 +27,8 @@ interface Task {
 }
 
 export function CommercialOrgsList() {
+  const t = useTranslations('sales');
+  const tSchools = useTranslations('schools');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [task, setTask] = useState<Task | null>(null);
@@ -45,20 +42,20 @@ export function CommercialOrgsList() {
 
   return (
     <ResourceListPage
-      title="Organisations"
-      description="Les écoles que vous avez inscrites, leur directeur et leurs contrats."
+      title={t('title')}
+      description={t('intro')}
       action={
         <Button asChild variant="accent">
-          <Link href="/commercial/new">Nouvelle organisation</Link>
+          <Link href="/commercial/new">{t('new')}</Link>
         </Button>
       }
       isLoading={isLoading}
       isError={isError}
       isEmpty={rows.length === 0}
       onRetry={() => void refetch()}
-      errorMessage="Impossible de charger les organisations."
-      emptyTitle="Aucune organisation"
-      emptyDescription="Les écoles que vous inscrivez apparaîtront ici."
+      errorMessage={t('notLoaded')}
+      emptyTitle={t('none')}
+      emptyDescription={t('noneText')}
       emptyIcon={<Building2 className="h-8 w-8" aria-hidden="true" />}
       skeletonCols={5}
     >
@@ -68,8 +65,8 @@ export function CommercialOrgsList() {
       )}
       {task?.kind === 'invitation' && (
         <InviteDirectorDialog
-          title="Renvoyer l'invitation"
-          description={`Vérifiez l'adresse du directeur de ${task.organization.name}. Le lien envoyé précédemment ne fonctionnera plus.`}
+          title={tSchools('invitation.sendAgain')}
+          description={t('checkAddress', { name: task.organization.name })}
           email={task.organization.invitedEmail}
           send={(email) =>
             resendOrganizationInvite(requireToken(accessToken), task.organization.id, email)
@@ -88,17 +85,20 @@ interface OrganizationsTableProps {
 }
 
 function OrganizationsTable({ organizations, onTask }: OrganizationsTableProps) {
+  const t = useTranslations('sales');
+  const tSchools = useTranslations('schools');
+  const tCommon = useTranslations('common');
   return (
     <div className="relative overflow-x-auto rounded-lg border bg-card">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-muted/50">
           <tr>
-            <Th>École</Th>
-            <Th>État</Th>
-            <Th>Direction</Th>
-            <Th>Contrats</Th>
+            <Th>{tSchools('school')}</Th>
+            <Th>{t('state')}</Th>
+            <Th>{tSchools('direction.title')}</Th>
+            <Th>{t('contracts')}</Th>
             <Th>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{tCommon('actions')}</span>
             </Th>
           </tr>
         </thead>
@@ -119,15 +119,20 @@ function OrganizationRow({
   organization: OrganizationSummary;
   onTask: OrganizationsTableProps['onTask'];
 }) {
-  const { name, slug, status, inviteStatus, contractsCount } = organization;
-  const isDirected = inviteStatus === 'consumed';
+  const t = useTranslations('sales');
+  const tSchools = useTranslations('schools');
+  const { name, slug, status, inviteStatus, onboardingCompleted, contractsCount } = organization;
+  // Set up by other means than an invitation, a school has a director as well.
+  const isDirected = inviteStatus === 'consumed' || onboardingCompleted;
   return (
     <tr className="hover:bg-muted/30">
-      <td className="px-4 py-3 text-sm">
+      <td className="min-w-48 px-4 py-3 text-sm">
         <span className="block font-medium">{name}</span>
-        <span className="block text-xs text-muted-foreground">Code école : {slug}</span>
+        <span className="block text-xs text-muted-foreground">
+          {tSchools.rich('codeIs', { code: slug, ltr })}
+        </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-sm">{STATUS_LABELS[status]}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-sm">{t(`states.${status}`)}</td>
       <td className="px-4 py-3">
         <DirectionBadge state={directionState(isDirected, inviteStatus)} />
       </td>
@@ -135,28 +140,42 @@ function OrganizationRow({
       <td className="px-4 py-3">
         <div className="flex justify-end gap-2">
           {!isDirected && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
+            <RowAction
+              label={tSchools('invitation.sendAgain')}
+              school={name}
               onClick={() => onTask({ kind: 'invitation', organization })}
-            >
-              Renvoyer l&apos;invitation
-              <span className="sr-only"> de {name}</span>
-            </Button>
+            />
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+          <RowAction
+            label={contractsCount === 0 ? t('contract.add') : t('contracts')}
+            school={name}
             onClick={() => onTask({ kind: 'contract', organization })}
-          >
-            {contractsCount === 0 ? 'Ajouter un contrat' : 'Contrats'}
-            <span className="sr-only"> de {name}</span>
-          </Button>
+          />
         </div>
       </td>
     </tr>
+  );
+}
+
+interface RowActionProps {
+  label: string;
+  /** Named to a screen reader only: the eye sees which row it is on. */
+  school: string;
+  onClick: () => void;
+}
+
+function RowAction({ label, school, onClick }: RowActionProps) {
+  const t = useTranslations('common');
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={t('labelled', { label, value: school })}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
   );
 }
 

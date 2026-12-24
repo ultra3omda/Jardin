@@ -1,28 +1,32 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { CopyLink } from '@/components/admin/copy-link';
+import { ltr } from '@/components/admin/left-to-right';
 import { SchoolAddresses } from '@/components/admin/school-addresses';
 import { SchoolSection } from '@/components/admin/school-section';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link } from '@/i18n/routing';
 import type { InviteSummary } from '@/lib/api/admin-tenants';
-import { formatEventDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 interface SchoolCreatedProps {
   school: { name: string; slug: string };
   /** Null when it will leave later on its own. */
   invite: InviteSummary | null;
   /** What became of the invitation. */
-  news: string;
+  news: ReactNode;
   next: { label: string; href: string };
   onCreateAnother: () => void;
 }
 
 /** Takes the place of the form: what is left to do for the school to open. */
 export function SchoolCreated({ school, invite, news, next, onCreateAnother }: SchoolCreatedProps) {
+  const t = useTranslations('schools');
+  const { dayOf } = useFormats();
   const top = useRef<HTMLDivElement>(null);
   // The button that was pressed is gone: start reading from the title.
   useEffect(() => top.current?.focus(), []);
@@ -30,23 +34,23 @@ export function SchoolCreated({ school, invite, news, next, onCreateAnother }: S
   return (
     <div ref={top} tabIndex={-1} className="space-y-6 focus:outline-none">
       <PageHeader
-        title={`L'école « ${school.name} » est créée`}
-        description="Elle ouvrira dès que son directeur aura répondu à l'invitation."
+        title={t('created.title', { name: school.name })}
+        description={t('created.text')}
       />
-      <SchoolSection title="Invitation du directeur">
+      <SchoolSection title={t('invitation.title')}>
         <p className="text-sm">{news}</p>
         {invite && (
           <CopyLink
-            label="Lien d'invitation du directeur"
+            label={t('invitation.directorLink')}
             url={invite.url}
-            note={`Valable jusqu'au ${formatEventDay(invite.expiresAt)}. Ne le donnez qu'à cette personne.`}
+            note={t('invitation.forThemOnly', { day: dayOf(invite.expiresAt) })}
           />
         )}
       </SchoolSection>
       <SchoolAddresses slug={school.slug} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCreateAnother}>
-          Créer une autre école
+          {t('created.another')}
         </Button>
         <Button asChild variant="accent">
           <Link href={next.href}>{next.label}</Link>
@@ -57,8 +61,7 @@ export function SchoolCreated({ school, invite, news, next, onCreateAnother }: S
 }
 
 /** Whether the e-mail left, and what to do when it did not. */
-export function invitationNews(email: string, emailSent: boolean): string {
-  return emailSent
-    ? `L'invitation est partie à ${email}.`
-    : `L'e-mail d'invitation n'est pas parti. Transmettez vous-même ce lien à ${email}.`;
+export function InvitationNews({ email, emailSent }: { email: string; emailSent: boolean }) {
+  const t = useTranslations('schools.invitation');
+  return <>{t.rich(emailSent ? 'sentTo' : 'notSentTo', { email, ltr })}</>;
 }

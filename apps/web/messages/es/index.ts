@@ -26,11 +26,14 @@ import notifications from './notifications.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import parents from './parents.json';
+import platform from './platform.json';
 import profile from './profile.json';
 import promotion from './promotion.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
+import sales from './sales.json';
 import schedule from './schedule.json';
+import schools from './schools.json';
 import security from './security.json';
 import students from './students.json';
 import subjects from './subjects.json';
@@ -67,11 +70,14 @@ const messages = {
   observations,
   onboarding,
   parents,
+  platform,
   profile,
   promotion,
   reportCards,
   rollCall,
+  sales,
   schedule,
+  schools,
   security,
   students,
   subjects,

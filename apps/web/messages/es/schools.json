@@ -1,0 +1,51 @@
+{
+  "school": "Centro",
+  "director": "Director",
+  "directorEmail": "Correo electrónico del director",
+  "directorEmailHint": "La invitación para dirigir el centro se enviará a esta dirección.",
+  "codeIs": "Código del centro: <ltr>{code}</ltr>",
+  "direction": {
+    "title": "Dirección",
+    "active": "Dirección activa",
+    "invited": "Invitación pendiente",
+    "expired": "Invitación caducada",
+    "missing": "Sin director"
+  },
+  "invitation": {
+    "title": "Invitación del director",
+    "directorLink": "Enlace de invitación del director",
+    "link": "Enlace de invitación",
+    "forThemOnly": "Válido hasta el {day}. Entrégaselo solo a esta persona.",
+    "opensSchool": "Válido hasta el {day}. Da acceso al centro: entrégaselo solo a esta persona.",
+    "send": "Enviar la invitación",
+    "sendAgain": "Reenviar la invitación",
+    "sent": "Invitación enviada",
+    "sentTo": "La invitación se ha enviado a <ltr>{email}</ltr>.",
+    "notSent": "El correo no se ha enviado",
+    "passOn": "Haz llegar tú este enlace a <ltr>{email}</ltr>.",
+    "notSentTo": "El correo de invitación no se ha enviado. Haz llegar tú este enlace a <ltr>{email}</ltr>."
+  },
+  "created": {
+    "title": "El centro «{name}» está creado",
+    "text": "Abrirá en cuanto su director responda a la invitación.",
+    "another": "Crear otro centro"
+  },
+  "addresses": {
+    "title": "Direcciones que comunicar",
+    "signIn": "Página de inicio de sesión",
+    "app": "Aplicación móvil",
+    "appCode": "La aplicación pide el código del centro: <ltr>{code}</ltr>"
+  },
+  "copy": {
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "refused": "El navegador no ha permitido copiar: copia tú el texto seleccionado.",
+    "open": "Abrir",
+    "openNamed": "Abrir: {label} (pestaña nueva)"
+  },
+  "noSchool": {
+    "title": "Esta página es la de un centro",
+    "text": "Tu cuenta no está vinculada a ningún centro. Es la dirección quien abre esta página, con su propia cuenta.",
+    "action": "Ver los centros"
+  }
+}

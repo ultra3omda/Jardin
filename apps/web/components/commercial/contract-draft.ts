@@ -23,17 +23,16 @@ export function isBlank(draft: ContractDraft): boolean {
   return Object.values(draft).every((value) => !value);
 }
 
+/** Each has its sentence, in `sales.contract.problems`. */
+export type ContractProblem = 'noFile' | 'notPdf' | 'noDates' | 'endsBeforeStart' | 'halfFilled';
+
 /** What prevents the contract from being kept, or null. */
-export function contractProblem(draft: ContractDraft): string | null {
-  if (!draft.file) return 'Choisissez le fichier du contrat.';
-  if (!/\.pdf$/i.test(draft.file.name)) return 'Le contrat doit être un fichier PDF.';
-  if (!draft.signedAt || !draft.startDate) {
-    return 'Renseignez la date de signature et la date de début du contrat.';
-  }
+export function contractProblem(draft: ContractDraft): ContractProblem | null {
+  if (!draft.file) return 'noFile';
+  if (!/\.pdf$/i.test(draft.file.name)) return 'notPdf';
+  if (!draft.signedAt || !draft.startDate) return 'noDates';
   // Both are written year first: their order is the one of the days.
-  if (draft.endDate && draft.endDate < draft.startDate) {
-    return 'La date de fin du contrat précède sa date de début.';
-  }
+  if (draft.endDate && draft.endDate < draft.startDate) return 'endsBeforeStart';
   return null;
 }
 

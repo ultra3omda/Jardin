@@ -104,6 +104,26 @@ describe('The invitations of the platform', () => {
     expect(writesOf(sent)).toEqual([`DELETE ${INVITES}/i1`]);
   });
 
+  it('are named in the question, or said to be open to anybody', async () => {
+    const { user } = openPage();
+
+    await user.click(
+      within(await rowOf(/Toute adresse/)).getByRole('button', {
+        name: 'Révoquer : Toute adresse',
+      }),
+    );
+    expect(screen.getByRole('dialog', { name: 'Révoquer cette invitation ?' })).toHaveTextContent(
+      'Ce lien, valable pour toute adresse, ne fonctionnera plus.',
+    );
+    await user.click(inDialog().getByRole('button', { name: 'Annuler' }));
+
+    const known = await rowOf(/lina@ecole/);
+    await user.click(within(known).getByRole('button', { name: 'Révoquer : lina@ecole.example' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Le lien envoyé à lina@ecole.example ne fonctionnera plus.',
+    );
+  });
+
   it('let somebody create their own school, with a link shown once', async () => {
     const { sent, user } = openPage({
       [`POST ${INVITES}`]: () => ({
@@ -130,6 +150,7 @@ describe('The invitations of the platform', () => {
     expect(inDialog().getByLabelText("Lien d'invitation")).toHaveValue(
       'https://klasso.test/register?token=t',
     );
+    expect(answer).toHaveTextContent("Valable jusqu'au 30/12/2026.");
     expect(sent.find(({ method }) => method === 'POST')?.body).toEqual({
       invitedEmail: 'nour@ecole.example',
       expiresInDays: 7,

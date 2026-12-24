@@ -1,8 +1,4 @@
 [
-  "app/(app)/commercial/_layout.tsx",
-  "app/(app)/commercial/[id].tsx",
-  "app/(app)/commercial/index.tsx",
-  "app/(app)/commercial/new.tsx",
   "app/(app)/dashboard.tsx",
   "app/(app)/manage/hr.tsx",
   "app/(app)/manage/my-file.tsx",
