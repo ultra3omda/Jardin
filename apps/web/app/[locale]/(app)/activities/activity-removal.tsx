@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { deleteActivity, type Activity } from '@/lib/api/activities';
 
@@ -15,20 +17,18 @@ export function ActivityRemoval({
   onDone,
   onCancel,
 }: ActivityRemovalProps) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
   return (
     <ConfirmedAction
-      title="Supprimer cette activité ?"
-      description={
-        report
-          ? `« ${name} » disparaît pour tout le monde, avec son rapport.`
-          : `« ${name} » disparaît pour tout le monde.`
-      }
-      confirmLabel="Supprimer"
+      title={t('removeQuestion')}
+      description={t(report ? 'removeWithReport' : 'removeText', { name })}
+      confirmLabel={tCommon('delete')}
       destructive
       act={(token) => deleteActivity(token, id)}
       outdates={['activities']}
-      done="Activité supprimée."
-      notDone="L'activité n'est pas supprimée."
+      done={t('removed')}
+      notDone={t('notRemoved')}
       onDone={onDone}
       onCancel={onCancel}
     />

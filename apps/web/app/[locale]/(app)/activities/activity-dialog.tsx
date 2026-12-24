@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { ActivityForm } from '@/components/crud/activity-form';
 import { CrudModal } from '@/components/crud/crud-modal';
@@ -48,6 +49,8 @@ export interface ActivityDialogProps {
 }
 
 export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
@@ -65,24 +68,19 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['activities'] });
-      toast.success(activity ? 'Activité enregistrée.' : 'Activité créée.');
+      toast.success(t(activity ? 'saved' : 'created'));
       onClose();
     },
   });
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal
-      open
-      title={activity ? "Modifier l'activité" : 'Nouvelle activité'}
-      onClose={onClose}
-      dismissible={false}
-    >
+    <CrudModal open title={t(activity ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
       <ActivityForm
         defaultValues={activityValues(activity, timeZone)}
-        submitLabel={activity ? 'Enregistrer' : 'Créer'}
+        submitLabel={tCommon(activity ? 'save' : 'create')}
         pending={saving.isPending}
-        notSaved={<NotSaved what="L'activité n'est pas enregistrée." error={saving.error} />}
+        notSaved={<NotSaved what={t('notSaved')} error={saving.error} />}
         responsibleOptions={responsibleOptions}
         classGroups={withClass(groups, tClasses('current'), activity?.classId, activity?.className)}
         onSubmit={save}

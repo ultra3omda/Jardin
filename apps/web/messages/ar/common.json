@@ -53,5 +53,10 @@
   "saved": "تم الحفظ",
   "actions": "الإجراءات",
   "shownOf": "{shown} من {total}",
-  "deleteNamed": "حذف «{name}»؟"
+  "deleteNamed": "حذف «{name}»؟",
+  "nothingMatches": "لا شيء يطابق هذا الاختيار.",
+  "clearToSeeAll": "تحقّق من الكتابة، أو امسح البحث لعرض الكل من جديد.",
+  "downloadPdf": "تنزيل ملف PDF",
+  "preparing": "جارٍ التحضير…",
+  "pdfNotDownloaded": "لم يُنزَّل ملف PDF."
 }

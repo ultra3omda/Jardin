@@ -1,3 +1,40 @@
 {
-  "count": "{count, plural, one {{count} incidente} other {{count} incidentes}}"
+  "count": "{count, plural, one {{count} incidente} other {{count} incidentes}}",
+  "title": "Disciplina",
+  "report": "Comunicar un incidente",
+  "send": "Comunicar",
+  "severityOf": "Gravedad",
+  "severity": {
+    "MINOR": "Leve",
+    "MAJOR": "Grave",
+    "SUSPENSION": "Expulsión temporal"
+  },
+  "status": {
+    "OPEN": "Abierto",
+    "RESOLVED": "Resuelto"
+  },
+  "sanction": "Sanción",
+  "openCount": "{count, plural, one {{count} incidente abierto} other {{count} incidentes abiertos}}",
+  "resolvedCount": "{count, plural, one {{count} resuelto} other {{count} resueltos}}",
+  "notLoaded": "No se han podido cargar los incidentes.",
+  "none": "No hay incidentes",
+  "noneText": "No se ha comunicado nada.",
+  "noneOpen": "No hay incidentes abiertos",
+  "noneResolved": "No hay incidentes resueltos",
+  "otherStatus": "Elige otro estado para ver los demás.",
+  "descriptionExample": "Habla a menudo durante la actividad.",
+  "sanctionExample": "Aviso verbal",
+  "editTitle": "Editar el incidente",
+  "saved": "Incidente guardado.",
+  "reported": "Incidente comunicado.",
+  "notSaved": "El incidente no se ha guardado.",
+  "resolve": "Resolver",
+  "resolveQuestion": "¿Marcar este incidente como resuelto?",
+  "resolveText": "{about}. Un incidente resuelto no se puede reabrir.",
+  "resolved": "Incidente resuelto.",
+  "stillOpen": "El incidente sigue abierto.",
+  "removeQuestion": "¿Eliminar este incidente?",
+  "removeText": "{about}: desaparece también para su familia.",
+  "removed": "Incidente eliminado.",
+  "notRemoved": "El incidente no se ha eliminado."
 }

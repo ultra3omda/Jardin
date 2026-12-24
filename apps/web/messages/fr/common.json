@@ -53,5 +53,10 @@
   "saved": "Enregistré",
   "actions": "Actions",
   "shownOf": "{shown} sur {total}",
-  "deleteNamed": "Supprimer « {name} » ?"
+  "deleteNamed": "Supprimer « {name} » ?",
+  "nothingMatches": "Rien ne correspond à ce choix.",
+  "clearToSeeAll": "Vérifiez l'orthographe, ou effacez la recherche pour tout revoir.",
+  "downloadPdf": "Télécharger le PDF",
+  "preparing": "Préparation…",
+  "pdfNotDownloaded": "Le PDF n'est pas téléchargé."
 }

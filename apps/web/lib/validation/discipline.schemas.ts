@@ -10,15 +10,11 @@ const SANCTION_MAX = 500;
 
 /** The sanction is the only field that may stay empty. */
 export const disciplineSchema = z.object({
-  studentId: z.string().min(1, 'Élève requis'),
+  studentId: z.string().min(1),
   type: z.enum(SEVERITIES),
-  occurredAt: z.string().min(1, 'Date requise'),
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Description requise')
-    .max(DESCRIPTION_MAX, `${DESCRIPTION_MAX} caractères au plus`),
-  sanction: z.string().trim().max(SANCTION_MAX, `${SANCTION_MAX} caractères au plus`),
+  occurredAt: z.string().min(1),
+  description: z.string().trim().min(1).max(DESCRIPTION_MAX),
+  sanction: z.string().trim().max(SANCTION_MAX),
 });
 export type DisciplineValues = z.infer<typeof disciplineSchema>;
 

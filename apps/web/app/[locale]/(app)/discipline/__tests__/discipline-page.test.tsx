@@ -261,9 +261,12 @@ describe('Reporting an incident', () => {
 
     await confirm('Signaler');
 
-    expect(await inDialog().findByText('Élève requis')).toBeTruthy();
-    expect(inDialog().getByText('Description requise')).toBeTruthy();
-    expect(inDialog().getByText('Date requise')).toBeTruthy();
+    await inDialog().findAllByRole('alert');
+    for (const label of ['Élève', 'Description', 'Date']) {
+      expect(inDialog().getByLabelText(label)).toHaveAccessibleDescription(
+        'Ce champ est obligatoire.',
+      );
+    }
     expect(sent()).toEqual([]);
   });
 });

@@ -43,18 +43,12 @@ export default function ActivitiesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Activités périscolaires"
-        description={
-          canWrite
-            ? "Catalogue des activités proposées par l'établissement."
-            : 'Les activités de vos enfants, et ce qui en a été raconté.'
-        }
-        actions={
-          canWrite && <Button onClick={() => setCreating(true)}>Ajouter une activité</Button>
-        }
+        title={t('title')}
+        description={t(role === 'PARENT' ? 'familyIntro' : 'intro')}
+        actions={canWrite && <Button onClick={() => setCreating(true)}>{t('new')}</Button>}
       />
       <SearchField
-        label="Rechercher une activité"
+        label={t('search')}
         onSearch={(text) => {
           setSearch(text);
           setPage(1);
@@ -63,9 +57,12 @@ export default function ActivitiesPage() {
       {isLoading ? (
         <TableSkeleton rows={5} cols={3} />
       ) : !data ? (
-        <ErrorRetry message="Impossible de charger les activités." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
-        <NoActivity search={search} />
+        <NoActivity
+          search={search}
+          hint={canWrite ? 'createFirst' : role === 'PARENT' ? 'noneForParents' : 'noneForStaff'}
+        />
       ) : (
         <>
           <ActivityList
@@ -88,16 +85,29 @@ export default function ActivitiesPage() {
   );
 }
 
-function NoActivity({ search }: { search: string }) {
+interface NoActivityProps {
+  search: string;
+  /** What to say when nothing was looked for. */
+  hint: 'createFirst' | 'noneForParents' | 'noneForStaff';
+}
+
+function NoActivity({ search, hint }: NoActivityProps) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
+  if (search) {
+    return (
+      <EmptyState
+        icon={<Inbox className="h-8 w-8" aria-hidden="true" />}
+        title={t('noneNamed', { text: search })}
+        description={tCommon('clearToSeeAll')}
+      />
+    );
+  }
   return (
     <EmptyState
       icon={<Inbox className="h-8 w-8" aria-hidden="true" />}
-      title={search ? `Aucune activité pour « ${search} »` : 'Aucune activité'}
-      description={
-        search
-          ? "Vérifiez l'orthographe, ou effacez la recherche pour tout revoir."
-          : 'Les activités périscolaires apparaîtront ici.'
-      }
+      title={t('none')}
+      description={t(hint)}
     />
   );
 }

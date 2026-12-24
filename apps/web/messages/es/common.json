@@ -53,5 +53,10 @@
   "saved": "Guardado",
   "actions": "Acciones",
   "shownOf": "{shown} de {total}",
-  "deleteNamed": "¿Eliminar «{name}»?"
+  "deleteNamed": "¿Eliminar «{name}»?",
+  "nothingMatches": "Nada coincide con esta elección.",
+  "clearToSeeAll": "Comprueba la ortografía o borra la búsqueda para volver a verlo todo.",
+  "downloadPdf": "Descargar el PDF",
+  "preparing": "Preparando…",
+  "pdfNotDownloaded": "El PDF no se ha descargado."
 }

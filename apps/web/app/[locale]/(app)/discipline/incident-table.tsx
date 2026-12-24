@@ -1,10 +1,11 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
-import { formatDay } from '@/lib/api/classroom';
-import {
-  SEVERITY_LABELS,
-  type DisciplineIncident,
-  type DisciplineSeverity,
-} from '@/lib/api/discipline';
+import type { DisciplineIncident, DisciplineSeverity } from '@/lib/api/discipline';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 export type IncidentAction = 'edit' | 'resolve' | 'delete';
 
@@ -14,7 +15,6 @@ export interface IncidentTableProps {
   onOpen?: (action: IncidentAction, incident: DisciplineIncident) => void;
 }
 
-const COLUMNS = ['Date', 'Élève', 'Gravité', 'Description', 'Sanction', 'Statut'];
 const CELL = 'px-4 py-3 align-top';
 const BADGE =
   'inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium';
@@ -26,7 +26,18 @@ const SEVERITY_BADGE: Record<DisciplineSeverity, string> = {
 };
 
 export function IncidentTable({ incidents, onOpen }: IncidentTableProps) {
-  const columns = onOpen ? [...COLUMNS, 'Actions'] : COLUMNS;
+  const t = useTranslations('discipline');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const columns = [
+    tField('date'),
+    tField('student'),
+    t('severityOf'),
+    tField('description'),
+    t('sanction'),
+    tField('status'),
+    ...(onOpen ? [tCommon('actions')] : []),
+  ];
   return (
     <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
       <table className="w-full text-sm">
@@ -53,14 +64,15 @@ function IncidentRow({
   incident,
   onOpen,
 }: { incident: DisciplineIncident } & Pick<IncidentTableProps, 'onOpen'>) {
+  const t = useTranslations('discipline');
+  const { day } = useFormats();
   const { occurredAt, studentName, type, description, sanction, status } = incident;
-  const isResolved = status === 'RESOLVED';
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
-      <td className={`${CELL} tabular-nums text-muted-foreground`}>{formatDay(occurredAt)}</td>
+      <td className={`${CELL} tabular-nums text-muted-foreground`}>{day(occurredAt)}</td>
       <td className={`${CELL} font-medium`}>{studentName}</td>
       <td className={CELL}>
-        <span className={`${BADGE} ${SEVERITY_BADGE[type]}`}>{SEVERITY_LABELS[type]}</span>
+        <span className={`${BADGE} ${SEVERITY_BADGE[type]}`}>{t(`severity.${type}`)}</span>
       </td>
       <td className={`${CELL} max-w-xs whitespace-pre-line break-words text-muted-foreground`}>
         {description}
@@ -68,9 +80,9 @@ function IncidentRow({
       <td className={`${CELL} text-muted-foreground`}>{sanction ?? '—'}</td>
       <td className={CELL}>
         <span
-          className={`${BADGE} ${isResolved ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'}`}
+          className={`${BADGE} ${status === 'RESOLVED' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'}`}
         >
-          {isResolved ? 'Résolu' : 'En cours'}
+          {t(`status.${status}`)}
         </span>
       </td>
       {onOpen && (
@@ -89,10 +101,14 @@ function IncidentActions({
   incident: DisciplineIncident;
   onOpen: (action: IncidentAction) => void;
 }) {
+  const t = useTranslations('discipline');
+  const tCommon = useTranslations('common');
+  const { day, list } = useFormats();
+  const about = list([studentName, day(occurredAt)]);
   const actions: { action: IncidentAction; label: string }[] = [
-    { action: 'edit', label: 'Modifier' },
-    ...(status === 'OPEN' ? [{ action: 'resolve' as const, label: 'Résoudre' }] : []),
-    { action: 'delete', label: 'Supprimer' },
+    { action: 'edit', label: tCommon('edit') },
+    ...(status === 'OPEN' ? [{ action: 'resolve' as const, label: t('resolve') }] : []),
+    { action: 'delete', label: tCommon('delete') },
   ];
   return (
     <div className="flex gap-2">
@@ -101,7 +117,7 @@ function IncidentActions({
           key={action}
           variant="outline"
           size="sm"
-          aria-label={`${label} : ${studentName}, ${formatDay(occurredAt)}`}
+          aria-label={tCommon('labelled', { label, value: about })}
           onClick={() => onOpen(action)}
         >
           {label}

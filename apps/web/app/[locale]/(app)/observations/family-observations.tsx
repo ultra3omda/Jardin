@@ -24,16 +24,16 @@ export function FamilyObservations() {
 
   return (
     <ResourceListPage
-      title="Observations"
-      description="Ce que l'équipe remarque dans le développement de vos enfants."
+      title={t('title')}
+      description={t('familyIntro')}
       isLoading={isLoading}
       isError={isError && !data}
       isEmpty={total === 0}
       onRetry={refetch}
-      errorMessage="Impossible de charger les observations."
+      errorMessage={t('notLoaded')}
       emptyIcon={<Eye className="h-8 w-8" aria-hidden="true" />}
-      emptyTitle="Aucune observation"
-      emptyDescription="Celles que l'équipe partage avec vous apparaîtront ici."
+      emptyTitle={t('none')}
+      emptyDescription={t('noneForParents')}
       skeletonCols={3}
     >
       <div className="space-y-4">

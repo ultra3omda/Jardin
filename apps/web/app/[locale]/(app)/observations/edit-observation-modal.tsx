@@ -1,7 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { CrudModal } from '@/components/crud/crud-modal';
@@ -19,6 +19,7 @@ import {
   observationValues,
   type ObservationValues,
 } from '@/lib/validation/observations.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { ObservationFields } from './observation-fields';
 
 export interface EditObservationModalProps {
@@ -27,11 +28,13 @@ export interface EditObservationModalProps {
 }
 
 export function EditObservationModal({ observation, onClose }: EditObservationModalProps) {
+  const t = useTranslations('observations');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
   const form = useForm<ObservationValues>({
-    resolver: zodResolver(observationSchema),
+    resolver: useSchemaResolver(observationSchema),
     defaultValues: observationValues(observation),
   });
   const saving = useMutation({
@@ -43,24 +46,24 @@ export function EditObservationModal({ observation, onClose }: EditObservationMo
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
-      toast.success('Observation enregistrée.');
+      toast.success(t('saved'));
       onClose();
     },
   });
 
   return (
-    <CrudModal open title="Modifier l'observation" onClose={onClose} dismissible={false}>
+    <CrudModal open title={t('editTitle')} onClose={onClose} dismissible={false}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit((values) => saving.mutate(values))} className="space-y-4">
           <p className="text-sm font-medium">{observation.studentName}</p>
           <ObservationFields />
-          <NotSaved what="L'observation n'est pas enregistrée." error={saving.error} />
+          <NotSaved what={t('notSaved')} error={saving.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
-              Annuler
+              {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={saving.isPending}>
-              {saving.isPending ? 'En cours…' : 'Enregistrer'}
+              {tCommon(saving.isPending ? 'saving' : 'save')}
             </Button>
           </ModalActions>
         </form>

@@ -1,8 +1,8 @@
 'use client';
 
 import { localDateTimeToIso } from '@ecole-saas/shared';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -36,6 +36,7 @@ import {
   newObservationSchema,
   type NewObservationValues,
 } from '@/lib/validation/observations.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 import { ObservationAudience } from './observation-audience';
 import { ObservationFields } from './observation-fields';
 
@@ -53,13 +54,15 @@ async function send(token: string, values: NewObservationValues, timeZone: strin
 }
 
 export function CreateObservationModal({ onClose }: { onClose: () => void }) {
+  const t = useTranslations('observations');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [isSendingFiles, setSendingFiles] = useState(false);
   const form = useForm<NewObservationValues>({
-    resolver: zodResolver(newObservationSchema),
+    resolver: useSchemaResolver(newObservationSchema),
     defaultValues: {
       isGroup: false,
       studentId: '',
@@ -79,14 +82,14 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
     mutationFn: (values: NewObservationValues) => send(requireToken(token), values, timeZone),
     onSuccess: async (count) => {
       await queryClient.invalidateQueries({ queryKey: OBSERVATIONS_KEY });
-      toast.success(count > 1 ? `Observation créée pour ${count} élèves.` : 'Observation créée.');
+      toast.success(t('created', { count }));
       onClose();
     },
   });
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal open title="Nouvelle observation" onClose={onClose} dismissible={false}>
+    <CrudModal open title={t('new')} onClose={onClose} dismissible={false}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(save)} className="space-y-4">
           <ObservationAudience />
@@ -95,7 +98,7 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
             name="observedAt"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Observé le</FormLabel>
+                <FormLabel>{t('observedAt')}</FormLabel>
                 <FormControl>
                   <Input type="datetime-local" {...field} />
                 </FormControl>
@@ -105,8 +108,8 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
           />
           <ObservationFields />
           <MediaField
-            label="Photos et films"
-            addLabel="Ajouter des photos ou des films"
+            label={t('media')}
+            addLabel={t('addMedia')}
             accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"
             max={MAX_OBSERVATION_MEDIA}
             media={form.watch('media')}
@@ -117,13 +120,13 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
             }
             onSending={setSendingFiles}
           />
-          <NotSaved what="L'observation n'est pas enregistrée." error={saving.error} />
+          <NotSaved what={t('notSaved')} error={saving.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
-              Annuler
+              {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={saving.isPending || isSendingFiles}>
-              {saving.isPending ? 'En cours…' : 'Créer'}
+              {tCommon(saving.isPending ? 'saving' : 'create')}
             </Button>
           </ModalActions>
         </form>

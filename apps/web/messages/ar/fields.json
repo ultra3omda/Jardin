@@ -57,5 +57,12 @@
   "start": "البداية",
   "end": "النهاية",
   "startDate": "تاريخ البداية",
-  "endDate": "تاريخ النهاية"
+  "endDate": "تاريخ النهاية",
+  "category": "الصنف",
+  "allCategories": "كل الأصناف",
+  "allStatuses": "كل الحالات",
+  "description": "الوصف",
+  "place": "المكان",
+  "duration": "المدة (بالدقائق)",
+  "dateAndTime": "التاريخ والوقت"
 }

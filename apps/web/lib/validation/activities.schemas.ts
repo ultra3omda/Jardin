@@ -6,21 +6,18 @@ import { localDateTimeIn } from '@/lib/api/classroom';
 
 export const CATEGORIES = ['ART', 'MUSIC', 'SPORT', 'OUTING', 'OTHER'] as const;
 
+const NAME_MAX = 160;
+const DESCRIPTION_MAX = 2000;
+const MINUTES_IN_A_DAY = 24 * 60;
+
 /** An empty field means that nothing is known about it: only the name is needed. */
 export const activitySchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis').max(160, '160 caractères au plus'),
-  description: z.string().trim().max(2000, '2000 caractères au plus'),
+  name: z.string().trim().min(1).max(NAME_MAX),
+  description: z.string().trim().max(DESCRIPTION_MAX),
   category: z.enum(CATEGORIES),
   scheduledAt: z.string(),
-  durationMin: z.union([
-    z.literal(''),
-    z.coerce
-      .number()
-      .int('Un nombre entier de minutes')
-      .min(1, 'Une minute au moins')
-      .max(1440, 'Une journée au plus (1440 minutes)'),
-  ]),
-  location: z.string().trim().max(160, '160 caractères au plus'),
+  durationMin: z.union([z.literal(''), z.coerce.number().int().min(1).max(MINUTES_IN_A_DAY)]),
+  location: z.string().trim().max(NAME_MAX),
   responsibleUserId: z.string(),
   classId: z.string(),
 });

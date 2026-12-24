@@ -57,5 +57,12 @@
   "start": "Start",
   "end": "End",
   "startDate": "Start date",
-  "endDate": "End date"
+  "endDate": "End date",
+  "category": "Category",
+  "allCategories": "All categories",
+  "allStatuses": "All statuses",
+  "description": "Description",
+  "place": "Place",
+  "duration": "Duration (minutes)",
+  "dateAndTime": "Date and time"
 }

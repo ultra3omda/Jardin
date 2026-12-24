@@ -2,6 +2,7 @@
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { CrudModal } from '@/components/crud/crud-modal';
@@ -26,6 +27,8 @@ import { useSchoolTimeZone } from '@/lib/api/classroom';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import type { TextsOf } from '@/lib/i18n/texts-of';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 const participantsKey = (activityId: string) => ['activity-participations', activityId] as const;
 
@@ -57,25 +60,30 @@ interface Props {
 
 /** Manage the students enrolled in an activity (add / remove). */
 export function ManageParticipantsModal({ activity, onClose }: Props) {
+  const t = useSchoolTexts('activities');
+  const tCommon = useTranslations('common');
   const participants = useResource(participantsKey(activity.id), (token) =>
     listParticipations(token, activity.id),
   );
   const { data } = participants;
 
   return (
-    <CrudModal open title={`Participants : ${activity.name}`} onClose={onClose}>
+    <CrudModal
+      open
+      title={tCommon('labelled', { label: t('participants'), value: activity.name })}
+      onClose={onClose}
+    >
       <div className="space-y-6">
         {activity.classId ? (
           <FromRollCall activity={activity} />
         ) : (
           <p className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-            Rattachez une classe à cette activité (bouton « Modifier ») pour inscrire en une fois
-            les élèves présents ce jour-là.
+            {t('attachClass')}
           </p>
         )}
         {participants.isLoading ? (
           <p role="status" className="text-sm text-muted-foreground">
-            Chargement des participants…
+            {t('loadingParticipants')}
           </p>
         ) : data ? (
           <>
@@ -83,14 +91,11 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
             <AddPupil activityId={activity.id} participants={data} />
           </>
         ) : (
-          <ErrorRetry
-            message="Impossible de charger les participants."
-            onRetry={participants.refetch}
-          />
+          <ErrorRetry message={t('participantsNotLoaded')} onRetry={participants.refetch} />
         )}
         <ModalActions>
           <Button type="button" onClick={onClose}>
-            Terminé
+            {t('done')}
           </Button>
         </ModalActions>
       </div>
@@ -98,15 +103,17 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
   );
 }
 
-function filledText({ present, late }: FilledParticipations): string {
-  const came = present + late;
-  if (came === 0) return "Aucun élève n'était présent ce jour-là : personne n'est inscrit.";
-  const pupils = `${came} élève${came > 1 ? 's' : ''}`;
-  return `Inscription faite : ${pupils}${late > 0 ? `, dont ${late} en retard` : ''}.`;
+function filledText({ present, late }: FilledParticipations, t: TextsOf<'activities'>): string {
+  const count = present + late;
+  if (count === 0) return t('nobodyCame');
+  const enrolled = t('enrolled', { count });
+  return late > 0 ? `${enrolled} ${t('lateAmong', { count: late })}` : enrolled;
 }
 
 /** The children who were there that day, those who came late included. */
 function FromRollCall({ activity }: { activity: Activity }) {
+  const t = useSchoolTexts('activities');
+  const tField = useSchoolTexts('fields');
   const dayId = useId();
   const timeZone = useSchoolTimeZone();
   const [day, setDay] = useState(() =>
@@ -119,11 +126,11 @@ function FromRollCall({ activity }: { activity: Activity }) {
   return (
     <section className="space-y-3 rounded-lg border border-ambre-200 bg-ambre-50 p-3">
       <p className="text-sm font-semibold text-navy-900">
-        Activité rattachée à {activity.className ?? 'une classe'}
+        {t('attachedTo', { name: activity.className ?? tField('class') })}
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-2">
-          <Label htmlFor={dayId}>Jour de l&apos;appel</Label>
+          <Label htmlFor={dayId}>{t('rollCallDay')}</Label>
           <Input
             id={dayId}
             type="date"
@@ -141,15 +148,15 @@ function FromRollCall({ activity }: { activity: Activity }) {
           onClick={() => filling.send(day)}
           disabled={!day || filling.isPending}
         >
-          {filling.isPending ? 'Inscription…' : 'Inscrire les présents'}
+          {t(filling.isPending ? 'enrolling' : 'enrol')}
         </Button>
       </div>
       {filling.data && (
         <p role="status" className="text-sm text-navy-900">
-          {filledText(filling.data)}
+          {filledText(filling.data, t)}
         </p>
       )}
-      <NotSaved what="Les présents n'ont pas été inscrits." error={filling.error} />
+      <NotSaved what={t('notEnrolled')} error={filling.error} />
     </section>
   );
 }
@@ -160,16 +167,18 @@ interface ParticipantsProps {
 }
 
 function Enrolled({ activityId, participants }: ParticipantsProps) {
+  const t = useSchoolTexts('activities');
+  const tCommon = useTranslations('common');
   const removal = useParticipantsChange(activityId, (token, studentId: string) =>
     removeParticipation(token, activityId, studentId),
   );
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold text-navy-900">
-        Élèves inscrits ({participants.length})
+        {t('enrolledList', { number: participants.length })}
       </h3>
       {participants.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun élève inscrit.</p>
+        <p className="text-sm text-muted-foreground">{t('nobodyEnrolled')}</p>
       ) : (
         <ul className="divide-y rounded-md border">
           {participants.map(({ studentId, studentName }) => (
@@ -177,23 +186,24 @@ function Enrolled({ activityId, participants }: ParticipantsProps) {
               <span className="font-medium text-navy-900">{studentName}</span>
               <button
                 type="button"
-                aria-label={`Retirer ${studentName}`}
+                aria-label={tCommon('labelled', { label: tCommon('remove'), value: studentName })}
                 onClick={() => removal.send(studentId)}
                 disabled={removal.isPending}
                 className="text-xs font-medium text-destructive hover:underline disabled:opacity-50"
               >
-                Retirer
+                {tCommon('remove')}
               </button>
             </li>
           ))}
         </ul>
       )}
-      <NotSaved what="L'élève n'est pas retiré." error={removal.error} />
+      <NotSaved what={t('stillEnrolled')} error={removal.error} />
     </section>
   );
 }
 
 function AddPupil({ activityId, participants }: ParticipantsProps) {
+  const t = useSchoolTexts('activities');
   const pickerId = useId();
   const [studentId, setStudentId] = useState('');
   const isEnrolled = participants.some((participant) => participant.studentId === studentId);
@@ -207,7 +217,7 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
     <section className="space-y-2">
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor={pickerId}>Ajouter un élève</Label>
+          <Label htmlFor={pickerId}>{t('addOne')}</Label>
           <StudentPicker
             id={pickerId}
             value={studentId}
@@ -224,15 +234,15 @@ function AddPupil({ activityId, participants }: ParticipantsProps) {
           disabled={!studentId || isEnrolled || adding.isPending}
           onClick={() => adding.send(studentId)}
         >
-          Inscrire
+          {t('enrolOne')}
         </Button>
       </div>
       {isEnrolled && !adding.isPending && (
         <p role="status" className="text-xs text-muted-foreground">
-          Cet élève est déjà inscrit.
+          {t('alreadyEnrolled')}
         </p>
       )}
-      <NotSaved what="L'élève n'est pas inscrit." error={adding.error} />
+      <NotSaved what={t('oneNotEnrolled')} error={adding.error} />
     </section>
   );
 }

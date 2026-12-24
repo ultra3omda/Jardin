@@ -1,3 +1,40 @@
 {
-  "count": "{count, plural, zero {لا توجد حوادث} one {حادثة واحدة} two {حادثتان} few {{count} حوادث} many {{count} حادثة} other {{count} حادثة}}"
+  "count": "{count, plural, zero {لا توجد حوادث} one {حادثة واحدة} two {حادثتان} few {{count} حوادث} many {{count} حادثة} other {{count} حادثة}}",
+  "title": "السلوك",
+  "report": "الإبلاغ عن حادثة",
+  "send": "إبلاغ",
+  "severityOf": "الخطورة",
+  "severity": {
+    "MINOR": "بسيطة",
+    "MAJOR": "خطيرة",
+    "SUSPENSION": "رفت مؤقت"
+  },
+  "status": {
+    "OPEN": "جارية",
+    "RESOLVED": "منتهية"
+  },
+  "sanction": "العقوبة",
+  "openCount": "{count, plural, zero {لا حوادث جارية} one {حادثة واحدة جارية} two {حادثتان جاريتان} few {{count} حوادث جارية} many {{count} حادثة جارية} other {{count} حادثة جارية}}",
+  "resolvedCount": "{count, plural, zero {لا حوادث منتهية} one {واحدة منتهية} two {اثنتان منتهيتان} few {{count} منتهية} many {{count} منتهية} other {{count} منتهية}}",
+  "notLoaded": "تعذّر تحميل الحوادث.",
+  "none": "لا توجد حوادث",
+  "noneText": "لم يُبلَّغ عن أي شيء.",
+  "noneOpen": "لا توجد حوادث جارية",
+  "noneResolved": "لا توجد حوادث منتهية",
+  "otherStatus": "اختر حالة أخرى لرؤية البقية.",
+  "descriptionExample": "كثرة الكلام أثناء النشاط.",
+  "sanctionExample": "إنذار شفوي",
+  "editTitle": "تعديل الحادثة",
+  "saved": "حُفظت الحادثة.",
+  "reported": "أُبلغ عن الحادثة.",
+  "notSaved": "لم تُحفظ الحادثة.",
+  "resolve": "إنهاء",
+  "resolveQuestion": "اعتبار هذه الحادثة منتهية؟",
+  "resolveText": "{about}. لا يمكن إعادة فتح حادثة منتهية.",
+  "resolved": "انتهت الحادثة.",
+  "stillOpen": "ما زالت الحادثة جارية.",
+  "removeQuestion": "حذف هذه الحادثة؟",
+  "removeText": "{about}: ستختفي أيضًا عن الأولياء.",
+  "removed": "حُذفت الحادثة.",
+  "notRemoved": "لم تُحذف الحادثة."
 }

@@ -9,22 +9,29 @@ import { StudentMultiSelect } from '@/components/students/student-multi-select';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useClassChoices } from '@/lib/api/classroom';
 import { useStudentDirectory } from '@/lib/api/student-directory';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 import type { NewObservationValues } from '@/lib/validation/observations.schemas';
 import { FIELD_CLASS } from './observation-fields';
 
 const MODES = [
-  { isGroup: false, label: 'Un élève' },
-  { isGroup: true, label: 'Plusieurs élèves' },
-];
+  { isGroup: false, label: 'one' },
+  { isGroup: true, label: 'several' },
+] as const;
 
 /** Whom a new observation is about: one pupil, or several of a class. */
 export function ObservationAudience() {
+  const t = useSchoolTexts('observations');
+  const tField = useSchoolTexts('fields');
   const { control, watch, setValue, clearErrors } = useFormContext<NewObservationValues>();
   const chosen = watch('isGroup');
   return (
     <>
-      <div role="group" aria-label="Pour" className="inline-flex rounded-md border p-0.5 text-sm">
+      <div
+        role="group"
+        aria-label={t('about')}
+        className="inline-flex rounded-md border p-0.5 text-sm"
+      >
         {MODES.map(({ isGroup, label }) => (
           <button
             key={label}
@@ -41,7 +48,7 @@ export function ObservationAudience() {
                 : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -53,7 +60,7 @@ export function ObservationAudience() {
           name="studentId"
           render={({ field: { value, onChange, ref } }) => (
             <FormItem required>
-              <FormLabel>Élève</FormLabel>
+              <FormLabel>{tField('student')}</FormLabel>
               <FormControl>
                 <StudentPicker ref={ref} value={value} onChange={onChange} />
               </FormControl>
@@ -68,6 +75,8 @@ export function ObservationAudience() {
 
 /** A class, whose pupils are all ticked to begin with. */
 function GroupFields() {
+  const tClasses = useSchoolTexts('classes');
+  const tField = useSchoolTexts('fields');
   const { control, watch, setValue } = useFormContext<NewObservationValues>();
   const classes = useClassChoices();
   const directory = useStudentDirectory();
@@ -89,13 +98,13 @@ function GroupFields() {
         name="classId"
         render={({ field: { value, ref } }) => (
           <FormItem required>
-            <FormLabel>Classe</FormLabel>
+            <FormLabel>{tField('class')}</FormLabel>
             <FormControl>
               <ClassSelect
                 ref={ref}
                 className={FIELD_CLASS}
                 groups={classes.groups}
-                noClass="Choisir une classe…"
+                noClass={tClasses('choose')}
                 value={value}
                 onChange={chooseClass}
                 // Chosen before the pupils are known, a class would look empty.
@@ -103,16 +112,10 @@ function GroupFields() {
               />
             </FormControl>
             {classes.isError && (
-              <ChoicesNotLoaded
-                message="Les classes n'ont pas pu être chargées."
-                onRetry={classes.refetch}
-              />
+              <ChoicesNotLoaded message={tClasses('notLoaded')} onRetry={classes.refetch} />
             )}
             {directory.isError && !directory.data && (
-              <ChoicesNotLoaded
-                message="Les élèves n'ont pas pu être chargés."
-                onRetry={directory.refetch}
-              />
+              <ChoicesNotLoaded message={tField('studentsNotLoaded')} onRetry={directory.refetch} />
             )}
             <FormMessage />
           </FormItem>
@@ -128,7 +131,7 @@ function GroupFields() {
                 students={pupilsOf(classId)}
                 value={value}
                 onChange={onChange}
-                emptyHint="Aucun élève dans cette classe."
+                emptyHint={tClasses('noStudent')}
               />
               <FormMessage />
             </FormItem>

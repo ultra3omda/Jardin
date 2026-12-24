@@ -57,5 +57,12 @@
   "start": "Inicio",
   "end": "Fin",
   "startDate": "Fecha de inicio",
-  "endDate": "Fecha de fin"
+  "endDate": "Fecha de fin",
+  "category": "Categoría",
+  "allCategories": "Todas las categorías",
+  "allStatuses": "Todos los estados",
+  "description": "Descripción",
+  "place": "Lugar",
+  "duration": "Duración (minutos)",
+  "dateAndTime": "Fecha y hora"
 }

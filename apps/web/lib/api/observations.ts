@@ -20,16 +20,6 @@ export type ObservationCategory =
   | 'ARTISTIQUE'
   | 'AUTRE';
 
-export const OBSERVATION_CATEGORY_LABELS: Record<ObservationCategory, string> = {
-  LANGAGE: 'Langage',
-  MOTRICITE: 'Motricité',
-  SOCIAL: 'Social',
-  AUTONOMIE: 'Autonomie',
-  COGNITIF: 'Cognitif',
-  ARTISTIQUE: 'Artistique',
-  AUTRE: 'Autre',
-};
-
 export interface ObservationMediaInput {
   kind: 'PHOTO' | 'VIDEO';
   url: string;
