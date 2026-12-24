@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarRange } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Refusal } from '@/components/grades/refusal';
@@ -16,7 +17,7 @@ import { GradePeriodModal } from './_components/grade-period-modal';
 import { TermActionDialog, type TermAction } from './_components/term-action-dialog';
 import { TermsTable } from './_components/terms-table';
 
-/** Settings › Périodes: the terms of each school year. Closing one makes its marks final. */
+/** Settings, Terms: the terms of each school year. Closing one makes its marks final. */
 export default function GradePeriodsSettingsPage() {
   return useDirectionOnly() ? <TermsSettings /> : null;
 }
@@ -26,6 +27,7 @@ type OpenDialog =
   | { kind: 'act'; term: GradePeriod; action: TermAction };
 
 function TermsSettings() {
+  const t = useTranslations('terms');
   const { data, isError, refetch } = useGradePeriods();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [refusal, setRefusal] = useState<unknown>(null);
@@ -38,11 +40,11 @@ function TermsSettings() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Trimestres / Périodes de notation"
-        description="Les dates décident de la période montrée d'abord aux enseignants et aux parents."
+        title={t('title')}
+        description={t('intro')}
         actions={
           <Button variant="accent" onClick={() => open({ kind: 'edit' })}>
-            Nouveau trimestre
+            {t('new')}
           </Button>
         }
       />
@@ -57,13 +59,11 @@ function TermsSettings() {
       {data && data.items.length === 0 && (
         <EmptyState
           icon={<CalendarRange className="h-8 w-8" aria-hidden="true" />}
-          title="Aucune période"
-          description="Ajoutez les trimestres de l'année pour pouvoir saisir des notes."
+          title={t('none')}
+          description={t('noneHint')}
         />
       )}
-      {!data && isError && (
-        <ErrorRetry message="Impossible de charger les périodes." onRetry={refetch} />
-      )}
+      {!data && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
       {!data && !isError && <TableSkeleton rows={3} cols={6} />}
       {dialog?.kind === 'edit' && <GradePeriodModal term={dialog.term} onClose={close} />}
       {dialog?.kind === 'act' && (

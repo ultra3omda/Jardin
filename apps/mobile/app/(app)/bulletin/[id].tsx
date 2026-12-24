@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { ScreenHeader, colors } from '@klasso/ui-mobile';
@@ -8,6 +9,7 @@ import { useAuthStore } from '@/lib/auth/store';
 
 /** Relevé de notes d'un enfant (vue parent) : ses moyennes par période et ses bulletins émis. */
 export default function BulletinScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useAuthStore((s) => s.user?.role);
 
@@ -25,7 +27,7 @@ export default function BulletinScreen() {
         <Text
           style={{ fontSize: 15, fontWeight: '600', color: colors.ink[700], textAlign: 'center' }}
         >
-          Bulletin PDF
+          {t('reportCards.title')}
         </Text>
         <Text
           style={{
@@ -36,8 +38,7 @@ export default function BulletinScreen() {
             lineHeight: 19,
           }}
         >
-          Le bulletin officiel se génère depuis l&apos;espace direction (web). Les notes par
-          évaluation sont dans l&apos;onglet Pédagogie.
+          {t('reportCards.forStaff')}
         </Text>
       </View>
     );
@@ -48,7 +49,7 @@ export default function BulletinScreen() {
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
     >
-      <ScreenHeader title="Relevé de notes" subtitle="Résultats de votre enfant" />
+      <ScreenHeader title={t('marks.title')} subtitle={t('marks.subtitle')} />
       <ChildrenMarks studentId={id} />
       <BulletinDownloads studentId={id} />
     </ScrollView>

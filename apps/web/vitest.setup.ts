@@ -5,6 +5,32 @@
  * (toBeInTheDocument, toHaveClass, toHaveAttribute, etc.) for component tests.
  */
 import '@testing-library/jest-dom/vitest';
+import type { RenderHookOptions, RenderOptions } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { vi } from 'vitest';
+
+/**
+ * In Klasso a component is always inside the texts of a page, so it is in the tests too:
+ * `render(<Thing />)` gives it the real French sentences. `renderInLocale` picks a language.
+ */
+vi.mock('@testing-library/react', async (original) => {
+  const library = await original<typeof import('@testing-library/react')>();
+  const { insideFrench } = await import('./lib/test-utils/in-locale');
+  return {
+    ...library,
+    render: (ui: ReactNode, options?: RenderOptions) =>
+      library.render(ui, { ...options, wrapper: insideFrench(options?.wrapper) }),
+    renderHook: (hook: (props: unknown) => unknown, options?: RenderHookOptions<unknown>) =>
+      library.renderHook(hook, { ...options, wrapper: insideFrench(options?.wrapper) }),
+  };
+});
+
+/**
+ * The links and the router of the site need a mounted Next.js router. In a test a link is a
+ * plain one, without the language in its address, and the router goes nowhere: it remembers
+ * where it was sent. A test that wants something else writes its own `vi.mock` of the module.
+ */
+vi.mock('@/i18n/routing', () => import('./lib/api/__tests__/fake-navigation'));
 
 /**
  * jsdom has the <dialog> element and its `open` attribute, but none of its methods. This adds

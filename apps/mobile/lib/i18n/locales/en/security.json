@@ -1,0 +1,73 @@
+{
+  "drillCount": "{{count}} drill",
+  "drillCount_plural": "{{count}} drills",
+  "incidentCount": "{{count}} incident",
+  "incidentCount_plural": "{{count}} incidents",
+  "visitCount": "{{count}} visit",
+  "visitCount_plural": "{{count}} visits",
+  "tabs": {
+    "incidents": "Incidents",
+    "visitors": "Visitors",
+    "drills": "Drills"
+  },
+  "types": {
+    "INTRUSION": "Intrusion",
+    "THEFT": "Theft",
+    "INJURY": "Injury",
+    "FIRE": "Fire",
+    "OTHER": "Other"
+  },
+  "severities": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High"
+  },
+  "drillTypes": {
+    "FIRE": "Fire",
+    "EARTHQUAKE": "Earthquake",
+    "LOCKDOWN": "Lockdown",
+    "OTHER": "Other"
+  },
+  "status": {
+    "OPEN": "Open",
+    "RESOLVED": "Resolved"
+  },
+  "severity": "Severity",
+  "newIncident": "New incident",
+  "report": "Report",
+  "placeExample": "Playground, entrance…",
+  "whatHappened": "What happened…",
+  "searchIncident": "Search for an incident",
+  "noIncident": "No incidents",
+  "reportFirst": "Report one with “Report”.",
+  "incidentsNotLoaded": "The incidents could not be loaded.",
+  "markResolved": "Mark as resolved",
+  "resolveQuestion": "Mark as resolved?",
+  "stillOpen": "The incident is still open. {{reason}}",
+  "removeIncident": "Delete the incident “{{type}}”?",
+  "incidentLost": "The incident on {{moment}} will disappear from the safety register.",
+  "resolveInstead": "If it has been dealt with, mark it as resolved instead.",
+  "searchVisitor": "Search for a visitor",
+  "noVisitor": "No visitors",
+  "addVisitor": "Record a visit with “New visitor”.",
+  "visitorsNotLoaded": "The visitors could not be loaded.",
+  "newVisitor": "New visitor",
+  "visitorName": "Visitor's name",
+  "visitorExample": "Mrs Ben Salah",
+  "reason": "Reason",
+  "reasonExample": "Meeting with the management…",
+  "badge": "Badge number",
+  "timeIsNow": "The time of arrival is recorded by itself.",
+  "cameIn": "In {{moment}}",
+  "badgeNumber": "badge {{number}}",
+  "wentOut": "out {{moment}}",
+  "removeVisit": "Delete the visit of {{name}}?",
+  "visitLost": "The visit on {{moment}} will disappear from the visitors' register.",
+  "newDrill": "New drill",
+  "noDrill": "No drills",
+  "addDrill": "Record a drill with “New drill”.",
+  "drillsNotLoaded": "The drills could not be loaded.",
+  "minutes": "{{minutes}} min",
+  "removeDrill": "Delete the drill “{{type}}”?",
+  "drillLost": "The drill on {{moment}} will disappear from the safety register."
+}

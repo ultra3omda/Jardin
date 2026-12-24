@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { EmptyState, ErrorState, Fab, colors } from '@klasso/ui-mobile';
@@ -15,6 +16,7 @@ type Task = { kind: 'create' } | { kind: 'assign' | 'schedule'; schoolClass: Cla
 
 /** The classes of one school year, the one in progress to begin with. */
 export default function ManageClassesScreen() {
+  const { t } = useTranslation();
   const { data, isLoading, refetch } = useMyClasses(false);
   const { classes, year, years, showYear } = useClassesOfYear(data ?? []);
   const [task, setTask] = useState<Task | null>(null);
@@ -27,15 +29,12 @@ export default function ManageClassesScreen() {
         {isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
         ) : !data ? (
-          <ErrorState
-            message="Impossible de charger les classes."
-            onRetry={() => void refetch()}
-          />
+          <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void refetch()} />
         ) : classes.length === 0 ? (
           <EmptyState
             icon="school-outline"
-            title="Aucune classe"
-            description="Créez-en une avec le bouton +."
+            title={t('fields.noClass')}
+            description={t('classes.createFirst')}
           />
         ) : (
           classes.map((schoolClass) => (
@@ -49,7 +48,7 @@ export default function ManageClassesScreen() {
         )}
       </ScrollView>
 
-      <Fab label="Nouvelle classe" extended onPress={() => setTask({ kind: 'create' })} />
+      <Fab label={t('classes.new')} extended onPress={() => setTask({ kind: 'create' })} />
 
       {task?.kind === 'create' ? (
         <NewClassSheet

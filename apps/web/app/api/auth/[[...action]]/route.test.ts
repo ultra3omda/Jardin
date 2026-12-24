@@ -110,6 +110,20 @@ describe('a form sent by another site', () => {
   });
 });
 
+describe('looking an invitation up', () => {
+  it('asks the API, and gives its answer back as it is', async () => {
+    const invitation = { bound: true, organizationName: 'École des Oliviers' };
+    api.mockResolvedValue(answer(200, invitation));
+
+    const response = await post('invites/lookup');
+
+    expect(String(api.mock.lastCall![0])).toMatch(/\/api\/auth\/invites\/lookup$/);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(invitation);
+    expect(cookiesOf(response)).toBe('');
+  });
+});
+
 describe('signing out', () => {
   it('closes the session of the cookie on the API, then forgets the cookie', async () => {
     api.mockResolvedValue(new Response(null, { status: 204 }));

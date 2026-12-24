@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
+import { useUiTexts } from '../texts';
 
 interface FormSheetProps {
   visible: boolean;
@@ -16,6 +17,7 @@ interface FormSheetProps {
  * scrollable body, and an optional sticky footer. Reused by all "create" flows.
  */
 export function FormSheet({ visible, title, onClose, children, footer }: FormSheetProps) {
+  const { close } = useUiTexts();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(15,20,25,0.4)', justifyContent: 'flex-end' }}>
@@ -41,11 +43,11 @@ export function FormSheet({ visible, title, onClose, children, footer }: FormShe
                 paddingHorizontal: 16,
                 paddingBottom: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: colors.paper[100],
+                borderBottomColor: colors.line,
               }}
             >
               <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink[900] }}>{title}</Text>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={8}>
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={close} hitSlop={8}>
                 <Ionicons name="close" size={24} color={colors.ink[500]} />
               </Pressable>
             </View>
@@ -63,7 +65,7 @@ export function FormSheet({ visible, title, onClose, children, footer }: FormShe
                   padding: 16,
                   paddingBottom: Platform.OS === 'ios' ? 28 : 16,
                   borderTopWidth: 1,
-                  borderTopColor: colors.paper[100],
+                  borderTopColor: colors.line,
                 }}
               >
                 {footer}

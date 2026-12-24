@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { ListPagination } from '@/components/crud/list-pagination';
 import { ResourceListPage, type ResourceListPageProps } from '@/components/crud/resource-list-page';
 import { Input } from '@/components/ui/input';
@@ -12,8 +14,8 @@ export interface SearchableListProps<T> extends Omit<
   'isLoading' | 'isError' | 'isEmpty' | 'onRetry'
 > {
   list: PagedList<T>;
-  /** What is counted: `['dossier', 'dossiers']`. */
-  counted: readonly [one: string, many: string];
+  /** Says how many there are, as the language counts them: « 12 dossiers ». */
+  counted: (total: number) => string;
   /** Name of the search field; left out, the list has none. */
   searchLabel?: string;
 }
@@ -33,13 +35,13 @@ export function SearchableList<T>({
   children,
   ...page
 }: SearchableListProps<T>) {
-  const noun = counted[list.total > 1 ? 1 : 0];
+  const t = useTranslations('common');
   const isSearching = list.search !== '';
   const empty = isSearching
     ? {
-        emptyTitle: `Aucun résultat pour « ${list.search} »`,
-        emptyDescription: "Vérifiez l'orthographe, ou cherchez seulement une partie du nom.",
-        emptyAction: { label: 'Effacer la recherche', onClick: () => list.onType('') },
+        emptyTitle: t('noResultFor', { text: list.search }),
+        emptyDescription: t('checkSpelling'),
+        emptyAction: { label: t('clearSearch'), onClick: () => list.onType('') },
       }
     : { emptyTitle, emptyDescription, emptyAction };
 
@@ -61,10 +63,7 @@ export function SearchableList<T>({
                 className="sm:w-64"
               />
               <p role="status" className="sr-only">
-                {isSearching &&
-                  !list.isStale &&
-                  !list.isLoading &&
-                  `Résultat : ${list.total} ${noun}`}
+                {isSearching && !list.isStale && !list.isLoading && counted(list.total)}
               </p>
             </>
           )}
@@ -83,7 +82,7 @@ export function SearchableList<T>({
         page={list.page}
         pageSize={list.pageSize}
         total={list.total}
-        noun={noun}
+        counted={counted(list.total)}
         onPage={list.onPage}
       />
     </ResourceListPage>

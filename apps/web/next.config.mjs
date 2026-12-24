@@ -5,7 +5,7 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { buildSecurityHeaders, isHttpsDeployment } from './security-headers.mjs';
 
 // V0 — i18n. Bilingual FR/AR via /fr and /ar sub-paths (next-intl middleware).
-const withNextIntl = createNextIntlPlugin('./i18n.ts');
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 // Monorepo root: lets the standalone output trace files hoisted to the
 // workspace root (pnpm) and the `@ecole-saas/shared` package.

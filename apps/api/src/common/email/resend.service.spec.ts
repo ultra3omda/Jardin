@@ -6,6 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import { ResendService, type SendEmailOptions } from './resend.service';
 
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
+
+/** A service that never answers: only the time limit ends the wait. */
+function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+}
+
 const MAIL: SendEmailOptions = {
   tenantId: 'school-1',
   kind: 'notification',
@@ -63,6 +72,12 @@ describe('ResendService', () => {
     expect(sent.text).toContain('Bonjour Leila');
   });
 
+  it('gives up on a provider that does not answer', async () => {
+    fetchMock.mockImplementation(neverAnswers);
+
+    expect(await service.send(MAIL)).toMatchObject({ success: false });
+  });
+
   it('sends nothing for a demo school', async () => {
     isDemo.mockResolvedValue(true);
 
@@ -74,6 +89,21 @@ describe('ResendService', () => {
     expect(isDemo).toHaveBeenCalledWith('school-1');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(['parent-7f3a@import.invalid', 'parent-0000@import.klasso.tn'])(
+    'sends nothing to an address nobody can read (%s)',
+    async (to) => {
+      expect(await service.send({ ...MAIL, to })).toEqual({
+        success: false,
+        skipped: true,
+        error: 'NO_REAL_ADDRESS',
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(logs()).toContain('notification');
+      expect(logs()).not.toContain(to);
+    },
+  );
 
   it('sends nothing when it cannot tell whether the school is a demo', async () => {
     isDemo.mockRejectedValue(new Error('connection lost'));

@@ -1,0 +1,13 @@
+{
+  "title": "Código de tu centro",
+  "subtitle": "Te lo ha dado tu centro. La página de acceso muestra entonces su nombre y sus colores.",
+  "code": "Código del centro",
+  "placeholder": "p. ej.: mi-escuela",
+  "continue": "Continuar",
+  "withoutCode": "Iniciar sesión sin código",
+  "demo": "Centros de demostración",
+  "demo-ecole": "Escuela primaria",
+  "demo-maternelle": "Jardín de infancia",
+  "errorNotFound": "Ningún centro tiene este código. Compruébalo o inicia sesión sin código.",
+  "errorNetwork": "No se puede acceder a Klasso. Comprueba tu conexión a internet e inténtalo de nuevo."
+}

@@ -36,6 +36,7 @@ export async function POST(request: NextRequest, ctx: Context): Promise<NextResp
       return proxyLogout(request);
     // V1.5 — public endpoints (no cookie, no upstream auth required)
     case 'email/verify':
+    case 'invites/lookup':
     case 'password/forgot':
     case 'password/reset':
       return proxyPassthroughPost(request, action, false);
@@ -163,7 +164,7 @@ async function forwardJson(upstream: Response): Promise<NextResponse> {
 
 /**
  * Generic body+optional-Bearer passthrough for endpoints that don't touch
- * the refresh cookie (V1.5: email verify/resend, password forgot/reset).
+ * the refresh cookie (email verify/resend, invitation lookup, password forgot/reset).
  * The request body is forwarded verbatim; the Authorization header is only
  * forwarded when `requireAuth` is true.
  */

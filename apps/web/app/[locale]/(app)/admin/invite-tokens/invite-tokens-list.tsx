@@ -1,162 +1,155 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { Mail } from 'lucide-react';
 import { useState } from 'react';
 
-import { Mail } from 'lucide-react';
-
-import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
+import { ConfirmAction } from '@/components/crud/confirm-action';
+import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/routing';
 import {
   listInviteTokens,
   revokeInviteToken,
   type InviteToken,
   type InviteTokenStatus,
 } from '@/lib/api/admin-invite-tokens';
+import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { formatEventDay } from '@/lib/ui/format-day';
+
 import { CreateInviteModal } from './_components/create-invite-modal';
 
-const ROLE_LABELS: Record<string, string> = {
-  SCHOOL_ADMIN: 'Admin école',
-  TEACHER: 'Enseignant',
-  PARENT: 'Parent',
-  STAFF: 'Personnel',
+const STATUS_BADGE: Record<InviteTokenStatus, { label: string; tone: string }> = {
+  pending: { label: 'En attente', tone: 'bg-amber-100 text-amber-800' },
+  consumed: { label: 'Utilisée', tone: 'bg-emerald-100 text-emerald-800' },
+  expired: { label: 'Expirée', tone: 'bg-muted text-muted-foreground' },
 };
 
-const STATUS_BADGE: Record<InviteTokenStatus, { label: string; className: string }> = {
-  consumed: { label: 'Utilisé', className: 'bg-gray-100 text-gray-600' },
-  pending: { label: 'Actif', className: 'bg-emerald-100 text-emerald-700' },
-  expired: { label: 'Expiré', className: 'bg-rose-100 text-rose-700' },
-};
+const addressOf = (invite: InviteToken) => invite.invitedEmail ?? 'Toute adresse';
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-/**
- * Table of invite tokens for the /admin/invite-tokens page.
- */
+/** Every link that lets somebody direct a school, those sent from the page of a school too. */
 export function InviteTokensList() {
   const accessToken = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-
-  const [showCreateModal, setShowCreateModal] = useState(false);
-
-  const { data, isLoading } = useQuery({
+  const [isCreating, setIsCreating] = useState(false);
+  const [toRevoke, setToRevoke] = useState<InviteToken | null>(null);
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'invite-tokens'],
-    queryFn: () => listInviteTokens(accessToken!),
+    queryFn: () => listInviteTokens(requireToken(accessToken)),
     enabled: !!accessToken,
   });
-
-  const revokeMut = useMutation({
-    mutationFn: (id: string) => revokeInviteToken(accessToken!, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'invite-tokens'] }),
-  });
-
-  if (isLoading) {
-    return <TableSkeleton rows={5} cols={6} />;
-  }
-
-  // On API error (e.g. demo mode without a reachable backend) fall through to
-  // the friendly empty state below instead of a red banner over the page.
-  const tokens: InviteToken[] = data ?? [];
+  const invites = data ?? [];
 
   return (
-    <>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          + Créer une invitation
-        </button>
-      </div>
-
-      {tokens.length === 0 ? (
-        <EmptyState
-          icon={<Mail className="h-8 w-8" aria-hidden="true" />}
-          title="Aucune invitation"
-          description="Créez un token d'invitation pour un nouvel utilisateur."
-          action={{ label: 'Créer une invitation', onClick: () => setShowCreateModal(true) }}
+    <ResourceListPage
+      title="Invitations"
+      description="Les liens envoyés pour diriger une école, ou pour en créer une."
+      action={
+        <Button type="button" variant="accent" onClick={() => setIsCreating(true)}>
+          Inviter à créer une école
+        </Button>
+      }
+      isLoading={isLoading}
+      isError={isError}
+      isEmpty={invites.length === 0}
+      onRetry={() => void refetch()}
+      errorMessage="Impossible de charger les invitations."
+      emptyTitle="Aucune invitation"
+      emptyDescription="Les invitations envoyées aux directeurs apparaîtront ici."
+      emptyIcon={<Mail className="h-8 w-8" aria-hidden="true" />}
+      skeletonCols={6}
+    >
+      <InvitesTable invites={invites} onRevoke={setToRevoke} />
+      {isCreating && <CreateInviteModal onClose={() => setIsCreating(false)} />}
+      {toRevoke && (
+        <ConfirmAction
+          title="Révoquer cette invitation ?"
+          description={`Le lien envoyé à ${addressOf(toRevoke)} ne fonctionnera plus.`}
+          confirmLabel="Révoquer"
+          destructive
+          action={(token) => revokeInviteToken(token, toRevoke.id)}
+          refresh={['admin']}
+          done="Invitation révoquée."
+          onClose={() => setToRevoke(null)}
         />
-      ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-muted/50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Email
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Rôle
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Créé le
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Expire le
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Statut
-                </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {tokens.map((token) => {
-                const badge = STATUS_BADGE[token.status];
-                return (
-                  <tr key={token.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 text-sm">
-                      {token.invitedEmail ?? 'Toute adresse'}
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      {ROLE_LABELS[token.intendedRole] ?? token.intendedRole}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {formatDate(token.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {formatDate(token.expiresAt)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {token.status === 'pending' && (
-                        <button
-                          type="button"
-                          onClick={() => revokeMut.mutate(token.id)}
-                          disabled={revokeMut.isPending}
-                          className="text-sm font-medium text-rose-600 hover:underline disabled:opacity-50"
-                          aria-label={`Révoquer l'invitation${token.invitedEmail ? ` de ${token.invitedEmail}` : ''}`}
-                        >
-                          Révoquer
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
       )}
+    </ResourceListPage>
+  );
+}
 
-      {showCreateModal && (
-        <CreateInviteModal onClose={() => setShowCreateModal(false)} />
-      )}
-    </>
+interface InvitesTableProps {
+  invites: InviteToken[];
+  onRevoke: (invite: InviteToken) => void;
+}
+
+function InvitesTable({ invites, onRevoke }: InvitesTableProps) {
+  return (
+    <div className="relative overflow-x-auto rounded-lg border bg-card">
+      <table className="min-w-full divide-y divide-border">
+        <thead className="bg-muted/50">
+          <tr>
+            <Th>Adresse</Th>
+            <Th>École</Th>
+            <Th>Créée le</Th>
+            <Th>Expire le</Th>
+            <Th>État</Th>
+            <Th>
+              <span className="sr-only">Actions</span>
+            </Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border text-sm">
+          {invites.map((invite) => (
+            <InviteRow key={invite.id} invite={invite} onRevoke={() => onRevoke(invite)} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function InviteRow({ invite, onRevoke }: { invite: InviteToken; onRevoke: () => void }) {
+  const { label, tone } = STATUS_BADGE[invite.status];
+  return (
+    <tr className="hover:bg-muted/30">
+      <td className="px-4 py-3">{addressOf(invite)}</td>
+      <td className="px-4 py-3">
+        {invite.tenantId ? (
+          <Link
+            href={`/admin/tenants/${invite.tenantId}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {invite.organizationName}
+          </Link>
+        ) : (
+          <span className="text-muted-foreground">École à créer</span>
+        )}
+      </td>
+      <td className="px-4 py-3 text-muted-foreground">{formatEventDay(invite.createdAt)}</td>
+      <td className="px-4 py-3 text-muted-foreground">{formatEventDay(invite.expiresAt)}</td>
+      <td className="px-4 py-3">
+        <span
+          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}
+        >
+          {label}
+        </span>
+      </td>
+      <td className="px-4 py-3 text-end">
+        {invite.status === 'pending' && (
+          <Button type="button" variant="outline" size="sm" onClick={onRevoke}>
+            Révoquer
+            <span className="sr-only"> l&apos;invitation de {addressOf(invite)}</span>
+          </Button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function Th({ children }: { children: React.ReactNode }) {
+  return (
+    <th scope="col" className="px-4 py-3 text-start text-xs font-semibold text-muted-foreground">
+      {children}
+    </th>
   );
 }

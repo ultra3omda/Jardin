@@ -7,7 +7,7 @@ import { browserTab } from '@/lib/api/__tests__/fake-school-api';
 import { fakeApi, jsonAnswer, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import ProfilePage from './page';
 

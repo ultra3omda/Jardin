@@ -37,7 +37,7 @@ export default function NewConversationScreen() {
       ) : null}
       <SearchableList
         list={contacts}
-        counted={['personne', 'personnes']}
+        counted={(count) => `${count} ${count > 1 ? 'personnes' : 'personne'}`}
         searchLabel="Rechercher une personne ou un enfant"
         empty={{
           icon: 'people-outline',

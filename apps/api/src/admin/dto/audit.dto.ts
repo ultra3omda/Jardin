@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsISO8601, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class AuditQueryDto {
   @ApiPropertyOptional({ description: 'Filtre sur le nom de l’action (contient)' })
@@ -15,7 +15,10 @@ export class AuditQueryDto {
   @MaxLength(120)
   resource?: string;
 
-  @ApiPropertyOptional({ description: 'Filtre par établissement (tenantId)' })
+  @ApiPropertyOptional({
+    description:
+      'Filtre par établissement (tenantId), y compris ce que Klasso et les commerciaux y ont fait',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(64)
@@ -27,14 +30,29 @@ export class AuditQueryDto {
   @MaxLength(64)
   userId?: string;
 
-  @ApiPropertyOptional({ description: 'Borne basse de date (ISO 8601)' })
+  @ApiPropertyOptional({ description: 'Filtre par acteur : mots de son nom ou de son adresse' })
   @IsOptional()
-  @IsISO8601()
+  @IsString()
+  @MaxLength(120)
+  actor?: string;
+
+  @ApiPropertyOptional({
+    enum: ['true', 'false'],
+    default: 'false',
+    description: 'Montre aussi les écoles de démonstration, ouvertes au public',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeDemo?: string;
+
+  @ApiPropertyOptional({ description: 'Depuis ce jour (YYYY-MM-DD, à Tunis) ou cet instant' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
   from?: string;
 
-  @ApiPropertyOptional({ description: 'Borne haute de date (ISO 8601)' })
+  @ApiPropertyOptional({ description: 'Jusqu’à ce jour compris, ou cet instant' })
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({ strict: true })
   to?: string;
 
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -56,13 +74,21 @@ export class AuditEntryDto {
   @ApiProperty() id!: string;
   @ApiProperty() action!: string;
   @ApiProperty() resource!: string;
-  @ApiPropertyOptional({ nullable: true }) tenantId!: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'The school it was about' })
+  tenantId!: string | null;
   @ApiPropertyOptional({ nullable: true }) tenantSlug!: string | null;
   @ApiPropertyOptional({ nullable: true }) tenantName!: string | null;
+  @ApiProperty({ description: 'Done in a school of demonstration' }) isDemo!: boolean;
   @ApiPropertyOptional({ nullable: true }) userId!: string | null;
   @ApiPropertyOptional({ nullable: true }) userEmail!: string | null;
   @ApiPropertyOptional({ nullable: true }) ip!: string | null;
-  @ApiPropertyOptional({ nullable: true, type: Object }) metadata!: unknown;
+  @ApiProperty({ type: Object, description: 'Long lists are shortened' }) metadata!: object;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'number' },
+    description: 'How long the shortened lists were, by the way to them',
+  })
+  listLengths!: Record<string, number>;
   @ApiProperty() createdAt!: string;
 }
 

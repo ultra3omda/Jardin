@@ -1,0 +1,3 @@
+{
+  "assignmentCount": "{count, plural, one {{count} affectation} other {{count} affectations}}"
+}

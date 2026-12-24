@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -14,6 +15,7 @@ interface MarkLineProps {
 
 /** One pupil of the sheet: their mark, and why it is not saved when it is not. */
 export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
+  const { t } = useTranslation();
   const { pupil, saved, message } = row;
   return (
     <View
@@ -21,7 +23,7 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: message ? colors.status.danger500 : colors.paper[100],
+        borderColor: message ? colors.danger : colors.line,
         paddingVertical: 10,
         paddingHorizontal: 12,
         marginBottom: 8,
@@ -31,7 +33,7 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 15, color: colors.ink[900] }}>{pupilName(pupil)}</Text>
           {pupil.leftClass ? (
-            <Text style={{ fontSize: 12, color: colors.ink[500] }}>A quitté la classe</Text>
+            <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('marks.leftClass')}</Text>
           ) : null}
         </View>
         {canEdit ? (
@@ -55,6 +57,7 @@ export function MarkLine({ row, maxScore, canEdit, onType }: MarkLineProps) {
 }
 
 function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
+  const { t } = useTranslation();
   const { pupil, text, message } = row;
   return (
     <>
@@ -64,13 +67,13 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
         keyboardType="decimal-pad"
         placeholder="—"
         placeholderTextColor={colors.ink[500]}
-        accessibilityLabel={`Note de ${pupil.firstName} ${pupil.lastName}`}
+        accessibilityLabel={t('marks.ofPupil', { name: `${pupil.firstName} ${pupil.lastName}` })}
         accessibilityHint={message ?? undefined}
         style={{
           width: 64,
           height: 44,
           borderWidth: 1,
-          borderColor: message ? colors.status.danger500 : colors.line,
+          borderColor: message ? colors.danger : colors.line,
           borderRadius: radius.md,
           textAlign: 'center',
           fontSize: 15,

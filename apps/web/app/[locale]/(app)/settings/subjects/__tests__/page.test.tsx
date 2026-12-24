@@ -59,13 +59,13 @@ describe('the subjects of a school', () => {
     open();
 
     expect(await screen.findByRole('row', { name: /Calcul/ })).toHaveTextContent('CPCE14');
-    expect(screen.getByRole('button', { name: 'Archiver Calcul' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Supprimer Calcul' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Supprimer Dessin' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Archiver Dessin' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Archiver : Calcul' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Supprimer : Calcul' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Supprimer : Dessin' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Archiver : Dessin' })).not.toBeInTheDocument();
     const archived = within(screen.getByRole('region', { name: 'Matières archivées' }));
     expect(archived.getByText('Latin')).toBeInTheDocument();
-    expect(archived.getByRole('button', { name: 'Restaurer Latin' })).toBeInTheDocument();
+    expect(archived.getByRole('button', { name: 'Restaurer : Latin' })).toBeInTheDocument();
     expect(requested).toEqual([`${LIST}?includeArchived=true`]);
   });
 
@@ -76,14 +76,14 @@ describe('the subjects of a school', () => {
     });
     const user = open();
 
-    await press(user, 'Archiver Calcul');
+    await press(user, 'Archiver : Calcul');
     const question = within(screen.getByRole('dialog'));
     expect(question.getByText(/Ses notes sont gardées/)).toBeInTheDocument();
     expect(sent).toEqual([]);
     await user.click(question.getByRole('button', { name: 'Archiver' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    await press(user, 'Restaurer Latin');
+    await press(user, 'Restaurer : Latin');
     await waitFor(() =>
       expect(sent.map(({ path, body }) => [path, body])).toEqual([
         ['/api/subjects/m1', { archived: true }],
@@ -98,7 +98,7 @@ describe('the subjects of a school', () => {
     });
     const user = open();
 
-    await press(user, 'Supprimer Dessin');
+    await press(user, 'Supprimer : Dessin');
     expect(sent).toEqual([]);
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Supprimer' }));
 
@@ -135,10 +135,10 @@ describe('the subject form', () => {
     fakeGradebook(withSubjects());
     const user = open();
 
-    await press(user, 'Modifier Calcul');
+    await press(user, 'Modifier : Calcul');
     expect(levels()).toHaveValue('CP, CE1');
     await press(user, 'Annuler');
-    await press(user, 'Modifier Histoire');
+    await press(user, 'Modifier : Histoire');
     expect(levels()).toHaveValue('CM1, CM2');
     await press(user, 'Annuler');
     await press(user, 'Nouvelle matière');
@@ -176,7 +176,7 @@ describe('the subject form', () => {
     });
     const user = open();
 
-    await press(user, 'Modifier Dessin');
+    await press(user, 'Modifier : Dessin');
     await user.clear(screen.getByLabelText(/Nom/));
     await user.type(screen.getByLabelText(/Nom/), 'Calcul');
     await press(user, 'Enregistrer');
@@ -194,8 +194,11 @@ describe('the subject form', () => {
     await user.type(screen.getByLabelText(/Coefficient/), '12');
     await press(user, 'Créer');
 
-    expect(await screen.findByText('Donnez un nom à la matière.')).toBeInTheDocument();
-    expect(screen.getByText('Le coefficient va de 1 à 10.')).toBeInTheDocument();
+    await screen.findAllByRole('alert');
+    expect(screen.getByLabelText(/Nom/)).toHaveAccessibleDescription('Ce champ est obligatoire.');
+    expect(screen.getByLabelText(/Coefficient/)).toHaveAccessibleDescription(
+      /Écrivez 10 ou moins\./,
+    );
     expect(sent).toEqual([]);
   });
 });

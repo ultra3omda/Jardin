@@ -1,9 +1,10 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
-import { compareByName, matchesName } from '../../students/student-name-search';
-import { CURRENT_PUPIL } from './current-pupil';
+import { compareByName } from '../../students/student-name-search';
+import { CURRENT_STUDENT } from '../../students/student-roster';
 import { pageOfIds, type PageDto, type PageQueryDto, type PupilListQueryDto } from './list-page';
 
 /** What a list says of a pupil: never the whole row, which holds medical notes. */
@@ -21,7 +22,7 @@ export const fullName = (pupil: PupilName): string => `${pupil.firstName} ${pupi
 
 interface PupilFilter {
   studentId?: { in: string[] };
-  student?: typeof CURRENT_PUPIL;
+  student?: typeof CURRENT_STUDENT;
 }
 
 /**
@@ -37,14 +38,14 @@ export async function pupilFilter(
   const tenantId = user.tenantId!;
   const { studentId } = query;
   const search = query.search?.trim();
-  const isSought = (pupil: PupilName): boolean => !search || matchesName(fullName(pupil), search);
+  const isSought = (pupil: PupilName): boolean => !search || matchesSearch(fullName(pupil), search);
 
   if (user.role === UserRole.PARENT) {
     const links = await db.parentStudent.findMany({
       where: {
         tenantId,
         parentUserId: user.id,
-        student: CURRENT_PUPIL,
+        student: CURRENT_STUDENT,
         ...(studentId ? { studentId } : {}),
       },
       select: { studentId: true, student: { select: PUPIL_NAME } },
@@ -53,11 +54,11 @@ export async function pupilFilter(
       studentId: { in: links.filter((l) => isSought(l.student)).map((l) => l.studentId) },
     };
   }
-  if (!search) return studentId ? { studentId: { in: [studentId] } } : { student: CURRENT_PUPIL };
+  if (!search) return studentId ? { studentId: { in: [studentId] } } : { student: CURRENT_STUDENT };
 
   // Matched here rather than in SQL: ILIKE does not see through accents.
   const pupils = await db.student.findMany({
-    where: { tenantId, ...(studentId ? { id: studentId } : CURRENT_PUPIL) },
+    where: { tenantId, ...(studentId ? { id: studentId } : CURRENT_STUDENT) },
     select: { id: true, ...PUPIL_NAME },
   });
   return { studentId: { in: pupils.filter(isSought).map((pupil) => pupil.id) } };

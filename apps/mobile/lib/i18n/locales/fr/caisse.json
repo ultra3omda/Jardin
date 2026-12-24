@@ -1,0 +1,35 @@
+{
+  "onlyStaff": "La caisse est réservée à la direction et au personnel.",
+  "notLoaded": "Impossible de charger la caisse.",
+  "none": "Aucune caisse ouverte",
+  "noneText": "Ouvrez la caisse du jour pour enregistrer les mouvements.",
+  "open": "Ouvrir la caisse",
+  "isOpen": "Caisse ouverte",
+  "inDinars": "{{label}} (TND)",
+  "float": "Fonds d'ouverture",
+  "floatHint": "L'argent présent en caisse au début de la journée.",
+  "kinds": {
+    "INCOME": "Encaissement",
+    "EXPENSE": "Décaissement"
+  },
+  "totals": {
+    "INCOME": "Encaissements",
+    "EXPENSE": "Décaissements"
+  },
+  "expected": "Solde attendu",
+  "movements": "Mouvements ({{number}})",
+  "noMovement": "Aucun mouvement enregistré pour le moment.",
+  "add": "Ajouter le mouvement",
+  "newMovement": "Ajouter un mouvement",
+  "label": "Libellé",
+  "labelExample": "Vente de goûters",
+  "close": "Clôturer la caisse",
+  "counted": "Montant compté",
+  "countedHint": "Tapez le total de l'argent réellement compté en caisse.",
+  "closed": "Caisse clôturée",
+  "closedText": "Le détail figure ci-dessus.",
+  "balanced": "Le compte est juste",
+  "over": "Excédent : {{amount}}",
+  "short": "Manquant : {{amount}}",
+  "comparison": "Attendu : {{expected}}. Compté : {{counted}}."
+}

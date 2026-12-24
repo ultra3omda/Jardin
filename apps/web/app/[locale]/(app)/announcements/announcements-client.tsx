@@ -1,6 +1,7 @@
 'use client';
 
 import { Megaphone } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ConfirmAction } from '@/components/crud/confirm-action';
@@ -91,6 +92,7 @@ interface ListProps {
 }
 
 function Announcements({ list, actionsOf }: ListProps): JSX.Element {
+  const t = useTranslations('announcements');
   if (list.isLoading) {
     return (
       <div
@@ -131,7 +133,7 @@ function Announcements({ list, actionsOf }: ListProps): JSX.Element {
           />
         ))}
       </div>
-      <ListPagination {...list} noun={list.total > 1 ? 'annonces' : 'annonce'} />
+      <ListPagination {...list} counted={t('count', { count: list.total })} />
     </>
   );
 }

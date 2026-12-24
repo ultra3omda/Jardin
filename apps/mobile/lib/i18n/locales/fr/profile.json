@@ -1,0 +1,31 @@
+{
+  "account": "Informations du compte",
+  "email": "Email",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "role": "Rôle",
+  "roles": {
+    "SCHOOL_ADMIN": "Direction",
+    "TEACHER": "Enseignant",
+    "PARENT": "Parent",
+    "STAFF": "Personnel",
+    "SUPER_ADMIN": "Super administrateur",
+    "COMMERCIAL": "Commercial"
+  },
+  "school": "Établissement",
+  "schoolLogo": "Logo de {{name}}",
+  "schoolTypes": {
+    "KINDERGARTEN": "Jardin d'enfants",
+    "PRIMARY_SCHOOL": "École primaire",
+    "MIXED": "Jardin d'enfants et école primaire"
+  },
+  "schoolCode": "Code : {{code}}",
+  "language": "Langue",
+  "restart": {
+    "title": "Redémarrage requis",
+    "text": "Fermez l'application, puis rouvrez-la : la page se lira alors dans le sens de cette langue."
+  },
+  "signOutTitle": "Déconnexion",
+  "signOutQuestion": "Voulez-vous vraiment vous déconnecter ?",
+  "version": "Klasso, version {{version}}"
+}

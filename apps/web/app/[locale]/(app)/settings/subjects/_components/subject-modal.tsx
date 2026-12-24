@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -11,6 +11,7 @@ import { useCreateSubject, useUpdateSubject, type SchoolSubject } from '@/lib/ap
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
 import { levelsOf, subjectSchema, type SubjectValues } from '@/lib/validation/gradebook.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface SubjectModalProps {
   /** The one to correct; a new one without it. */
@@ -19,13 +20,14 @@ interface SubjectModalProps {
 }
 
 function useSubjectForm({ subject, onClose }: SubjectModalProps) {
+  const t = useTranslations('subjects');
   const create = useCreateSubject();
   const update = useUpdateSubject();
   const { isPending, error } = subject ? update : create;
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const form = useForm<SubjectValues>({
-    resolver: zodResolver(subjectSchema),
+    resolver: useSchemaResolver(subjectSchema),
     defaultValues: {
       name: subject?.name ?? '',
       emoji: subject?.emoji ?? '',
@@ -41,21 +43,23 @@ function useSubjectForm({ subject, onClose }: SubjectModalProps) {
   });
   const save = form.handleSubmit((values) => {
     const input = { ...values, levels: levelsOf(values.levels) };
-    if (subject) update.mutate({ id: subject.id, ...input }, then('Matière modifiée.'));
-    else create.mutate(input, then('Matière créée.'));
+    if (subject) update.mutate({ id: subject.id, ...input }, then(t('saved')));
+    else create.mutate(input, then(t('created')));
   });
   return { form, save, isSaving: isPending, error: error && errorMessage(error) };
 }
 
 /** Adds or corrects a subject. Mounted only while it is open: it starts from this subject. */
 export function SubjectModal(props: SubjectModalProps): JSX.Element {
+  const t = useTranslations('subjects');
+  const tCommon = useTranslations('common');
   const { subject, onClose } = props;
   const { form, save, isSaving, error } = useSubjectForm(props);
 
   return (
     <Modal
       open
-      title={subject ? `Modifier « ${subject.name} »` : 'Nouvelle matière'}
+      title={subject ? t('editTitle', { name: subject.name }) : t('new')}
       onClose={onClose}
       dismissible={!form.formState.isDirty}
     >
@@ -68,10 +72,10 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Enregistrement…' : subject ? 'Enregistrer' : 'Créer'}
+            {tCommon(isSaving ? 'saving' : subject ? 'save' : 'create')}
           </Button>
         </ModalActions>
       </form>
@@ -80,19 +84,21 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
 }
 
 function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.Element {
+  const t = useTranslations('subjects');
+  const tField = useTranslations('fields');
   const { register } = form;
   const { errors } = form.formState;
   return (
     <>
-      <FormField label="Nom" error={errors.name?.message}>
-        <Input id="subject-name" required placeholder="Mathématiques" {...register('name')} />
+      <FormField label={tField('name')} error={errors.name?.message}>
+        <Input id="subject-name" required placeholder={t('nameExample')} {...register('name')} />
       </FormField>
-      <FormField label="Emoji" hint="Facultatif." error={errors.emoji?.message}>
+      <FormField label={t('emoji')} hint={t('emojiHint')} error={errors.emoji?.message}>
         <Input id="subject-emoji" placeholder="📐" {...register('emoji')} />
       </FormField>
       <FormField
-        label="Coefficient"
-        hint="De 1 à 10. Il s'applique aux moyennes et aux prochains bulletins."
+        label={t('coefficient')}
+        hint={t('coefficientHint')}
         error={errors.coefficient?.message}
       >
         <Input
@@ -105,12 +111,8 @@ function SubjectFields({ form }: { form: UseFormReturn<SubjectValues> }): JSX.El
           {...register('coefficient', { valueAsNumber: true })}
         />
       </FormField>
-      <FormField
-        label="Niveaux concernés"
-        hint="Séparés par des virgules. Laissez vide pour tous les niveaux."
-        error={errors.levels?.message}
-      >
-        <Input id="subject-levels" placeholder="CP, CE1, CE2" {...register('levels')} />
+      <FormField label={t('levelsField')} hint={t('levelsHint')} error={errors.levels?.message}>
+        <Input id="subject-levels" placeholder={t('levelsExample')} {...register('levels')} />
       </FormField>
     </>
   );

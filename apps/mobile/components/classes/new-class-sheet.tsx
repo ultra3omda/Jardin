@@ -1,6 +1,7 @@
 import { schoolYearFrom } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
@@ -15,6 +16,7 @@ interface NewClassSheetProps {
 
 /** Creates a class, in the school year in progress unless the next one is chosen. */
 export function NewClassSheet({ onClose, onCreated }: NewClassSheetProps) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const currentYear = useCurrentSchoolYear();
   const nextYear = schoolYearFrom(currentYear, 1);
@@ -33,8 +35,8 @@ export function NewClassSheet({ onClose, onCreated }: NewClassSheetProps) {
 
   function submit() {
     const found = {
-      ...(!name.trim() && { name: 'Nom requis' }),
-      ...(!level.trim() && { level: 'Niveau requis' }),
+      ...(!name.trim() && { name: t('fields.needed.name') }),
+      ...(!level.trim() && { level: t('fields.needed.level') }),
     };
     setErrors(found);
     if (Object.keys(found).length === 0) create.mutate();
@@ -43,11 +45,11 @@ export function NewClassSheet({ onClose, onCreated }: NewClassSheetProps) {
   return (
     <FormSheet
       visible
-      title="Nouvelle classe"
+      title={t('classes.new')}
       onClose={onClose}
       footer={
         <SheetButtons
-          label="Créer"
+          label={t('common.create')}
           onSubmit={submit}
           isSubmitting={create.isPending}
           onClose={onClose}
@@ -55,29 +57,29 @@ export function NewClassSheet({ onClose, onCreated }: NewClassSheetProps) {
       }
     >
       <FormField
-        label="Nom"
+        label={t('fields.name')}
         required
         value={name}
         onChangeText={setName}
         error={errors.name}
-        placeholder="CP-A"
+        placeholder={t('classes.nameExample')}
       />
       <FormField
-        label="Niveau"
+        label={t('fields.level')}
         required
         value={level}
         onChangeText={setLevel}
         error={errors.level}
-        placeholder="CP"
+        placeholder={t('classes.levelExample')}
       />
       <Picker
-        label="Année scolaire"
+        label={t('fields.schoolYear')}
         required
         value={schoolYear}
         onChange={setSchoolYear}
         options={[
-          { value: currentYear, label: `${currentYear} (en cours)` },
-          { value: nextYear, label: `${nextYear} (à venir)` },
+          { value: currentYear, label: t('classes.currentYear', { year: currentYear }) },
+          { value: nextYear, label: t('classes.nextYear', { year: nextYear }) },
         ]}
       />
       <Refusal error={create.error} />

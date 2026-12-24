@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -41,6 +42,7 @@ function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
 }
 
 export function MenusSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('canteen');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -92,7 +94,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         description="Menus servis par date."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un menu</Button> : undefined}
         list={list}
-        counted={['menu', 'menus']}
+        counted={(count) => t('menuCount', { count })}
         errorMessage="Impossible de charger les menus."
         emptyTitle="Aucun menu"
         emptyDescription="Les menus de la cantine apparaîtront ici."

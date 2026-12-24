@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/lib/api/api-error';
 import { errorMessage, type ErrorTexts } from '@/lib/api/error-message';
-import ar from '@/messages/ar.json';
-import en from '@/messages/en.json';
-import es from '@/messages/es.json';
-import fr from '@/messages/fr.json';
+import ar from '@/messages/ar/index';
+import en from '@/messages/en/index';
+import es from '@/messages/es/index';
+import fr from '@/messages/fr/index';
 
 /** What the server refuses on the screens of pupils and classes, always in the same words. */
 const REFUSALS: [status: number, code: string][] = [

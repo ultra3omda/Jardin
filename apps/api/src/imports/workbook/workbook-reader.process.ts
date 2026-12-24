@@ -7,8 +7,9 @@
 import { existsSync, writeFileSync } from 'node:fs';
 
 import { assertArchiveFits } from './archive-size';
-import { readFirstSheet, type Line } from './first-sheet';
+import { readFirstSheet, type Sheet } from './first-sheet';
 import { TooHeavyError } from './too-heavy.error';
+import { UnreadableCellsError } from './unreadable-cells.error';
 
 /** Many times what the longest list allowed takes, pictures and styles included. */
 const MAX_OPENED_BYTES = 64 * 1024 * 1024;
@@ -22,13 +23,19 @@ export interface Question {
   maxLines: number;
 }
 
-export type Answer = { lines: Line[] } | { refusal: 'too-heavy' | 'unreadable' };
+export type Answer =
+  | { sheet: Sheet }
+  | { refusal: 'too-heavy' | 'unreadable' }
+  | { refusal: 'cells-in-error'; cells: string[] };
 
 async function answerTo({ file, maxLines }: Question): Promise<Answer> {
   try {
     assertArchiveFits(file, MAX_OPENED_BYTES);
-    return { lines: await readFirstSheet(file, maxLines) };
+    return { sheet: await readFirstSheet(file, maxLines) };
   } catch (error) {
+    if (error instanceof UnreadableCellsError) {
+      return { refusal: 'cells-in-error', cells: error.cells };
+    }
     return { refusal: error instanceof TooHeavyError ? 'too-heavy' : 'unreadable' };
   }
 }

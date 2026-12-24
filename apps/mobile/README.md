@@ -94,8 +94,8 @@ apps/mobile/
   lib/
     api/                   ← Fetch client + auth + tenant
     auth/                  ← Zustand store + SecureStore
-    tenant/                ← Zustand store + useTenantBrand
-    i18n/                  ← i18next + locales/fr.json
+    tenant/                ← Zustand store + école choisie (useChosenSchool)
+    i18n/                  ← i18next + locales/<langue>/<domaine>.json
 ```
 
 ---

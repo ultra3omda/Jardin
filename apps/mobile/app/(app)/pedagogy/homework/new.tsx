@@ -1,90 +1,24 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Button, FormField, Picker, colors, radius, type PickerOption } from '@klasso/ui-mobile';
-import {
-  createHomework,
-  pickAndUploadAttachment,
-  type CreateHomeworkInput,
-} from '@/lib/api/homework';
-import { useMyClasses } from '@/lib/api/classes';
+import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
+import { AttachmentField } from '@/components/school-life/attachment-field';
+import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
+import { useHomeworkForm, type HomeworkForm } from '@/components/school-life/use-homework-form';
 import { useSubjects } from '@/lib/api/subjects';
-import { useAuthStore } from '@/lib/auth/store';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function inDays(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+const TITLE_MAX = 200;
+const INSTRUCTIONS_MAX = 5000;
 
 export default function NewHomeworkScreen() {
-  const qc = useQueryClient();
-  const role = useAuthStore((s) => s.user?.role);
-  const { data: classes } = useMyClasses(role === 'TEACHER');
-  const { data: subjectsData } = useSubjects();
-
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [title, setTitle] = useState('');
-  const [instructions, setInstructions] = useState('');
-  const [dueDate, setDueDate] = useState(inDays(7));
-  const [attachmentUrl, setAttachmentUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [uploadErr, setUploadErr] = useState<string | undefined>();
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const classOptions = useMemo<PickerOption[]>(
-    () => (classes ?? []).map((c) => ({ value: c.id, label: c.name, hint: c.level })),
-    [classes],
+  const { t } = useTranslation();
+  const [isSending, setSending] = useState(false);
+  const form = useHomeworkForm(({ id }) =>
+    router.replace({ pathname: '/(app)/pedagogy/homework/[id]', params: { id } }),
   );
-  const subjectOptions = useMemo<PickerOption[]>(
-    () =>
-      (subjectsData?.items ?? []).map((s) => ({ value: s.id, label: `${s.emoji ? `${s.emoji} ` : ''}${s.name}` })),
-    [subjectsData],
-  );
-
-  const mutation = useMutation({
-    mutationFn: (input: CreateHomeworkInput) => createHomework(input),
-    onSuccess: (hw) => {
-      void qc.invalidateQueries({ queryKey: ['homework', 'list'] });
-      router.replace({ pathname: '/(app)/pedagogy/homework/[id]', params: { id: hw.id } });
-    },
-  });
-
-  async function attachFile() {
-    setUploadErr(undefined);
-    setUploading(true);
-    try {
-      const url = await pickAndUploadAttachment();
-      if (url) setAttachmentUrl(url);
-    } catch (e) {
-      setUploadErr((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function submit() {
-    const e: Record<string, string> = {};
-    if (!classId) e.classId = 'Classe requise';
-    if (!title.trim()) e.title = 'Titre requis';
-    if (!instructions.trim()) e.instructions = 'Consigne requise';
-    if (!DATE_RE.test(dueDate)) e.dueDate = 'Format AAAA-MM-JJ';
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    mutation.mutate({
-      classId,
-      subjectId: subjectId || undefined,
-      title: title.trim(),
-      instructions: instructions.trim(),
-      dueDate,
-      attachmentUrl: attachmentUrl || undefined,
-    });
-  }
+  const { texts, errors, change, saveError } = form;
 
   return (
     <ScrollView
@@ -92,97 +26,112 @@ export default function NewHomeworkScreen() {
       contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
     >
-      <Picker
-        label="Classe"
-        required
-        value={classId}
-        onChange={setClassId}
-        options={classOptions}
-        error={errors.classId}
-        placeholder={classOptions.length ? 'Choisir une classe…' : 'Aucune classe'}
-        disabled={classOptions.length === 0}
-      />
-      <Picker
-        label="Matière"
-        value={subjectId}
-        onChange={setSubjectId}
-        options={subjectOptions}
-        placeholder="(optionnel)"
-      />
-      <FormField label="Titre" required value={title} onChangeText={setTitle} error={errors.title} placeholder="Exercices p.42" />
+      <ClassAndSubject form={form} />
       <FormField
-        label="Consigne"
+        label={t('fields.title')}
         required
-        value={instructions}
-        onChangeText={setInstructions}
+        value={texts.title}
+        onChangeText={change('title')}
+        error={errors.title}
+        maxLength={TITLE_MAX}
+        placeholder={t('homework.titleExample')}
+      />
+      <FormField
+        label={t('homework.instructions')}
+        required
+        value={texts.instructions}
+        onChangeText={change('instructions')}
         error={errors.instructions}
+        maxLength={INSTRUCTIONS_MAX}
         multiline
-        placeholder="Ce que l'élève doit faire…"
+        placeholder={t('homework.instructionsExample')}
       />
       <FormField
-        label="Échéance"
+        label={t('homework.dueDate')}
         required
-        value={dueDate}
-        onChangeText={setDueDate}
+        value={texts.dueDate}
+        onChangeText={change('dueDate')}
         error={errors.dueDate}
-        placeholder="AAAA-MM-JJ"
+        placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"
       />
+      <AttachmentField
+        address={texts.attachmentUrl}
+        onChange={change('attachmentUrl')}
+        isSending={isSending}
+        onSending={setSending}
+      />
 
-      {/* Pièce jointe (web) */}
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
-        Pièce jointe
-      </Text>
-      {attachmentUrl ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <Text style={{ flex: 1, fontSize: 13, color: colors.status.success500 }} numberOfLines={1}>
-            📎 Fichier joint
-          </Text>
-          <Pressable onPress={() => setAttachmentUrl('')} accessibilityRole="button" accessibilityLabel="Retirer la pièce jointe">
-            <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>Retirer</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <Pressable
-          onPress={attachFile}
-          disabled={uploading || Platform.OS !== 'web'}
-          accessibilityRole="button"
-          accessibilityLabel="Joindre un fichier"
-          style={{
-            paddingVertical: 11,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: colors.ink[300],
-            alignItems: 'center',
-            marginBottom: 6,
-            opacity: Platform.OS !== 'web' ? 0.5 : 1,
-          }}
+      {saveError ? (
+        <Text
+          accessibilityRole="alert"
+          style={{ fontSize: 13, color: colors.danger, marginBottom: 6 }}
         >
-          <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
-            {uploading ? 'Envoi…' : Platform.OS === 'web' ? '+ Joindre un fichier (PDF, image)' : 'Disponible sur le web'}
-          </Text>
-        </Pressable>
-      )}
-      {uploadErr ? (
-        <Text style={{ fontSize: 12, color: colors.status.danger500, marginBottom: 8 }}>{uploadErr}</Text>
-      ) : null}
-
-      {mutation.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 10, marginBottom: 6 }}>
-          Erreur : {(mutation.error as Error).message}
+          {t('homework.notSaved', { reason: saveError.message })}
         </Text>
       ) : null}
-
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 14 }}>
         <View style={{ flex: 1 }}>
-          <Button label="Annuler" variant="secondary" onPress={() => router.back()} />
+          <Button label={t('common.cancel')} variant="secondary" onPress={() => router.back()} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Créer" onPress={submit} loading={mutation.isPending} />
+          <Button
+            label={t('common.create')}
+            onPress={form.save}
+            loading={form.isSaving}
+            disabled={isSending}
+          />
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+function ClassAndSubject({ form: { texts, errors, classes, change } }: { form: HomeworkForm }) {
+  const { t } = useTranslation();
+  const subjects = useSubjects();
+  const subjectOptions = subjects.data?.items.map(({ id, name, emoji }) => ({
+    value: id,
+    label: [emoji, name].filter(Boolean).join(' '),
+  }));
+  const isWithoutClass = classes.options.length === 0;
+
+  return (
+    <>
+      {classes.isError ? (
+        <ChoicesNotLoaded
+          message={t('fields.classesNotLoaded')}
+          onRetry={() => void classes.refetch()}
+        />
+      ) : (
+        <Picker
+          label={t('fields.class')}
+          required
+          value={texts.classId}
+          onChange={change('classId')}
+          options={classes.options}
+          error={errors.classId}
+          placeholder={
+            isWithoutClass && !classes.isLoading ? t('fields.noClass') : t('fields.chooseClass')
+          }
+          disabled={isWithoutClass}
+        />
+      )}
+      {subjects.isError && !subjects.data ? (
+        <ChoicesNotLoaded
+          message={t('fields.subjectsNotLoaded')}
+          onRetry={() => void subjects.refetch()}
+        />
+      ) : (
+        <Picker
+          label={t('fields.subject')}
+          value={texts.subjectId}
+          onChange={change('subjectId')}
+          options={subjectOptions ?? []}
+          placeholder={t('fields.optional')}
+        />
+      )}
+    </>
   );
 }

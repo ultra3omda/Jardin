@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Refusal } from '@/components/grades/refusal';
 import { Button } from '@/components/ui/button';
 import { useUpdateSubject, type SchoolSubject } from '@/lib/api/subjects';
@@ -7,6 +9,8 @@ import { useToast } from '@/lib/ui/use-toast';
 
 /** The subjects that were put aside, to bring one back. */
 export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): JSX.Element {
+  const t = useTranslations('subjects');
+  const tCommon = useTranslations('common');
   const restore = useUpdateSubject();
   const toast = useToast();
 
@@ -16,12 +20,9 @@ export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): J
       className="rounded-xl border bg-white p-5 shadow-sm"
     >
       <h2 id="archived-subjects" className="font-semibold text-navy-900">
-        Matières archivées
+        {t('archivedOnes')}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Elles ne sont plus proposées. Leurs notes sont gardées et comptent toujours dans les
-        moyennes.
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t('archivedText')}</p>
       <Refusal error={restore.error} />
       <ul className="mt-2 divide-y divide-slate-100">
         {subjects.map(({ id, name, emoji }) => (
@@ -34,15 +35,15 @@ export function ArchivedSubjects({ subjects }: { subjects: SchoolSubject[] }): J
               variant="ghost"
               size="sm"
               disabled={restore.isPending}
-              aria-label={`Restaurer ${name}`}
+              aria-label={tCommon('labelled', { label: t('restore'), value: name })}
               onClick={() =>
                 restore.mutate(
                   { id, archived: false },
-                  { onSuccess: () => toast.success('Matière restaurée.') },
+                  { onSuccess: () => toast.success(t('restored')) },
                 )
               }
             >
-              Restaurer
+              {t('restore')}
             </Button>
           </li>
         ))}

@@ -1,0 +1,32 @@
+{
+  "recordCount_0": "لا توجد ملفات",
+  "recordCount_1": "ملف واحد",
+  "recordCount_2": "ملفان",
+  "recordCount_3": "{{count}} ملفات",
+  "recordCount_4": "{{count}} ملفًا",
+  "recordCount_5": "{{count}} ملف",
+  "record": "الملف الصحي",
+  "recordOf": "الملف الصحي: {{name}}",
+  "theRecordOf": "ملف {{name}}",
+  "new": "ملف جديد",
+  "none": "لا توجد ملفات",
+  "addFirst": "أضف ملفًا صحيًا عبر «ملف جديد».",
+  "notLoaded": "تعذّر تحميل الملفات الصحية.",
+  "sensitive": "بيانات حساسة: تُسجَّل كل إضافة أو تعديل أو حذف.",
+  "removeQuestion": "هل تريد حذف ملف {{name}}؟",
+  "removeText": "لن تظهر الحساسية والعلاجات وجهات الاتصال في الطوارئ بعد الآن، لا لغرفة التمريض ولا للمطعم. يجب إدخالها من جديد لاسترجاعها.",
+  "readByKitchen": "يراه المطعم مع كل وجبة لهذا التلميذ.",
+  "fields": {
+    "bloodType": "فصيلة الدم",
+    "allergies": "الحساسية",
+    "dietaryRestrictions": "قيود غذائية",
+    "chronicConditions": "أمراض مزمنة",
+    "medications": "العلاجات",
+    "emergencyContactName": "جهة الاتصال في الطوارئ",
+    "emergencyContactPhone": "هاتف الطوارئ",
+    "doctorName": "الطبيب المتابع",
+    "doctorPhone": "هاتف الطبيب",
+    "notes": "ملاحظات"
+  },
+  "emergency": "الطوارئ"
+}

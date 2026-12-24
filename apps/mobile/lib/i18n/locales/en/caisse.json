@@ -1,0 +1,35 @@
+{
+  "onlyStaff": "The cash desk is for the school management and staff.",
+  "notLoaded": "The cash desk could not be loaded.",
+  "none": "No cash desk is open",
+  "noneText": "Open today's cash desk to record what comes in and goes out.",
+  "open": "Open the cash desk",
+  "isOpen": "Cash desk open",
+  "inDinars": "{{label}} (TND)",
+  "float": "Opening float",
+  "floatHint": "The money in the cash desk at the start of the day.",
+  "kinds": {
+    "INCOME": "Money in",
+    "EXPENSE": "Money out"
+  },
+  "totals": {
+    "INCOME": "Money in",
+    "EXPENSE": "Money out"
+  },
+  "expected": "Expected balance",
+  "movements": "Movements ({{number}})",
+  "noMovement": "Nothing recorded so far.",
+  "add": "Add the movement",
+  "newMovement": "Add a movement",
+  "label": "Description",
+  "labelExample": "Snack sale",
+  "close": "Close the cash desk",
+  "counted": "Amount counted",
+  "countedHint": "Enter the total of the money really counted in the cash desk.",
+  "closed": "Cash desk closed",
+  "closedText": "The details are above.",
+  "balanced": "The count is right",
+  "over": "Surplus: {{amount}}",
+  "short": "Shortfall: {{amount}}",
+  "comparison": "Expected: {{expected}}. Counted: {{counted}}."
+}

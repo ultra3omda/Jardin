@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -35,6 +36,7 @@ function toFormValues(v: Vaccination): Partial<VaccinationValues> {
 }
 
 export function VaccinationsSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('health');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -90,7 +92,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
           ) : undefined
         }
         list={list}
-        counted={['vaccination', 'vaccinations']}
+        counted={(count) => t('vaccinationCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les vaccinations."
         emptyTitle="Aucune vaccination"
@@ -105,7 +107,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Élève</th>
                 <th className="px-4 py-3">Vaccin</th>
                 <th className="px-4 py-3">Administré le</th>

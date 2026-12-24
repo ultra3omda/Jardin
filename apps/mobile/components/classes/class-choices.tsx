@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { PickerOption } from '@klasso/ui-mobile';
 import { RemotePicker } from '@/components/students/remote-picker';
@@ -15,30 +16,36 @@ interface ChoiceProps {
 
 /** The teachers who can be given a class or a lesson: those whose account is open. */
 export function TeacherPicker({ nothing, ...field }: ChoiceProps) {
+  const { t } = useTranslation();
   const teachers = useDirectory('teachers');
   const options = useMemo<PickerOption[] | undefined>(
     () =>
       teachers.data?.items
         .filter(({ deletedAt }) => !deletedAt)
-        .map((t) => ({ value: t.id, label: `${t.firstName} ${t.lastName}`, hint: t.email })),
+        .map(({ id, firstName, lastName, email }) => ({
+          value: id,
+          label: `${firstName} ${lastName}`,
+          hint: email,
+        })),
     [teachers.data],
   );
   return (
     <RemotePicker
       {...field}
-      label="Enseignant"
+      label={t('fields.teacher')}
       required={!nothing}
       source={teachers}
       options={withNothing(options, nothing)}
-      placeholder="Choisir…"
-      emptyPlaceholder="Aucun enseignant"
-      loadError="Impossible de charger les enseignants."
+      placeholder={t('fields.choose')}
+      emptyPlaceholder={t('fields.noTeacher')}
+      loadError={t('fields.teachersNotLoaded')}
     />
   );
 }
 
 /** The subjects of the school, by the name that is written on the timetable. */
 export function SubjectPicker({ nothing, ...field }: ChoiceProps) {
+  const { t } = useTranslation();
   const subjects = useSubjects();
   const options = useMemo<PickerOption[] | undefined>(
     () => subjects.data?.items.map(({ name }) => ({ value: name, label: name })),
@@ -47,13 +54,13 @@ export function SubjectPicker({ nothing, ...field }: ChoiceProps) {
   return (
     <RemotePicker
       {...field}
-      label="Matière"
+      label={t('fields.subject')}
       required={!nothing}
       source={subjects}
       options={withNothing(options, nothing)}
-      placeholder="Choisir…"
-      emptyPlaceholder="Aucune matière"
-      loadError="Impossible de charger les matières."
+      placeholder={t('fields.choose')}
+      emptyPlaceholder={t('fields.noSubject')}
+      loadError={t('fields.subjectsNotLoaded')}
     />
   );
 }

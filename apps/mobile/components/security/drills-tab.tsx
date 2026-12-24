@@ -1,46 +1,50 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
-import { Fab, colors, radius } from '@klasso/ui-mobile';
+import { Fab } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SearchableList } from '@/components/ui/searchable-list';
 import {
-  DRILL_TYPE_LABELS,
   SAFETY_DRILLS_KEY,
   deleteSafetyDrill,
   useSafetyDrills,
   type SafetyDrill,
 } from '@/lib/api/security';
+import { listOf } from '@/lib/i18n/punctuation';
 import { DrillSheet } from './drill-sheet';
 import { useShownMoment } from './moment-fields';
+import { RegisterCard } from './register-card';
 
 export function DrillsTab() {
+  const { t } = useTranslation();
   const list = useSafetyDrills();
   const shown = useShownMoment();
-  const [open, setOpen] = useState(false);
-  const [toDelete, setToDelete] = useState<SafetyDrill | null>(null);
+  const [isAdding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<SafetyDrill | null>(null);
 
   return (
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['exercice', 'exercices']}
-        empty={{ icon: 'alarm-outline', title: 'Aucun exercice', description: 'Enregistrez un exercice avec +.' }}
-        loadError="Impossible de charger les exercices."
-        renderItem={(drill) => <DrillCard drill={drill} onRemove={() => setToDelete(drill)} />}
+        counted={(count) => t('security.drillCount', { count })}
+        empty={{
+          icon: 'alarm-outline',
+          title: t('security.noDrill'),
+          description: t('security.addDrill'),
+        }}
+        loadError={t('security.drillsNotLoaded')}
+        renderItem={(drill) => <DrillCard drill={drill} onRemove={() => setRemoving(drill)} />}
       />
-
-      <Fab label="Nouvel exercice" extended onPress={() => setOpen(true)} />
-
-      {open ? <DrillSheet onClose={() => setOpen(false)} /> : null}
-
-      {toDelete ? (
+      <Fab label={t('security.newDrill')} extended onPress={() => setAdding(true)} />
+      {isAdding ? <DrillSheet onClose={() => setAdding(false)} /> : null}
+      {removing ? (
         <DeleteDialog
-          title={`Supprimer l'exercice « ${DRILL_TYPE_LABELS[toDelete.type]} » ?`}
-          consequence={`L'exercice du ${shown(toDelete.conductedAt)} disparaîtra du registre de sécurité.`}
-          remove={() => deleteSafetyDrill(toDelete.id)}
+          title={t('security.removeDrill', { type: t(`security.drillTypes.${removing.type}`) })}
+          consequence={t('security.drillLost', { moment: shown(removing.conductedAt) })}
+          remove={() => deleteSafetyDrill(removing.id)}
           refresh={[SAFETY_DRILLS_KEY]}
-          onClose={() => setToDelete(null)}
+          onClose={() => setRemoving(null)}
         />
       ) : null}
     </View>
@@ -48,21 +52,18 @@ export function DrillsTab() {
 }
 
 function DrillCard({ drill, onRemove }: { drill: SafetyDrill; onRemove: () => void }) {
+  const { t } = useTranslation();
   const shown = useShownMoment();
-  const type = DRILL_TYPE_LABELS[drill.type];
+  const type = t(`security.drillTypes.${drill.type}`);
+  const moment = shown(drill.conductedAt);
+  const lasted = drill.durationMin && t('security.minutes', { minutes: drill.durationMin });
   return (
-    <View style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.paper[100], padding: 14, marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{type}</Text>
-        <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Supprimer l'exercice ${type}`} hitSlop={6}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.status.danger500 }}>Suppr.</Text>
-        </Pressable>
-      </View>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-        {shown(drill.conductedAt)}
-        {drill.durationMin ? ` · ${drill.durationMin} min` : ''}
-      </Text>
-      {drill.notes ? <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{drill.notes}</Text> : null}
-    </View>
+    <RegisterCard
+      title={type}
+      details={[moment, lasted].filter(Boolean).join(' · ')}
+      text={drill.notes}
+      about={listOf([type, moment])}
+      onRemove={onRemove}
+    />
   );
 }

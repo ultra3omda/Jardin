@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppState, Platform, ScrollView, View } from 'react-native';
 import { Button, EmptyState, colors } from '@klasso/ui-mobile';
 import { logout } from '@/lib/api/auth';
@@ -18,6 +19,7 @@ function onNetworkBack(callback: () => void): () => void {
  * the API cannot be reached: nobody has been logged out.
  */
 export function OfflineScreen() {
+  const { t } = useTranslation();
   const [isRetrying, setRetrying] = useState(false);
   const [isLoggingOut, setLoggingOut] = useState(false);
 
@@ -47,18 +49,18 @@ export function OfflineScreen() {
         <View accessibilityRole="alert">
           <EmptyState
             icon="cloud-offline-outline"
-            title="Hors connexion"
-            description="Klasso n'arrive pas à joindre le serveur. Votre session est conservée : vérifiez votre réseau, puis réessayez."
+            title={t('shell.offline.title')}
+            description={t('shell.offline.text')}
           />
         </View>
         <Button
-          label="Réessayer"
+          label={t('common.retry')}
           onPress={() => void retry()}
           loading={isRetrying}
           disabled={isLoggingOut}
         />
         <Button
-          label="Se déconnecter"
+          label={t('shell.signOut')}
           variant="ghost"
           onPress={() => {
             setLoggingOut(true);

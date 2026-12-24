@@ -1,0 +1,11 @@
+{
+  "onlySchool": "Solo la dirección puede ver los impagos.",
+  "notLoaded": "No se han podido cargar los impagos.",
+  "none": "No hay impagos",
+  "noneText": "Todos los plazos están pagados.",
+  "late": "Vencido",
+  "remind": "Enviar {{count}} recordatorio",
+  "remind_plural": "Enviar {{count}} recordatorios",
+  "sent": "{{count}} recordatorio enviado",
+  "sent_plural": "{{count}} recordatorios enviados"
+}

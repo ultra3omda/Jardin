@@ -1,26 +1,15 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
-import { colors } from '@klasso/ui-mobile';
+import { Reserved } from '@/components/ui/reserved';
 import { StudentForm } from '@/components/students/student-form';
 import { useAuthStore } from '@/lib/auth/store';
 
-/**
- * Création d'un élève (admin uniquement). Les autres rôles n'arrivent jamais
- * ici (le FAB n'est rendu que pour SCHOOL_ADMIN) mais on garde un garde-fou.
- */
+/** Adds a pupil. The button that leads here is only shown to the direction. */
 export default function NewStudentScreen() {
+  const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
-
-  if (role !== 'SCHOOL_ADMIN') {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Text style={{ color: colors.ink[500], textAlign: 'center' }}>
-          Seule la direction peut ajouter un élève.
-        </Text>
-      </View>
-    );
-  }
+  if (role !== 'SCHOOL_ADMIN') return <Reserved text={t('students.onlySchoolAdds')} />;
 
   return (
     <StudentForm

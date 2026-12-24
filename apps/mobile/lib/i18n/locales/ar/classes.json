@@ -1,0 +1,22 @@
+{
+  "title": "أقسامي",
+  "mine": "الأقسام المسندة إليك",
+  "all": "كل الأقسام",
+  "ofChildren": "أقسام أبنائك",
+  "noneInSchool": "لا توجد أقسام في هذه المؤسسة.",
+  "noneMine": "لم يُسند إليك أي قسم.",
+  "average": "المعدل: {{value}}/20",
+  "averageIn": "معدل {{term}}: {{value}}/20",
+  "yours": "قسمك، {{year}}",
+  "new": "قسم جديد",
+  "createFirst": "أنشئ قسمًا بزر «قسم جديد».",
+  "currentYear": "{{year}} (الحالية)",
+  "nextYear": "{{year}} (القادمة)",
+  "assign": "إسناد",
+  "assignTeacher": "إسناد معلّم",
+  "assignTeacherTo": "إسناد معلّم إلى {{name}}",
+  "allSubjects": "كل المواد",
+  "goesWith": "يختفي القسم مع جدول أوقاته وإسناداته، ويصبح اسمه متاحًا من جديد.",
+  "nameExample": "الأولى أ",
+  "levelExample": "السنة الأولى"
+}

@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
-import { MEAL_STATUS_LABELS, type Meal } from '@/lib/api/canteen';
+import type { Meal } from '@/lib/api/canteen';
+import { asTitle } from '@/lib/i18n/punctuation';
 import { dayName } from './day-name';
 import { DishesToCheck } from './pupil-diet';
 
@@ -22,7 +24,9 @@ interface MealDayCardProps {
 
 /** A day at the canteen, as a parent plans it. */
 export function MealDayCard({ day, isToday, meal, isBusy, onToggle, children }: MealDayCardProps) {
+  const { t } = useTranslation();
   const isBooked = meal?.status === 'RESERVED';
+  const title = asTitle(dayName(day));
   return (
     <View
       style={{
@@ -31,7 +35,7 @@ export function MealDayCard({ day, isToday, meal, isBusy, onToggle, children }: 
         marginBottom: 10,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: isBooked ? colors.teal[100] : colors.paper[100],
+        borderColor: isBooked ? colors.teal[100] : colors.line,
         backgroundColor: colors.white,
       }}
     >
@@ -41,15 +45,13 @@ export function MealDayCard({ day, isToday, meal, isBusy, onToggle, children }: 
             style={{
               fontSize: 15,
               fontWeight: '700',
-              color: colors.ink[900],
-              textTransform: 'capitalize',
+              color: isToday ? colors.teal[700] : colors.ink[900],
             }}
           >
-            {dayName(day)}
-            {isToday ? <Text style={{ color: colors.teal[700] }}> (aujourd&apos;hui)</Text> : null}
+            {isToday ? t('canteen.today', { day: title }) : title}
           </Text>
           <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-            {meal ? MEAL_STATUS_LABELS[meal.status] : 'Non réservé'}
+            {meal ? t(`canteen.status.${meal.status}`) : t('canteen.notBooked')}
           </Text>
         </View>
         {meal?.status === 'SERVED' ? null : (
@@ -73,14 +75,16 @@ function BookingButton({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const action = isBooked ? 'Annuler' : 'Réserver';
+  const { t } = useTranslation();
   const tint = isBooked ? colors.teal : colors.ambre;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`${action} le repas du ${dayName(day)}`}
+      accessibilityLabel={t(isBooked ? 'canteen.cancelOn' : 'canteen.bookOn', {
+        day: dayName(day),
+      })}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -95,7 +99,9 @@ function BookingButton({
       }}
     >
       <Ionicons name={isBooked ? 'close' : 'add'} size={16} color={tint[700]} />
-      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink[900] }}>{action}</Text>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink[900] }}>
+        {t(isBooked ? 'canteen.cancel' : 'canteen.book')}
+      </Text>
     </Pressable>
   );
 }

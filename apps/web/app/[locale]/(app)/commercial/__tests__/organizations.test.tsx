@@ -1,0 +1,138 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { OrganizationSummary } from '@/lib/api/commercial';
+import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  fakeSchoolRoutes,
+  frenchTab,
+  refuseWith,
+  type SentRequest,
+} from '@/lib/api/__tests__/fake-school-routes';
+
+import CommercialPage from '../page';
+import { anOrganization, contractFile, STORAGE, uploadIssued } from './an-organization';
+
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+type Routes = Parameters<typeof fakeSchoolRoutes>[0];
+
+const LIST = '/api/commercial/organizations';
+const JASMINS = `${LIST}/jasmins`;
+
+async function openPage(organizations: OrganizationSummary[], routes: Routes = {}) {
+  const sent = fakeSchoolRoutes({ [`GET ${LIST}`]: () => organizations, ...routes });
+  const user = userEvent.setup();
+  render(<CommercialPage />, { wrapper: frenchTab() });
+  await screen.findByRole('table');
+  return { sent, user };
+}
+
+const rowOf = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
+const inRow = (name: string) => within(rowOf(name));
+const inDialog = () => within(screen.getByRole('dialog'));
+const writesOf = (sent: SentRequest[]) =>
+  sent.filter(({ method }) => method !== 'GET').map(({ method, path }) => `${method} ${path}`);
+
+beforeEach(() => signIn('COMMERCIAL'));
+afterEach(closeSchool);
+
+describe('The schools of an agent', () => {
+  it('invites again the director who has not answered, at a corrected address', async () => {
+    const { sent, user } = await openPage(
+      [anOrganization(), anOrganization({ id: 'b', name: 'Beta', inviteStatus: 'consumed' })],
+      {
+        [`POST ${JASMINS}/resend-invite`]: ({ body }) => ({
+          id: 'i2',
+          url: 'https://klasso.test/register?token=nouveau',
+          expiresAt: '2026-12-30T08:00:00.000Z',
+          invitedEmail: (body as { email: string }).email,
+          emailSent: true,
+        }),
+      },
+    );
+    expect(rowOf('Jasmins')).toHaveTextContent('Invitation expirée');
+    expect(rowOf('Beta')).toHaveTextContent('Direction active');
+    expect(inRow('Beta').queryByRole('button', { name: /invitation/ })).not.toBeInTheDocument();
+
+    await user.click(inRow('Jasmins').getByRole('button', { name: /^Renvoyer l'invitation/ }));
+    const address = inDialog().getByLabelText(/Adresse e-mail/);
+    expect(address).toHaveValue('lina@ecole.example');
+    fireEvent.change(address, { target: { value: 'lina@corrigee.example' } });
+    await user.click(inDialog().getByRole('button', { name: "Envoyer l'invitation" }));
+
+    expect(await screen.findByRole('dialog', { name: 'Invitation envoyée' })).toHaveTextContent(
+      'lina@corrigee.example',
+    );
+    await waitFor(() => expect(sent.filter(({ path }) => path === LIST)).toHaveLength(2));
+  });
+
+  it('keeps the hidden words of its buttons inside the frame that scrolls', async () => {
+    await openPage([anOrganization()]);
+
+    // Out of the flow, they widen the whole page of a phone unless their frame is positioned.
+    expect(screen.getByRole('table').parentElement).toHaveClass('relative');
+  });
+
+  it('receives the contract signed after the school was registered', async () => {
+    const { sent, user } = await openPage([anOrganization()], {
+      'POST /api/commercial/contracts/upload-url': uploadIssued,
+      [`PUT ${STORAGE}`]: () => null,
+      [`POST ${JASMINS}/contract`]: () => ({ id: 'c1' }),
+    });
+
+    await user.click(inRow('Jasmins').getByRole('button', { name: /^Ajouter un contrat/ }));
+    await user.click(inDialog().getByRole('button', { name: 'Enregistrer le contrat' }));
+    expect(inDialog().getByRole('alert')).toHaveTextContent('Choisissez le fichier du contrat.');
+    expect(writesOf(sent)).toEqual([]);
+
+    await user.upload(inDialog().getByLabelText('Choisir le fichier'), contractFile());
+    fireEvent.change(inDialog().getByLabelText('Date de signature'), {
+      target: { value: '2026-11-03' },
+    });
+    fireEvent.change(inDialog().getByLabelText('Début'), { target: { value: '2027-01-01' } });
+    await user.click(inDialog().getByRole('button', { name: 'Enregistrer le contrat' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(writesOf(sent)).toEqual([
+      'POST /api/commercial/contracts/upload-url',
+      `PUT ${STORAGE}`,
+      `POST ${JASMINS}/contract`,
+    ]);
+    expect(sent.find(({ path }) => path === `${JASMINS}/contract`)?.body).toEqual({
+      fileKey: 'contracts/c1.pdf',
+      fileName: 'contrat.pdf',
+      signedAt: '2026-11-03',
+      startDate: '2027-01-01',
+    });
+    await waitFor(() => expect(sent.filter(({ path }) => path === LIST)).toHaveLength(2));
+  });
+
+  it('opens the last contract, and keeps the form when the next one is refused', async () => {
+    const { user } = await openPage([anOrganization({ contractsCount: 1 })], {
+      [`GET ${JASMINS}/contract`]: () => ({
+        url: 'https://storage.test/signed',
+        fileName: 'contrat-2026.pdf',
+      }),
+      'POST /api/commercial/contracts/upload-url': () => refuseWith(503, 'R2_NOT_CONFIGURED'),
+    });
+
+    await user.click(inRow('Jasmins').getByRole('button', { name: /^Contrats/ }));
+    expect(await inDialog().findByRole('link', { name: /contrat-2026\.pdf/ })).toHaveAttribute(
+      'href',
+      'https://storage.test/signed',
+    );
+
+    await user.upload(inDialog().getByLabelText('Choisir le fichier'), contractFile('avenant.pdf'));
+    for (const label of ['Date de signature', 'Début']) {
+      fireEvent.change(inDialog().getByLabelText(label), { target: { value: '2026-11-03' } });
+    }
+    await user.click(inDialog().getByRole('button', { name: 'Enregistrer le contrat' }));
+
+    expect(await inDialog().findByRole('alert')).toHaveTextContent(
+      "L'envoi de fichiers n'est pas disponible pour le moment.",
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent('avenant.pdf');
+  });
+});

@@ -1,4 +1,5 @@
 import type { ComponentProps, JSX, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
@@ -11,8 +12,8 @@ const ROOM_FOR_BUTTON = 96;
 
 interface SearchableListProps<T> {
   list: PagedList<T>;
-  /** What is counted: `['dossier', 'dossiers']`. */
-  counted: readonly [one: string, many: string];
+  /** What is counted, with its number: "12 dossiers". */
+  counted: (count: number) => string;
   /** Name of the search field; left out, the list has none. */
   searchLabel?: string;
   /** Shown while there is no entry at all. */
@@ -62,6 +63,7 @@ function NoEntry<T>({
   empty,
   loadError,
 }: Pick<SearchableListProps<T>, 'list' | 'empty' | 'loadError'>) {
+  const { t } = useTranslation();
   if (list.isLoading) {
     return (
       <View style={{ gap: 10 }} accessibilityRole="progressbar">
@@ -76,36 +78,39 @@ function NoEntry<T>({
   return (
     <EmptyState
       icon="search-outline"
-      title={`Aucun résultat pour « ${list.search} »`}
-      description="Vérifiez l'orthographe, ou cherchez seulement une partie du nom."
+      title={t('common.noResultFor', { text: list.search })}
+      description={t('common.checkSpelling')}
     />
   );
 }
 
-/** "25 dossiers sur 612", or "12 dossiers" once they are all there. */
+/** "25 sur 612 dossiers", or "12 dossiers" once they are all there. */
 export function ListCount<T>({ list, counted }: Pick<SearchableListProps<T>, 'list' | 'counted'>) {
+  const { t } = useTranslation();
   const { items, total } = list;
   if (total === 0) return null;
-  const noun = counted[total > 1 ? 1 : 0];
   return (
     <Text accessibilityLiveRegion="polite" style={{ fontSize: 12, color: colors.ink[500] }}>
-      {items.length < total ? `${items.length} ${noun} sur ${total}` : `${total} ${noun}`}
+      {items.length < total
+        ? t('common.shownOf', { shown: items.length, total: counted(total) })
+        : counted(total)}
     </Text>
   );
 }
 
 /** Gives the next entries of a list; nothing once they are all there. */
 export function MoreEntries<T>({ list }: { list: PagedList<T> }) {
+  const { t } = useTranslation();
   if (!list.hasMore) return null;
   return (
     <View style={{ gap: 8 }}>
       {list.isMoreMissing ? (
         <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
-          La suite n&apos;a pas pu être chargée.
+          {t('common.moreNotLoaded')}
         </Text>
       ) : null}
       <Button
-        label="Afficher la suite"
+        label={t('common.showMore')}
         variant="secondary"
         loading={list.isLoadingMore}
         onPress={list.loadMore}

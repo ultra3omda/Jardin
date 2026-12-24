@@ -35,12 +35,7 @@ const OUTAGES: readonly number[] = [401, TOO_MANY_REQUESTS, 502, 503, 504];
 const isOutage = (error: unknown) =>
   isNetworkError(error) || (error instanceof ApiError && OUTAGES.includes(error.status));
 
-function failureReason(error: unknown): string {
-  if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS) {
-    return 'Trop de tentatives. Patientez une minute, puis réessayez.';
-  }
-  return error instanceof Error ? error.message : '';
-}
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : '');
 
 function withMark(sheet: EvaluationWithGrades, { studentId, score }: MarkChange) {
   const others = sheet.grades.filter((grade) => grade.studentId !== studentId);
@@ -68,7 +63,7 @@ async function saveMarks(
       await saveMark(evaluationId, mark);
       onSaved(mark);
     } catch (error) {
-      failures[studentId] = { typed, reason: failureReason(error) };
+      failures[studentId] = { typed, reason: reasonOf(error) };
       isDown = isOutage(error);
     }
   }

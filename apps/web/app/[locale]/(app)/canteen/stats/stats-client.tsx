@@ -129,7 +129,7 @@ export function StatsClient() {
                         style={{ width: `${(d.count / maxPerDay) * 100}%` }}
                       />
                     </div>
-                    <span className="w-10 shrink-0 text-right text-sm font-medium tabular-nums">
+                    <span className="w-10 shrink-0 text-end text-sm font-medium tabular-nums">
                       {d.count}
                     </span>
                   </li>
@@ -160,19 +160,19 @@ export function StatsClient() {
                   <tr>
                     <th
                       scope="col"
-                      className="py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Régime
                     </th>
                     <th
                       scope="col"
-                      className="py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Repas
                     </th>
                     <th
                       scope="col"
-                      className="py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Part
                     </th>
@@ -182,8 +182,8 @@ export function StatsClient() {
                   {data.regimes.map((r) => (
                     <tr key={r.regime}>
                       <td className="py-2 text-sm font-medium">{REGIME_LABELS[r.regime]}</td>
-                      <td className="py-2 text-right text-sm tabular-nums">{r.count}</td>
-                      <td className="py-2 text-right text-sm tabular-nums text-muted-foreground">
+                      <td className="py-2 text-end text-sm tabular-nums">{r.count}</td>
+                      <td className="py-2 text-end text-sm tabular-nums text-muted-foreground">
                         {totalRegimes > 0 ? Math.round((r.count / totalRegimes) * 100) : 0}%
                       </td>
                     </tr>

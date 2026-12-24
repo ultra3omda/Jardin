@@ -1,0 +1,87 @@
+{
+  "title": "Gestión",
+  "intro": "Gestiona tu centro desde el móvil.",
+  "domains": {
+    "scolarite": "Escolaridad",
+    "pedagogie": "Pedagogía",
+    "vieEcole": "Vida escolar",
+    "finance": "Finanzas",
+    "rh": "Personal",
+    "communication": "Comunicación",
+    "parametres": "Configuración"
+  },
+  "entries": {
+    "directory": {
+      "title": "Directorio",
+      "text": "Profesores, familias, personal"
+    },
+    "classes": {
+      "title": "Clases",
+      "text": "Crear una clase, asignar un profesor"
+    },
+    "subjects": {
+      "title": "Asignaturas",
+      "text": "Las asignaturas que se imparten"
+    },
+    "observations": {
+      "title": "Observaciones",
+      "text": "Anotar los progresos de un alumno"
+    },
+    "canteen": {
+      "title": "Comedor",
+      "text": "Comidas del día, menús y dietas"
+    },
+    "activities": {
+      "title": "Actividades",
+      "text": "Talleres, salidas, juegos educativos"
+    },
+    "discipline": {
+      "title": "Disciplina",
+      "text": "Incidentes y sanciones"
+    },
+    "transport": {
+      "title": "Transporte",
+      "text": "Líneas de autobús y conductores"
+    },
+    "health": {
+      "title": "Salud",
+      "text": "Alergias, tratamientos, emergencias"
+    },
+    "security": {
+      "title": "Seguridad",
+      "text": "Incidentes, visitantes, simulacros"
+    },
+    "finance": {
+      "title": "Finanzas",
+      "text": "Facturas y pagos"
+    },
+    "caisse": {
+      "title": "Caja",
+      "text": "Caja del día y cierre"
+    },
+    "unpaid": {
+      "title": "Impagos",
+      "text": "Plazos sin pagar y recordatorios"
+    },
+    "hr": {
+      "title": "Contratos",
+      "text": "Contratos del personal"
+    },
+    "appointments": {
+      "title": "Citas",
+      "text": "Solicitudes de las familias, confirmación"
+    },
+    "announcements": {
+      "title": "Avisos",
+      "text": "Escribir a las familias y al equipo"
+    },
+    "settings": {
+      "title": "Ajustes",
+      "text": "Centro y colores"
+    },
+    "imports": {
+      "title": "Importaciones",
+      "text": "Importar datos (CSV o Excel)"
+    }
+  }
+}

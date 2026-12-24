@@ -26,7 +26,7 @@ export function Button({ label, variant = 'primary', loading, disabled, ...rest 
     variant === 'primary'
       ? theme.primary
       : variant === 'danger'
-        ? colors.status.danger500
+        ? colors.danger
         : variant === 'secondary'
           ? colors.surface
           : 'transparent';

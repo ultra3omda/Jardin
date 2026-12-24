@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ExpoPushService, type ExpoPushMessage } from './expo-push.service';
 import { PushTokensService } from './push-tokens.service';
 
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
+
 const VALID_TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
 
 function message(overrides: Partial<ExpoPushMessage> = {}): ExpoPushMessage {
@@ -51,6 +53,13 @@ function jsonResponse(body: unknown, init?: { ok?: boolean; status?: number }): 
     status: init?.status ?? 200,
     json: async () => body,
   } as unknown as Response;
+}
+
+/** A service that never answers: only the time limit ends the wait. */
+function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
 }
 
 describe('ExpoPushService', () => {
@@ -116,6 +125,13 @@ describe('ExpoPushService', () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).not.toMatch(/yassine|trabelsi|infirmerie/i);
       expect(lines[0]).not.toContain(VALID_TOKEN);
+    });
+
+    it('gives up on a service that does not answer', async () => {
+      const { service } = await buildService();
+      fetchMock.mockImplementation(neverAnswers);
+
+      expect(await service.send(message())).toMatchObject({ success: false });
     });
 
     it('skips and clears the token when the format is invalid', async () => {

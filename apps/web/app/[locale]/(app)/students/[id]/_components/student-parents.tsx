@@ -1,10 +1,10 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
-import { RELATION_LABELS } from '@/components/students/relation-options';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -91,6 +91,7 @@ export function StudentParents({ student, links, canWrite }: Props) {
 }
 
 function LinkedParent({ link }: { link: ParentRelation }) {
+  const tRelation = useTranslations('students.relations');
   return (
     <div className="flex items-center gap-3">
       <span
@@ -109,7 +110,7 @@ function LinkedParent({ link }: { link: ParentRelation }) {
           )}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {[RELATION_LABELS[link.relationType], link.parent?.email].filter(Boolean).join(', ')}
+          {[tRelation(link.relationType), link.parent?.email].filter(Boolean).join(', ')}
         </p>
       </div>
     </div>

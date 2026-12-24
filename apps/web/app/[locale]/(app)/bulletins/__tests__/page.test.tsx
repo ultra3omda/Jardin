@@ -154,7 +154,7 @@ describe('the report cards of a class', () => {
     const { requested } = fakeGradebook(school());
     render(<BulletinsPage />, { wrapper: gradebookTab() });
 
-    expect(await screen.findByText('Choisissez une classe')).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Choisissez une classe' })).toBeVisible();
     expect(statuses(requested)).toEqual([]);
   });
 

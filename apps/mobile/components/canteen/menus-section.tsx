@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Fab } from '@klasso/ui-mobile';
@@ -18,6 +19,7 @@ import { MenuSheet } from './menu-sheet';
 
 /** The menus of the canteen, as the staff writes them. */
 export function MenusSection() {
+  const { t } = useTranslation();
   const list = useCanteenMenus();
   const [isAdding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CanteenMenu | null>(null);
@@ -27,30 +29,30 @@ export function MenusSection() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['menu', 'menus']}
+        counted={(count) => t('canteen.menuCount', { count })}
         empty={{
           icon: 'restaurant-outline',
-          title: 'Aucun menu',
-          description: 'Ajoutez le menu du jour avec +.',
+          title: t('canteen.noMenu'),
+          description: t('canteen.addMenu'),
         }}
-        loadError="Impossible de charger la cantine."
+        loadError={t('canteen.menusNotLoaded')}
         renderItem={(menu) => (
           <MenuCard menu={menu}>
             <CardActions
-              of={`le menu du ${dayName(menu.date)}`}
+              of={t('canteen.theMenuOn', { day: dayName(menu.date) })}
               onEdit={() => setEditing(menu)}
               onRemove={() => setRemoving(menu)}
             />
           </MenuCard>
         )}
       />
-      <Fab label="Nouveau menu" extended onPress={() => setAdding(true)} />
+      <Fab label={t('canteen.newMenu')} extended onPress={() => setAdding(true)} />
       {isAdding ? <MenuSheet menu={null} onClose={() => setAdding(false)} /> : null}
       {editing ? <MenuSheet menu={editing} onClose={() => setEditing(null)} /> : null}
       {removing ? (
         <DeleteDialog
-          title={`Supprimer le menu du ${dayName(removing.date)} ?`}
-          consequence="Les parents ne le verront plus. Les réservations de ce jour sont gardées."
+          title={t('canteen.removeMenuQuestion', { day: dayName(removing.date) })}
+          consequence={t('canteen.menuLost')}
           remove={() => deleteCanteenMenu(removing.id)}
           refresh={[MENUS_KEY, MEALS_KEY]}
           onClose={() => setRemoving(null)}

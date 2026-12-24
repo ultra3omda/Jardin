@@ -1,0 +1,4 @@
+{
+  "actionCount": "{count, plural, zero {لا توجد عمليات} one {عملية واحدة} two {عمليتان} few {{count} عمليات} many {{count} عملية} other {{count} عملية}}",
+  "eventCount": "{count, plural, zero {لا توجد أحداث} one {حدث واحد} two {حدثان} few {{count} أحداث} many {{count} حدثًا} other {{count} حدث}}"
+}

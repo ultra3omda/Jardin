@@ -3,14 +3,12 @@
 import type { ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 
+import { USUAL_COUNTRIES, USUAL_LANGUAGES, countryName, languageName } from '@ecole-saas/shared';
+
 import { FormField } from '@/components/crud/form-page';
 import { Input } from '@/components/ui/input';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
-import { countryName, languageName } from '@/lib/ui/code-names';
 import type { StudentFields } from '@/lib/validation/student.schemas';
-
-const COUNTRIES = ['TN', 'FR', 'DZ', 'MA', 'LY', 'EG', 'SA', 'AE', 'BE', 'CH', 'CA'];
-const LANGUAGES = ['ar', 'fr', 'en', 'es', 'de', 'it'];
 
 export const SELECT =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -83,12 +81,20 @@ export function IdentityFields() {
       </FormField>
       <FormField label="Nationalité" error={errorOf('nationality')}>
         <select className={SELECT} {...register('nationality')}>
-          <CodeOptions codes={COUNTRIES} recorded={watch('nationality')} nameOf={countryName} />
+          <CodeOptions
+            codes={USUAL_COUNTRIES}
+            recorded={watch('nationality')}
+            nameOf={countryName}
+          />
         </select>
       </FormField>
       <FormField label="Langue maternelle" error={errorOf('motherTongue')}>
         <select className={SELECT} {...register('motherTongue')}>
-          <CodeOptions codes={LANGUAGES} recorded={watch('motherTongue')} nameOf={languageName} />
+          <CodeOptions
+            codes={USUAL_LANGUAGES}
+            recorded={watch('motherTongue')}
+            nameOf={languageName}
+          />
         </select>
       </FormField>
     </FieldGrid>
@@ -127,7 +133,7 @@ export function HomeFields() {
       </FormField>
       <FormField label="Pays" error={errorOf('country')}>
         <select className={SELECT} {...register('country')}>
-          <CodeOptions codes={COUNTRIES} recorded={watch('country')} nameOf={countryName} />
+          <CodeOptions codes={USUAL_COUNTRIES} recorded={watch('country')} nameOf={countryName} />
         </select>
       </FormField>
     </FieldGrid>

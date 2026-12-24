@@ -1,0 +1,4 @@
+{
+  "menuCount": "{count, plural, one {{count} menú} other {{count} menús}}",
+  "dietCount": "{count, plural, one {{count} dieta} other {{count} dietas}}"
+}

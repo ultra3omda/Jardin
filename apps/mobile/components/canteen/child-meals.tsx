@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { isoDateIn } from '@ecole-saas/shared';
@@ -30,6 +31,7 @@ interface MealChange {
 
 /** What is served in the coming days, and the meals a child has there. */
 export function ChildMeals({ child }: { child: MyChild }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const today = isoDateIn(useSchoolTimeZone());
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => dayAfter(today, i));
@@ -48,7 +50,7 @@ export function ChildMeals({ child }: { child: MyChild }) {
   if (!meals.data) {
     return (
       <ErrorState
-        message={`Impossible de charger les repas de ${child.firstName}.`}
+        message={t('canteen.mealsNotLoaded', { name: child.firstName })}
         onRetry={() => void meals.refetch()}
       />
     );
@@ -81,6 +83,7 @@ export function ChildMeals({ child }: { child: MyChild }) {
 
 /** Every meal carries the diet of the child as it is written now: any of them tells it. */
 function KnownDiet({ child, meal }: { child: MyChild; meal: Meal }) {
+  const { t } = useTranslation();
   return (
     <View
       style={{
@@ -97,12 +100,12 @@ function KnownDiet({ child, meal }: { child: MyChild; meal: Meal }) {
         accessibilityRole="header"
         style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}
       >
-        Ce que la cantine sait de {child.firstName}
+        {t('canteen.knownOf', { name: child.firstName })}
       </Text>
       <PupilDiet meal={meal} />
       {meal.allergies.length === 0 ? (
         <Text style={{ fontSize: 13, color: colors.ink[700] }}>
-          Aucune allergie notée. Si {child.firstName} en a une, prévenez l&apos;école.
+          {t('canteen.noAllergyNoted', { name: child.firstName })}
         </Text>
       ) : null}
     </View>
@@ -114,9 +117,12 @@ function Outcome({
 }: {
   change: { variables: MealChange | undefined; isSuccess: boolean; error: Error | null };
 }) {
+  const { t } = useTranslation();
   if (!variables || !(isSuccess || error)) return null;
   const day = dayName(variables.day);
-  const done = variables.booked ? 'annulé' : 'réservé';
+  const [done, notDone] = variables.booked
+    ? (['canteen.cancelled', 'canteen.notCancelledOn'] as const)
+    : (['canteen.booked', 'canteen.notBookedOn'] as const);
   const tint = error ? colors.ambre : colors.teal;
   return (
     <View
@@ -135,29 +141,29 @@ function Outcome({
     >
       <Ionicons name={error ? 'alert-circle' : 'checkmark-circle'} size={18} color={tint[700]} />
       <Text style={{ flex: 1, fontSize: 13, color: colors.ink[700] }}>
-        {error
-          ? `Le repas du ${day} n'est pas ${done}. ${error.message}`
-          : `Repas ${done} pour le ${day}.`}
+        {error ? t(notDone, { day, reason: error.message }) : t(done, { day })}
       </Text>
     </View>
   );
 }
 
 function MissingMenus({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
   return (
     <View style={{ gap: 8, marginBottom: 12 }}>
       <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.ink[700] }}>
-        Impossible de charger les menus.
+        {t('canteen.menusNotLoaded')}
       </Text>
-      <Button label="Réessayer" variant="secondary" onPress={onRetry} />
+      <Button label={t('common.retry')} variant="secondary" onPress={onRetry} />
     </View>
   );
 }
 
 function DayMenu({ menus, day }: { menus: ReturnType<typeof useMenusBetween>; day: string }) {
+  const { t } = useTranslation();
   if (menus.isPending) return <Skeleton height={32} />;
   if (!menus.data) return null;
   const menu = menus.data.find(({ date }) => date === day);
   if (menu) return <MenuContents menu={menu} />;
-  return <Text style={{ fontSize: 13, color: colors.ink[500] }}>Pas encore de menu.</Text>;
+  return <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('canteen.noMenuYet')}</Text>;
 }

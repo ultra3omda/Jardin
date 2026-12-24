@@ -7,12 +7,12 @@ import {
   LOCALES,
   MESSAGES,
   renderInLocale,
-} from '@/components/landing/__tests__/render-in-locale';
+} from '@/lib/test-utils/render-in-locale';
 
 import LegalLayout from './layout';
 import PrivacyPage from './legal/privacy/page';
 
-vi.mock('next-intl/server', () => ({ getRequestConfig: vi.fn(), setRequestLocale: vi.fn() }));
+vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn() }));
 vi.mock('@/i18n/routing', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }));
 
 afterEach(cleanup);

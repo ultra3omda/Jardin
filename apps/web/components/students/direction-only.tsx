@@ -6,7 +6,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 interface Props {
-  /** What the others read: "l'inscription des élèves est réservée à la direction." */
+  /** What the others read: « L'inscription des élèves est réservée à la direction. » */
   refusal: string;
   children: ReactNode;
 }
@@ -23,7 +23,7 @@ export function DirectionOnly({ refusal, children }: Props) {
   if (role !== 'SCHOOL_ADMIN') {
     return (
       <p className="rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
-        Accès non autorisé : {refusal}
+        {refusal}
       </p>
     );
   }

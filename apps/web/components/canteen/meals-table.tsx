@@ -42,7 +42,7 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
               <th
                 key={header}
                 scope="col"
-                className={`${CELL} text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
+                className={`${CELL} text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
               >
                 {header}
               </th>

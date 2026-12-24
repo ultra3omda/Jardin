@@ -1,6 +1,10 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { CookieConsent } from '@/components/CookieConsent';
+
+/** Reached from the site or from an e-mail, some with a personal link in the address. */
+export const metadata: Metadata = { robots: { index: false } };
 
 /**
  * V7 — Two-column auth layout. Left: navy gradient hero with brand + value

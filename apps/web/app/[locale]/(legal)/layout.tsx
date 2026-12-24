@@ -4,7 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { CookieConsent } from '@/components/CookieConsent';
 import { LEGAL_LINKS } from '@/components/landing/legal-links';
-import { defaultLocale } from '@/i18n';
+import { defaultLocale, type Locale } from '@/i18n';
 import { Link } from '@/i18n/routing';
 
 /**
@@ -16,7 +16,7 @@ export default function LegalLayout({
   params: { locale },
 }: {
   children: ReactNode;
-  params: { locale: string };
+  params: { locale: Locale };
 }) {
   setRequestLocale(locale);
 

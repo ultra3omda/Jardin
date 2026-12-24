@@ -49,9 +49,9 @@ export function Fab({ onPress, label, icon = 'add', extended }: FabProps) {
         elevation: 6,
       }}
     >
-      <Ionicons name={icon} size={26} color={colors.white} />
+      <Ionicons name={icon} size={26} color={theme.onPrimary} />
       {extended ? (
-        <Text style={{ color: colors.white, fontSize: 15, fontFamily: fonts.bodyBold }}>{label}</Text>
+        <Text style={{ color: theme.onPrimary, fontSize: 15, fontFamily: fonts.bodyBold }}>{label}</Text>
       ) : (
         <View />
       )}

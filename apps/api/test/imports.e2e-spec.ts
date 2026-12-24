@@ -5,6 +5,7 @@
  * import (idempotent), header-label remap, atomic failure (bad row rolls back),
  * and RBAC (PARENT forbidden).
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -81,6 +82,26 @@ describe('Imports engine (e2e)', () => {
     expect(ids).toEqual(expect.arrayContaining(['parents', 'teachers', 'students', 'classes', 'meal-plans']));
   });
 
+  it.each(['students', 'classes'])('takes as many lines of %s as it says', async (id) => {
+    const lists = await request(app.getHttpServer())
+      .get('/api/imports/entities')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const { maxRows } = (lists.body as { id: string; maxRows: number }[]).find((l) => l.id === id)!;
+    const send = (lines: number) => {
+      const csv = `Prénom,Nom,Email parent\n${'x,y,z\n'.repeat(lines)}`;
+      return request(app.getHttpServer())
+        .post(`/api/imports/${id}?dryRun=true`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('file', Buffer.from(csv), 'l.csv');
+    };
+
+    const refused = await send(maxRows + 1).expect(400);
+    expect(refused.body.code).toMatch(/TOO_MANY_ROWS$/);
+    const { body } = await send(maxRows);
+    expect(body.code ?? '').not.toMatch(/TOO_MANY_ROWS$/);
+  });
+
   it('downloads an .xlsx template (real Excel signature)', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/imports/teachers/template')
@@ -138,20 +159,47 @@ describe('Imports engine (e2e)', () => {
     expect(again.body.imported).toBe(0);
   });
 
-  it('students import fails atomically when a parent account is missing', async () => {
-    // A class exists, but the parent email has no account → whole import rolls back.
+  it('takes the list as a French Excel saves it, accents included', async () => {
+    const csv = 'Nom;Code;Coefficient\r\nÉducation islamique;ÉI;2\r\n';
+
+    const { body } = await request(app.getHttpServer())
+      .post('/api/imports/subjects?dryRun=false')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('file', Buffer.from(csv, 'latin1'), 'matieres.csv')
+      .expect(201);
+
+    expect(body).toMatchObject({ total: 1, imported: 1, errors: [] });
+    const subject = await prisma.subject.findFirst({ where: { tenantId } });
+    expect(subject).toMatchObject({ name: 'Éducation islamique', code: 'ÉI', coefficient: 2 });
+  });
+
+  it('enrols nobody while one line is wrong', async () => {
+    const csv = [
+      'Prénom,Nom,Date de naissance,Sexe,Classe,Email parent',
+      `Test,Kid,2018-01-01,M,CP-A,ghost@${DOMAIN}`,
+      `Other,Kid,2018-01-02,F,CP-Z,ghost@${DOMAIN}`,
+    ].join('\n');
     await prisma.class.create({
-      data: { id: createId(), tenantId, name: 'CP-A', level: 'CP', schoolYear: '2025-2026' },
+      data: {
+        id: createId(),
+        tenantId,
+        name: 'CP-A',
+        level: 'CP',
+        schoolYear: currentSchoolYear(),
+      },
     });
-    const csv = `Prénom,Nom,Date de naissance,Sexe,Classe,Email parent\nTest,Kid,2018-01-01,M,CP-A,ghost@${DOMAIN}\n`;
-    const res = await request(app.getHttpServer())
+
+    const { body } = await request(app.getHttpServer())
       .post('/api/imports/students?dryRun=false')
       .set('Authorization', `Bearer ${adminToken}`)
       .attach('file', Buffer.from(csv), 'students.csv')
-      .expect(400);
-    expect(res.body.code).toBe('IMPORT_FAILED');
-    const count = await prisma.student.count({ where: { tenantId } });
-    expect(count).toBe(0);
+      .expect(201);
+
+    expect(body).toMatchObject({
+      imported: 0,
+      errors: [{ row: 3, message: expect.stringContaining('« CP-Z »') }],
+    });
+    expect(await prisma.student.count({ where: { tenantId } })).toBe(0);
   });
 
   it('PARENT cannot import (403)', async () => {
@@ -168,6 +216,7 @@ async function cleanup(prisma: PrismaService): Promise<void> {
   await prisma.parentStudent.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.student.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.class.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
+  await prisma.subject.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.auditLog.deleteMany({ where: { tenant: { slug: SLUG } } }).catch(() => undefined);
   await prisma.refreshToken.deleteMany({ where: { user: { email: { endsWith: `@${DOMAIN}` } } } }).catch(() => undefined);
   await prisma.user.deleteMany({ where: { email: { endsWith: `@${DOMAIN}` } } }).catch(() => undefined);

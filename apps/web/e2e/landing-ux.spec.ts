@@ -1,9 +1,9 @@
 import { devices, expect, test } from '@playwright/test';
 
-import ar from '../messages/ar.json';
-import en from '../messages/en.json';
-import es from '../messages/es.json';
-import fr from '../messages/fr.json';
+import ar from '../messages/ar/index';
+import en from '../messages/en/index';
+import es from '../messages/es/index';
+import fr from '../messages/fr/index';
 
 /** The home page of the public site, in a real browser, in its four languages. */
 const SITE = Object.entries({ fr, en, es, ar });

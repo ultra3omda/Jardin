@@ -1,19 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import {
-  DRILL_TYPE_OPTIONS,
   SAFETY_DRILLS_KEY,
   createSafetyDrill,
+  drillTypes,
   type DrillType,
 } from '@/lib/api/security';
 import { MomentFields, instantOf, momentErrors, nowIn } from './moment-fields';
 
+/** The longest drill the API takes: a whole day. */
+const LONGEST_MIN = 24 * 60;
+const MAX_NOTES_LENGTH = 5000;
+
 /** Records a safety drill. Shown while the form is open: it starts on that moment. */
 export function DrillSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const timeZone = useSchoolTimeZone();
   const [type, setType] = useState<DrillType>('FIRE');
@@ -27,7 +33,7 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
       createSafetyDrill({
         type,
         conductedAt: instantOf(when, timeZone),
-        durationMin: durationMin ? parseInt(durationMin, 10) : undefined,
+        durationMin: durationMin ? Number(durationMin) : undefined,
         notes: notes.trim() || undefined,
       }),
     onSuccess: () => {
@@ -37,7 +43,12 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
   });
 
   function submit() {
-    const found = momentErrors(when);
+    const isLengthWrong =
+      durationMin && (Number(durationMin) < 1 || Number(durationMin) > LONGEST_MIN);
+    const found = {
+      ...momentErrors(when),
+      ...(isLengthWrong ? { durationMin: t('fields.durationLimits', { max: LONGEST_MIN }) } : {}),
+    };
     setErrors(found);
     if (Object.keys(found).length === 0) creation.mutate();
   }
@@ -45,11 +56,11 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
   return (
     <FormSheet
       visible
-      title="Nouvel exercice"
+      title={t('security.newDrill')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel="Enregistrer"
+          submitLabel={t('common.save')}
           onSubmit={submit}
           onCancel={onClose}
           saving={creation}
@@ -57,21 +68,28 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <Picker
-        label="Type"
+        label={t('fields.type')}
         required
         value={type}
         onChange={(value) => setType(value as DrillType)}
-        options={DRILL_TYPE_OPTIONS}
+        options={drillTypes()}
       />
       <MomentFields value={when} onChange={setWhen} errors={errors} />
       <FormField
-        label="Durée (min)"
+        label={t('fields.duration')}
         value={durationMin}
         onChangeText={(text) => setDurationMin(text.replace(/[^0-9]/g, ''))}
+        error={errors.durationMin}
         keyboardType="number-pad"
-        placeholder="Optionnel"
+        placeholder={t('fields.optional')}
       />
-      <FormField label="Notes" value={notes} onChangeText={setNotes} placeholder="Optionnel" />
+      <FormField
+        label={t('fields.notes')}
+        value={notes}
+        onChangeText={setNotes}
+        maxLength={MAX_NOTES_LENGTH}
+        placeholder={t('fields.optional')}
+      />
     </FormSheet>
   );
 }

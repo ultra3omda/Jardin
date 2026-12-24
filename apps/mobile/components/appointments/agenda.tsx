@@ -42,7 +42,7 @@ export function Agenda({ period }: { period: Period }) {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={['rendez-vous', 'rendez-vous']}
+        counted={(count) => `${count} rendez-vous`}
         empty={EMPTY[period]}
         loadError="Impossible de charger les rendez-vous."
         renderItem={(appointment) => (

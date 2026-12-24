@@ -1,0 +1,31 @@
+{
+  "account": "معلومات الحساب",
+  "email": "البريد الإلكتروني",
+  "firstName": "الاسم",
+  "lastName": "اللقب",
+  "role": "الصفة",
+  "roles": {
+    "SCHOOL_ADMIN": "الإدارة",
+    "TEACHER": "معلّم",
+    "PARENT": "وليّ",
+    "STAFF": "موظّف",
+    "SUPER_ADMIN": "المشرف العام",
+    "COMMERCIAL": "المبيعات"
+  },
+  "school": "المؤسسة",
+  "schoolLogo": "شعار {{name}}",
+  "schoolTypes": {
+    "KINDERGARTEN": "روضة أطفال",
+    "PRIMARY_SCHOOL": "مدرسة ابتدائية",
+    "MIXED": "روضة أطفال ومدرسة ابتدائية"
+  },
+  "schoolCode": "الرمز: {{code}}",
+  "language": "اللغة",
+  "restart": {
+    "title": "يلزم إعادة التشغيل",
+    "text": "أغلق التطبيق ثم أعد فتحه: ستُعرض الصفحة عندئذ باتجاه هذه اللغة."
+  },
+  "signOutTitle": "تسجيل الخروج",
+  "signOutQuestion": "هل تريد فعلًا تسجيل الخروج؟",
+  "version": "كلاسو، الإصدار {{version}}"
+}

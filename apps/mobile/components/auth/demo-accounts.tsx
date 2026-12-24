@@ -25,7 +25,7 @@ export function DemoAccounts({ onChoose, opening, isDisabled }: DemoAccountsProp
         backgroundColor: colors.paper[100],
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <Text

@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { JSX } from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
+import { assertReadable } from '@/lib/test-utils/unreadable-texts';
+
 /** The first render of a file loads React Native itself, which is slow on a cold cache. */
 export const RENDER_TIMEOUT_MS = 60_000;
 
@@ -24,10 +26,15 @@ export async function open(screen: JSX.Element): Promise<void> {
   await settle();
 }
 
+/** Closes the screen, whose texts have to be readable to the end. */
 export async function close(): Promise<void> {
-  await act(async () => mounted?.unmount());
-  client?.clear();
-  mounted = null;
+  try {
+    if (mounted) assertReadable(root());
+  } finally {
+    await act(async () => mounted?.unmount());
+    client?.clear();
+    mounted = null;
+  }
 }
 
 /** Lets the requests in flight be answered and the screen redraw. */
@@ -70,11 +77,13 @@ export function buttonNames(): string[] {
   return buttons().map(nameOf);
 }
 
-/** Presses the button whose name starts with `name`, like a finger would: not when it is disabled. */
+/**
+ * Presses the button of this name, or else the last one whose name starts with it, like a
+ * finger would: not when it is disabled.
+ */
 export async function press(name: string): Promise<void> {
-  const button = buttons()
-    .filter((node) => nameOf(node).startsWith(name))
-    .at(-1);
+  const candidates = buttons().filter((node) => nameOf(node).startsWith(name));
+  const button = candidates.filter((node) => nameOf(node) === name).at(-1) ?? candidates.at(-1);
   if (!button) throw new Error(`No button "${name}" among: ${buttonNames().join(' | ')}`);
   if (button.props.disabled) throw new Error(`The button "${name}" is disabled`);
   const onPress = button.props.onPress as () => void;

@@ -35,7 +35,7 @@ export interface StudentPages {
   typed: string;
   setTyped: (text: string) => void;
   page: number;
-  totalPages: number;
+  pageSize: number;
   setPage: (page: number) => void;
 }
 
@@ -69,17 +69,10 @@ export function useStudentPages(): StudentPages {
         status: filter.status === 'ACTIVE' ? undefined : filter.status,
       }),
   );
-  const total = data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  // The last page disappears when its pupils are archived.
-  useEffect(() => {
-    if (data && page > totalPages) setPage(totalPages);
-  }, [data, page, totalPages]);
 
   return {
     students: data?.items ?? NO_STUDENTS,
-    total,
+    total: data?.total ?? 0,
     isLoading,
     isError,
     refetch,
@@ -88,7 +81,7 @@ export function useStudentPages(): StudentPages {
     typed,
     setTyped,
     page,
-    totalPages,
+    pageSize: PAGE_SIZE,
     setPage,
   };
 }

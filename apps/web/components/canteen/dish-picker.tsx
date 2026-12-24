@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
 
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Link } from '@/i18n/routing';
 import type { MenuDish } from '@/lib/api/canteen';
 import { useDishes } from '@/lib/api/canteen-reservation';
 

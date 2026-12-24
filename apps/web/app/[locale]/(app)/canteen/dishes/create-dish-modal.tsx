@@ -79,7 +79,7 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
   const errorMessage = useErrorMessage();
   const createMutation = useCreateDish();
   const updateMutation = useUpdateDish();
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const { isPending, error } = dish ? updateMutation : createMutation;
 
   const form = useForm<DishFormValues>({
     resolver: zodResolver(dishFormSchema),
@@ -97,15 +97,12 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
       ingredients: parseTags(ingredients),
       allergens: parseTags(allergens),
     };
-    const answer = {
-      onSuccess: () => {
-        toast.success(dish ? 'Plat mis à jour.' : 'Plat créé.');
-        onClose();
-      },
-      onError: (error: unknown) => toast.error(errorMessage(error)),
+    const onSuccess = () => {
+      toast.success(dish ? 'Plat mis à jour.' : 'Plat créé.');
+      onClose();
     };
-    if (dish) updateMutation.mutate({ id: dish.id, data }, answer);
-    else createMutation.mutate(data, answer);
+    if (dish) updateMutation.mutate({ id: dish.id, data }, { onSuccess });
+    else createMutation.mutate(data, { onSuccess });
   }
 
   return (
@@ -128,6 +125,11 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
             )}
           />
         ))}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(error)}
+          </p>
+        )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
             Annuler

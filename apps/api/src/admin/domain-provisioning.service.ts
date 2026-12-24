@@ -2,26 +2,20 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { DomainStatus, UserRole } from '@prisma/client';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
 
 import { PrismaService } from '../common/prisma/prisma.service';
-import { ResendService } from '../common/email/resend.service';
-import { InviteEmail } from '../common/email/templates/invite';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { DNS_PROVIDER, type DnsProvider } from '../dns/dns-provider.interface';
 import { VercelDomainsClient } from '../dns/vercel-domains.client';
-import { InviteTokensService } from './invite-tokens.service';
-import { TenantContextService } from '../common/tenant/tenant-context.service';
+import { hasJoined } from './school-direction';
+import { SchoolInvitationsService, type InvitingSchool } from './school-invitations.service';
 
-const INVITE_EXPIRES_IN_DAYS = 14;
 const MAX_LOG_ERROR_LEN = 200;
 const MAX_DOMAIN_ERROR_LEN = 500;
 
 /** Shape of the tenant data needed by the provisioning helpers. */
-interface TenantSnapshot {
-  id: string;
+interface TenantSnapshot extends InvitingSchool {
   slug: string;
-  name: string;
-  brand: unknown;
 }
 
 /** Shape of the admin user data needed to send the invite email. */
@@ -38,8 +32,7 @@ export class DomainProvisioningService {
     private readonly vercel: VercelDomainsClient,
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-    private readonly resend: ResendService,
-    private readonly invites: InviteTokensService,
+    private readonly invitations: SchoolInvitationsService,
     private readonly tenantContext: TenantContextService,
   ) {}
 
@@ -237,7 +230,7 @@ export class DomainProvisioningService {
         this.logger.error(`fail(): prisma update threw for tenant ${tenant.slug}: ${String(dbErr).slice(0, MAX_LOG_ERROR_LEN)}`);
       }
       try {
-        // 5th arg undefined → path-based fallback (invites.create uses webAppUrl default).
+        // No address of its own → path-based fallback (the link uses webAppUrl).
         await this.sendInvite(tenant, tenantId, superAdminId, undefined);
       } catch (inviteErr) {
         this.logger.error(`fail(): fallback sendInvite threw for tenant ${tenant.slug}: ${String(inviteErr).slice(0, MAX_LOG_ERROR_LEN)}`);
@@ -250,7 +243,8 @@ export class DomainProvisioningService {
   }
 
   /**
-   * Mint a fresh invite and email it to the tenant's SCHOOL_ADMIN.
+   * Mint a fresh invite and email it to the tenant's SCHOOL_ADMIN, unless the school
+   * already is in use: whoever directs it has nothing to join.
    * Threading tenantId directly avoids a redundant DB query (plan note §9).
    * baseUrlOverride = subdomain URL on ACTIVE, undefined on FAILED (path-based fallback).
    */
@@ -260,43 +254,22 @@ export class DomainProvisioningService {
     superAdminId: string,
     baseUrlOverride: string | undefined,
   ): Promise<void> {
-    const admin = await this.findTenantAdmin(tenantId);
+    const admin = await this.findAwaitedAdmin(tenantId);
     if (!admin) return;
 
-    const invite = await this.invites.create(
-      superAdminId,
-      {
-        invitedEmail: admin.email,
-        intendedRole: UserRole.SCHOOL_ADMIN,
-        expiresInDays: INVITE_EXPIRES_IN_DAYS,
-      },
-      {},
-      tenantId,
-      baseUrlOverride,
+    const invite = await this.prisma.$transaction((tx) =>
+      this.invitations.issue(tx, tenant, admin.email, { id: superAdminId }, baseUrlOverride),
     );
-
-    const brand = (tenant.brand as TenantBrand | null) ?? DEFAULT_BRAND;
-    await this.resend.send({
-      tenantId: null,
-      kind: 'school-invite',
-      to: admin.email,
-      subject: `Bienvenue sur Klasso — administrer ${tenant.name}`,
-      template: InviteEmail({
-        inviterName: 'Klasso',
-        registerUrl: invite.url,
-        expiresInDays: INVITE_EXPIRES_IN_DAYS,
-        brand,
-        tenantName: tenant.name,
-      }),
-    });
+    await this.invitations.send(tenant, invite);
   }
 
-  private async findTenantAdmin(tenantId: string): Promise<AdminSnapshot | null> {
-    return this.prisma.user.findFirst({
+  private async findAwaitedAdmin(tenantId: string): Promise<AdminSnapshot | undefined> {
+    const admins = await this.prisma.user.findMany({
       where: { tenantId, role: UserRole.SCHOOL_ADMIN, deletedAt: null },
       orderBy: { createdAt: 'asc' },
-      select: { email: true },
+      select: { email: true, emailVerifiedAt: true, lastLoginAt: true },
     });
+    return admins.some(hasJoined) ? undefined : admins[0];
   }
 
   private async audit(

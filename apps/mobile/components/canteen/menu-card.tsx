@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import type { CanteenMenu } from '@/lib/api/canteen';
+import { asTitle } from '@/lib/i18n/punctuation';
 import { dayName } from './day-name';
 import { MenuContents } from './menu-contents';
 
@@ -15,7 +16,7 @@ export function MenuCard({ menu, children }: { menu: CanteenMenu; children?: Rea
         borderRadius: radius.lg,
         padding: 14,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         marginBottom: 10,
       }}
     >
@@ -25,10 +26,9 @@ export function MenuCard({ menu, children }: { menu: CanteenMenu; children?: Rea
           fontWeight: '700',
           color: colors.ink[900],
           marginBottom: 4,
-          textTransform: 'capitalize',
         }}
       >
-        {dayName(menu.date)}
+        {asTitle(dayName(menu.date))}
       </Text>
       <MenuContents menu={menu} />
       {children}

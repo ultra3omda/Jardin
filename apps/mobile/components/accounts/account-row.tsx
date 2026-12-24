@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
@@ -7,17 +8,9 @@ import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
 import { DIRECTORY_KEY, type DirectoryKind, type StaffUser } from '@/lib/api/staff';
 
-/** What closing an account changes for the school. */
-const CONSEQUENCE: Record<DirectoryKind, string> = {
-  teachers:
-    "Cette personne ne pourra plus se connecter. Ses cours restent dans l'emploi du temps : pensez à les confier à quelqu'un d'autre. Vous pourrez réactiver le compte.",
-  parents:
-    'Cette personne ne pourra plus se connecter ni suivre ses enfants. Les liens avec eux sont gardés, et vous pourrez réactiver le compte.',
-  staff: 'Cette personne ne pourra plus se connecter. Vous pourrez réactiver le compte.',
-};
-
 /** Somebody who has, or had, access to the school. */
 export function AccountRow({ kind, account }: { kind: DirectoryKind; account: StaffUser }) {
+  const { t } = useTranslation();
   const [isAsking, setIsAsking] = useState(false);
   const change = useAccountChange(kind, account.id);
   const name = `${account.firstName} ${account.lastName}`;
@@ -29,7 +22,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -43,9 +36,9 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
           {isClosed ? <ClosedAccountBadge /> : null}
         </View>
         <RowButton
-          label={isClosed ? 'Réactiver' : 'Désactiver'}
+          label={isClosed ? t('accounts.reopen') : t('accounts.close')}
           name={name}
-          color={isClosed ? colors.ink[900] : colors.status.danger500}
+          color={isClosed ? colors.ink[900] : colors.danger}
           disabled={change.isPending}
           onPress={() => (isClosed ? change.mutate(true) : setIsAsking(true))}
         />
@@ -53,9 +46,9 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
       <Refusal error={change.error} />
       <ConfirmDialog
         visible={isAsking}
-        title={`Désactiver le compte de ${name} ?`}
-        message={CONSEQUENCE[kind]}
-        confirmLabel="Désactiver"
+        title={t('accounts.closeQuestion', { name })}
+        message={t(`accounts.closeText.${kind}`)}
+        confirmLabel={t('accounts.close')}
         destructive
         loading={change.isPending}
         onConfirm={() => change.mutate(false, { onSettled: () => setIsAsking(false) })}
@@ -78,6 +71,7 @@ function useAccountChange(kind: DirectoryKind, id: string) {
 }
 
 function ClosedAccountBadge() {
+  const { t } = useTranslation();
   return (
     <Text
       style={{
@@ -93,7 +87,7 @@ function ClosedAccountBadge() {
         backgroundColor: colors.paper[100],
       }}
     >
-      Compte désactivé
+      {t('accounts.closed')}
     </Text>
   );
 }
@@ -108,14 +102,15 @@ interface RowButtonProps {
 }
 
 function RowButton({ label, name, color, disabled, onPress }: RowButtonProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${name}`}
+      accessibilityLabel={t('common.actionOn', { action: label, what: name })}
       hitSlop={8}
-      style={{ paddingLeft: 12 }}
+      style={{ paddingStart: 12 }}
     >
       <Text style={{ color, fontWeight: '600', fontSize: 13 }}>{label}</Text>
     </Pressable>

@@ -167,7 +167,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
                           <button
                             type="button"
                             aria-label={`Supprimer l'arrêt ${stop.name}`}
-                            className="ml-0.5 text-slate-400 hover:text-red-600"
+                            className="ms-0.5 text-slate-400 hover:text-red-600"
                             onClick={() => setRemovingStop({ route, stop })}
                           >
                             ×

@@ -61,7 +61,6 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
       toast.success('Arrêt ajouté.');
       onClose();
     },
-    onError: (error) => toast.error(errorMessage(error)),
   });
 
   return (
@@ -93,6 +92,11 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
             </FormItem>
           )}
         />
+        {addition.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(addition.error)}
+          </p>
+        )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={addition.isPending}>
             Annuler

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -14,6 +15,7 @@ import {
   useTransportAssignments,
   type BusRoute,
 } from '@/lib/api/transport';
+import i18n from '@/lib/i18n';
 
 interface AssignStudentsSheetProps {
   route: BusRoute;
@@ -22,9 +24,8 @@ interface AssignStudentsSheetProps {
 
 /** How far a save went before it stopped, in pupils. */
 function progress(saved: number, total: number): string {
-  if (saved === 0) return "Rien n'est enregistré.";
-  const [pupils, done] = saved > 1 ? ['élèves', 'enregistrés'] : ['élève', 'enregistré'];
-  return `${saved} ${pupils} sur ${total} ${done}.`;
+  if (saved === 0) return i18n.t('transport.nothingSaved');
+  return i18n.t('transport.savedOf', { count: saved, total });
 }
 
 /**
@@ -34,6 +35,7 @@ function progress(saved: number, total: number): string {
  * defaults to BOTH (aller-retour) — fine-grained direction stays on the web for now.
  */
 export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const studentsQuery = useStudentDirectory();
   const assignmentsQuery = useTransportAssignments(route.id);
@@ -57,9 +59,14 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
           await save();
         } catch (error) {
           const pupil = students?.find((student) => student.id === id);
-          const name = pupil ? `${pupil.firstName} ${pupil.lastName} : ` : '';
           const reason = error instanceof Error ? error.message : '';
-          throw new Error(`${progress(saved, changes.length)} ${name}${reason}`);
+          const said = pupil
+            ? t('common.labelled', {
+                label: `${pupil.firstName} ${pupil.lastName}`,
+                value: reason,
+              })
+            : reason;
+          throw new Error(`${progress(saved, changes.length)} ${said}`);
         }
       }
     },
@@ -78,16 +85,16 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
   return (
     <FormSheet
       visible
-      title={`Affecter — ${route.name}`}
+      title={t('common.labelled', { label: t('transport.assign'), value: route.name })}
       onClose={onClose}
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
+            <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              label="Enregistrer"
+              label={t('common.save')}
               onPress={() => saveM.mutate()}
               loading={saveM.isPending}
               disabled={!isReady}
@@ -100,7 +107,7 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
         <ActivityIndicator color={colors.ambre[500]} style={{ marginVertical: 24 }} />
       ) : !isReady ? (
         <ErrorState
-          message="Impossible de charger les élèves de la ligne."
+          message={t('transport.ridersNotLoaded')}
           onRetry={() => {
             void studentsQuery.refetch();
             void assignmentsQuery.refetch();
@@ -111,13 +118,13 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
           students={students}
           value={selected}
           onChange={setChosen}
-          emptyHint="Aucun élève dans l'établissement."
+          emptyHint={t('students.noneInSchool')}
         />
       )}
       {saveM.error ? (
         <Text
           accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}
+          style={{ fontSize: 13, color: colors.danger, marginTop: 8 }}
         >
           {saveM.error.message}
         </Text>

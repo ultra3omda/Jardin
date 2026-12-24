@@ -12,10 +12,13 @@
  *
  *  2. BRAND tokens are DELIBERATELY different per platform (locked 2026-05-24,
  *     branding non touché — confirmed deliberate, not drift):
- *       - WEB:    teal primary (#02c4ad), muted coral accent (#f2683f).
+ *       - WEB:    teal primary (#0b7375), muted coral accent (#f2683f).
  *       - MOBILE: electric coral primary (#ff4318), teal secondary, plus playful
  *                 gold/grape accents — the "max punch" kids/school energy.
  *     They are documented here so the difference stays intentional and visible.
+ *
+ * The bright shades are for what is looked at. What is read, or stands behind a white text,
+ * takes a darker shade measured at 4.5:1 (docs/design-system.md, « Colours »).
  *
  * This module is pure data (no deps). Metro reads it from source via the
  * package `exports["."].react-native` condition; web/api read it from `dist`
@@ -76,17 +79,20 @@ export const STRUCTURAL_TOKENS = {
 // ============================================================================
 
 export const WEB_BRAND_TOKENS = {
-  /** App-wide primary brand (buttons, focus rings). CSS: --primary 181 83% 28%. */
-  primaryTeal: '#02c4ad',
+  /** Buttons, links, focus rings. CSS: --primary. */
+  primary: '#0b7375',
   /** Warm page background (cream paper). CSS: --paper-50. */
   paper50: '#f4f4ef',
-  /** Muted coral accent (CTAs, badges). CSS: --ambre-*. */
+  /** Muted coral accent. CSS: --ambre-*. */
   ambre: {
     50: '#fff3ef',
     100: '#ffe1d7',
+    /** Icons, gradients, highlights. */
     500: '#f2683f',
     600: '#df4f2a',
     700: '#b03a1d',
+    /** The same coral where it carries text: buttons, links. */
+    action: '#c2461f',
   },
 } as const;
 

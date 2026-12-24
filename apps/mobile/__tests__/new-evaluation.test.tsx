@@ -157,7 +157,7 @@ describe('a new evaluation', () => {
     await screen.type('Date', '21/12/2026');
     await screen.press('Créer');
 
-    expect(screen.shows('Format AAAA-MM-JJ')).toBe(true);
+    expect(screen.shows('Écrivez la date ainsi : 2026-10-15')).toBe(true);
     expect(screen.shows("Ce jour n'existe pas")).toBe(false);
   });
 

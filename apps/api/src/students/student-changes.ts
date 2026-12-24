@@ -53,7 +53,6 @@ export function toOptionalFields(dto: Partial<CreateStudentDto>) {
     country: textOrNull(dto.country),
     motherTongue: textOrNull(dto.motherTongue),
     medicalNotes: textOrNull(dto.medicalNotes),
-    photoUrl: textOrNull(dto.photoUrl),
   } satisfies StudentChanges;
 }
 
@@ -61,6 +60,7 @@ export function toOptionalFields(dto: Partial<CreateStudentDto>) {
 export function toStudentChanges(dto: UpdateStudentDto): StudentChanges {
   return {
     ...toOptionalFields(dto),
+    photoUrl: textOrNull(dto.photoUrl),
     firstName: dto.firstName?.trim(),
     lastName: dto.lastName?.trim(),
     dateOfBirth: dto.dateOfBirth === undefined ? undefined : new Date(dto.dateOfBirth),

@@ -1,19 +1,40 @@
-import ar from '../locales/ar.json';
-import en from '../locales/en.json';
-import es from '../locales/es.json';
-import fr from '../locales/fr.json';
+import ar from '../locales/ar';
+import en from '../locales/en';
+import es from '../locales/es';
+import fr from '../locales/fr';
 
 type Texts = { [key: string]: string | Texts };
 
-/** `auth.email` → the variables and the tags its text contains. */
+/** How each language spells the forms of a text that counts: one pupil, two pupils… */
+const PLURAL_FORMS = /_(plural|\d)$/;
+
+/** `auth.email` → the variables and the tags its text contains, whatever the number of its forms. */
 function describeTexts(texts: Texts, prefix = ''): Record<string, string[]> {
   return Object.entries(texts).reduce<Record<string, string[]>>((all, [key, value]) => {
-    const path = `${prefix}${key}`;
-    return typeof value === 'string'
-      ? { ...all, [path]: (value.match(/\{\{\w+\}\}|<\/?\w+>/g) ?? []).sort() }
-      : { ...all, ...describeTexts(value, `${path}.`) };
+    const path = `${prefix}${key.replace(PLURAL_FORMS, '')}`;
+    if (typeof value !== 'string') return { ...all, ...describeTexts(value, `${path}.`) };
+    const found = value.match(/\{\{\w+\}\}|<\/?\w+>/g) ?? [];
+    // A form may do without the number: « un élève ».
+    const variables = new Set([...(all[path] ?? []), ...found]);
+    return { ...all, [path]: [...variables].sort() };
   }, {});
 }
+
+/** The forms each language must have, for every text that counts. */
+function formsOf(texts: Texts, prefix = ''): Record<string, string[]> {
+  return Object.entries(texts).reduce<Record<string, string[]>>((all, [key, value]) => {
+    if (typeof value !== 'string') return { ...all, ...formsOf(value, `${prefix}${key}.`) };
+    const path = `${prefix}${key.replace(PLURAL_FORMS, '')}`;
+    return { ...all, [path]: [...(all[path] ?? []), PLURAL_FORMS.exec(key)?.[1] ?? 'one'].sort() };
+  }, {});
+}
+
+/** The texts that count, with the forms they have. */
+const counted = (texts: Texts): [path: string, forms: string][] =>
+  Object.entries(formsOf(texts))
+    .map(([path, forms]): [string, string] => [path, forms.join()])
+    .filter(([, forms]) => forms !== 'one')
+    .sort();
 
 describe('the texts of the app', () => {
   it.each([
@@ -22,5 +43,14 @@ describe('the texts of the app', () => {
     ['ar', ar],
   ])('are all there in %s, with the same variables as in French', (_, texts) => {
     expect(describeTexts(texts)).toEqual(describeTexts(fr));
+  });
+
+  it.each([
+    ['fr', fr, 'one,plural'],
+    ['en', en, 'one,plural'],
+    ['es', es, 'one,plural'],
+    ['ar', ar, '0,1,2,3,4,5'],
+  ])('have every form of a number in %s', (_, texts, forms) => {
+    expect(counted(texts)).toEqual(counted(fr).map(([path]) => [path, forms]));
   });
 });

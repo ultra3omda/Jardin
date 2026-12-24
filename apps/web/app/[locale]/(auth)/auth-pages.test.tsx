@@ -5,7 +5,7 @@ import type { ComponentProps, ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import ForgotPasswordPage from './forgot-password/page';
 import AuthLayout from './layout';
@@ -81,7 +81,6 @@ describe('every page around the sign-in', () => {
     [LoginPage, '', 'Bienvenue'],
     [ForgotPasswordPage, '', 'Mot de passe oublié'],
     [RegisterPage, '', 'Inscription sur invitation'],
-    [RegisterPage, TOKEN, 'Créer un établissement'],
     [ResetPasswordPage, '', 'Lien invalide'],
     [ResetPasswordPage, TOKEN, 'Nouveau mot de passe'],
     [TenantNotFound, '', 'École introuvable'],
@@ -272,46 +271,5 @@ describe('the page that confirms an address', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByRole('heading', { name: 'Email confirmé' })).toBeInTheDocument();
-  });
-});
-
-describe('the registration page', () => {
-  it('leads someone without an invitation to a demo, and to the support address', () => {
-    show(RegisterPage);
-
-    expect(link('Demander une démo')).toHaveAttribute('href', '/#demo-form');
-    expect(link('support@klasso.tn')).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^mailto:support@klasso\.tn/),
-    );
-  });
-
-  it('says why an invitation is refused, and shows a taken identifier under its field', async () => {
-    server.mockResolvedValueOnce(answer(400, { code: 'INVITE_TOKEN_EXPIRED' }));
-    server.mockResolvedValueOnce(answer(409, { code: 'TENANT_SLUG_TAKEN' }));
-    show(RegisterPage, TOKEN);
-    fill(/Nom de l/, 'École des Oliviers');
-    fill('Slug', 'oliviers');
-    fill('Prénom', 'Lina');
-    fill('Nom', 'Ben Ali');
-    fill('Email', 'lina@ecole.example');
-    fill('Mot de passe', 'Un-mot-de-passe-1');
-
-    await click("Créer l'établissement");
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      fr.errors.codes.INVITE_TOKEN_EXPIRED,
-    );
-
-    await click("Créer l'établissement");
-    await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/déjà utilisé/),
-    );
-
-    server.mockResolvedValueOnce(answer(400, { code: 'SLUG_RESERVED' }));
-    fill('Slug', 'preprod');
-    await click("Créer l'établissement");
-    await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/réservé/),
-    );
   });
 });

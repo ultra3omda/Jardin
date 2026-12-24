@@ -1,10 +1,12 @@
 /**
  * Renders a component for a test and finds things the way a user or a screen
- * reader does: by visible text, by role and by accessible name. What a test
- * renders is unmounted when it ends.
+ * reader does: by visible text, by role and by accessible name. When a test ends,
+ * what it leaves on the screen has to be readable, then it is unmounted.
  */
 import { act, type ReactElement } from 'react';
 import { create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+import { assertReadable } from './unreadable-texts';
 
 type HostNode = ReactTestInstance & { type: string };
 
@@ -33,6 +35,8 @@ export interface Screen {
   field: (label: string) => HostNode;
   type: (label: string, value: string) => Promise<void>;
   press: (name: string, role?: string) => Promise<void>;
+  /** Presses the button of a dialog, when the one that opened it has the same name. */
+  pressInDialog: (name: string) => Promise<void>;
   /** Runs something that changes what is displayed, then lets it finish. */
   run: (action: () => void | Promise<void>) => Promise<void>;
   /** Lets time pass; needs `useFakeClock()`. */
@@ -47,8 +51,12 @@ export interface Screen {
 const mountedScreens = new Set<ReactTestRenderer>();
 
 afterEach(() => {
-  act(() => mountedScreens.forEach((mounted) => mounted.unmount()));
-  mountedScreens.clear();
+  try {
+    mountedScreens.forEach(({ root }) => assertReadable(root));
+  } finally {
+    act(() => mountedScreens.forEach((mounted) => mounted.unmount()));
+    mountedScreens.clear();
+  }
 });
 
 /** Kept aside because a test may install fake timers. */
@@ -107,6 +115,10 @@ export async function render(element: ReactElement): Promise<Screen> {
     await act(async () => action());
     await settle();
   };
+  const click = (target: HostNode) => {
+    const event = { currentTarget: target, target, stopPropagation: () => undefined };
+    return run(() => (target.props.onClick as (event: unknown) => void)(event));
+  };
 
   return {
     get root() {
@@ -122,12 +134,8 @@ export async function render(element: ReactElement): Promise<Screen> {
       await act(async () => (onChangeText as (text: string) => void)(value));
       await settle();
     },
-    press: async (name, role = 'button') => {
-      const target = only(allByRole(role, name), `${role} "${name}"`);
-      const event = { currentTarget: target, target, stopPropagation: () => undefined };
-      await act(async () => (target.props.onClick as (event: unknown) => void)(event));
-      await settle();
-    },
+    press: (name, role = 'button') => click(only(allByRole(role, name), `${role} "${name}"`)),
+    pressInDialog: (name) => click(only(allByRole('button', name).slice(-1), `button "${name}"`)),
     run,
     wait: (ms) =>
       run(async () => {
@@ -140,6 +148,7 @@ export async function render(element: ReactElement): Promise<Screen> {
     },
     unmount: () => {
       act(() => mounted.unmount());
+      mountedScreens.delete(mounted);
     },
   };
 }

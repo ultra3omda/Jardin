@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -44,6 +45,7 @@ function toFormValues(visit: InfirmaryVisit, clock: SchoolClock): Partial<Infirm
 }
 
 export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('health');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -99,7 +101,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
           canManage ? <Button onClick={() => setCreateOpen(true)}>Nouveau passage</Button> : undefined
         }
         list={list}
-        counted={['passage', 'passages']}
+        counted={(count) => t('visitCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les passages."
         emptyTitle="Aucun passage à l'infirmerie"
@@ -112,7 +114,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Élève</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Motif</th>

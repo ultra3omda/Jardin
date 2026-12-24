@@ -1,0 +1,70 @@
+import { Platform } from 'react-native';
+
+import { fetchApi } from './client';
+
+interface UploadSlot {
+  uploadUrl: string;
+  finalUrl: string;
+  expiresIn: number;
+}
+
+interface UploadRequest {
+  /** The address of the API that gives a place in the storage. */
+  slotPath: string;
+  /** The kinds of files the person may choose. */
+  accept: string;
+  /** What to say when the storage did not take the file. */
+  failure: string;
+}
+
+/** The little of the browser this needs: the phone app is compiled without its types. */
+interface FileInput {
+  type: string;
+  accept: string;
+  files: ArrayLike<File> | null;
+  oncancel: (() => void) | null;
+  onchange: (() => void) | null;
+  click: () => void;
+}
+
+/**
+ * Web build only: lets the person choose a file, sends it to the storage and
+ * gives its address. `null` when nothing was chosen, and on a phone app, which
+ * has no file picker yet.
+ */
+export async function pickAndUpload({
+  slotPath,
+  accept,
+  failure,
+}: UploadRequest): Promise<string | null> {
+  if (Platform.OS !== 'web') return null;
+  const file = await chooseFile(accept);
+  if (!file) return null;
+
+  const signed = await fetchApi<UploadSlot>(slotPath, {
+    method: 'POST',
+    body: JSON.stringify({ contentType: file.type }),
+  });
+  const sent = await fetch(signed.uploadUrl, {
+    method: 'PUT',
+    body: file,
+    headers: { 'Content-Type': file.type },
+  });
+  if (!sent.ok) throw new Error(failure);
+  return signed.finalUrl;
+}
+
+function chooseFile(accept: string): Promise<File | null> {
+  const { document } = globalThis as unknown as {
+    document: { createElement: (tag: 'input') => FileInput };
+  };
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    // No `capture`: it opens the camera at once, and the gallery cannot be reached.
+    input.accept = accept;
+    input.oncancel = () => resolve(null);
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.click();
+  });
+}

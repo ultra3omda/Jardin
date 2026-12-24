@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { EVERYWHERE, pickTexts } from '@/components/i18n/given-texts';
 import { locales, type Locale } from '@/i18n';
 import { siteMetadata } from '@/lib/seo/public-metadata';
 import '../globals.css';
@@ -55,14 +56,14 @@ export const dynamicParams = false;
 
 interface Props {
   children: React.ReactNode;
-  params: { locale: string };
+  params: { locale: Locale };
 }
 
 export const generateMetadata = ({ params: { locale } }: Pick<Props, 'params'>) =>
   siteMetadata(locale);
 
 export default async function LocaleLayout({ children, params: { locale } }: Props) {
-  if (!locales.includes(locale as Locale)) notFound();
+  if (!locales.includes(locale)) notFound();
 
   // V0 — next-intl v4 setRequestLocale enables static rendering with locale.
   setRequestLocale(locale);
@@ -77,7 +78,7 @@ export default async function LocaleLayout({ children, params: { locale } }: Pro
       className={`${fraunces.variable} ${publicSans.variable} ${jetBrainsMono.variable} ${markaziText.variable} ${ibmPlexArabic.variable}`}
     >
       <body className={locale === 'ar' ? 'font-sans-ar antialiased' : 'font-sans antialiased'}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={pickTexts(messages, EVERYWHERE)}>
           {children}
         </NextIntlClientProvider>
       </body>

@@ -13,8 +13,9 @@ import {
   type Tenant,
   UserRole,
 } from '@prisma/client';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { R2Service } from '../src/common/r2/r2.service';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 const THIS_YEAR = currentSchoolYear();
@@ -29,6 +30,9 @@ describe('Pupil files (e2e)', () => {
 
   beforeAll(async () => {
     harness = await SchoolHarness.start('student-files');
+    vi.spyOn(harness.accounts.moduleRef.get(R2Service), 'signedPutUrl').mockResolvedValue(
+      'https://storage.example.test/signed',
+    );
   });
 
   beforeEach(async () => {
@@ -120,6 +124,64 @@ describe('Pupil files (e2e)', () => {
 
       expect(await namesIn({ classroom: 'CP-A' })).toEqual(['Inès']);
       expect(await namesIn({ classroom: 'Inconnue' })).toEqual([]);
+    });
+  });
+
+  describe('photo of a pupil', () => {
+    const openPhoto = async ({ id }: Student): Promise<string> => {
+      const { body } = await harness
+        .as(direction)
+        .post(`/api/students/${id}/photo-upload-url`)
+        .send({ contentType: 'image/jpeg' })
+        .expect(200);
+      return body.finalUrl;
+    };
+
+    it('is kept once sent to the place opened for this pupil', async () => {
+      const pupil = await harness.addPupil(school, cpA);
+      const photoUrl = await openPhoto(pupil);
+
+      await patch(pupil, { photoUrl }).expect(200);
+
+      expect((await reload(pupil)).photoUrl).toBe(photoUrl);
+    });
+
+    it('is refused from anywhere else, and the one already there stays', async () => {
+      const present = 'https://assets.example.test/adam.jpg';
+      const pupil = await harness.addPupil(school, cpA, { photoUrl: present });
+      const classmate = await harness.addPupil(school, cpA);
+
+      for (const photoUrl of [
+        'https://tracker.example.test/adam.jpg',
+        'http://127.0.0.1:4000/health',
+        await openPhoto(classmate),
+      ]) {
+        const { body } = await patch(pupil, { photoUrl }).expect(400);
+        expect(body).toMatchObject({ code: 'PHOTO_URL_FORBIDDEN' });
+      }
+      await patch(pupil, { photoUrl: present, city: 'Tunis' }).expect(200);
+
+      expect(await reload(pupil)).toMatchObject({ photoUrl: present, city: 'Tunis' });
+    });
+
+    it('waits for the pupil: a new file takes none', async () => {
+      const parent = await harness.account(school, UserRole.PARENT);
+
+      await harness
+        .as(direction)
+        .post('/api/students')
+        .send({
+          firstName: 'Yasmine',
+          lastName: 'Ben Salem',
+          dateOfBirth: '2019-04-12',
+          sex: Sex.F,
+          classId: cpA.id,
+          parentEmail: parent.user.email,
+          photoUrl: 'https://tracker.example.test/yasmine.jpg',
+        })
+        .expect(400);
+
+      expect(await harness.prisma.student.count({ where: { tenantId: school.id } })).toBe(0);
     });
   });
 

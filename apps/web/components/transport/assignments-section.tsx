@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -33,6 +34,7 @@ const DIRECTION_LABELS: Record<TransportDirection, string> = {
 };
 
 export function AssignmentsSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('transport');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -76,7 +78,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         description="Élèves affectés aux lignes de transport."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Affecter un élève</Button> : undefined}
         list={list}
-        counted={['affectation', 'affectations']}
+        counted={(count) => t('assignmentCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les affectations."
         emptyTitle="Aucune affectation"
@@ -87,7 +89,7 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Élève</th>
                 <th className="px-4 py-3">Ligne</th>
                 <th className="px-4 py-3">Arrêt</th>

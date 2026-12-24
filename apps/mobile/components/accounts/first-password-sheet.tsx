@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormSheet, colors, radius } from '@klasso/ui-mobile';
@@ -10,16 +11,17 @@ interface FirstPasswordSheetProps {
 
 /** The password of an account that was just opened: it is shown this once. */
 export function FirstPasswordSheet({ account, onClose }: FirstPasswordSheetProps) {
+  const { t } = useTranslation();
   const { firstName, lastName, email, tempPassword } = account;
   return (
     <FormSheet
       visible
-      title="Compte créé"
+      title={t('accounts.created')}
       onClose={onClose}
-      footer={<Button label="J'ai noté le mot de passe" onPress={onClose} />}
+      footer={<Button label={t('accounts.passwordNoted')} onPress={onClose} />}
     >
       <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 12 }}>
-        {firstName} {lastName} ({email}) peut maintenant se connecter.
+        {t('accounts.canSignIn', { name: `${firstName} ${lastName}`, email })}
       </Text>
       {tempPassword ? (
         <View
@@ -32,13 +34,13 @@ export function FirstPasswordSheet({ account, onClose }: FirstPasswordSheetProps
           }}
         >
           <Text style={{ fontSize: 12, color: colors.ink[500], marginBottom: 4 }}>
-            Mot de passe temporaire
+            {t('accounts.password')}
           </Text>
           <Text selectable style={{ fontSize: 18, fontWeight: '700', color: colors.ambre[700] }}>
             {tempPassword}
           </Text>
-          <Text style={{ fontSize: 11, color: colors.ink[500], marginTop: 8 }}>
-            Transmettez-le en sécurité ; il ne sera plus affiché.
+          <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 8 }}>
+            {t('accounts.passwordOnce')}
           </Text>
         </View>
       ) : null}

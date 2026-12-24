@@ -8,12 +8,12 @@ import { interpretDemoError, interpretLoginError, TENANT_SLUG_REQUIRED } from '.
 describe('interpretLoginError', () => {
   it('asks for tenant selection with the available slugs', () => {
     const err = new ApiError(400, 'Multiple accounts', TENANT_SLUG_REQUIRED, {
-      availableTenantSlugs: ['smiley', 'demo-ecole'],
+      availableTenantSlugs: ['les-jasmins', 'demo-ecole'],
     });
 
     expect(interpretLoginError(err)).toEqual({
       type: 'tenant-required',
-      slugs: ['smiley', 'demo-ecole'],
+      slugs: ['les-jasmins', 'demo-ecole'],
     });
   });
 

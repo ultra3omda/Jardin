@@ -1,12 +1,13 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTranslations, type Messages } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { UseFormReturn, UseFormRegisterReturn } from 'react-hook-form';
 
 import type { DemoRequestFormValues } from '@/lib/validation/demo-request.schemas';
 
 type FieldName = keyof DemoRequestFormValues;
+type FieldError = keyof Messages['landing']['demoForm']['fieldErrors'];
 
 interface ControlProps extends UseFormRegisterReturn {
   id: string;
@@ -29,7 +30,7 @@ const CONTROL_CLASS =
 /** Label, control and error message of one field, tied together for screen readers. */
 export function DemoFormField({ form, name, isRequired = false, children }: DemoFormFieldProps) {
   const t = useTranslations('landing.demoForm');
-  const errorKey = form.formState.errors[name]?.message;
+  const errorKey = form.formState.errors[name]?.message as FieldError | undefined;
   const errorId = `${name}-error`;
   return (
     <div>

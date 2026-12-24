@@ -17,6 +17,7 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
+  setupFiles: ['<rootDir>/jest.setup.js'],
   testEnvironment: 'node',
   // The first screen of a file waits for React Native to load, which a busy machine does slowly.
   testTimeout: 60_000,

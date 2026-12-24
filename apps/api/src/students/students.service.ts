@@ -42,6 +42,7 @@ import {
   toListItem,
 } from './student-file';
 import { listedAs, namedLike, STUDENT_NOT_FOUND, visibleStudentsWhere } from './student-visibility';
+import { StudentsPhotoService } from './students-photo.service';
 
 /**
  * V2 — Module Élèves : Service métier.
@@ -56,6 +57,7 @@ export class StudentsService {
     private readonly prisma: PrismaService,
     private readonly parentLinks: ParentLinksService,
     private readonly audit: AuditTrailService,
+    private readonly photo: StudentsPhotoService,
   ) {}
 
   async create(
@@ -256,6 +258,7 @@ export class StudentsService {
     if (!existing) {
       throw new NotFoundException(STUDENT_NOT_FOUND);
     }
+    this.photo.assertOwn(dto.photoUrl, existing);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const changes: StudentChanges = {

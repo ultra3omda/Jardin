@@ -1,0 +1,4 @@
+{
+  "menuCount": "{count, plural, zero {لا توجد قوائم} one {قائمة واحدة} two {قائمتان} few {{count} قوائم} many {{count} قائمة} other {{count} قائمة}}",
+  "dietCount": "{count, plural, zero {لا توجد أنظمة غذائية} one {نظام غذائي واحد} two {نظامان غذائيان} few {{count} أنظمة غذائية} many {{count} نظامًا غذائيًا} other {{count} نظام غذائي}}"
+}

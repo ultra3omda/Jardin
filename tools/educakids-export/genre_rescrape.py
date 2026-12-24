@@ -4,13 +4,16 @@ Login is a plain form POST (POST /login {username,password}); searchstd returns
 a 9-cell HTML table per class. We parse it with html.parser and merge the genre
 into output/data/students.json (adds a `sex` field: 'M' | 'F').
 
+The other columns hold names and phones, and the output goes to a public log: the
+column is found by what it holds, and only counts are printed.
+
 Usage (WSL):
-  python3 genre_rescrape.py --probe         # dump first rows' cells to find genre col
-  python3 genre_rescrape.py --col <N>       # full re-scrape, genre at td index N
+  python3 genre_rescrape.py             # finds the column of the genre
+  python3 genre_rescrape.py --col <N>   # genre at td index N, checked all the same
 """
+import argparse
 import json
 import os
-import sys
 import time
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
@@ -21,6 +24,8 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 BASE_URL = "https://admin.educakids.tn"
 LOGIN_PATH = "/login"
 DATA = Path(__file__).parent / "output" / "data"
+# Below it, a column holds something else than a sex.
+RECOGNISED_SHARE = 0.95
 
 
 def read_env() -> dict:
@@ -106,7 +111,43 @@ def norm_sex(raw: str) -> str | None:
     return None
 
 
+def cell(row: dict, col: int) -> str:
+    return row["cells"][col] if col < len(row["cells"]) else ""
+
+
+def find_sex_column(rows: list[dict], asked: int | None = None) -> int:
+    """The index of the column that holds the sex, judged by its content.
+
+    `asked` is checked too: the layout of the site may have changed since.
+    """
+    def count(col: int) -> tuple[int, int]:
+        filled = [text for text in (cell(row, col) for row in rows) if text]
+        return sum(1 for text in filled if norm_sex(text)), len(filled)
+
+    if asked is not None:
+        known, filled = count(asked)
+        if known < filled * RECOGNISED_SHARE:
+            raise SystemExit(
+                f"The column {asked} does not hold a sex: {known} cells recognised of {filled}."
+            )
+        return asked
+
+    width = max((len(row["cells"]) for row in rows), default=0)
+    counts = {col: count(col) for col in range(width)}
+    holding = [
+        col for col, (known, filled) in counts.items()
+        if known and known >= filled * RECOGNISED_SHARE
+    ]
+    if not holding:
+        raise SystemExit("No column holds a sex. If nobody filled it in, name it with --col.")
+    return max(holding, key=lambda col: counts[col][0])
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Adds the sex of each pupil to students.json.")
+    parser.add_argument("--col", type=int, help="index of the column, when it cannot be found")
+    args = parser.parse_args()
+
     env = read_env()
     ident = env.get("EDUCAKIDS_IDENTIFIANT", "")
     pwd = env.get("EDUCAKIDS_PASSWORD", "")
@@ -119,34 +160,19 @@ def main() -> None:
     opener = make_opener()
     login(opener, ident, pwd)
 
-    if "--probe" in sys.argv:
-        rows = fetch_class(opener, class_ids[0])
-        print(f"CLASS id={class_ids[0]} rows={len(rows)}")
-        for r in rows[:6]:
-            print("sid=%s | " % r["sid"] + " | ".join(f"[{i}]={c!r}" for i, c in enumerate(r["cells"])))
-        return
-
-    col = int(sys.argv[sys.argv.index("--col") + 1])
-    sex_by_sid: dict[str, str] = {}
-    raw_samples: dict[str, int] = {}
-    for gid in class_ids:
-        for r in fetch_class(opener, gid):
-            if not r["sid"]:
-                continue
-            raw = r["cells"][col] if len(r["cells"]) > col else ""
-            raw_samples[raw] = raw_samples.get(raw, 0) + 1
-            s = norm_sex(raw)
-            if s:
-                sex_by_sid[r["sid"]] = s
-    matched = 0
-    for s in students:
-        sx = sex_by_sid.get(str(s["student_id"]))
-        if sx:
-            s["sex"] = sx
-            matched += 1
-    (DATA / "students.json").write_text(json.dumps(students, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"genre column [{col}] raw value distribution: {raw_samples}")
-    print(f"students with sex set: {matched}/{len(students)}")
+    rows = [row for gid in class_ids for row in fetch_class(opener, gid)]
+    col = find_sex_column(rows, args.col)
+    # A pupil left without a sex is listed by the import, which asks what to do.
+    known = {row["sid"]: sex for row in rows if row["sid"] and (sex := norm_sex(cell(row, col)))}
+    completed = [
+        {**s, "sex": known[str(s["student_id"])]} if str(s["student_id"]) in known else s
+        for s in students
+    ]
+    (DATA / "students.json").write_text(
+        json.dumps(completed, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"sex found in column {col}")
+    print(f"students with a sex: {sum(1 for s in completed if s.get('sex'))}/{len(students)}")
 
 
 if __name__ == "__main__":

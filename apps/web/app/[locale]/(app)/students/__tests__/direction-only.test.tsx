@@ -51,7 +51,7 @@ describe('Enrolling pupils', () => {
     const sent = emptySchool();
     render(<Page />, { wrapper: frenchTab() });
 
-    expect(screen.getByText(/Accès non autorisé/)).toBeInTheDocument();
+    expect(screen.getByText(/réservée? à la direction/)).toBeInTheDocument();
     expect(document.querySelector('form')).toBeNull();
     expect(sent).toEqual([]);
   });
@@ -60,7 +60,7 @@ describe('Enrolling pupils', () => {
     emptySchool();
     useAuthStore.setState({ isHydrated: false, user: null, accessToken: null });
     render(<NewStudentPage />, { wrapper: frenchTab() });
-    expect(screen.queryByText(/Accès non autorisé/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/réservée? à la direction/)).not.toBeInTheDocument();
 
     act(() => signIn('SCHOOL_ADMIN'));
 

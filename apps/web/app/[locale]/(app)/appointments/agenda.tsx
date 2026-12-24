@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarClock } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
@@ -65,6 +66,7 @@ export function Agenda(): JSX.Element {
 }
 
 function AgendaPage({ period }: { period: Period }): JSX.Element {
+  const t = useTranslations('appointments');
   const list = usePagedList([APPOINTMENTS, 'agenda', period], (token, request) =>
     listAgenda(token, period, request),
   );
@@ -102,7 +104,7 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
           </tbody>
         </table>
       </div>
-      <ListPagination {...list} noun="rendez-vous" />
+      <ListPagination {...list} counted={t('count', { count: list.total })} />
       {toCancel && (
         <CancelAppointment
           appointment={toCancel}

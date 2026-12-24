@@ -1,10 +1,11 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { pageOf, type SearchPageQueryDto } from '../student-health/shared/list-page';
-import { compareByName, matchesName } from '../students/student-name-search';
+import { compareByName } from '../students/student-name-search';
 import { CURRENT_STUDENT } from '../students/student-roster';
 import { childrenOf } from '../students/student-visibility';
 import type { ContactDto, ContactsResponseDto } from './dto/messaging.dto';
@@ -76,7 +77,7 @@ export class ContactsService {
     // Matched here rather than in SQL: ILIKE does not see through accents.
     const found = people
       .map(toContact)
-      .filter((contact) => !search || matchesName(wordsOf(contact), search))
+      .filter((contact) => !search || matchesSearch(wordsOf(contact), search))
       .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || compareByName(a, b));
     const { page, pageSize, skip } = pageOf(query);
     return { items: found.slice(skip, skip + pageSize), total: found.length, page, pageSize };

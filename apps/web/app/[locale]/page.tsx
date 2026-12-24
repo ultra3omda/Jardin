@@ -1,6 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 
 import { CookieConsent } from '@/components/CookieConsent';
+import { PageTexts } from '@/components/i18n/page-texts';
 import { Benefits } from '@/components/landing/benefits';
 import { CtaFinal } from '@/components/landing/cta-final';
 import { DashboardMockup } from '@/components/landing/dashboard-mockup';
@@ -14,10 +15,11 @@ import { SchoolSegments } from '@/components/landing/school-segments';
 import { Stats } from '@/components/landing/stats';
 import { TopNav } from '@/components/landing/top-nav';
 import { Trust } from '@/components/landing/trust';
+import type { Locale } from '@/i18n';
 import { landingMetadata } from '@/lib/seo/public-metadata';
 
 interface Props {
-  params: { locale: string };
+  params: { locale: Locale };
 }
 
 export const generateMetadata = ({ params: { locale } }: Props) => landingMetadata(locale);
@@ -30,7 +32,7 @@ export default function LandingPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
 
   return (
-    <>
+    <PageTexts locale={locale} domains={['landing']}>
       <main className="min-h-screen bg-paper text-ink">
         <TopNav />
         <Hero />
@@ -47,6 +49,6 @@ export default function LandingPage({ params: { locale } }: Props) {
         <Footer />
       </main>
       <CookieConsent />
-    </>
+    </PageTexts>
   );
 }

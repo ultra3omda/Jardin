@@ -29,7 +29,7 @@ export default function ManageAnnouncementsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
       <SearchableList
         list={list}
-        counted={['annonce', 'annonces']}
+        counted={(count) => `${count} ${count > 1 ? 'annonces' : 'annonce'}`}
         empty={{
           icon: 'megaphone-outline',
           title: 'Aucune annonce',

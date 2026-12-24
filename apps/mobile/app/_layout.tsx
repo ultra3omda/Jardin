@@ -9,8 +9,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, buildTheme } from '@klasso/ui-mobile';
 import { PageDirection } from '@/components/ui/page-direction';
+import { TranslatedUi } from '@/components/ui/translated-ui';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
+
+export { AppCrash as ErrorBoundary } from '@/components/ui/app-crash';
 
 // Keep the splash up until the brand fonts are ready (or fail) so headings
 // never flash in the fallback face first.
@@ -64,9 +67,11 @@ function ThemedApp() {
   const theme = useMemo(() => buildTheme(primary), [primary]);
   return (
     <ThemeProvider value={theme}>
-      <PageDirection>
-        <Stack screenOptions={{ headerShown: false }} />
-      </PageDirection>
+      <TranslatedUi>
+        <PageDirection>
+          <Stack screenOptions={{ headerShown: false }} />
+        </PageDirection>
+      </TranslatedUi>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

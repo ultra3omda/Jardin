@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@klasso/ui-mobile';
 
@@ -7,6 +8,7 @@ import { colors, fonts } from '@klasso/ui-mobile';
  * evaluation management screens push on top. Keeps a single "Pédagogie" tab.
  */
 export default function PedagogyLayout() {
+  const { t } = useTranslation();
   const header = {
     headerShown: true as const,
     headerTintColor: colors.ink[900],
@@ -21,12 +23,15 @@ export default function PedagogyLayout() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="evaluations/index" options={{ ...header, title: 'Évaluations' }} />
-      <Stack.Screen name="evaluations/new" options={{ ...header, title: 'Nouvelle évaluation' }} />
-      <Stack.Screen name="evaluations/[id]" options={{ ...header, title: 'Saisie des notes' }} />
-      <Stack.Screen name="homework/index" options={{ ...header, title: 'Devoirs' }} />
-      <Stack.Screen name="homework/new" options={{ ...header, title: 'Nouveau devoir' }} />
-      <Stack.Screen name="homework/[id]" options={{ ...header, title: 'Suivi du devoir' }} />
+      <Stack.Screen
+        name="evaluations/index"
+        options={{ ...header, title: t('evaluations.title') }}
+      />
+      <Stack.Screen name="evaluations/new" options={{ ...header, title: t('evaluations.new') }} />
+      <Stack.Screen name="evaluations/[id]" options={{ ...header, title: t('marks.entry') }} />
+      <Stack.Screen name="homework/index" options={{ ...header, title: t('homework.title') }} />
+      <Stack.Screen name="homework/new" options={{ ...header, title: t('homework.new') }} />
+      <Stack.Screen name="homework/[id]" options={{ ...header, title: t('homework.follow') }} />
     </Stack>
   );
 }

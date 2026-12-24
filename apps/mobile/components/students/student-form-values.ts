@@ -1,4 +1,6 @@
 import type { CreateStudentInput, StudentFile, UpdateStudentInput } from '@/lib/api/students';
+import { isCalendarDay } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
 import { WITHOUT_CLASS } from './class-picker';
 
 /** What is typed in the form of a pupil: text only, as the fields hold it. */
@@ -18,9 +20,6 @@ export interface StudentFormValues {
 }
 
 export type StudentFormErrors = Partial<Record<keyof StudentFormValues, string>>;
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_EXPECTED = 'Format AAAA-MM-JJ';
 
 export function valuesOf(student?: StudentFile): StudentFormValues {
   return {
@@ -42,16 +41,18 @@ export function valuesOf(student?: StudentFile): StudentFormValues {
 export function errorsOf(values: StudentFormValues, mode: 'create' | 'edit'): StudentFormErrors {
   const { firstName, lastName, dateOfBirth, sex, classId, enrollmentDate, parentEmail } = values;
   const isNew = mode === 'create';
+  const isWrong = (day: string) => !isCalendarDay(day);
   return {
-    ...(!firstName.trim() && { firstName: 'Prénom requis' }),
-    ...(!lastName.trim() && { lastName: 'Nom requis' }),
-    ...(!DAY.test(dateOfBirth) && { dateOfBirth: DAY_EXPECTED }),
-    ...(!sex && { sex: 'Sexe requis' }),
-    ...(isNew && !classId && { classId: 'Classe requise' }),
-    ...(isNew && !parentEmail && { parentEmail: 'Parent requis' }),
+    ...(!firstName.trim() && { firstName: i18n.t('fields.needed.firstName') }),
+    ...(!lastName.trim() && { lastName: i18n.t('fields.needed.lastName') }),
+    ...(isWrong(dateOfBirth) && { dateOfBirth: i18n.t('fields.writeDate') }),
+    ...(!sex && { sex: i18n.t('fields.needed.sex') }),
+    ...(isNew && !classId && { classId: i18n.t('fields.needed.class') }),
+    ...(isNew && !parentEmail && { parentEmail: i18n.t('fields.needed.parent') }),
     // A new pupil is enrolled today when it is left empty.
-    ...(!isNew && !enrollmentDate && { enrollmentDate: "Date d'inscription requise" }),
-    ...(enrollmentDate && !DAY.test(enrollmentDate) && { enrollmentDate: DAY_EXPECTED }),
+    ...(!isNew && !enrollmentDate && { enrollmentDate: i18n.t('fields.needed.enrolmentDate') }),
+    ...(enrollmentDate &&
+      isWrong(enrollmentDate) && { enrollmentDate: i18n.t('fields.writeDate') }),
   };
 }
 

@@ -1,6 +1,11 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
 import type { GradePeriod } from '@/lib/api/grade-periods';
-import { dayText, useSchoolToday } from '@/lib/grades/school-terms';
+import { useSchoolToday } from '@/lib/grades/school-terms';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
 import type { TermAction } from './term-action-dialog';
@@ -12,12 +17,23 @@ interface TermsTableProps {
 }
 
 export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Element {
+  const tCommon = useTranslations('common');
+  const tField = useTranslations('fields');
+  const { day } = useFormats();
+  const columns = [
+    tField('term'),
+    tField('schoolYear'),
+    tField('start'),
+    tField('end'),
+    tField('status'),
+    tCommon('actions'),
+  ];
   return (
     <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {['Période', 'Année scolaire', 'Début', 'Fin', 'Statut', 'Actions'].map((column) => (
+            {columns.map((column) => (
               <th key={column} scope="col" className="px-4 py-3 text-start">
                 {column}
               </th>
@@ -31,8 +47,8 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
                 {term.name}
               </th>
               <td className="px-4 py-3 text-navy-700">{term.schoolYear}</td>
-              <td className="px-4 py-3 text-navy-700">{dayText(term.startDate)}</td>
-              <td className="px-4 py-3 text-navy-700">{dayText(term.endDate)}</td>
+              <td className="px-4 py-3 text-navy-700">{day(term.startDate)}</td>
+              <td className="px-4 py-3 text-navy-700">{day(term.endDate)}</td>
               <td className="px-4 py-3">
                 <Status term={term} />
               </td>
@@ -48,6 +64,7 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
 }
 
 function Status({ term }: { term: GradePeriod }): JSX.Element {
+  const t = useTranslations('terms');
   const today = useSchoolToday();
   const [first, last] = [term.startDate, term.endDate].map((day) => day.slice(0, today.length));
   const isRunning = first <= today && today <= last;
@@ -58,19 +75,21 @@ function Status({ term }: { term: GradePeriod }): JSX.Element {
         term.isClosed ? 'bg-slate-100 text-slate-700' : 'bg-green-100 text-green-800',
       )}
     >
-      {term.isClosed ? 'Clôturée' : isRunning ? 'En cours' : 'Ouverte'}
+      {t(term.isClosed ? 'closed' : isRunning ? 'running' : 'open')}
     </span>
   );
 }
 
 function Actions({ term, onEdit, onAct }: { term: GradePeriod } & Omit<TermsTableProps, 'terms'>) {
-  const fullName = `${term.name} ${term.schoolYear}`;
+  const t = useTranslations('terms');
+  const tCommon = useTranslations('common');
+  const value = `${term.name} ${term.schoolYear}`;
   const actions: [label: string, run: () => void][] = [
     term.isClosed
-      ? ['Rouvrir', () => onAct('reopen', term)]
-      : ['Clôturer', () => onAct('close', term)],
-    ['Modifier', () => onEdit(term)],
-    ['Supprimer', () => onAct('delete', term)],
+      ? [t('reopen'), () => onAct('reopen', term)]
+      : [t('close'), () => onAct('close', term)],
+    [tCommon('edit'), () => onEdit(term)],
+    [tCommon('delete'), () => onAct('delete', term)],
   ];
   return (
     <div className="flex gap-1">
@@ -79,7 +98,7 @@ function Actions({ term, onEdit, onAct }: { term: GradePeriod } & Omit<TermsTabl
           key={label}
           variant="ghost"
           size="sm"
-          aria-label={`${label} ${fullName}`}
+          aria-label={tCommon('labelled', { label, value })}
           onClick={run}
         >
           {label}

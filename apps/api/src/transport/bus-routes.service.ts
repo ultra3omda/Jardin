@@ -4,7 +4,7 @@ import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { CURRENT_PUPIL } from '../student-health/shared/current-pupil';
+import { CURRENT_STUDENT } from '../students/student-roster';
 import type {
   BusRouteResponseDto,
   CreateBusRouteDto,
@@ -17,7 +17,7 @@ import type {
 const WITH_STOPS_AND_PUPILS = {
   stops: { orderBy: { order: 'asc' } },
   assignments: {
-    where: { deletedAt: null, student: CURRENT_PUPIL },
+    where: { deletedAt: null, student: CURRENT_STUDENT },
     select: { studentId: true },
     distinct: ['studentId'],
   },

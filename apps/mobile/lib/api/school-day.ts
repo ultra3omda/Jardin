@@ -1,6 +1,7 @@
 import { DEFAULT_TIME_ZONE, isoDateIn } from '@ecole-saas/shared';
 
 import { useAuthStore } from '@/lib/auth/store';
+import i18n, { currentIntlLocale } from '@/lib/i18n';
 
 /** The clock of the school decides what "today" is, not the one of the phone. */
 export function useSchoolTimeZone(): string {
@@ -25,12 +26,12 @@ export function isCalendarDay(text: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-/** A day as people read it. */
+/** A day as people read it, in the language of the app. */
 export function formatDay(
   day: string,
   options: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' },
 ): string {
-  return midnightOf(day).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
+  return midnightOf(day).toLocaleDateString(currentIntlLocale(), { ...options, timeZone: 'UTC' });
 }
 
 /** A day as a title says it: "jeudi 15 octobre 2026". */
@@ -41,10 +42,13 @@ export function formatLongDay(day: string): string {
 /** A moment as people at the school say it: "jeudi 15 octobre 2026 à 14:30". */
 export function formatMoment(iso: string, timeZone: string): string {
   const at = new Date(iso);
-  return `${formatLongDay(isoDateIn(timeZone, at))} à ${clockTimeIn(timeZone, at)}`;
+  return i18n.t('common.momentAt', {
+    day: formatLongDay(isoDateIn(timeZone, at)),
+    time: clockTimeIn(timeZone, at),
+  });
 }
 
-/** What the clock of the school shows, as `HH:mm`. */
+/** What the clock of the school shows, as `HH:mm` in every language: it is also what people type. */
 export function clockTimeIn(timeZone: string, at: Date = new Date()): string {
   return at.toLocaleTimeString('fr-FR', { timeZone, hour: '2-digit', minute: '2-digit' });
 }

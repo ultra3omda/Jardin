@@ -48,7 +48,7 @@ const REGISTERS: Register[] = [
     row: (id, visitorName) => ({ id, visitorName, reason: null, checkInAt: AT, checkOutAt: null }),
     counted: ['visite', 'visites'],
     search: 'Rechercher un visiteur',
-    remove: (who) => `Supprimer la visite de ${who}`,
+    remove: (who) => `Supprimer : ${who}`,
     lost: 'disparaîtra du registre des visiteurs',
   },
   {
@@ -66,7 +66,7 @@ const REGISTERS: Register[] = [
     }),
     counted: ['incident', 'incidents'],
     search: 'Rechercher un incident',
-    remove: () => "Supprimer l'incident",
+    remove: () => 'Supprimer : Vol',
     lost: 'disparaîtra du registre de sécurité',
   },
   {
@@ -75,7 +75,7 @@ const REGISTERS: Register[] = [
     screen: <DrillsTab />,
     row: (id, notes) => ({ id, type: 'FIRE', conductedAt: AT, durationMin: 5, notes }),
     counted: ['exercice', 'exercices'],
-    remove: () => "Supprimer l'exercice",
+    remove: () => 'Supprimer : Incendie',
     lost: 'disparaîtra du registre de sécurité',
   },
   {
@@ -120,9 +120,9 @@ it.each(REGISTERS)(
     const [, many] = register.counted;
     await openRegister(register, 60);
 
-    expect(texts()).toContain(`25 ${many} sur 60`);
+    expect(texts()).toContain(`25 sur 60 ${many}`);
     await press('Afficher la suite');
-    expect(texts()).toContain(`50 ${many} sur 60`);
+    expect(texts()).toContain(`50 sur 60 ${many}`);
     await press('Afficher la suite');
     expect(texts()).toContain(`60 ${many}`);
     expect(texts()).not.toContain('Afficher la suite');
@@ -154,11 +154,11 @@ it('keeps the entries on screen when the next ones do not load', async () => {
   isDown = true;
   await press('Afficher la suite');
   expect(texts()).toContain("La suite n'a pas pu être chargée.");
-  expect(texts()).toContain('25 dossiers sur 60');
+  expect(texts()).toContain('25 sur 60 dossiers');
 
   isDown = false;
   await press('Afficher la suite');
-  expect(texts()).toContain('50 dossiers sur 60');
+  expect(texts()).toContain('50 sur 60 dossiers');
 });
 
 it.each(REMOVABLE)(
@@ -200,11 +200,11 @@ it('says that an incident is still open when it could not be marked as resolved'
     [`POST ${incidents.path}/r0/resolve`]: () => (isDown ? refuse(503) : {}),
   });
 
-  await press("Marquer résolu l'incident");
-  await press('Résoudre');
+  await press('Marquer résolu : Vol');
+  await press('Marquer résolu');
   expect(texts().join()).toContain("L'incident reste ouvert.");
 
   isDown = false;
-  await press('Résoudre');
+  await press('Marquer résolu');
   expect(texts().join()).not.toContain("L'incident reste ouvert.");
 });

@@ -11,7 +11,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
-import { PagesNav } from '@/components/students/pages-nav';
+import { ListPagination } from '@/components/crud/list-pagination';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
 import { useStudentPages } from '@/components/students/use-student-pages';
 import { Button } from '@/components/ui/button';
@@ -149,9 +149,11 @@ export function StudentsList() {
             selection={canWrite ? { value: selection, onChange: setSelection } : undefined}
             onRestore={isArchive ? (student) => restore.run([student], keepSelected) : undefined}
           />
-          <PagesNav page={page} totalPages={pages.totalPages} onChange={pages.setPage}>
-            {countStudents(pages.total, terms)}
-          </PagesNav>
+          <ListPagination
+            {...pages}
+            counted={countStudents(pages.total, terms)}
+            onPage={pages.setPage}
+          />
         </>
       )}
 

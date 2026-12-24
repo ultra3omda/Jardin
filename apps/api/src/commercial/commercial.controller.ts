@@ -12,33 +12,42 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 
+import { ResendInviteDto, SentInviteDto } from '../admin/dto/director-invitation.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { CommercialService } from './commercial.service';
 import {
-  CommercialAgentDto,
+  ContractSummaryDto,
   CreateOrganizationResponseDto,
   OrganizationSummaryDto,
 } from './dto/commercial-response.dto';
+import { ContractInputDto } from './dto/contract-input.dto';
 import { ContractUploadUrlDto, ContractUploadUrlResponseDto } from './dto/contract-upload-url.dto';
-import { CreateCommercialAgentDto } from './dto/create-commercial-agent.dto';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
+import { OrganizationContractsService } from './organization-contracts.service';
 
 @ApiTags('commercial')
 @ApiBearerAuth('access-token')
 @Roles(UserRole.SUPER_ADMIN, UserRole.COMMERCIAL)
 @Controller('commercial')
 export class CommercialController {
-  constructor(private readonly commercial: CommercialService) {}
+  constructor(
+    private readonly commercial: CommercialService,
+    private readonly contracts: OrganizationContractsService,
+  ) {}
 
   @Post('contracts/upload-url')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Mint a presigned R2 URL to upload a signed contract PDF' })
   @ApiResponse({ status: 201, type: ContractUploadUrlResponseDto })
-  async uploadUrl(@Body() dto: ContractUploadUrlDto): Promise<ContractUploadUrlResponseDto> {
-    return this.commercial.createContractUploadUrl(dto.fileName, dto.contentType);
+  async uploadUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ContractUploadUrlDto,
+    @Req() req: Request,
+  ): Promise<ContractUploadUrlResponseDto> {
+    return this.contracts.createUploadUrl(user, dto.contentType, getRequestMeta(req));
   }
 
   @Post('organizations')
@@ -50,7 +59,7 @@ export class CommercialController {
     @Body() dto: CreateOrganizationDto,
     @Req() req: Request,
   ): Promise<CreateOrganizationResponseDto> {
-    return this.commercial.createOrganization(user.id, dto, getRequestMeta(req));
+    return this.commercial.createOrganization(user, dto, getRequestMeta(req));
   }
 
   @Get('organizations')
@@ -59,7 +68,7 @@ export class CommercialController {
   async listOrganizations(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<OrganizationSummaryDto[]> {
-    return this.commercial.listOrganizations(user.id, user.role);
+    return this.commercial.listOrganizations(user);
   }
 
   @Get('organizations/:id')
@@ -69,7 +78,23 @@ export class CommercialController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<OrganizationSummaryDto> {
-    return this.commercial.getOrganization(id, user.id, user.role);
+    return this.commercial.getOrganization(id, user);
+  }
+
+  @Post('organizations/:id/resend-invite')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Invite the director of a school nobody has joined yet again',
+    description: 'At another address if one is given. The previous links stop working.',
+  })
+  @ApiResponse({ status: 201, type: SentInviteDto })
+  async resendInvite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() { email }: ResendInviteDto,
+    @Req() req: Request,
+  ): Promise<SentInviteDto> {
+    return this.commercial.resendInvite(id, user, getRequestMeta(req), email);
   }
 
   @Get('organizations/:id/contract')
@@ -79,29 +104,19 @@ export class CommercialController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<{ url: string; fileName: string }> {
-    return this.commercial.getContractDownloadUrl(id, user.id, user.role);
+    return this.contracts.createDownloadUrl(id, user);
   }
 
-  // ===== Commercial agents (SUPER_ADMIN only) =====
-
-  @Post('agents')
+  @Post('organizations/:id/contract')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'Create a COMMERCIAL sub-admin (SUPER_ADMIN only)' })
-  @ApiResponse({ status: 201, type: CommercialAgentDto })
-  async createAgent(
+  @ApiOperation({ summary: 'Attach a signed contract to a school registered without one' })
+  @ApiResponse({ status: 201, type: ContractSummaryDto })
+  async attachContract(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateCommercialAgentDto,
+    @Param('id') id: string,
+    @Body() dto: ContractInputDto,
     @Req() req: Request,
-  ): Promise<CommercialAgentDto> {
-    return this.commercial.createAgent(user.id, dto, getRequestMeta(req));
-  }
-
-  @Get('agents')
-  @Roles(UserRole.SUPER_ADMIN)
-  @ApiOperation({ summary: 'List COMMERCIAL sub-admins (SUPER_ADMIN only)' })
-  @ApiResponse({ status: 200, type: [CommercialAgentDto] })
-  async listAgents(): Promise<CommercialAgentDto[]> {
-    return this.commercial.listAgents();
+  ): Promise<ContractSummaryDto> {
+    return this.contracts.attach(id, dto, user, getRequestMeta(req));
   }
 }

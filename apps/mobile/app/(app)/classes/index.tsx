@@ -1,16 +1,17 @@
-import React from 'react';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from '@klasso/ui-mobile';
+
+import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
-import { useAuthStore } from '@/lib/auth/store';
-import { useMyClasses as useMyClassesAPI, type ClassSummary } from '@/lib/api/classes';
+import { StatusChip } from '@/components/school-life/status-chip';
+import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
 import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
+import { useAuthStore } from '@/lib/auth/store';
 import { averageText } from '@/lib/grades/marks';
 import { useClassesOfYear } from '@/lib/school/class-years';
-
-// ─── Level → left-border color map ───────────────────────────────────────────
 
 const LEVEL_COLORS: Record<string, string> = {
   CP: '#3b82f6',
@@ -26,252 +27,18 @@ const LEVEL_COLORS: Record<string, string> = {
 
 function levelColor(level: string): string {
   const upper = level.toUpperCase();
-  for (const [key, val] of Object.entries(LEVEL_COLORS)) {
-    if (upper.includes(key)) return val;
-  }
-  return colors.navy[700] ?? '#1e3a5f';
+  const known = Object.entries(LEVEL_COLORS).find(([name]) => upper.includes(name));
+  return known?.[1] ?? colors.navy[700];
 }
 
-// ─── Shared helpers ──────────────────────────────────────────────────────────
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <Text
-      style={{
-        fontSize: 11,
-        fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        color: colors.ink[300],
-        marginBottom: 10,
-        marginTop: 4,
-      }}
-    >
-      {children}
-    </Text>
-  );
-}
-
-function SkeletonCard() {
-  return (
-    <View
-      style={{
-        height: 90,
-        backgroundColor: colors.paper[100],
-        borderRadius: radius.lg,
-        marginBottom: 10,
-      }}
-    />
-  );
-}
-
-function SkeletonList() {
-  return (
-    <View>
-      <SkeletonCard />
-      <SkeletonCard />
-      <SkeletonCard />
-    </View>
-  );
-}
-
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }}>
-      <Text style={{ fontSize: 14, color: colors.ink[500], textAlign: 'center' }}>
-        Impossible de charger les classes.
-      </Text>
-      <Pressable
-        onPress={onRetry}
-        style={{
-          paddingHorizontal: 20,
-          paddingVertical: 10,
-          backgroundColor: colors.ink[900],
-          borderRadius: radius.md,
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="Réessayer le chargement"
-      >
-        <Text style={{ color: colors.white, fontWeight: '600', fontSize: 13 }}>Réessayer</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-      <Text style={{ fontSize: 14, color: colors.ink[300] }}>{message}</Text>
-    </View>
-  );
-}
-
-// ─── Teacher / Admin class card ──────────────────────────────────────────────
-
-function ClassCard({ cls, canRecord }: { cls: ClassSummary; canRecord: boolean }) {
-  const borderColor = levelColor(cls.level);
-
-  function handleRollCall() {
-    router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id: cls.id } });
-  }
-
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        borderLeftWidth: 4,
-        borderLeftColor: borderColor,
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>
-            {cls.name}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 6,
-                backgroundColor: borderColor + '18',
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '600', color: borderColor }}>
-                {cls.level}
-              </Text>
-            </View>
-            <Text style={{ fontSize: 12, color: colors.ink[500] }}>
-              {cls.studentCount ?? 0} {(cls.studentCount ?? 0) === 1 ? 'élève' : 'élèves'}
-            </Text>
-          </View>
-          {cls.subject ? (
-            <Text style={{ fontSize: 12, color: colors.ink[300], marginTop: 3 }}>{cls.subject}</Text>
-          ) : null}
-        </View>
-      </View>
-
-      {canRecord ? (
-        <Pressable
-          onPress={handleRollCall}
-          accessibilityRole="button"
-          accessibilityLabel={`Faire l'appel de ${cls.name}`}
-          style={{
-            marginTop: 12,
-            paddingVertical: 10,
-            borderRadius: radius.md,
-            backgroundColor: colors.ambre[50],
-            borderWidth: 1,
-            borderColor: colors.ambre[100],
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
-            Faire l&apos;appel
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-// ─── Teacher / Admin view ────────────────────────────────────────────────────
-
-function TeacherAdminView({ all, isAdmin }: { all: ClassSummary[]; isAdmin: boolean }) {
-  const { classes, year, years, showYear } = useClassesOfYear(all);
-  if (all.length === 0) {
-    return (
-      <EmptyState
-        message={isAdmin ? 'Aucune classe dans cet établissement.' : 'Aucune classe assignée.'}
-      />
-    );
-  }
-  return (
-    <View>
-      <YearPicker years={years} value={year} onChange={showYear} />
-      <SectionTitle>{isAdmin ? 'Toutes les classes' : 'Vos classes assignées'}</SectionTitle>
-      {classes.map((cls) => (
-        <ClassCard key={cls.id} cls={cls} canRecord />
-      ))}
-    </View>
-  );
-}
-
-function TeacherAdminContainer({ isAdmin }: { isAdmin: boolean }) {
-  // Admin sees all classes; teacher sees only their assigned ones (mine=true).
-  const { data, isLoading, isError, refetch } = useMyClassesAPI(!isAdmin);
-  if (isLoading) return <SkeletonList />;
-  if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  return <TeacherAdminView all={data ?? []} isAdmin={isAdmin} />;
-}
-
-// ─── Parent view ─────────────────────────────────────────────────────────────
-
-function ParentChildCard({ child }: { child: ChildGrades }) {
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.paper[100],
-        padding: 14,
-        marginBottom: 10,
-      }}
-    >
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-        {child.childName}
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{child.className}</Text>
-      {child.average !== null ? (
-        <Text
-          style={{ fontSize: 12, color: colors.ambre[700], marginTop: 4, fontWeight: '600' }}
-        >
-          {`Moyenne${child.period ? ` ${child.period.name}` : ''} : ${averageText(child.average)}/20`}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function ParentContainer() {
-  const { data, isLoading, isError, refetch } = useMyGrades();
-  if (isLoading) return <SkeletonList />;
-  if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  const children = data ?? [];
-  if (children.length === 0) return <EmptyState message="Aucun enfant inscrit." />;
-  return (
-    <View>
-      <SectionTitle>Classes de vos enfants</SectionTitle>
-      {children.map((child) => (
-        <ParentChildCard key={child.studentId} child={child} />
-      ))}
-    </View>
-  );
-}
-
-// ─── Main screen ─────────────────────────────────────────────────────────────
-
+/** The classes: those of the school or of the teacher, or those of the children of a parent. */
 export default function ClassesScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const user = useAuthStore((s) => s.user);
-  const role = user?.role;
-
-  const isAdmin = role === 'SCHOOL_ADMIN';
+  const role = useAuthStore((s) => s.user?.role);
+  const isDirection = role === 'SCHOOL_ADMIN';
   const isTeacher = role === 'TEACHER';
-  const isParent = role === 'PARENT';
-
-  const subtitle =
-    isTeacher
-      ? 'Vos classes assignées'
-      : isAdmin
-        ? 'Toutes les classes'
-        : 'Classes de vos enfants';
+  const whose = isTeacher ? 'mine' : isDirection ? 'all' : 'ofChildren';
 
   return (
     <ScrollView
@@ -282,76 +49,203 @@ export default function ClassesScreen() {
         style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900], marginBottom: 4 }}
         accessibilityRole="header"
       >
-        Mes classes
+        {t('classes.title')}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>{subtitle}</Text>
+      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
+        {t(`classes.${whose}`)}
+      </Text>
 
-      {(isTeacher || isAdmin) && (
+      {isTeacher || isDirection ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
-          <Pressable
-            onPress={() => router.push('/(app)/pedagogy/homework')}
-            accessibilityRole="button"
-            accessibilityLabel="Gérer les devoirs"
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              paddingVertical: 12,
-              borderRadius: radius.lg,
-              backgroundColor: colors.ink[900],
-            }}
-          >
-            <Text style={{ color: colors.white, fontWeight: '700', fontSize: 13 }}>📋 Devoirs</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(app)/pedagogy/evaluations')}
-            accessibilityRole="button"
-            accessibilityLabel="Gérer les évaluations"
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              paddingVertical: 12,
-              borderRadius: radius.lg,
-              backgroundColor: colors.ink[900],
-            }}
-          >
-            <Text style={{ color: colors.white, fontWeight: '700', fontSize: 13 }}>📝 Évaluations</Text>
-          </Pressable>
+          <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
+          <Shortcut
+            icon="📝"
+            label={t('evaluations.title')}
+            to="/(app)/pedagogy/evaluations"
+            isMain
+          />
         </View>
-      )}
+      ) : null}
+      {isTeacher ? (
+        <View style={{ flexDirection: 'row', marginBottom: 20 }}>
+          <Shortcut icon="🗓️" label={t('schedule.mine')} to="/(app)/classes/schedule" />
+        </View>
+      ) : null}
 
-      {isTeacher && (
-        <Pressable
-          onPress={() => router.push('/(app)/classes/schedule')}
-          accessibilityRole="button"
-          accessibilityLabel="Voir mon emploi du temps"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            paddingVertical: 12,
-            marginBottom: 20,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: colors.paper[100],
-            backgroundColor: colors.white,
-          }}
-        >
-          <Text style={{ color: colors.ink[900], fontWeight: '700', fontSize: 13 }}>
-            🗓️ Mon emploi du temps
-          </Text>
-        </Pressable>
-      )}
-
-      {(isTeacher || isAdmin) && <TeacherAdminContainer isAdmin={isAdmin} />}
-      {isParent && <ParentContainer />}
-      {!role && <ParentContainer />}
+      {isTeacher || isDirection ? <SchoolClasses isDirection={isDirection} /> : null}
+      {!role || role === 'PARENT' ? <ChildrenClasses /> : null}
     </ScrollView>
+  );
+}
+
+interface ShortcutProps {
+  /** Decorative: the label says it all. */
+  icon: string;
+  label: string;
+  to: Href;
+  isMain?: boolean;
+}
+
+function Shortcut({ icon, label, to, isMain }: ShortcutProps) {
+  return (
+    <Pressable
+      onPress={() => router.push(to)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 12,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: isMain ? colors.ink[900] : colors.line,
+        backgroundColor: isMain ? colors.ink[900] : colors.white,
+      }}
+    >
+      <Text
+        style={{ color: isMain ? colors.white : colors.ink[900], fontWeight: '700', fontSize: 13 }}
+      >
+        {icon} {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function SchoolClasses({ isDirection }: { isDirection: boolean }) {
+  const { t } = useTranslation();
+  const { data, refetch, isLoading } = useMyClasses(!isDirection);
+  const { classes, year, years, showYear } = useClassesOfYear(data ?? []);
+
+  if (isLoading) return <CardPlaceholders />;
+  if (!data) return <NotLoaded onRetry={refetch} />;
+  if (data.length === 0) {
+    const message = isDirection ? t('classes.noneInSchool') : t('classes.noneMine');
+    return <EmptyState icon="school-outline" title={message} />;
+  }
+  return (
+    <View>
+      <YearPicker years={years} value={year} onChange={showYear} />
+      {classes.map((schoolClass) => (
+        <ClassCard key={schoolClass.id} schoolClass={schoolClass} />
+      ))}
+    </View>
+  );
+}
+
+function ChildrenClasses() {
+  const { t } = useTranslation();
+  const { data, refetch, isLoading } = useMyGrades();
+
+  if (isLoading) return <CardPlaceholders />;
+  if (!data) return <NotLoaded onRetry={refetch} />;
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon="people-outline"
+        title={t('children.none')}
+        description={t('children.noneText')}
+      />
+    );
+  }
+  return (
+    <View>
+      {data.map((child) => (
+        <ChildCard key={child.studentId} child={child} />
+      ))}
+    </View>
+  );
+}
+
+function CardPlaceholders() {
+  const { t } = useTranslation();
+  return (
+    <View
+      style={{ gap: 10 }}
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('evaluations.loadingClasses')}
+    >
+      {[0, 1, 2].map((placeholder) => (
+        <Skeleton key={placeholder} height={90} radius={radius.lg} />
+      ))}
+    </View>
+  );
+}
+
+function NotLoaded({ onRetry }: { onRetry: () => unknown }) {
+  const { t } = useTranslation();
+  return <ErrorState message={t('fields.classesNotLoaded')} onRetry={() => void onRetry()} />;
+}
+
+function Card({ children, stripe }: { children: ReactNode; stripe?: string }) {
+  return (
+    <View
+      style={{
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        ...(stripe && { borderStartWidth: 4, borderStartColor: stripe }),
+        padding: 14,
+        marginBottom: 10,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
+  const { t } = useTranslation();
+  const { id, name, level, subject, studentCount = 0 } = schoolClass;
+  return (
+    <Card stripe={levelColor(level)}>
+      <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <StatusChip label={level} color={levelColor(level)} />
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>
+          {t('students.count', { count: studentCount })}
+        </Text>
+      </View>
+      {subject ? (
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 3 }}>{subject}</Text>
+      ) : null}
+      <Pressable
+        onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
+        accessibilityRole="button"
+        accessibilityLabel={t('rollCall.of', { name })}
+        style={{
+          marginTop: 12,
+          paddingVertical: 10,
+          borderRadius: radius.md,
+          backgroundColor: colors.ambre[50],
+          borderWidth: 1,
+          borderColor: colors.ambre[100],
+          alignItems: 'center',
+        }}
+      >
+        <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
+          {t('rollCall.title')}
+        </Text>
+      </Pressable>
+    </Card>
+  );
+}
+
+function ChildCard({ child }: { child: ChildGrades }) {
+  const { t } = useTranslation();
+  const { childName, className, period, average } = child;
+  return (
+    <Card>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{childName}</Text>
+      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{className}</Text>
+      {average === null ? null : (
+        <Text style={{ fontSize: 12, color: colors.ambre[700], marginTop: 4, fontWeight: '600' }}>
+          {period
+            ? t('classes.averageIn', { term: period.name, value: averageText(average) })
+            : t('classes.average', { value: averageText(average) })}
+        </Text>
+      )}
+    </Card>
   );
 }

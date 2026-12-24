@@ -3,6 +3,7 @@
 import * as React from 'react';
 import * as LabelPrimitive from '@radix-ui/react-label';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 const labelVariants = cva(
@@ -22,9 +23,10 @@ Label.displayName = LabelPrimitive.Root.displayName;
  * the label alone. Screen readers get the information from `required` or `aria-required`.
  */
 function RequiredMark() {
+  const t = useTranslations('common');
   return (
     <span aria-hidden="true" className="ms-1 text-xs font-normal text-muted-foreground">
-      (obligatoire)
+      {t('required')}
     </span>
   );
 }

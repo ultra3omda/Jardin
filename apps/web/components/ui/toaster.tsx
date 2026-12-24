@@ -1,6 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -65,6 +66,7 @@ function Messages({ toasts }: { toasts: Toast[] }) {
 }
 
 function Message({ toast: { id, message, variant } }: { toast: Toast }) {
+  const t = useTranslations('common');
   const dismiss = useToastStore((s) => s.dismiss);
   const [isHeld, setIsHeld] = useState(false);
   const stays = variant === 'error' || isHeld;
@@ -91,7 +93,7 @@ function Message({ toast: { id, message, variant } }: { toast: Toast }) {
         type="button"
         onClick={() => dismiss(id)}
         className="-my-1.5 -me-2 shrink-0 rounded-md p-1.5 hover:bg-black/5"
-        aria-label="Fermer le message"
+        aria-label={t('closeMessage')}
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

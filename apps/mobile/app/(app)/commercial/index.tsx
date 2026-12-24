@@ -1,5 +1,5 @@
 import { Link, router } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, Fab, colors, fonts, radius } from '@klasso/ui-mobile';
@@ -12,8 +12,8 @@ import {
 
 const STATUS_LABEL: Record<TenantStatus, { text: string; bg: string; fg: string }> = {
   PENDING_ONBOARDING: { text: 'Onboarding en attente', bg: 'rgba(217,119,6,0.10)', fg: '#b45309' },
-  ACTIVE: { text: 'Active', bg: 'rgba(5,150,105,0.10)', fg: '#059669' },
-  SUSPENDED: { text: 'Suspendue', bg: 'rgba(239,68,68,0.10)', fg: '#ef4444' },
+  ACTIVE: { text: 'Active', bg: 'rgba(5,150,105,0.10)', fg: '#166534' },
+  SUSPENDED: { text: 'Suspendue', bg: 'rgba(239,68,68,0.10)', fg: '#b91c1c' },
 };
 
 const INVITE_LABEL: Record<InviteStatus, string> = {
@@ -35,7 +35,7 @@ function OrgRow({ org }: { org: OrganizationSummary }) {
   const invite = org.inviteStatus ? INVITE_LABEL[org.inviteStatus] : '—';
   return (
     <Link href={{ pathname: '/(app)/commercial/[id]', params: { id: org.id } }} asChild>
-      <View
+      <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${org.name}, ${STATUS_LABEL[org.status].text}`}
         style={{
@@ -52,7 +52,7 @@ function OrgRow({ org }: { org: OrganizationSummary }) {
           <Text style={{ flex: 1, fontSize: 15, fontFamily: fonts.bodySemibold, color: colors.ink[900] }} numberOfLines={1}>
             {org.name}
           </Text>
-          <Text style={{ fontSize: 12, color: colors.ink[300], fontFamily: fonts.body }}>
+          <Text style={{ fontSize: 12, color: colors.ink[500], fontFamily: fonts.body }}>
             {org.contractsCount} contrat{org.contractsCount > 1 ? 's' : ''}
           </Text>
         </View>
@@ -60,7 +60,7 @@ function OrgRow({ org }: { org: OrganizationSummary }) {
         <Text style={{ fontSize: 12, color: colors.ink[500], fontFamily: fonts.body }} numberOfLines={1}>
           {org.slug} · {invite}
         </Text>
-      </View>
+      </Pressable>
     </Link>
   );
 }

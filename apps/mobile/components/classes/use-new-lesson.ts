@@ -3,9 +3,9 @@ import { useState } from 'react';
 
 import { CLASSES_KEYS, createTimeSlot } from '@/lib/api/classes';
 import { ApiError } from '@/lib/api/client';
+import i18n from '@/lib/i18n';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const TIME_EXPECTED = 'Format HH:MM';
 const ROOM_TAKEN = 'ROOM_ALREADY_USED';
 
 export interface LessonValues {
@@ -72,10 +72,10 @@ export function useNewLesson(classId: string) {
 function errorsOf({ start, end, subject }: LessonValues): LessonErrors {
   const areTimes = TIME.test(start) && TIME.test(end);
   return {
-    ...(!TIME.test(start) && { start: TIME_EXPECTED }),
-    ...(!TIME.test(end) && { end: TIME_EXPECTED }),
-    ...(areTimes && end <= start && { end: 'Doit être après le début' }),
-    ...(!subject.trim() && { subject: 'À renseigner' }),
+    ...(!TIME.test(start) && { start: i18n.t('fields.writeTime') }),
+    ...(!TIME.test(end) && { end: i18n.t('fields.writeTime') }),
+    ...(areTimes && end <= start && { end: i18n.t('schedule.endsAfterStart') }),
+    ...(!subject.trim() && { subject: i18n.t('schedule.toFillIn') }),
   };
 }
 

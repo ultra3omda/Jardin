@@ -46,10 +46,10 @@ it('shows what matters in an emergency, not the allergies alone', async () => {
   expect(texts()).toEqual(
     expect.arrayContaining([
       'Lina Trabelsi',
-      'Groupe : O+',
+      'Groupe sanguin : O+',
       'Allergies : Arachides',
       'Régime alimentaire : Sans porc',
-      'Affections : Asthme',
+      'Affections chroniques : Asthme',
       'Traitements : Ventoline',
       'Urgence : Sa mère, +216 20 000 002',
     ]),

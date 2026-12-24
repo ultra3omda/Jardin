@@ -1,6 +1,7 @@
 'use client';
 
 import { MessageSquare } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Link } from '@/i18n/routing';
@@ -40,6 +41,7 @@ function ConversationSkeleton() {
 
 /** The conversations, the latest exchange first. `onWrite` starts one. */
 export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element {
+  const t = useTranslations('conversations');
   const list = usePagedList(CONVERSATIONS_KEY, listConversations);
 
   if (list.isLoading) return <ConversationSkeleton />;
@@ -69,7 +71,7 @@ export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element 
           </li>
         ))}
       </ul>
-      <ListPagination {...list} noun={list.total > 1 ? 'conversations' : 'conversation'} />
+      <ListPagination {...list} counted={t('count', { count: list.total })} />
     </div>
   );
 }

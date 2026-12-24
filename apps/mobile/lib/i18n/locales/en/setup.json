@@ -1,0 +1,19 @@
+{
+  "title": "Make Klasso yours",
+  "intro": "Welcome to Klasso. Check the name of your school: it appears on report cards, invoices and the messages sent to families.",
+  "name": "Name of the school",
+  "nameTooShort": "Enter the name of the school, at least two characters long.",
+  "colour": "Main colour",
+  "colourHint": "Optional: you can change it and add your logo later, in the settings.",
+  "colours": {
+    "teal": "Teal",
+    "blue": "Blue",
+    "green": "Green",
+    "purple": "Purple",
+    "pink": "Pink",
+    "red": "Red",
+    "orange": "Orange",
+    "slate": "Slate"
+  },
+  "submit": "Open my application"
+}

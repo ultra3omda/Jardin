@@ -129,7 +129,7 @@ describe('Children of a parent', () => {
     });
     await openList();
     expect(texts()).toContain('Impossible de charger vos enfants.');
-    expect(texts()).not.toContain('Aucun enfant');
+    expect(texts().join('\n')).not.toContain('Aucun enfant');
 
     isDown = false;
     await press('Réessayer');

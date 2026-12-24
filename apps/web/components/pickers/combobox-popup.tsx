@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ interface ComboboxPopupProps {
 
 /** Search box and results. The focus stays in the box while the arrows move the highlight. */
 export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPopupProps) {
+  const t = useTranslations('common');
   const { search, onSearchChange, searchLabel, message, onRetry } = list;
   const options = message ? [] : list.options;
   const popupRef = useRef<HTMLDivElement>(null);
@@ -96,9 +98,7 @@ export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPo
         />
       </div>
       <div className={message ? 'px-3 py-2 text-sm text-muted-foreground' : 'sr-only'}>
-        <p role="status">
-          {message ?? `${options.length} résultat${options.length > 1 ? 's' : ''}`}
-        </p>
+        <p role="status">{message ?? t('results', { count: options.length })}</p>
         {onRetry && message ? (
           <button
             type="button"
@@ -109,7 +109,7 @@ export function ComboboxPopup({ id, value, list, onChoose, onClose }: ComboboxPo
               onRetry();
             }}
           >
-            Réessayer
+            {t('retry')}
           </button>
         ) : null}
       </div>
@@ -136,11 +136,12 @@ interface ComboboxOptionsProps extends Pick<ComboboxPopupProps, 'id' | 'value' |
 }
 
 function ComboboxOptions({ id, value, options, active, onChoose }: ComboboxOptionsProps) {
+  const t = useTranslations('common');
   return (
     <ul
       id={`${id}-list`}
       role="listbox"
-      aria-label="Résultats"
+      aria-label={t('resultList')}
       className="max-h-[min(15rem,30vh)] overflow-y-auto py-1"
     >
       {options.map((option, index) => (

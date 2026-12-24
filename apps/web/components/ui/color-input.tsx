@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,7 @@ interface ColorInputProps extends Pick<
   id?: string;
   /** Names both controls. Without it, a `<label>` tied to `id` names the text one. */
   label?: string;
-  /** Names the palette; by default, in French, after `label`. */
+  /** Names the palette; by default, after `label`. */
   pickerLabel?: string;
   className?: string;
   disabled?: boolean;
@@ -29,7 +30,8 @@ interface ColorInputProps extends Pick<
  */
 export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
   ({ value, onChange, id, label, pickerLabel, className, disabled, ...described }, ref) => {
-    const defaultPickerLabel = label ? `${label} (sélecteur visuel)` : 'Sélecteur de couleur';
+    const t = useTranslations('common');
+    const defaultPickerLabel = label ? t('colourPickerOf', { label }) : t('colourPicker');
     return (
       <div className={cn('flex items-center gap-2', className)}>
         <input
@@ -50,7 +52,7 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
           maxLength={7}
           placeholder="#4f46e5"
           onChange={(e) => onChange(e.target.value)}
-          aria-label={label ?? (id ? undefined : 'Hex color')}
+          aria-label={label ?? (id ? undefined : t('colourCode'))}
           disabled={disabled}
           className="w-32 font-mono uppercase"
         />

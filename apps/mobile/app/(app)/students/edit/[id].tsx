@@ -1,72 +1,55 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import { StudentFileError } from '@/components/students/student-file-error';
 import { StudentForm } from '@/components/students/student-form';
-import { useAuthStore } from '@/lib/auth/store';
+import { Reserved } from '@/components/ui/reserved';
 import { getStudent } from '@/lib/api/students';
+import { useAuthStore } from '@/lib/auth/store';
 
-/**
- * Édition d'un élève (admin uniquement).
- */
+/** Corrects the file of a pupil. The button that leads here is only shown to the direction. */
 export default function EditStudentScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const role = useAuthStore((s) => s.user?.role);
+  const isAllowed = role === 'SCHOOL_ADMIN';
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const {
+    data: student,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['student', id],
     queryFn: () => getStudent(id!),
-    enabled: !!id,
+    enabled: !!id && isAllowed,
   });
 
-  if (role !== 'SCHOOL_ADMIN') {
+  if (!isAllowed) return <Reserved text={t('students.onlySchoolEdits')} />;
+  if (student) {
     return (
-      <Centered>
-        <Text style={{ color: colors.ink[500], textAlign: 'center' }}>
-          Seule la direction peut modifier un élève.
-        </Text>
-      </Centered>
+      <StudentForm
+        mode="edit"
+        student={student}
+        onSuccess={(s) =>
+          router.replace({ pathname: '/(app)/students/[id]', params: { id: s.id } })
+        }
+        onCancel={() => router.back()}
+      />
     );
   }
-  if (isLoading) {
-    return (
-      <Centered>
-        <ActivityIndicator color={colors.ambre[500]} />
-      </Centered>
-    );
-  }
-  if (!data) {
-    return (
-      <Centered>
-        <StudentFileError error={error} onRetry={() => void refetch()} />
-      </Centered>
-    );
-  }
-
-  return (
-    <StudentForm
-      mode="edit"
-      student={data}
-      onSuccess={(s) => router.replace({ pathname: '/(app)/students/[id]', params: { id: s.id } })}
-      onCancel={() => router.back()}
-    />
-  );
-}
-
-function Centered({ children }: { children: React.ReactNode }) {
   return (
     <View
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        backgroundColor: colors.paper[50],
-      }}
+      style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: colors.paper[50] }}
     >
-      {children}
+      {isLoading ? (
+        <ActivityIndicator color={colors.ambre[500]} />
+      ) : (
+        <StudentFileError error={error} onRetry={() => void refetch()} />
+      )}
     </View>
   );
 }

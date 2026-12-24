@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
 
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { Link } from '@/i18n/routing';
 import { getMenuOf, MENUS_KEY } from '@/lib/api/canteen';
 import { formatDay } from '@/lib/api/school-clock';
 import { useResource } from '@/lib/hooks/use-resource';

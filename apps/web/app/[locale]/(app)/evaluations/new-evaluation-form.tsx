@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -13,9 +13,12 @@ import { useCreateEvaluation } from '@/lib/api/evaluations';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import type { Subject } from '@/lib/api/subjects';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { dayText, termForNewTest, useSchoolToday } from '@/lib/grades/school-terms';
+import { termForNewTest, useSchoolToday } from '@/lib/grades/school-terms';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import { newEvaluationSchema, type NewEvaluationValues } from '@/lib/validation/gradebook.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { EvaluationDetailsFields } from './evaluation-details-fields';
 
@@ -33,14 +36,14 @@ export interface NewEvaluationFormProps {
   onClose: () => void;
 }
 
-function dateHint(date: string, term: GradePeriod | undefined): string | undefined {
-  if (!term || !date) return undefined;
-  const [start, end] = [term.startDate.slice(0, 10), term.endDate.slice(0, 10)];
-  if (date >= start && date <= end) return undefined;
-  return `Cette date est en dehors de la période (${dayText(start)} – ${dayText(end)}).`;
+function isOutside(date: string, { startDate, endDate }: GradePeriod): boolean {
+  return date !== '' && (date < startDate.slice(0, 10) || date > endDate.slice(0, 10));
 }
 
 export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
+  const t = useTranslations('evaluations');
+  const tCommon = useTranslations('common');
+  const { day } = useFormats();
   const evaluation = useNewEvaluation(props);
   const { form, term, save, isSaving, error } = evaluation;
   const { register, formState } = form;
@@ -55,7 +58,11 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
           maxScore: register('maxScore', { valueAsNumber: true }),
         }}
         errors={formState.errors}
-        dateHint={dateHint(form.watch('date'), term)}
+        dateHint={
+          term && isOutside(form.watch('date'), term)
+            ? t('outsideTerm', { start: day(term.startDate), end: day(term.endDate) })
+            : undefined
+        }
       />
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -64,10 +71,10 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
       )}
       <ModalActions>
         <Button type="button" variant="outline" onClick={props.onClose}>
-          Annuler
+          {tCommon('cancel')}
         </Button>
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? 'Création…' : 'Créer'}
+          {tCommon(isSaving ? 'saving' : 'create')}
         </Button>
       </ModalActions>
     </form>
@@ -82,6 +89,10 @@ type ClassSubjectAndTermProps = Pick<
 
 /** What the test belongs to; the class decides which terms there are. */
 function ClassSubjectAndTerm(props: ClassSubjectAndTermProps): JSX.Element {
+  const t = useTranslations('evaluations');
+  const tClasses = useSchoolTexts('classes');
+  const tField = useSchoolTexts('fields');
+  const tTerms = useTranslations('terms');
   const { classes, isClassKnown, subjects, form, terms, term, schoolYear } = props;
   const { errors } = form.formState;
   const { register } = form;
@@ -89,16 +100,16 @@ function ClassSubjectAndTerm(props: ClassSubjectAndTermProps): JSX.Element {
   return (
     <>
       {!isClassKnown && (
-        <FormField label="Classe" error={errors.classId?.message}>
+        <FormField label={tField('class')} error={errors.classId?.message}>
           <SelectBox required {...register('classId')}>
-            <option value="">Choisir une classe</option>
+            <option value="">{tClasses('choose')}</option>
             <OptionsByYear items={classes} />
           </SelectBox>
         </FormField>
       )}
-      <FormField label="Matière" error={errors.subjectId?.message}>
+      <FormField label={tField('subject')} error={errors.subjectId?.message}>
         <SelectBox required {...register('subjectId')}>
-          <option value="">Choisir une matière</option>
+          <option value="">{tField('chooseSubject')}</option>
           {subjects.map(({ id, name, emoji }) => (
             <option key={id} value={id}>
               {emoji ? `${emoji} ${name}` : name}
@@ -107,16 +118,14 @@ function ClassSubjectAndTerm(props: ClassSubjectAndTermProps): JSX.Element {
         </SelectBox>
       </FormField>
       <FormField
-        label="Période"
+        label={tField('term')}
         hint={
-          schoolYear && terms.length === 0
-            ? `Aucune période n'existe pour ${schoolYear} : la direction la crée dans Paramètres, Périodes.`
-            : undefined
+          schoolYear && terms.length === 0 ? t('noTermForYear', { year: schoolYear }) : undefined
         }
         error={errors.gradePeriodId?.message}
       >
         <SelectBox required disabled={terms.length === 0} {...register('gradePeriodId')}>
-          {!term && <option value="">Choisir une période</option>}
+          {!term && <option value="">{tTerms('choose')}</option>}
           <OptionsByYear items={terms} openOnly />
         </SelectBox>
       </FormField>
@@ -131,12 +140,13 @@ function useNewEvaluation({
   onCreated,
   onClose,
 }: NewEvaluationFormProps) {
+  const t = useTranslations('evaluations');
   const today = useSchoolToday();
   const create = useCreateEvaluation();
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const form = useForm<NewEvaluationValues>({
-    resolver: zodResolver(newEvaluationSchema),
+    resolver: useSchemaResolver(newEvaluationSchema),
     defaultValues: {
       classId: preset.classId || (classes.length === 1 ? classes[0].id : ''),
       subjectId: preset.subjectId ?? '',
@@ -158,7 +168,7 @@ function useNewEvaluation({
   const save = form.handleSubmit((values) =>
     create.mutate(values, {
       onSuccess: ({ id }) => {
-        toast.success('Évaluation créée.');
+        toast.success(t('created'));
         onCreated?.({ id, gradePeriodId: values.gradePeriodId });
         onClose();
       },

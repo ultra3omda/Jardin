@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -42,6 +43,7 @@ function toFormValues(d: SafetyDrill, clock: SchoolClock): Partial<SafetyDrillVa
 }
 
 export function DrillsSection() {
+  const t = useTranslations('security');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -93,7 +95,7 @@ export function DrillsSection() {
         description="Exercices d'évacuation et de confinement."
         action={<Button onClick={() => setCreateOpen(true)}>Enregistrer un exercice</Button>}
         list={list}
-        counted={['exercice', 'exercices']}
+        counted={(count) => t('drillCount', { count })}
         errorMessage="Impossible de charger les exercices."
         emptyTitle="Aucun exercice"
         emptyDescription="Les exercices de sécurité apparaîtront ici."
@@ -103,7 +105,7 @@ export function DrillsSection() {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Durée</th>

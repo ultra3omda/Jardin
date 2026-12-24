@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { type Prisma, StudentStatus } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { findCurrentTerm } from '../grade-periods/current-term';
+import { CURRENT_STUDENT } from '../students/student-roster';
 import {
   AVERAGE_SCALE,
   averageText,
@@ -42,11 +43,6 @@ function gradesBySubject<R extends { subject: SubjectRef }>(
 }
 
 const toTerm = ({ id, name, schoolYear }: TermDto): TermDto => ({ id, name, schoolYear });
-
-const PUPIL_TODAY = {
-  deletedAt: null,
-  status: StudentStatus.ACTIVE,
-} satisfies Prisma.StudentWhereInput;
 
 /** Grades of the pupils who are, or were, really there: not those of a record the office removed. */
 const LIVING_GRADES = { student: { deletedAt: null } } satisfies Prisma.GradeWhereInput;
@@ -119,7 +115,11 @@ export class GradeStatisticsService {
       select: {
         subject: true,
         class: {
-          select: { id: true, name: true, students: { where: PUPIL_TODAY, select: { id: true } } },
+          select: {
+            id: true,
+            name: true,
+            students: { where: CURRENT_STUDENT, select: { id: true } },
+          },
         },
       },
       orderBy: [{ class: { name: 'asc' } }, { subject: 'asc' }],
@@ -166,7 +166,7 @@ export class GradeStatisticsService {
         select: {
           id: true,
           name: true,
-          _count: { select: { students: { where: PUPIL_TODAY } } },
+          _count: { select: { students: { where: CURRENT_STUDENT } } },
         },
         orderBy: { name: 'asc' },
       }),

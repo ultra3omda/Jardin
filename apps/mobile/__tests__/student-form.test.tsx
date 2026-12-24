@@ -57,7 +57,7 @@ describe('New pupil', () => {
     await open(<StudentForm mode="create" onSuccess={onSuccess} onCancel={jest.fn()} />);
 
     await fillIdentityAndClass();
-    await press('Parent / tuteur.');
+    await press('Parent ou tuteur.');
     await press('Nadia Zouari');
     await press("Créer l'élève");
 
@@ -104,14 +104,14 @@ describe('New pupil', () => {
       },
     });
     await open(<StudentForm mode="create" onSuccess={jest.fn()} onCancel={jest.fn()} />);
-    expect(buttonNames()).toContain('Parent / tuteur. Aucun parent');
+    expect(buttonNames()).toContain('Parent ou tuteur. Aucun parent');
 
-    await press('+ Créer un nouveau parent');
+    await press('Créer un nouveau parent');
     await type('Prénom', 'Nadia');
     await type('Nom', 'Zouari');
     await type('Email', ' nadia@school.test ');
     await type('Téléphone', '+216 22 345 678');
-    await press('Créer le parent');
+    await press('Créer');
 
     expect(calls).toContainEqual({
       route: 'POST /api/users/parents',
@@ -124,8 +124,8 @@ describe('New pupil', () => {
     });
     expect(texts()).toContain('nadia1234');
 
-    await press('Terminé');
-    expect(buttonNames()).toContain('Parent / tuteur. Nadia Zouari');
+    await press("J'ai noté le mot de passe");
+    expect(buttonNames()).toContain('Parent ou tuteur. Nadia Zouari');
   });
 
   it.each([

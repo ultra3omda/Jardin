@@ -1,0 +1,30 @@
+{
+  "kinds": {
+    "teachers": "Profesores",
+    "parents": "Familias",
+    "staff": "Personal"
+  },
+  "new": {
+    "teachers": "Nuevo profesor",
+    "parents": "Nuevo familiar",
+    "staff": "Nuevo miembro del personal"
+  },
+  "notLoaded": "No se han podido cargar las cuentas.",
+  "none": "No hay cuentas",
+  "addFirst": "Añade una con «Añadir una cuenta».",
+  "add": "Añadir una cuenta",
+  "close": "Desactivar",
+  "reopen": "Reactivar",
+  "closed": "Cuenta desactivada",
+  "closeQuestion": "¿Desactivar la cuenta de {{name}}?",
+  "closeText": {
+    "teachers": "Esta persona ya no podrá iniciar sesión. Sus clases siguen en el horario: recuerda asignarlas a otra persona. Podrás reactivar la cuenta.",
+    "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Los vínculos con ellos se conservan, y podrás reactivar la cuenta.",
+    "staff": "Esta persona ya no podrá iniciar sesión. Podrás reactivar la cuenta."
+  },
+  "created": "Cuenta creada",
+  "canSignIn": "{{name}} ({{email}}) ya puede iniciar sesión.",
+  "password": "Contraseña provisional",
+  "passwordOnce": "Entrégala en persona: no volverá a mostrarse.",
+  "passwordNoted": "He anotado la contraseña"
+}

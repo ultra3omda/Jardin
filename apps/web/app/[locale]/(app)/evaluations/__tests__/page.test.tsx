@@ -88,10 +88,11 @@ describe('the list of evaluations', () => {
     const { requested } = fakeGradebook(school([dictation()], 60));
     const user = await openPage();
     expect(await screen.findByText('Dictée 4')).toBeInTheDocument();
-    expect(screen.getByText('60 évaluations · page 1/3')).toBeInTheDocument();
+    expect(screen.getByText('60 évaluations')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 sur 3')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Suivant/ }));
-    expect(await screen.findByText('60 évaluations · page 2/3')).toBeInTheDocument();
+    expect(await screen.findByText('Page 2 sur 3')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Classe'), 'c2');
     await user.selectOptions(screen.getByLabelText('Matière'), 'm');
 
@@ -154,7 +155,7 @@ describe('the list of evaluations', () => {
     await openPage();
 
     const row = within(await screen.findByRole('row', { name: /Dictée 4/ }));
-    expect(row.getByText('clôturée')).toBeInTheDocument();
+    expect(row.getByText('Clôturée')).toBeInTheDocument();
     expect(row.getByRole('link', { name: /Notes/ })).toBeInTheDocument();
     expect(row.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -187,7 +188,7 @@ describe('a new evaluation', () => {
 
     const term = dialog().getByLabelText<HTMLSelectElement>(/Période/);
     expect([...term.options].map(({ text, disabled }) => [text, disabled])).toEqual([
-      ['Trimestre 1 — clôturée', true],
+      ['Trimestre 1 (clôturée)', true],
       ['Trimestre 2', false],
       ['Trimestre 3', false],
     ]);
@@ -233,9 +234,12 @@ describe('a new evaluation', () => {
 
     await user.click(dialog().getByRole('button', { name: 'Créer' }));
 
-    expect(await dialog().findByText('Choisissez une classe.')).toBeInTheDocument();
-    expect(dialog().getByText('Choisissez une matière.')).toBeInTheDocument();
-    expect(dialog().getByText("Donnez un titre à l'évaluation.")).toBeInTheDocument();
+    await dialog().findAllByRole('alert');
+    for (const label of [/Classe/, /Matière/, /Titre/]) {
+      expect(dialog().getByLabelText(label)).toHaveAccessibleDescription(
+        'Ce champ est obligatoire.',
+      );
+    }
     expect(sent).toEqual([]);
   });
 });
@@ -243,7 +247,7 @@ describe('a new evaluation', () => {
 describe('correcting an evaluation', () => {
   async function openCorrection(evaluation: Evaluation) {
     const user = await openPage();
-    await user.click(await screen.findByRole('button', { name: `Modifier ${evaluation.title}` }));
+    await user.click(await screen.findByRole('button', { name: `Modifier : ${evaluation.title}` }));
     return user;
   }
 
@@ -294,7 +298,7 @@ describe('deleting an evaluation', () => {
       'DELETE /api/evaluations/e1': accepts(),
     });
     const user = await openPage();
-    await user.click(await screen.findByRole('button', { name: 'Supprimer Dictée 4' }));
+    await user.click(await screen.findByRole('button', { name: 'Supprimer : Dictée 4' }));
 
     expect(dialog().getByText(/Les 24 notes saisies seront supprimées/)).toBeInTheDocument();
     expect(sent).toEqual([]);

@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { FormField, colors, radius } from '@klasso/ui-mobile';
+import { Chevron } from '@/components/ui/chevron';
 import { dayAfter, formatDay, isCalendarDay } from '@/lib/api/school-day';
 
 interface DayFieldProps {
@@ -14,6 +15,7 @@ interface DayFieldProps {
 
 /** The day a screen is about: one step back or forward, or typed. */
 export function DayField({ day, onDay, disabled }: DayFieldProps) {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState<string | null>(null);
 
   function type(text: string) {
@@ -28,27 +30,27 @@ export function DayField({ day, onDay, disabled }: DayFieldProps) {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <Step
-        label="Jour précédent"
-        icon="chevron-back"
+        label={t('common.previousDay')}
+        towards="previous"
         disabled={disabled}
         onPress={() => type(dayAfter(day, -1))}
       />
       <View style={{ flex: 1 }}>
         <FormField
-          label="Date"
+          label={t('fields.date')}
           value={typed ?? day}
           onChangeText={type}
           onBlur={() => setTyped(null)}
           editable={!disabled}
-          hint={typed === null ? undefined : `Vous voyez encore le ${formatDay(day)}.`}
-          placeholder="AAAA-MM-JJ"
+          hint={typed === null ? undefined : t('common.stillShowing', { day: formatDay(day) })}
+          placeholder={t('fields.dateFormat')}
           autoCapitalize="none"
           keyboardType="numbers-and-punctuation"
         />
       </View>
       <Step
-        label="Jour suivant"
-        icon="chevron-forward"
+        label={t('common.nextDay')}
+        towards="next"
         disabled={disabled}
         onPress={() => type(dayAfter(day))}
       />
@@ -61,12 +63,12 @@ const LABEL_HEIGHT = 24;
 
 function Step({
   label,
-  icon,
+  towards,
   disabled,
   onPress,
 }: {
   label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
+  towards: ComponentProps<typeof Chevron>['towards'];
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -88,7 +90,7 @@ function Step({
         backgroundColor: colors.surface,
       }}
     >
-      <Ionicons name={icon} size={20} color={colors.ink[700]} />
+      <Chevron towards={towards} color={colors.ink[700]} />
     </Pressable>
   );
 }

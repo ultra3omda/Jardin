@@ -1,12 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { forwardRef, useState } from 'react';
 
 import { searchStudents, useStudentDirectory } from '@/lib/api/student-directory';
 import { getStudent } from '@/lib/api/students';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { Combobox, type ComboboxFieldProps } from './combobox';
 
@@ -29,6 +31,8 @@ export const StudentPicker = forwardRef<HTMLButtonElement, Props>(function Stude
   { value, onChange, placeholder, ...field },
   ref,
 ) {
+  const t = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -49,10 +53,10 @@ export const StudentPicker = forwardRef<HTMLButtonElement, Props>(function Stude
   const selected = inDirectory ?? formerQuery.data;
 
   function messageInsteadOfResults(): string | undefined {
-    if (typed.length < MIN_LETTERS) return `Saisissez au moins ${MIN_LETTERS} caractères.`;
-    if (directory.isLoading) return 'Recherche…';
-    if (directory.isError) return 'Impossible de charger les élèves.';
-    return results.length === 0 ? `Aucun élève pour « ${typed} ».` : undefined;
+    if (typed.length < MIN_LETTERS) return t('errors.tooShort', { count: MIN_LETTERS });
+    if (directory.isLoading) return tCommon('searching');
+    if (directory.isError) return t('studentsNotLoaded');
+    return results.length === 0 ? t('noStudentNamed', { text: typed }) : undefined;
   }
 
   return (
@@ -61,14 +65,14 @@ export const StudentPicker = forwardRef<HTMLButtonElement, Props>(function Stude
       ref={ref}
       value={value}
       onChange={onChange}
-      valueLabel={selected ? `${selected.firstName} ${selected.lastName}` : 'Élève sélectionné'}
-      placeholder={placeholder ?? 'Rechercher un élève…'}
+      valueLabel={selected ? `${selected.firstName} ${selected.lastName}` : t('chosenStudent')}
+      placeholder={placeholder ?? `${t('searchStudent')}…`}
       open={open}
       onOpenChange={setOpen}
       list={{
         search,
         onSearchChange: setSearch,
-        searchLabel: 'Rechercher un élève',
+        searchLabel: t('searchStudent'),
         options: results.map((s) => ({
           value: s.id,
           label: `${s.firstName} ${s.lastName}`,

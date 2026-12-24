@@ -8,7 +8,7 @@ import { queryClient } from '@/lib/api/query-client';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import { AppShellClient } from './app-shell-client';
 

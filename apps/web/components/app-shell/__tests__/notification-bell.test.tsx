@@ -14,7 +14,7 @@ import {
   signIn,
 } from '@/lib/api/__tests__/fake-school-api';
 import { useToastStore } from '@/lib/ui/use-toast';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import { NotificationBell } from '../notification-bell';
 

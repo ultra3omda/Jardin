@@ -1,0 +1,77 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+
+import type { Activity, ActivityCategory } from '@/lib/api/activities';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+export const CATEGORY_LOOKS: Record<ActivityCategory, { color: string; emoji: string }> = {
+  ART: { color: 'bg-pink-100 text-pink-800', emoji: '🎨' },
+  MUSIC: { color: 'bg-purple-100 text-purple-800', emoji: '🎵' },
+  SPORT: { color: 'bg-red-100 text-red-800', emoji: '⚽' },
+  OUTING: { color: 'bg-green-100 text-green-800', emoji: '🚌' },
+  OTHER: { color: 'bg-slate-100 text-slate-700', emoji: '📌' },
+};
+
+const DAY: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
+
+/** When it takes place, on the clock of the school. Nothing when that is not decided. */
+export function useScheduleOf({ scheduledAt, durationMin }: Activity): string | null {
+  const t = useTranslations('activities');
+  const { dayOf, list, time } = useFormats();
+  if (!scheduledAt) return null;
+  const at = [dayOf(scheduledAt, DAY), time(scheduledAt)];
+  return list(durationMin ? [...at, t('minutes', { minutes: durationMin })] : at);
+}
+
+export interface ActivityCardProps {
+  activity: Activity;
+  actions?: ReactNode;
+}
+
+export function ActivityCard({ activity, actions }: ActivityCardProps) {
+  const t = useTranslations('activities');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const { name, participantCount: count } = activity;
+  const schedule = useScheduleOf(activity);
+  return (
+    <article aria-label={name} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words font-semibold text-navy-900">{name}</h3>
+        <span
+          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_LOOKS[activity.category].color}`}
+        >
+          {t('participantCount', { count })}
+        </span>
+      </div>
+      {activity.description && (
+        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">
+          {activity.description}
+        </p>
+      )}
+      {schedule && (
+        <p className="text-xs text-muted-foreground first-letter:uppercase">{schedule}</p>
+      )}
+      {activity.location && <p className="text-xs text-muted-foreground">{activity.location}</p>}
+      {activity.className && (
+        <p className="text-xs text-muted-foreground">
+          {tCommon('labelled', { label: tField('class'), value: activity.className })}
+        </p>
+      )}
+      {activity.responsibleName && (
+        <p className="text-xs text-muted-foreground">
+          {tCommon('labelled', { label: t('responsible'), value: activity.responsibleName })}
+        </p>
+      )}
+      {actions && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
+    </article>
+  );
+}

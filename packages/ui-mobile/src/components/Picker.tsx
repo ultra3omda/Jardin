@@ -1,8 +1,12 @@
+// Not in the package.json of this package: once there, a fresh install gives the React 19 types
+// of the phone app to the site and the API, which then no longer compile.
+import { matchesSearch } from '@ecole-saas/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { useUiTexts } from '../texts';
 
 export interface PickerOption {
   value: string;
@@ -37,23 +41,21 @@ export function Picker({
   options,
   required,
   error,
-  placeholder = 'Sélectionner…',
-  emptyText = 'Aucun résultat.',
+  placeholder,
+  emptyText,
   disabled,
 }: PickerProps) {
+  const texts = useUiTexts();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   const selected = options.find((o) => o.value === value) ?? null;
+  const shown = selected?.label ?? placeholder ?? texts.choose;
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) || (o.hint ?? '').toLowerCase().includes(q),
-    );
-  }, [options, query]);
+  const filtered = useMemo(
+    () => options.filter((o) => matchesSearch(`${o.label} ${o.hint ?? ''}`, query)),
+    [options, query],
+  );
 
   function pick(v: string) {
     onChange(v);
@@ -67,17 +69,17 @@ export function Picker({
         style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}
       >
         {label}
-        {required ? <Text style={{ color: colors.ambre[600] }}> *</Text> : null}
+        {required ? <Text style={{ color: colors.action }}> *</Text> : null}
       </Text>
 
       <Pressable
         onPress={() => !disabled && setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}. ${selected ? selected.label : placeholder}`}
+        accessibilityLabel={`${label}. ${shown}`}
         style={{
           minHeight: 46,
           borderWidth: 1,
-          borderColor: error ? colors.status.danger500 : colors.paper[100],
+          borderColor: error ? colors.danger : colors.outline,
           borderRadius: radius.md,
           backgroundColor: disabled ? colors.paper[50] : colors.surface,
           paddingHorizontal: 12,
@@ -92,16 +94,16 @@ export function Picker({
           style={{
             flex: 1,
             fontSize: 15,
-            color: selected ? colors.ink[900] : colors.ink[300],
+            color: selected ? colors.ink[900] : colors.muted,
           }}
         >
-          {selected ? selected.label : placeholder}
+          {shown}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.ink[300]} />
+        <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
 
       {error ? (
-        <Text style={{ fontSize: 12, color: colors.status.danger500, marginTop: 4 }}>{error}</Text>
+        <Text style={{ fontSize: 12, color: colors.danger, marginTop: 4 }}>{error}</Text>
       ) : null}
 
       <Modal
@@ -133,7 +135,7 @@ export function Picker({
               <Pressable
                 onPress={() => setOpen(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Fermer"
+                accessibilityLabel={texts.close}
                 hitSlop={8}
               >
                 <Ionicons name="close" size={24} color={colors.ink[500]} />
@@ -147,20 +149,20 @@ export function Picker({
                   alignItems: 'center',
                   backgroundColor: colors.surface,
                   borderWidth: 1,
-                  borderColor: colors.paper[100],
+                  borderColor: colors.outline,
                   borderRadius: radius.md,
                   paddingHorizontal: 10,
                 }}
               >
-                <Ionicons name="search" size={18} color={colors.ink[300]} />
+                <Ionicons name="search" size={18} color={colors.muted} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Rechercher…"
-                  placeholderTextColor={colors.ink[300]}
+                  placeholder={texts.search}
+                  placeholderTextColor={colors.muted}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  accessibilityLabel="Rechercher dans la liste"
+                  accessibilityLabel={texts.searchInList}
                   style={{ flex: 1, height: 44, marginStart: 8, fontSize: 15, color: colors.ink[900] }}
                 />
               </View>
@@ -172,8 +174,8 @@ export function Picker({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
               ListEmptyComponent={
-                <Text style={{ padding: 16, color: colors.ink[300], textAlign: 'center' }}>
-                  {emptyText}
+                <Text style={{ padding: 16, color: colors.muted, textAlign: 'center' }}>
+                  {emptyText ?? texts.noResult}
                 </Text>
               }
               renderItem={({ item }) => {
@@ -193,7 +195,7 @@ export function Picker({
                       borderRadius: radius.md,
                       backgroundColor: isSel ? colors.ambre[50] : colors.surface,
                       borderWidth: 1,
-                      borderColor: isSel ? colors.ambre[100] : colors.paper[100],
+                      borderColor: isSel ? colors.ambre[100] : colors.line,
                     }}
                   >
                     <View style={{ flex: 1 }}>
@@ -207,7 +209,7 @@ export function Picker({
                       ) : null}
                     </View>
                     {isSel ? (
-                      <Ionicons name="checkmark-circle" size={20} color={colors.ambre[600]} />
+                      <Ionicons name="checkmark-circle" size={20} color={colors.action} />
                     ) : null}
                   </Pressable>
                 );

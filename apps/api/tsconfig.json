@@ -7,6 +7,6 @@
     },
     "jsx": "react-jsx"
   },
-  "include": ["src/**/*", "src/**/*.tsx", "test/**/*", "prisma/**/*.ts"],
+  "include": ["src/**/*", "src/**/*.tsx", "test/**/*", "prisma/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "dist", "coverage"]
 }

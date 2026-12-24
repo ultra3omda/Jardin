@@ -2,7 +2,7 @@
 
 import type { Route } from 'next';
 
-import { PagesNav } from '@/components/students/pages-nav';
+import { ListPagination } from '@/components/crud/list-pagination';
 import { ClassFilter, StudentSearch } from '@/components/students/student-filters';
 import { useStudentPages } from '@/components/students/use-student-pages';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -46,9 +46,11 @@ export default function EnrollmentsPage() {
       ) : (
         <>
           <EnrollmentsTable students={pages.students} terms={terms} />
-          <PagesNav page={pages.page} totalPages={pages.totalPages} onChange={pages.setPage}>
-            {countStudents(pages.total, terms)}
-          </PagesNav>
+          <ListPagination
+            {...pages}
+            counted={countStudents(pages.total, terms)}
+            onPage={pages.setPage}
+          />
         </>
       )}
     </div>

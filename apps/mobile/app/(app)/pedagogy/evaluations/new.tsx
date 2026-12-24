@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
@@ -10,6 +11,7 @@ import { useAuthStore } from '@/lib/auth/store';
 
 /** Création d'une évaluation (admin + enseignant). */
 export default function NewEvaluationScreen() {
+  const { t } = useTranslation();
   // Teachers can only create on their assigned classes → scope the picker.
   const isTeacher = useAuthStore((s) => s.user?.role === 'TEACHER');
   const classes = useMyClasses(isTeacher);
@@ -35,14 +37,14 @@ export default function NewEvaluationScreen() {
         />
       ) : failed.length > 0 ? (
         <ErrorState
-          message="Impossible de charger les classes, les matières et les périodes."
+          message={t('evaluations.formNotLoaded')}
           onRetry={() => failed.forEach((list) => void list.refetch())}
         />
       ) : (
         <View
           style={{ gap: 14 }}
           accessibilityRole="progressbar"
-          accessibilityLabel="Chargement du formulaire"
+          accessibilityLabel={t('evaluations.formLoading')}
         >
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} height={66} />

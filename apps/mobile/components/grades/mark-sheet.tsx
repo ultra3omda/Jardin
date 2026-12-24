@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, colors } from '@klasso/ui-mobile';
@@ -6,17 +7,16 @@ import type { EvaluationWithGrades } from '@/lib/api/evaluations';
 import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
 import { pupilName, scoreText } from '@/lib/grades/marks';
 import { useMarkEntry, type MarkEntryRow } from '@/lib/grades/use-mark-entry';
+import i18n from '@/lib/i18n';
+import { listOf } from '@/lib/i18n/punctuation';
 import { MarkLine } from './mark-line';
 
-const CLOSED_TERM =
-  'Cette période est clôturée : ses notes ne sont plus modifiables. La direction peut la rouvrir depuis le site.';
-const READ_ONLY = 'Vous pouvez lire ces notes, sans les modifier.';
-
 const isUnsaved = ({ change, problem }: MarkEntryRow) => change !== null || problem !== null;
-const namesOf = (rows: MarkEntryRow[]) => rows.map(({ pupil }) => pupilName(pupil)).join(', ');
+const namesOf = (rows: MarkEntryRow[]) => listOf(rows.map(({ pupil }) => pupilName(pupil)));
 
 /** The marks of an evaluation, saved together with the button at the end of the list. */
 export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
+  const { t } = useTranslation();
   const { evaluation, pupils, canEdit } = sheet;
   const { rows, type, removals, canSave, save, isSaving, hasSaved } = useMarkEntry(sheet);
   const [asksRemoval, setAsksRemoval] = useState(false);
@@ -25,11 +25,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
     <View>
       <SheetHeader sheet={sheet} />
       {pupils.length === 0 ? (
-        <EmptyState
-          icon="people-outline"
-          title="Aucun élève"
-          description="Aucun élève dans cette classe."
-        />
+        <EmptyState icon="people-outline" title={t('students.noneInClass')} />
       ) : null}
       {rows.map((row) => (
         <MarkLine
@@ -44,7 +40,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
       <SaveStatus rows={rows} hasSaved={hasSaved} />
       {canEdit && pupils.length > 0 ? (
         <Button
-          label="Enregistrer les notes"
+          label={t('marks.save')}
           onPress={() => (removals.length > 0 ? setAsksRemoval(true) : save())}
           disabled={!canSave}
           loading={isSaving}
@@ -52,9 +48,9 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
       ) : null}
       <ConfirmDialog
         visible={asksRemoval}
-        title={`Supprimer ${removals.length} note${removals.length > 1 ? 's' : ''} ?`}
+        title={t('marks.removeQuestion', { count: removals.length })}
         message={removalText(removals, evaluation.maxScore)}
-        confirmLabel="Supprimer"
+        confirmLabel={t('common.delete')}
         destructive
         onConfirm={() => {
           setAsksRemoval(false);
@@ -67,6 +63,7 @@ export function MarkSheet({ sheet }: { sheet: EvaluationWithGrades }) {
 }
 
 function SheetHeader({ sheet: { evaluation, pupils, canEdit } }: { sheet: EvaluationWithGrades }) {
+  const { t } = useTranslation();
   const { title, className, subjectName, gradePeriodName, maxScore, isPeriodClosed } = evaluation;
   return (
     <View style={{ marginBottom: 16, gap: 2 }}>
@@ -80,11 +77,12 @@ function SheetHeader({ sheet: { evaluation, pupils, canEdit } }: { sheet: Evalua
         {className} · {subjectName} · {gradePeriodName}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[500] }}>
-        Note sur {scoreText(maxScore)} · {pupils.length} élève{pupils.length > 1 ? 's' : ''}
+        {t('marks.outOf', { scale: scoreText(maxScore) })} ·{' '}
+        {t('students.count', { count: pupils.length })}
       </Text>
       {canEdit ? null : (
         <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 8 }}>
-          {isPeriodClosed ? CLOSED_TERM : READ_ONLY}
+          {isPeriodClosed ? t('marks.closedTerm') : t('marks.readOnly')}
         </Text>
       )}
     </View>
@@ -92,20 +90,18 @@ function SheetHeader({ sheet: { evaluation, pupils, canEdit } }: { sheet: Evalua
 }
 
 function removalText(removals: MarkEntryRow[], maxScore: number): string {
-  const marks = removals
-    .map(
-      ({ pupil, saved }) => `${pupilName(pupil)} (${scoreText(saved ?? 0)}/${scoreText(maxScore)})`,
-    )
-    .join(', ');
+  const marks = removals.map(
+    ({ pupil, saved }) => `${pupilName(pupil)} (${scoreText(saved ?? 0)}/${scoreText(maxScore)})`,
+  );
   const leavers = removals.filter(({ pupil }) => pupil.leftClass);
-  const warning = leavers.length
-    ? ` A quitté la classe et ne pourra plus recevoir de note : ${namesOf(leavers)}.`
-    : '';
-  return `Ne comptera plus dans la moyenne : ${marks}.${warning}`;
+  const sentences = [i18n.t('marks.removeText', { marks: listOf(marks) })];
+  if (leavers.length) sentences.push(i18n.t('marks.removeLeavers', { names: namesOf(leavers) }));
+  return sentences.join(' ');
 }
 
 /** What is not on record yet, by name as soon as something went wrong. */
 function SaveStatus({ rows, hasSaved }: { rows: MarkEntryRow[]; hasSaved: boolean }) {
+  const { t } = useTranslation();
   const unsaved = rows.filter(isUnsaved);
   const refused = unsaved.filter(({ message }) => message);
   const style = { marginVertical: 8, fontWeight: '600' } as const;
@@ -113,23 +109,20 @@ function SaveStatus({ rows, hasSaved }: { rows: MarkEntryRow[]; hasSaved: boolea
   if (refused.length > 0) {
     return (
       <Text accessibilityRole="alert" style={{ ...style, color: PROBLEM_TEXT }}>
-        {refused.length > 1 ? 'Notes non enregistrées' : 'Note non enregistrée'} :{' '}
-        {namesOf(refused)}.
+        {t('marks.refused', { count: refused.length, names: namesOf(refused) })}
       </Text>
     );
   }
   if (unsaved.length > 0) {
     return (
       <Text accessibilityLiveRegion="polite" style={{ ...style, color: colors.ink[700] }}>
-        {unsaved.length > 1
-          ? `${unsaved.length} notes ne sont pas encore enregistrées.`
-          : "1 note n'est pas encore enregistrée."}
+        {t('marks.unsaved', { count: unsaved.length })}
       </Text>
     );
   }
   return hasSaved ? (
     <Text accessibilityLiveRegion="polite" style={{ ...style, color: SUCCESS_TEXT }}>
-      ✓ Notes enregistrées.
+      ✓ {t('marks.saved')}
     </Text>
   ) : null;
 }

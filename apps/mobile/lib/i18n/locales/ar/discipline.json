@@ -1,0 +1,28 @@
+{
+  "severity": {
+    "MINOR": "بسيطة",
+    "MAJOR": "خطيرة",
+    "SUSPENSION": "رفت مؤقت"
+  },
+  "status": {
+    "OPEN": "جارية",
+    "RESOLVED": "منتهية"
+  },
+  "notLoaded": "تعذّر تحميل الحوادث.",
+  "none": "لا توجد حوادث",
+  "noneText": "لم يُبلَّغ عن أي شيء.",
+  "earlier": "عرض الحوادث السابقة",
+  "sanction": "العقوبة",
+  "resolve": "إنهاء",
+  "resolveQuestion": "اعتبار هذه الحادثة منتهية؟",
+  "resolveText": "{{about}}. لا يمكن إعادة فتح حادثة منتهية.",
+  "stillOpen": "ما زالت الحادثة جارية.",
+  "removeQuestion": "حذف هذه الحادثة؟",
+  "removeText": "{{about}}: ستختفي أيضًا عن الأولياء.",
+  "notRemoved": "لم تُحذف الحادثة.",
+  "report": "الإبلاغ عن حادثة",
+  "send": "إبلاغ",
+  "notSaved": "لم تُحفظ الحادثة. {{reason}}",
+  "severityOf": "الخطورة",
+  "whatHappened": "ما الذي حدث…"
+}

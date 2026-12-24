@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
-import { locales } from '@/i18n';
+import { locales, type Locale } from '@/i18n';
 
 /**
  * What a link to the site shows when it is sent to somebody. A plain file: as
@@ -16,10 +16,10 @@ const SHARE_PICTURE = {
 };
 
 /** Where the site is, for the addresses that search engines and social networks keep. */
-const siteAddress = () => new URL(process.env.NEXT_PUBLIC_WEB_URL || 'https://klasso.tn');
+export const siteAddress = () => new URL(process.env.NEXT_PUBLIC_WEB_URL || 'https://klasso.tn');
 
 /** Title and description of every page that does not have its own, in the visitor's language. */
-export async function siteMetadata(locale: string): Promise<Metadata> {
+export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const t = await getTranslations({ locale });
   return {
     metadataBase: siteAddress(),
@@ -34,17 +34,19 @@ export async function siteMetadata(locale: string): Promise<Metadata> {
  * The public home page exists once per language. The list of its versions is the
  * one the middleware sends in its `Link` header: the two must not disagree.
  */
-export async function landingMetadata(locale: string): Promise<Metadata> {
+export const HOME_VERSIONS = {
+  ...Object.fromEntries(locales.map((language) => [language, `/${language}`])),
+  'x-default': '/',
+};
+
+export async function landingMetadata(locale: Locale): Promise<Metadata> {
   const site = await siteMetadata(locale);
   const { title, description, openGraph } = site;
   return {
     ...site,
     alternates: {
       canonical: `/${locale}`,
-      languages: {
-        ...Object.fromEntries(locales.map((language) => [language, `/${language}`])),
-        'x-default': '/',
-      },
+      languages: HOME_VERSIONS,
     },
     openGraph: {
       ...openGraph,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -33,6 +34,7 @@ export function DeleteDialog<T>({
   refresh,
   onClose,
 }: DeleteDialogProps<T>) {
+  const t = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
@@ -56,7 +58,7 @@ export function DeleteDialog<T>({
       destructive
       title={title(item)}
       description={consequence(item)}
-      confirmLabel="Supprimer"
+      confirmLabel={t('delete')}
       loading={removal.isPending}
       onConfirm={() => removal.mutate(item)}
       onCancel={onClose}

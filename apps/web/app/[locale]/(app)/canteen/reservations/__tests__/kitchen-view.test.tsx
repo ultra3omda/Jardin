@@ -15,7 +15,7 @@ import type { Meal, ReserveClassResult } from '@/lib/api/canteen-reservation';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToastStore } from '@/lib/ui/use-toast';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 import { ReservationsClient } from '../reservations-client';
 
 const TODAY = '2026-12-02';

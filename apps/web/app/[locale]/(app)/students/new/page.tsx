@@ -17,7 +17,7 @@ export default function NewStudentPage() {
           Création d&apos;une fiche élève complète (15 champs).
         </p>
       </header>
-      <DirectionOnly refusal="l’inscription des élèves est réservée à la direction de l’établissement.">
+      <DirectionOnly refusal="L’inscription des élèves est réservée à la direction de l’établissement.">
         <CreateStudentForm />
       </DirectionOnly>
     </div>

@@ -1,0 +1,73 @@
+{
+  "drillCount": "{{count}} exercice",
+  "drillCount_plural": "{{count}} exercices",
+  "incidentCount": "{{count}} incident",
+  "incidentCount_plural": "{{count}} incidents",
+  "visitCount": "{{count}} visite",
+  "visitCount_plural": "{{count}} visites",
+  "tabs": {
+    "incidents": "Incidents",
+    "visitors": "Visiteurs",
+    "drills": "Exercices"
+  },
+  "types": {
+    "INTRUSION": "Intrusion",
+    "THEFT": "Vol",
+    "INJURY": "Blessure",
+    "FIRE": "Incendie",
+    "OTHER": "Autre"
+  },
+  "severities": {
+    "LOW": "Faible",
+    "MEDIUM": "Moyen",
+    "HIGH": "Élevé"
+  },
+  "drillTypes": {
+    "FIRE": "Incendie",
+    "EARTHQUAKE": "Séisme",
+    "LOCKDOWN": "Confinement",
+    "OTHER": "Autre"
+  },
+  "status": {
+    "OPEN": "Ouvert",
+    "RESOLVED": "Résolu"
+  },
+  "severity": "Gravité",
+  "newIncident": "Nouvel incident",
+  "report": "Signaler",
+  "placeExample": "Cour, entrée…",
+  "whatHappened": "Ce qui s'est passé…",
+  "searchIncident": "Rechercher un incident",
+  "noIncident": "Aucun incident",
+  "reportFirst": "Signalez-en un avec « Signaler ».",
+  "incidentsNotLoaded": "Impossible de charger les incidents.",
+  "markResolved": "Marquer résolu",
+  "resolveQuestion": "Marquer comme résolu ?",
+  "stillOpen": "L'incident reste ouvert. {{reason}}",
+  "removeIncident": "Supprimer l'incident « {{type}} » ?",
+  "incidentLost": "L'incident du {{moment}} disparaîtra du registre de sécurité.",
+  "resolveInstead": "S'il est traité, marquez-le plutôt comme résolu.",
+  "searchVisitor": "Rechercher un visiteur",
+  "noVisitor": "Aucun visiteur",
+  "addVisitor": "Enregistrez une entrée avec « Nouveau visiteur ».",
+  "visitorsNotLoaded": "Impossible de charger les visiteurs.",
+  "newVisitor": "Nouveau visiteur",
+  "visitorName": "Nom du visiteur",
+  "visitorExample": "Mme Ben Salah",
+  "reason": "Motif",
+  "reasonExample": "Rendez-vous avec la direction…",
+  "badge": "N° de badge",
+  "timeIsNow": "L'heure d'entrée est enregistrée automatiquement.",
+  "cameIn": "Entrée {{moment}}",
+  "badgeNumber": "badge {{number}}",
+  "wentOut": "sortie {{moment}}",
+  "removeVisit": "Supprimer la visite de {{name}} ?",
+  "visitLost": "La visite du {{moment}} disparaîtra du registre des visiteurs.",
+  "newDrill": "Nouvel exercice",
+  "noDrill": "Aucun exercice",
+  "addDrill": "Enregistrez un exercice avec « Nouvel exercice ».",
+  "drillsNotLoaded": "Impossible de charger les exercices.",
+  "minutes": "{{minutes}} min",
+  "removeDrill": "Supprimer l'exercice « {{type}} » ?",
+  "drillLost": "L'exercice du {{moment}} disparaîtra du registre de sécurité."
+}

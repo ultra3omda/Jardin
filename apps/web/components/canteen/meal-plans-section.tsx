@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -36,6 +37,7 @@ function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
 }
 
 export function MealPlansSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('canteen');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -86,7 +88,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         description="Un régime par élève (allergies, restrictions)."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
         list={list}
-        counted={['régime', 'régimes']}
+        counted={(count) => t('dietCount', { count })}
         searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les régimes."
         emptyTitle="Aucun régime"
@@ -97,7 +99,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Élève</th>
                 <th className="px-4 py-3">Régime</th>
                 <th className="px-4 py-3">Allergies</th>

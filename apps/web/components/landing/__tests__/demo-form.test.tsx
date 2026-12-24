@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
-import { LOCALES, MESSAGES, inLocale, latinWords, renderInLocale } from './render-in-locale';
+import { LOCALES, MESSAGES, inLocale, latinWords, renderInLocale } from '@/lib/test-utils/render-in-locale';
 
 const widget = vi.hoisted(() => ({
   props: null as TurnstileProps | null,

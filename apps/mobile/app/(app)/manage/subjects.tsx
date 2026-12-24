@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { EmptyState, ErrorState, Fab, colors } from '@klasso/ui-mobile';
@@ -18,6 +19,7 @@ type Task = { kind: 'write'; subject: Subject | null } | { kind: 'remove'; subje
 
 /** The subjects the school teaches, with their weight in the averages. */
 export default function ManageSubjectsScreen() {
+  const { t } = useTranslation();
   const { data, isLoading, refetch } = useSubjects();
   const [task, setTask] = useState<Task | null>(null);
   const close = () => setTask(null);
@@ -28,15 +30,12 @@ export default function ManageSubjectsScreen() {
         {isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
         ) : !data ? (
-          <ErrorState
-            message="Impossible de charger les matières."
-            onRetry={() => void refetch()}
-          />
+          <ErrorState message={t('fields.subjectsNotLoaded')} onRetry={() => void refetch()} />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon="book-outline"
-            title="Aucune matière"
-            description="Ajoutez-en une avec le bouton +."
+            title={t('fields.noSubject')}
+            description={t('subjects.addFirst')}
           />
         ) : (
           data.items.map((subject) => (
@@ -51,7 +50,7 @@ export default function ManageSubjectsScreen() {
       </ScrollView>
 
       <Fab
-        label="Nouvelle matière"
+        label={t('subjects.new')}
         extended
         onPress={() => setTask({ kind: 'write', subject: null })}
       />
@@ -64,20 +63,22 @@ export default function ManageSubjectsScreen() {
 
 /** Deletes a subject that nothing uses; archives one that has tests or homework. */
 function RemoveSubject({ subject, onClose }: { subject: Subject; onClose: () => void }) {
-  const { id, name, isUsed } = subject;
+  const { t } = useTranslation();
+  const { id, isUsed } = subject;
+  const name = t('common.quoted', { text: subject.name });
   return isUsed ? (
     <DeleteDialog
       action="archive"
-      title={`Archiver « ${name} » ?`}
-      consequence="Elle ne sera plus proposée pour les évaluations et les devoirs, ni rattachée à des enseignants. Ses notes sont gardées et comptent toujours dans les moyennes."
+      title={t('subjects.archiveQuestion', { name })}
+      consequence={t('subjects.archiveText')}
       remove={() => updateSubject(id, { archived: true })}
       refresh={[SUBJECTS_KEY]}
       onClose={onClose}
     />
   ) : (
     <DeleteDialog
-      title={`Supprimer « ${name} » ?`}
-      consequence="Aucune évaluation ni aucun devoir ne s'en sert. La suppression est définitive."
+      title={t('common.deleteQuestion', { name })}
+      consequence={t('subjects.removeText')}
       remove={() => deleteSubject(id)}
       refresh={[SUBJECTS_KEY]}
       onClose={onClose}

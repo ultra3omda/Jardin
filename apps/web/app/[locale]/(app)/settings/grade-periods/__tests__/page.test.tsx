@@ -63,7 +63,7 @@ describe('the terms of a school', () => {
     const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t2`]: accepts() });
     const user = open();
 
-    await press(user, 'Clôturer Trimestre 2 2026-2027');
+    await press(user, 'Clôturer : Trimestre 2 2026-2027');
     expect(screen.getByRole('dialog')).toHaveTextContent('ne pourront plus être modifiées');
     expect(sent).toEqual([]);
     await answer(user, 'Clôturer');
@@ -78,7 +78,7 @@ describe('the terms of a school', () => {
     expect(await screen.findByRole('row', { name: /Trimestre 1/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Clôturer Trimestre 1/ })).not.toBeInTheDocument();
 
-    await press(user, 'Rouvrir Trimestre 1 2026-2027');
+    await press(user, 'Rouvrir : Trimestre 1 2026-2027');
     expect(screen.getByRole('dialog')).toHaveTextContent('enregistrée à votre nom');
     await answer(user, 'Rouvrir');
 
@@ -89,7 +89,7 @@ describe('the terms of a school', () => {
     fakeGradebook(terms, { [`DELETE ${LIST}/t3`]: refuses(400, 'PERIOD_IN_USE') });
     const user = open();
 
-    await press(user, 'Supprimer Trimestre 3 2026-2027');
+    await press(user, 'Supprimer : Trimestre 3 2026-2027');
     await answer(user, 'Supprimer');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -125,7 +125,7 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms, { [`POST ${LIST}`]: accepts() });
     const user = open();
 
-    await press(user, 'Nouveau trimestre');
+    await press(user, 'Nouvelle période');
     await fill(user, /Nom/, 'Trimestre 1');
     await fill(user, /Date de début/, '2027-08-30');
     expect(screen.getByText('Année scolaire 2027-2028')).toBeInTheDocument();
@@ -143,9 +143,9 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms, { [`PATCH ${LIST}/t1`]: accepts() });
     const user = open();
 
-    await press(user, 'Modifier Trimestre 3 2025-2026');
+    await press(user, 'Modifier : Trimestre 3 2025-2026');
     await press(user, 'Annuler');
-    await press(user, 'Modifier Trimestre 1 2026-2027');
+    await press(user, 'Modifier : Trimestre 1 2026-2027');
     expect(screen.getByLabelText(/Nom/)).toHaveValue('Trimestre 1');
     expect(screen.getByLabelText(/Date de début/)).toHaveValue('2026-09-15');
 
@@ -172,13 +172,16 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms);
     const user = open();
 
-    await press(user, 'Nouveau trimestre');
+    await press(user, 'Nouvelle période');
     await fill(user, /Nom/, 'Trimestre 1');
     fireEvent.change(screen.getByLabelText(/Date de début/), { target: { value: '20277-09-15' } });
     fireEvent.change(screen.getByLabelText(/Date de fin/), { target: { value: '20277-12-18' } });
     await press(user, 'Créer');
 
-    expect(await screen.findByText('Choisissez la date de début.')).toBeInTheDocument();
+    await screen.findAllByRole('alert');
+    expect(screen.getByLabelText(/Date de début/)).toHaveAccessibleDescription(
+      /Choisissez une date\./,
+    );
     expect(sent).toEqual([]);
   });
 
@@ -186,20 +189,20 @@ describe('the term form', () => {
     const { sent } = fakeGradebook(terms);
     const user = open();
 
-    await press(user, 'Nouveau trimestre');
+    await press(user, 'Nouvelle période');
     await press(user, 'Créer');
-    expect(await screen.findByText('Donnez un nom à la période.')).toBeInTheDocument();
-    expect(screen.getByText('Choisissez la date de début.')).toBeInTheDocument();
-    expect(screen.getByText('Choisissez la date de fin.')).toBeInTheDocument();
+    await screen.findAllByRole('alert');
+    expect(screen.getByLabelText(/Nom/)).toHaveAccessibleDescription('Ce champ est obligatoire.');
+    for (const label of [/Date de début/, /Date de fin/]) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/Choisissez une date\./);
+    }
 
     await fill(user, /Nom/, 'Trimestre 1');
     await fill(user, /Date de début/, '2027-12-18');
     await fill(user, /Date de fin/, '2027-09-15');
     await press(user, 'Créer');
 
-    expect(
-      await screen.findByText('La date de fin doit être après la date de début.'),
-    ).toBeInTheDocument();
+    await screen.findByText('La fin doit être après le début.');
     expect(sent).toEqual([]);
   });
 
@@ -207,7 +210,7 @@ describe('the term form', () => {
     fakeGradebook(terms, { [`PATCH ${LIST}/t2`]: refuses(400, 'PERIOD_ALREADY_EXISTS') });
     const user = open();
 
-    await press(user, 'Modifier Trimestre 2 2026-2027');
+    await press(user, 'Modifier : Trimestre 2 2026-2027');
     await fill(user, /Nom/, 'Trimestre 1');
     await press(user, 'Enregistrer');
 

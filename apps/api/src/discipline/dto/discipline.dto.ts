@@ -1,14 +1,39 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DisciplineSeverity, IncidentStatus } from '@prisma/client';
-import { IsEnum, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+
+import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
+import { IsNotBlank } from '../../attendance/classroom/not-blank';
+
+/** Phones already installed ask for no page and read only the first: it must be a long one. */
+const MAX_PAGE_SIZE = 500;
 
 export class CreateDisciplineIncidentDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() classId?: string;
   @ApiProperty({ enum: DisciplineSeverity }) @IsEnum(DisciplineSeverity) type!: DisciplineSeverity;
-  @ApiProperty({ example: '2026-05-30' }) @IsISO8601() occurredAt!: string;
-  @ApiProperty() @IsString() @MinLength(1) @MaxLength(5000) description!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) sanction?: string;
+
+  @ApiProperty({ example: '2026-05-30', description: 'A day: the time sent with it is ignored' })
+  @IsCalendarDayOrTime()
+  occurredAt!: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotBlank("Écrivez ce qui s'est passé.")
+  @MaxLength(5000)
+  description!: string;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) sanction?: string | null;
 }
 
 export class UpdateDisciplineIncidentDto {
@@ -17,9 +42,23 @@ export class UpdateDisciplineIncidentDto {
   @IsEnum(DisciplineSeverity)
   type?: DisciplineSeverity;
 
-  @ApiPropertyOptional({ example: '2026-05-30' }) @IsOptional() @IsISO8601() occurredAt?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(5000) description?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) sanction?: string;
+  @ApiPropertyOptional({ example: '2026-05-30' })
+  @IsOptional()
+  @IsCalendarDayOrTime()
+  occurredAt?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotBlank("Écrivez ce qui s'est passé.")
+  @MaxLength(5000)
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Left out, it stays; null or an empty text removes it' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  sanction?: string | null;
 }
 
 export class ResolveDisciplineIncidentDto {
@@ -28,7 +67,26 @@ export class ResolveDisciplineIncidentDto {
 
 export class ListDisciplineQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
-  @ApiPropertyOptional({ enum: IncidentStatus }) @IsOptional() @IsEnum(IncidentStatus) status?: IncidentStatus;
+
+  @ApiPropertyOptional({ enum: IncidentStatus })
+  @IsOptional()
+  @IsEnum(IncidentStatus)
+  status?: IncidentStatus;
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({ default: MAX_PAGE_SIZE, maximum: MAX_PAGE_SIZE })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PAGE_SIZE)
+  pageSize: number = MAX_PAGE_SIZE;
 }
 
 export class DisciplineIncidentResponseDto {
@@ -52,4 +110,6 @@ export class DisciplineIncidentResponseDto {
 export class ListDisciplineResponseDto {
   @ApiProperty({ type: [DisciplineIncidentResponseDto] }) items!: DisciplineIncidentResponseDto[];
   @ApiProperty() total!: number;
+  @ApiProperty({ description: 'Whatever the status asked for' }) openCount!: number;
+  @ApiProperty({ description: 'Whatever the status asked for' }) resolvedCount!: number;
 }

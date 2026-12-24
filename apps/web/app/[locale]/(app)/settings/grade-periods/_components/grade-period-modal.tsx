@@ -1,6 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -15,6 +16,7 @@ import {
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
 import { schoolYearOfDay, termSchema, type TermValues } from '@/lib/validation/gradebook.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const ISO_DAY_LENGTH = 10;
 
@@ -25,6 +27,7 @@ interface GradePeriodModalProps {
 }
 
 function useTermForm({ term, onClose }: GradePeriodModalProps) {
+  const t = useTranslations('terms');
   const create = useCreateGradePeriod();
   const update = useUpdateGradePeriod();
   const { isPending, error } = term ? update : create;
@@ -35,10 +38,12 @@ function useTermForm({ term, onClose }: GradePeriodModalProps) {
     startDate: term?.startDate.slice(0, ISO_DAY_LENGTH) ?? '',
     endDate: term?.endDate.slice(0, ISO_DAY_LENGTH) ?? '',
   };
+  // Made once: the form keeps the checks it started with.
+  const [schema] = useState(() =>
+    termSchema(term && { schoolYear: term.schoolYear, startDate: initial.startDate }),
+  );
   const form = useForm<TermValues>({
-    resolver: zodResolver(
-      termSchema(term && { schoolYear: term.schoolYear, startDate: initial.startDate }),
-    ),
+    resolver: useSchemaResolver(schema),
     defaultValues: initial,
   });
   const then = (done: string) => ({
@@ -48,8 +53,8 @@ function useTermForm({ term, onClose }: GradePeriodModalProps) {
     },
   });
   const save = form.handleSubmit((values) => {
-    if (term) update.mutate({ id: term.id, ...values }, then('Période modifiée.'));
-    else create.mutate(values, then('Période créée.'));
+    if (term) update.mutate({ id: term.id, ...values }, then(t('saved')));
+    else create.mutate(values, then(t('created')));
   });
   return {
     form,
@@ -62,31 +67,29 @@ function useTermForm({ term, onClose }: GradePeriodModalProps) {
 
 /** Adds or corrects a term. Mounted only while it is open: it starts from this term. */
 export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
+  const t = useTranslations('terms');
+  const tCommon = useTranslations('common');
+  const tField = useTranslations('fields');
   const { term, onClose } = props;
   const { form, schoolYear, save, isSaving, error } = useTermForm(props);
   const { register } = form;
   const { errors, isDirty } = form.formState;
 
   return (
-    <Modal
-      open
-      title={term ? 'Modifier la période' : 'Nouvelle période'}
-      onClose={onClose}
-      dismissible={!isDirty}
-    >
+    <Modal open title={t(term ? 'editTitle' : 'new')} onClose={onClose} dismissible={!isDirty}>
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
-        <FormField label="Nom" error={errors.name?.message}>
-          <Input id="gp-name" required placeholder="Trimestre 1" {...register('name')} />
+        <FormField label={tField('name')} error={errors.name?.message}>
+          <Input id="gp-name" required placeholder={t('nameExample')} {...register('name')} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
-            label="Date de début"
-            hint={schoolYear ? `Année scolaire ${schoolYear}` : undefined}
+            label={tField('startDate')}
+            hint={schoolYear ? t('inYear', { year: schoolYear }) : undefined}
             error={errors.startDate?.message}
           >
             <Input id="gp-start" required type="date" {...register('startDate')} />
           </FormField>
-          <FormField label="Date de fin" error={errors.endDate?.message}>
+          <FormField label={tField('endDate')} error={errors.endDate?.message}>
             <Input id="gp-end" required type="date" {...register('endDate')} />
           </FormField>
         </div>
@@ -97,10 +100,10 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? 'Enregistrement…' : term ? 'Enregistrer' : 'Créer'}
+            {tCommon(isSaving ? 'saving' : term ? 'save' : 'create')}
           </Button>
         </ModalActions>
       </form>

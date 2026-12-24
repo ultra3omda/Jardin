@@ -1,11 +1,17 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
+import { IncidentStatus, UserRole, type DisciplineIncident, type Prisma } from '@prisma/client';
 
+import { toDateColumn } from '../attendance/classroom/calendar-day';
+import { FamilyNoticesService } from '../attendance/classroom/family-notices.service';
+import { childrenOf, findClassOfSchool, schoolOf } from '../attendance/classroom/school-checks';
+import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import { toIncidentDto, WITH_PUPIL } from './discipline.mapper';
 import type {
   CreateDisciplineIncidentDto,
   DisciplineIncidentResponseDto,
@@ -15,204 +21,226 @@ import type {
   UpdateDisciplineIncidentDto,
 } from './dto/discipline.dto';
 
-type Row = Prisma.DisciplineIncidentGetPayload<{ include: { student: true } }>;
+/**
+ * The same words of the same person about the same pupil and day, within this
+ * time: a second click, or a phone that got no answer and tries again.
+ */
+const SAME_REPORT_MS = 10 * 60 * 1000;
+
+/** What is written about a child: the trace of a change names it, and never copies it. */
+const CONTENT = ['type', 'occurredAt', 'description', 'sanction', 'resolutionNote'] as const;
+
+interface Change {
+  action: 'discipline.updated' | 'discipline.resolved' | 'discipline.deleted';
+  data: Partial<DisciplineIncident>;
+}
+
+/** A field left out stays as it is; an emptied one is taken away. */
+function textOrNull(text: string | null | undefined): string | null | undefined {
+  return text === undefined ? undefined : text?.trim() || null;
+}
 
 @Injectable()
 export class DisciplineService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly families: FamilyNoticesService,
     private readonly fanout: NotificationFanoutService,
-    private readonly tenantContext: TenantContextService,
+    private readonly audit: AuditTrailService,
   ) {}
 
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
-  }
-
   async list(
-    query: ListDisciplineQueryDto,
+    { page, pageSize, status, studentId }: ListDisciplineQueryDto,
     user: AuthenticatedUser,
   ): Promise<ListDisciplineResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const where: Prisma.DisciplineIncidentWhereInput = {
-      tenantId: user.tenantId,
-      deletedAt: null,
-    };
-    if (query.studentId) where.studentId = query.studentId;
-    if (query.status) where.status = query.status;
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      where.studentId =
-        query.studentId && ids.includes(query.studentId) ? query.studentId : { in: ids };
-    }
-    const [rows, total] = await Promise.all([
+    const readable = await this.readableBy(user, studentId);
+    const [rows, counts] = await Promise.all([
       this.prisma.disciplineIncident.findMany({
-        where,
-        include: { student: true },
-        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
-        take: 500,
+        where: { ...readable, ...(status ? { status } : {}) },
+        include: WITH_PUPIL,
+        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
-      this.prisma.disciplineIncident.count({ where }),
+      this.prisma.disciplineIncident.groupBy({ by: ['status'], where: readable, _count: true }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    const countOf = (wanted: IncidentStatus) =>
+      counts.find((group) => group.status === wanted)?._count ?? 0;
+    const openCount = countOf(IncidentStatus.OPEN);
+    const resolvedCount = countOf(IncidentStatus.RESOLVED);
+    const total = status ? countOf(status) : openCount + resolvedCount;
+    return { items: rows.map(toIncidentDto), total, openCount, resolvedCount };
+  }
+
+  async getById(id: string, user: AuthenticatedUser): Promise<DisciplineIncidentResponseDto> {
+    const row = await this.find(this.prisma, user, id);
+    if (user.role === UserRole.PARENT) {
+      const children = await childrenOf(this.prisma, row.tenantId, user.id);
+      if (!children.some((child) => child.id === row.studentId)) {
+        throw new ForbiddenException({
+          code: 'STUDENT_NOT_OWNED_BY_PARENT',
+          message: "Cet incident ne concerne pas l'un de vos enfants.",
+        });
+      }
+    }
+    return toIncidentDto(row);
   }
 
   async create(
     dto: CreateDisciplineIncidentDto,
     user: AuthenticatedUser,
   ): Promise<DisciplineIncidentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const student = await this.prisma.student.findFirst({
-      where: { id: dto.studentId, tenantId: user.tenantId, deletedAt: null },
-      select: { id: true, firstName: true, lastName: true },
-    });
-    if (!student) throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
-    if (dto.classId) {
-      const klass = await this.prisma.class.findFirst({
-        where: { id: dto.classId, tenantId: user.tenantId, deletedAt: null },
-        select: { id: true },
+    const tenantId = schoolOf(user);
+    const { studentId, type } = dto;
+    const report = {
+      tenantId,
+      studentId,
+      type,
+      classId: dto.classId ?? null,
+      occurredAt: toDateColumn(dto.occurredAt),
+      description: dto.description.trim(),
+      sanction: textOrNull(dto.sanction) ?? null,
+      reportedById: user.id,
+    };
+    const { row, isNew } = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `discipline:${studentId}`);
+      await this.assertPupil(tx, tenantId, studentId);
+      if (report.classId) await findClassOfSchool(tx, tenantId, report.classId);
+      const createdAt = { gte: new Date(Date.now() - SAME_REPORT_MS) };
+      const same = await tx.disciplineIncident.findFirst({
+        where: { ...report, createdAt, deletedAt: null },
+        include: WITH_PUPIL,
       });
-      if (!klass) throw new NotFoundException({ code: 'CLASS_NOT_FOUND' });
-    }
-    const row = await this.prisma.disciplineIncident.create({
-      data: {
-        id: createId(),
-        tenantId: user.tenantId,
-        studentId: dto.studentId,
-        classId: dto.classId ?? null,
-        type: dto.type,
-        occurredAt: new Date(dto.occurredAt),
-        description: dto.description,
-        sanction: dto.sanction ?? null,
-        reportedById: user.id,
-      },
-      include: { student: true },
+      if (same) return { row: same, isNew: false };
+      const data = { id: createId(), ...report };
+      const row = await tx.disciplineIncident.create({ data, include: WITH_PUPIL });
+      return { row, isNew: true };
     });
-    // T2b — notify the student's parents. Fire-and-forget; never blocks creation.
-    const notifyTenantId = user.tenantId;
-    this.tenantContext.runDetached(() =>
-      this.fanoutIncident(
-        notifyTenantId,
-        dto.studentId,
-        `${student.firstName} ${student.lastName}`.trim(),
-        dto.type,
-      ),
-    );
-    return this.toResponse(row);
-  }
-
-  async getById(id: string, user: AuthenticatedUser): Promise<DisciplineIncidentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const row = await this.prisma.disciplineIncident.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-      include: { student: true },
-    });
-    if (!row) throw new NotFoundException({ code: 'INCIDENT_NOT_FOUND' });
-    if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(user.tenantId, user.id);
-      if (!ids.includes(row.studentId)) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
-      }
+    if (isNew) {
+      this.families.schedule(tenantId, [studentId], ({ parentUserId, studentName }) =>
+        this.fanout.fanoutDisciplineIncident(tenantId, parentUserId, studentName, type),
+      );
     }
-    return this.toResponse(row);
+    return toIncidentDto(row);
   }
 
   async update(
     id: string,
     dto: UpdateDisciplineIncidentDto,
     user: AuthenticatedUser,
+    meta: RequestMeta,
   ): Promise<DisciplineIncidentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.disciplineIncident.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'INCIDENT_NOT_FOUND' });
-    const row = await this.prisma.disciplineIncident.update({
-      where: { id },
+    return this.change(id, user, meta, () => ({
+      action: 'discipline.updated',
       data: {
-        ...(dto.type !== undefined ? { type: dto.type } : {}),
-        ...(dto.occurredAt !== undefined ? { occurredAt: new Date(dto.occurredAt) } : {}),
-        ...(dto.description !== undefined ? { description: dto.description } : {}),
-        ...(dto.sanction !== undefined ? { sanction: dto.sanction } : {}),
+        type: dto.type ?? undefined,
+        occurredAt: dto.occurredAt ? toDateColumn(dto.occurredAt) : undefined,
+        description: dto.description?.trim(),
+        sanction: textOrNull(dto.sanction),
       },
-      include: { student: true },
-    });
-    return this.toResponse(row);
+    }));
   }
 
+  /** Who resolved an incident first stays the one who did: only the note can still change. */
   async resolve(
     id: string,
     dto: ResolveDisciplineIncidentDto,
     user: AuthenticatedUser,
+    meta: RequestMeta,
   ): Promise<DisciplineIncidentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.disciplineIncident.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'INCIDENT_NOT_FOUND' });
-    const row = await this.prisma.disciplineIncident.update({
-      where: { id },
-      data: {
-        status: 'RESOLVED',
-        resolvedAt: new Date(),
-        resolvedById: user.id,
-        ...(dto.resolutionNote !== undefined ? { resolutionNote: dto.resolutionNote } : {}),
-      },
-      include: { student: true },
-    });
-    return this.toResponse(row);
-  }
-
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.disciplineIncident.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'INCIDENT_NOT_FOUND' });
-    await this.prisma.disciplineIncident.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
-  }
-
-  private async fanoutIncident(
-    tenantId: string,
-    studentId: string,
-    studentName: string,
-    severity: 'MINOR' | 'MAJOR' | 'SUSPENSION',
-  ): Promise<void> {
-    const parents = await this.prisma.parentStudent.findMany({
-      where: { tenantId, studentId },
-      select: { parentUserId: true },
-    });
-    await Promise.allSettled(
-      parents.map((p) =>
-        this.fanout.fanoutDisciplineIncident(tenantId, p.parentUserId, studentName, severity),
-      ),
+    const resolutionNote = dto.resolutionNote?.trim();
+    return this.change(id, user, meta, ({ status }) =>
+      status === IncidentStatus.RESOLVED
+        ? { action: 'discipline.updated', data: { resolutionNote } }
+        : {
+            action: 'discipline.resolved',
+            data: {
+              resolutionNote,
+              status: IncidentStatus.RESOLVED,
+              resolvedAt: new Date(),
+              resolvedById: user.id,
+            },
+          },
     );
   }
 
-  private toResponse(r: Row): DisciplineIncidentResponseDto {
-    return {
-      id: r.id,
-      studentId: r.studentId,
-      studentName: `${r.student.firstName} ${r.student.lastName}`,
-      classId: r.classId,
-      type: r.type,
-      occurredAt: r.occurredAt.toISOString().slice(0, 10),
-      description: r.description,
-      sanction: r.sanction,
-      status: r.status,
-      resolutionNote: r.resolutionNote,
-      resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
-      reportedById: r.reportedById,
-      resolvedById: r.resolvedById,
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    };
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+    await this.change(id, user, meta, () => ({
+      action: 'discipline.deleted',
+      data: { deletedAt: new Date() },
+    }));
+  }
+
+  /** Changes an incident and keeps who did it. Two changes of the same one wait for each other. */
+  private async change(
+    id: string,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+    decide: (stored: DisciplineIncident) => Change,
+  ): Promise<DisciplineIncidentResponseDto> {
+    return this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, `discipline-incident:${id}`);
+      const stored = await this.find(tx, user, id);
+      const { action, data } = decide(stored);
+      const { fields } = describeChanges(stored, data, { show: [], hide: CONTENT });
+      if (action === 'discipline.updated' && fields.length === 0) return toIncidentDto(stored);
+
+      const { tenantId, studentId, reportedById } = stored;
+      const changed = fields.length > 0 ? { fields } : {};
+      const metadata = { incidentId: id, studentId, reportedById, ...changed };
+      await this.audit.record(
+        { action, resource: 'discipline_incident', metadata },
+        user,
+        meta,
+        tx,
+      );
+      const where = { id, tenantId };
+      return toIncidentDto(
+        await tx.disciplineIncident.update({ where, data, include: WITH_PUPIL }),
+      );
+    });
+  }
+
+  private async find(
+    db: Pick<Prisma.TransactionClient, 'disciplineIncident'>,
+    user: AuthenticatedUser,
+    id: string,
+  ) {
+    const row = await db.disciplineIncident.findFirst({
+      where: { id, tenantId: schoolOf(user), deletedAt: null },
+      include: WITH_PUPIL,
+    });
+    if (!row) {
+      throw new NotFoundException({
+        code: 'INCIDENT_NOT_FOUND',
+        message: 'Cet incident est introuvable.',
+      });
+    }
+    return row;
+  }
+
+  private async readableBy(
+    user: AuthenticatedUser,
+    studentId: string | undefined,
+  ): Promise<Prisma.DisciplineIncidentWhereInput> {
+    const tenantId = schoolOf(user);
+    const asked = { tenantId, deletedAt: null, ...(studentId ? { studentId } : {}) };
+    if (user.role !== UserRole.PARENT) return asked;
+    const children = await childrenOf(this.prisma, tenantId, user.id);
+    return { ...asked, AND: { studentId: { in: children.map((child) => child.id) } } };
+  }
+
+  private async assertPupil(
+    db: Pick<Prisma.TransactionClient, 'student'>,
+    tenantId: string,
+    id: string,
+  ): Promise<void> {
+    const known = await db.student.count({ where: { id, tenantId, deletedAt: null } });
+    if (known === 0) {
+      throw new NotFoundException({
+        code: 'STUDENT_NOT_FOUND',
+        message: "Cet élève est introuvable ou a quitté l'école.",
+      });
+    }
   }
 }

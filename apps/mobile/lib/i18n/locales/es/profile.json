@@ -1,0 +1,31 @@
+{
+  "account": "Datos de la cuenta",
+  "email": "Correo electrónico",
+  "firstName": "Nombre",
+  "lastName": "Apellidos",
+  "role": "Función",
+  "roles": {
+    "SCHOOL_ADMIN": "Dirección",
+    "TEACHER": "Docente",
+    "PARENT": "Familia",
+    "STAFF": "Personal",
+    "SUPER_ADMIN": "Superadministrador",
+    "COMMERCIAL": "Comercial"
+  },
+  "school": "Centro",
+  "schoolLogo": "Logotipo de {{name}}",
+  "schoolTypes": {
+    "KINDERGARTEN": "Escuela infantil",
+    "PRIMARY_SCHOOL": "Escuela primaria",
+    "MIXED": "Escuela infantil y primaria"
+  },
+  "schoolCode": "Código: {{code}}",
+  "language": "Idioma",
+  "restart": {
+    "title": "Es necesario reiniciar",
+    "text": "Cierra la aplicación y vuelve a abrirla: la página se leerá en el sentido de este idioma."
+  },
+  "signOutTitle": "Cerrar sesión",
+  "signOutQuestion": "¿Seguro que quieres cerrar sesión?",
+  "version": "Klasso, versión {{version}}"
+}

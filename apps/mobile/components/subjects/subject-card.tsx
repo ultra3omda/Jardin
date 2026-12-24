@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -12,6 +13,7 @@ interface SubjectCardProps {
 }
 
 export function SubjectCard({ subject, onEdit, onRemove }: SubjectCardProps) {
+  const { t } = useTranslation();
   const { name, emoji, coefficient, isUsed } = subject;
   return (
     <View
@@ -19,7 +21,7 @@ export function SubjectCard({ subject, onEdit, onRemove }: SubjectCardProps) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         marginBottom: 10,
       }}
@@ -30,14 +32,14 @@ export function SubjectCard({ subject, onEdit, onRemove }: SubjectCardProps) {
           {name}
         </Text>
         <Text style={{ fontSize: 13, color: colors.ink[500] }}>
-          {`coef. ${scoreText(coefficient)}`}
+          {t('marks.coefficient', { value: scoreText(coefficient) })}
         </Text>
       </View>
       <CardActions
         of={name}
         onEdit={onEdit}
         onRemove={onRemove}
-        removeLabel={isUsed ? 'Archiver' : 'Supprimer'}
+        removeLabel={isUsed ? t('common.archive') : t('common.delete')}
       />
     </View>
   );

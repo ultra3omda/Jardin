@@ -14,7 +14,7 @@ import { PromotionWizard } from './_components/promotion-wizard';
 
 export function ClassPromotionClient() {
   return (
-    <DirectionOnly refusal="le passage de classe est réservé à la direction de l’établissement.">
+    <DirectionOnly refusal="Le passage de classe est réservé à la direction de l’établissement.">
       <Promotions />
     </DirectionOnly>
   );

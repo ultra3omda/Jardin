@@ -64,7 +64,7 @@ describe('StudentPicker', () => {
     await user.click(field());
 
     expect(searchBox()).toHaveFocus();
-    expect(screen.getByText('Saisissez au moins 2 caractères.')).toBeInTheDocument();
+    expect(screen.getByText('Écrivez au moins 2 caractères.')).toBeInTheDocument();
   });
 
   it('finds a pupil by first and last name, in any order and without accents', async () => {

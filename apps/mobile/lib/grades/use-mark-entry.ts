@@ -1,5 +1,6 @@
 import type { EvaluationWithGrades } from '@/lib/api/evaluations';
 import { useSaveMarks } from '@/lib/api/save-marks';
+import i18n from '@/lib/i18n';
 import { useMarkDrafts } from './mark-drafts';
 import { markRows, type MarkDraft, type MarkRow } from './marks';
 
@@ -21,11 +22,13 @@ export function useMarkEntry(sheet: EvaluationWithGrades) {
   );
 
   const messageOf = ({ pupil, text, problem }: MarkRow): string | null => {
-    if (problem) return `Non enregistrée : ${problem}`;
+    if (problem) return problem;
     const failure = save.data?.[pupil.id];
     // The reason is about what was sent, not about what was typed since.
     if (failure?.typed !== text) return null;
-    return `${text === '' ? 'Non supprimée.' : 'Non enregistrée.'} ${failure.reason}`.trim();
+    const { reason } = failure;
+    const refusal = text === '' ? 'notRemoved' : 'refused';
+    return i18n.t(`marks.problem.${refusal}`, { reason }).trim();
   };
   const rows: MarkEntryRow[] = markRows(sheet, draft).map((row) => ({
     ...row,

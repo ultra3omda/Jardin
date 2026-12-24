@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { countryName, languageName } from '@ecole-saas/shared';
 import type { StudentFile } from '@/lib/api/students';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
-import { countryName, languageName } from '@/lib/ui/code-names';
 import { formatDay } from '@/lib/ui/format-day';
 
 /** One line of the file. Nothing at all when the reader may not know that there is one. */

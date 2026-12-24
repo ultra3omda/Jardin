@@ -24,6 +24,8 @@ export interface StaffCreateInput {
   email: string;
   firstName: string;
   lastName: string;
+  /** For a parent, whom the school can call. */
+  phone?: string;
 }
 
 interface ListStaffResponse {

@@ -16,6 +16,7 @@ const OPEN_TO_THE_WORLD = [
   'GET /public/tenant-brand/:slug',
   'POST /auth/demo-login',
   'POST /auth/email/verify',
+  'POST /auth/invites/lookup',
   'POST /auth/login',
   'POST /auth/logout',
   'POST /auth/password/forgot',

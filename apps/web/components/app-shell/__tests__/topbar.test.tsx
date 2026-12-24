@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/__tests__/fake-school-api';
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 
 import { Topbar } from '../topbar';
 

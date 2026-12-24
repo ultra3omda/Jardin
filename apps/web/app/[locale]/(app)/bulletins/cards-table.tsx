@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
 import type { CardStatus, PupilCard } from '@/lib/api/bulletins';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { pupilName } from '@/lib/grades/pupil-name';
-import { useDayOf } from '@/lib/grades/school-terms';
-import { averageText } from '@/lib/grades/score-input';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 
 const BADGE: Record<CardStatus, string> = {
@@ -27,12 +29,16 @@ export function CardsTable({
   pupils,
   ...actions
 }: CardActions & { pupils: PupilCard[] }): JSX.Element {
+  const t = useTranslations('reportCards');
+  const tField = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const columns = [tField('student'), tField('average'), t('card'), tCommon('actions')];
   return (
     <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {['Élève', 'Moyenne', 'Bulletin', 'Actions'].map((column) => (
+            {columns.map((column) => (
               <th key={column} scope="col" className="px-4 py-3 text-start">
                 {column}
               </th>
@@ -56,15 +62,18 @@ function CardRow({
   onRead,
   onIssue,
 }: CardActions & { card: PupilCard }): JSX.Element {
+  const t = useTranslations('reportCards');
+  const { average } = useFormats();
   const isOfficeStaff = useAuthStore((s) => s.user?.role) === 'STAFF';
   const name = pupilName(card);
-  const canRead = card.generatedAt !== null || (card.status === 'READY' && !isOfficeStaff);
+  const isIssued = card.generatedAt !== null;
+  const canRead = isIssued || (card.status === 'READY' && !isOfficeStaff);
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
       <th scope="row" className="px-4 py-3 text-start font-medium">
         {name}
       </th>
-      <td className="px-4 py-3">{averageText(card.average)}</td>
+      <td className="px-4 py-3">{average(card.average)}</td>
       <td className="px-4 py-3">
         <Standing card={card} />
       </td>
@@ -75,20 +84,20 @@ function CardRow({
               variant="ghost"
               size="sm"
               disabled={isBusy}
-              aria-label={`${card.generatedAt ? 'Télécharger le bulletin' : 'Aperçu du bulletin'} de ${name}`}
+              aria-label={t(isIssued ? 'downloadOf' : 'previewOf', { name })}
               onClick={() => onRead(card)}
             >
-              {card.generatedAt ? 'Télécharger' : 'Aperçu'}
+              {t(isIssued ? 'download' : 'preview')}
             </Button>
           )}
           {canIssue && (card.status === 'READY' || card.status === 'OUTDATED') && (
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`${card.generatedAt ? 'Générer à nouveau' : 'Générer'} le bulletin de ${name}`}
+              aria-label={t(isIssued ? 'issueAgainOf' : 'issueOf', { name })}
               onClick={() => onIssue(card)}
             >
-              {card.generatedAt ? 'Générer à nouveau' : 'Générer'}
+              {t(isIssued ? 'issueAgain' : 'issue')}
             </Button>
           )}
         </div>
@@ -98,14 +107,13 @@ function CardRow({
 }
 
 function Standing({ card }: { card: PupilCard }): JSX.Element {
-  const dayOf = useDayOf();
+  const t = useTranslations('reportCards');
+  const { average, dayOf } = useFormats();
   const { status, generatedAt, issuedAverage } = card;
   const label =
     generatedAt !== null
-      ? `Généré le ${dayOf(generatedAt)}`
-      : status === 'READY'
-        ? 'À générer'
-        : 'Aucune note';
+      ? t('issuedOn', { day: dayOf(generatedAt) })
+      : t(status === 'READY' ? 'toIssue' : 'noMark');
   return (
     <>
       <span
@@ -118,7 +126,7 @@ function Standing({ card }: { card: PupilCard }): JSX.Element {
       </span>
       {status === 'OUTDATED' && (
         <span className="mt-1 block text-xs text-ambre-700">
-          Notes modifiées depuis : ce bulletin indique {averageText(issuedAverage)}
+          {t('outdated', { average: average(issuedAverage) })}
         </span>
       )}
     </>

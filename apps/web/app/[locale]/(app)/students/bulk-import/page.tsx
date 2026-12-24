@@ -17,7 +17,7 @@ export default function BulkImportPage() {
           Vous voyez ce que devient chaque ligne avant que rien ne soit enregistré.
         </p>
       </header>
-      <DirectionOnly refusal="l’import des élèves est réservé à la direction de l’établissement.">
+      <DirectionOnly refusal="L’import des élèves est réservé à la direction de l’établissement.">
         <BulkImportForm />
       </DirectionOnly>
     </div>

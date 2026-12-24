@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormSheet } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
@@ -15,6 +16,7 @@ interface AssignTeacherSheetProps {
 
 /** Gives a class to a teacher, for one subject or for all of them. */
 export function AssignTeacherSheet({ schoolClass, onClose }: AssignTeacherSheetProps) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const isKindergarten = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const [teacherUserId, setTeacherUserId] = useState('');
@@ -31,18 +33,18 @@ export function AssignTeacherSheet({ schoolClass, onClose }: AssignTeacherSheetP
   });
 
   function submit() {
-    setError(teacherUserId ? undefined : 'Enseignant requis');
+    setError(teacherUserId ? undefined : t('fields.needed.teacher'));
     if (teacherUserId) assign.mutate();
   }
 
   return (
     <FormSheet
       visible
-      title={`Affecter un enseignant à ${schoolClass.name}`}
+      title={t('classes.assignTeacherTo', { name: schoolClass.name })}
       onClose={onClose}
       footer={
         <SheetButtons
-          label="Affecter"
+          label={t('classes.assign')}
           onSubmit={submit}
           isSubmitting={assign.isPending}
           onClose={onClose}
@@ -51,7 +53,7 @@ export function AssignTeacherSheet({ schoolClass, onClose }: AssignTeacherSheetP
     >
       <TeacherPicker value={teacherUserId} onChange={setTeacherUserId} error={error} />
       {isKindergarten ? null : (
-        <SubjectPicker value={subject} onChange={setSubject} nothing="Toutes les matières" />
+        <SubjectPicker value={subject} onChange={setSubject} nothing={t('classes.allSubjects')} />
       )}
       <Refusal error={assign.error} />
     </FormSheet>

@@ -1,21 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import {
-  INCIDENT_TYPE_OPTIONS,
   SECURITY_INCIDENTS_KEY,
-  SEVERITY_OPTIONS,
   createSecurityIncident,
+  incidentTypes,
+  severities,
   type SecurityIncidentType,
   type SecuritySeverity,
 } from '@/lib/api/security';
 import { MomentFields, instantOf, momentErrors, nowIn } from './moment-fields';
 
+/** The longest texts the API takes. */
+const MAX_PLACE_LENGTH = 160;
+const MAX_DESCRIPTION_LENGTH = 5000;
+
 /** Reports an incident. Shown while the form is open: it starts on that moment. */
 export function IncidentSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const timeZone = useSchoolTimeZone();
   const [type, setType] = useState<SecurityIncidentType>('INTRUSION');
@@ -43,7 +49,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
   function submit() {
     const found = {
       ...momentErrors(when),
-      ...(description.trim() ? {} : { description: 'Description requise' }),
+      ...(description.trim() ? {} : { description: t('fields.needed.description') }),
     };
     setErrors(found);
     if (Object.keys(found).length === 0) creation.mutate();
@@ -52,11 +58,11 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
   return (
     <FormSheet
       visible
-      title="Nouvel incident"
+      title={t('security.newIncident')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel="Signaler"
+          submitLabel={t('security.report')}
           onSubmit={submit}
           onCancel={onClose}
           saving={creation}
@@ -64,33 +70,36 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <Picker
-        label="Type"
+        label={t('fields.type')}
         required
         value={type}
         onChange={(value) => setType(value as SecurityIncidentType)}
-        options={INCIDENT_TYPE_OPTIONS}
+        options={incidentTypes()}
       />
       <Picker
-        label="Gravité"
+        label={t('security.severity')}
         required
         value={severity}
         onChange={(value) => setSeverity(value as SecuritySeverity)}
-        options={SEVERITY_OPTIONS}
+        options={severities()}
       />
       <FormField
-        label="Lieu"
+        label={t('fields.place')}
         value={location}
         onChangeText={setLocation}
-        placeholder="Cour, entrée…"
+        maxLength={MAX_PLACE_LENGTH}
+        placeholder={t('security.placeExample')}
       />
       <MomentFields value={when} onChange={setWhen} errors={errors} />
       <FormField
-        label="Description"
+        label={t('fields.description')}
         required
         value={description}
         onChangeText={setDescription}
         error={errors.description}
-        placeholder="Ce qui s'est passé…"
+        maxLength={MAX_DESCRIPTION_LENGTH}
+        multiline
+        placeholder={t('security.whatHappened')}
       />
     </FormSheet>
   );

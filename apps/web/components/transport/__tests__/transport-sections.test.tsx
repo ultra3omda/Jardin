@@ -7,7 +7,7 @@ import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { BusRoute } from '@/lib/api/transport';
 import { useToastStore } from '@/lib/ui/use-toast';
-import fr from '@/messages/fr.json';
+import fr from '@/messages/fr/index';
 import { RoutesSection } from '../routes-section';
 
 const NORTH: BusRoute = {
@@ -79,7 +79,7 @@ describe('Lignes de bus', () => {
     expect(stops).toEqual([{ name: 'Ariana Centre', order: 3, pickupTime: '07:40' }]);
   });
 
-  it('asks for the name of a stop, and says why it is refused', async () => {
+  it('asks for the name of a stop, and says in the window why it is refused', async () => {
     const { user, stops } = openLines(() => refuse(503));
     await user.click(await screen.findByRole('button', { name: 'Ajouter un arrêt' }));
 
@@ -90,11 +90,9 @@ describe('Lignes de bus', () => {
     await user.type(screen.getByLabelText("Nom de l'arrêt"), 'Ariana Centre');
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));
     await waitFor(() =>
-      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
-        variant: 'error',
-        message: fr.errors.status.unavailable,
-      }),
+      expect(screen.getByRole('alert')).toHaveTextContent(fr.errors.status.unavailable),
     );
+    expect(useToastStore.getState().toasts).toEqual([]);
     expect(screen.getByLabelText("Nom de l'arrêt")).toHaveValue('Ariana Centre');
   });
 });
