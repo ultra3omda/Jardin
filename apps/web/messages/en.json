@@ -76,7 +76,7 @@
       "ONLY_PENDING_CANCELLABLE": "Only a pending request can be cancelled.",
       "INVOICE_CANCELLED": "This invoice is cancelled: it can no longer change.",
       "INVOICE_ITEMS_REQUIRED": "Add at least one line to the invoice.",
-      "CASH_SESSION_ALREADY_OPEN": "A cash register is already open. Close it before opening another one.",
+      "CASH_SESSION_ALREADY_OPEN": "A cash desk is already open. Close it before opening another one.",
       "ALREADY_INVOICED": "This instalment has already been invoiced.",
       "NO_STUDENTS_TO_BILL": "Add at least one student before subscribing.",
       "SLOT_IN_PAST": "This time slot has already passed. Choose another one.",
@@ -153,7 +153,10 @@
       "PAYMENT_DATE_IN_FUTURE": "The date of the payment cannot be in the future.",
       "PAYMENT_NOT_FOUND": "This payment cannot be found. It may already have been cancelled.",
       "NO_OPEN_TILL": "This cash is in a cash desk that is already closed. Open the cash desk: the money will come out of it.",
-      "INVOICE_HAS_PAYMENTS": "Payments are recorded on this invoice. Cancel them first."
+      "INVOICE_HAS_PAYMENTS": "Payments are recorded on this invoice. Cancel them first.",
+      "CASH_SESSION_NOT_FOUND": "This cash desk cannot be found.",
+      "CASH_SESSION_CLOSED": "This cash desk is already closed.",
+      "VARIANCE_NOTE_REQUIRED": "The amount counted is not the one expected: say why in the note."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

@@ -153,7 +153,10 @@
       "PAYMENT_DATE_IN_FUTURE": "La fecha del pago no puede ser futura.",
       "PAYMENT_NOT_FOUND": "No se encuentra este pago. Quizá ya se haya anulado.",
       "NO_OPEN_TILL": "Este efectivo está en una caja ya cerrada. Abre la caja: el dinero saldrá de ella.",
-      "INVOICE_HAS_PAYMENTS": "Esta factura tiene pagos registrados. Anúlalos primero."
+      "INVOICE_HAS_PAYMENTS": "Esta factura tiene pagos registrados. Anúlalos primero.",
+      "CASH_SESSION_NOT_FOUND": "No se encuentra esta caja.",
+      "CASH_SESSION_CLOSED": "Esta caja ya está cerrada.",
+      "VARIANCE_NOTE_REQUIRED": "El importe contado no es el esperado: explica por qué en la nota."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

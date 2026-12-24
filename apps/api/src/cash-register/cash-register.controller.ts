@@ -1,20 +1,42 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { JSON_BODY, JSON_NULL } from '../common/http/json-null';
+import { PageQueryDto } from '../student-health/shared/list-page';
 import { CashRegisterService } from './cash-register.service';
 import {
-  AddMovementDto,
-  CloseSessionDto,
   CreateExpenseDto,
   CreateSupplierDto,
-  OpenSessionDto,
   UpdateExpenseDto,
   UpdateSupplierDto,
 } from './dto/cash-register.dto';
+import {
+  AddMovementDto,
+  CashMovementDto,
+  CloseSessionDto,
+  ClosureDetailDto,
+  ClosureDto,
+  ClosurePageDto,
+  OpenSessionDto,
+  OpenTillDto,
+} from './dto/cash-session.dto';
 import { ExpensesService } from './expenses.service';
 
 /** G1 — Caisse, dépenses, fournisseurs (SCHOOL_ADMIN / STAFF). */
@@ -31,42 +53,65 @@ export class CashRegisterController {
 
   @Post('cash-register/open')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  @ApiOperation({ summary: 'Ouvre la caisse du jour' })
-  open(@CurrentUser() u: AuthenticatedUser, @Body() dto: OpenSessionDto) {
-    return this.cash.open(u.tenantId!, u.id, dto);
+  @ApiOperation({ summary: 'Open the till. Answers 409 when one is open already' })
+  open(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: OpenSessionDto,
+    @Req() req: Request,
+  ): Promise<OpenTillDto> {
+    return this.cash.open(user, dto, getRequestMeta(req));
   }
 
   @Get('cash-register/current')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  current(@CurrentUser() u: AuthenticatedUser) {
-    return this.cash.current(u.tenantId!);
+  @Header(...JSON_BODY)
+  @ApiOperation({ summary: 'The till that is open, with its lines; null when none is' })
+  @ApiOkResponse({ type: OpenTillDto })
+  async current(@CurrentUser() user: AuthenticatedUser): Promise<OpenTillDto | typeof JSON_NULL> {
+    return (await this.cash.current(user)) ?? JSON_NULL;
   }
 
   @Post('cash-register/:id/movements')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'Write money that comes in or goes out of the open till' })
   move(
-    @CurrentUser() u: AuthenticatedUser,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: AddMovementDto,
-  ) {
-    return this.cash.addMovement(u.tenantId!, u.id, id, dto);
+  ): Promise<CashMovementDto> {
+    return this.cash.addMovement(user, id, dto);
   }
 
   @Post('cash-register/:id/close')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  @ApiOperation({ summary: 'Clôture la caisse et calcule l’écart' })
+  @ApiOperation({ summary: 'Close the till. A count that is not the one expected needs a note' })
   close(
-    @CurrentUser() u: AuthenticatedUser,
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: CloseSessionDto,
-  ) {
-    return this.cash.close(u.tenantId!, u.id, id, dto);
+    @Req() req: Request,
+  ): Promise<ClosureDto> {
+    return this.cash.close(user, id, dto, getRequestMeta(req));
   }
 
   @Get('cash-register/closures')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  closures(@CurrentUser() u: AuthenticatedUser) {
-    return this.cash.closures(u.tenantId!);
+  @ApiOperation({ summary: 'The tills that were closed, latest first' })
+  closures(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: PageQueryDto,
+  ): Promise<ClosurePageDto> {
+    return this.cash.closures(user, query);
+  }
+
+  @Get('cash-register/closures/:id')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'A closing with the lines of its day' })
+  closure(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ): Promise<ClosureDetailDto> {
+    return this.cash.closure(user, id);
   }
 
   // ─── Suppliers ───────────────────────────────────────────────────────────
