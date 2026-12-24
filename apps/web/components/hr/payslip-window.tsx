@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
@@ -82,6 +83,8 @@ function useLines(id: string) {
 }
 
 function Draft({ payslip, onAsk }: ContentProps) {
+  const t = useTranslations('hr.payslips');
+  const tCommon = useTranslations('common');
   const { adding, removing, add, remove } = useLines(payslip.id);
   const isChanging = adding.isPending || removing.isPending;
   const isNegative = Number(payslip.netSalary) < 0;
@@ -95,29 +98,28 @@ function Draft({ payslip, onAsk }: ContentProps) {
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`Retirer ${label}`}
+            aria-label={tCommon('labelled', { label: tCommon('remove'), value: label })}
             disabled={isChanging}
             onClick={() => remove(id)}
           >
-            Retirer
+            {tCommon('remove')}
           </Button>
         )}
       />
-      <NotSaved what="La ligne n’est pas retirée." error={removing.error} />
+      <NotSaved what={t('lineNotRemoved')} error={removing.error} />
       {isNegative && (
         <p role="alert" className="text-sm text-destructive">
-          Le net à payer est négatif : les retenues dépassent le brut. Corrigez les lignes pour
-          pouvoir émettre la fiche.
+          {t('negative')}
         </p>
       )}
-      <section aria-label="Ajouter une ligne" className="space-y-3 rounded-lg border p-4">
-        <h3 className="text-sm font-semibold text-navy-900">Ajouter un gain ou une retenue</h3>
+      <section aria-label={t('addLine')} className="space-y-3 rounded-lg border p-4">
+        <h3 className="text-sm font-semibold text-navy-900">{t('addEither')}</h3>
         <PayslipComponentForm
           lines={payslip.components}
           pending={adding.isPending}
           onSubmit={(line, emptyForm) => add({ line, emptyForm })}
         />
-        <NotSaved what="La ligne n’est pas ajoutée." error={adding.error} />
+        <NotSaved what={t('lineNotAdded')} error={adding.error} />
       </section>
       <ModalActions>
         <Button
@@ -126,10 +128,10 @@ function Draft({ payslip, onAsk }: ContentProps) {
           disabled={isChanging}
           onClick={() => onAsk('delete')}
         >
-          Supprimer
+          {tCommon('delete')}
         </Button>
         <Button type="button" disabled={isChanging || isNegative} onClick={() => onAsk('issue')}>
-          Émettre
+          {t('issue')}
         </Button>
       </ModalActions>
     </div>
@@ -138,6 +140,8 @@ function Draft({ payslip, onAsk }: ContentProps) {
 
 /** Issued, or cancelled since. */
 function Settled({ payslip, onAsk }: ContentProps) {
+  const t = useTranslations('hr.payslips');
+  const tCommon = useTranslations('common');
   const { userId, period, status } = payslip;
   const download = useDownloadPayslip(payslip);
   // The draft that replaces it takes its place in this window.
@@ -147,12 +151,12 @@ function Settled({ payslip, onAsk }: ContentProps) {
     <div className="space-y-4">
       <PayslipSheet payslip={payslip} />
       {download.failure}
-      <NotSaved what="La nouvelle fiche n’est pas générée." error={making.error} />
+      <NotSaved what={t('newNotGenerated')} error={making.error} />
       <ModalActions>
         {download.button}
         {status === 'ISSUED' ? (
           <Button type="button" variant="outline" onClick={() => onAsk('cancel')}>
-            Annuler la fiche
+            {t('cancel')}
           </Button>
         ) : (
           <Button
@@ -160,7 +164,7 @@ function Settled({ payslip, onAsk }: ContentProps) {
             disabled={making.isPending}
             onClick={() => generate({ userId, period })}
           >
-            {making.isPending ? 'Veuillez patienter…' : 'Générer une nouvelle fiche'}
+            {making.isPending ? tCommon('pleaseWait') : t('generateNew')}
           </Button>
         )}
       </ModalActions>

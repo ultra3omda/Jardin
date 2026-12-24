@@ -4,10 +4,11 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import OrganizationDetailScreen from '@/app/(app)/commercial/[id]';
 import type { OrganizationSummary } from '@/lib/api/commercial';
+import texts from '@/lib/i18n/locales/fr';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import { anOrganization, SALES_AGENT } from './support/an-organization';
@@ -23,16 +24,12 @@ const openSchool = (overrides: Partial<OrganizationSummary> = {}, routes: Routes
     ...routes,
   });
 
-/** The app opened in a browser, which can open the file of a contract. */
-function inBrowser(): jest.Mock {
-  jest.replaceProperty(Platform, 'OS', 'web');
-  const opened = jest.fn(() => ({}));
-  Object.assign(globalThis, { open: opened });
-  return opened;
-}
+const A_CONTRACT = () => json(200, { url: 'https://files.test/c.pdf', fileName: 'c.pdf' });
+const browserOpens = () => jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
 
 beforeEach(() => visit('/commercial/jasmins', { id: 'jasmins' }));
 afterEach(async () => {
+  jest.clearAllMocks();
   jest.restoreAllMocks();
   await backToFrench();
 });
@@ -89,35 +86,32 @@ describe('A school of a sales agent', () => {
 });
 
 describe('The signed contract', () => {
-  it('is said to open on the website, from a phone', async () => {
-    const screen = await openSchool();
-
-    expect(screen.texts()).toContain("Le contrat signé s'ouvre depuis le site web.");
-    expect(screen.allByRole('button', OPEN_CONTRACT)).toHaveLength(0);
-  });
-
-  it('opens in a browser', async () => {
-    const opened = inBrowser();
-    const screen = await openSchool(
-      {},
-      { [CONTRACT]: () => json(200, { url: 'https://files.test/c.pdf', fileName: 'c.pdf' }) },
-    );
+  it.each(['android', 'ios', 'web'] as const)('opens in the browser (%s)', async (system) => {
+    jest.replaceProperty(Platform, 'OS', system);
+    const opened = browserOpens();
+    const screen = await openSchool({}, { [CONTRACT]: A_CONTRACT });
 
     await screen.press(OPEN_CONTRACT);
 
-    expect(opened).toHaveBeenCalledWith(
-      'https://files.test/c.pdf',
-      '_blank',
-      'noopener,noreferrer',
-    );
+    expect(opened).toHaveBeenCalledWith('https://files.test/c.pdf');
     expect(screen.allByRole('alert')).toHaveLength(0);
+  });
+
+  it('says that a phone has no browser to open it with', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no activity found'));
+    const screen = await openSchool({}, { [CONTRACT]: A_CONTRACT });
+
+    await screen.press(OPEN_CONTRACT);
+
+    expect(screen.allByRole('alert')).toHaveLength(1);
+    expect(screen.texts()).toContain(texts.common.noBrowser);
   });
 
   it.each([
     ['is no longer there', 404, { code: 'CONTRACT_NOT_FOUND', message: 'Aucun contrat.' }],
     ['cannot be fetched', 503, {}],
   ])('says why it did not open when it %s', async (_when, status, refusal) => {
-    const opened = inBrowser();
+    const opened = browserOpens();
     const screen = await openSchool({}, { [CONTRACT]: () => json(status, refusal) });
 
     await screen.press(OPEN_CONTRACT);

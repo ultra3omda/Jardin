@@ -26,7 +26,7 @@ const noop = () => {};
 const actions = { pending: false, onSubmit: noop, onCancel: noop };
 const props = { ...actions, submitLabel: 'Enregistrer' };
 const employees = [{ id: 'e1', label: 'Salma Ben Ali' }];
-const staff = { firstName: 'Salma', lastName: 'Ben Ali' };
+const staff = { firstName: 'Salma', lastName: 'Ben Ali', email: 'salma@ecole.test' };
 
 const FORMS: [name: string, form: ReactElement][] = [
   ['activity', <ActivityForm key="1" {...props} />],
@@ -44,7 +44,7 @@ const FORMS: [name: string, form: ReactElement][] = [
   ['safety drill', <SafetyDrillForm key="13" {...props} />],
   ['security incident', <SecurityIncidentForm key="14" {...props} />],
   ['new staff member', <StaffCreateForm key="15" {...props} />],
-  ['staff member', <StaffEditForm key="16" {...actions} defaultValues={staff} />],
+  ['staff member', <StaffEditForm key="16" {...actions} person={staff} />],
   ['transport assignment', <TransportAssignmentForm key="17" {...props} routes={[]} />],
   ['vaccination', <VaccinationForm key="18" {...props} />],
   ['visitor', <VisitorLogForm key="19" {...props} />],

@@ -1,44 +1,92 @@
-import type { ContractType, LeaveStatus, LeaveType, PayslipStatus } from '@/lib/api/hr';
+import type {
+  ContractType,
+  LeaveStatus,
+  LeaveType,
+  PayslipLineKind,
+  PayslipStatus,
+} from '@/lib/api/hr';
+import type { TextsOf } from '@/lib/i18n/texts-of';
 
 import type { ContractStanding } from './contract-text';
 import type { Tone } from './status-pill';
 
-/** How the staff file is written on screen, for the direction and for the employees. */
+// How the staff file names its codes, for the direction and for the employees.
 
-export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
-  CDI: 'CDI',
-  CDD: 'CDD',
-  VACATAIRE: 'Vacataire',
-  TEMPS_PARTIEL: 'Temps partiel',
-};
+type Texts = TextsOf<'hr'>;
+type Text = Parameters<Texts>[0];
 
-export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
-};
-
-interface StatusLook {
-  label: string;
-  tone: Tone;
+/** What a code is called; the code itself, when it is newer than this page. */
+export function nameOf<Code extends string>(
+  names: Record<Code, Text>,
+  code: Code,
+  t: Texts,
+): string {
+  const text: Text | undefined = names[code];
+  return text ? t(text) : code;
 }
 
-export const CONTRACT_STANDINGS: Record<ContractStanding, StatusLook> = {
-  COMING: { label: 'À venir', tone: 'waiting' },
-  RUNNING: { label: 'En cours', tone: 'good' },
-  OVER: { label: 'Terminé', tone: 'neutral' },
+/** What each of them is called, for a list of choices. */
+export function namesOf<Code extends string>(
+  names: Record<Code, Text>,
+  t: Texts,
+): Record<Code, string> {
+  const named = Object.entries<Text>(names).map(([code, text]) => [code, t(text)]);
+  return Object.fromEntries(named) as Record<Code, string>;
+}
+
+export const CONTRACT_TYPES = {
+  CDI: 'contractTypes.CDI',
+  CDD: 'contractTypes.CDD',
+  VACATAIRE: 'contractTypes.VACATAIRE',
+  TEMPS_PARTIEL: 'contractTypes.TEMPS_PARTIEL',
+} as const satisfies Record<ContractType, string>;
+
+export const CONTRACT_STANDINGS = {
+  COMING: 'standings.COMING',
+  RUNNING: 'standings.RUNNING',
+  OVER: 'standings.OVER',
+} as const satisfies Record<ContractStanding, string>;
+
+export const CONTRACT_TONES: Record<ContractStanding, Tone> = {
+  COMING: 'waiting',
+  RUNNING: 'good',
+  OVER: 'neutral',
 };
 
-export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {
-  PENDING: { label: 'En attente', tone: 'waiting' },
-  APPROVED: { label: 'Approuvé', tone: 'good' },
-  REJECTED: { label: 'Refusé', tone: 'bad' },
-  CANCELLED: { label: 'Annulé', tone: 'neutral' },
+export const LEAVE_TYPES = {
+  PAID: 'leaveTypes.PAID',
+  SICK: 'leaveTypes.SICK',
+  UNPAID: 'leaveTypes.UNPAID',
+  OTHER: 'leaveTypes.OTHER',
+} as const satisfies Record<LeaveType, string>;
+
+export const LEAVE_STATUSES = {
+  PENDING: 'leaveStatuses.PENDING',
+  APPROVED: 'leaveStatuses.APPROVED',
+  REJECTED: 'leaveStatuses.REJECTED',
+  CANCELLED: 'leaveStatuses.CANCELLED',
+} as const satisfies Record<LeaveStatus, string>;
+
+export const LEAVE_TONES: Record<LeaveStatus, Tone> = {
+  PENDING: 'waiting',
+  APPROVED: 'good',
+  REJECTED: 'bad',
+  CANCELLED: 'neutral',
 };
 
-export const PAYSLIP_STATUSES: Record<PayslipStatus, StatusLook> = {
-  DRAFT: { label: 'Brouillon', tone: 'waiting' },
-  ISSUED: { label: 'Émise', tone: 'good' },
-  CANCELLED: { label: 'Annulée', tone: 'neutral' },
+export const PAYSLIP_STATUSES = {
+  DRAFT: 'payslipStatuses.DRAFT',
+  ISSUED: 'payslipStatuses.ISSUED',
+  CANCELLED: 'payslipStatuses.CANCELLED',
+} as const satisfies Record<PayslipStatus, string>;
+
+export const PAYSLIP_TONES: Record<PayslipStatus, Tone> = {
+  DRAFT: 'waiting',
+  ISSUED: 'good',
+  CANCELLED: 'neutral',
 };
+
+export const LINE_KINDS = {
+  EARNING: 'lineKinds.EARNING',
+  DEDUCTION: 'lineKinds.DEDUCTION',
+} as const satisfies Record<PayslipLineKind, string>;

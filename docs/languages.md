@@ -139,6 +139,7 @@ Le même mot partout, sur le site comme dans l'application.
 | absence, retard | absence, late arrival | ausencia, retraso | غياب، تأخير |
 | journal, entrée | journal, entry | diario, entrada | يوميات، تدوينة |
 | observation | observation | observación | ملاحظة |
+| discipline | behaviour | disciplina | السلوك |
 | incident | incident | incidente | حادثة |
 | cantine | canteen | comedor | المطعم المدرسي |
 | menu, régime | menu, diet | menú, dieta | قائمة، نظام غذائي |

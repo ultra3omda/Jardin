@@ -44,7 +44,7 @@
       "text": "Workshops, outings, early learning"
     },
     "discipline": {
-      "title": "Discipline",
+      "title": "Behaviour",
       "text": "Incidents and sanctions"
     },
     "transport": {
@@ -72,8 +72,8 @@
       "text": "Instalments due and reminders"
     },
     "hr": {
-      "title": "Staff file",
-      "text": "Contracts, leave, payslips"
+      "title": "Contracts, leave and pay",
+      "text": "The file of each employee"
     },
     "appointments": {
       "title": "Appointments",

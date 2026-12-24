@@ -7,6 +7,7 @@ import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
   frenchTab,
+  inSchoolOf,
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
@@ -66,6 +67,22 @@ afterEach(() => {
   useToastStore.setState({ toasts: [] });
 });
 
+describe('The subjects of a teacher', () => {
+  it.each([
+    ['PRIMARY_SCHOOL', 'Matières', 1],
+    ['KINDERGARTEN', 'Matières', 0],
+    ['KINDERGARTEN', 'Modifier', 1],
+  ] as const)('in a %s, a line has the button "%s": %i', async (type, name, count) => {
+    inSchoolOf(type);
+    school();
+    await openPage();
+
+    const found = within(rowOf('Rim')).queryAllByRole('button', { name: new RegExp(`^${name}`) });
+
+    expect(found).toHaveLength(count);
+  });
+});
+
 describe('Closing the account of a teacher', () => {
   it('asks first, and says what happens to the lessons', async () => {
     const sent = school();
@@ -115,6 +132,66 @@ describe('Closing the account of a teacher', () => {
     );
 
     await waitFor(() => expect(toasts()).toEqual(['Rim a encore des cours.']));
+  });
+});
+
+describe('Correcting the account of a teacher', () => {
+  const inWindow = () => within(screen.getByRole('dialog', { name: "Modifier l'enseignant" }));
+
+  it('sends only what was touched, the address included', async () => {
+    const sent = school();
+    const user = await openPage();
+
+    await user.click(buttonOf('Rim', 'Modifier'));
+    const address = inWindow().getByLabelText('E-mail');
+    expect(address).toHaveAccessibleDescription(/elle en choisit un autre/);
+    await user.clear(address);
+    await user.type(address, 'r.gharbi@ecole.test');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(toasts()).toEqual(['Enseignant enregistré.']));
+    expect(changesOf(sent)).toEqual([
+      ['PATCH', '/api/teachers/rim', { email: 'r.gharbi@ecole.test' }],
+    ]);
+  });
+
+  it('does not ask for the address of an account that has none yet', async () => {
+    const sent = school([anAccount('sami', 'Sami', { email: 'sami@ecole.invalid' })]);
+    const user = await openPage();
+
+    await user.click(buttonOf('Sami', 'Modifier'));
+    const address = inWindow().getByLabelText('E-mail');
+    expect(address).toHaveValue('');
+    expect(address).toHaveAccessibleDescription(/pas encore d'adresse e-mail/);
+    await user.type(inWindow().getByLabelText('Prénom'), ' Ali');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(changesOf(sent)).toEqual([['PATCH', '/api/teachers/sami', { firstName: 'Sami Ali' }]]),
+    );
+  });
+
+  it('keeps what was typed when the server refuses, and says why', async () => {
+    school(undefined, { 'PATCH /api/teachers/rim': () => refuseWith(409, 'EMAIL_ALREADY_USED') });
+    const user = await openPage();
+
+    await user.click(buttonOf('Rim', 'Modifier'));
+    await user.type(inWindow().getByLabelText('Prénom'), 'a');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await inWindow().findByRole('alert')).toHaveTextContent(/déjà utilisée/);
+    expect(inWindow().getByLabelText('Prénom')).toHaveValue('Rima');
+  });
+
+  it('sends nothing when nothing was touched', async () => {
+    const sent = school();
+    const user = await openPage();
+
+    await user.click(buttonOf('Rim', 'Modifier'));
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(changesOf(sent)).toEqual([]);
   });
 });
 

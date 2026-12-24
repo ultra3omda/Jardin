@@ -81,15 +81,12 @@ describe('A table wider than the screen', () => {
   });
 });
 
-/** The pages of the staff get the shared table with their own lot. */
-const NOT_MOVED_YET = /components\/hr\//;
-
 describe('Every table that scrolls sideways', () => {
   it('is the shared one', () => {
     const byHand = clientSources
       .filter(({ code }) => /overflow-(x-)?auto[^>]*>\s*<table/.test(code))
       .map(({ path }) => path)
-      .filter((path) => !NOT_MOVED_YET.test(path) && path !== 'components/ui/wide-table.tsx');
+      .filter((path) => path !== 'components/ui/wide-table.tsx');
 
     expect(byHand).toEqual([]);
   });

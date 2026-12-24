@@ -25,6 +25,7 @@ import fields from './fields.json';
 import health from './health.json';
 import home from './home.json';
 import homework from './homework.json';
+import hr from './hr.json';
 import imports from './imports.json';
 import invoices from './invoices.json';
 import journal from './journal.json';
@@ -80,6 +81,7 @@ const messages = {
   health,
   home,
   homework,
+  hr,
   imports,
   invoices,
   journal,

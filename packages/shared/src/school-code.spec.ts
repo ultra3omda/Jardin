@@ -1,7 +1,8 @@
-import { codeFromName, isSchoolCode, SCHOOL_CODE_LENGTH } from '../school-code';
+import { describe, expect, it } from 'vitest';
 
-/** The website suggests the same ones: `apps/web/lib/school/__tests__/school-code.test.ts`. */
-describe('The code that a name suggests', () => {
+import { codeFromName, isSchoolCode, SCHOOL_CODE_LENGTH } from './school-code';
+
+describe('codeFromName', () => {
   it.each([
     ['École Les Jasmins', 'ecole-les-jasmins'],
     ['École du Sacré-Cœur', 'ecole-du-sacre-coeur'],
@@ -9,11 +10,11 @@ describe('The code that a name suggests', () => {
     ['École 2 Mars 1934', 'ecole-2-mars-1934'],
     ['مدرسة النور', ''],
     ['', ''],
-  ])('for "%s" is "%s"', (name, code) => {
+  ])('%s → %s', (name, code) => {
     expect(codeFromName(name)).toBe(code);
   });
 
-  it('is accepted, even for a very long name', () => {
+  it('gives a code that is accepted, even for a very long name', () => {
     const code = codeFromName(`École ${'des Oliviers et '.repeat(10)}`);
 
     expect(code.length).toBeLessThanOrEqual(SCHOOL_CODE_LENGTH.max);
@@ -21,15 +22,15 @@ describe('The code that a name suggests', () => {
   });
 });
 
-describe('A code that the API would refuse', () => {
+describe('isSchoolCode', () => {
   it.each(['Jasmins', 'les jasmins', 'école', '-jasmins', 'jasmins-', 'les_jasmins', 'ab', ''])(
-    'is seen on the phone: "%s"',
+    'refuses « %s »',
     (text) => {
       expect(isSchoolCode(text)).toBe(false);
     },
   );
 
-  it('is also the one that is too long', () => {
+  it('refuses one that is too long for an address', () => {
     expect(isSchoolCode('a'.repeat(SCHOOL_CODE_LENGTH.max))).toBe(true);
     expect(isSchoolCode('a'.repeat(SCHOOL_CODE_LENGTH.max + 1))).toBe(false);
   });

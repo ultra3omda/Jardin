@@ -24,11 +24,6 @@ function counted(count: number | null, t: TFunction, note?: string): Figure {
   return { value: count.toLocaleString(currentIntlLocale()), note };
 }
 
-/** For the screens that still write in French: elsewhere, a text that counts. */
-export function countOf(count: number, one: string, several: string): string {
-  return `${count} ${count > 1 ? several : one}`;
-}
-
 /** In September the classes of the year are often still to be made: `0 classe` would not say it. */
 function classesOfYear({ classesCount, today }: DashboardOverview, t: TFunction): string {
   if (classesCount > 0 || !today) return t('home.notes.classes', { count: classesCount });

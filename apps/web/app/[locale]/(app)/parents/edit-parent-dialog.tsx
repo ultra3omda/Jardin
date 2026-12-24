@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, isUndeliverableEmail, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { updateParent, type ParentAccount, type ParentChanges } from '@/lib/api/
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { shownAddress } from '@/lib/validation/account-address';
 import { parentSchema, type ParentValues } from '@/lib/validation/parent.schemas';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -87,11 +88,10 @@ export function EditParentDialog({ parent, onClose }: Props) {
   );
 }
 
-/** An address that an import had to invent is not one: its field is empty. */
 const valuesOf = ({ firstName, lastName, email, phone }: ParentAccount): ParentValues => ({
   firstName,
   lastName,
-  email: isUndeliverableEmail(email) ? '' : email,
+  email: shownAddress(email),
   phone: phone ?? '',
 });
 

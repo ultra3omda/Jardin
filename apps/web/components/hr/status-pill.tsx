@@ -8,7 +8,8 @@ const TONES = {
 };
 export type Tone = keyof typeof TONES;
 
-export function StatusPill({ label, tone }: { label: string; tone: Tone }) {
+/** `tone` is missing for a status newer than this page. */
+export function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
   return (
     <span
       className={cn(

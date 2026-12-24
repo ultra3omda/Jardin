@@ -10,6 +10,7 @@ import {
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
+import type { LeaveRequest } from '@/lib/api/hr';
 import { useToastStore } from '@/lib/ui/use-toast';
 import HrPage from '../page';
 import { aLeave, allOf, ofRim, peopleRoutes } from './staff-file';
@@ -118,7 +119,7 @@ describe('a leave written by the direction', () => {
     await user.type(inWindow().getByLabelText('Fin'), '2027-01-04');
     await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
 
-    expect(await inWindow().findByText(/ne peut pas être avant/)).toBeInTheDocument();
+    expect(await inWindow().findByText('La fin doit être après le début.')).toBeInTheDocument();
     expect(written(sent)).toEqual([]);
   });
 });
@@ -144,16 +145,35 @@ describe('the leave of the staff', () => {
     ]);
     await openLeaves();
 
-    expect(rowOf('Salma Gharbi')).toHaveTextContent('04/01/2027 → 06/01/2027');
+    expect(rowOf('Salma Gharbi')).toHaveTextContent('du 04/01/2027 au 06/01/2027');
     expect(rowOf('Salma Gharbi')).toHaveTextContent('Mariage de ma sœur');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Annulé');
-    expect(rowOf('Rim Gharbi')).not.toHaveTextContent('→');
+    expect(within(rowOf('Rim Gharbi')).getByText('04/01/2027')).toBeInTheDocument();
     expect(rowOf('Amine Gharbi')).toHaveTextContent('Refusé');
     expect(rowOf('Amine Gharbi')).toHaveTextContent('Trop d’absents ce jour-là.');
     // Nothing is left to decide about these two.
     expect(within(rowOf('Rim Gharbi')).queryAllByRole('button')).toEqual([]);
     expect(within(rowOf('Amine Gharbi')).queryAllByRole('button')).toEqual([]);
+  });
+
+  it('lets each line of a reason and of an answer run its own way', async () => {
+    const reason = 'زواج أختي\nÀ Sfax';
+    school([aLeave({ status: 'REJECTED', reason, reviewNote: 'Conseil de classe' })]);
+    await openLeaves();
+
+    const written = [/زواج أختي/, 'Conseil de classe'].map((text) => screen.getByText(text));
+    written.forEach((text) => expect(text).toHaveAttribute('dir', 'auto'));
+    expect(written[0]).toHaveClass('whitespace-pre-line');
+  });
+
+  it('shows a type and a status that this page does not know yet by their codes', async () => {
+    const newer = { type: 'STUDY', status: 'ON_HOLD' } as unknown as Partial<LeaveRequest>;
+    school([aLeave(newer)]);
+    await openLeaves();
+
+    expect(rowOf('Salma Gharbi')).toHaveTextContent(/STUDY.*ON_HOLD/);
+    expect(within(rowOf('Salma Gharbi')).queryAllByRole('button')).toEqual([]);
   });
 
   it('is approved once the days left were seen', async () => {
@@ -183,7 +203,9 @@ describe('the leave of the staff', () => {
 
     await user.click(inRow('maladie', 'Approuver'));
 
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^Maladie du 04\/01\/2027/);
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      /^Congé maladie du 04\/01\/2027 au 06\/01\/2027, pour Salma/,
+    );
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/Congés payés/);
   });
 
@@ -194,7 +216,7 @@ describe('the leave of the staff', () => {
     await user.click(inRow('Salma', 'Refuser'));
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/lira/);
     await user.click(inWindow().getByRole('button', { name: 'Refuser' }));
-    expect(await inWindow().findByText('Donnez le motif.')).toBeInTheDocument();
+    expect(await inWindow().findByText('Ce champ est obligatoire.')).toBeInTheDocument();
     expect(written(sent)).toEqual([]);
 
     await user.type(inWindow().getByLabelText('Motif du refus'), 'Conseil de classe');
@@ -232,7 +254,8 @@ describe('the leave of the staff', () => {
 
     expect(within(rowOf('Salma')).queryByRole('button', { name: /^Approuver/ })).toBeNull();
     await user.click(inRow('Salma', 'Annuler'));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Annuler le congé de Salma Gharbi ?');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Annuler ce congé ?');
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/pour Salma Gharbi/);
     await user.click(inWindow().getByRole('button', { name: 'Annuler le congé' }));
 
     await waitFor(() => expect(toasts()).toEqual(['Congé annulé.']));

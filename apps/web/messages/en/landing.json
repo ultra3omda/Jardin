@@ -14,7 +14,7 @@
     "title": "School in the digital age",
     "subtitle": "without the complexity",
     "subtitleAr": "المدرسة في عصر رقمي",
-    "description": "Klasso brings the school office, teachers and parents together: students, attendance, grades, messages and invoices in one place. Designed for schools in Tunisia.",
+    "description": "Klasso brings the school office, teachers and parents together: students, attendance, marks, messages and invoices in one place. Designed for schools in Tunisia.",
     "ctaPrimary": "Request a demo",
     "ctaSecondary": "Sign in",
     "installNote": "Nothing to install: Klasso runs in a web browser, on a computer, tablet or phone."
@@ -48,7 +48,7 @@
       "primary": {
         "name": "Primary schools",
         "ageRange": "Years 1 to 6",
-        "description": "Grades, report cards, homework, timetable and discipline."
+        "description": "Marks, report cards, homework, timetable and behaviour."
       },
       "mixed": {
         "name": "Mixed schools",
@@ -60,11 +60,11 @@
   "benefits": {
     "eyebrow": "Why Klasso",
     "title": "Less paper, less retyping",
-    "intro": "Attendance, grades and payments are entered once. Everyone then finds them in their own space, according to their access rights.",
+    "intro": "Attendance, marks and payments are entered once. Everyone then finds them in their own space, according to their access rights.",
     "items": {
       "time": {
         "title": "Time saved",
-        "description": "Report cards use the grades already entered: no more averages to copy out or recalculate."
+        "description": "Report cards use the marks already entered: no more averages to copy out or recalculate."
       },
       "paperless": {
         "title": "Less paper",
@@ -72,7 +72,7 @@
       },
       "mobileParents": {
         "title": "Parents kept informed",
-        "description": "Grades and absences, or the daily journal in kindergarten, plus messages, announcements and invoices: parents read them on their phone."
+        "description": "Marks and absences, or the daily journal in kindergarten, plus messages, announcements and invoices: parents read them on their phone."
       },
       "dataControl": {
         "title": "Your data stays yours",
@@ -127,11 +127,11 @@
         "description": "Records, enrolments, classes and moving up to the next year."
       },
       "attendance": {
-        "name": "Attendance and discipline",
+        "name": "Attendance and behaviour",
         "description": "Roll call by class, absences, late arrivals and incidents."
       },
       "grades": {
-        "name": "Grades and report cards",
+        "name": "Marks and report cards",
         "description": "Assessments, coefficients, averages and PDF report cards."
       },
       "homework": {

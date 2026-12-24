@@ -325,9 +325,9 @@ describe('the text of a notice', () => {
 describe('what shows on a locked phone or in a list of mails', () => {
   it.each([
     ['fr', /disciplin|incident|suspension|infirmerie|urgence infirmerie|langage/i],
-    ['en', /disciplin|incident|suspen|infirmary|nurse|langage/i],
+    ['en', /disciplin|behaviour|incident|suspen|infirmary|nurse|langage/i],
     ['es', /disciplin|incidente|expuls|enfermer|langage/i],
-    ['ar', /انضباط|حادث|رفت|تمريض|عيادة|langage/],
+    ['ar', /انضباط|سلوك|حادث|رفت|تمريض|عيادة|langage/],
   ] as const)('never tells a matter of health or discipline (%s)', (locale, detail) => {
     const sensitive = NOTICES.filter(({ subject }) =>
       ['discipline', 'infirmary', 'observation'].includes(subject),

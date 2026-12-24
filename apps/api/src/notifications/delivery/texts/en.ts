@@ -96,8 +96,8 @@ export const en: NoticeCatalogue = {
     };
   },
   discipline: ({ student, severity }) => ({
-    title: `Discipline incident — ${student}`,
-    body: `A discipline incident (${SEVERITY[severity]}) has been recorded for ${student}.`,
+    title: `Behaviour incident — ${student}`,
+    body: `A behaviour incident (${SEVERITY[severity]}) has been recorded for ${student}.`,
     action: 'See the incident',
     discreet: {
       title: `A message from the school about ${student}`,

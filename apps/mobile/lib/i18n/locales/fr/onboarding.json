@@ -1,7 +1,7 @@
 {
   "title": "Code de votre établissement",
   "subtitle": "Votre établissement vous l'a donné. La connexion affiche alors son nom et ses couleurs.",
-  "code": "Code établissement",
+  "code": "Code de l'établissement",
   "placeholder": "ex. : mon-ecole",
   "continue": "Continuer",
   "withoutCode": "Se connecter sans code",

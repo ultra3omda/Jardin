@@ -1,37 +1,32 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Fab, Picker, colors } from '@klasso/ui-mobile';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useLeaves, type LeaveRequest, type LeaveStatus } from '@/lib/api/hr';
 import { useAuthStore } from '@/lib/auth/store';
-import { countOf } from '@/lib/dashboard/figures';
+import { listOf } from '@/lib/i18n/punctuation';
 import { EntryCard } from './entry-card';
-import { LEAVE_STATUSES, LEAVE_TYPE_LABELS } from './labels';
+import {
+  LEAVE_COLORS,
+  LEAVE_STATUSES,
+  LEAVE_TYPES,
+  lookOf,
+  nameOf,
+  namesOf,
+  optionsOf,
+} from './labels';
 import { LeaveQuestions, type LeaveDecision, type LeaveQuestion } from './leave-questions';
 import { LeaveSheetForStaff } from './leave-sheet';
+import { Remark } from './remark';
 import { daysOff, daysOffCounted, whoseEntry } from './texts';
 
 const ANY_STATUS = '';
 
-const STATUS_OPTIONS = [
-  { value: ANY_STATUS, label: 'Tous les statuts' },
-  ...Object.entries(LEAVE_STATUSES).map(([value, { label }]) => ({ value, label })),
-];
-
-const NOTHING_YET = {
-  title: 'Aucune demande',
-  description:
-    "Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l'écrire pour eux.",
-};
-
-const noneWith = (status: string) => ({
-  title: `Aucune demande avec le statut « ${status} »`,
-  description: 'Choisissez un autre statut pour voir les autres demandes.',
-});
-
 /** The leave of all the staff, answered by the direction. */
 export function LeavesTab() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<LeaveStatus | ''>(ANY_STATUS);
   const list = useLeaves(status || undefined);
   const [isRequesting, setRequesting] = useState(false);
@@ -41,43 +36,47 @@ export function LeavesTab() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={(count) => countOf(count, 'demande', 'demandes')}
-        searchLabel="Rechercher un employé"
+        counted={(count) => t('hr.leave.count', { count })}
+        searchLabel={t('hr.searchEmployee')}
         empty={{
           icon: 'sunny-outline',
-          ...(status ? noneWith(LEAVE_STATUSES[status].label) : NOTHING_YET),
+          title: status
+            ? t('hr.leave.noneWith', { status: nameOf(LEAVE_STATUSES, status) })
+            : t('hr.leave.none'),
+          description: t(status ? 'hr.leave.noneWithText' : 'hr.leave.noneText'),
         }}
-        loadError="Impossible de charger les congés."
+        loadError={t('hr.leave.notLoaded')}
         renderItem={(leave) => (
           <LeaveCard leave={leave} onDecide={(decision) => setQuestion({ decision, leave })} />
         )}
       >
         <Picker
-          label="Statut"
+          label={t('hr.status')}
           value={status}
           onChange={(chosen) => setStatus(chosen as LeaveStatus | '')}
-          options={STATUS_OPTIONS}
+          options={optionsOf({
+            [ANY_STATUS]: t('hr.allStatuses'),
+            ...namesOf(LEAVE_STATUSES),
+          })}
         />
       </SearchableList>
-      <Fab label="Demander un congé" extended onPress={() => setRequesting(true)} />
+      <Fab label={t('hr.leave.ask')} extended onPress={() => setRequesting(true)} />
       {isRequesting ? <LeaveSheetForStaff onClose={() => setRequesting(false)} /> : null}
       {question ? <LeaveQuestions question={question} onClose={() => setQuestion(null)} /> : null}
     </View>
   );
 }
 
-const DECISIONS: Record<LeaveDecision, string> = {
-  approve: 'Approuver',
-  refuse: 'Refuser',
-  cancel: 'Annuler',
-};
+const DECISIONS = {
+  approve: 'hr.leave.approve',
+  refuse: 'hr.leave.refuse',
+  cancel: 'hr.leave.cancel',
+} as const satisfies Record<LeaveDecision, string>;
 
 /** Once refused or cancelled, nothing is left to decide. */
-const POSSIBLE: Record<LeaveStatus, LeaveDecision[]> = {
+const POSSIBLE: Partial<Record<LeaveStatus, LeaveDecision[]>> = {
   PENDING: ['approve', 'refuse', 'cancel'],
   APPROVED: ['cancel'],
-  REJECTED: [],
-  CANCELLED: [],
 };
 
 interface LeaveCardProps {
@@ -86,28 +85,27 @@ interface LeaveCardProps {
 }
 
 function LeaveCard({ leave, onDecide }: LeaveCardProps) {
+  const { t } = useTranslation();
   const isMine = useAuthStore((s) => s.user?.id) === leave.userId;
   const { type, status, reason, reviewNote } = leave;
-  const possible = POSSIBLE[status].filter((decision) => !isMine || decision === 'cancel');
+  const possible = POSSIBLE[status]?.filter((decision) => !isMine || decision === 'cancel');
   return (
     <EntryCard
       title={whoseEntry(leave)}
-      status={LEAVE_STATUSES[status]}
-      lines={[
-        `${LEAVE_TYPE_LABELS[type]}, ${daysOffCounted(leave)}`,
-        reason && `Motif : ${reason}`,
-        reviewNote && `Réponse : ${reviewNote}`,
-      ]}
-      name={`${leave.employeeName}, ${daysOff(leave)}`}
-      actions={possible.map((decision) => ({
-        label: DECISIONS[decision],
+      status={lookOf(LEAVE_STATUSES, LEAVE_COLORS, status)}
+      lines={[listOf([nameOf(LEAVE_TYPES, type), daysOffCounted(leave)])]}
+      name={listOf([leave.employeeName, daysOff(leave)])}
+      actions={possible?.map((decision) => ({
+        label: t(DECISIONS[decision]),
         isDestructive: decision !== 'approve',
         onPress: () => onDecide(decision),
       }))}
     >
+      <Remark label={t('hr.reason')} text={reason} />
+      <Remark label={t('hr.leave.answer')} text={reviewNote} />
       {isMine && status === 'PENDING' ? (
         <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[500] }}>
-          Une autre personne de la direction doit y répondre.
+          {t('hr.leave.someoneElse')}
         </Text>
       ) : null}
     </EntryCard>

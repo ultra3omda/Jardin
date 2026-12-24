@@ -1,12 +1,18 @@
-import type { EmploymentContract } from '@/lib/api/hr';
-import { formatDay } from '@/lib/ui/format-day';
+import { useTranslations } from 'next-intl';
 
-/** `01/09/2026`, or `01/09/2026 → 30/11/2026` when the contract has an end. */
-export function contractDays({
-  startDate,
-  endDate,
-}: Pick<EmploymentContract, 'startDate' | 'endDate'>): string {
-  return endDate ? `${formatDay(startDate)} → ${formatDay(endDate)}` : formatDay(startDate);
+import type { EmploymentContract } from '@/lib/api/hr';
+import { useFormats } from '@/lib/i18n/use-formats';
+
+type Days = Pick<EmploymentContract, 'startDate' | 'endDate'>;
+
+/** « à partir du 01/09/2026 », or « du 01/09/2026 au 30/11/2026 » when the contract has an end. */
+export function useContractDays(): (contract: Days) => string {
+  const t = useTranslations('hr.days');
+  const { day } = useFormats();
+  return ({ startDate, endDate }) =>
+    endDate
+      ? t('between', { first: day(startDate), last: day(endDate) })
+      : t('since', { day: day(startDate) });
 }
 
 export type ContractStanding = 'COMING' | 'RUNNING' | 'OVER';

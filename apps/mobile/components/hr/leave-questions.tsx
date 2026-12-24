@@ -1,6 +1,9 @@
+import { useTranslation } from 'react-i18next';
+
 import { ConfirmedAction } from '@/components/school-life/confirmed-action';
 import { HR_KEY, answerLeave, cancelLeave, useLeaveBalance, type LeaveRequest } from '@/lib/api/hr';
-import { LEAVE_TYPE_LABELS } from './labels';
+import i18n from '@/lib/i18n';
+import { LEAVE_STATUSES, LEAVE_TYPES, nameOf } from './labels';
 import { ReasonSheet } from './reason-sheet';
 import { balanceText, daysOff } from './texts';
 
@@ -29,15 +32,19 @@ export function LeaveQuestions({
   return <CancelLeave leave={leave} onClose={onClose} />;
 }
 
-/** Who asks, and for what: "Sonia Ayari, congé payé du 04/01/2027 au 06/01/2027." */
+/** What is asked, and by whom: « Congé payé du 04/01/2027 au 06/01/2027, pour Sonia Ayari. » */
 function whatIsAsked(leave: LeaveRequest): string {
-  const type = LEAVE_TYPE_LABELS[leave.type].toLowerCase();
-  return `${leave.employeeName}, ${type} ${daysOff(leave)}.`;
+  return i18n.t('hr.leave.asked', {
+    type: nameOf(LEAVE_TYPES, leave.type),
+    days: daysOff(leave),
+    name: leave.employeeName,
+  });
 }
 
-const isTold = ({ employeeName }: LeaveRequest) => `${employeeName} reçoit une notification.`;
+const isTold = ({ employeeName: name }: LeaveRequest) => i18n.t('hr.leave.told', { name });
 
 function Approval({ leave, onClose }: Props) {
+  const { t } = useTranslation();
   const { id, userId, type, startDate } = leave;
   const isPaid = type === 'PAID';
   const { data: balance } = useLeaveBalance({
@@ -47,26 +54,28 @@ function Approval({ leave, onClose }: Props) {
   });
   return (
     <ConfirmedAction
-      title="Approuver ce congé ?"
+      title={t('hr.leave.approveQuestion')}
       message={[whatIsAsked(leave), isPaid && balance && balanceText(balance), isTold(leave)]
         .filter(Boolean)
         .join(' ')}
-      confirmLabel="Approuver"
+      confirmLabel={t('hr.leave.approve')}
       act={() => answerLeave(id, { status: 'APPROVED' })}
       outdates={HR_KEY}
-      notDone="Le congé n'est pas approuvé."
+      notDone={t('hr.leave.notApproved')}
       onClose={onClose}
     />
   );
 }
 
 function Refusal({ leave, onClose }: Props) {
+  const { t } = useTranslation();
+  const whoReads = t('hr.leave.readsRefusal', { name: leave.employeeName });
   return (
     <ReasonSheet
-      title="Refuser ce congé"
-      description={`${whatIsAsked(leave)} ${leave.employeeName} lira le motif du refus.`}
-      label="Motif du refus"
-      confirmLabel="Refuser"
+      title={t('hr.leave.refuseQuestion')}
+      description={`${whatIsAsked(leave)} ${whoReads}`}
+      label={t('hr.leave.refusalReason')}
+      confirmLabel={t('hr.leave.refuse')}
       act={(reviewNote) => answerLeave(leave.id, { status: 'REJECTED', reviewNote })}
       onClose={onClose}
     />
@@ -75,20 +84,21 @@ function Refusal({ leave, onClose }: Props) {
 
 /** Takes back a request nobody has answered, or a leave that was accepted. */
 function CancelLeave({ leave, onClose }: Props) {
+  const { t } = useTranslation();
   const isAccepted = leave.status === 'APPROVED';
   const consequence = isAccepted
-    ? 'Les jours ne sont plus décomptés ; le congé reste dans la liste, marqué « Annulé ».'
-    : 'La demande disparaît de la liste.';
+    ? t('hr.leave.cancelLeaveText', { status: nameOf(LEAVE_STATUSES, 'CANCELLED') })
+    : t('hr.leave.cancelRequestText');
   return (
     <ConfirmedAction
-      title={isAccepted ? 'Annuler ce congé ?' : 'Annuler cette demande ?'}
+      title={t(isAccepted ? 'hr.leave.cancelLeaveQuestion' : 'hr.leave.cancelRequestQuestion')}
       message={`${whatIsAsked(leave)} ${consequence} ${isTold(leave)}`}
-      confirmLabel={isAccepted ? 'Annuler le congé' : 'Annuler la demande'}
-      cancelLabel="Retour"
+      confirmLabel={t(isAccepted ? 'hr.leave.cancelLeave' : 'hr.leave.cancelRequest')}
+      cancelLabel={t('common.back')}
       destructive
       act={() => cancelLeave(leave.id)}
       outdates={HR_KEY}
-      notDone="Rien n'est annulé."
+      notDone={t('hr.leave.nothingCancelled')}
       onClose={onClose}
     />
   );

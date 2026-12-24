@@ -9,5 +9,7 @@
   "subjectsOf": "Matières de {name}",
   "subjectsText": "Cochez les matières que cette personne peut enseigner.",
   "noSubject": "Aucune matière n'est définie dans l'établissement.",
-  "subjectsSaved": "Matières enregistrées."
+  "subjectsSaved": "Matières enregistrées.",
+  "saved": "{schoolType, select, kindergarten {Animateur enregistré.} other {Enseignant enregistré.}}",
+  "notSaved": "{schoolType, select, kindergarten {L'animateur n'est pas enregistré.} other {L'enseignant n'est pas enregistré.}}"
 }

@@ -156,7 +156,7 @@ describe('What the journal says of the staff file', () => {
 
 describe('What the journal says of the look and of the profile', () => {
   it('lets the direction look for what was done to the look of the school', () => {
-    expect(actionGroups(forDirector('fr').t)).toContainEqual({
+    expect(actionGroups(forDirector('fr').t, false)).toContainEqual({
       label: 'Apparence',
       beginning: 'tenant.',
       actions: [

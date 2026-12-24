@@ -31,11 +31,10 @@ function onceRenewed(answer: () => Response) {
 /** The few browser functions used to open or download a file. */
 function installBrowser() {
   const link = { href: '', download: '', click: jest.fn() };
-  const opened = jest.fn(() => ({}));
-  Object.assign(globalThis, { document: { createElement: () => link }, open: opened });
+  Object.assign(globalThis, { document: { createElement: () => link } });
   jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
   jest.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
-  return { link, opened };
+  return { link };
 }
 
 beforeEach(async () => {
@@ -46,7 +45,6 @@ afterEach(async () => {
   await endSession(null);
   jest.restoreAllMocks();
   Reflect.deleteProperty(globalThis, 'document');
-  Reflect.deleteProperty(globalThis, 'open');
 });
 
 describe('a call made with an expired access token goes through', () => {
@@ -140,8 +138,7 @@ describe('a call made with an expired access token goes through', () => {
   });
 
   it('for the contract of an organisation', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web');
-    const { opened } = installBrowser();
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     installFakeApi({
       'POST /api/auth/refresh': () => json(200, NEW),
       'GET /api/commercial/organizations/o1/contract': onceRenewed(() =>
@@ -151,11 +148,7 @@ describe('a call made with an expired access token goes through', () => {
 
     await openContractPdf('o1');
 
-    expect(opened).toHaveBeenCalledWith(
-      'https://files.test/contract.pdf',
-      '_blank',
-      'noopener,noreferrer',
-    );
+    expect(opened).toHaveBeenCalledWith('https://files.test/contract.pdf');
   });
 });
 

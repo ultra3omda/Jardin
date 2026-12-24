@@ -153,7 +153,7 @@
   "PAYSLIP_COMPONENT_NOT_FOUND": "Esta línea ya no está en la nómina.",
   "PAYSLIP_ISSUED": "Esta nómina ya se ha emitido: no se puede eliminar. Anúlala indicando el motivo.",
   "PAYSLIP_NOT_ISSUED": "Solo se puede anular una nómina emitida. Elimina el borrador si ya no sirve.",
-  "PAYSLIP_NEGATIVE_NET": "El neto a pagar es negativo: las deducciones superan el bruto. Corrige las líneas antes de emitir la nómina.",
+  "PAYSLIP_NEGATIVE_NET": "El neto a pagar es negativo: las retenciones superan el bruto. Corrige las líneas antes de emitir la nómina.",
   "CONTRACT_NOT_STARTED": "Este contrato todavía no ha empezado. Elimínalo si ya no procede.",
   "LEAVE_REQUEST_NOT_FOUND": "Esta solicitud de permiso no existe o se ha retirado.",
   "LEAVE_FOR_SOMEONE_ELSE": "Solo puedes solicitar un permiso para ti.",

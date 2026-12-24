@@ -1,34 +1,43 @@
 import type { EmploymentContract, LeaveBalance, LeaveRequest, OfEmployee } from '@/lib/api/hr';
 import { formatDay } from '@/lib/api/school-day';
-import { countOf } from '@/lib/dashboard/figures';
+import i18n from '@/lib/i18n';
+import { formatAmount } from '@/lib/school/money';
 
 /** Who an entry is about, and whether they still work here. */
-export function whoseEntry({ employeeName, employeeActive }: Omit<OfEmployee, 'userId'>): string {
-  return employeeActive ? employeeName : `${employeeName} (parti)`;
+export function whoseEntry({
+  employeeName: name,
+  employeeActive,
+}: Omit<OfEmployee, 'userId'>): string {
+  return employeeActive ? name : i18n.t('hr.whoLeft', { name });
 }
 
-export function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** « Salaire de base : 1 450,500 TND », from the decimal text of the API. */
+export function labelledAmount(label: string, amount: string, currency: string): string {
+  return i18n.t('common.labelled', { label, value: formatAmount(Number(amount), currency) });
 }
 
-/** "du 04/01/2027 au 06/01/2027", or "le 04/01/2027". */
+/** « du 04/01/2027 au 06/01/2027 », or « le 04/01/2027 ». */
 export function daysOff({
   startDate,
   endDate,
 }: Pick<LeaveRequest, 'startDate' | 'endDate'>): string {
   const [first, last] = [formatDay(startDate), formatDay(endDate)];
-  return first === last ? `le ${first}` : `du ${first} au ${last}`;
+  return first === last
+    ? i18n.t('hr.days.one', { day: first })
+    : i18n.t('hr.days.between', { first, last });
 }
 
-/** The same with their number: "du 04/01/2027 au 06/01/2027 (3 jours)". */
+/** The same with their number: « du 04/01/2027 au 06/01/2027 (3 jours) ». */
 export function daysOffCounted(leave: LeaveRequest): string {
-  return `${daysOff(leave)} (${countOf(leave.days, 'jour', 'jours')})`;
+  return i18n.t('hr.leave.daysCounted', { days: daysOff(leave), count: leave.days });
 }
 
-/** "à partir du 01/09/2026", or "du 01/09/2026 au 30/06/2027" when the contract has an end. */
+/** « à partir du 01/09/2026 », or « du 01/09/2026 au 30/06/2027 » when the contract has an end. */
 export function contractDays({ startDate, endDate }: EmploymentContract): string {
   const first = formatDay(startDate);
-  return endDate ? `du ${first} au ${formatDay(endDate)}` : `à partir du ${first}`;
+  return endDate
+    ? i18n.t('hr.days.between', { first, last: formatDay(endDate) })
+    : i18n.t('hr.days.since', { day: first });
 }
 
 export type ContractStanding = 'COMING' | 'RUNNING' | 'OVER';
@@ -42,27 +51,19 @@ export function standingOf(
   return startDate.slice(0, 10) > today ? 'COMING' : 'RUNNING';
 }
 
-export function hoursText(weeklyHours: number): string {
-  return `${countOf(weeklyHours, 'heure', 'heures')} par semaine`;
-}
-
+/** How much of the paid leave of a year was taken, and what is left of it. */
 export function balanceText({
   year,
-  allowanceDays,
-  takenDays,
-  remainingDays,
+  allowanceDays: allowance,
+  takenDays: count,
+  remainingDays: left,
 }: LeaveBalance): string {
-  const taken = countOf(takenDays, 'jour pris', 'jours pris');
-  const left =
-    remainingDays < 0 ? `soit ${-remainingDays} de trop` : `il en reste ${remainingDays}`;
-  return `Congés payés en ${year} : ${taken} sur ${allowanceDays}, ${left}.`;
+  return left < 0
+    ? i18n.t('hr.leave.balanceOver', { year, count, allowance, over: -left })
+    : i18n.t('hr.leave.balanceLeft', { year, count, allowance, left });
 }
 
 /** `2026-11` in words: "novembre 2026". */
 export function monthText(period: string): string {
   return formatDay(`${period}-01`, { month: 'long', year: 'numeric' });
 }
-
-/** Also at the bottom of the printed payslip. */
-export const LEGAL_NOTICE =
-  "Ce document ne remplace pas la déclaration légale. Klasso ne calcule ni les cotisations CNSS ni l'impôt sur le revenu : les montants sont ceux que l'école a saisis.";
