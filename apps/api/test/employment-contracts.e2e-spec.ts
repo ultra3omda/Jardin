@@ -100,6 +100,8 @@ describe('Employment contracts (e2e)', () => {
     const { body } = await change(contract, { endDate: '2026-08-31' }).expect(400);
     expect(body.code).toBe('END_BEFORE_START');
     await change(contract, { endDate: '2026-09-01' }).expect(200);
+    const late = await change(contract, { startDate: '2026-09-02' }).expect(400);
+    expect(late.body.code).toBe('END_BEFORE_START');
   });
 
   it('refuses a salary that is emptied, and a day that does not exist', async () => {

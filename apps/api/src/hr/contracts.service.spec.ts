@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
-import { ContractsService, endedTerms } from './contracts.service';
+import { ContractsService, endedTerms, movedEnd } from './contracts.service';
 import { schoolDay, schoolDayOf } from './school-days';
 
 const TUNIS = 'Africa/Tunis';
@@ -50,6 +50,38 @@ describe('ending a contract', () => {
     const later = { ...contract(null), startDate: day('2027-01-01') };
 
     expect(() => endedTerms(later, today)).toThrow(BadRequestException);
+  });
+});
+
+describe('moving the end of a contract that is over', () => {
+  const now = new Date('2026-12-23T09:00:00.000Z');
+  const over = { status: ContractStatus.ENDED, endDate: day('2026-11-10') };
+  const moved = (contract: Parameters<typeof movedEnd>[0], end: string | null) =>
+    movedEnd(contract, end, TUNIS, now);
+
+  it('makes it run again, until a day to come or without an end', () => {
+    const again = { status: ContractStatus.ACTIVE };
+
+    expect(moved(over, '2027-01-10')).toEqual({ ...again, endDate: day('2027-01-10') });
+    expect(moved(over, null)).toEqual({ ...again, endDate: null });
+  });
+
+  it('leaves it over when it only stopped another day than the one written', () => {
+    expect(moved(over, '2026-12-10')).toEqual({ endDate: day('2026-12-10') });
+    expect(moved(over, '2026-12-23')).toEqual({ endDate: day('2026-12-23') });
+  });
+
+  it('leaves it over when the same end is sent again', () => {
+    // Stopped early, it still has the end it was signed for, written as the phones used to.
+    const early = { ...over, endDate: new Date('2027-06-29T23:00:00.000Z') };
+
+    expect(moved(early, '2027-06-30')).toEqual({ endDate: day('2027-06-30') });
+  });
+
+  it('only changes the end of one that runs', () => {
+    const running = { status: ContractStatus.ACTIVE, endDate: null };
+
+    expect(moved(running, '2027-01-10')).toEqual({ endDate: day('2027-01-10') });
   });
 });
 

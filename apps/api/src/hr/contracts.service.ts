@@ -110,10 +110,10 @@ export class ContractsService {
     { startDate, endDate, baseSalary, ...rest }: UpdateEmploymentContractDto,
     author: HrAuthor,
   ): Promise<EmploymentContractResponseDto> {
-    return this.change(id, author, 'contract.updated', (_contract, timeZone) => ({
+    return this.change(id, author, 'contract.updated', (contract, timeZone) => ({
       ...rest,
       ...(startDate !== undefined && { startDate: schoolDayOf(startDate, timeZone) }),
-      ...(endDate !== undefined && { endDate: endDate ? schoolDayOf(endDate, timeZone) : null }),
+      ...(endDate !== undefined && movedEnd(contract, endDate, timeZone)),
       ...(baseSalary !== undefined && { baseSalary: new Prisma.Decimal(baseSalary) }),
     }));
   }
@@ -207,6 +207,24 @@ export function endedTerms(
   if (status === ContractStatus.ENDED) return {};
   if (startDate > today) throw new BadRequestException(REFUSAL.CONTRACT_NOT_STARTED);
   return { status: ContractStatus.ENDED, endDate: endDate && endDate < today ? endDate : today };
+}
+
+/**
+ * What another end changes in a contract. One that is over runs again until a day to come, or
+ * without an end: it was ended by mistake, or a notice period is paid.
+ */
+export function movedEnd(
+  { status, endDate }: Pick<Row, 'status' | 'endDate'>,
+  sent: string | null,
+  timeZone: string,
+  now: Date = new Date(),
+): Partial<Pick<Row, 'status' | 'endDate'>> {
+  const end = sent ? schoolDayOf(sent, timeZone) : null;
+  const written = endDate && schoolDay(endDate, timeZone);
+  const isMoved = end?.getTime() !== written?.getTime();
+  const isToCome = !end || end > schoolDay(now, timeZone);
+  const runsAgain = status === ContractStatus.ENDED && isMoved && isToCome;
+  return { endDate: end, ...(runsAgain && { status: ContractStatus.ACTIVE }) };
 }
 
 /** A whole contract, for the trace of its first or its last day. */

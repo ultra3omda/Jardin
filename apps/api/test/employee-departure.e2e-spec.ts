@@ -103,6 +103,36 @@ describe('The departure of an employee (e2e)', () => {
     ]);
   });
 
+  it('leaves the direction free to pay a notice period, which is recorded', async () => {
+    const { school: own, payroll: owner } = await Payroll.open(harness);
+    const employee = await harness.account(own, UserRole.STAFF);
+    const contract = await owner.hire(employee, 1200);
+    await harness.as(owner.direction).delete(`/api/users/staff/${employee.user.id}`).expect(204);
+    await owner.generate(employee, '2035-01').expect(400);
+
+    const { body } = await harness
+      .as(owner.direction)
+      .patch(`/api/hr/contracts/${contract.id}`)
+      .send({ endDate: '2035-01-10' })
+      .expect(200);
+
+    expect(body).toMatchObject({ status: 'ACTIVE', employeeActive: false });
+    await owner.generate(employee, '2035-01').expect(201);
+    await owner.generate(employee, '2035-02').expect(400);
+    expect(await harness.traces(own, 'contract.updated')).toMatchObject([
+      {
+        userId: owner.direction.user.id,
+        metadata: {
+          contractId: contract.id,
+          values: {
+            status: { from: 'ENDED', to: 'ACTIVE' },
+            endDate: { to: '2035-01-10T00:00:00.000Z' },
+          },
+        },
+      },
+    ]);
+  });
+
   it('is not undone when the account is opened again', async () => {
     const employee = await harness.account(school, UserRole.TEACHER);
     await payroll.hire(employee, 1200);

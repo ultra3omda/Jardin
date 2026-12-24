@@ -66,6 +66,25 @@ describe('Payslips (e2e)', () => {
       const { body } = await payroll.generate(teacher, '2035-06').expect(400);
       expect(body.code).toBe('NO_ACTIVE_CONTRACT');
     });
+
+    it('pays again once the end of a contract that is over is moved, or taken off', async () => {
+      const contract = await payroll.hire(teacher, 1500);
+      const path = `/api/hr/contracts/${contract.id}`;
+      const moveEnd = async (endDate: string | null) =>
+        (await harness.as(payroll.direction).patch(path).send({ endDate }).expect(200)).body;
+      await harness.as(payroll.direction).post(`${path}/end`).expect(201);
+      await payroll.generate(teacher, '2035-01').expect(400);
+
+      // A notice period that is paid.
+      expect(await moveEnd('2035-01-10')).toMatchObject({ status: 'ACTIVE' });
+      await payroll.generate(teacher, '2035-01').expect(201);
+      await payroll.generate(teacher, '2035-02').expect(400);
+
+      // Ended by mistake.
+      await harness.as(payroll.direction).post(`${path}/end`).expect(201);
+      expect(await moveEnd(null)).toMatchObject({ status: 'ACTIVE', endDate: null });
+      await payroll.generate(teacher, '2035-02').expect(201);
+    });
   });
 
   describe('a draft', () => {
