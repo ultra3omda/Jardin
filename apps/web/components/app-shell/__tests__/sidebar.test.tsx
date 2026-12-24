@@ -152,7 +152,10 @@ describe('the menu at the side', () => {
     page.pathname = '/fr/canteen/dishes';
     showBackOffice();
 
-    expect(screen.getByRole('link', { name: 'Plats' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Plats de la cantine' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByRole('link', { name: 'Cantine' })).not.toHaveAttribute('aria-current');
   });
 });

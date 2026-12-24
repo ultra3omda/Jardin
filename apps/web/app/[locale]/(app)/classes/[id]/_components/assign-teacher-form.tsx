@@ -15,7 +15,7 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT, SubjectOptions, TeacherOptions, WhenReady } from './class-choices';
@@ -65,7 +65,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
   const errorText = useErrorMessage();
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   const assign = useAssignTeacher(classId, onDone);
   const { register, handleSubmit, formState } = useForm<AssignmentValues>({
     resolver: useSchemaResolver(assignmentSchema),

@@ -2,7 +2,7 @@
 
 import { brandOf } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
@@ -18,8 +18,7 @@ import { coverDirectRequests } from '@/lib/api/http';
 import { queryClient } from '@/lib/api/query-client';
 import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { pageTitle } from '@/lib/nav/current-page';
-import { getNavForUser } from '@/lib/nav/menu';
+import { usePageName } from '@/lib/nav/use-page-name';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
@@ -48,18 +47,16 @@ export function AppShellClient({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * V7 — AppShell with navy sidebar + paper main area. Sidebar nav derived from
- * `getNavForUser(user, tenant)` so the menu adapts per role × tenant.type.
- * Backwards compatible with V1.6 brand white-label runtime (CSS var injection).
- */
+/** What is around every page: the menu, the bar at the top, and the colours of the school. */
 function AppShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('shell');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
-  const pathname = usePathname() ?? '';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  usePageTitle(user ? pageTitle(getNavForUser(user, tenant), pathname) : undefined);
+  const pageName = usePageName();
+  usePageTitle(pageName && `${pageName} — ${tCommon('appName')}`);
 
   // V1.7-A — Subdomain<->JWT slug consistency (UX guard; isolation stays on the
   // JWT, D3). If the branded host disagrees with the session tenant, log out and
@@ -112,7 +109,7 @@ function AppShell({ children }: { children: ReactNode }) {
         href={`#${CONTENT_ID}`}
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-navy-900 focus:shadow-lg"
       >
-        Aller au contenu
+        {t('skipToContent')}
       </a>
       <div className="flex min-h-screen bg-paper-50">
         <Sidebar

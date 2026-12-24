@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { navToCommands, filterCommands, type Command } from '@/lib/nav/commands';
-import type { NavSection } from '@/lib/nav/menu';
+import type { NavSection } from '@/lib/nav/use-menu';
 
 const sections = [
-  { id: 'scolarite', label: 'Scolarité', items: [
-    { id: 'students', label: 'Élèves', href: '/students', icon: (() => null) as never },
-  ]},
+  {
+    id: 'scolarite',
+    label: 'Scolarité',
+    items: [{ id: 'students', label: 'Élèves', href: '/students', icon: (() => null) as never }],
+  },
 ] as unknown as NavSection[];
 
 const actions: Command[] = [
@@ -16,7 +18,12 @@ describe('navToCommands', () => {
   it('aplatit les entrées de nav en commandes "goto"', () => {
     const cmds = navToCommands(sections);
     expect(cmds).toHaveLength(1);
-    expect(cmds[0]).toMatchObject({ kind: 'goto', label: 'Élèves', href: '/students', group: 'Scolarité' });
+    expect(cmds[0]).toMatchObject({
+      kind: 'goto',
+      label: 'Élèves',
+      href: '/students',
+      group: 'Scolarité',
+    });
   });
 });
 

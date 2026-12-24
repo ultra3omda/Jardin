@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +13,6 @@ import {
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { holdUnsaved, NOTHING_UNSAVED, useUnsavedWork } from '@/lib/ui/unsaved-work';
-import fr from '@/messages/fr/index';
 
 import { Topbar } from '../topbar';
 
@@ -33,12 +31,9 @@ function showTopbar(
     tenant: { id: 't1', name: 'École du Lac', slug: 'lac', type: 'PRIMARY_SCHOOL' } as AuthTenant,
   });
   fakeSchoolApi(fakeNotifications([]).routes);
-  render(
-    <NextIntlClientProvider locale="fr" messages={fr}>
-      <Topbar onMenuClick={() => {}} isMenuOpen={false} {...props} />
-    </NextIntlClientProvider>,
-    { wrapper: browserTab() },
-  );
+  render(<Topbar onMenuClick={() => {}} isMenuOpen={false} {...props} />, {
+    wrapper: browserTab(),
+  });
   return userEvent.setup();
 }
 

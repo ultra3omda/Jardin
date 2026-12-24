@@ -20,6 +20,7 @@ describe('What is written in the code', () => {
 
   it.each([
     ['a key that is pressed', "if (event.key === 'Enter') send();"],
+    ['the keys of a shortcut', "const page = <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>;"],
     ['a role in an attribute', "const page = <None hint={role !== 'PARENT' ? 'staff' : 'you'} />;"],
     ['a case', "switch (event.key) { case 'Escape': close(); }"],
     ['the key of a text put together', 'const title = t(`${action}Done`);'],

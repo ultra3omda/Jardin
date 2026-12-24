@@ -13,14 +13,14 @@ import { getMyChildrenAttendance } from '@/lib/api/my-children';
 import type { MyChild } from '@/lib/api/students';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 const LATEST_DAYS = 10;
 
 export function OverviewPanel() {
   const t = useTranslations('children');
   const tReportCards = useTranslations('reportCards');
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   const reportCards = {
     href: '/bulletins',
     title: tReportCards('title'),

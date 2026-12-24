@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { currentPage, pageTitle } from '@/lib/nav/current-page';
-import type { NavSection } from '@/lib/nav/menu';
+import { currentPage } from '@/lib/nav/current-page';
+import type { NavSection } from '@/lib/nav/use-menu';
 
 const SECTIONS = [
   {
@@ -52,20 +52,5 @@ describe('currentPage', () => {
     expect(currentPage(SECTIONS, '/ar/students/s1/bulletin')?.item.label).toBe('Bulletins');
     expect(currentPage(SECTIONS, '/fr/classes/c1')?.item.label).toBe('Classes');
     expect(currentPage(SECTIONS, '/fr/students/s1')?.item.label).toBe('Élèves');
-  });
-});
-
-describe('pageTitle', () => {
-  it('names the page as the menu does', () => {
-    expect(pageTitle(SECTIONS, '/fr/canteen/dishes')).toBe('Plats — Klasso');
-  });
-
-  it('names the pages that no menu shows', () => {
-    expect(pageTitle(SECTIONS, '/ar/notifications')).toBe('Notifications — Klasso');
-    expect(pageTitle(SECTIONS, '/fr/children/cm3x8')).toBe('Mon enfant — Klasso');
-  });
-
-  it('leaves the general title to an address it does not know', () => {
-    expect(pageTitle(SECTIONS, '/fr/nowhere')).toBeUndefined();
   });
 });

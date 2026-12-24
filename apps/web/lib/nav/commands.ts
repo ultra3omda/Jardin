@@ -1,6 +1,6 @@
 import { matchesSearch } from '@ecole-saas/shared';
 
-import type { NavSection } from '@/lib/nav/menu';
+import type { NavSection } from '@/lib/nav/use-menu';
 
 export type Command =
   | { id: string; kind: 'goto'; label: string; href: string; group: string }

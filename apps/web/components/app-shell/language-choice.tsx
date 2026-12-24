@@ -1,7 +1,7 @@
 'use client';
 
 import { Globe } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { locales, type Locale } from '@/i18n';
 import { useSaveProfile } from '@/lib/api/profile';
@@ -13,6 +13,7 @@ import { useToast } from '@/lib/ui/use-toast';
 
 /** The language of the account, for the pages on every device and for the e-mails. */
 export function LanguageChoice() {
+  const t = useTranslations('shell');
   const pageLanguage = useLocale();
   const accountLanguage = useAuthStore((s) => s.user?.locale);
   const save = useSaveProfile();
@@ -29,12 +30,12 @@ export function LanguageChoice() {
     try {
       await save.mutateAsync({ locale: language });
     } catch (error) {
-      toast.error(`La langue n’a pas été changée. ${errorMessage(error)}`);
+      toast.error(t('languageNotChanged', { reason: errorMessage(error) }));
     }
   }
 
   return (
-    <div role="group" aria-label="Langue" className="flex items-center gap-1 px-2">
+    <div role="group" aria-label={t('language')} className="flex items-center gap-1 px-2">
       <Globe className="me-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
       {locales.map((language) => (
         <button
