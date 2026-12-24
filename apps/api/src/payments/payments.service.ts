@@ -197,7 +197,7 @@ export class PaymentsService {
     if (plan.maxStudents !== null && studentCount > plan.maxStudents) {
       throw new BadRequestException({
         code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
-        message: `Ce palier est limité à ${plan.maxStudents} élèves (vous en avez ${studentCount}). Choisissez un palier supérieur.`,
+        message: `Cette formule est limitée à ${plan.maxStudents} élèves (vous en avez ${studentCount}). Choisissez une formule plus large.`,
       });
     }
     const amount = plan.price.mul(studentCount);

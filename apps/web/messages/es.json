@@ -163,7 +163,6 @@
       "PAYMENTS_NOT_CONFIGURED": "El pago en línea aún no está abierto. Contacta con el soporte de Klasso.",
       "PAYMENT_GATEWAY_FAILED": "El banco no responde en este momento. Inténtalo de nuevo dentro de unos minutos.",
       "PLAN_NOT_FOUND": "Este plan de suscripción ya no está disponible.",
-      "PLAN_STUDENT_LIMIT_EXCEEDED": "Este plan no cubre a todos tus alumnos. Elige uno más amplio.",
       "TRANSACTION_NOT_FOUND": "No se encuentra este pago.",
       "INVALID_ORDER_NUMBER": "Este número de pago está incompleto.",
       "DEMO_NO_PAYMENT": "El pago en línea no está abierto en un centro de demostración.",
