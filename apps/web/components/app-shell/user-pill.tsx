@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils';
 
 /** Those who teach are not here: a nursery has its own word for them. */
 const ROLE_LABELS: Record<Exclude<UserRole, 'TEACHER'>, string> = {
-  SUPER_ADMIN: 'Super-admin',
+  SUPER_ADMIN: 'Équipe Klasso',
   COMMERCIAL: 'Commercial',
-  SCHOOL_ADMIN: 'Admin',
+  SCHOOL_ADMIN: 'Direction',
   PARENT: 'Parent',
   STAFF: 'Personnel',
 };
