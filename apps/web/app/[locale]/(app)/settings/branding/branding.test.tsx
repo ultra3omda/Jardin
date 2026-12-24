@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { fakeSchoolRoutes, inSchoolOf, refuseWith } from '@/lib/api/__tests__/fa
 import { queryClient } from '@/lib/api/query-client';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
+import { NOTHING_UNSAVED, useUnsavedWork } from '@/lib/ui/unsaved-work';
 import fr from '@/messages/fr/index';
 
 import BrandingSettingsPage from './page';
@@ -60,9 +61,9 @@ const isTold = (text: string) =>
   );
 
 async function goBackToKlasso() {
-  await press('Revenir à l’apparence de Klasso');
+  await press("Revenir à l'apparence de Klasso");
   const question = within(screen.getByRole('dialog'));
-  await userEvent.click(question.getByRole('button', { name: 'Revenir à l’apparence de Klasso' }));
+  await userEvent.click(question.getByRole('button', { name: "Revenir à l'apparence de Klasso" }));
 }
 
 beforeEach(() => {
@@ -75,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
   closeSchool();
+  useUnsavedWork.setState(NOTHING_UNSAVED);
   queryClient.clear();
 });
 
@@ -86,7 +88,9 @@ describe('the look of the school', () => {
 
     await press('Enregistrer');
 
-    expect(await screen.findByText('L’apparence de votre école est enregistrée.')).toBeVisible();
+    expect(
+      await screen.findByText("L'apparence de votre établissement est enregistrée."),
+    ).toBeVisible();
     expect(asked('PATCH')[0]?.body).toEqual({ primaryColor: '#123456' });
     expect(paint()).toBe(paintOf({ primaryColor: '#123456' }));
     expect(useAuthStore.getState().tenant).toMatchObject({ id: 't1', name: 'École du test' });
@@ -120,7 +124,7 @@ describe('the look of the school', () => {
 
     await press('Enregistrer');
 
-    await isTold('L’apparence de votre école n’a pas changé.');
+    await isTold("L'apparence de votre établissement n'a pas changé.");
     expect(await mainColour()).toHaveValue('#123456');
     expect(paint()).toBe(paintOf({}));
     expect(screen.queryByText(/est enregistrée/)).not.toBeInTheDocument();
@@ -138,6 +142,66 @@ describe('the look of the school', () => {
     await userEvent.click(retry);
 
     expect(await mainColour()).toHaveValue(STORED.primaryColor);
+  });
+});
+
+describe('what is chosen and not saved', () => {
+  const unsaved = () => useUnsavedWork.getState().holders.size;
+
+  it('is held: leaving would lose it', async () => {
+    openPage();
+    write(await mainColour(), '#123456');
+    expect(unsaved()).toBe(1);
+
+    await press('Enregistrer');
+
+    await screen.findByText(/est enregistrée/);
+    expect(unsaved()).toBe(0);
+  });
+});
+
+describe('what is chosen while the rest is being saved', () => {
+  it('stays, and can be saved in its turn', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const asked = openPage({
+      [`PATCH ${BRANDING}`]: ({ body }) =>
+        answered.then(() => ({ ...STORED, ...(body as object) })),
+    });
+    write(await mainColour(), '#123456');
+    await press('Enregistrer');
+
+    write(screen.getByLabelText('Couleur secondaire'), '#654321');
+    answer();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    expect(screen.getByLabelText('Couleur secondaire')).toHaveValue('#654321');
+    expect(screen.queryByText(/est enregistrée/)).not.toBeInTheDocument();
+    await press('Enregistrer');
+    await waitFor(() => expect(asked('PATCH')[1]?.body).toEqual({ secondaryColor: '#654321' }));
+  });
+});
+
+describe('what a colleague changes while the page is open', () => {
+  const COLLEAGUES_LOGO = 'https://files.klasso.tn/tenants/t1/logo/colleague.png';
+
+  it('is neither held here nor put back as it was', async () => {
+    let stored = STORED;
+    const asked = openPage({
+      [`GET ${BRANDING}`]: () => stored,
+      [`PATCH ${BRANDING}`]: ({ body }) => ({ ...stored, ...(body as object) }),
+    });
+    await mainColour();
+    stored = { ...STORED, logoUrl: COLLEAGUES_LOGO };
+    await act(() => queryClient.invalidateQueries({ queryKey: ['branding'] }));
+    expect(asked('GET')).toHaveLength(2);
+    expect(useUnsavedWork.getState().holders.size).toBe(0);
+
+    write(await mainColour(), '#123456');
+    await press('Enregistrer');
+
+    await waitFor(() => expect(logoOfTheMenu()).toHaveAttribute('src', COLLEAGUES_LOGO));
+    expect(asked('PATCH')[0]?.body).toEqual({ primaryColor: '#123456' });
   });
 });
 
@@ -160,7 +224,7 @@ describe('going back to the look of Klasso', () => {
 
     await goBackToKlasso();
 
-    await isTold('L’apparence de votre école n’a pas changé.');
+    await isTold("L'apparence de votre établissement n'a pas changé.");
     expect(await mainColour()).toHaveValue(STORED.primaryColor);
     expect(paint()).toBe(paintOf({}));
     expect(screen.queryByText(/est enregistrée/)).not.toBeInTheDocument();
@@ -187,7 +251,7 @@ describe('the logo', () => {
     const asked = openPage(storage);
 
     await choose(picture('image/png'));
-    expect(await screen.findByText('Image envoyée. Enregistrez pour l’appliquer.')).toBeVisible();
+    expect(await screen.findByText("Image envoyée. Enregistrez pour l'appliquer.")).toBeVisible();
     expect(logoOfTheMenu()).toHaveAttribute('src', LOGO);
     await press('Enregistrer');
 
@@ -220,7 +284,7 @@ describe('the logo', () => {
     inSchoolOf('KINDERGARTEN');
     openPage();
 
-    expect(await screen.findByText(/Pas de photo d’enfant/)).toBeInTheDocument();
+    expect(await screen.findByText(/Pas de photo d'enfant/)).toBeInTheDocument();
   });
 
   it('says that it could not be sent', async () => {
@@ -230,6 +294,6 @@ describe('the logo', () => {
 
     await choose(picture('image/png'));
 
-    await isTold('Le logo n’est pas envoyé.');
+    await isTold("Le logo n'est pas envoyé.");
   });
 });

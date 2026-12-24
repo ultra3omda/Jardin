@@ -13,7 +13,7 @@
   "count": "{{count}} note",
   "count_plural": "{{count}} notes",
   "notSaved": "Notes non enregistrées",
-  "ofPupil": "Note de {{name}}",
+  "ofPupil": "Note {{ofName}}",
   "leftClass": "A quitté la classe",
   "outOf": "Note sur {{scale}}",
   "closedTerm": "Cette période est clôturée : ses notes ne sont plus modifiables. La direction peut la rouvrir depuis le site.",

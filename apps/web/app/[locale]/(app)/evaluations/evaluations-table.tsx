@@ -1,8 +1,10 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import type { Evaluation } from '@/lib/api/evaluations';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -32,24 +34,22 @@ export function EvaluationsTable({ evaluations, ...row }: EvaluationsTableProps)
     tCommon('actions'),
   ];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {evaluations.map((evaluation) => (
-            <EvaluationRow key={evaluation.id} evaluation={evaluation} {...row} />
+    <WideTable label={t('title')}>
+      <thead>
+        <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+          {columns.map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 text-start">
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {evaluations.map((evaluation) => (
+          <EvaluationRow key={evaluation.id} evaluation={evaluation} {...row} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 
@@ -95,7 +95,7 @@ function RowActions({ evaluation, canWrite, onEdit, onDelete }: EvaluationRowPro
       <Button asChild variant="ghost" size="sm">
         <Link
           href={`/classes/${classId}/grades?period=${gradePeriodId}&evaluation=${id}` as never}
-          aria-label={tMarks('of', { name: title })}
+          aria-label={tMarks('of', whose(title))}
         >
           {tMarks('title')}
         </Link>

@@ -1,5 +1,8 @@
 'use client';
 
+import { isUndeliverableEmail } from '@ecole-saas/shared';
+import { useLocale } from 'next-intl';
+
 import { listStaffAccounts, type StaffUser } from '@/lib/api/staff';
 import { listTeacherAccounts } from '@/lib/api/teachers';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -23,10 +26,11 @@ const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${l
 
 /** The teachers and the rest of the staff: those who can have a contract. */
 export function useEmployees(): Employees {
+  const locale = useLocale();
   const teachers = useResource(['teachers', 'accounts'], listTeacherAccounts);
   const staff = useResource(STAFF_ACCOUNTS_KEY, listStaffAccounts);
   const people = [...(teachers.data?.items ?? []), ...(staff.data?.items ?? [])].sort((a, b) =>
-    nameOf(a).localeCompare(nameOf(b), 'fr'),
+    nameOf(a).localeCompare(nameOf(b), locale),
   );
   return {
     active: people.filter(({ deletedAt }) => !deletedAt),
@@ -51,8 +55,10 @@ export function payableIn(period: string, former: readonly StaffUser[]): StaffUs
   return former.filter(({ deletedAt }) => deletedAt && deletedAt >= since);
 }
 
-/** The address tells two people of the same name apart. */
+/** The address tells two people of the same name apart, unless an import had to invent it. */
 export const employeeOption = (person: StaffUser): EmployeeOption => ({
   id: person.id,
-  label: `${nameOf(person)} (${person.email})`,
+  label: isUndeliverableEmail(person.email)
+    ? nameOf(person)
+    : `${nameOf(person)} (${person.email})`,
 });

@@ -1,31 +1,36 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ContractsSection } from '@/components/hr/contracts-section';
-import { Elsewhere } from '@/components/hr/elsewhere';
+import { Elsewhere, wayTo } from '@/components/hr/elsewhere';
 import { LeavesSection } from '@/components/hr/leaves-section';
 import { PayrollSection } from '@/components/hr/payroll-section';
-import { SectionTabs, type Sections } from '@/components/hr/section-tabs';
+import { SectionTabs } from '@/components/hr/section-tabs';
 import { StaffSection } from '@/components/hr/staff-section';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-const SECTIONS: Sections = {
-  staff: { label: 'Personnel', Section: StaffSection },
-  contracts: { label: 'Contrats', Section: ContractsSection },
-  leaves: { label: 'Congés', Section: LeavesSection },
-  payslips: { label: 'Fiches de paie', Section: PayrollSection },
-};
-
 /** The staff file of the school, kept by the direction. `?tab=leaves` opens it on the leave. */
 export default function HrPage() {
+  const t = useTranslations('hr');
   const role = useAuthStore((s) => s.user?.role);
   if (role !== 'SCHOOL_ADMIN' && role !== 'SUPER_ADMIN') {
     return (
       <Elsewhere
-        title="Personnel et paie"
-        text="Cette page est réservée à la direction. Votre contrat, vos congés et vos fiches de paie sont dans"
-        link={{ href: '/mon-dossier', label: 'Mon dossier' }}
+        title={t('title')}
+        text={t.rich('onlyDirection', { link: wayTo('/mon-dossier') })}
       />
     );
   }
-  return <SectionTabs label="Dossier du personnel" sections={SECTIONS} />;
+  return (
+    <SectionTabs
+      label={t('title')}
+      sections={{
+        staff: { label: t('staff.title'), Section: StaffSection },
+        contracts: { label: t('contracts.title'), Section: ContractsSection },
+        leaves: { label: t('leave.title'), Section: LeavesSection },
+        payslips: { label: t('payslips.title'), Section: PayrollSection },
+      }}
+    />
+  );
 }

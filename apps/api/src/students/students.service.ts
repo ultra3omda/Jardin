@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import {
   BadRequestException,
   ForbiddenException,
@@ -13,6 +14,7 @@ import { schoolYearToday } from '../classes/class-lookup';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { type LinkAuthor, ParentLinksService } from '../parent-relations/parent-links.service';
+import { inOrder, pageOfIds } from '../student-health/shared/list-page';
 import {
   type CreateStudentDto,
   type ListStudentsQueryDto,
@@ -40,8 +42,11 @@ import {
   toFile,
   toListItem,
 } from './student-file';
-import { listedAs, namedLike, STUDENT_NOT_FOUND, visibleStudentsWhere } from './student-visibility';
+import { compareByName } from './student-name-search';
+import { listedAs, STUDENT_NOT_FOUND, visibleStudentsWhere } from './student-visibility';
 import { StudentsPhotoService } from './students-photo.service';
+
+const DEFAULT_PAGE_SIZE = 25;
 
 /**
  * V2 — Module Élèves : Service métier.
@@ -169,32 +174,30 @@ export class StudentsService {
     query: ListStudentsQueryDto,
     currentUser: AuthenticatedUser,
   ): Promise<ListStudentsResponseDto> {
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 25;
-    const where: Prisma.StudentWhereInput = {
-      ...visibleStudentsWhere(currentUser),
-      ...listedAs(query.status, currentUser),
-      ...namedLike(query.search),
-      ...(await this.inClass(query, currentUser)),
-    };
+    const pupils = await this.prisma.student.findMany({
+      where: {
+        ...visibleStudentsWhere(currentUser),
+        ...listedAs(query.status, currentUser),
+        ...(await this.inClass(query, currentUser)),
+      },
+      select: { id: true, firstName: true, lastName: true },
+      orderBy: { id: 'asc' }, // Namesakes keep their places from one page to the next.
+    });
+    // Matched and put in order here rather than in SQL, which does not see through accents.
+    const search = query.search?.trim();
+    const found = pupils
+      .filter((pupil) => !search || matchesSearch(`${pupil.firstName} ${pupil.lastName}`, search))
+      .sort(compareByName);
 
-    const [rows, total] = await Promise.all([
-      this.prisma.student.findMany({
-        where,
-        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        select: STUDENT_LIST_SELECT,
-      }),
-      this.prisma.student.count({ where }),
-    ]);
-
-    return {
-      items: rows.map((r) => toListItem(r, currentUser)),
-      total,
-      page,
-      pageSize,
-    };
+    const { ids, ...page } = pageOfIds(found, {
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
+    });
+    const rows = await this.prisma.student.findMany({
+      where: { id: { in: ids }, tenantId: currentUser.tenantId! },
+      select: STUDENT_LIST_SELECT,
+    });
+    return { items: inOrder(ids, rows).map((row) => toListItem(row, currentUser)), ...page };
   }
 
   /** By id. A screen that only knows a name gets the class it has this year. */

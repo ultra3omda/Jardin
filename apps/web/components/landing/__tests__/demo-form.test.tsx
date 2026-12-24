@@ -1,11 +1,11 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { TurnstileProps } from '@marsidev/react-turnstile';
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
-import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
+import { receive } from '@/lib/test-utils/from-server';
 import { LOCALES, MESSAGES, inLocale, latinWords, renderInLocale } from '@/lib/test-utils/render-in-locale';
 
 const widget = vi.hoisted(() => ({
@@ -198,13 +198,12 @@ describe('DemoForm', () => {
 
   it('cannot be sent before React takes over, and keeps what was typed until then', async () => {
     const { DemoForm } = await import('../demo-form');
-    const page = document.body.appendChild(document.createElement('div'));
-    page.innerHTML = renderToString(inLocale(<DemoForm />, 'fr'));
+    const { takeOver } = receive(inLocale(<DemoForm />, 'fr'));
     const button = screen.getByRole('button', { name: text('fr').submit });
     expect(button).toBeDisabled();
     (field('fr', 'firstName') as HTMLInputElement).value = 'Karim';
 
-    render(inLocale(<DemoForm />, 'fr'), { container: page, hydrate: true });
+    takeOver();
 
     expect(button).toBeEnabled();
     expect(field('fr', 'firstName')).toHaveValue('Karim');

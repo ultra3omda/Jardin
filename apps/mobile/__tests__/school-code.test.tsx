@@ -28,7 +28,7 @@ afterEach(async () => {
 });
 
 async function give(code: string): Promise<void> {
-  await screen.type('Code établissement', code);
+  await screen.type("Code de l'établissement", code);
   await screen.press('Continuer');
 }
 

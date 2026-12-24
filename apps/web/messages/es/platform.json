@@ -106,7 +106,7 @@
     "notLoaded": "No se han podido cargar los ingresos."
   },
   "analytics": {
-    "title": "Analítica de la plataforma",
+    "title": "Analítica",
     "link": "Analítica",
     "intro": "Crecimiento y distribución de los centros y los usuarios.",
     "notLoaded": "No se ha podido cargar la analítica.",

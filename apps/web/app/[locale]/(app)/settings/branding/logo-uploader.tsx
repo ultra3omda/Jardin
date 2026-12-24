@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 
@@ -10,31 +11,15 @@ import { uploadToStorage } from '@/lib/api/http';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-const LARGEST_KB = 500;
+export const LARGEST_KB = 500;
 const BYTES_PER_KB = 1024;
 
 const PICTURES = ['image/png', 'image/jpeg', 'image/svg+xml'];
 
 /** What differs between the two pictures of a school. */
 const KINDS = {
-  logo: {
-    title: 'Logo',
-    the: 'le logo',
-    of: 'du logo',
-    notSent: 'Le logo n’est pas envoyé.',
-    types: PICTURES,
-    formats: 'PNG, JPEG ou SVG',
-    side: 80,
-  },
-  favicon: {
-    title: 'Icône de l’onglet du navigateur',
-    the: 'l’icône',
-    of: 'de l’icône',
-    notSent: 'L’icône n’est pas envoyée.',
-    types: [...PICTURES, 'image/x-icon', 'image/vnd.microsoft.icon'],
-    formats: 'PNG, JPEG, SVG ou ICO',
-    side: 32,
-  },
+  logo: { types: PICTURES, side: 80 },
+  favicon: { types: [...PICTURES, 'image/x-icon', 'image/vnd.microsoft.icon'], side: 32 },
 } as const;
 
 interface LogoUploaderProps {
@@ -49,7 +34,9 @@ interface LogoUploaderProps {
  * form then keeps its address.
  */
 export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
-  const { title, the, of, notSent, types, formats, side } = KINDS[kind];
+  const { types, side } = KINDS[kind];
+  const t = useTranslations('settings.look');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -61,10 +48,16 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
     setState(nextState);
   }
 
+  function whatIsWrong({ type, size }: File): string | null {
+    if (!types.includes(type)) return t(`${kind}.format`);
+    const kb = Math.ceil(size / BYTES_PER_KB);
+    return kb > LARGEST_KB ? t('tooHeavy', { max: LARGEST_KB, size: kb }) : null;
+  }
+
   async function send(file: File): Promise<void> {
     setFailure(null);
     setState('idle');
-    const wrong = whatIsWrong(file, types, formats);
+    const wrong = whatIsWrong(file);
     setProblem(wrong);
     if (wrong) return;
     setState('sending');
@@ -79,8 +72,8 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
   }
 
   return (
-    <div role="group" aria-label={title} className="space-y-2">
-      <p className="text-sm font-medium">{title}</p>
+    <div role="group" aria-label={t(`${kind}.title`)} className="space-y-2">
+      <p className="text-sm font-medium">{t(`${kind}.title`)}</p>
       <div className="flex flex-wrap items-center gap-3">
         <Preview url={url} side={side} />
         <input
@@ -88,7 +81,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
           type="file"
           hidden
           accept={types.join(',')}
-          aria-label={`Fichier ${of}`}
+          aria-label={t(`${kind}.file`)}
           onChange={({ target }) => {
             const file = target.files?.[0];
             // The same file can be chosen again after a failure.
@@ -102,7 +95,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
           disabled={state === 'sending'}
           onClick={() => input.current?.click()}
         >
-          {state === 'sending' ? 'Envoi…' : `${url ? 'Changer' : 'Ajouter'} ${the}`}
+          {state === 'sending' ? tCommon('sending') : t(`${kind}.${url ? 'change' : 'add'}`)}
         </Button>
         {url && (
           <Button
@@ -111,7 +104,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
             disabled={state === 'sending'}
             onClick={() => choose(null, 'idle')}
           >
-            Retirer {the}
+            {t(`${kind}.remove`)}
           </Button>
         )}
       </div>
@@ -120,20 +113,12 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
           {problem}
         </p>
       )}
-      <NotSaved what={notSent} error={failure} />
+      <NotSaved what={t(`${kind}.notSent`)} error={failure} />
       <p role="status" className="text-sm text-muted-foreground">
-        {state === 'sent' && 'Image envoyée. Enregistrez pour l’appliquer.'}
+        {state === 'sent' && t('sent')}
       </p>
     </div>
   );
-}
-
-function whatIsWrong(file: File, types: readonly string[], formats: string): string | null {
-  if (!types.includes(file.type)) return `Choisissez une image au format ${formats}.`;
-  if (file.size > LARGEST_KB * BYTES_PER_KB) {
-    return `Choisissez une image de ${LARGEST_KB} Ko au plus : celle-ci en fait ${Math.ceil(file.size / BYTES_PER_KB)}.`;
-  }
-  return null;
 }
 
 function Preview({ url, side }: { url: string | null; side: number }) {

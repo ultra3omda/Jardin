@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { WideTable } from '@/components/ui/wide-table';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
@@ -43,46 +44,44 @@ export function TimetableGrid<T extends GridLesson>({ lessons, detailOf, onRemov
   const colours = subjectColours(lessons.map((lesson) => lesson.subject));
 
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full min-w-[40rem] text-xs" aria-label={t('title')}>
-        <thead>
-          <tr className="border-b bg-muted/50 text-muted-foreground">
-            <th scope="col" className="w-16 px-3 py-3 text-start font-semibold">
-              {t('hour')}
+    <WideTable label={t('title')} className="min-w-[40rem] text-xs">
+      <thead>
+        <tr className="border-b bg-muted/50 text-muted-foreground">
+          <th scope="col" className="w-16 px-3 py-3 text-start font-semibold">
+            {t('hour')}
+          </th>
+          {days.map((dayOfWeek) => (
+            <th key={dayOfWeek} scope="col" className="px-2 py-3 text-start font-semibold">
+              {weekdayTitle(dayOfWeek)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {times.map((time) => (
+          <tr key={time} className="border-b align-top last:border-0">
+            <th scope="row" className="px-3 py-3 text-start font-normal tabular-nums">
+              {time}
             </th>
             {days.map((dayOfWeek) => (
-              <th key={dayOfWeek} scope="col" className="px-2 py-3 text-start font-semibold">
-                {weekdayTitle(dayOfWeek)}
-              </th>
+              <td key={dayOfWeek} className="space-y-1 px-1 py-1.5">
+                {lessons
+                  .filter((l) => l.periodStart === time && l.dayOfWeek === dayOfWeek)
+                  .map((lesson) => (
+                    <LessonCard
+                      key={lesson.id}
+                      lesson={lesson}
+                      colour={colours.get(lesson.subject)}
+                      detail={detailOf(lesson)}
+                      onRemove={onRemove && (() => onRemove(lesson))}
+                    />
+                  ))}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {times.map((time) => (
-            <tr key={time} className="border-b align-top last:border-0">
-              <th scope="row" className="px-3 py-3 text-start font-normal tabular-nums">
-                {time}
-              </th>
-              {days.map((dayOfWeek) => (
-                <td key={dayOfWeek} className="space-y-1 px-1 py-1.5">
-                  {lessons
-                    .filter((l) => l.periodStart === time && l.dayOfWeek === dayOfWeek)
-                    .map((lesson) => (
-                      <LessonCard
-                        key={lesson.id}
-                        lesson={lesson}
-                        colour={colours.get(lesson.subject)}
-                        detail={detailOf(lesson)}
-                        onRemove={onRemove && (() => onRemove(lesson))}
-                      />
-                    ))}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

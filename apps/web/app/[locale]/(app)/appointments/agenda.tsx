@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { CalendarClock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { LongText } from '@/components/ui/long-text';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Tabs } from '@/components/ui/tabs';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   APPOINTMENTS,
   hasStarted,
@@ -81,28 +83,26 @@ function AgendaPage({ period }: { period: Period }): JSX.Element {
   const columns = [t('parent'), tFields('type'), t('slot'), tFields('status'), tCommon('actions')];
   return (
     <div className="space-y-4">
-      <div aria-busy={list.isStale} className="overflow-x-auto rounded-xl border bg-card">
-        <table className="min-w-full divide-y divide-border text-start text-sm">
-          <thead className="bg-muted/50 text-xs text-muted-foreground">
-            <tr>
-              {columns.map((column) => (
-                <th key={column} scope="col" className="px-4 py-3 text-start font-semibold">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {list.items.map((appointment) => (
-              <AgendaRow
-                key={appointment.id}
-                appointment={appointment}
-                onCancel={() => setToCancel(appointment)}
-              />
+      <WideTable label={t('title')} isStale={list.isStale} className="divide-y divide-border">
+        <thead className="bg-muted/50 text-xs text-muted-foreground">
+          <tr>
+            {columns.map((column) => (
+              <th key={column} scope="col" className="px-4 py-3 text-start font-semibold">
+                {column}
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {list.items.map((appointment) => (
+            <AgendaRow
+              key={appointment.id}
+              appointment={appointment}
+              onCancel={() => setToCancel(appointment)}
+            />
+          ))}
+        </tbody>
+      </WideTable>
       <ListPagination {...list} counted={t('count', { count: list.total })} />
       {toCancel && (
         <CancelAppointment
@@ -180,7 +180,7 @@ function Answers({ appointment, parent, onCancel }: RowProps & { parent: string 
     );
   const labelOf = (status: Answer) =>
     status === 'CONFIRMED' ? tCommon('confirm') : t(`statuses.${status}`);
-  const named = (label: string) => tCommon('labelled', { label, value: t('of', { name: parent }) });
+  const named = (label: string) => tCommon('labelled', { label, value: t('of', whose(parent)) });
 
   return (
     <div className="flex flex-wrap gap-2">

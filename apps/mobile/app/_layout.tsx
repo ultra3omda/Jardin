@@ -10,6 +10,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@klasso/ui-mobile';
 import { PageDirection } from '@/components/ui/page-direction';
 import { TranslatedUi } from '@/components/ui/translated-ui';
+import { hideLaunchScreen } from '@/lib/launch-screen';
 import { useTenantStore } from '@/lib/tenant/store';
 import { themeOf } from '@/lib/tenant/theme';
 import { queryClient } from '@/lib/query-client';
@@ -37,9 +38,7 @@ export default function RootLayout() {
   useEffect(() => {
     // Hide the splash once fonts resolve — OR on error, so a font failure can
     // never strand the app on the splash (text just falls back to system).
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
+    if (fontsLoaded || fontError) hideLaunchScreen();
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) {

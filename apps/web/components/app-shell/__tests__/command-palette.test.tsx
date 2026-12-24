@@ -137,7 +137,7 @@ describe('CommandPalette', () => {
   it('does not look for pupils on behalf of the platform team, which has none', async () => {
     const { user, requested } = await openPalette('COMMERCIAL');
     await user.type(box(), 'lina');
-    expect(await screen.findByText('Aucun résultat pour « lina ».')).toBeInTheDocument();
+    expect(await screen.findByText('Aucun résultat pour « lina »')).toBeInTheDocument();
     expect(requested).toEqual([]);
   });
 

@@ -12,14 +12,25 @@ Klasso est **un seul produit SaaS multi-tenant** :
 - **Chaque établissement = un « tenant » isolé** (ses données ne sont jamais mélangées avec une autre école).
   - `demo-ecole` → une **école primaire** de démonstration.
   - `demo-maternelle` → un **jardin d'enfants** de démonstration.
-- **Application web** (back-office) : direction, enseignants, personnel.
+- **Site** (`klasso.tn`) : tous les rôles, parents compris.
 - **Application mobile** (Expo, iOS/Android) : **un seul binaire** dont l'interface s'adapte au **rôle** de la personne connectée.
-  - Un **parent**, un **enseignant** et la **direction** utilisent la **même app**, mais voient des écrans différents.
+  - Un **parent**, un **enseignant**, le **personnel** et la **direction** utilisent la **même app**, mais voient des écrans différents.
   - « 3 applications » = **3 expériences dans une seule app**, pas 3 téléchargements séparés.
 
 > Donc : l'école primaire et le jardin d'enfants sont **2 tenants** du même Klasso. Chacun a sa
 > direction, ses enseignants et ses parents, sur le **même** site web et la **même** app mobile —
 > les données et le branding (logo, couleurs) étant propres à chaque établissement.
+
+### Mettre Klasso sur un téléphone
+
+En attendant les stores, la version web de l'application s'installe depuis le navigateur. Ouvrir
+`https://app.klasso.tn`, puis :
+
+- **Android (Chrome)** : menu ⋮ → *Ajouter à l'écran d'accueil* → *Installer* ;
+- **iPhone (Safari)** : bouton *Partager* → *Sur l'écran d'accueil*.
+
+Klasso a alors son icône et s'ouvre dans sa propre fenêtre. Les notifications sur l'écran du téléphone
+demandent l'application des stores ; dans la version web, elles se lisent dans l'onglet **Notifs**.
 
 ---
 
@@ -32,7 +43,7 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 ### École primaire — `demo-ecole` (Démo École Pilote)
 | Rôle | Email | Ce qu'il voit |
 |---|---|---|
-| **Direction** | `admin@demo-ecole.klasso.tn` | Tout l'établissement : élèves, classes (CP-A, CE1-B, CE2-A), enseignants, notes, présences, finances, RH, annonces. |
+| **Direction** | `admin@demo-ecole.klasso.tn` | Tout l'établissement : élèves, classes (CP-A, CE1-B, CE2-A), enseignants, notes, présences, finances, ressources humaines, annonces. |
 | **Enseignant** | `prof@demo-ecole.klasso.tn` | Ses classes, saisie de notes, présences, journal, messages. |
 | **Parent** | `parent@demo-ecole.klasso.tn` | Uniquement **ses enfants** : bulletins, présences, cantine, transport, santé, messages. |
 | **Personnel** | `staff@demo-ecole.klasso.tn` | Cantine, transport, sécurité, infirmerie selon habilitation. |
@@ -40,9 +51,9 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 ### Jardin d'enfants — `demo-maternelle` (Démo Jardin Les Pétales)
 | Rôle | Email | Ce qu'il voit |
 |---|---|---|
-| **Direction** | `admin@demo-maternelle.klasso.tn` | L'établissement : sections (Petite/Grande Section), animateurs, enfants, journal, activités. |
-| **Animateur (enseignant)** | `anim@demo-maternelle.klasso.tn` | Ses sections, cahier de liaison, activités. |
-| **Parent** | `parent@demo-maternelle.klasso.tn` | Son enfant : cahier de liaison, activités, cantine, santé. |
+| **Direction** | `admin@demo-maternelle.klasso.tn` | L'établissement : groupes (Petite/Grande Section), animateurs, enfants, journal quotidien, activités. |
+| **Animateur (enseignant)** | `anim@demo-maternelle.klasso.tn` | Ses groupes, le journal quotidien, les activités. |
+| **Parent** | `parent@demo-maternelle.klasso.tn` | Son enfant : journal quotidien, activités, cantine, santé. |
 | **Personnel** | `staff@demo-maternelle.klasso.tn` | Cantine, sécurité. |
 
 ### Plateforme Klasso (gestion des établissements)
@@ -50,8 +61,8 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 |---|---|---|
 | **Super-admin Klasso** | `support@klasso.tn` (un vrai compte, sans bouton) | Crée et administre les établissements clients, voit les statistiques plateforme (MRR, abonnements), l'audit, les demandes de démo. |
 
-> Sur mobile, un écran « code école » permet de choisir l'établissement (`demo-ecole` ou
-> `demo-maternelle`) avant de saisir email + mot de passe.
+> Sur le téléphone aussi, l'adresse e-mail et le mot de passe suffisent : Klasso trouve l'établissement.
+> « Saisir le code de l'établissement » (`demo-ecole`, par exemple) montre d'abord son nom et ses couleurs.
 
 ---
 
@@ -60,36 +71,50 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 Le **super-admin** (`support@klasso.tn`) gère le portefeuille de clients depuis `/admin` :
 
 ### Créer une nouvelle école / maternelle
-1. `/admin/tenants` → **Créer un établissement**.
-2. Renseigner : **nom**, **slug** (URL, ex. `ecole-carthage`), **type** (école / maternelle / mixte), **langue**, et le **branding** (couleur primaire, logo).
-3. Saisir l'**email du directeur** : un compte direction est créé + un **lien d'invitation** envoyé par email (l'admin choisit son mot de passe à la première connexion).
-4. (Optionnel) **Ajouter les premiers comptes** (enseignants / parents / personnel) via l'endpoint personas → invitations automatiques.
+1. **Écoles** → **Nouvelle école** (`/admin/tenants/new`).
+2. Renseigner le **nom**, le **code de l'établissement** (proposé d'après le nom, ex. `ecole-carthage`), le **type** (école primaire, jardin d'enfants, les deux), la **langue** et, si l'école en a une, sa **couleur principale**.
+3. Saisir l'**adresse e-mail du directeur** : il reçoit une **invitation**, choisit son mot de passe et ouvre l'établissement. Si l'e-mail ne part pas, la page donne le lien à lui transmettre.
+4. La direction crée ensuite elle-même les comptes de son équipe et des parents : un par un, ou d'un coup avec **Importer des données**.
 
-Résultat : un **nouvel établissement isolé**, brandé à ses couleurs, accessible sur le même web
-(`/t/<slug>/login`) et la même app mobile (code école = `<slug>`).
+Résultat : un **nouvel établissement isolé**, à ses couleurs, accessible sur le même site
+(`/t/<code>/login`) et dans la même app (« Saisir le code de l'établissement »). La direction retrouve ces
+adresses, à donner aux familles, dans **Paramètres → Établissement**.
 
 ### Suivre l'activité plateforme
-- `/admin` : KPIs (établissements, utilisateurs, élèves, **MRR/ARR** réels issus des abonnements).
-- `/admin/analytics` : croissance, répartition par type/langue, revenu.
-- `/admin/audit` : journal d'audit. `/admin/demo` : demandes de démo entrantes.
+- **Tableau de bord** (`/admin`) : établissements, utilisateurs, demandes de démo en attente, **revenu** mensuel et annuel des abonnements.
+- **Analytique** : croissance, répartition par type et par langue. **Invitations** : liens envoyés, à révoquer au besoin.
+- **Journal d'audit** : ce que l'équipe Klasso a fait. **Demandes de démo** : prospects venus du site public.
+- **Commerciaux** : ils inscrivent des écoles et enregistrent leurs contrats (**Organisations**), sans voir les données des écoles.
 
 ---
 
-## 4. Parcours type par rôle
+## 4. Ce que chaque rôle trouve dans le menu
+
+Le menu ne montre que les pages du rôle et du type d'établissement. Un jardin d'enfants n'a ni notes, ni
+bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateurs**.
 
 ### Direction (SCHOOL_ADMIN)
-Tableau de bord → **Élèves** (CRUD, import CSV) · **Classes** (élèves + enseignant) ·
-**Pédagogie** (évaluations, notes, bulletins) · **Présences** · **RH/Paie** (contrats, congés,
-bulletins de paie) · **Finance** (factures, abonnement Klasso) · **Communication** (annonces,
-messages) · **Opérations** (cantine, transport, santé, sécurité) · **Réglages** (branding, matières).
+- **Scolarité** : élèves, classes, inscriptions, emploi du temps, enseignants, parents, passage de classe.
+- **Pédagogie** : notes, bulletins, évaluations, devoirs, journal quotidien, observations.
+- **Vie scolaire** : absences et présences, discipline, cantine, transport, santé, activités, sécurité.
+- **Finance** : facturation, frais, impayés, paiements, caisse, dépenses, fournisseurs.
+- **Ressources humaines** : contrats, congés et paie.
+- **Communication** : messages, annonces, calendrier, rendez-vous.
+- **Paramètres** : établissement (adresses à donner aux familles), matières, périodes, apparence, import de données, journal d'activité.
 
 ### Enseignant
-Ses classes → saisir **notes** et **présences**, tenir le **journal**, publier des **annonces**,
-échanger en **messagerie**.
+Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les
+**annonces** et les **messages**. **Mon dossier** montre son contrat, ses congés et ses fiches de paie, et
+permet de demander un congé. Le personnel l'a aussi.
 
 ### Parent
-Ses enfants → consulter **bulletins**, **présences**, **cantine/transport/santé**, recevoir les
-**annonces** et **notifications** (in-app, email, push, SMS), échanger avec l'école.
+Ses enfants : **notes**, **bulletins**, **devoirs**, **absences**, **cantine**, **transport**, **santé**, ses
+**factures**, les **rendez-vous** et les **messages**. Il est prévenu dans l'application, par e-mail, par
+notification sur le téléphone et par SMS.
+
+### Tout le monde
+**Profil** : changer de mot de passe, choisir la langue (français, arabe, anglais, espagnol), qui vaut aussi
+pour les e-mails et les notifications, télécharger ses données ou supprimer son compte.
 
 ---
 

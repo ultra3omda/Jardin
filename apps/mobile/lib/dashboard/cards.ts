@@ -3,11 +3,13 @@ import type { Ionicons } from '@expo/vector-icons';
 
 import type { KpiVariant } from '@klasso/ui-mobile';
 import type { TenantType, UserRole } from '@/lib/auth/types';
+import type fr from '@/lib/i18n/locales/fr';
 import type { FigureId } from './figures';
 
 export interface FigureCard {
   figure: FigureId;
-  label: string;
+  /** What it is called in `home.figures`, when the figure alone does not say who is counted. */
+  name?: keyof (typeof fr)['home']['figures'];
   variant: KpiVariant;
   icon: ComponentProps<typeof Ionicons>['name'];
   /** The screen that lists what the card counts, when the phone has one. */
@@ -16,14 +18,12 @@ export interface FigureCard {
 
 const CHILDREN_PRESENT: FigureCard = {
   figure: 'present',
-  label: 'Enfants présents',
   variant: 'green',
   icon: 'checkmark-done-outline',
   route: '/(app)/classes',
 };
 const JOURNAL: FigureCard = {
   figure: 'journal',
-  label: 'Journaux remplis',
   variant: 'amber',
   icon: 'book-outline',
   route: '/(app)/life',
@@ -32,28 +32,24 @@ const JOURNAL: FigureCard = {
 const DIRECTION_OF_A_PRIMARY: FigureCard[] = [
   {
     figure: 'pupils',
-    label: 'Élèves',
     variant: 'blue',
     icon: 'people-outline',
     route: '/(app)/students',
   },
   {
     figure: 'attendance',
-    label: 'Présence aujourd’hui',
     variant: 'green',
     icon: 'checkmark-circle-outline',
     route: '/(app)/classes',
   },
   {
     figure: 'overdueInvoices',
-    label: 'Factures en retard',
     variant: 'orange',
     icon: 'card-outline',
     route: '/(app)/manage/finance',
   },
   {
     figure: 'average',
-    label: 'Moyenne générale',
     variant: 'amber',
     icon: 'school-outline',
     route: '/(app)/pedagogy',
@@ -63,7 +59,6 @@ const DIRECTION_OF_A_PRIMARY: FigureCard[] = [
 const DIRECTION_OF_A_NURSERY: FigureCard[] = [
   {
     figure: 'pupils',
-    label: 'Enfants',
     variant: 'pink',
     icon: 'happy-outline',
     route: '/(app)/students',
@@ -72,7 +67,6 @@ const DIRECTION_OF_A_NURSERY: FigureCard[] = [
   JOURNAL,
   {
     figure: 'activities',
-    label: 'Activités du jour',
     variant: 'purple',
     icon: 'color-palette-outline',
     route: '/(app)/manage/activities',
@@ -82,21 +76,19 @@ const DIRECTION_OF_A_NURSERY: FigureCard[] = [
 const TEACHER_OF_A_PRIMARY: FigureCard[] = [
   {
     figure: 'pupils',
-    label: 'Mes élèves',
+    name: 'ownPupils',
     variant: 'blue',
     icon: 'people-outline',
     route: '/(app)/students',
   },
   {
     figure: 'testsToGrade',
-    label: 'Évaluations à noter',
     variant: 'orange',
     icon: 'create-outline',
     route: '/(app)/pedagogy/evaluations',
   },
   {
     figure: 'lessons',
-    label: 'Cours aujourd’hui',
     variant: 'green',
     icon: 'calendar-outline',
     route: '/(app)/classes/schedule',
@@ -106,7 +98,7 @@ const TEACHER_OF_A_PRIMARY: FigureCard[] = [
 const EDUCATOR: FigureCard[] = [
   {
     figure: 'pupils',
-    label: 'Mes enfants',
+    name: 'ownPupils',
     variant: 'pink',
     icon: 'happy-outline',
     route: '/(app)/students',
@@ -118,14 +110,12 @@ const EDUCATOR: FigureCard[] = [
 const STAFF: FigureCard[] = [
   {
     figure: 'meals',
-    label: 'Repas réservés',
     variant: 'blue',
     icon: 'restaurant-outline',
     route: '/(app)/manage/canteen',
   },
   {
     figure: 'buses',
-    label: 'Lignes de bus',
     variant: 'orange',
     icon: 'bus-outline',
     route: '/(app)/manage/transport',
@@ -133,7 +123,6 @@ const STAFF: FigureCard[] = [
   // The phone has the health records of the pupils, not the list of the visits.
   {
     figure: 'infirmary',
-    label: 'Passages à l’infirmerie',
     variant: 'green',
     icon: 'medkit-outline',
   },
@@ -143,13 +132,11 @@ const STAFF: FigureCard[] = [
 const PARENT_OF_A_NURSERY: FigureCard[] = [
   {
     figure: 'childAttendance',
-    label: 'Présence',
     variant: 'green',
     icon: 'checkmark-done-outline',
   },
   {
     figure: 'activities',
-    label: 'Activités du jour',
     variant: 'purple',
     icon: 'color-palette-outline',
     route: '/(app)/parent/activities',

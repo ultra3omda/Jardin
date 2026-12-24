@@ -1,6 +1,5 @@
+import { isSchoolCode, SCHOOL_CODE_LENGTH } from '@ecole-saas/shared';
 import { z } from 'zod';
-
-import { isSchoolCode, SCHOOL_CODE_LENGTH } from '@/lib/school/school-code';
 
 import { say } from './say';
 

@@ -1,4 +1,5 @@
-import { isUndeliverableEmail } from '../../common/email/undeliverable-address';
+import { isUndeliverableEmail } from '@ecole-saas/shared';
+
 import { groupBy } from './group-by';
 import { areSameFamily, foldWords } from './names';
 import { internationalPhone, tunisianPhone } from './phone';

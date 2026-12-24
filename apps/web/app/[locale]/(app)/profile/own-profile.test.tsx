@@ -8,7 +8,8 @@ import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-ro
 import type { SentRequest } from '@/lib/api/__tests__/fake-school-routes';
 import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import fr from '@/messages/fr/index';
+import { MESSAGES } from '@/lib/test-utils/in-locale';
+import { NOTHING_UNSAVED, useUnsavedWork } from '@/lib/ui/unsaved-work';
 
 import ProfilePage from './page';
 
@@ -18,6 +19,7 @@ vi.mock('@/i18n/routing', () => ({
   usePathname: () => '/profile',
 }));
 
+const { fr } = MESSAGES;
 const PROFILE = 'PATCH /api/users/me';
 const EXPORT = 'POST /api/users/me/export';
 
@@ -28,8 +30,10 @@ const saved = ({ body }: SentRequest) => ({
 
 interface Visit {
   role?: UserRole;
-  /** The language the page is read in. */
-  locale?: 'fr' | 'ar';
+  /** The language of the address of the page. */
+  locale?: 'fr' | 'ar' | 'en';
+  /** The one of its texts: French, so that the tests read the same words, unless they are about them. */
+  texts?: 'fr' | 'en';
   /** The one of the account. */
   chosen?: 'fr' | 'es';
 }
@@ -37,7 +41,7 @@ interface Visit {
 /** The page of somebody, and what it asked the server. */
 function openProfile(
   routes: Parameters<typeof fakeSchoolRoutes>[0] = {},
-  { role = 'PARENT', locale = 'fr', chosen = 'fr' }: Visit = {},
+  { role = 'PARENT', locale = 'fr', texts = 'fr', chosen = 'fr' }: Visit = {},
 ) {
   window.history.replaceState(null, '', `/${locale}/profile`);
   signIn(role);
@@ -52,7 +56,7 @@ function openProfile(
     ...routes,
   });
   render(
-    <NextIntlClientProvider locale={locale} messages={fr}>
+    <NextIntlClientProvider locale={locale} messages={MESSAGES[texts]}>
       <ProfilePage />
     </NextIntlClientProvider>,
     { wrapper: browserTab() },
@@ -63,8 +67,14 @@ function openProfile(
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const language = () => screen.getByRole('combobox', { name: 'Langue' });
 
+/** What would be lost by leaving the page. */
+const unsaved = () => [...useUnsavedWork.getState().holders.values()];
+
 beforeEach(() => router.replace.mockReset());
-afterEach(closeSchool);
+afterEach(() => {
+  closeSchool();
+  useUnsavedWork.setState(NOTHING_UNSAVED);
+});
 
 describe('the language, in the profile', () => {
   it('applies at once: the page opens again in it', async () => {
@@ -115,6 +125,15 @@ describe('the language, in the profile', () => {
     expect(useAuthStore.getState().user?.firstName).toBe('Amira');
   });
 
+  it('is all that is sent when nothing else changed: the school may have corrected the name', async () => {
+    const written = openProfile({ [PROFILE]: saved });
+
+    await userEvent.selectOptions(language(), 'English');
+    await press('Enregistrer');
+
+    await waitFor(() => expect(written()[0]?.body).toEqual({ locale: 'en' }));
+  });
+
   it('stays as it was, with the reason, when the server refuses', async () => {
     openProfile({ [PROFILE]: () => refuseWith(503, 'UNAVAILABLE') });
 
@@ -132,8 +151,61 @@ describe('the language, in the profile', () => {
     await userEvent.type(screen.getByLabelText('Nom'), '   ');
     await press('Enregistrer');
 
-    expect(await screen.findByText('Nom requis')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nom')).toHaveAccessibleDescription('Ce champ est obligatoire.'),
+    );
     expect(written()).toEqual([]);
+  });
+});
+
+describe('what is typed in the profile', () => {
+  it('is held until it is saved: leaving would lose it', async () => {
+    openProfile({ [PROFILE]: saved });
+    expect(unsaved()).toEqual([]);
+
+    await userEvent.type(screen.getByLabelText('Prénom'), 'a');
+    expect(unsaved()).toEqual(['typed']);
+    await press('Enregistrer');
+
+    await screen.findByText('Vos informations sont enregistrées.');
+    expect(unsaved()).toEqual([]);
+  });
+
+  it('stays, and is held, when it is typed while the rest is being saved', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    openProfile({ [PROFILE]: (request) => answered.then(() => saved(request)) });
+    await userEvent.type(screen.getByLabelText('Prénom'), 'a');
+    await press('Enregistrer');
+
+    await userEvent.type(screen.getByLabelText('Nom'), ' Trabelsi');
+    answer();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    const { lastName } = useAuthStore.getState().user!;
+    expect(screen.getByLabelText('Nom')).toHaveValue(`${lastName} Trabelsi`);
+    expect(unsaved()).toEqual(['typed']);
+    expect(screen.queryByText('Vos informations sont enregistrées.')).not.toBeInTheDocument();
+  });
+
+  it('is held for a new password too: it would not have changed', async () => {
+    openProfile();
+
+    await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'a');
+
+    expect(unsaved()).toEqual(['typed']);
+  });
+});
+
+describe('a new address', () => {
+  it.each([
+    ['PARENT', /demandez-le à la direction/],
+    ['TEACHER', /demandez-le à la direction/],
+    ['SCHOOL_ADMIN', /écrivez à support@klasso\.tn/],
+  ] as const)('is asked by a %s of whoever can change it', (role, way) => {
+    openProfile({}, { role });
+
+    expect(screen.getByLabelText('E-mail')).toHaveAccessibleDescription(way);
   });
 });
 
@@ -167,6 +239,15 @@ describe('the export of one’s own data', () => {
     expect(answer).toHaveTextContent(file.name);
     expect(file.content?.type).toBe('application/json');
     expect(JSON.parse(await textOf(file.content!))).toEqual(data);
+  });
+
+  it('names it in the language of the page', async () => {
+    openProfile({ [EXPORT]: () => ({}) }, { locale: 'en', texts: 'en' });
+
+    await press('Download my data');
+
+    expect(await screen.findByText(/Your data is in the file/)).toHaveTextContent(file.name);
+    expect(file.name).toMatch(/^my-klasso-data-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('says why there is none', async () => {

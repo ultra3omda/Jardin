@@ -1,5 +1,6 @@
 import { parseDecimal, sanitizeDecimal } from '@klasso/ui-mobile';
 import { isCalendarDay } from '@/lib/api/school-day';
+import i18n from '@/lib/i18n';
 
 /** What the forms of the staff file check before anything is sent: the same as the API. */
 
@@ -14,20 +15,17 @@ export function amountProblem(text: string, missing: string): Problem {
   const amount = parseDecimal(text);
   if (amount === null) return missing;
   const [, decimals = ''] = text.split('.');
-  if (decimals.length > DECIMALS_OF_THE_DINAR) return 'Un montant a trois décimales au plus.';
-  return amount > LARGEST_AMOUNT ? 'Ce montant est trop grand.' : undefined;
+  if (decimals.length > DECIMALS_OF_THE_DINAR) return i18n.t('hr.problems.threeDecimals');
+  return amount > LARGEST_AMOUNT ? i18n.t('hr.problems.tooLarge') : undefined;
 }
 
 export function dayProblem(text: string): Problem {
-  return isCalendarDay(text) ? undefined : 'Écrivez la date ainsi : 2026-10-15';
+  return isCalendarDay(text) ? undefined : i18n.t('fields.writeDate');
 }
 
 export function lastDayProblem(first: string, last: string): Problem {
   const isBefore = isCalendarDay(first) && last < first;
-  return (
-    dayProblem(last) ??
-    (isBefore ? 'La date de fin ne peut pas être avant la date de début.' : undefined)
-  );
+  return dayProblem(last) ?? (isBefore ? i18n.t('hr.problems.endBeforeStart') : undefined);
 }
 
 /** The whole number that is being typed, in the digits of any keyboard. */

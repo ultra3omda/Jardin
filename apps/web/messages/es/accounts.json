@@ -14,5 +14,8 @@
   "nowOpen": "{name} ya puede volver a iniciar sesión.",
   "password": "Contraseña provisional",
   "passwordFor": "Entrégasela a {name}. No volverá a mostrarse.",
-  "passwordNoted": "He anotado la contraseña"
+  "passwordNoted": "He anotado la contraseña",
+  "noEmail": "Sin correo electrónico",
+  "emailHint": "Si cambias la dirección, se cierra la sesión de esta persona y la nueva dirección recibe un correo electrónico. La contraseña que había elegido ya no funciona: tendrá que elegir otra.",
+  "noEmailHint": "Esta cuenta todavía no tiene correo electrónico. En cuanto lo guardes, se enviará un mensaje para abrir la cuenta."
 }

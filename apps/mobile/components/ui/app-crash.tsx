@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { ErrorState, colors } from '@klasso/ui-mobile';
+import { hideLaunchScreen } from '@/lib/launch-screen';
 import { reportError } from '@/lib/log';
 
 /**
@@ -13,6 +14,8 @@ import { reportError } from '@/lib/log';
 export function AppCrash({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   useEffect(() => reportError('app', error), [error]);
+  // The app may break before it has anything to show.
+  useEffect(hideLaunchScreen, []);
 
   return (
     <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.paper[50] }}>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Skeleton } from '@klasso/ui-mobile';
@@ -24,7 +25,7 @@ export function TeamDashboard({ role, school }: { role: UserRole; school: Tenant
       <ToolsLink role={role} school={school} />
       {data ? (
         <>
-          <RegisterCard overview={data} isNursery={school === 'KINDERGARTEN'} />
+          <RegisterCard overview={data} />
           <AnnouncementsCard announcements={data.announcements} />
         </>
       ) : null}
@@ -33,8 +34,13 @@ export function TeamDashboard({ role, school }: { role: UserRole; school: Tenant
 }
 
 function Loading() {
+  const { t } = useTranslation();
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="Chargement" style={FIGURE_GRID}>
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      style={FIGURE_GRID}
+    >
       {[1, 2, 3, 4].map((card) => (
         <Skeleton key={card} width="47.5%" height={118} radius={18} style={{ flexGrow: 1 }} />
       ))}

@@ -1,0 +1,44 @@
+'use client';
+
+import type { LucideIcon } from 'lucide-react';
+import { useMemo } from 'react';
+
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+
+import { ICONS, type PageId } from './icons';
+import { getNavForUser } from './menu';
+
+export interface NavItem {
+  id: PageId;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+export interface NavSection {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+/** The menu of the person signed in, in the language of the page and in the words of the school. */
+export function useMenu(): NavSection[] {
+  const user = useAuthStore((s) => s.user);
+  const tenant = useAuthStore((s) => s.tenant);
+  const t = useSchoolTexts('shell');
+
+  return useMemo(() => {
+    const menu = user ? getNavForUser(user, tenant) : [];
+    return menu.map(({ id, name, items }) => ({
+      id,
+      label: t(`domains.${name}`),
+      items: items.map((page) => ({
+        id: page.id,
+        label: t(`pages.${page.name}`),
+        href: page.href,
+        icon: ICONS[page.id],
+      })),
+    }));
+  }, [user, tenant, t]);
+}

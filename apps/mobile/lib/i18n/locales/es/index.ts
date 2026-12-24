@@ -16,12 +16,15 @@ import evaluations from './evaluations.json';
 import fields from './fields.json';
 import finance from './finance.json';
 import health from './health.json';
+import home from './home.json';
 import homework from './homework.json';
+import hr from './hr.json';
 import imports from './imports.json';
 import journal from './journal.json';
 import manage from './manage.json';
 import marks from './marks.json';
 import notifications from './notifications.json';
+import nursery from './nursery.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import payments from './payments.json';
@@ -32,6 +35,7 @@ import rollCall from './rollCall.json';
 import sales from './sales.json';
 import schedule from './schedule.json';
 import security from './security.json';
+import settings from './settings.json';
 import setup from './setup.json';
 import shell from './shell.json';
 import students from './students.json';
@@ -58,12 +62,15 @@ export default {
   fields,
   finance,
   health,
+  home,
   homework,
+  hr,
   imports,
   journal,
   manage,
   marks,
   notifications,
+  nursery,
   observations,
   onboarding,
   payments,
@@ -74,6 +81,7 @@ export default {
   sales,
   schedule,
   security,
+  settings,
   setup,
   shell,
   students,

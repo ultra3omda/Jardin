@@ -1,4 +1,5 @@
 import refusals from '@ecole-saas/shared/refusals/es.json';
+import inNursery from '@ecole-saas/shared/refusals/nursery/es.json';
 
 import accounts from './accounts.json';
 import activities from './activities.json';
@@ -19,7 +20,9 @@ import errors from './errors.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
 import health from './health.json';
+import home from './home.json';
 import homework from './homework.json';
+import hr from './hr.json';
 import imports from './imports.json';
 import journal from './journal.json';
 import landing from './landing.json';
@@ -37,6 +40,8 @@ import sales from './sales.json';
 import schedule from './schedule.json';
 import schools from './schools.json';
 import security from './security.json';
+import settings from './settings.json';
+import shell from './shell.json';
 import students from './students.json';
 import subjects from './subjects.json';
 import teachers from './teachers.json';
@@ -59,11 +64,13 @@ const messages = {
   cookies,
   demo,
   discipline,
-  errors: { ...errors, codes: refusals },
+  errors: { ...errors, codes: refusals, inNursery },
   evaluations,
   fields,
   health,
+  home,
   homework,
+  hr,
   imports,
   journal,
   landing,
@@ -81,6 +88,8 @@ const messages = {
   schedule,
   schools,
   security,
+  settings,
+  shell,
   students,
   subjects,
   teachers,

@@ -115,7 +115,7 @@ function TimesByDay({ slots, onPick }: Pick<TimesToBookProps, 'slots' | 'onPick'
                   paddingHorizontal: 14,
                   borderRadius: radius.md,
                   borderWidth: 1,
-                  borderColor: colors.navy[500],
+                  borderColor: colors.muted,
                   backgroundColor: colors.white,
                 }}
               >

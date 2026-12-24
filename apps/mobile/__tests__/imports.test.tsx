@@ -7,7 +7,8 @@ import { Platform } from 'react-native';
 
 import ManageImportsScreen from '@/app/(app)/manage/imports';
 import type { ImportResult } from '@/lib/api/imports';
-import { json, type ApiCall } from '@/lib/test-utils/fake-api';
+import { goBack, navigation } from '@/lib/test-utils/exits';
+import { json, silence, type ApiCall } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import {
   DIRECTION,
@@ -78,6 +79,8 @@ async function send(routes: Routes = {}) {
 }
 
 beforeEach(() => {
+  navigation.dispatch.mockClear();
+  navigation.isFocused.mockReturnValue(true);
   saved.length = 0;
   link.click.mockClear();
   installBrowser();
@@ -168,6 +171,41 @@ describe('the import of a list', () => {
 
     expect(link.download).toBe('Comptes - Parents.csv');
     expect(await saved[0]?.text()).toContain('Lina;Ben Ali;lina@ecole.example;abc-def');
+  });
+
+  describe('left with what it will not show again', () => {
+    const ACCOUNT = {
+      email: 'a@b.example',
+      firstName: 'A',
+      lastName: 'B',
+      tempPassword: 'abc-def',
+    };
+    const DONE = aReport({ dryRun: false, imported: 1, accounts: [ACCOUNT] });
+    const answering = (answer: () => ReturnType<typeof silence>): Routes => ({
+      [PARENTS]: ({ query }) => (query.dryRun === 'true' ? json(200, aReport()) : answer()),
+    });
+
+    it.each([
+      ['the passwords of the new accounts', () => Promise.resolve(json(200, DONE))],
+      ['an import that is not over', silence],
+    ])('stays behind the page that is opened, with %s', async (_what, answer) => {
+      navigation.isFocused.mockReturnValue(false);
+      const screen = await send(answering(answer));
+      await screen.press('Importer 2 lignes');
+
+      await screen.run(goBack);
+
+      expect(navigation.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('closes without a question when it is left by its arrow: it has said what is lost', async () => {
+      const screen = await send(answering(() => Promise.resolve(json(200, DONE))));
+      await screen.press('Importer 2 lignes');
+
+      await screen.run(goBack);
+
+      expect(navigation.dispatch).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('gives a model of the chosen list', async () => {

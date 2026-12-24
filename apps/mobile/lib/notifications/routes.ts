@@ -1,8 +1,13 @@
-import type { Href, Router } from 'expo-router';
+import { useNavigationContainerRef, useRouter, type Href } from 'expo-router';
+import { useCallback } from 'react';
 
-const MESSAGES_SECTION = '/(app)/messages/';
+import { closeLeftPages, isDisplayed } from '@/lib/left-pages';
+
+/** Sections whose first screen is the list that the others belong to. */
+const WITH_A_LIST = ['/(app)/messages/', '/(app)/manage/'];
 /** A conversation, or the announcements. */
 const IN_MESSAGES_SECTION = /^\/\(app\)\/messages\/[\w-]+$/;
+const TOOL = /^\/\(app\)\/manage\/([^?]+)/;
 
 /** The other screens that a notification may open. */
 const SCREENS: readonly Href[] = [
@@ -33,8 +38,22 @@ export function knownScreen(screen: unknown): Href | null {
   return SCREENS.find((known) => known === screen) ?? null;
 }
 
-/** Puts the conversations behind a conversation, so that "back" leads to them. */
-export function openNotificationRoute(router: Router, route: Href): void {
-  const pathname = typeof route === 'string' ? route : route.pathname;
-  router.navigate(route, { withAnchor: pathname.startsWith(MESSAGES_SECTION) });
+/**
+ * Puts the conversations behind a conversation, and the tools behind a tool: "back" leads there.
+ * Whoever was in a tool when they touched the notification finds it again instead.
+ */
+export function useOpenNotification(): (route: Href) => void {
+  const router = useRouter();
+  const navigation = useNavigationContainerRef();
+
+  return useCallback(
+    (route) => {
+      const pathname = typeof route === 'string' ? route : route.pathname;
+      const tool = TOOL.exec(pathname)?.[1];
+      if (tool && !isDisplayed(navigation, 'manage')) closeLeftPages(navigation, 'manage', tool);
+      const withAnchor = WITH_A_LIST.some((section) => pathname.startsWith(section));
+      router.navigate(route, { withAnchor });
+    },
+    [router, navigation],
+  );
 }

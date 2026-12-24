@@ -18,7 +18,7 @@
   "nobodyYet": "Todavía no hay nadie a quien escribir",
   "nobodyYetText": "Las personas a las que puedes escribir aparecerán aquí.",
   "writeTo": "Escribir a {{name}}",
-  "parentOf": "Familiar de {{names}}",
+  "parentOf": "Familiar de {{name}}",
   "messagesNotLoaded": "No se han podido cargar los mensajes.",
   "loadingMessages": "Cargando los mensajes",
   "noMessage": "No hay mensajes. Empieza la conversación.",

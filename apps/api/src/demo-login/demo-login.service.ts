@@ -11,6 +11,7 @@ import { Locale, Prisma, Tenant, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { AuthService } from '../auth/auth.service';
+import type { AuthResponseDto } from '../auth/dto/auth-response.dto';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DEMO_PERSONA_MAP } from './demo-login.constants';
@@ -33,7 +34,8 @@ export class DemoLoginService {
     private readonly auth: AuthService,
   ) {}
 
-  async demoLogin(persona: DemoPersona, meta: RequestMeta) {
+  /** Answers as an ordinary sign-in does. */
+  async demoLogin(persona: DemoPersona, meta: RequestMeta): Promise<AuthResponseDto> {
     if (process.env.DEMO_ACCOUNTS_ENABLED === 'false') {
       throw new ForbiddenException({ code: 'DEMO_ACCOUNTS_DISABLED' });
     }
@@ -89,7 +91,7 @@ export class DemoLoginService {
       }
     }
 
-    const tokens = await this.auth.issueTokens(user, meta);
+    const session = await this.auth.issueTokens(user, meta);
 
     await this.prisma.auditLog.create({
       data: {
@@ -103,31 +105,7 @@ export class DemoLoginService {
       },
     });
 
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        locale: user.locale,
-      },
-      tenant: user.tenant
-        ? {
-            id: user.tenant.id,
-            name: user.tenant.name,
-            slug: user.tenant.slug,
-            type: user.tenant.type,
-            brand: user.tenant.brand,
-            // GTM — demo tenants are ACTIVE; expose the onboarding signal so the
-            // web's blocking gate never bounces a 1-click demo login.
-            status: user.tenant.status,
-            onboardingCompleted: user.tenant.onboardingCompletedAt !== null,
-          }
-        : null,
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-    };
+    return session;
   }
 
   /**

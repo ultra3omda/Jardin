@@ -1,9 +1,9 @@
+import { codeFromName } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import type { TenantType } from '@/lib/auth/types';
-import { codeFromName } from '@/lib/school/school-code';
 import type { RegisterFormValues } from '@/lib/validation/auth.schemas';
 
 import { SelectField } from '../../_components/select-field';

@@ -3,12 +3,13 @@
 import { brandOf } from '@ecole-saas/shared';
 import { LogOut, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Link } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { currentPage } from '@/lib/nav/current-page';
-import { getNavForUser } from '@/lib/nav/menu';
+import { useMenu } from '@/lib/nav/use-menu';
 
 import { DomainPanel } from './domain-panel';
 import { DomainRail } from './domain-rail';
@@ -26,13 +27,14 @@ interface Props {
 
 /** The menu of the back-office: at the side of a large screen, over the page on a small one. */
 export function Sidebar({ onLogout, open = false, onClose = () => {} }: Props) {
+  const t = useTranslations('shell');
   const user = useAuthStore((s) => s.user);
   if (!user) return null;
 
   return (
     <>
       <aside
-        aria-label="Navigation principale"
+        aria-label={t('mainNavigation')}
         className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col bg-navy-900 text-[#c8cdd6] lg:flex"
       >
         <MenuContent onLogout={onLogout} />
@@ -53,12 +55,13 @@ interface MenuContentProps {
 }
 
 function MenuContent({ onLogout, onClose }: MenuContentProps) {
-  const user = useAuthStore((s) => s.user);
+  const t = useTranslations('shell');
+  const tCommon = useTranslations('common');
   const tenant = useAuthStore((s) => s.tenant);
   const pathname = usePathname() ?? '';
   const [looking, setLooking] = useState({ from: pathname, domain: '' });
 
-  const sections = user ? getNavForUser(user, tenant) : [];
+  const sections = useMenu();
   const page = currentPage(sections, pathname);
   // The domain the person looks at from this page, until they go to another one.
   const domain =
@@ -77,7 +80,9 @@ function MenuContent({ onLogout, onClose }: MenuContentProps) {
         >
           <SchoolMark logoUrl={brandOf(tenant?.brand).logoUrl} />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="font-serif text-[17px] font-bold text-white">Klasso</span>
+            <span className="font-serif text-[17px] font-bold text-white">
+              {tCommon('appName')}
+            </span>
             {tenant && <span className="truncate text-[11px] text-navy-500">{tenant.name}</span>}
           </span>
         </Link>
@@ -86,7 +91,7 @@ function MenuContent({ onLogout, onClose }: MenuContentProps) {
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-white/5 hover:text-white"
-            aria-label="Fermer le menu"
+            aria-label={t('closeMenu')}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -113,7 +118,7 @@ function MenuContent({ onLogout, onClose }: MenuContentProps) {
           className="mt-1 flex w-full items-center gap-2.5 px-2 py-1.5 text-xs hover:text-white"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Déconnexion
+          {t('signOut')}
         </button>
       </div>
     </>

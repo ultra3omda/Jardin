@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
+import type { Href } from 'expo-router';
 
 import { Button, EmptyState, ErrorState, colors, radius, useTheme } from '@klasso/ui-mobile';
 import { Notice } from '@/components/ui/notice';
@@ -13,7 +13,7 @@ import {
   useMarkAllRead,
   type AppNotification,
 } from '@/lib/api/notifications';
-import { knownScreen, openNotificationRoute } from '@/lib/notifications/routes';
+import { knownScreen, useOpenNotification } from '@/lib/notifications/routes';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
 // ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ function NotifSkeleton() {
         alignItems: 'flex-start',
         gap: 12,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
       }}
     >
       <View
@@ -163,7 +163,7 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
     alignItems: 'flex-start',
     gap: 12,
     borderWidth: 1,
-    borderColor: isUnread ? 'rgba(242,104,63,0.2)' : colors.paper[100],
+    borderColor: isUnread ? 'rgba(242,104,63,0.2)' : colors.line,
   } as const;
 
   if (!onPress) return <View style={style}>{content}</View>;
@@ -192,10 +192,11 @@ export default function NotificationsScreen() {
   const refreshControl = useRefreshControl(refetch);
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
+  const openNotification = useOpenNotification();
 
   function open(n: AppNotification, route: Href | null) {
     if (!n.readAt) markRead.mutate(n.id);
-    if (route) openNotificationRoute(router, route);
+    if (route) openNotification(route);
   }
 
   return (

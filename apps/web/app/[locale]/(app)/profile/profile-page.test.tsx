@@ -7,6 +7,7 @@ import { browserTab } from '@/lib/api/__tests__/fake-school-api';
 import { fakeApi, jsonAnswer, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useUnsavedWork } from '@/lib/ui/unsaved-work';
 import fr from '@/messages/fr/index';
 
 import ProfilePage from './page';
@@ -165,7 +166,7 @@ describe('choosing a new password', () => {
   async function change(): Promise<void> {
     await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'Secret-123');
     await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'Longer-Secret-456');
-    await userEvent.type(screen.getByLabelText('Confirmer'), 'Longer-Secret-456');
+    await userEvent.type(screen.getByLabelText('Confirmez le mot de passe'), 'Longer-Secret-456');
     await press('Changer le mot de passe');
   }
 
@@ -177,6 +178,37 @@ describe('choosing a new password', () => {
     );
     expect(api.to(PASSWORD)).toHaveLength(1);
     expect(useAuthStore.getState().user).toBeNull();
+    // Nothing left to lose: the browser would ask before it opens the page to sign in.
+    expect(useUnsavedWork.getState().holders.size).toBe(0);
+  });
+
+  it('says what is wrong with it, and sends nothing', async () => {
+    const field = (name: string) => screen.getByLabelText(name);
+    await userEvent.type(field('Nouveau mot de passe'), 'court');
+    await userEvent.type(field('Confirmez le mot de passe'), 'autre');
+    await press('Changer le mot de passe');
+
+    await vi.waitFor(() =>
+      expect(field('Mot de passe actuel')).toHaveAccessibleDescription('Ce champ est obligatoire.'),
+    );
+    expect(field('Nouveau mot de passe')).toHaveAccessibleDescription(
+      /Écrivez au moins 12 caractères\.$/,
+    );
+    expect(api.to(PASSWORD)).toEqual([]);
+  });
+
+  it('says when the two passwords are not the same', async () => {
+    await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'Secret-123');
+    await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'Longer-Secret-456');
+    await userEvent.type(screen.getByLabelText('Confirmez le mot de passe'), 'Longer-Secret-45');
+    await press('Changer le mot de passe');
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Confirmez le mot de passe')).toHaveAccessibleDescription(
+        'Les deux mots de passe sont différents.',
+      ),
+    );
+    expect(api.to(PASSWORD)).toEqual([]);
   });
 
   it('stays on the page when the current one is wrong', async () => {

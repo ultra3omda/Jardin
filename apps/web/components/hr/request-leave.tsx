@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { CrudModal } from '@/components/crud/crud-modal';
@@ -25,6 +26,7 @@ interface Props extends Pick<LeaveRequestFormProps, 'employees'> {
 
 /** An employee asks for days off. */
 export function RequestLeave({ employees, notLoaded, onClose }: Props) {
+  const t = useTranslations('hr.leave');
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -37,21 +39,21 @@ export function RequestLeave({ employees, notLoaded, onClose }: Props) {
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
-      toast.success('Demande envoyée.');
+      toast.success(t('sent'));
       onClose();
     },
   });
   const send = useSendOnce(sending.mutateAsync);
 
   return (
-    <CrudModal open title="Demander un congé" onClose={onClose} dismissible={false}>
+    <CrudModal open title={t('ask')} onClose={onClose} dismissible={false}>
       {notLoaded}
       <LeaveRequestForm
         employees={employees}
         balanceOf={(leave) => <LeaveBalanceLine {...leave} />}
-        submitLabel="Envoyer la demande"
+        submitLabel={t('send')}
         pending={sending.isPending}
-        notSaved={<NotSaved what="La demande n’est pas envoyée." error={sending.error} />}
+        notSaved={<NotSaved what={t('notSent')} error={sending.error} />}
         onSubmit={send}
         onCancel={onClose}
       />

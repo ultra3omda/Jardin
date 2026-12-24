@@ -4,15 +4,18 @@
   "createdOn": "Créé le",
   "close": "Désactiver",
   "reopen": "Réactiver",
-  "closeQuestion": "Désactiver le compte de {name} ?",
+  "closeQuestion": "Désactiver le compte {ofName} ?",
   "closeText": {
     "teachers": "Cette personne ne pourra plus se connecter. Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées. Ses cours restent dans l'emploi du temps, marqués « {mark} ». Ses rendez-vous à venir seront annulés, et les familles prévenues. Vous pourrez réactiver le compte.",
     "parents": "Cette personne ne pourra plus se connecter ni suivre ses enfants. Ses rendez-vous à venir seront annulés. Les liens avec ses enfants sont gardés, et vous pourrez réactiver le compte.",
     "staff": "Cette personne ne pourra plus se connecter. Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées. Ses rendez-vous à venir seront annulés, et les familles prévenues. Vous pourrez réactiver le compte."
   },
-  "nowClosed": "Le compte de {name} est désactivé.",
+  "nowClosed": "Le compte {ofName} est désactivé.",
   "nowOpen": "{name} peut se connecter de nouveau.",
   "password": "Mot de passe temporaire",
   "passwordFor": "À communiquer à {name}. Il ne sera plus affiché.",
-  "passwordNoted": "J'ai noté le mot de passe"
+  "passwordNoted": "J'ai noté le mot de passe",
+  "noEmail": "Pas d'adresse e-mail",
+  "emailHint": "Si vous changez l'adresse, cette personne est déconnectée, et la nouvelle reçoit un e-mail. Le mot de passe qu'elle avait choisi ne marche plus : elle en choisit un autre.",
+  "noEmailHint": "Ce compte n'a pas encore d'adresse e-mail. Dès que vous l'enregistrez, un message y est envoyé pour ouvrir le compte."
 }

@@ -1,8 +1,10 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import type { CardStatus, PupilCard } from '@/lib/api/bulletins';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { pupilName } from '@/lib/grades/pupil-name';
@@ -34,24 +36,22 @@ export function CardsTable({
   const tCommon = useTranslations('common');
   const columns = [tField('student'), tField('average'), t('card'), tCommon('actions')];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {pupils.map((card) => (
-            <CardRow key={card.studentId} card={card} {...actions} />
+    <WideTable label={t('title')}>
+      <thead>
+        <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
+          {columns.map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 text-start">
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {pupils.map((card) => (
+          <CardRow key={card.studentId} card={card} {...actions} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 
@@ -84,7 +84,7 @@ function CardRow({
               variant="ghost"
               size="sm"
               disabled={isBusy}
-              aria-label={t(isIssued ? 'downloadOf' : 'previewOf', { name })}
+              aria-label={t(isIssued ? 'downloadOf' : 'previewOf', whose(name))}
               onClick={() => onRead(card)}
             >
               {t(isIssued ? 'download' : 'preview')}
@@ -94,7 +94,7 @@ function CardRow({
             <Button
               variant="ghost"
               size="sm"
-              aria-label={t(isIssued ? 'issueAgainOf' : 'issueOf', { name })}
+              aria-label={t(isIssued ? 'issueAgainOf' : 'issueOf', whose(name))}
               onClick={() => onIssue(card)}
             >
               {t(isIssued ? 'issueAgain' : 'issue')}

@@ -1,0 +1,206 @@
+{
+  "home": {
+    "figures": {
+      "pupils": "Children",
+      "ownPupils": "Children in my groups"
+    },
+    "notes": {
+      "classes": "{{count}} group",
+      "classes_plural": "{{count}} groups",
+      "noClass": "No groups in {{year}}",
+      "calledInClasses": "Roll call taken in {{count}} group out of {{total}}",
+      "calledInClasses_plural": "Roll call taken in {{count}} groups out of {{total}}",
+      "ofPupils": "out of {{count}} child",
+      "ofPupils_plural": "out of {{count}} children"
+    },
+    "register": {
+      "otherPupils": "And {{count}} other child.",
+      "otherPupils_plural": "And {{count}} other children."
+    },
+    "events": {
+      "student_created": "Child added",
+      "student_updated": "Child changed",
+      "student_deleted": "Child archived",
+      "student_restored": "Child restored",
+      "student_bulk_imported": "Children imported",
+      "student_exported": "Children exported",
+      "student_class_attached": "Child placed in their group",
+      "class_promotion_committed": "Children moved up",
+      "class_promotion_undone": "Move up undone",
+      "users_subjects_changed": "An educator's subjects changed",
+      "class_created": "Group created",
+      "class_updated": "Group changed",
+      "class_deleted": "Group deleted",
+      "class_teacher_assigned": "Educator assigned to a group",
+      "class_teacher_removed": "Educator removed from a group",
+      "lesson_updated": "Timetable activity changed",
+      "lesson_deleted": "Timetable activity deleted"
+    }
+  },
+  "manage": {
+    "entries": {
+      "directory": {
+        "title": "Directory",
+        "text": "Educators, parents, staff"
+      },
+      "students": {
+        "title": "Children",
+        "text": "Children's files"
+      },
+      "classes": {
+        "title": "Groups",
+        "text": "Create a group, assign an educator"
+      },
+      "observations": {
+        "title": "Observations",
+        "text": "Note a child's progress"
+      }
+    }
+  },
+  "shell": {
+    "tabs": {
+      "students": "Children",
+      "classes": "Groups"
+    }
+  },
+  "children": {
+    "noClass": "No group"
+  },
+  "accounts": {
+    "kinds": {
+      "teachers": "Educators"
+    },
+    "new": {
+      "teachers": "New educator"
+    },
+    "closeText": {
+      "teachers": "This person will no longer be able to sign in. Their current contracts end today and their pending leave requests are withdrawn. Their activities stay in the timetable: remember to give them to somebody else. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
+    }
+  },
+  "activities": {
+    "enrolText": "“{{name}}”: the children of {{class}} who came that day are enrolled, even those who arrived late.",
+    "nobodyCame": "No child was present that day: nobody is enrolled."
+  },
+  "announcements": {
+    "audiences": {
+      "TEACHERS": "Educators"
+    }
+  },
+  "classes": {
+    "title": "My groups",
+    "mine": "Your groups",
+    "all": "All groups",
+    "ofChildren": "Your children's groups",
+    "noneInSchool": "There are no groups in this school.",
+    "noneMine": "No group has been given to you.",
+    "yours": "Your group, {{year}}",
+    "new": "New group",
+    "createFirst": "Create one with “New group”.",
+    "assignTeacher": "Assign an educator",
+    "assignTeacherTo": "Assign an educator to {{name}}",
+    "goesWith": "The group goes with its timetable and its educators. Its name can be used again.",
+    "nameExample": "Butterflies",
+    "levelExample": "4 years"
+  },
+  "fields": {
+    "class": "Group",
+    "teacher": "Educator",
+    "level": "Age group",
+    "chooseClass": "Choose a group…",
+    "noClass": "No groups",
+    "noTeacher": "No educators",
+    "classesNotLoaded": "The groups could not be loaded.",
+    "teachersNotLoaded": "The educators could not be loaded.",
+    "needed": {
+      "class": "Choose a group",
+      "teacher": "Choose an educator",
+      "level": "Enter an age group",
+      "student": "Choose a child"
+    },
+    "student": "Child",
+    "chooseStudent": "Choose a child…",
+    "noStudentFound": "No child matches.",
+    "studentsNotLoaded": "The children could not be loaded.",
+    "noClassFound": "No group matches."
+  },
+  "finance": {
+    "forStudent": "Optional: link a child…"
+  },
+  "health": {
+    "readByKitchen": "The canteen sees it with each meal of this child.",
+    "visits": {
+      "outcomes": {
+        "RETURNED_TO_CLASS": "Back to the group"
+      }
+    }
+  },
+  "journal": {
+    "fill": "Fill in for the group",
+    "fillHint": "Choose a group to fill it in all at once.",
+    "classNotLoaded": "This group could not be loaded.",
+    "wholeClass": "The whole group",
+    "ofWholeClass": "the whole group",
+    "classActivities": "Activities of the group"
+  },
+  "profile": {
+    "roles": {
+      "TEACHER": "Educator"
+    }
+  },
+  "rollCall": {
+    "notMarked": "Children not marked yet: {{number}}.",
+    "notLoaded": "The roll call of this group could not be loaded."
+  },
+  "schedule": {
+    "noClass": "Not in a group yet.",
+    "noLesson": "No activities",
+    "noLessonMine": "No activity has been given to you yet.",
+    "mineHint": "Your activities, across all your groups.",
+    "noLessonYet": "No activities yet.",
+    "newLesson": "New activity",
+    "addLesson": "Add the activity",
+    "removeLesson": "Delete the activity {{lesson}}",
+    "removeLessonTitle": "Delete this activity?"
+  },
+  "setup": {
+    "intro": "Welcome to Klasso. Check the name of your school: it appears on invoices and the messages sent to families."
+  },
+  "students": {
+    "count": "{{count}} child",
+    "count_plural": "{{count}} children",
+    "noneInClass": "No children in this group",
+    "none": "No children",
+    "search": "Search for a child",
+    "addFirst": "Add children first.",
+    "noneInSchool": "There are no children in the school.",
+    "file": "Child's file",
+    "new": "New child",
+    "edit": "Edit the child's file",
+    "title": "Children",
+    "current": "Current children",
+    "noneArchived": "No archived children",
+    "add": "Add a child",
+    "create": "Enrol the child",
+    "inClass": "Group {{name}}",
+    "former": "Child who left",
+    "unknown": "Child not found.",
+    "fileNotLoaded": "The child's file could not be loaded.",
+    "onlySchoolAdds": "Only the school management can add a child.",
+    "onlySchoolEdits": "Only the school management can edit a child's file.",
+    "parentOnWebsite": "The parent is changed on the website, from the child's file.",
+    "archive": "Archive the file",
+    "archiveText": "The file leaves every list. Nothing is erased: you can restore it at any time with the “{{filter}}” filter of the list of children."
+  },
+  "transport": {
+    "assign": "Assign children",
+    "emptyLine": "No child is assigned to it. Its stops will be deleted with it.",
+    "seatsLost": "{{count}} child is assigned to this line and will lose their seat.",
+    "seatsLost_plural": "{{count}} children are assigned to this line and will lose their seats.",
+    "savedOf": "{{count}} child of {{total}} saved.",
+    "savedOf_plural": "{{count}} children of {{total}} saved.",
+    "ridersNotLoaded": "The children of the line could not be loaded."
+  },
+  "evaluations": {
+    "loadingClasses": "Loading the groups"
+  }
+}

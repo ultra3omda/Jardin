@@ -28,6 +28,8 @@ export default function ParentHomeworkScreen() {
   const list = useChildrenHomework();
   return (
     <ScrollView
+      // Texts alone: in a browser, nothing else would let the keyboard scroll the page.
+      tabIndex={0}
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
     >

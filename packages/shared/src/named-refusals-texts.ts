@@ -15,7 +15,7 @@ export type NamedRefusal = (typeof NAMED_REFUSALS)[number];
 /** The roles whose account a school can have. */
 export type AccountRole = 'PARENT' | 'TEACHER' | 'STAFF' | 'SCHOOL_ADMIN';
 
-interface NamedTexts {
+export interface NamedTexts {
   sentences: Record<NamedRefusal, string>;
   /** `ACCOUNT_DEACTIVATED` of the direction: only Klasso opens such an account again. */
   directionDeactivated: string;
@@ -112,5 +112,55 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       STAFF: 'حساب موظّف',
       SCHOOL_ADMIN: 'حساب إدارة',
     },
+  },
+};
+
+/** What is said otherwise in a nursery: it has children in groups, with educators. */
+export const NURSERY_TEXTS: Record<
+  Locale,
+  { sentences: Partial<NamedTexts['sentences']>; accounts: Partial<NamedTexts['accounts']> }
+> = {
+  fr: {
+    sentences: {
+      CLASS_NOT_EMPTY:
+        'Enfants encore dans ce groupe : {count}. Changez-les de groupe avant de le supprimer.',
+      ROLL_CALL_NOT_TAKEN:
+        "L'appel du {day} n'a pas été fait pour ce groupe. Faites-le, ou choisissez un autre jour.",
+      TEACHER_ALREADY_TEACHING:
+        '{teacher} anime déjà « {subject} » avec {class} le {weekday} de {from} à {to}.',
+    },
+    accounts: { TEACHER: 'un compte animateur' },
+  },
+  en: {
+    sentences: {
+      CLASS_NOT_EMPTY:
+        'Children still in this group: {count}. Move them to another group before you delete it.',
+      ROLL_CALL_NOT_TAKEN:
+        'The roll was not called on {day} for this group. Call it, or choose another day.',
+      TEACHER_ALREADY_TEACHING:
+        '{teacher} already runs “{subject}” with {class} on {weekday} from {from} to {to}.',
+    },
+    accounts: { TEACHER: 'an educator account' },
+  },
+  es: {
+    sentences: {
+      CLASS_NOT_EMPTY:
+        'Niños que siguen en este grupo: {count}. Cámbialos de grupo antes de eliminarlo.',
+      ROLL_CALL_NOT_TAKEN: 'No se pasó lista el {day} en este grupo. Pásala o elige otro día.',
+      TEACHER_ALREADY_TEACHING:
+        '{teacher} ya tiene «{subject}» con {class} el {weekday} de {from} a {to}.',
+    },
+    accounts: { TEACHER: 'una cuenta de educador' },
+  },
+  ar: {
+    sentences: {
+      CLASS_ALREADY_HAS_LESSON: 'لدى {class} نشاط «{subject}» يوم {weekday} من {from} إلى {to}.',
+      CLASS_NOT_EMPTY: 'أطفال ما زالوا في هذه المجموعة: {count}. انقلهم إلى مجموعة أخرى قبل حذفها.',
+      ROLL_CALL_NOT_TAKEN: 'لم تتم المناداة في هذه المجموعة يوم {day}. قم بها أو اختر يومًا آخر.',
+      ROOM_ALREADY_USED: 'يوجد نشاط مع {class} في {room} يوم {weekday} من {from} إلى {to}.',
+      TEACHER_ALREADY_TEACHING:
+        'لدى {teacher} نشاط «{subject}» مع {class} يوم {weekday} من {from} إلى {to}.',
+    },
+    accounts: { TEACHER: 'حساب منشّط' },
   },
 };

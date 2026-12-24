@@ -1,32 +1,25 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { colors, readable, tintOf } from '@klasso/ui-mobile';
 import type { DashboardAbsentStudent, DashboardOverview } from '@/lib/api/dashboard';
-import { countOf } from '@/lib/dashboard/figures';
 import { SectionCard } from './section-card';
 
 const REGISTER = [
-  { status: 'present', label: 'Présents', tint: 'rgba(5,150,105,0.10)', color: '#047857' },
-  { status: 'absent', label: 'Absents', tint: 'rgba(239,68,68,0.10)', color: '#b91c1c' },
-  { status: 'late', label: 'Retards', tint: 'rgba(217,119,6,0.10)', color: '#92400e' },
-  { status: 'excused', label: 'Excusés', tint: 'rgba(71,85,105,0.10)', color: '#475569' },
+  { status: 'present', color: colors.success },
+  { status: 'absent', color: colors.danger },
+  { status: 'late', color: colors.warning },
+  { status: 'excused', color: colors.ink[500] },
 ] as const;
 
-const STATUS: Record<DashboardAbsentStudent['status'], string> = {
-  ABSENT: 'Absent',
-  LATE: 'Retard',
-  EXCUSED: 'Excusé',
-};
-
 /** Who is at school today, once a register is called. */
-export function RegisterCard({ overview, isNursery }: RegisterCardProps) {
+export function RegisterCard({ overview }: { overview: DashboardOverview }) {
+  const { t } = useTranslation();
   const { attendanceTaken, todayAttendance, absentStudents } = overview;
   if (!attendanceTaken) {
     return (
-      <SectionCard title="Présence du jour">
-        <Text style={{ fontSize: 13, color: colors.ink[500] }}>
-          L’appel n’est pas encore fait aujourd’hui.
-        </Text>
+      <SectionCard title={t('home.register.title')}>
+        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('home.register.notCalled')}</Text>
       </SectionCard>
     );
   }
@@ -35,40 +28,31 @@ export function RegisterCard({ overview, isNursery }: RegisterCardProps) {
     (todayAttendance.absent ?? 0) + (todayAttendance.late ?? 0) + (todayAttendance.excused ?? 0);
   const others = missing - absentStudents.length;
   return (
-    <SectionCard title="Présence du jour">
+    <SectionCard title={t('home.register.title')}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {REGISTER.map(({ status, label, tint, color }) => (
+        {REGISTER.map(({ status, color }) => (
           <Pill
             key={status}
-            label={label}
+            label={t(`home.register.${status}`)}
             value={todayAttendance[status] ?? 0}
-            tint={tint}
             color={color}
           />
         ))}
       </View>
       {absentStudents.map((pupil, index) => (
-        <MissingPupil key={index} pupil={pupil} isNursery={isNursery} />
+        <MissingPupil key={index} pupil={pupil} />
       ))}
       {others > 0 ? (
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 8 }}>
-          Et{' '}
-          {isNursery
-            ? countOf(others, 'autre enfant', 'autres enfants')
-            : countOf(others, 'autre élève', 'autres élèves')}
-          .
+          {t('home.register.otherPupils', { count: others })}
         </Text>
       ) : null}
     </SectionCard>
   );
 }
 
-interface RegisterCardProps {
-  overview: DashboardOverview;
-  isNursery: boolean;
-}
-
-function MissingPupil({ pupil, isNursery }: { pupil: DashboardAbsentStudent; isNursery: boolean }) {
+function MissingPupil({ pupil }: { pupil: DashboardAbsentStudent }) {
+  const { t } = useTranslation();
   return (
     <View
       accessible
@@ -79,30 +63,31 @@ function MissingPupil({ pupil, isNursery }: { pupil: DashboardAbsentStudent; isN
           {pupil.name}
         </Text>
         <Text style={{ fontSize: 12, color: colors.ink[500] }} numberOfLines={1}>
-          {pupil.className ?? (isNursery ? 'Sans groupe' : 'Sans classe')}
+          {pupil.className ?? t('children.noClass')}
         </Text>
       </View>
       <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[700] }}>
-        {STATUS[pupil.status]}
+        {t(`rollCall.status.${pupil.status}`)}
       </Text>
     </View>
   );
 }
 
-function Pill({ label, value, tint, color }: PillProps) {
+function Pill({ label, value, color }: PillProps) {
+  const { t } = useTranslation();
   return (
     <View
       accessible
-      accessibilityLabel={`${label} : ${value}`}
+      accessibilityLabel={t('common.labelled', { label, value })}
       style={{
         flex: 1,
-        backgroundColor: tint,
+        backgroundColor: tintOf(color),
         borderRadius: 12,
         paddingVertical: 10,
         alignItems: 'center',
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: '800', color }}>{value}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: readable(color) }}>{value}</Text>
       <Text style={{ fontSize: 11, color: colors.ink[500], marginTop: 2 }}>{label}</Text>
     </View>
   );
@@ -111,6 +96,5 @@ function Pill({ label, value, tint, color }: PillProps) {
 interface PillProps {
   label: string;
   value: number;
-  tint: string;
   color: string;
 }

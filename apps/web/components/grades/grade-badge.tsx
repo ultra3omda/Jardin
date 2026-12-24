@@ -5,7 +5,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 
 const TONE: Record<GradeTone, string> = {
   good: 'bg-green-100 text-green-800',
-  ok: 'bg-ambre-100 text-ambre-700',
+  ok: 'bg-amber-100 text-amber-800',
   low: 'bg-red-100 text-red-800',
 };
 

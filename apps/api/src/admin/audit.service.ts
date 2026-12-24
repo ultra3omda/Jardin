@@ -5,6 +5,7 @@ import type { Prisma, Tenant } from '@prisma/client';
 
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { withText } from '../common/prisma/same-text';
 import { shortenLists } from './activity/trace-details';
 import { DEMO_TENANT_SLUG_PREFIX } from './constants/demo-tenants';
 import type { AuditEntryDto, AuditListDto, AuditQueryDto } from './dto/audit.dto';
@@ -99,7 +100,7 @@ function whatIsAsked(query: AuditQueryDto): Prisma.AuditLogWhereInput {
     createdAt: { ...(from && { gte: startOf(from) }), ...(to && endOf(to)) },
     ...(actor && { user: isCalled(actor) }),
     AND: [
-      action ? { action: { contains: action, mode: 'insensitive' } } : {},
+      action ? { action: withText(action) } : {},
       action?.toLowerCase().includes('audit') ? {} : { NOT: { action: VIEWED } },
       tenantId ? aboutSchool(tenantId) : includeDemo === 'true' ? {} : NOT_A_DEMO,
     ],
@@ -119,7 +120,7 @@ const isCalled = (text: string): Prisma.UserWhereInput => ({
   AND: text
     .trim()
     .split(/\s+/)
-    .map((word) => ({ contains: word, mode: 'insensitive' as const }))
+    .map(withText)
     .map((holds) => ({ OR: [{ email: holds }, { firstName: holds }, { lastName: holds }] })),
 });
 

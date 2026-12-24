@@ -5,7 +5,6 @@ import { ToolGate } from '@/components/manage/tool-gate';
 import { SECTION_PAGES, pageHeader } from '@/components/ui/page-header';
 import { useAuthStore } from '@/lib/auth/store';
 import { MANAGE_PAGES } from '@/lib/manage-hub';
-import { useToolTexts } from '@/lib/use-tool-texts';
 
 /** A screen opened by its address (reload, notification) has the hub behind it. */
 export const unstable_settings = { initialRouteName: 'index' };
@@ -17,7 +16,6 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function ManageLayout() {
   const { t } = useTranslation();
   const isDirection = useAuthStore((s) => s.user?.role) === 'SCHOOL_ADMIN';
-  const textsOf = useToolTexts();
   return (
     <Stack
       screenOptions={SECTION_PAGES}
@@ -28,7 +26,11 @@ export default function ManageLayout() {
         options={pageHeader(isDirection ? t('manage.title') : t('manage.myTools'))}
       />
       {MANAGE_PAGES.map((page) => (
-        <Stack.Screen key={page} name={page} options={pageHeader(textsOf(page).title)} />
+        <Stack.Screen
+          key={page}
+          name={page}
+          options={pageHeader(t(`manage.entries.${page}.title`))}
+        />
       ))}
     </Stack>
   );

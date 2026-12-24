@@ -106,7 +106,7 @@
     "notLoaded": "The revenue could not be loaded."
   },
   "analytics": {
-    "title": "Platform analytics",
+    "title": "Analytics",
     "link": "Analytics",
     "intro": "Growth and breakdown of the schools and users.",
     "notLoaded": "The analytics could not be loaded.",

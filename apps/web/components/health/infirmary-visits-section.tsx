@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { InfirmaryVisitForm } from '@/components/crud/infirmary-visit-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listInfirmaryVisits,
   createInfirmaryVisit,
@@ -125,65 +126,63 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         }
         skeletonCols={5}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('student')}</th>
-                <th className="px-4 py-3">{tField('date')}</th>
-                <th className="px-4 py-3">{tField('reason')}</th>
-                <th className="px-4 py-3">{t('outcome')}</th>
-                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {visits.map((v) => (
-                <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
-                  <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">
-                    <WrittenText>{v.reason}</WrittenText>
-                  </td>
+        <WideTable label={t('infirmary')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{tField('date')}</th>
+              <th className="px-4 py-3">{tField('reason')}</th>
+              <th className="px-4 py-3">{t('outcome')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {visits.map((v) => (
+              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{v.studentName}</td>
+                <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
+                <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">
+                  <WrittenText>{v.reason}</WrittenText>
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}
+                  >
+                    {t(`outcomes.${v.outcome}`)}
+                  </span>
+                </td>
+                {canManage && (
                   <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}
-                    >
-                      {t(`outcomes.${v.outcome}`)}
-                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setEditing(v)}
+                      >
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setDeleting(v)}
+                      >
+                        {tCommon('delete')}
+                      </Button>
+                    </div>
                   </td>
-                  {canManage && (
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('edit'),
-                            value: v.studentName,
-                          })}
-                          onClick={() => setEditing(v)}
-                        >
-                          {tCommon('edit')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('delete'),
-                            value: v.studentName,
-                          })}
-                          onClick={() => setDeleting(v)}
-                        >
-                          {tCommon('delete')}
-                        </Button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('newVisit')} onClose={() => setCreateOpen(false)}>
@@ -197,7 +196,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editVisit', { name: editing.studentName })}
+        title={editing && t('editVisit', whose(editing.studentName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -215,7 +214,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(v) => t('removeVisitQuestion', { name: v.studentName })}
+        title={(v) => t('removeVisitQuestion', whose(v.studentName))}
         consequence={(v) => t('visitLost', { moment: format.moment(v.visitedAt) })}
         remove={(token, v) => deleteInfirmaryVisit(token, v.id)}
         done={t('visitRemoved')}

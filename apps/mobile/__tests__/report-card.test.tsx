@@ -11,7 +11,7 @@ import type { ChildBulletins } from '@/lib/api/bulletins';
 import type { ChildGrades } from '@/lib/api/evaluations';
 import { endSession, openSession } from '@/lib/auth/session';
 import { READABLE, contrastOf } from '@/lib/grades/__tests__/contrast';
-import { visit } from '@/lib/test-utils/expo-router-mock';
+import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json, type ApiCall } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock } from '@/lib/test-utils/render';
@@ -19,8 +19,8 @@ import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 
 const REPORT_CARDS = 'GET /api/bulletins/my-children';
 const PDF = 'GET /api/bulletins/adam-2/t1/pdf';
-const DOWNLOAD = 'Télécharger le bulletin Trimestre 1 de Adam Mansour';
-const OPEN = 'Ouvrir le bulletin Trimestre 1 de Adam Mansour';
+const DOWNLOAD = "Télécharger le bulletin Trimestre 1 d'Adam Mansour";
+const OPEN = "Ouvrir le bulletin Trimestre 1 d'Adam Mansour";
 const LINK = 'POST /api/document-links';
 
 const marksOf = (studentId: string, className: string): ChildGrades => ({
@@ -95,6 +95,17 @@ describe('the marks and report cards of a child', () => {
     expect(screen.shows('CP-A')).toBe(false);
     expect(screen.shows('Trimestre 1 (2026-2027)')).toBe(true);
     expect(screen.shows('Semestre 1')).toBe(false);
+  });
+
+  it('say nothing of another child once theirs are opened', async () => {
+    const screen = await openReportCard({ [LINK]: () => json(429, {}) });
+    await screen.press(OPEN);
+    expect(screen.allByRole('alert')).toHaveLength(1);
+
+    await screen.run(() => router.setParams({ id: 'adam-1' }));
+
+    expect(screen.shows('Semestre 1 (2026-2027)')).toBe(true);
+    expect(screen.allByRole('alert')).toHaveLength(0);
   });
 
   it('say so while the school has not issued any report card', async () => {

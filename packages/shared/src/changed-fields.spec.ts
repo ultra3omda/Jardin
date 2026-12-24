@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changedFields, onlyChanged } from './changed-fields';
+import { changedFields, onceSaved, onlyChanged } from './changed-fields';
 
 const OPENED = {
   allergies: 'Arachides',
@@ -34,6 +34,19 @@ describe('changedFields', () => {
   it('keeps apart zero, false and nothing', () => {
     const stored: { hours: number | null; active: boolean | null } = { hours: null, active: null };
     expect(changedFields(stored, { hours: 0, active: false })).toEqual(['hours', 'active']);
+  });
+});
+
+describe('onceSaved', () => {
+  it('shows what is kept now, with what was typed since it was sent', () => {
+    const sent = { firstName: ' Amira', lastName: 'Ben Ali', phone: '' };
+    const kept = { firstName: 'Amira', lastName: 'Ben Ali Trabelsi', phone: '' };
+
+    expect(onceSaved(kept, sent, sent)).toEqual(kept);
+    expect(onceSaved(kept, sent, { ...sent, phone: '22 333 444' })).toEqual({
+      ...kept,
+      phone: '22 333 444',
+    });
   });
 });
 

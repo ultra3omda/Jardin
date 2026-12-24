@@ -13,7 +13,7 @@ export const SECTION_PAGES = {
   contentStyle: { backgroundColor: colors.paper[50] },
 };
 
-/** The bar at the top of a page: its name, and the way back to the page before it. */
+/** The bar at the top of a page: its name, and the way back. */
 export function pageHeader(title: string) {
   return {
     title,
@@ -21,19 +21,24 @@ export function pageHeader(title: string) {
     headerTintColor: colors.ink[900],
     headerStyle: { backgroundColor: colors.surface },
     headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
-    // The system draws the one of a phone. In a browser, the navigation names its own in English.
-    headerLeft:
-      Platform.OS === 'web'
-        ? ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack ? <WayBack /> : null)
-        : undefined,
+    // Between the pages of a section, the system draws the one of a phone. It draws none on the
+    // first page, which another section led to, and a browser names its own in English.
+    headerLeft: ({ canGoBack }: { canGoBack?: boolean }) =>
+      canGoBack && Platform.OS !== 'web' ? null : <WayBack />,
   };
+}
+
+/** Nothing is behind a page opened by its address: it leads to the first screen. */
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/(app)/dashboard');
 }
 
 function WayBack() {
   const { t } = useTranslation();
   return (
     <Pressable
-      onPress={() => router.back()}
+      onPress={goBack}
       accessibilityRole="button"
       accessibilityLabel={t('common.back')}
       style={{ marginStart: 6, padding: 10 }}

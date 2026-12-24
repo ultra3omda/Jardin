@@ -12,7 +12,6 @@ import { router } from 'expo-router';
 import DashboardScreen from '@/app/(app)/dashboard';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { AuthTenant, UserRole } from '@/lib/auth/types';
-import { formatAmount } from '@/lib/school/money';
 
 import { overviewOf, REGISTER_CALLED } from './support/dashboard-answer';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
@@ -40,7 +39,10 @@ async function openFor(
 }
 
 /** The cards of figures, as a screen reader says them. */
-const cards = () => buttonNames().filter((name) => name.includes(' : '));
+const cards = () =>
+  buttonNames()
+    .map((name) => name.replace(/\s/g, ' '))
+    .filter((name) => name.includes(' : '));
 
 describe('the direction of a primary school', () => {
   it('reads the school in four cards, each with what it is about', async () => {
@@ -54,8 +56,8 @@ describe('the direction of a primary school', () => {
 
     expect(cards()).toEqual([
       'Élèves : 60, 3 classes',
-      'Présence aujourd’hui : 93 %, Appel fait dans 2 classes sur 3',
-      `Factures en retard : 3, ${formatAmount(450.5)} à recouvrer`,
+      "Présence aujourd'hui : 93 %, Appel fait dans 2 classes sur 3",
+      'Factures en retard : 3, 450,500 TND à recouvrer',
       'Moyenne générale : 13,46, Trimestre 1',
     ]);
   });
@@ -65,8 +67,8 @@ describe('the direction of a primary school', () => {
 
     expect(cards()).toEqual([
       'Élèves : 60, 3 classes',
-      'Présence aujourd’hui : Appel non fait',
-      'Factures en retard : 0, Aucune échéance dépassée',
+      "Présence aujourd'hui : Appel non fait",
+      'Factures en retard : 0, Aucune facture en retard',
       'Moyenne générale : Aucune période en cours',
     ]);
     expect(texts().filter((text) => text.includes('—'))).toEqual([]);
@@ -99,10 +101,17 @@ describe('the direction of a primary school', () => {
     );
   });
 
+  it('is told how many more are missing than those who are named', async () => {
+    const todayAttendance = { present: 30, absent: 5, late: 1, excused: 1 };
+    await openFor('SCHOOL_ADMIN', { ...REGISTER_CALLED, todayAttendance });
+
+    expect(texts()).toContain('Et 3 autres élèves.');
+  });
+
   it('is told that nobody called the register, rather than that nobody came', async () => {
     await openFor('SCHOOL_ADMIN', { totalStudents: 60, classesCount: 3 });
 
-    expect(texts()).toContain('L’appel n’est pas encore fait aujourd’hui.');
+    expect(texts()).toContain("L'appel n'est pas encore fait aujourd'hui.");
     expect(texts()).not.toContain('Présents');
   });
 });
@@ -144,7 +153,7 @@ describe('a school with nursery classes', () => {
     await openFor('TEACHER', DAY, NURSERY);
 
     expect(cards()).toEqual([
-      'Mes enfants : 60, 3 groupes',
+      'Enfants de mes groupes : 60, 3 groupes',
       'Enfants présents : 37, sur 60 enfants',
       'Journaux remplis : 14, sur 60 enfants',
     ]);
@@ -162,7 +171,7 @@ it('shows a teacher the marks that are waited for and the lessons of the day', a
   expect(cards()).toEqual([
     'Mes élèves : 24, 1 classe',
     'Évaluations à noter : 2, Il y manque des notes',
-    'Cours aujourd’hui : 4',
+    "Cours aujourd'hui : 4",
   ]);
 });
 
@@ -175,10 +184,10 @@ it('shows the staff what they run, and nothing about money or marks', async () =
   });
 
   expect(cards()).toEqual([
-    'Repas réservés : 41, pour aujourd’hui',
+    "Repas réservés : 41, pour aujourd'hui",
     'Lignes de bus : 2, en service',
   ]);
-  expect(texts()).toEqual(expect.arrayContaining(['Passages à l’infirmerie', '1']));
+  expect(texts()).toEqual(expect.arrayContaining(["Passages à l'infirmerie", '1']));
   expect(texts().filter((text) => /facture|paiement|moyenne/i.test(text))).toEqual([]);
 });
 

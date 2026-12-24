@@ -25,6 +25,11 @@ export async function openPage(page: Page, path: string, title: string): Promise
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible({
     timeout: FIRST_PAGE_TIMEOUT_MS,
   });
+  await expectLoaded(page);
+}
+
+/** Nothing is still on its way, and nothing offers to be asked for again. */
+export async function expectLoaded(page: Page): Promise<void> {
   await expect(page.getByRole('main').locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: fr.common.retry })).toHaveCount(0);
 }

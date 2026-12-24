@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
 import { HR_KEY } from '@/lib/api/hr';
 import { DIRECTORY_KEY, type DirectoryKind, type StaffUser } from '@/lib/api/staff';
+import { emailText } from '@/lib/email-text';
 
 /** Somebody who has, or had, access to the school. */
 export function AccountRow({ kind, account }: { kind: DirectoryKind; account: StaffUser }) {
@@ -32,7 +34,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
           <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-            {account.email}
+            {emailText(account.email, t)}
           </Text>
           {isClosed ? <ClosedAccountBadge /> : null}
         </View>
@@ -47,7 +49,7 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
       <Refusal error={change.error} />
       <ConfirmDialog
         visible={isAsking}
-        title={t('accounts.closeQuestion', { name })}
+        title={t('accounts.closeQuestion', whose(name))}
         message={t(`accounts.closeText.${kind}`)}
         confirmLabel={t('accounts.close')}
         destructive

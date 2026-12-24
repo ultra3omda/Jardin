@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
   openReportCard,
@@ -86,7 +87,7 @@ function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildB
         accessibilityRole="button"
         accessibilityLabel={t(isSaved ? 'reportCards.downloadOf' : 'reportCards.openOf', {
           term: gradePeriodName,
-          name: child.studentName,
+          ...whose(child.studentName),
         })}
         aria-busy={opening.isPending}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}

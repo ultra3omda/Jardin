@@ -1,98 +1,101 @@
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
+import type { ParseKeys } from 'i18next';
 
+import { colors } from '@klasso/ui-mobile';
 import type { TenantType } from '@/lib/auth/types';
 
 export interface FamilyShortcut {
   route: string;
-  label: string;
+  /** Where its name is, among the texts of the app: most of them bear the title of their screen. */
+  label: ParseKeys;
   icon: ComponentProps<typeof Ionicons>['name'];
   color: string;
 }
 
 const MARKS: FamilyShortcut = {
   route: '/(app)/pedagogy',
-  label: 'Notes',
+  label: 'home.shortcuts.marks',
   icon: 'ribbon-outline',
-  color: '#22c55e',
+  color: colors.status.success500,
 };
 const HOMEWORK: FamilyShortcut = {
   route: '/(app)/parent/homework',
-  label: 'Devoirs',
+  label: 'homework.title',
   icon: 'reader-outline',
-  color: '#8b5cf6',
+  color: colors.grape[500],
 };
 const SCHEDULE: FamilyShortcut = {
   route: '/(app)/parent/schedule',
-  label: 'Emploi du temps',
+  label: 'schedule.title',
   icon: 'calendar-outline',
-  color: '#3b82f6',
+  color: colors.status.info500,
 };
 const ATTENDANCE: FamilyShortcut = {
   route: '/(app)/parent/attendance',
-  label: 'Présences',
+  label: 'home.shortcuts.attendance',
   icon: 'checkbox-outline',
-  color: '#22c55e',
+  color: colors.status.success500,
 };
 const DISCIPLINE: FamilyShortcut = {
   route: '/(app)/parent/discipline',
-  label: 'Discipline',
+  label: 'discipline.title',
   icon: 'warning-outline',
-  color: '#ef4444',
+  color: colors.status.danger500,
 };
 const HEALTH: FamilyShortcut = {
   route: '/(app)/parent/health',
-  label: 'Santé',
+  label: 'health.title',
   icon: 'medkit-outline',
-  color: '#ef4444',
+  color: colors.status.danger500,
 };
 const OBSERVATIONS: FamilyShortcut = {
   route: '/(app)/parent/observations',
-  label: 'Observations',
+  label: 'observations.title',
   icon: 'eye-outline',
-  color: '#671bf0',
+  color: colors.grape[600],
 };
 const CANTEEN: FamilyShortcut = {
   route: '/(app)/parent/canteen',
-  label: 'Cantine',
+  label: 'canteen.title',
   icon: 'restaurant-outline',
-  color: '#02a896',
+  color: colors.teal[600],
 };
 const ACTIVITIES: FamilyShortcut = {
   route: '/(app)/parent/activities',
-  label: 'Activités',
+  label: 'activities.title',
   icon: 'color-palette-outline',
-  color: '#f08d00',
+  color: colors.gold[600],
 };
 const APPOINTMENTS: FamilyShortcut = {
   route: '/(app)/parent/appointments',
-  label: 'Rendez-vous',
+  label: 'appointments.title',
   icon: 'calendar-outline',
-  color: '#02a896',
+  color: colors.teal[600],
 };
 const CALENDAR: FamilyShortcut = {
   route: '/(app)/parent/calendar',
-  label: 'Calendrier',
+  label: 'calendar.title',
   icon: 'calendar-number-outline',
-  color: '#671bf0',
+  color: colors.grape[600],
 };
 const PAYMENTS: FamilyShortcut = {
   route: '/(app)/parent/payments',
-  label: 'Paiements',
+  label: 'payments.title',
   icon: 'card-outline',
-  color: '#14b8a6',
+  color: colors.teal[600],
 };
 const JOURNAL: FamilyShortcut = {
   route: '/(app)/life',
-  label: 'Journal',
+  label: 'journal.title',
   icon: 'book-outline',
-  color: '#f59e0b',
+  color: colors.gold[500],
 };
 const MESSAGES: FamilyShortcut = {
   route: '/(app)/messages',
-  label: 'Messages',
+  label: 'conversations.title',
   icon: 'chatbubbles-outline',
-  color: '#ec4899',
+  color: colors.ambre[500],
 };
 
 const TO_A_PUPIL = [

@@ -39,7 +39,7 @@
   "main": "Principal",
   "choicesNotLoaded": "{schoolType, select, kindergarten {No se ha podido cargar la lista de educadores y actividades.} other {No se ha podido cargar la lista de profesores y asignaturas.}}",
   "noSubject": "No hay ninguna asignatura definida para este nivel.",
-  "leaveQuestion": "¿Quitar a {name} de {className}?",
+  "leaveQuestion": "{schoolType, select, kindergarten {¿Quitar a {name} del grupo {className}?} other {¿Quitar a {name} de la clase {className}?}}",
   "leaveText": "{schoolType, select, kindergarten {La asignación «{subject}» termina. Las actividades ya colocadas siguen en el horario.} other {La asignación «{subject}» termina. Las sesiones ya colocadas siguen en el horario.}}",
   "left": "{name} ya no tiene esta asignación."
 }

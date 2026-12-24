@@ -59,6 +59,7 @@ export default function StudentDetailScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isAdmin = useAuthStore((st) => st.user?.role) === 'SCHOOL_ADMIN';
+  const isNursery = useAuthStore((st) => st.tenant?.type) === 'KINDERGARTEN';
   const {
     data: student,
     isLoading,
@@ -129,12 +130,14 @@ export default function StudentDetailScreen() {
 
       {student.medicalNotes ? <MedicalNotes text={student.medicalNotes} /> : null}
 
-      <Button
-        label={t('students.seeMarks')}
-        onPress={() =>
-          router.push({ pathname: '/(app)/bulletin/[id]', params: { id: student.id, name } })
-        }
-      />
+      {isNursery ? null : (
+        <Button
+          label={t('students.seeMarks')}
+          onPress={() =>
+            router.push({ pathname: '/(app)/bulletin/[id]', params: { id: student.id, name } })
+          }
+        />
+      )}
     </ScrollView>
   );
 }

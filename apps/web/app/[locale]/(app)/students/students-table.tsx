@@ -1,17 +1,19 @@
 'use client';
 
 import {
+  clearSelection,
   isAllSelected,
   isStudentSelected,
   selectAllStudents,
-  clearSelection,
-  toggleStudent,
   type StudentSelection,
+  toggleStudent,
+  whose,
 } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { StudentAvatar } from '@/components/students/student-avatar';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import type { StudentSummary } from '@/lib/api/students';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -33,16 +35,14 @@ const CELL = 'px-4 py-3 text-sm';
 export function StudentsTable({ students, ...options }: Props) {
   const t = useSchoolTexts('students');
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
-      <table className="min-w-full divide-y divide-border" aria-label={t('list')}>
-        <TableHead pageIds={students.map((s) => s.id)} {...options} />
-        <tbody className="divide-y divide-border">
-          {students.map((student) => (
-            <StudentRow key={student.id} student={student} {...options} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <WideTable label={t('list')} className="divide-y divide-border">
+      <TableHead pageIds={students.map((s) => s.id)} {...options} />
+      <tbody className="divide-y divide-border">
+        {students.map((student) => (
+          <StudentRow key={student.id} student={student} {...options} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 
@@ -140,7 +140,7 @@ function StudentRow(props: Options & { student: StudentSummary }) {
           <Link
             href={`/students/${student.id}`}
             className="text-sm font-medium text-primary hover:underline"
-            aria-label={t('openNamed', { name })}
+            aria-label={t('openNamed', whose(name))}
           >
             {t('open')}
           </Link>

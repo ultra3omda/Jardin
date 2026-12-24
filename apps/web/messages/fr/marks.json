@@ -13,7 +13,7 @@
   "entryIntro": "Choisissez une classe pour saisir ou consulter ses notes.",
   "noClassForTeacher": "La direction ne vous a pas encore confié de classe.",
   "noClassForDirection": "Créez une classe pour commencer la saisie des notes.",
-  "of": "Notes de {name}",
+  "of": "Notes {ofName}",
   "classNotLoaded": "Impossible de charger les notes de cette classe.",
   "closedTerm": "Cette période est clôturée : ses notes ne sont plus modifiables. La direction peut la rouvrir dans Paramètres, Périodes.",
   "readOnly": "Vous pouvez lire ces notes, sans les modifier.",
@@ -25,7 +25,7 @@
   "termsByDirection": "La direction les crée dans Paramètres, Périodes.",
   "notSavedCount": "{count, plural, one {{count} note n'est pas enregistrée.} other {{count} notes ne sont pas enregistrées.}}",
   "outOf": "Note sur {scale}",
-  "ofPupil": "Note de {name}",
+  "ofPupil": "Note {ofName}",
   "leftClass": "A quitté la classe",
   "problem": {
     "notNumber": "Non enregistrée : tapez un nombre, par exemple {example}.",
@@ -35,7 +35,7 @@
     "notRemoved": "Non supprimée. {reason}"
   },
   "remove": "Supprimer la note",
-  "removeQuestion": "Supprimer la note de {name} ?",
+  "removeQuestion": "Supprimer la note {ofName} ?",
   "removeText": "La note {mark} ne comptera plus dans la moyenne.",
   "removeSentText": "Elle ne comptera plus dans la moyenne.",
   "removeLeaverText": "Cet élève a quitté la classe : sa note ne pourra plus être ressaisie.",

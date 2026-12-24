@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { listActivityPeople, type ActivityFilters } from '@/lib/api/school-activity';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 const KINDS = ['SCHOOL_ADMIN', 'TEACHER', 'STAFF', 'PARENT'] as const;
 
@@ -88,11 +89,12 @@ function PersonFilter({ value, onPick }: FilterProps) {
 
 function ActionFilter({ value, onPick }: FilterProps) {
   const t = useSchoolTexts('activityJournal');
+  const isNursery = useIsKindergarten();
   return (
     <FormField label={t('action')}>
       <SelectBox value={value} onChange={(event) => onPick(event.target.value)}>
         <option value="">{t('allActions')}</option>
-        {actionGroups(t).map(({ label, beginning, actions }) => (
+        {actionGroups(t, isNursery).map(({ label, beginning, actions }) => (
           <optgroup key={beginning} label={label}>
             {actions.length > 1 && (
               <option value={beginning}>{t('allOf', { subject: label })}</option>

@@ -18,13 +18,19 @@ interface LeaveQuestionProps {
  * Asks before what is not saved is lost: with the arrow of the bar, the gesture, the button of
  * the phone or "Annuler". A page that leads elsewhere once it is saved goes there without a
  * question. The back button of a browser is not held: the navigation only hears of it afterwards.
+ * Behind another page, it stays as it is without a question: nobody is there to answer.
  */
 export function LeaveQuestion({ isUnsaved, isSaving = false }: LeaveQuestionProps) {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const [exit, setExit] = useState<NavigationAction | null>(null);
   const isLate = useIsLate(exit !== null && isSaving);
-  usePreventRemove(isUnsaved, ({ data }) => setExit(data.action));
+  usePreventRemove(isUnsaved, ({ data }) => {
+    if (navigation.isFocused()) setExit(data.action);
+  });
+
+  // Somebody who opened another page in the meantime no longer waits to leave this one.
+  useEffect(() => navigation.addListener('blur', () => setExit(null)), [navigation]);
 
   useEffect(() => {
     if (exit && !isUnsaved) navigation.dispatch(exit);

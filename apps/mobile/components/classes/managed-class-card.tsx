@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { CLASSES_KEYS, deleteClass, type ClassSummary } from '@/lib/api/classes';
@@ -58,7 +59,7 @@ export function ManagedClassCard({ schoolClass, onAssign, onSchedule }: ManagedC
       />
       <CardButton
         label={t('schedule.title')}
-        name={t('schedule.of', { name })}
+        name={t('schedule.of', whose(name))}
         onPress={onSchedule}
       />
       <ConfirmDialog

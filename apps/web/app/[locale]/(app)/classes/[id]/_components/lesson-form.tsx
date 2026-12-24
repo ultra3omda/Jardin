@@ -17,7 +17,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { say } from '@/lib/validation/say';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -82,7 +82,7 @@ function Fields({ classId, choices, onDone }: FieldsProps) {
   const tField = useSchoolTexts('fields');
   const errorText = useErrorMessage();
   const { weekdayTitle } = useFormats();
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   const add = useAddLesson(classId, onDone);
   const { register, handleSubmit, formState } = useForm<LessonValues>({
     resolver: useSchemaResolver(lessonSchema),
@@ -167,7 +167,7 @@ function SubjectField({ subjects, field, error }: SubjectFieldProps) {
   const t = useTranslations('schedule');
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
-  const { isKindergarten } = useSchoolTerms();
+  const isKindergarten = useIsKindergarten();
   const suggestions = useId();
   if (!isKindergarten) {
     return (

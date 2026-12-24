@@ -25,6 +25,8 @@ export interface Tenant {
 export * from './named-refusals';
 export * from './refusals';
 export * from './reserved-slugs';
+export * from './school-code';
+export * from './undeliverable-address';
 
 // ============================================================================
 // I18n
@@ -122,6 +124,12 @@ export * from './resize-image';
 // ============================================================================
 
 export * from './text-search';
+
+// ============================================================================
+// « d'Amine », « de Nour »
+// ============================================================================
+
+export * from './of-name';
 
 // ============================================================================
 // Corriger une fiche sans toucher à ce qu'un autre y écrit entre-temps

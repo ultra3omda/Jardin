@@ -1,3 +1,4 @@
+import { isUndeliverableEmail } from '@ecole-saas/shared';
 import { type Prisma, type Student, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -86,6 +87,10 @@ export function toFile(row: StudentFileRow, access: FileAccess): StudentResponse
   };
 }
 
+/** Empty when an import had to invent the address: nobody can be written to there. */
+export const contactAddress = (address: string): string =>
+  isUndeliverableEmail(address) ? '' : address;
+
 function toSummary(row: StudentListRow): StudentListItemDto {
   return {
     id: row.id,
@@ -101,6 +106,6 @@ function toSummary(row: StudentListRow): StudentListItemDto {
     photoUrl: row.photoUrl,
     status: row.status,
     archivedAt: row.deletedAt?.toISOString() ?? null,
-    parentEmail: row.parentEmail,
+    parentEmail: contactAddress(row.parentEmail),
   };
 }

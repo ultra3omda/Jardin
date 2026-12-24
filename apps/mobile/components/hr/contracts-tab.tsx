@@ -1,5 +1,6 @@
 import { isoDateIn } from '@ecole-saas/shared';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Fab } from '@klasso/ui-mobile';
@@ -14,12 +15,12 @@ import {
   type EmploymentContract,
 } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
-import { countOf } from '@/lib/dashboard/figures';
-import { formatAmount } from '@/lib/school/money';
+import { listOf } from '@/lib/i18n/punctuation';
 import { ContractSheet } from './contract-sheet';
 import { EntryCard } from './entry-card';
-import { CONTRACT_STANDINGS, CONTRACT_TYPE_LABELS } from './labels';
-import { contractDays, hoursText, standingOf, whoseEntry } from './texts';
+import { CONTRACT_COLORS, CONTRACT_STANDINGS, CONTRACT_TYPES, lookOf, nameOf } from './labels';
+import { Remark } from './remark';
+import { contractDays, labelledAmount, standingOf, whoseEntry } from './texts';
 
 /** What the direction is about to do. */
 type Question =
@@ -28,6 +29,7 @@ type Question =
 
 /** The contracts of the teachers and of the rest of the staff. */
 export function ContractsTab() {
+  const { t } = useTranslation();
   const list = useContracts();
   const [question, setQuestion] = useState<Question | null>(null);
 
@@ -35,17 +37,17 @@ export function ContractsTab() {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={(count) => countOf(count, 'contrat', 'contrats')}
-        searchLabel="Rechercher un employé"
+        counted={(count) => t('hr.contracts.count', { count })}
+        searchLabel={t('hr.searchEmployee')}
         empty={{
           icon: 'document-text-outline',
-          title: 'Aucun contrat',
-          description: "Une fiche de paie part du contrat de l'employé : commencez par le créer.",
+          title: t('hr.contracts.none'),
+          description: t('hr.contracts.noneText'),
         }}
-        loadError="Impossible de charger les contrats."
+        loadError={t('hr.contracts.notLoaded')}
         renderItem={(contract) => <ContractCard contract={contract} onAsk={setQuestion} />}
       />
-      <Fab label="Nouveau contrat" extended onPress={() => setQuestion({ kind: 'create' })} />
+      <Fab label={t('hr.contracts.new')} extended onPress={() => setQuestion({ kind: 'create' })} />
       {question ? <Dialogs question={question} onClose={() => setQuestion(null)} /> : null}
     </View>
   );
@@ -57,58 +59,62 @@ interface ContractCardProps {
 }
 
 function ContractCard({ contract, onAsk }: ContractCardProps) {
+  const { t } = useTranslation();
   const { type, baseSalary, currency, weeklyHours, notes } = contract;
-  const days = `${CONTRACT_TYPE_LABELS[type]}, ${contractDays(contract)}`;
+  const which = [nameOf(CONTRACT_TYPES, type), contractDays(contract)];
   const standing = standingOf(contract, isoDateIn(useSchoolTimeZone()));
   return (
     <EntryCard
       title={whoseEntry(contract)}
-      status={CONTRACT_STANDINGS[standing]}
+      status={lookOf(CONTRACT_STANDINGS, CONTRACT_COLORS, standing)}
       lines={[
-        days,
-        `Salaire de base : ${formatAmount(Number(baseSalary), currency)}`,
-        weeklyHours === null ? null : hoursText(weeklyHours),
-        notes && `Notes : ${notes}`,
+        listOf(which),
+        labelledAmount(t('hr.contracts.baseSalary'), baseSalary, currency),
+        weeklyHours === null ? null : t('hr.contracts.hours', { count: weeklyHours }),
       ]}
-      name={`${contract.employeeName}, ${days}`}
+      name={listOf([contract.employeeName, ...which])}
       actions={[
-        { label: 'Modifier', onPress: () => onAsk({ kind: 'edit', contract }) },
+        { label: t('common.edit'), onPress: () => onAsk({ kind: 'edit', contract }) },
         ...(standing === 'RUNNING'
-          ? [{ label: 'Clôturer', onPress: () => onAsk({ kind: 'end', contract }) }]
+          ? [{ label: t('hr.contracts.end'), onPress: () => onAsk({ kind: 'end', contract }) }]
           : []),
         {
-          label: 'Supprimer',
+          label: t('common.delete'),
           isDestructive: true,
           onPress: () => onAsk({ kind: 'delete', contract }),
         },
       ]}
-    />
+    >
+      <Remark label={t('fields.notes')} text={notes} />
+    </EntryCard>
   );
 }
 
 function Dialogs({ question, onClose }: { question: Question; onClose: () => void }) {
+  const { t } = useTranslation();
   if (question.kind === 'create') return <ContractSheet contract={null} onClose={onClose} />;
 
   const { kind, contract } = question;
+  const { id, employeeName: name, type } = contract;
   if (kind === 'edit') return <ContractSheet contract={contract} onClose={onClose} />;
   if (kind === 'end') {
     return (
       <ConfirmedAction
-        title="Clôturer ce contrat ?"
-        message={`${contract.employeeName} : le contrat s'arrête aujourd'hui. Le mois en cours reste payé à partir de ce contrat, les mois suivants ne le seront plus.`}
-        confirmLabel="Clôturer"
-        act={() => endContract(contract.id)}
+        title={t('hr.contracts.endQuestion')}
+        message={t('hr.contracts.endText', { name })}
+        confirmLabel={t('hr.contracts.end')}
+        act={() => endContract(id)}
         outdates={HR_KEY}
-        notDone="Le contrat n'est pas clôturé."
+        notDone={t('hr.contracts.notEnded')}
         onClose={onClose}
       />
     );
   }
   return (
     <DeleteDialog
-      title="Supprimer ce contrat ?"
-      consequence={`${contract.employeeName}, ${CONTRACT_TYPE_LABELS[contract.type]}. À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste.`}
-      remove={() => deleteContract(contract.id)}
+      title={t('hr.contracts.deleteQuestion')}
+      consequence={t('hr.contracts.deleteText', { name, type: nameOf(CONTRACT_TYPES, type) })}
+      remove={() => deleteContract(id)}
       refresh={[HR_KEY]}
       onClose={onClose}
     />

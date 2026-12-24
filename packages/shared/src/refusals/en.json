@@ -86,7 +86,7 @@
   "CLASS_YEAR_LOCKED": "The year of this class can no longer change: it already has assessments or attendance records.",
   "STUDENT_ARCHIVE_FORBIDDEN": "Only the school management can see archived students.",
   "NOTHING_TO_PROMOTE": "There is no student to move in the classes you chose. Go back and choose others.",
-  "SAME_SCHOOL_YEAR": "The year the students leave and the year they go to must be different.",
+  "SAME_SCHOOL_YEAR": "The year you move from and the year you move to must be different.",
   "TARGET_CLASS_NOT_FOUND": "One of the target classes no longer exists. No student has moved: go back and choose another one.",
   "PROMOTION_NOT_FOUND": "This class promotion cannot be found. Refresh the page.",
   "PROMOTION_ALREADY_UNDONE": "This class promotion has already been undone.",

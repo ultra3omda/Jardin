@@ -13,6 +13,10 @@ export const RIM = anAccount('rim', 'Rim', { role: 'TEACHER', ...closed });
 const ofSalma = { userId: 'salma', employeeName: 'Salma Gharbi', employeeActive: true };
 export const ofRim = { userId: 'rim', employeeName: 'Rim Gharbi', employeeActive: false };
 
+/** The same two, to read these screens in Arabic: she works at the school, he has left. */
+export const ofLeila = { userId: 'leila', employeeName: 'ليلى منصور', employeeActive: true };
+export const ofSami = { userId: 'sami', employeeName: 'سامي منصور', employeeActive: false };
+
 export function aContract(overrides: Partial<EmploymentContract> = {}): EmploymentContract {
   return {
     id: 'contract-1',

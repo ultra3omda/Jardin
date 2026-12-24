@@ -27,6 +27,12 @@ export async function open(screen: JSX.Element): Promise<void> {
   await settle();
 }
 
+/** Asks again for what is on the screen, as the app does when it comes back to the front. */
+export async function readAgain(): Promise<void> {
+  await act(async () => client?.invalidateQueries());
+  await settle();
+}
+
 /** Closes the screen, whose texts have to be readable to the end. */
 export async function close(): Promise<void> {
   try {
@@ -156,9 +162,14 @@ export function pictures(): string[] {
     .map(({ props }) => (props.source as { uri: string }).uri);
 }
 
+/** Types in the field with this exact label before an answer arrives: a route calls it. */
+export function typeMeanwhile(label: string, text: string): void {
+  const onChangeText = fieldOf(label).props.onChangeText as (value: string) => void;
+  onChangeText(text);
+}
+
 /** Types in the field with this exact label. */
 export async function type(label: string, text: string): Promise<void> {
-  const onChangeText = fieldOf(label).props.onChangeText as (value: string) => void;
-  await act(async () => onChangeText(text));
+  await act(async () => typeMeanwhile(label, text));
   await settle();
 }

@@ -2,42 +2,37 @@ import { schoolYearOf } from '@ecole-saas/shared';
 
 import type { AttendanceStatus } from '@/components/attendance/attendance-status-badge';
 import type { DashboardOverview, DashboardRegister } from '@/lib/api/dashboard';
-import { averageText } from '@/lib/grades/score-input';
-import { countStudents } from '@/lib/school/count-students';
-import type { SchoolTerms } from '@/lib/school/use-school-terms';
-import { countOf } from '@/lib/ui/count-of';
-import { amountText, formatMoney } from '@/lib/ui/format-money';
 
-const STATUS_WORDS: Record<AttendanceStatus, string> = {
-  PRESENT: 'Présent',
-  ABSENT: 'Absent',
-  LATE: 'Retard',
-  EXCUSED: 'Excusé',
-};
+import type { HomeWords } from './use-home-words';
 
 /** What a card of the first screen says. */
 export interface Figure {
   /** `null` when there is nothing to count yet: the note then takes its place, and says why. */
   value: string | null;
   note?: string;
+  /** Both in one sentence, where one after the other they are not one to who hears them. */
+  said?: string;
 }
 
-type ReadFigure = (overview: DashboardOverview, terms: SchoolTerms) => Figure;
+type ReadFigure = (overview: DashboardOverview, words: HomeWords) => Figure;
 
-const NOT_CALLED: Figure = { value: null, note: 'Appel non fait' };
-const NOT_KNOWN: Figure = { value: null, note: 'Chiffre indisponible' };
+/** Dinars are counted in thousandths. */
+const DINARS = { minimumFractionDigits: 3, maximumFractionDigits: 3 };
 
-function counted(count: number | null, note?: string): Figure {
-  return count === null ? NOT_KNOWN : { value: String(count), note };
+const notCalled = ({ t }: HomeWords): Figure => ({ value: null, note: t('notes.notCalled') });
+const notKnown = ({ t }: HomeWords): Figure => ({ value: null, note: t('notes.notKnown') });
+
+function counted(count: number | null, words: HomeWords, note?: string): Figure {
+  return count === null ? notKnown(words) : { value: words.formats.number(count), note };
 }
 
-const classes = (count: number, terms: SchoolTerms) =>
-  countOf(count, terms.class.toLowerCase(), terms.classes.toLowerCase());
+const pupils: ReadFigure = (overview, words) =>
+  counted(overview.totalStudents, words, classesOfYear(overview, words));
 
 /** In September the classes of the year are often still to be made: `0 classe` would not say it. */
-function classesOfYear({ classesCount, today }: DashboardOverview, terms: SchoolTerms): string {
-  if (classesCount > 0 || !today) return classes(classesCount, terms);
-  return `Pas de ${terms.class.toLowerCase()} en ${schoolYearOf(today)}`;
+function classesOfYear({ classesCount, today }: DashboardOverview, { t }: HomeWords): string {
+  if (classesCount > 0 || !today) return t('notes.classes', { count: classesCount });
+  return t('notes.noClass', { year: schoolYearOf(today) });
 }
 
 const REGISTER: [keyof DashboardRegister, AttendanceStatus][] = [
@@ -48,77 +43,102 @@ const REGISTER: [keyof DashboardRegister, AttendanceStatus][] = [
 ];
 
 /** For the parent of one child a word says more than a number. */
-function childAttendance({
-  presentToday,
-  todayAttendance,
-  totalStudents,
-}: DashboardOverview): Figure {
-  if (presentToday === null) return NOT_CALLED;
+function childAttendance(
+  { presentToday, todayAttendance, totalStudents }: DashboardOverview,
+  words: HomeWords,
+): Figure {
+  const { t, status } = words;
+  if (presentToday === null) return notCalled(words);
   if (totalStudents > 1) {
-    return { value: `${presentToday} sur ${totalStudents}`, note: 'enfants présents' };
+    return {
+      value: t('notes.outOf', { count: presentToday, total: totalStudents }),
+      note: t('notes.childrenPresent'),
+    };
   }
   const marked = REGISTER.find(([column]) => todayAttendance[column]);
-  return marked ? { value: STATUS_WORDS[marked[1]] } : NOT_CALLED;
+  return marked ? { value: status(marked[1]) } : notCalled(words);
 }
 
-function amountDue({ amountDue: due, pendingPayments, overduePayments }: DashboardOverview) {
-  if (due === null) return NOT_KNOWN;
-  if (!pendingPayments) return { value: '0', note: 'Aucune facture à régler' };
-  const late = overduePayments
-    ? `, dont ${countOf(overduePayments, 'facture', 'factures')} en retard`
-    : '';
-  return { value: amountText(due), note: `TND${late}` };
+/** The currency is in the note: next to such a long number, it would come out of the card. */
+function amountDue(
+  { amountDue: due, pendingPayments, overduePayments }: DashboardOverview,
+  words: HomeWords,
+): Figure {
+  const { t, formats } = words;
+  if (due === null) return notKnown(words);
+  if (!pendingPayments) return counted(0, words, t('notes.nothingDue'));
+  const currency = t('notes.currency');
+  const amount = formats.money(due);
+  const value = formats.number(due, DINARS);
+  if (!overduePayments) return { value, note: currency, said: amount };
+  return {
+    value,
+    note: t('notes.currencyLate', { currency, count: overduePayments }),
+    said: t('toDo.amountLate', { amount, count: overduePayments }),
+  };
 }
 
-function average({ averageGrade, averageTerm }: DashboardOverview): Figure {
+function average(
+  { averageGrade, averageTerm }: DashboardOverview,
+  { t, formats }: HomeWords,
+): Figure {
   if (averageGrade !== null) {
-    return { value: averageText(averageGrade), note: averageTerm ?? undefined };
+    return { value: formats.average(averageGrade), note: averageTerm ?? undefined };
   }
-  return { value: null, note: averageTerm ? 'Pas encore de note' : 'Aucune période en cours' };
+  return { value: null, note: averageTerm ? t('notes.noMark') : t('notes.noTerm') };
 }
 
 /**
  * How each figure is read from the answer of the API. A figure without an entry here does not
- * compile, so that no card can be added empty.
+ * compile, so that no card can be added empty. Its name is in `home.figures`.
  */
 export const FIGURES = {
-  pupils: (overview, terms) => counted(overview.totalStudents, classesOfYear(overview, terms)),
-  children: ({ totalStudents }) => counted(totalStudents),
+  pupils,
+  /** The same for somebody who teaches: only theirs are counted. */
+  ownPupils: pupils,
+  children: ({ totalStudents }, words) => counted(totalStudents, words),
 
-  attendance: ({ attendanceRate, classesMarked, classesCount }, terms) =>
+  attendance: ({ attendanceRate, classesMarked, classesCount }, words) =>
     attendanceRate === null
-      ? NOT_CALLED
+      ? notCalled(words)
       : {
-          value: `${attendanceRate} %`,
-          note: `Appel fait dans ${classes(classesMarked, terms)} sur ${classesCount}`,
+          value: words.formats.number(attendanceRate / 100, { style: 'percent' }),
+          note: words.t('notes.calledIn', { count: classesMarked, total: classesCount }),
         },
-  present: ({ presentToday, totalStudents }, terms) =>
+  present: ({ presentToday, totalStudents }, words) =>
     presentToday === null
-      ? NOT_CALLED
-      : counted(presentToday, `sur ${countStudents(totalStudents, terms)}`),
+      ? notCalled(words)
+      : counted(presentToday, words, words.t('notes.ofChildren', { count: totalStudents })),
   childAttendance,
 
   average,
-  newGrades: ({ newGrades }) => counted(newGrades, 'Ces 14 derniers jours'),
-  testsToGrade: ({ evalsToGrade }) =>
-    counted(evalsToGrade, evalsToGrade ? 'Il y manque des notes' : 'Toutes les notes sont saisies'),
-  lessons: ({ todayLessons }) => counted(todayLessons),
+  newGrades: ({ newGrades }, words) => counted(newGrades, words, words.t('notes.lastDays')),
+  testsToGrade: ({ evalsToGrade }, words) =>
+    counted(
+      evalsToGrade,
+      words,
+      evalsToGrade ? words.t('notes.marksMissing') : words.t('notes.marksEntered'),
+    ),
+  lessons: ({ todayLessons }, words) => counted(todayLessons, words),
 
-  journal: ({ journalToday, totalStudents }, terms) =>
-    counted(journalToday, `sur ${countStudents(totalStudents, terms)}`),
-  photos: ({ photosToday }) => counted(photosToday),
-  activities: ({ activitiesToday }) => counted(activitiesToday),
+  journal: ({ journalToday, totalStudents }, words) =>
+    counted(journalToday, words, words.t('notes.ofChildren', { count: totalStudents })),
+  photos: ({ photosToday }, words) => counted(photosToday, words),
+  activities: ({ activitiesToday }, words) => counted(activitiesToday, words),
 
-  overdueInvoices: ({ overduePayments, overdueAmount }) =>
+  overdueInvoices: ({ overduePayments, overdueAmount }, words) =>
     counted(
       overduePayments,
-      overdueAmount ? `${formatMoney(overdueAmount)} à recouvrer` : 'Aucune échéance dépassée',
+      words,
+      overdueAmount
+        ? words.t('notes.toCollect', { amount: words.formats.money(overdueAmount) })
+        : words.t('notes.noneLate'),
     ),
   amountDue,
 
-  meals: ({ canteenToday }) => counted(canteenToday, 'pour aujourd’hui'),
-  buses: ({ busesActive }) => counted(busesActive, 'en service'),
-  infirmary: ({ infirmaryToday }) => counted(infirmaryToday, 'aujourd’hui'),
+  meals: ({ canteenToday }, words) => counted(canteenToday, words, words.t('notes.forToday')),
+  buses: ({ busesActive }, words) => counted(busesActive, words, words.t('notes.running')),
+  infirmary: ({ infirmaryToday }, words) => counted(infirmaryToday, words, words.t('notes.today')),
 } satisfies Record<string, ReadFigure>;
 
 export type FigureId = keyof typeof FIGURES;

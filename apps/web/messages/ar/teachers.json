@@ -9,5 +9,7 @@
   "subjectsOf": "مواد {name}",
   "subjectsText": "حدّد المواد التي يمكن لهذا الشخص تدريسها.",
   "noSubject": "لا توجد مواد في المؤسسة بعد.",
-  "subjectsSaved": "تم حفظ المواد."
+  "subjectsSaved": "تم حفظ المواد.",
+  "saved": "{schoolType, select, kindergarten {تم حفظ بيانات المنشّط.} other {تم حفظ بيانات المعلّم.}}",
+  "notSaved": "{schoolType, select, kindergarten {لم تُحفظ بيانات المنشّط.} other {لم تُحفظ بيانات المعلّم.}}"
 }

@@ -26,7 +26,7 @@
   "nobodyYet": "لا يوجد بعد من يمكن مراسلته",
   "nobodyYetText": "سيظهر هنا من يمكنك مراسلتهم.",
   "writeTo": "مراسلة {{name}}",
-  "parentOf": "وليّ {{names}}",
+  "parentOf": "وليّ {{name}}",
   "messagesNotLoaded": "تعذّر تحميل الرسائل.",
   "loadingMessages": "جارٍ تحميل الرسائل",
   "noMessage": "لا توجد رسائل. ابدأ المحادثة.",

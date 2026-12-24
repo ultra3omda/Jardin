@@ -11,6 +11,7 @@ import {
   type EmploymentContract,
 } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import i18n from '@/lib/i18n';
 import { amountProblem, dayProblem, hasProblem, lastDayProblem } from './form-checks';
 
 const WEEKLY_HOURS = { min: 1, max: 80 };
@@ -39,15 +40,14 @@ function textsOf(contract: EmploymentContract | null): ContractTexts {
 }
 
 function problemsOf({ userId, baseSalary, startDate, endDate, weeklyHours }: ContractTexts) {
-  const { min, max } = WEEKLY_HOURS;
   const hours = Number(weeklyHours);
-  const isOutOfRange = weeklyHours !== '' && (hours < min || hours > max);
+  const isOutOfRange = weeklyHours !== '' && (hours < WEEKLY_HOURS.min || hours > WEEKLY_HOURS.max);
   return {
-    userId: userId ? undefined : 'Choisissez un employé.',
-    baseSalary: amountProblem(baseSalary, 'Indiquez le salaire de base.'),
+    userId: userId ? undefined : i18n.t('hr.problems.employee'),
+    baseSalary: amountProblem(baseSalary, i18n.t('hr.problems.baseSalary')),
     startDate: dayProblem(startDate),
     endDate: endDate ? lastDayProblem(startDate, endDate) : undefined,
-    weeklyHours: isOutOfRange ? `Entre ${min} et ${max} heures.` : undefined,
+    weeklyHours: isOutOfRange ? i18n.t('hr.problems.hours', WEEKLY_HOURS) : undefined,
   };
 }
 

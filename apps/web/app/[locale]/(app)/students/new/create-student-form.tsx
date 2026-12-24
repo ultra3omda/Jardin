@@ -11,6 +11,7 @@ import {
   type DefaultValues,
 } from 'react-hook-form';
 
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { FormField } from '@/components/crud/form-page';
 import { ComboPicker } from '@/components/pickers/combo-picker';
 import { RelationOptions } from '@/components/students/relation-options';
@@ -172,6 +173,7 @@ function FamilyCard() {
 function ParentField() {
   const t = useTranslations('students');
   const tCommon = useTranslations('common');
+  const emailText = useEmailText();
   const { data, isLoading, isError, refetch } = useResource(['parents', 'options'], listParents);
   const { field, fieldState } = useController<CreateStudentFormValues, 'parentEmail'>({
     name: 'parentEmail',
@@ -192,7 +194,7 @@ function ParentField() {
           options={accounts.map((p) => ({
             value: p.email,
             label: `${p.firstName} ${p.lastName}`,
-            hint: p.email,
+            hint: emailText(p.email),
           }))}
         />
       </FormField>

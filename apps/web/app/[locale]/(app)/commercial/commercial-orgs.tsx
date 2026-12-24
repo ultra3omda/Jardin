@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -11,6 +12,7 @@ import { DirectionBadge, directionState } from '@/components/admin/school-direct
 import { ContractDialog } from '@/components/commercial/contract-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import {
   listOrganizations,
@@ -68,7 +70,7 @@ export function CommercialOrgsList() {
       {task?.kind === 'invitation' && (
         <InviteDirectorDialog
           title={tSchools('invitation.sendAgain')}
-          description={t('checkAddress', { name: task.organization.name })}
+          description={t('checkAddress', whose(task.organization.name))}
           email={task.organization.invitedEmail}
           send={(email) =>
             resendOrganizationInvite(requireToken(accessToken), task.organization.id, email)
@@ -91,26 +93,24 @@ function OrganizationsTable({ organizations, onTask }: OrganizationsTableProps) 
   const tSchools = useTranslations('schools');
   const tCommon = useTranslations('common');
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
-      <table className="min-w-full divide-y divide-border">
-        <thead className="bg-muted/50">
-          <tr>
-            <Th>{tSchools('school')}</Th>
-            <Th>{t('state')}</Th>
-            <Th>{tSchools('direction.title')}</Th>
-            <Th>{t('contracts')}</Th>
-            <Th>
-              <span className="sr-only">{tCommon('actions')}</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {organizations.map((organization) => (
-            <OrganizationRow key={organization.id} organization={organization} onTask={onTask} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <WideTable label={t('title')} className="divide-y divide-border">
+      <thead className="bg-muted/50">
+        <tr>
+          <Th>{tSchools('school')}</Th>
+          <Th>{t('state')}</Th>
+          <Th>{tSchools('direction.title')}</Th>
+          <Th>{t('contracts')}</Th>
+          <Th>
+            <span className="sr-only">{tCommon('actions')}</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {organizations.map((organization) => (
+          <OrganizationRow key={organization.id} organization={organization} onTask={onTask} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { newPayslipSchema, type NewPayslipValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface PayslipGenerateFormProps {
   /** The month proposed first: `2026-12`. */
@@ -40,8 +41,10 @@ export function PayslipGenerateForm({
   onSubmit,
   onCancel,
 }: PayslipGenerateFormProps) {
+  const t = useTranslations('hr');
+  const tCommon = useTranslations('common');
   const form = useForm<NewPayslipValues>({
-    resolver: zodResolver(newPayslipSchema),
+    resolver: useSchemaResolver(newPayslipSchema(useTranslations('hr.problems'))),
     defaultValues: { period, userId: '' },
   });
   const former = formerOf(form.watch('period'));
@@ -62,7 +65,7 @@ export function PayslipGenerateForm({
           name="period"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Mois</FormLabel>
+              <FormLabel>{t('payslips.month')}</FormLabel>
               <FormControl>
                 <Input
                   type="month"
@@ -80,7 +83,7 @@ export function PayslipGenerateForm({
           name="userId"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Employé</FormLabel>
+              <FormLabel>{t('employee')}</FormLabel>
               <FormControl>
                 <EmployeeSelect employees={employees} former={former} {...field} />
               </FormControl>
@@ -88,17 +91,14 @@ export function PayslipGenerateForm({
             </FormItem>
           )}
         />
-        <p className="text-sm text-muted-foreground">
-          La fiche part du salaire de base du contrat en vigueur ce mois-là. Vous ajoutez ensuite
-          les gains et les retenues.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('payslips.fromContract')}</p>
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Veuillez patienter…' : 'Générer'}
+            {pending ? tCommon('pleaseWait') : t('payslips.generate')}
           </Button>
         </ModalActions>
       </form>

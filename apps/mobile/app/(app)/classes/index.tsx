@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { whose } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
 import { StatusChip } from '@/components/school-life/status-chip';
@@ -36,6 +37,7 @@ export default function ClassesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
+  const isNursery = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const isDirection = role === 'SCHOOL_ADMIN';
   const isTeacher = role === 'TEACHER';
   const whose = isTeacher ? 'mine' : isDirection ? 'all' : 'ofChildren';
@@ -55,7 +57,7 @@ export default function ClassesScreen() {
         {t(`classes.${whose}`)}
       </Text>
 
-      {isTeacher || isDirection ? (
+      {(isTeacher || isDirection) && !isNursery ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
           <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
           <Shortcut
@@ -213,7 +215,7 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
       <Pressable
         onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
         accessibilityRole="button"
-        accessibilityLabel={t('rollCall.of', { name })}
+        accessibilityLabel={t('rollCall.of', whose(name))}
         style={{
           marginTop: 12,
           paddingVertical: 10,

@@ -35,6 +35,16 @@ function school(routes: Routes = {}): SentRequest[] {
   });
 }
 
+it('says that somebody has no address, rather than show the one an import had to invent', async () => {
+  const sami = anAccount('sami', 'Sami', { role: 'STAFF', email: 'sami@ecole.invalid' });
+  school({ [`GET ${ACCOUNTS}`]: () => allOf(sami) });
+  await openStaff();
+
+  const row = within(screen.getByRole('row', { name: /Sami/ }));
+  expect(row.getByText("Pas d'adresse e-mail")).toBeInTheDocument();
+  expect(row.queryByText(/invalid/)).toBeNull();
+});
+
 async function openStaff() {
   const user = userEvent.setup();
   goTo('/fr/hr');
@@ -108,6 +118,24 @@ describe('the accounts of the staff', () => {
     ]);
   });
 
+  it('can be corrected without an address, when an import had none to give', async () => {
+    const sami = anAccount('sami', 'Sami', { role: 'STAFF', email: 'sami@ecole.invalid' });
+    const sent = school({
+      [`GET ${ACCOUNTS}`]: () => allOf(sami),
+      [`PATCH ${ACCOUNTS}/sami`]: () => sami,
+    });
+    const user = await openStaff();
+
+    await user.click(inRow('Sami', 'Modifier'));
+    expect(inWindow().getByLabelText('E-mail')).toHaveValue('');
+    expect(inWindow().getByText(/pas encore d'adresse e-mail/)).toBeInTheDocument();
+    await user.type(inWindow().getByLabelText('Nom'), ' Trabelsi');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(toasts()).toEqual(['Employé enregistré.']));
+    expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/sami`, { lastName: 'Gharbi Trabelsi' }]]);
+  });
+
   it('keep what was typed when the address is taken, and say so in the window', async () => {
     school({ [`PATCH ${ACCOUNTS}/amine`]: () => refuseWith(409, 'EMAIL_ALREADY_USED') });
     const user = await openStaff();
@@ -135,11 +163,11 @@ describe('closing the account of an employee', () => {
 
     await user.click(inRow('Amine', 'Désactiver'));
     const question = screen.getByRole('dialog', {
-      name: 'Désactiver le compte d’Amine Gharbi ?',
+      name: "Désactiver le compte d'Amine Gharbi ?",
     });
     await waitFor(() => {
       expect(question).toHaveAccessibleDescription(
-        /CDI commencé le 01\/09\/2026 s’arrête aujourd’hui/,
+        /CDI commencé le 01\/09\/2026 s'arrête aujourd'hui/,
       );
       expect(question).toHaveAccessibleDescription(
         /congé du 04\/01\/2027 au 06\/01\/2027 est retirée/,
@@ -158,7 +186,7 @@ describe('closing the account of an employee', () => {
     );
 
     await user.click(within(question).getByRole('button', { name: 'Désactiver' }));
-    await waitFor(() => expect(toasts()).toEqual(['Le compte d’Amine Gharbi est désactivé.']));
+    await waitFor(() => expect(toasts()).toEqual(["Le compte d'Amine Gharbi est désactivé."]));
     expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/amine`, { isActive: false }]]);
   });
 
@@ -197,7 +225,7 @@ describe('closing the account of an employee', () => {
     await user.click(inRow('Amine', 'Désactiver'));
 
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      /Ses contrats en cours s’arrêtent aujourd’hui et ses demandes de congé en attente sont retirées/,
+      /Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées/,
     );
   });
 });

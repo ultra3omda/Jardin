@@ -3,7 +3,7 @@
   "notLoaded": "Impossible de charger l'emploi du temps.",
   "noClass": "Pas encore dans une classe.",
   "notWritten": "L'emploi du temps n'est pas encore renseigné.",
-  "of": "Emploi du temps de {{name}}",
+  "of": "Emploi du temps {{ofName}}",
   "mine": "Mon emploi du temps",
   "noLesson": "Aucun créneau",
   "noLessonMine": "Aucun créneau ne vous est affecté pour l'instant.",

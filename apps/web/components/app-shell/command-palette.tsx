@@ -1,17 +1,18 @@
 'use client';
 
 import { Search, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 import { useModalDialog } from '@/components/ui/use-modal-dialog';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { filterCommands, type Command } from '@/lib/nav/commands';
 import { useStudentCommands, type StudentCommands } from '@/lib/nav/use-student-commands';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { cn } from '@/lib/utils';
 
 /** What the search finds, in the words of the school. */
 export function useSearchLabel(): string {
-  return `Rechercher une page ou un ${useSchoolTerms().student.toLowerCase()}`;
+  return useSchoolTexts('shell.search')('label');
 }
 
 interface Props {
@@ -29,6 +30,8 @@ export function CommandPalette({ open, ...props }: Props) {
 }
 
 function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
+  const t = useTranslations('shell.search');
+  const tCommon = useTranslations('common');
   const id = useId();
   const boxRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -64,7 +67,7 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
   return (
     <dialog
       {...dialogProps}
-      aria-label="Recherche"
+      aria-label={t('title')}
       className="fixed inset-0 !m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-black/40 p-4 text-foreground backdrop:bg-transparent open:flex sm:pt-[12vh]"
     >
       <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
@@ -92,7 +95,7 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer la recherche"
+            aria-label={t('close')}
             className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-500 hover:text-ink-900"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -101,7 +104,7 @@ function OpenPalette({ commands, onClose, onNavigate }: Omit<Props, 'open'>) {
         <ul
           id={`${id}-list`}
           role="listbox"
-          aria-label="Résultats"
+          aria-label={tCommon('resultList')}
           className={cn(
             'min-h-0 overflow-y-auto py-2 sm:max-h-80',
             results.length === 0 && 'hidden',
@@ -155,29 +158,30 @@ interface SearchStatusProps {
 
 /** What the list does not say by itself. The number of results is for screen readers only. */
 function SearchStatus({ count, query, students, onRetry }: SearchStatusProps) {
-  const who = useSchoolTerms().students.toLowerCase();
-  const message = searchMessage(count, query, students, who);
+  const t = useTranslations('common');
+  const message = useSearchMessage(count, query, students);
   return (
     <div className={message ? 'px-4 py-3 text-sm text-ink-500' : 'sr-only'}>
       <p role="status" className="break-words">
-        {message ?? `${count} résultat${count > 1 ? 's' : ''}`}
+        {message ?? t('results', { count })}
       </p>
       {students.failed && (
         <button type="button" onClick={onRetry} className="font-medium text-navy-900 underline">
-          Réessayer
+          {t('retry')}
         </button>
       )}
     </div>
   );
 }
 
-function searchMessage(
+function useSearchMessage(
   count: number,
   query: string,
   students: StudentCommands,
-  who: string,
 ): string | undefined {
-  if (students.loading) return `Recherche des ${who}…`;
-  if (students.failed) return `Les ${who} n'ont pas pu être recherchés.`;
-  return count === 0 ? `Aucun résultat pour « ${query.trim()} ».` : undefined;
+  const t = useSchoolTexts('shell.search');
+  const tCommon = useTranslations('common');
+  if (students.loading) return t('looking');
+  if (students.failed) return t('failed');
+  return count === 0 ? tCommon('noResultFor', { text: query.trim() }) : undefined;
 }

@@ -128,9 +128,7 @@ it('leads a teacher to the appointments they manage', async () => {
 
   await screen.press(`Non lue. Rendez-vous demandé. ${request.body} Il y a 1 h`);
 
-  expect(router.navigate).toHaveBeenCalledWith('/(app)/manage/appointments', {
-    withAnchor: false,
-  });
+  expect(router.navigate).toHaveBeenCalledWith('/(app)/manage/appointments', { withAnchor: true });
 });
 
 it('does not pretend that a notification with nothing to open is a button', async () => {

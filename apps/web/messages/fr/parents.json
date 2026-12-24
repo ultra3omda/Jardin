@@ -11,7 +11,7 @@
   "registeredOn": "Inscrit le {day}",
   "manageChildren": "Gérer les enfants",
   "edit": "Modifier {name}",
-  "childrenOf": "Enfants de {name}",
+  "childrenOf": "Enfants {ofName}",
   "childrenText": "{schoolType, select, kindergarten {Ce parent voit la fiche, le journal et les absences des enfants liés.} other {Ce parent voit la fiche, les notes et les absences des enfants liés.}}",
   "childrenNotLoaded": "Impossible de charger les enfants.",
   "noChild": "Aucun enfant lié pour le moment.",

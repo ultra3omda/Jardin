@@ -18,7 +18,7 @@
   "nobodyYet": "There is nobody to write to yet",
   "nobodyYetText": "The people you can write to will appear here.",
   "writeTo": "Write to {{name}}",
-  "parentOf": "Parent of {{names}}",
+  "parentOf": "Parent of {{name}}",
   "messagesNotLoaded": "The messages could not be loaded.",
   "loadingMessages": "Loading the messages",
   "noMessage": "No messages. Start the conversation.",

@@ -1,6 +1,7 @@
 /**
  * Pupil directory e2e: GET /students/directory, the light list behind every
- * picker and class roster.
+ * picker and class roster, and GET /students, the paginated list, which finds
+ * and orders names the same way.
  *
  * Covers:
  *  - the four school roles (direction, teacher, staff: whole school; parent: own children)
@@ -202,6 +203,46 @@ describe('Pupil directory (e2e)', () => {
     expect((await directory(directionA, { search: 'elyes zouari' })).items).toEqual([]);
   });
 
+  describe('the paginated list', () => {
+    it.each(['elyes', 'ÉMANI', 'emani elyes', ' ely   man '])(
+      'finds a pupil whose name is typed "%s"',
+      async (search) => {
+        expect(await listed(directionA, { search })).toEqual({ names: ['Émani Élyès'], total: 1 });
+      },
+    );
+
+    it.each(['_', '%', 'elyes zouari'])('finds nobody for "%s"', async (search) => {
+      expect(await listed(directionA, { search })).toEqual({ names: [], total: 0 });
+    });
+
+    it('is in the order of a French dictionary, one page after the other', async () => {
+      const pageOfOne = (page: number) => listed(directionA, { page: `${page}`, pageSize: '1' });
+      const pages = await Promise.all([1, 2, 3, 4, 5].map(pageOfOne));
+
+      expect(pages.map(({ total }) => total)).toEqual([4, 4, 4, 4, 4]);
+      expect(pages.flatMap(({ names }) => names)).toEqual([
+        'Ben Ali Amine',
+        'ben ali Zied',
+        'Émani Élyès',
+        'Zouari Sami',
+      ]);
+    });
+
+    it('gives each of many namesakes once', async () => {
+      const pageOfHundred = (page: number) =>
+        listed(directionLarge, { page: `${page}`, pageSize: '100' });
+      const pages = await Promise.all(Array.from({ length: 12 }, (_, i) => pageOfHundred(i + 1)));
+
+      expect(new Set(pages.flatMap(({ names }) => names)).size).toBe(LARGE_SCHOOL_SIZE);
+    });
+
+    it('stays inside the school and the children of a parent', async () => {
+      expect(await listed(directionB, { search: 'elyes' })).toEqual({ names: [], total: 0 });
+      expect((await listed(parentA, {})).names).toEqual(['Émani Élyès']);
+      expect((await listed(parentA, { search: 'zouari' })).total).toBe(0);
+    });
+  });
+
   it('combines the class filter and the search', async () => {
     const body = await directory(directionA, { classId: classA1, search: 'zied' });
     expect(body.items.map((s) => s.lastName)).toEqual(['ben ali']);
@@ -274,6 +315,20 @@ describe('Pupil directory (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
     return res.body as DirectoryBody;
+  }
+
+  /** The names of one page of the paginated list, and how many it has in all. */
+  async function listed(
+    token: string,
+    query: Record<string, string>,
+  ): Promise<{ names: string[]; total: number }> {
+    const { body } = await request(app.getHttpServer())
+      .get('/api/students')
+      .query(query)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const items = body.items as Array<{ firstName: string; lastName: string }>;
+    return { names: items.map((s) => `${s.lastName} ${s.firstName}`), total: body.total };
   }
 
   async function seedSchool(name: string): Promise<string> {

@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listMealPlans,
   createMealPlan,
@@ -104,69 +105,67 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         }
         skeletonCols={4}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('student')}</th>
-                <th className="px-4 py-3">{t('diet')}</th>
-                <th className="px-4 py-3">{t('allergies')}</th>
-                <th className="px-4 py-3">{tField('status')}</th>
-                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+        <WideTable label={t('dietsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{t('diet')}</th>
+              <th className="px-4 py-3">{t('allergies')}</th>
+              <th className="px-4 py-3">{tField('status')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {plans.map((p) => (
+              <tr key={p.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{p.studentName}</td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+                    {t(`regimes.${p.regime}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {t(p.active ? 'active' : 'inactive')}
+                  </span>
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: p.studentName,
+                        })}
+                        onClick={() => setEditing(p)}
+                      >
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: p.studentName,
+                        })}
+                        onClick={() => setDeleting(p)}
+                      >
+                        {tCommon('delete')}
+                      </Button>
+                    </div>
+                  </td>
+                )}
               </tr>
-            </thead>
-            <tbody>
-              {plans.map((p) => (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{p.studentName}</td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-                      {t(`regimes.${p.regime}`)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                        p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {t(p.active ? 'active' : 'inactive')}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('edit'),
-                            value: p.studentName,
-                          })}
-                          onClick={() => setEditing(p)}
-                        >
-                          {tCommon('edit')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('delete'),
-                            value: p.studentName,
-                          })}
-                          onClick={() => setDeleting(p)}
-                        >
-                          {tCommon('delete')}
-                        </Button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('addDiet')} onClose={() => setCreateOpen(false)}>
@@ -180,7 +179,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editDiet', { name: editing.studentName })}
+        title={editing && t('editDiet', whose(editing.studentName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -198,7 +197,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(p) => t('removeDietQuestion', { name: p.studentName })}
+        title={(p) => t('removeDietQuestion', whose(p.studentName))}
         consequence={() => t('dietLost')}
         remove={(token, p) => deleteMealPlan(token, p.id)}
         done={t('dietRemoved')}

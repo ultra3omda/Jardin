@@ -17,7 +17,7 @@
   "deletedAccount": "Compte supprimé",
   "about": "pour {name}",
   "with": "avec {name}",
-  "of": "rendez-vous de {name}",
+  "of": "rendez-vous {ofName}",
   "statuses": {
     "REQUESTED": "Demandé",
     "CONFIRMED": "Confirmé",

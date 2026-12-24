@@ -125,7 +125,7 @@
   "ATTACHMENT_URL_FORBIDDEN": "Cette pièce jointe n'a pas été envoyée depuis Klasso. Ajoutez-la de nouveau.",
   "JOURNAL_ENTRY_EMPTY": "Notez au moins une chose sur la journée de l'enfant.",
   "ACTIVITY_NOT_FOUND": "Cette activité est introuvable. Elle a peut-être été supprimée.",
-  "RESPONSIBLE_NOT_FOUND": "Le responsable choisi ne travaille pas dans l'école. Choisissez quelqu'un d'autre.",
+  "RESPONSIBLE_NOT_FOUND": "Le responsable choisi ne travaille pas dans votre établissement. Choisissez quelqu'un d'autre.",
   "PARTICIPATION_ALREADY_EXISTS": "Cet élève est déjà inscrit à cette activité.",
   "REPORT_NOT_FOUND": "Cette activité n'a pas encore de rapport.",
   "REPORT_NOT_VISIBLE": "Ce rapport n'est pas encore partagé avec les parents.",

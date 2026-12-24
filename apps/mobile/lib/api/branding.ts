@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { TenantBrand } from '@ecole-saas/shared';
 import { useAuthStore } from '@/lib/auth/store';
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
 import { pickAndUpload } from './pick-and-upload';
 
@@ -39,7 +40,7 @@ const BYTES_PER_KB = 1024;
 function whatIsWrongWithLogo({ size }: File): string | null {
   const kb = Math.ceil(size / BYTES_PER_KB);
   if (kb <= LARGEST_LOGO_KB) return null;
-  return `Choisissez une image de ${LARGEST_LOGO_KB} Ko au plus : celle-ci en fait ${kb}.`;
+  return i18n.t('settings.tooHeavy', { max: LARGEST_LOGO_KB, size: kb });
 }
 
 /** Web build only: sends the logo that the person chooses, and gives its address. */
@@ -49,5 +50,5 @@ export const pickAndUploadLogo = (): Promise<string | null> =>
     slot: { kind: 'logo' },
     accept: 'image/png,image/jpeg,image/svg+xml',
     whatIsWrong: whatIsWrongWithLogo,
-    failure: 'Réessayez dans quelques instants.',
+    failure: i18n.t('settings.tryAgain'),
   });

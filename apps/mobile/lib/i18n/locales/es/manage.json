@@ -7,7 +7,7 @@
   "closed": {
     "title": "Acceso reservado",
     "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas.",
-    "school": "Una escuela infantil no utiliza esta página."
+    "school": "Un jardín de infancia no utiliza esta página."
   },
   "domains": {
     "scolarite": "Escolaridad",
@@ -72,8 +72,8 @@
       "text": "Plazos sin pagar y recordatorios"
     },
     "hr": {
-      "title": "Expediente del personal",
-      "text": "Contratos, permisos, nóminas"
+      "title": "Contratos, permisos y nóminas",
+      "text": "El expediente de cada empleado"
     },
     "appointments": {
       "title": "Citas",
@@ -110,24 +110,6 @@
     "calendar": {
       "title": "Calendario",
       "text": "Vacaciones, festivos, eventos"
-    }
-  },
-  "nursery": {
-    "directory": {
-      "title": "Directorio",
-      "text": "Educadores, familias, personal"
-    },
-    "students": {
-      "title": "Niños",
-      "text": "Fichas de los niños"
-    },
-    "classes": {
-      "title": "Grupos",
-      "text": "Crear un grupo, asignar un educador"
-    },
-    "observations": {
-      "title": "Observaciones",
-      "text": "Anotar los progresos de un niño"
     }
   }
 }

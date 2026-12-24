@@ -23,7 +23,7 @@
   "peopleNotLoaded": "The people could not be loaded.",
   "nobodyNamed": "Nobody matches “{text}”.",
   "nobodyYet": "There is nobody to write to yet.",
-  "parentOf": "Parent of {names}",
+  "parentOf": "Parent of {name}",
   "opening": "Opening…",
   "messagesNotLoaded": "The messages could not be loaded.",
   "loadingMessages": "Loading the messages",

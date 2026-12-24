@@ -1,3 +1,4 @@
+import { whose } from '@ecole-saas/shared';
 import {
   useInfiniteQuery,
   useMutation,
@@ -105,7 +106,7 @@ export function roleLabel(role: UserRole | null): string {
 /** What tells namesakes apart: "Parent de Lina Ben Ali", "Enseignant, CP-A", "Direction". */
 export function describeContact({ role, about }: Contact): string {
   if (role === 'PARENT' && about.length > 0) {
-    return i18n.t('conversations.parentOf', { names: listOf(about) });
+    return i18n.t('conversations.parentOf', whose(listOf(about)));
   }
   return listOf([roleLabel(role), ...about]);
 }

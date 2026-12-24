@@ -1,7 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { isHexColor, type TenantBrand } from '@ecole-saas/shared';
+import {
+  changedFields,
+  isHexColor,
+  onceSaved,
+  onlyChanged,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 import { Button, FormField, colors, radius } from '@klasso/ui-mobile';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { NotDone } from '@/components/ui/not-done';
@@ -11,73 +18,65 @@ import { SchoolLogo } from './school-logo';
 
 /** `primaryHover` is not offered: nothing is painted with it. */
 const COLOURS = [
-  { field: 'primaryColor', label: 'Couleur principale', hint: 'Les boutons et les liens.' },
-  {
-    field: 'secondaryColor',
-    label: 'Couleur secondaire',
-    hint: 'Les boutons et les étiquettes moins importants, sur le site web.',
-  },
-  {
-    field: 'emailHeaderColor',
-    label: 'En-tête des e-mails',
-    hint: 'Le bandeau en haut des e-mails de votre école.',
-  },
+  { field: 'primaryColor', label: 'settings.main', hint: 'settings.mainHint' },
+  { field: 'secondaryColor', label: 'settings.second', hint: 'settings.secondHint' },
+  { field: 'emailHeaderColor', label: 'settings.mails', hint: 'settings.mailsHint' },
 ] as const satisfies readonly { field: keyof TenantBrand; label: string; hint: string }[];
 
 const COLOUR_LENGTH = '#RRGGBB'.length;
-const NOT_A_COLOUR = 'Écrivez un # suivi de six chiffres ou lettres de A à F, par exemple #0B7A75.';
-
-function changesOf(stored: TenantBrand, look: TenantBrand): Partial<TenantBrand> {
-  const fields = Object.keys(look) as (keyof TenantBrand)[];
-  return Object.fromEntries(
-    fields.filter((field) => look[field] !== stored[field]).map((field) => [field, look[field]]),
-  );
-}
 
 /** The logo and the colours of the school. What is saved applies at once, for everybody. */
 export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
+  const { t } = useTranslation();
+  // What is kept is read again while the page is open, and a colleague may have changed it.
+  const [opened, setOpened] = useState(stored);
   const [look, setLook] = useState(stored);
   const [isChecked, setChecked] = useState(false);
   const saving = useChangeBranding();
 
   const set = (part: Partial<TenantBrand>) => setLook((before) => ({ ...before, ...part }));
-  const changes = changesOf(stored, look);
-  const isUnsaved = Object.keys(changes).length > 0;
+  const changed = changedFields(opened, look);
+  const isUnsaved = changed.length > 0;
+
+  function show(saved: TenantBrand) {
+    setOpened(saved);
+    setLook((typed) => onceSaved(saved, look, typed));
+  }
 
   function submit() {
     setChecked(true);
     if (!COLOURS.every(({ field }) => isHexColor(look[field]))) return;
-    saving.mutate(changes, { onSuccess: setLook });
+    saving.mutate(onlyChanged(look, changed), { onSuccess: show });
   }
 
   return (
     <View style={{ gap: 16 }}>
-      <Section title="Logo">
+      <Section title={t('settings.logo')}>
         <SchoolLogo
           url={look.logoUrl}
-          isWaiting={'logoUrl' in changes}
+          isWaiting={changed.includes('logoUrl')}
           onChange={(logoUrl) => set({ logoUrl })}
         />
       </Section>
-      <Section title="Couleurs">
+      <Section title={t('settings.colours')}>
         {COLOURS.map(({ field, label, hint }) => (
           <ColourField
             key={field}
-            label={label}
-            hint={hint}
+            label={t(label)}
+            hint={t(hint)}
             value={look[field]}
-            error={isChecked && !isHexColor(look[field]) ? NOT_A_COLOUR : undefined}
+            error={isChecked && !isHexColor(look[field]) ? t('settings.notColour') : undefined}
             onChange={(colour) => set({ [field]: colour })}
           />
         ))}
       </Section>
-      <NotDone what="L'apparence de votre école n'a pas changé." error={saving.error} />
+      <NotDone what={t('settings.notSaved')} error={saving.error} />
       {saving.isSuccess && !isUnsaved ? (
         <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, color: SUCCESS_TEXT }}>
-          L&apos;apparence de votre école est enregistrée.
+          {t('settings.saved')}
         </Text>
       ) : null}
-      <Button label="Enregistrer" onPress={submit} loading={saving.isPending} />
+      <Button label={t('common.save')} onPress={submit} loading={saving.isPending} />
       <LeaveQuestion isUnsaved={isUnsaved} isSaving={saving.isPending} />
     </View>
   );

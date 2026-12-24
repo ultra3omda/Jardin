@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import type { TenantBrand } from '@ecole-saas/shared';
+import { whose } from '@ecole-saas/shared';
 import { Button, ConfirmDialog, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { logout } from '@/lib/api/auth';
@@ -127,7 +128,7 @@ export default function ProfileScreen() {
                   borderRadius: 12,
                   backgroundColor: colors.paper[50],
                 }}
-                accessibilityLabel={t('profile.schoolLogo', { name: tenant.name })}
+                accessibilityLabel={t('profile.schoolLogo', whose(tenant.name))}
               />
             ) : (
               <View
@@ -216,7 +217,7 @@ export default function ProfileScreen() {
 function InfoRow({ icon, label, value }: { icon: IoniconName; label: string; value: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Ionicons name={icon} size={16} color={colors.ink[300]} />
+      <Ionicons name={icon} size={16} color={colors.muted} />
       <Text style={{ fontSize: 13, color: colors.ink[500], fontFamily: fonts.body }}>{label}</Text>
       <Text
         style={{

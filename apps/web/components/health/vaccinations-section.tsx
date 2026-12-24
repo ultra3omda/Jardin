@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VaccinationForm } from '@/components/crud/vaccination-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listVaccinations,
   createVaccination,
@@ -109,59 +110,57 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         }
         skeletonCols={5}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('student')}</th>
-                <th className="px-4 py-3">{t('vaccine')}</th>
-                <th className="px-4 py-3">{t('dateGiven')}</th>
-                <th className="px-4 py-3">{t('nextBooster')}</th>
-                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {vaccinations.map((v) => (
-                <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{v.studentName}</td>
-                  <td className="px-4 py-3">{v.vaccineName}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{day(v.administeredAt)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {v.nextDueAt ? day(v.nextDueAt) : '—'}
+        <WideTable label={t('vaccinations')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{t('vaccine')}</th>
+              <th className="px-4 py-3">{t('dateGiven')}</th>
+              <th className="px-4 py-3">{t('nextBooster')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {vaccinations.map((v) => (
+              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{v.studentName}</td>
+                <td className="px-4 py-3">{v.vaccineName}</td>
+                <td className="px-4 py-3 text-muted-foreground">{day(v.administeredAt)}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {v.nextDueAt ? day(v.nextDueAt) : '—'}
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('edit'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setEditing(v)}
+                      >
+                        {tCommon('edit')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: tCommon('delete'),
+                          value: v.studentName,
+                        })}
+                        onClick={() => setDeleting(v)}
+                      >
+                        {tCommon('delete')}
+                      </Button>
+                    </div>
                   </td>
-                  {canManage && (
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('edit'),
-                            value: v.studentName,
-                          })}
-                          onClick={() => setEditing(v)}
-                        >
-                          {tCommon('edit')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: tCommon('delete'),
-                            value: v.studentName,
-                          })}
-                          onClick={() => setDeleting(v)}
-                        >
-                          {tCommon('delete')}
-                        </Button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('addVaccination')} onClose={() => setCreateOpen(false)}>
@@ -175,7 +174,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editVaccination', { name: editing.studentName })}
+        title={editing && t('editVaccination', whose(editing.studentName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -194,7 +193,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
       <DeleteDialog
         item={deleting}
         title={(v) =>
-          t('removeVaccinationQuestion', { vaccine: v.vaccineName, name: v.studentName })
+          t('removeVaccinationQuestion', { vaccine: v.vaccineName, ...whose(v.studentName) })
         }
         consequence={() => t('vaccinationLost')}
         remove={(token, v) => deleteVaccination(token, v.id)}

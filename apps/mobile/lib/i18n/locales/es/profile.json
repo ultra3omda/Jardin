@@ -6,7 +6,7 @@
   "role": "Función",
   "roles": {
     "SCHOOL_ADMIN": "Dirección",
-    "TEACHER": "Docente",
+    "TEACHER": "Profesor",
     "PARENT": "Familia",
     "STAFF": "Personal",
     "SUPER_ADMIN": "Superadministrador",
@@ -15,9 +15,9 @@
   "school": "Centro",
   "schoolLogo": "Logotipo de {{name}}",
   "schoolTypes": {
-    "KINDERGARTEN": "Escuela infantil",
+    "KINDERGARTEN": "Jardín de infancia",
     "PRIMARY_SCHOOL": "Escuela primaria",
-    "MIXED": "Escuela infantil y primaria"
+    "MIXED": "Jardín de infancia y escuela primaria"
   },
   "schoolCode": "Código: {{code}}",
   "language": "Idioma",

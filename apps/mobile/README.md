@@ -86,7 +86,7 @@ apps/mobile/
     _layout.tsx            ← Root : QueryClient + i18n
     index.tsx              ← Boot router (auto-redirect)
     (onboarding)/          ← Avant connexion
-      school-code.tsx      ← Saisie code établissement
+      school-code.tsx      ← Saisie du code de l'établissement
     (auth)/                ← Login
       login.tsx
     (app)/                 ← App connectée

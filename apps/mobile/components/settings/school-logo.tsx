@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Image, Platform, Text, View } from 'react-native';
 
 import { Button, colors, radius } from '@klasso/ui-mobile';
@@ -19,6 +20,7 @@ interface SchoolLogoProps {
 
 /** The logo of the school. A phone cannot open a file yet: it is changed from a browser. */
 export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
+  const { t } = useTranslation();
   const sending = useMutation({
     mutationFn: pickAndUploadLogo,
     onSuccess: (sent) => {
@@ -31,7 +33,7 @@ export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
         <Image
           source={{ uri: url }}
           resizeMode="contain"
-          accessibilityLabel="Logo de votre école"
+          accessibilityLabel={t('settings.yourLogo')}
           style={{
             width: LOGO_SIDE,
             height: LOGO_SIDE,
@@ -40,19 +42,19 @@ export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
           }}
         />
       ) : (
-        <Text style={NOTE}>Votre école n&apos;a pas de logo.</Text>
+        <Text style={NOTE}>{t('settings.noLogo')}</Text>
       )}
       {Platform.OS === 'web' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           <Button
-            label={url ? 'Changer le logo' : 'Ajouter un logo'}
+            label={t(url ? 'settings.changeLogo' : 'settings.addLogo')}
             variant="secondary"
             onPress={() => sending.mutate()}
             loading={sending.isPending}
           />
           {url ? (
             <Button
-              label="Retirer le logo"
+              label={t('settings.removeLogo')}
               variant="secondary"
               onPress={() => onChange(null)}
               disabled={sending.isPending}
@@ -60,12 +62,12 @@ export function SchoolLogo({ url, isWaiting, onChange }: SchoolLogoProps) {
           ) : null}
         </View>
       ) : (
-        <Text style={NOTE}>Le logo se change depuis le site web.</Text>
+        <Text style={NOTE}>{t('settings.onSite')}</Text>
       )}
-      <NotDone what="Le logo n'est pas envoyé." error={sending.error} />
+      <NotDone what={t('settings.logoNotSent')} error={sending.error} />
       {isWaiting ? (
         <Text accessibilityLiveRegion="polite" style={NOTE}>
-          {url ? "Logo envoyé. Enregistrez pour l'appliquer." : 'Enregistrez pour retirer le logo.'}
+          {t(url ? 'settings.logoSent' : 'settings.logoLeaving')}
         </Text>
       ) : null}
     </View>

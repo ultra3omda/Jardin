@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
 
 import { FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
@@ -6,13 +7,12 @@ import { SheetFooter } from '@/components/ui/sheet-footer';
 import { useLeaveBalance, type LeaveType } from '@/lib/api/hr';
 import { isCalendarDay } from '@/lib/api/school-day';
 import { EmployeePicker } from './employee-picker';
-import { LEAVE_TYPE_LABELS, optionsOf } from './labels';
+import { LEAVE_TYPES, namesOf, optionsOf } from './labels';
 import { balanceText } from './texts';
 import { employeeOption, useEmployees } from './use-employees';
 import { useLeaveForm } from './use-leave-form';
 
 const DAY = {
-  placeholder: 'AAAA-MM-JJ',
   autoCapitalize: 'none',
   keyboardType: 'numbers-and-punctuation',
 } as const;
@@ -27,16 +27,18 @@ interface LeaveSheetProps {
 
 /** Asks for days off, for oneself unless somebody else can be chosen. */
 export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
+  const { t } = useTranslation();
   const { texts, problems, sending, change, send } = useLeaveForm(onClose);
   const { userId, type, startDate, endDate, reason } = texts;
+  const day = { ...DAY, placeholder: t('fields.dateFormat') };
   return (
     <FormSheet
       visible
-      title="Demander un congé"
+      title={t('hr.leave.ask')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel="Envoyer la demande"
+          submitLabel={t('hr.leave.send')}
           onSubmit={send}
           onCancel={onClose}
           saving={sending}
@@ -45,35 +47,35 @@ export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
     >
       {whoseLeave?.({ value: userId, onChange: (chosen) => change({ userId: chosen }) })}
       <Picker
-        label="Type de congé"
+        label={t('hr.leave.type')}
         required
         value={type}
         onChange={(chosen) => change({ type: chosen as LeaveType })}
-        options={optionsOf(LEAVE_TYPE_LABELS)}
+        options={optionsOf(namesOf(LEAVE_TYPES))}
       />
       {type === 'PAID' ? <DaysLeft userId={userId} startDate={startDate} /> : null}
       <FormField
-        label="Début"
+        label={t('hr.start')}
         required
         value={startDate}
         onChangeText={(text) => change({ startDate: text })}
         error={problems.startDate}
-        {...DAY}
+        {...day}
       />
       <FormField
-        label="Fin"
+        label={t('hr.end')}
         required
         value={endDate}
         onChangeText={(text) => change({ endDate: text })}
         error={problems.endDate}
-        hint="Le dernier jour de congé."
-        {...DAY}
+        hint={t('hr.leave.lastDay')}
+        {...day}
       />
       <FormField
-        label="Motif"
+        label={t('hr.reason')}
         value={reason}
         onChangeText={(text) => change({ reason: text })}
-        placeholder="Facultatif"
+        placeholder={t('fields.optional')}
         multiline
         maxLength={MAX_REASON}
       />
@@ -98,19 +100,23 @@ function DaysLeft({ userId, startDate }: { userId: string; startDate: string }) 
   );
 }
 
-const MYSELF = { value: '', label: 'Moi-même' };
+const MYSELF = '';
 
 /** The direction asks for itself, or writes the request of somebody who told them. */
 export function LeaveSheetForStaff({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const employees = useEmployees();
   return (
     <LeaveSheet
       onClose={onClose}
       whoseLeave={(choice) => (
         <EmployeePicker
-          label="Pour"
+          label={t('hr.leave.for')}
           employees={employees}
-          options={[MYSELF, ...employees.active.map(employeeOption)]}
+          options={[
+            { value: MYSELF, label: t('hr.leave.myself') },
+            ...employees.active.map(employeeOption),
+          ]}
           {...choice}
         />
       )}

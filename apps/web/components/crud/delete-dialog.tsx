@@ -1,13 +1,9 @@
 'use client';
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import type { QueryKey } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useErrorMessage } from '@/lib/api/use-error-message';
-import { requireToken } from '@/lib/auth/require-token';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useToast } from '@/lib/ui/use-toast';
+import { ConfirmAction } from './confirm-action';
 
 export interface DeleteDialogProps<T> {
   /** What is about to be removed; `null` while nothing is asked. */
@@ -30,38 +26,18 @@ export function DeleteDialog<T>({
   title,
   consequence,
   remove,
-  done,
-  refresh,
-  onClose,
+  ...afterwards
 }: DeleteDialogProps<T>) {
   const t = useTranslations('common');
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const queryClient = useQueryClient();
-  const errorMessage = useErrorMessage();
-  const toast = useToast();
-
-  const removal = useMutation({
-    mutationFn: (target: T) => remove(requireToken(accessToken), target),
-    onSuccess: () => toast.success(done),
-    onError: (error) => toast.error(errorMessage(error)),
-    // Also after a failure: a colleague may have removed the entry in the meantime.
-    onSettled: () => {
-      for (const queryKey of refresh) void queryClient.invalidateQueries({ queryKey });
-      onClose();
-    },
-  });
-
   if (item === null) return null;
   return (
-    <ConfirmDialog
-      open
+    <ConfirmAction
       destructive
       title={title(item)}
       description={consequence(item)}
       confirmLabel={t('delete')}
-      loading={removal.isPending}
-      onConfirm={() => removal.mutate(item)}
-      onCancel={onClose}
+      action={(token) => remove(token, item)}
+      {...afterwards}
     />
   );
 }

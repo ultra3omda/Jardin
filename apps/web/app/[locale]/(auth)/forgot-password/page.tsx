@@ -18,6 +18,7 @@ import { Refusal } from '../_components/refusal';
 import { useAuthPath, useSchoolOfAddress } from '../_components/school-of-address';
 import { SubmitButton } from '../_components/submit-button';
 import { TextField } from '../_components/text-field';
+import { useEarlyTyping } from '../_components/use-early-typing';
 
 interface AddressFormProps {
   /** Back from a first try: the person is about to type another address. */
@@ -36,6 +37,7 @@ function AddressForm({ isAgain, onSent }: AddressFormProps) {
     resolver: useSchemaResolver(forgotPasswordSchema),
     defaultValues: { email: '', tenantSlug: school?.slug ?? '' },
   });
+  const formRef = useEarlyTyping(form);
 
   async function send(values: ForgotPasswordFormValues) {
     setError(null);
@@ -50,7 +52,7 @@ function AddressForm({ isAgain, onSent }: AddressFormProps) {
   return (
     <AuthCard title={t('forgot.title')} description={t('forgot.text')}>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-5">
+        <form ref={formRef} onSubmit={form.handleSubmit(send)} noValidate className="space-y-5">
           {Boolean(error) && <Refusal>{errorMessage(error)}</Refusal>}
           <TextField
             control={form.control}

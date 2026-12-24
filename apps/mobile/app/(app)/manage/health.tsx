@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { Fab, colors } from '@klasso/ui-mobile';
 import { HealthRecordCard } from '@/components/health/health-record-card';
 import { HealthRecordSheet } from '@/components/health/health-record-sheet';
@@ -49,7 +50,7 @@ export default function ManageHealthScreen() {
       {editing ? <HealthRecordSheet record={editing} onClose={() => setEditing(null)} /> : null}
       {removing ? (
         <DeleteDialog
-          title={t('health.removeQuestion', { name: removing.studentName })}
+          title={t('health.removeQuestion', whose(removing.studentName))}
           consequence={t('health.removeText')}
           remove={() => deleteHealthRecord(removing.id)}
           refresh={[HEALTH_RECORDS_KEY, MEALS_KEY]}

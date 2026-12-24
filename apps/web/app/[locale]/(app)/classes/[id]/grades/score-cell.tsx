@@ -1,5 +1,6 @@
 'use client';
 
+import { whose } from '@ecole-saas/shared';
 import { onlineManager } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
@@ -54,9 +55,7 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
         inputMode="decimal"
         autoComplete="off"
         className="h-9 w-24 scroll-mb-28 text-end aria-[invalid=true]:border-destructive"
-        aria-label={t('ofPupil', {
-          name: `${pupil.firstName} ${pupil.lastName.toUpperCase()}`,
-        })}
+        aria-label={t('ofPupil', whose(`${pupil.firstName} ${pupil.lastName.toUpperCase()}`))}
         aria-invalid={cell.problem ? true : undefined}
         aria-describedby={statusId}
         value={cell.text}
@@ -77,7 +76,7 @@ export function ScoreCell(props: ScoreCellProps): JSX.Element {
       )}
       <ConfirmDialog
         open={cell.asksRemoval}
-        title={t('removeQuestion', { name: pupilName(pupil) })}
+        title={t('removeQuestion', whose(pupilName(pupil)))}
         description={
           pupil.leftClass
             ? t('removeLeaverText')

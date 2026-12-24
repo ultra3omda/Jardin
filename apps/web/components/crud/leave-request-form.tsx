@@ -1,11 +1,11 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { EmployeeSelect, type EmployeeOption } from '@/components/hr/employee-select';
-import { LEAVE_TYPE_LABELS } from '@/components/hr/labels';
+import { LEAVE_TYPES, namesOf } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -18,6 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { leaveSchema, type LeaveValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 
@@ -43,8 +44,11 @@ export function LeaveRequestForm({
   onSubmit,
   onCancel,
 }: LeaveRequestFormProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const form = useForm<LeaveValues>({
-    resolver: zodResolver(leaveSchema),
+    resolver: useSchemaResolver(leaveSchema),
     defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
   const [userId, startDate] = form.watch(['userId', 'startDate']);
@@ -58,9 +62,9 @@ export function LeaveRequestForm({
             name="userId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Pour</FormLabel>
+                <FormLabel>{t('leave.for')}</FormLabel>
                 <FormControl>
-                  <EmployeeSelect employees={employees} oneself="Moi-même" {...field} />
+                  <EmployeeSelect employees={employees} oneself={t('leave.myself')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -73,10 +77,10 @@ export function LeaveRequestForm({
           name="type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Type de congé</FormLabel>
+              <FormLabel>{t('leave.type')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field}>
-                  {Object.entries(LEAVE_TYPE_LABELS).map(([type, label]) => (
+                  {Object.entries(namesOf(LEAVE_TYPES, t)).map(([type, label]) => (
                     <option key={type} value={type}>
                       {label}
                     </option>
@@ -93,7 +97,7 @@ export function LeaveRequestForm({
             name="startDate"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Début</FormLabel>
+                <FormLabel>{tFields('start')}</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -106,7 +110,7 @@ export function LeaveRequestForm({
             name="endDate"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Fin</FormLabel>
+                <FormLabel>{tFields('end')}</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -120,7 +124,9 @@ export function LeaveRequestForm({
           name="reason"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Motif (optionnel)</FormLabel>
+              <FormLabel>
+                {tFields('reason')} {tCommon('optional')}
+              </FormLabel>
               <FormControl>
                 <textarea rows={2} className={TEXTAREA_CLASS} {...field} />
               </FormControl>
@@ -131,10 +137,10 @@ export function LeaveRequestForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Veuillez patienter…' : submitLabel}
+            {pending ? tCommon('pleaseWait') : submitLabel}
           </Button>
         </ModalActions>
       </form>

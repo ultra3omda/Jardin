@@ -12,6 +12,7 @@ const SLUG = 'demo-ecole';
 
 interface DemoSession extends TestSession {
   user: Pick<User, 'id' | 'role'>;
+  tenant: unknown;
 }
 
 describe('One-click demo (e2e)', () => {
@@ -47,6 +48,18 @@ describe('One-click demo (e2e)', () => {
 
   it('opens a persona on a database that has never seen it', async () => {
     await expectWorking(await enter('staff'));
+  });
+
+  // The site and the phone keep what the sign-in says until they are opened again.
+  it('says all that the profile says of the persona and of the school', async () => {
+    const { accessToken, user, tenant } = await enter('admin-primary');
+
+    const profile = await harness.http
+      .get('/api/users/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect({ user, tenant }).toEqual(profile.body);
   });
 
   it('restores a persona after a visitor deleted the account', async () => {

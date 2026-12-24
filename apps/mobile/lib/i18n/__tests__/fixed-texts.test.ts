@@ -2,7 +2,10 @@
 import path from 'node:path';
 
 import { filesWithFixedTexts } from '../../../../../tools/i18n/fixed-texts';
-import stillInFrench from './still-in-french.json';
+import list from './still-in-french.json';
+
+/** Typed by hand: an empty file says nothing of what it lists. */
+const stillInFrench: readonly string[] = list;
 
 const withFixedTexts = filesWithFixedTexts(
   path.resolve(__dirname, '../../..'),

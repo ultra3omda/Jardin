@@ -1,11 +1,11 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { EmployeeSelect, type EmployeeOption } from '@/components/hr/employee-select';
-import { CONTRACT_TYPE_LABELS } from '@/components/hr/labels';
+import { CONTRACT_TYPES, namesOf } from '@/components/hr/labels';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -19,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ModalActions } from '@/components/ui/modal';
 import { contractSchema, type ContractValues } from '@/lib/validation/hr.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { SELECT_CLASS } from './field-class';
 import { NumberField } from './number-field';
@@ -49,8 +50,11 @@ export function EmploymentContractForm({
   onSubmit,
   onCancel,
 }: EmploymentContractFormProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const form = useForm<ContractValues>({
-    resolver: zodResolver(contractSchema),
+    resolver: useSchemaResolver(contractSchema(useTranslations('hr.problems'))),
     defaultValues: {
       userId: '',
       type: 'CDI',
@@ -69,7 +73,7 @@ export function EmploymentContractForm({
           name="userId"
           render={({ field }) => (
             <FormItem required={!employeeLocked}>
-              <FormLabel>Employé</FormLabel>
+              <FormLabel>{t('employee')}</FormLabel>
               <FormControl>
                 <EmployeeSelect employees={employees} {...field} disabled={employeeLocked} />
               </FormControl>
@@ -83,10 +87,10 @@ export function EmploymentContractForm({
             name="type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Type de contrat</FormLabel>
+                <FormLabel>{t('contracts.type')}</FormLabel>
                 <FormControl>
                   <select className={SELECT_CLASS} {...field}>
-                    {Object.entries(CONTRACT_TYPE_LABELS).map(([type, label]) => (
+                    {Object.entries(namesOf(CONTRACT_TYPES, t)).map(([type, label]) => (
                       <option key={type} value={type}>
                         {label}
                       </option>
@@ -100,7 +104,7 @@ export function EmploymentContractForm({
           <NumberField
             control={form.control}
             name="baseSalary"
-            label="Salaire de base (TND)"
+            label={t('inDinars', { label: t('contracts.baseSalary') })}
             required
             placeholder="2200"
           />
@@ -109,7 +113,7 @@ export function EmploymentContractForm({
             name="startDate"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Début</FormLabel>
+                <FormLabel>{tFields('start')}</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -122,16 +126,13 @@ export function EmploymentContractForm({
             name="endDate"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Fin (optionnel)</FormLabel>
+                <FormLabel>
+                  {tFields('end')} {tCommon('optional')}
+                </FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
-                {isOver && (
-                  <FormDescription>
-                    Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous
-                    l’effacez.
-                  </FormDescription>
-                )}
+                {isOver && <FormDescription>{t('contracts.over')}</FormDescription>}
                 <FormMessage />
               </FormItem>
             )}
@@ -140,16 +141,16 @@ export function EmploymentContractForm({
         <NumberField
           control={form.control}
           name="weeklyHours"
-          label="Heures / semaine (optionnel)"
+          label={`${t('contracts.weeklyHours')} ${tCommon('optional')}`}
           placeholder="35"
         />
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Veuillez patienter…' : submitLabel}
+            {pending ? tCommon('pleaseWait') : submitLabel}
           </Button>
         </ModalActions>
       </form>

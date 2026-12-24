@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { whose } from '@ecole-saas/shared';
 import { colors } from '@klasso/ui-mobile';
 import { CardActions } from '@/components/ui/card-actions';
 import { EntryCard } from '@/components/ui/entry-card';
@@ -47,7 +48,7 @@ export function HealthRecordCard({ record, actions }: HealthRecordCardProps) {
         phone={record.emergencyContactPhone}
       />
       {actions ? (
-        <CardActions of={t('health.theRecordOf', { name: record.studentName })} {...actions} />
+        <CardActions of={t('health.theRecordOf', whose(record.studentName))} {...actions} />
       ) : (
         <Contact
           label={t('health.fields.doctorName')}

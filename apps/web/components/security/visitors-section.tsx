@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, whose } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { VisitorLogForm } from '@/components/crud/visitor-log-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listVisitorLogs,
   createVisitorLog,
@@ -112,59 +113,57 @@ export function VisitorsSection() {
         emptyAction={{ label: t('newVisitor'), onClick: () => setCreateOpen(true) }}
         skeletonCols={5}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{t('visitor')}</th>
-                <th className="px-4 py-3">{tField('reason')}</th>
-                <th className="px-4 py-3">{t('arrival')}</th>
-                <th className="px-4 py-3">{t('departure')}</th>
-                <th className="px-4 py-3">{t('badge')}</th>
-                <th className="px-4 py-3">{tCommon('actions')}</th>
+        <WideTable label={t('visitorsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{t('visitor')}</th>
+              <th className="px-4 py-3">{tField('reason')}</th>
+              <th className="px-4 py-3">{t('arrival')}</th>
+              <th className="px-4 py-3">{t('departure')}</th>
+              <th className="px-4 py-3">{t('badge')}</th>
+              <th className="px-4 py-3">{tCommon('actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visitors.map((v) => (
+              <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{v.visitorName}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{v.reason ?? '—'}</td>
+                <td className="px-4 py-3 text-muted-foreground">{moment(v.checkInAt)}</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {v.checkOutAt ? moment(v.checkOutAt) : '—'}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs">{v.badgeNumber ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: v.visitorName,
+                      })}
+                      onClick={() => setEditing(v)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: v.visitorName,
+                      })}
+                      onClick={() => setDeleting(v)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {visitors.map((v) => (
-                <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{v.visitorName}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{v.reason ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{moment(v.checkInAt)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {v.checkOutAt ? moment(v.checkOutAt) : '—'}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs">{v.badgeNumber ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: v.visitorName,
-                        })}
-                        onClick={() => setEditing(v)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: v.visitorName,
-                        })}
-                        onClick={() => setDeleting(v)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('newVisitor')} onClose={() => setCreateOpen(false)}>
@@ -178,7 +177,7 @@ export function VisitorsSection() {
 
       <CrudModal
         open={!!editing}
-        title={editing && t('editVisit', { name: editing.visitorName })}
+        title={editing && t('editVisit', whose(editing.visitorName))}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -195,7 +194,7 @@ export function VisitorsSection() {
 
       <DeleteDialog
         item={deleting}
-        title={(v) => t('removeVisitQuestion', { name: v.visitorName })}
+        title={(v) => t('removeVisitQuestion', whose(v.visitorName))}
         consequence={(v) => t('visitLost', { moment: moment(v.checkInAt) })}
         remove={(token, v) => deleteVisitorLog(token, v.id)}
         done={t('visitRemoved')}

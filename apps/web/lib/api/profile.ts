@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { usePathname, useRouter } from '@/i18n/routing';
 import { requireToken } from '@/lib/auth/require-token';
@@ -55,13 +55,14 @@ function askToWaitAnHour(error: unknown): never {
  * server keeps no copy of it.
  */
 export function useExportOwnData() {
+  const t = useTranslations('profile.data');
   const token = useAuthStore((s) => s.accessToken);
   const { today } = useSchoolClock();
 
   return useMutation({
     mutationFn: async () => {
       const data = await exportOwnData(requireToken(token)).catch(askToWaitAnHour);
-      const name = `mes-donnees-klasso-${today()}.json`;
+      const name = `${t('file', { day: today() })}.json`;
       saveFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
       return name;
     },

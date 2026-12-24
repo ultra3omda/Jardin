@@ -10,7 +10,7 @@ import { useMySchedule } from '@/lib/api/classes';
  */
 export default function TeacherScheduleScreen() {
   const { t } = useTranslation();
-  const { data, isLoading, isError, refetch } = useMySchedule();
+  const { data, isLoading, isLoadingError, refetch } = useMySchedule();
   const slots = data ?? [];
 
   return (
@@ -20,7 +20,7 @@ export default function TeacherScheduleScreen() {
     >
       {isLoading ? (
         <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ErrorState message={t('schedule.notLoaded')} onRetry={() => void refetch()} />
       ) : slots.length === 0 ? (
         <EmptyState

@@ -3,9 +3,11 @@ jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'fr' 
 
 /** No navigator is mounted in the tests of a screen: `goBack` of `exits` plays the way out. */
 jest.mock('@react-navigation/native', () => {
-  const { useNavigation, usePreventRemove } = jest.requireActual('./lib/test-utils/exits');
+  const { useIsFocused, useNavigation, usePreventRemove } =
+    jest.requireActual('./lib/test-utils/exits');
   return {
     ...jest.requireActual('@react-navigation/native'),
+    useIsFocused,
     useNavigation,
     usePreventRemove,
   };

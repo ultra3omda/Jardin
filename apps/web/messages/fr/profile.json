@@ -18,5 +18,50 @@
     "password": "Votre mot de passe actuel",
     "confirm": "Supprimer mon compte",
     "running": "Suppression…"
+  },
+  "title": "Mon profil",
+  "intro": "Vos informations, votre mot de passe, vos notifications et les appareils où votre compte est ouvert.",
+  "identity": {
+    "title": "Informations personnelles",
+    "intro": "Votre nom et votre langue.",
+    "language": "Langue",
+    "languageHint": "Pour les pages de Klasso, et pour les e-mails et les notifications que vous recevez.",
+    "askDirection": "Pour changer d'adresse, demandez-le à la direction de votre établissement.",
+    "askSupport": "Pour changer d'adresse, écrivez à <ltr>{email}</ltr>.",
+    "notSaved": "Vos informations ne sont pas enregistrées.",
+    "saved": "Vos informations sont enregistrées."
+  },
+  "password": {
+    "title": "Mot de passe",
+    "intro": "Un nouveau mot de passe déconnecte tous vos appareils, celui-ci compris.",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe",
+    "again": "Confirmez le mot de passe",
+    "hint": "Au moins {min} caractères.",
+    "change": "Changer le mot de passe",
+    "notChanged": "Votre mot de passe n'a pas changé."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "{schoolType, select, kindergarten {Comment être averti des nouveautés : messages, journal du jour, absences, factures, annonces. Elles s'affichent toujours dans Klasso.} other {Comment être averti des nouveautés : messages, notes, absences, factures, annonces. Elles s'affichent toujours dans Klasso.}}",
+    "phone": "Notifications sur votre téléphone",
+    "phoneReady": "Affichées par l'application Klasso.",
+    "phoneMissing": "Aucun téléphone ne les reçoit encore. Ouvrez l'application Klasso sur le vôtre et acceptez les notifications.",
+    "email": "Notifications par e-mail",
+    "emailTo": "Envoyées à l'adresse de votre compte.",
+    "notSaved": "Votre choix n'est pas enregistré."
+  },
+  "data": {
+    "title": "Mes données",
+    "intro": "Téléchargez ce que Klasso garde sur vous, ou supprimez votre compte.",
+    "download": "Télécharger mes données",
+    "family": "Un fichier avec les enfants rattachés à votre compte, vos rendez-vous, les factures de vos enfants et leurs paiements, votre fiche et vos préférences, les messages que vous avez envoyés, vos notifications, vos connexions et vos dernières actions. Le dossier scolaire de vos enfants n'y figure pas : demandez-en une copie à l'établissement.",
+    "employee": "Un fichier avec vos contrats, vos congés et vos fiches de paie, votre fiche et vos préférences, les messages que vous avez envoyés, vos notifications, vos connexions et vos dernières actions. Ce que vous avez saisi pour l'établissement n'y figure pas : demandez-en une copie à la direction.",
+    "others": "Un fichier avec votre fiche et vos préférences, les messages que vous avez envoyés, vos notifications, vos connexions et vos dernières actions.",
+    "notDownloaded": "Vos données ne sont pas téléchargées.",
+    "file": "mes-donnees-klasso-{day}",
+    "saved": "Vos données sont dans le fichier <ltr>{file}</ltr>.",
+    "closing": "Suppression du compte",
+    "closingText": "Vos appareils seront déconnectés et vous ne pourrez plus entrer dans Klasso."
   }
 }

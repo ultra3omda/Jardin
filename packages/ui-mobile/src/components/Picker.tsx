@@ -75,7 +75,8 @@ export function Picker({
       </Text>
 
       <Pressable
-        onPress={() => !disabled && setOpen(true)}
+        onPress={() => setOpen(true)}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={`${label}. ${shown}`}
         style={{

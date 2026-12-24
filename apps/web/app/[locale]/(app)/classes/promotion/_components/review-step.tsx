@@ -1,5 +1,6 @@
 'use client';
 
+import { WideTable } from '@/components/ui/wide-table';
 import type { PromotionInput, PromotionPlanRow, PromotionPreview } from '@/lib/api/class-promotion';
 import type { SchoolClass } from '@/lib/api/classes';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -52,32 +53,30 @@ function PlanTable({ plan, toYear }: { plan: readonly PromotionPlanRow[]; toYear
   const t = useSchoolTexts('promotion');
   const tField = useSchoolTexts('fields');
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            {[t('from'), tField('students'), t('to')].map((column) => (
-              <th key={column} scope="col" className={`${CELL} font-medium`}>
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {plan.map((row) => (
-            <tr key={row.fromClassId} className="border-t">
-              <th scope="row" className={`${CELL} font-medium`}>
-                {row.fromClassName}
-              </th>
-              <td className={`${CELL} tabular-nums`}>{row.studentCount}</td>
-              <td className={CELL}>
-                <Arrival row={row} toYear={toYear} />
-              </td>
-            </tr>
+    <WideTable label={t('title')}>
+      <thead className="bg-muted/50 text-muted-foreground">
+        <tr>
+          {[t('from'), tField('students'), t('to')].map((column) => (
+            <th key={column} scope="col" className={`${CELL} font-medium`}>
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {plan.map((row) => (
+          <tr key={row.fromClassId} className="border-t">
+            <th scope="row" className={`${CELL} font-medium`}>
+              {row.fromClassName}
+            </th>
+            <td className={`${CELL} tabular-nums`}>{row.studentCount}</td>
+            <td className={CELL}>
+              <Arrival row={row} toYear={toYear} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

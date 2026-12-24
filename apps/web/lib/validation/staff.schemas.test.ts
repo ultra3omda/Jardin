@@ -25,11 +25,21 @@ describe('createStaffSchema', () => {
 });
 
 describe('editStaffSchema', () => {
-  it('accepts first and last name', () => {
-    expect(editStaffSchema.safeParse({ firstName: 'A', lastName: 'B' }).success).toBe(true);
+  const names = { firstName: 'A', lastName: 'B' };
+
+  it.each([
+    [true, 'a@b.co', true],
+    [true, '', false],
+    [true, 'nope', false],
+    [false, 'a@b.co', true],
+    [false, '', true],
+    [false, 'nope', false],
+  ])('when the account has an address: %s, "%s" is taken: %s', (hasEmail, email, isTaken) => {
+    expect(editStaffSchema({ hasEmail }).safeParse({ ...names, email }).success).toBe(isTaken);
   });
 
   it('rejects a missing last name', () => {
-    expect(editStaffSchema.safeParse({ firstName: 'A' }).success).toBe(false);
+    const typed = { firstName: 'A', email: 'a@b.co' };
+    expect(editStaffSchema({ hasEmail: true }).safeParse(typed).success).toBe(false);
   });
 });
