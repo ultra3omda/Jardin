@@ -111,7 +111,7 @@ describe('The papers of an invoice (e2e)', () => {
         'Lina Ben Ali',
         'Classe : CP Jasmin',
         `Parent : Sonia ${mother.user.lastName}`,
-        'Règlements reçus',
+        'Paiements reçus',
         '250,500 TND',
       ]) {
         expect(text).toContain(shown);

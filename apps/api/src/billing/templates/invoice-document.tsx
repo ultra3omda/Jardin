@@ -96,11 +96,11 @@ export function buildInvoiceDocument(
         )}
         {payments.length > 0 ? (
           <>
-            <Text style={styles.heading}>Règlements reçus</Text>
+            <Text style={styles.heading}>Paiements reçus</Text>
             {table(
               kit,
               PAYMENTS,
-              ['Date', 'Mode', 'Référence', 'Montant'],
+              ['Date', 'Moyen de paiement', 'Référence', 'Montant'],
               payments.map(({ paidOn, method, reference, amount }) => [
                 paidOn,
                 method,

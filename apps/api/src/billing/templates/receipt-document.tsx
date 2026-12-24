@@ -29,7 +29,7 @@ export function buildReceiptDocument(
           {block(kit, 'Payé le', paidOn)}
         </View>
         <View style={styles.blocks}>
-          {block(kit, 'Mode de paiement', method)}
+          {block(kit, 'Moyen de paiement', method)}
           {payer ? block(kit, 'Pour', payer.name, payer.details) : null}
         </View>
         <Text style={styles.heading}>{invoice}</Text>

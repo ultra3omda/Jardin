@@ -161,12 +161,15 @@ describe('the printed invoice', () => {
       ],
     });
 
-    const received = lines.slice(lines.indexOf('Règlements reçus'));
+    const received = lines.slice(lines.indexOf('Paiements reçus'));
     expect(received).toEqual(
       expect.arrayContaining(['06/10/2026', 'Espèces', '200,000 TND', '07/10/2026', 'Chèque']),
     );
-    expect(received).toContain('0001234');
-    expect(received.slice(received.indexOf('Reste à payer')).slice(0, 2)).toEqual([
+    // In the words of the site, where the family reads the same invoice.
+    expect(received).toEqual(expect.arrayContaining(['Moyen de paiement', '0001234']));
+    expect(received.slice(received.indexOf('Déjà payé')).slice(0, 4)).toEqual([
+      'Déjà payé',
+      '450,250 TND',
       'Reste à payer',
       '1 000,250 TND',
     ]);
@@ -174,7 +177,7 @@ describe('the printed invoice', () => {
   });
 
   it('has no list of payments while none was received', async () => {
-    expect(await invoiceLines()).not.toContain('Règlements reçus');
+    expect(await invoiceLines()).not.toContain('Paiements reçus');
   });
 
   it('says that it is late, without hiding that a part was paid', async () => {
@@ -198,13 +201,14 @@ describe('the printed invoice', () => {
       paidAt: new Date('2026-10-07T23:30:00Z'),
       payments: [payment('p1', 1450.5, '2026-10-07T23:30:00Z')],
     });
-    expect(paid).toContain('Soldée le 08/10/2026');
+    expect(paid).toContain('Payée le 08/10/2026');
     expect(paid).not.toContain('Reste à payer');
 
     // Marked paid in the past, without any payment written down.
     const byHand = await invoiceLines({ status: InvoiceStatus.PAID });
-    expect(byHand).toContain('Soldée');
-    expect(byHand).not.toContain('Règlements reçus');
+    expect(byHand).toContain('Payée');
+    expect(byHand.join()).not.toContain('Payée le');
+    expect(byHand).not.toContain('Paiements reçus');
   });
 
   it('prints each paragraph of its notes apart: one may be in French, the next in Arabic', async () => {
@@ -239,6 +243,7 @@ describe('the receipt of a payment', () => {
         'École El Amal',
         'Reçu de paiement',
         '200,000 TND',
+        'Moyen de paiement',
         'Chèque n° 0001234',
         '06/10/2026',
         'Lina Ben Ali',

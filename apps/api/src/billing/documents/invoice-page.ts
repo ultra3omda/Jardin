@@ -64,7 +64,7 @@ export function toInvoicePage(invoice: InvoiceOnPaper, printing: Printing): Invo
     })),
     totals: [
       { label: 'Total', amount: money(invoice.amount) },
-      ...(state.paidAmount.gt(0) ? [{ label: 'Réglé', amount: money(state.paidAmount) }] : []),
+      ...(state.paidAmount.gt(0) ? [{ label: 'Déjà payé', amount: money(state.paidAmount) }] : []),
     ],
     outcome: outcomeOf(invoice, state, printing),
     notes: invoice.notes,
@@ -80,7 +80,7 @@ function outcomeOf(
     return { label: "Facture annulée : aucun montant n'est dû", amount: null };
   }
   if (status === InvoiceStatus.PAID) {
-    const settled = paidAt ? `Soldée le ${printedDayOf(paidAt, timeZone)}` : 'Soldée';
+    const settled = paidAt ? `Payée le ${printedDayOf(paidAt, timeZone)}` : 'Payée';
     return { label: settled, amount: null };
   }
   return { label: 'Reste à payer', amount: printedMoney(balance, currency) };
