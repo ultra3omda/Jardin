@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,12 +11,15 @@ import { useAuthStore } from '@/lib/auth/store';
 import type { TenantType, UserRole } from '@/lib/auth/types';
 
 export default function DashboardScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
 
-  const heading = user?.firstName ? `Bonjour, ${user.firstName}` : 'Tableau de bord';
-  const subtitle = tenant?.name ?? 'Bienvenue dans Klasso';
+  const heading = user?.firstName
+    ? t('home.heading.hello', { name: user.firstName })
+    : t('home.heading.dashboard');
+  const subtitle = tenant?.name ?? t('home.heading.welcome');
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}` || 'K';
 
   return (
