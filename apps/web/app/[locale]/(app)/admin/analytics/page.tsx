@@ -135,24 +135,27 @@ function Growth({ rows }: { rows: GrowthPoint[] }) {
       {rows.length === 0 ? (
         <NothingYet />
       ) : (
-        <ol
-          aria-label={t('growthByMonth')}
-          className="relative flex items-end gap-2 overflow-x-auto"
-        >
+        <ol aria-label={t('growthByMonth')} className="relative flex gap-2 overflow-x-auto">
           {rows.map(({ month, cumulativeTenants: count }) => {
             const monthName = (length: 'long' | 'short') =>
               day(`${month}-01`, { month: length, year: 'numeric' });
             const inWords = t('schoolsIn', { month: monthName('long'), count });
             return (
-              <li key={month} className="flex flex-1 flex-col items-center">
+              <li key={month} className="flex-1 text-center">
                 <span className="sr-only">{inWords}</span>
+                {/* The same room for all: the bars stand on one line, whatever the names under them. */}
                 <div
                   aria-hidden="true"
-                  title={inWords}
-                  className="w-full rounded-t bg-primary"
-                  style={{ height: `${(count / max) * TALLEST_BAR_PX}px` }}
-                />
-                <span aria-hidden="true" className="mt-1 text-xs text-muted-foreground">
+                  className="flex items-end"
+                  style={{ height: TALLEST_BAR_PX }}
+                >
+                  <div
+                    title={inWords}
+                    className="w-full rounded-t bg-primary"
+                    style={{ height: `${(count / max) * 100}%` }}
+                  />
+                </div>
+                <span aria-hidden="true" className="mt-1 block text-xs text-muted-foreground">
                   {monthName('short')}
                 </span>
               </li>
