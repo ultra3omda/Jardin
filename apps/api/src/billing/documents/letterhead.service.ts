@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client';
 
 import { ReportPhotosService } from '../../activities/photos/report-photos.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import type { Letterhead } from '../templates/paper';
+import type { Printing } from './printed';
 
 const MEGABYTE = 1024 * 1024;
 /** A paper is worth more than its logo: nobody waits long for it. */
@@ -22,7 +22,7 @@ export class LetterheadService {
     private readonly config: ConfigService,
   ) {}
 
-  async of(tenantId: string): Promise<{ letterhead: Letterhead; timeZone: string }> {
+  async of(tenantId: string): Promise<Omit<Printing, 'now'>> {
     const school = await this.prisma.tenant.findUniqueOrThrow({
       where: { id: tenantId },
       select: {
@@ -33,15 +33,20 @@ export class LetterheadService {
         taxId: true,
         brand: true,
         timezone: true,
+        type: true,
       },
     });
-    const { name, address, phone, contactEmail, taxId, timezone: timeZone } = school;
+    const { name, address, phone, contactEmail, taxId, brand } = school;
     const details = [
       address,
       [phone, contactEmail].filter(Boolean).join(', '),
       taxId && `Matricule fiscal : ${taxId}`,
     ].flatMap((detail) => detail || []);
-    return { letterhead: { name, details, logo: await this.logoOf(school.brand) }, timeZone };
+    return {
+      letterhead: { name, details, logo: await this.logoOf(brand) },
+      timeZone: school.timezone,
+      schoolType: school.type,
+    };
   }
 
   /** Null when there is none, or when it cannot be printed: the paper is given without it. */

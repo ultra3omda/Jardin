@@ -47,7 +47,7 @@ export function toReceiptPage(
     method: methodInWords(payment),
     paidOn: printedDayOf(payment.paidAt, printing.timeZone),
     invoice: `Facture ${number ? `${number} : ${title}` : title}`,
-    payer: printedPayer(invoice),
+    payer: printedPayer(invoice, printing),
     outcome: outcomeOf(invoice, left),
   };
 }

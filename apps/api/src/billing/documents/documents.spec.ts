@@ -1,5 +1,5 @@
 import { render } from '@react-email/render';
-import { InvoiceStatus, Prisma } from '@prisma/client';
+import { InvoiceStatus, Prisma, TenantType } from '@prisma/client';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -31,7 +31,12 @@ const SCHOOL: Letterhead = {
   details: ['12 rue des Jasmins, Sfax', '74 000 000', 'Matricule fiscal : 1234567A'],
   logo: null,
 };
-const PRINTED = { letterhead: SCHOOL, timeZone: 'Africa/Tunis', now: new Date('2026-10-10') };
+const PRINTED = {
+  letterhead: SCHOOL,
+  timeZone: 'Africa/Tunis',
+  schoolType: TenantType.PRIMARY_SCHOOL,
+  now: new Date('2026-10-10'),
+};
 
 const decimal = (value: number) => new Prisma.Decimal(value);
 
@@ -102,8 +107,9 @@ async function linesIn(document: React.ReactElement): Promise<string[]> {
   );
 }
 
-const invoiceLines = (data: Partial<InvoiceOnPaper> = {}, printed = PRINTED) =>
-  linesIn(buildInvoiceDocument(primitives, toInvoicePage(invoice(data), printed)));
+const paperOf = (data: Partial<InvoiceOnPaper> = {}, printed = PRINTED) =>
+  buildInvoiceDocument(primitives, toInvoicePage(invoice(data), printed));
+const invoiceLines = (data: Partial<InvoiceOnPaper> = {}) => linesIn(paperOf(data));
 
 const receiptLines = (
   payments: InvoiceOnPaper['payments'],
@@ -134,11 +140,8 @@ describe('the printed invoice', () => {
 
   it('shows the logo of the school when it has one', async () => {
     const printed = { ...PRINTED, letterhead: { ...SCHOOL, logo: Buffer.from('logo') } };
-    const page = toInvoicePage(invoice(), printed);
-    expect(await render(buildInvoiceDocument(primitives, page))).toContain('<img');
-    expect(
-      await render(buildInvoiceDocument(primitives, toInvoicePage(invoice(), PRINTED))),
-    ).not.toContain('<img');
+    expect(await render(paperOf({}, printed))).toContain('<img');
+    expect(await render(paperOf())).not.toContain('<img');
   });
 
   it('does not bill the school itself when the invoice is for no pupil', async () => {
@@ -223,9 +226,7 @@ describe('the printed invoice', () => {
   });
 
   it('writes amounts with characters that the fonts of a PDF have', async () => {
-    const markup = await render(
-      buildInvoiceDocument(primitives, toInvoicePage(invoice(), PRINTED)),
-    );
+    const markup = await render(paperOf());
     expect(markup).toContain('450,500');
     expect(markup).not.toMatch(/\u202f/);
   });

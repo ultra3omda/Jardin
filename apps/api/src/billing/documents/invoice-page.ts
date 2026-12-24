@@ -12,23 +12,11 @@ import {
   printedMoment,
   printedMoney,
   printedPayer,
+  printedState,
   type Printing,
 } from './printed';
 
-const STATES: Record<InvoiceState['status'], string> = {
-  PENDING: 'À payer',
-  PARTIAL: 'Payée en partie',
-  PAID: 'Payée',
-  CANCELLED: 'Annulée',
-};
-
-const LATE = 'En retard';
 const NOT_WRITTEN = '—';
-
-function stateInWords({ status, isOverdue }: InvoiceState): string {
-  if (!isOverdue) return STATES[status];
-  return status === InvoiceStatus.PARTIAL ? `${STATES[status]}, ${LATE.toLowerCase()}` : LATE;
-}
 
 /** What is printed of an invoice: the family reads there what it owes today, not when it was made. */
 export function toInvoicePage(invoice: InvoiceOnPaper, printing: Printing): InvoicePage {
@@ -45,11 +33,11 @@ export function toInvoicePage(invoice: InvoiceOnPaper, printing: Printing): Invo
     printedAt: printedMoment(printing),
     title: invoice.title,
     details: [
-      stateInWords(state),
+      printedState(state),
       `Émise le ${printedDayOf(invoice.createdAt, timeZone)}`,
       `Échéance le ${printedDay(fromDateColumn(invoice.dueDate))}`,
     ],
-    payer: printedPayer(invoice),
+    payer: printedPayer(invoice, printing),
     lines: invoice.items.map(({ label, quantity, unitPrice, amount }) => ({
       label,
       quantity: String(quantity),

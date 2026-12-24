@@ -1,14 +1,17 @@
-/**
- * The papers of an invoice: the invoice itself, the receipt of each payment, and
- * how the school presents itself on them.
- */
-import { inflateSync } from 'node:zlib';
-
-import { type Invoice, type Payment, type Student, type Tenant, UserRole } from '@prisma/client';
+/** The papers of an invoice: the invoice itself, and the receipt of each payment. */
+import {
+  type Invoice,
+  type Payment,
+  type Student,
+  type Tenant,
+  TenantType,
+  UserRole,
+} from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addInvoice } from './support/invoice-rows';
 import { PNG } from './support/pictures';
+import { textOf } from './support/printed-text';
 import { type Account, SchoolHarness } from './support/school-harness';
 
 // Vitest cannot run the loader of the API, which hides its import() from the compiler.
@@ -26,27 +29,6 @@ const ADDRESSES = {
   contactEmail: 'contact@ecole.test',
   taxId: '1234567A/M/000',
 };
-
-/** What a PDF shows, for the texts in its built-in fonts. */
-function textOf(file: Buffer): string {
-  const streams = [...file.toString('latin1').matchAll(/stream\n(.*?)\nendstream/gs)];
-  const pages = streams.flatMap(([, data = '']) => {
-    try {
-      return inflateSync(Buffer.from(data, 'latin1')).toString('latin1');
-    } catch {
-      return []; // A picture.
-    }
-  });
-  const lines = pages.flatMap((page) => page.match(/\[<.*?\] TJ/g) ?? []);
-  return lines
-    .map((line) =>
-      [...line.matchAll(/<(\w*)>/g)]
-        .map(([, hex = '']) => Buffer.from(hex, 'hex').toString('latin1'))
-        .join(''),
-    )
-    .join(' ')
-    .replace(/\s+/g, ' ');
-}
 
 describe('The papers of an invoice (e2e)', () => {
   let harness: SchoolHarness;
@@ -181,6 +163,23 @@ describe('The papers of an invoice (e2e)', () => {
     });
   });
 
+  it('speak of the group of a child in a nursery', async () => {
+    const nursery = await harness.openSchool({ type: TenantType.KINDERGARTEN });
+    const head = await harness.account(nursery, UserRole.SCHOOL_ADMIN);
+    const group = await harness.addClass(nursery, { name: 'Les Papillons' });
+    const { id: studentId } = await harness.addPupil(nursery, group);
+    const bill = await addInvoice(harness, nursery, { studentId, paid: [50] });
+    const payment = await harness.prisma.payment.findFirstOrThrow({
+      where: { invoiceId: bill.id },
+    });
+
+    for (const path of [invoicePath(bill), receiptPath(payment.id, bill)]) {
+      const text = textOf((await harness.as(head).get(path).expect(200)).body);
+      expect(text).toContain('Groupe : Les Papillons');
+      expect(text).not.toContain('Classe');
+    }
+  });
+
   it.each([
     ['the invoice', () => invoicePath()],
     ['the receipt', () => receiptPath()],
@@ -233,70 +232,6 @@ describe('The papers of an invoice (e2e)', () => {
 
       expect(drawsPicture(res.body)).toBe(false);
       expect(textOf(res.body)).toContain('École El Amal');
-    });
-  });
-
-  describe('how to reach the school', () => {
-    const PATH = '/api/admin/tenant/contact';
-
-    it('is written by the direction, and printed from then on', async () => {
-      const elsewhere = await harness.openSchool({ name: 'Une autre école', ...ADDRESSES });
-      const read = await harness.as(director).get(PATH).expect(200);
-      expect(read.body).toEqual(ADDRESSES);
-
-      const res = await harness
-        .as(director)
-        .patch(PATH)
-        .send({ address: '  3 avenue de la Liberté, Tunis ', phone: '', taxId: null })
-        .expect(200);
-
-      const written = {
-        address: '3 avenue de la Liberté, Tunis',
-        phone: null,
-        contactEmail: ADDRESSES.contactEmail,
-        taxId: null,
-      };
-      expect(res.body).toEqual(written);
-      const text = textOf((await harness.as(director).get(invoicePath())).body);
-      expect(text).toContain('3 avenue de la Liberté, Tunis');
-      expect(text).not.toContain('Matricule fiscal');
-      expect(
-        await harness.prisma.tenant.findUniqueOrThrow({ where: { id: elsewhere.id } }),
-      ).toMatchObject(ADDRESSES);
-    });
-
-    it('leaves a trace of what changed', async () => {
-      await harness.as(director).patch(PATH).send({ taxId: '7654321B' }).expect(200);
-
-      const [trace, ...others] = await harness.traces(school, 'school_contact.');
-      expect(others).toEqual([]);
-      expect(trace).toMatchObject({
-        action: 'school_contact.updated',
-        userId: director.user.id,
-        metadata: {
-          fields: ['taxId'],
-          values: { taxId: { from: ADDRESSES.taxId, to: '7654321B' } },
-        },
-      });
-    });
-
-    it('refuses what cannot be one', async () => {
-      for (const wrong of [
-        { contactEmail: 'contact chez ecole' },
-        { address: 'x'.repeat(201) },
-        { phone: 'x'.repeat(41) },
-        { name: 'Un autre nom' },
-      ]) {
-        await harness.as(director).patch(PATH).send(wrong).expect(400);
-      }
-    });
-
-    it('is for the direction', async () => {
-      const teacher = await harness.account(school, UserRole.TEACHER);
-      for (const other of [mother, teacher]) {
-        await harness.as(other).get(PATH).expect(403);
-        await harness.as(other).patch(PATH).send({ phone: '1' }).expect(403);
-      }
     });
   });
 });
