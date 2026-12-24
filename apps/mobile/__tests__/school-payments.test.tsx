@@ -2,7 +2,9 @@
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
 
+import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json, networkDown } from '@/lib/test-utils/fake-api';
 import { pressTwice } from '@/lib/test-utils/press-twice';
 import { useFakeClock } from '@/lib/test-utils/render';
@@ -21,7 +23,10 @@ import {
 
 const PAY = 'POST /api/billing/invoices/i1/payments';
 
-beforeEach(() => useFakeClock(NOW));
+beforeEach(() => {
+  useFakeClock(NOW);
+  visit('/manage/finance');
+});
 afterEach(backToFrench);
 
 describe('a payment', () => {
@@ -226,5 +231,31 @@ describe('a payment', () => {
     await screen.press('تسجيل');
 
     expectArabic(screen, 'لم تُسجَّل الدفعة. هذه الفاتورة مدفوعة بالفعل.');
+  });
+});
+
+describe('coming from the unpaid instalments', () => {
+  const comeToPay = (routes: Routes = {}) => {
+    visit('/manage/finance', { receive: 'i1' });
+    return openIn('fr', routes);
+  };
+
+  it('opens on the payment', async () => {
+    const screen = await comeToPay();
+
+    expect(screen.field('Montant').props.value).toBe('100,000');
+  });
+
+  it('shows the list alone when the invoice was settled in the meantime', async () => {
+    const settled = partPaid('i1', { balance: 0, status: 'PAID' });
+    const screen = await comeToPay({ [READ]: () => json(200, settled) });
+
+    expect(screen.shows('Moyen de paiement')).toBe(false);
+  });
+
+  it('says that the invoice could not be read', async () => {
+    const screen = await comeToPay({ [READ]: () => json(400, {}) });
+
+    expect(screen.shows('Impossible de charger les factures.')).toBe(true);
   });
 });

@@ -2,6 +2,11 @@ import { InvoiceClient } from './invoice-client';
 
 export const dynamic = 'force-dynamic';
 
-export default function InvoicePage({ params }: { params: { id: string } }) {
-  return <InvoiceClient id={params.id} />;
+interface Props {
+  params: { id: string };
+  searchParams?: { receive?: string };
+}
+
+export default function InvoicePage({ params, searchParams }: Props) {
+  return <InvoiceClient id={params.id} isReceiving={searchParams?.receive === '1'} />;
 }

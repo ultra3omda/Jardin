@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { SearchableList } from '@/components/ui/searchable-list';
 import { useBillingStats, useInvoices, type Invoice } from '@/lib/api/billing';
 import { invoiceName, numberOf } from '@/lib/billing/invoice-words';
+import { useAskedInvoice } from '@/lib/billing/use-asked-invoice';
 
 const TABS = ['UNPAID', 'OVERDUE', 'PAID', 'ALL'] as const;
 type Tab = (typeof TABS)[number];
@@ -27,6 +28,7 @@ export default function ManageFinanceScreen() {
   const [created, setCreated] = useState<Invoice | null>(null);
   const [paying, setPaying] = useState<Invoice | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('cash');
+  const asked = useAskedInvoice(setPaying);
 
   // The totals are read again with the list: they tell of the same invoices.
   const list = { ...invoices, refetch: () => Promise.all([invoices.refetch(), stats.refetch()]) };
@@ -69,6 +71,7 @@ export default function ManageFinanceScreen() {
         {created ? (
           <Notice tone="success" text={t('finance.created', { number: numberOf(created) })} />
         ) : null}
+        {asked.isUnread ? <Notice tone="error" text={t('payments.notLoaded')} /> : null}
         {invoices.isError ? null : <InvoiceTotals stats={stats} />}
         <SegmentedTabs
           tabs={TABS.map((value) => ({ value, label: t(`finance.tabs.${value}`) }))}

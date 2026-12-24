@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { invoice, line, partPaid, payment } from '@/lib/api/__tests__/fake-invoices';
+import { invoice, line, partPaid, payment, settled } from '@/lib/api/__tests__/fake-invoices';
 import { closeSchool, fakeSchoolApi, refuse } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
@@ -96,6 +96,28 @@ describe('the page of an invoice', () => {
     await press('Télécharger le PDF');
 
     expect(await screen.findByText(/^Le PDF n'est pas téléchargé\./)).toBeInTheDocument();
+  });
+});
+
+describe('coming from the unpaid instalments', () => {
+  const RECEIVE = { name: 'Encaisser un paiement' };
+
+  function comeToPay(found: unknown) {
+    fakeSchoolApi({ [ONE]: () => found });
+    renderScreen(<InvoicePage params={{ id: 'inv-1' }} searchParams={{ receive: '1' }} />);
+  }
+
+  it('opens on the payment', async () => {
+    comeToPay(partPaid());
+
+    expect(await screen.findByRole('dialog', RECEIVE)).toBeVisible();
+  });
+
+  it('shows the invoice alone when it was settled in the meantime', async () => {
+    comeToPay(settled());
+    await title();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
