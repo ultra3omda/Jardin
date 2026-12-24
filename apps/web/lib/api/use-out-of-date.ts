@@ -9,11 +9,17 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Read before, and on the screen since; the last time it was asked for, it did not come. */
+/**
+ * Read before, and on the screen since; the last time it was asked for, it did not come. Older
+ * messages that did not come do not make those on the screen any older.
+ */
 const OUT_OF_DATE = {
   type: 'active',
   predicate: ({ state, meta }: Query) =>
-    state.status === 'error' && state.data !== undefined && !meta?.isBackground,
+    state.status === 'error' &&
+    state.data !== undefined &&
+    !state.fetchMeta?.fetchMore &&
+    !meta?.isBackground,
 } as const;
 
 /** When the oldest of them was read. */

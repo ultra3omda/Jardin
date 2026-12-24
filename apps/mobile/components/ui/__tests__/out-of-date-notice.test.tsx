@@ -1,5 +1,5 @@
 /** Above the tabs: since when some of what the app shows could not be read again. */
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Text } from 'react-native';
 
 import { OutOfDateNotice } from '@/components/ui/out-of-date-notice';
@@ -90,6 +90,15 @@ it('reads it again on demand, and goes away once it is up to date', async () => 
   expect(screen.texts()).toEqual(['2 familles']);
 });
 
+it('speaks of the quota the whole school shares, which holds back every page', async () => {
+  const screen = await openPage();
+
+  failWith(new ApiError(429, 'too many'));
+  await screen.run(readAgain);
+
+  expect(screen.shows(TODAY)).toBe(true);
+});
+
 describe('has nothing to say', () => {
   it('about a page that could not be read at all: it says so itself', async () => {
     failWith(noNetwork);
@@ -103,6 +112,28 @@ describe('has nothing to say', () => {
 
     failWith(noNetwork);
     await screen.run(readAgain);
+
+    expect(screen.texts()).toEqual(['3 familles']);
+  });
+
+  it('about older pages that did not come: what is on the screen is of now', async () => {
+    let older: ReturnType<typeof usePages>;
+    const usePages = () =>
+      useInfiniteQuery({
+        queryKey: ['messages'],
+        queryFn: () => answer(),
+        initialPageParam: 1,
+        getNextPageParam: () => 2,
+        retry: false,
+      });
+    function Messages() {
+      older = usePages();
+      return <Text>{older.data?.pages.join()}</Text>;
+    }
+    const screen = await openPage(<Messages />);
+
+    failWith(noNetwork);
+    await screen.run(async () => void (await older.fetchNextPage()));
 
     expect(screen.texts()).toEqual(['3 familles']);
   });

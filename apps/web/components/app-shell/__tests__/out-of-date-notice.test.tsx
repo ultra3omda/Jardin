@@ -1,4 +1,4 @@
-import { QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { QueryClientProvider, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -123,6 +123,34 @@ describe('what is on the screen and could not be read again', () => {
   });
 });
 
+it('leaves what sticks to the top of a page below it', async () => {
+  const heightLeft = () => document.documentElement.style.getPropertyValue('--notice-height');
+  let isTold: () => void = () => undefined;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(tell: () => void) {
+        isTold = tell;
+      }
+      observe = () => isTold();
+      disconnect = () => {};
+    },
+  );
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0);
+  const { unmount } = openPage();
+  expect(heightLeft()).toBe('0px');
+
+  // On a phone, it is three lines tall.
+  height.mockReturnValue(76);
+  isTold();
+  expect(heightLeft()).toBe('76px');
+
+  unmount();
+  expect(heightLeft()).toBe('');
+  vi.unstubAllGlobals();
+  height.mockRestore();
+});
+
 describe('what the notice has nothing to say about', () => {
   it('a page that could not be read at all: it says so itself', async () => {
     answer = outOfReach;
@@ -139,6 +167,31 @@ describe('what the notice has nothing to say about', () => {
 
     answer = outOfReach;
     await readAgain();
+
+    expect(notice()).toBeNull();
+  });
+
+  it('older messages that did not come: those on the screen are of now', async () => {
+    let older: { fetchNextPage: () => Promise<unknown> };
+    function Messages() {
+      const pages = useInfiniteQuery({
+        queryKey: ['messages'],
+        queryFn: () => answer(),
+        initialPageParam: 1,
+        getNextPageParam: () => 2,
+        retry: false,
+      });
+      older = pages;
+      return <p>{pages.data?.pages.join()}</p>;
+    }
+    openPage(<Messages />);
+    await screen.findByText('3 familles');
+
+    answer = outOfReach;
+    await act(async () => {
+      await older.fetchNextPage();
+      await new Promise((heard) => setTimeout(heard, 0));
+    });
 
     expect(notice()).toBeNull();
   });

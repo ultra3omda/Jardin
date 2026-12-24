@@ -7,18 +7,26 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 
+import { ApiError } from '@/lib/api/client';
 import { isRefused } from '@/lib/query-client';
+
+/** The quota of the address that the whole school shares: every page is held back. */
+const QUOTA_USED_UP = 429;
+const isOutOfReach = (error: unknown): boolean =>
+  !isRefused(error) || (error as ApiError).status === QUOTA_USED_UP;
 
 /**
  * Read before, and kept since; the last time it was asked for, it did not come. The pages of the
  * other tabs are among them: a refusal there says nothing of the one displayed, no network does.
+ * Older messages that did not come do not make those on the screen any older.
  */
 const OUT_OF_DATE = {
   type: 'active',
   predicate: ({ state, meta }: Query) =>
     state.status === 'error' &&
     state.data !== undefined &&
-    !isRefused(state.error) &&
+    isOutOfReach(state.error) &&
+    !state.fetchMeta?.fetchMore &&
     !meta?.isBackground,
 } as const;
 
