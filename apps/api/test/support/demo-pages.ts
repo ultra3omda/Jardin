@@ -3,56 +3,38 @@
  * opens them must find: at least one row, in the days the page is about. It follows
  * `apps/web/lib/nav/school-menu.ts`.
  */
-import { isoDateIn } from '@ecole-saas/shared';
 import { TenantType, UserRole } from '@prisma/client';
 
-import { addDays, DEMO_TIME_ZONE, openDay, type DemoClock } from '../../prisma/demo/demo-clock';
+import { addDays, openDay } from '../../prisma/demo/demo-clock';
+import { classroomPages, lessonPages } from './demo-classroom-pages';
+import {
+  all,
+  CARE,
+  DIRECTION,
+  EVERYBODY,
+  LATELY,
+  OFFICE,
+  on,
+  SOON,
+  TEAM,
+  type DemoPage,
+  type Row,
+  type Visit,
+} from './demo-page';
 
-export type Row = Record<string, unknown>;
+const { PARENT, TEACHER } = UserRole;
+const { PRIMARY_SCHOOL } = TenantType;
 
-export interface DemoPage {
-  page: string;
-  roles: UserRole[];
-  /** The kind of school that has it; both when it is left out. */
-  only?: TenantType;
-  path: string;
-  /** Where the rows are in the answer: `items` or the answer itself by default. */
-  rowsIn?: string;
-  shows?: (rows: Row[]) => boolean;
-}
-
-export interface Visit {
-  clock: DemoClock;
-  /** A class of the visitor, or of a child of theirs. */
-  classId: string;
-  conversationId: string;
-}
-
-const { PARENT, SCHOOL_ADMIN, STAFF, TEACHER } = UserRole;
-const { KINDERGARTEN, PRIMARY_SCHOOL } = TenantType;
-const TEAM = [SCHOOL_ADMIN, TEACHER, STAFF];
-const EVERYBODY = [...TEAM, PARENT];
-const CLASSROOM = [SCHOOL_ADMIN, TEACHER, PARENT];
-const CARE = [SCHOOL_ADMIN, STAFF, PARENT];
-const OFFICE = [SCHOOL_ADMIN, STAFF];
-const DIRECTION = [SCHOOL_ADMIN];
-
-const LATELY = 15;
-const SOON = 21;
-const THIS_WEEK = 7;
 const NOTICES_AT_LEAST = 6;
 /** In the agenda of one teacher: the school has more. */
 const FREE_SLOTS_AT_LEAST = 3;
 const TILL_LINES_AT_LEAST = 5;
 
-const on = (value: unknown): string => isoDateIn(DEMO_TIME_ZONE, new Date(String(value)));
-const all = (rows: Row[], test: (row: Row) => boolean): boolean =>
-  rows.length > 0 && rows.every(test);
-
 export function demoPages(visit: Visit): DemoPage[] {
   return [
     ...schoolPages(visit),
-    ...learningPages(visit),
+    ...lessonPages(visit),
+    ...classroomPages(visit),
     ...carePages(visit),
     ...moneyPages(visit),
     ...talkPages(visit),
@@ -91,82 +73,6 @@ function schoolPages({ clock, classId }: Visit): DemoPage[] {
       roles: DIRECTION,
       path: 'hr/leaves',
       shows: (rows) => rows.some(({ status }) => status === 'PENDING'),
-    },
-  ];
-}
-
-function learningPages({ clock: { today }, classId }: Visit): DemoPage[] {
-  const isDueThisWeek = (rows: Row[]) =>
-    rows.some(({ dueDate }) => on(dueDate) > today && on(dueDate) <= addDays(today, THIS_WEEK));
-  const hasPastAndNext = (rows: Row[]) =>
-    rows.some(({ scheduledAt: at }) => on(at) < today && on(at) >= addDays(today, -LATELY)) &&
-    rows.some(({ scheduledAt: at }) => on(at) > today && on(at) <= addDays(today, THIS_WEEK));
-  const primary = { only: PRIMARY_SCHOOL };
-  return [
-    {
-      page: 'notes',
-      roles: TEAM,
-      ...primary,
-      path: `evaluations/grid?classId=${classId}`,
-      rowsIn: 'evaluations',
-    },
-    {
-      page: 'notes',
-      roles: [PARENT],
-      ...primary,
-      path: 'evaluations/my-grades',
-      shows: (rows) => all(rows, ({ subjects }) => (subjects as Row[]).length > 0),
-    },
-    { page: 'evaluations', roles: TEAM, ...primary, path: 'evaluations' },
-    {
-      page: 'homework',
-      roles: [SCHOOL_ADMIN, TEACHER],
-      ...primary,
-      path: 'homework',
-      shows: isDueThisWeek,
-    },
-    {
-      page: 'homework',
-      roles: [PARENT],
-      ...primary,
-      path: 'homework/my-children',
-      shows: isDueThisWeek,
-    },
-    {
-      page: 'bulletins',
-      roles: TEAM,
-      ...primary,
-      path: `bulletins?classId=${classId}`,
-      rowsIn: 'pupils',
-    },
-    {
-      page: 'bulletins',
-      roles: [PARENT],
-      ...primary,
-      path: 'bulletins/my-children',
-      shows: (rows) => all(rows, ({ bulletins }) => (bulletins as Row[]).length > 0),
-    },
-    { page: 'discipline', roles: CLASSROOM, ...primary, path: 'discipline' },
-    { page: 'journal', roles: CLASSROOM, only: KINDERGARTEN, path: `journal?date=${today}` },
-    { page: 'activities', roles: CLASSROOM, path: 'activities', shows: hasPastAndNext },
-    {
-      page: 'observations',
-      roles: EVERYBODY,
-      path: 'observations',
-      shows: (rows) => all(rows, ({ observedAt }) => on(observedAt) >= addDays(today, -LATELY)),
-    },
-    {
-      page: 'absences',
-      roles: TEAM,
-      path: `attendance/sheet?classId=${classId}&date=${today}`,
-      rowsIn: 'lines',
-      shows: (rows) => all(rows, ({ status }) => status !== null),
-    },
-    {
-      page: 'absences',
-      roles: [PARENT],
-      path: 'attendance/my-children',
-      shows: (rows) => rows.some(({ date }) => date === today),
     },
   ];
 }

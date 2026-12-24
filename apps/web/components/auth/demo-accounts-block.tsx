@@ -72,6 +72,33 @@ function useDemoLogin() {
   return { open, opening, error };
 }
 
+interface AccountButtonProps {
+  role: Role;
+  isOpening: boolean;
+  isDisabled: boolean;
+  onOpen: () => void;
+}
+
+function AccountButton({ role, isOpening, isDisabled, onOpen }: AccountButtonProps) {
+  const t = useTranslations('demo.roles');
+  const Icon = isOpening ? Loader2 : ICONS[role];
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={isDisabled}
+      onClick={onOpen}
+      className="h-auto min-h-10 justify-start gap-2 whitespace-normal px-3 text-start"
+    >
+      <Icon
+        className={cn('h-4 w-4 shrink-0', isOpening ? 'animate-spin' : 'text-ambre-600')}
+        aria-hidden="true"
+      />
+      {t(role)}
+    </Button>
+  );
+}
+
 /** The demo schools, open to anybody in one press: pick the kind of school, then who to be. */
 export function DemoAccountsBlock() {
   const t = useTranslations('demo');
@@ -98,26 +125,15 @@ export function DemoAccountsBlock() {
         onChange={(id) => setSchool(id as School)}
       >
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {ACCOUNTS[school].map(([role, persona]) => {
-            const isOpening = opening === persona;
-            const Icon = isOpening ? Loader2 : ICONS[role];
-            return (
-              <Button
-                key={persona}
-                type="button"
-                variant="outline"
-                disabled={opening !== null}
-                onClick={() => void open(persona)}
-                className="h-auto min-h-10 justify-start gap-2 whitespace-normal px-3 text-start"
-              >
-                <Icon
-                  className={cn('h-4 w-4 shrink-0', isOpening ? 'animate-spin' : 'text-ambre-600')}
-                  aria-hidden="true"
-                />
-                {t(`roles.${role}`)}
-              </Button>
-            );
-          })}
+          {ACCOUNTS[school].map(([role, persona]) => (
+            <AccountButton
+              key={persona}
+              role={role}
+              isOpening={opening === persona}
+              isDisabled={opening !== null}
+              onOpen={() => void open(persona)}
+            />
+          ))}
         </div>
       </Tabs>
 

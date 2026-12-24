@@ -12,7 +12,8 @@ import { DEMO_SCHOOL_SLUGS } from '../src/demo-login/demo-login.tenants';
 import { DEMO_PERSONAS } from '../src/demo-login/dto/demo-login.dto';
 import { AccountsHarness } from './support/accounts-harness';
 import { deleteSchools } from './support/delete-schools';
-import { demoPages, type DemoPage, type Row, type Visit } from './support/demo-pages';
+import type { DemoPage, Row, Visit } from './support/demo-page';
+import { demoPages } from './support/demo-pages';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
