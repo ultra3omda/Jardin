@@ -24,5 +24,37 @@
     "doctorPhone": "Teléfono del médico",
     "notes": "Notas"
   },
-  "emergency": "Emergencia"
+  "emergency": "Emergencia",
+  "title": "Salud",
+  "parts": {
+    "infirmary": "Enfermería",
+    "vaccinations": "Vacunas",
+    "record": "Ficha"
+  },
+  "visits": {
+    "notLoaded": "No se han podido cargar las visitas.",
+    "none": "No hay visitas a la enfermería",
+    "noneText": "Las visitas registradas aparecerán aquí.",
+    "earlier": "Ver las visitas anteriores",
+    "treatment": "Cuidado prestado",
+    "temperature": "Temperatura: {{value}} °C",
+    "outcomes": {
+      "RETURNED_TO_CLASS": "Vuelta a clase",
+      "SENT_HOME": "Vuelta a casa",
+      "REFERRED": "Derivación a un médico",
+      "EMERGENCY": "Urgencia"
+    }
+  },
+  "vaccines": {
+    "notLoaded": "No se han podido cargar las vacunas.",
+    "none": "No hay vacunas",
+    "noneText": "Las vacunas registradas aparecerán aquí.",
+    "earlier": "Ver las vacunas anteriores",
+    "nextBooster": "Próxima dosis de refuerzo"
+  },
+  "family": {
+    "none": "No hay fichas de salud",
+    "noneText": "La ficha que el centro lleva sobre la salud de tus hijos aparecerá aquí.",
+    "next": "Ver las fichas siguientes"
+  }
 }

@@ -24,5 +24,6 @@
   "send": "Comunicar",
   "notSaved": "El incidente no se ha guardado. {{reason}}",
   "severityOf": "Gravedad",
-  "whatHappened": "Lo que ha pasado…"
+  "whatHappened": "Lo que ha pasado…",
+  "title": "Disciplina"
 }

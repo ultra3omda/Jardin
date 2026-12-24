@@ -97,6 +97,7 @@ export class AttendanceSheetDto {
 
 /** Read-only attendance record for a parent's child (with the child's name). */
 export class MyChildAttendanceDto {
+  @ApiProperty() id!: string;
   @ApiProperty() studentId!: string;
   @ApiProperty() studentName!: string;
   @ApiProperty() date!: string;

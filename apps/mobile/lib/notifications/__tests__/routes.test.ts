@@ -7,9 +7,7 @@ import { knownScreen } from '@/lib/notifications/routes';
 import { NOTIFICATION_DESTINATIONS } from '../../../../api/src/notifications/notification-destinations';
 
 const DESTINATIONS = Object.values(NOTIFICATION_DESTINATIONS).flatMap((places) =>
-  places.flatMap(({ readers, mobile }) =>
-    mobile ? readers.map((reader) => ({ reader, mobile })) : [],
-  ),
+  places.flatMap(({ readers, mobile }) => readers.map((reader) => ({ reader, mobile }))),
 );
 const SCREENS = [...new Set(DESTINATIONS.map(({ mobile }) => mobile))];
 

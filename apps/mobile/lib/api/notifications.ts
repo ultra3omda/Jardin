@@ -14,7 +14,7 @@ export interface AppNotification {
   readAt: string | null;
   createdAt: string;
   /** The screen of what it is about; none when this app has nothing on it. */
-  destination: { mobile: string | null } | null;
+  destination: { mobile: string } | null;
 }
 
 export interface NotificationsResponse {

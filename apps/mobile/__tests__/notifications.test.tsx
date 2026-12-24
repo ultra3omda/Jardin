@@ -43,7 +43,8 @@ const ABSENCE: AppNotification = {
   body: 'Lina Gharbi a été absente le 11 mars 2026.',
   readAt: AN_HOUR_AGO,
   createdAt: AN_HOUR_AGO,
-  destination: { mobile: null },
+  // The row does not say enough: nothing to open.
+  destination: null,
 };
 
 const older = (index: number): AppNotification => ({

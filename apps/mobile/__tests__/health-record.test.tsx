@@ -51,7 +51,8 @@ it('shows what matters in an emergency, not the allergies alone', async () => {
       'Régime alimentaire : Sans porc',
       'Affections chroniques : Asthme',
       'Traitements : Ventoline',
-      'Urgence : Sa mère, +216 20 000 002',
+      'Urgence : Sa mère',
+      '+216 20 000 002',
     ]),
   );
 });

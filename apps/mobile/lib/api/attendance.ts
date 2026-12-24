@@ -1,15 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { colors } from '@klasso/ui-mobile';
 import { useAuthStore } from '@/lib/auth/store';
 import { fetchApi } from './client';
+import { usePagedList } from './paged-list';
 
 /**
- * Roll call of a class for a day (direction and teachers).
+ * Roll call of a class for a day (direction and teachers), and what it said of
+ * their children to the parents.
  * Mirrors apps/api/src/attendance/attendance.controller.ts.
  */
 
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+
+export const ATTENDANCE_COLORS: Record<AttendanceStatus, string> = {
+  PRESENT: colors.success,
+  ABSENT: colors.danger,
+  LATE: colors.action,
+  EXCUSED: colors.ink[500],
+};
+
+/** A day recorded for a child, as their parents read it. */
+export interface RecordedDay {
+  id: string;
+  studentName: string;
+  date: string;
+  status: AttendanceStatus;
+  notes: string | null;
+}
+
+/** The children of the parent only, the last days first. */
+export const useChildrenAttendance = () =>
+  usePagedList<RecordedDay>(['attendance', 'children'], '/api/attendance/my-children');
 
 export interface SheetLine {
   studentId: string;

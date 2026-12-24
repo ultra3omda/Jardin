@@ -24,5 +24,6 @@
   "send": "Signaler",
   "notSaved": "L'incident n'est pas enregistré. {{reason}}",
   "severityOf": "Gravité",
-  "whatHappened": "Ce qui s'est passé…"
+  "whatHappened": "Ce qui s'est passé…",
+  "title": "Discipline"
 }

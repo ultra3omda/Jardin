@@ -24,5 +24,6 @@
   "send": "إبلاغ",
   "notSaved": "لم تُحفظ الحادثة. {{reason}}",
   "severityOf": "الخطورة",
-  "whatHappened": "ما الذي حدث…"
+  "whatHappened": "ما الذي حدث…",
+  "title": "الانضباط"
 }

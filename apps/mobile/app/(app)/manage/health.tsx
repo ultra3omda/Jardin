@@ -37,8 +37,7 @@ export default function ManageHealthScreen() {
         renderItem={(record) => (
           <HealthRecordCard
             record={record}
-            onEdit={() => setEditing(record)}
-            onRemove={() => setRemoving(record)}
+            actions={{ onEdit: () => setEditing(record), onRemove: () => setRemoving(record) }}
           />
         )}
       >

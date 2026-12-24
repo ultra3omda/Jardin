@@ -24,5 +24,37 @@
     "doctorPhone": "Téléphone du médecin",
     "notes": "Notes"
   },
-  "emergency": "Urgence"
+  "emergency": "Urgence",
+  "title": "Santé",
+  "parts": {
+    "infirmary": "Infirmerie",
+    "vaccinations": "Vaccinations",
+    "record": "Dossier"
+  },
+  "visits": {
+    "notLoaded": "Impossible de charger les passages.",
+    "none": "Aucun passage à l'infirmerie",
+    "noneText": "Les passages enregistrés apparaîtront ici.",
+    "earlier": "Voir les passages précédents",
+    "treatment": "Soin apporté",
+    "temperature": "Température : {{value}} °C",
+    "outcomes": {
+      "RETURNED_TO_CLASS": "Retour en classe",
+      "SENT_HOME": "Retour à la maison",
+      "REFERRED": "Orientation vers un médecin",
+      "EMERGENCY": "Urgence"
+    }
+  },
+  "vaccines": {
+    "notLoaded": "Impossible de charger les vaccinations.",
+    "none": "Aucune vaccination",
+    "noneText": "Les vaccinations enregistrées apparaîtront ici.",
+    "earlier": "Voir les vaccinations précédentes",
+    "nextBooster": "Prochain rappel"
+  },
+  "family": {
+    "none": "Aucun dossier de santé",
+    "noneText": "Le dossier que l'établissement tient sur la santé de vos enfants apparaîtra ici.",
+    "next": "Voir les dossiers suivants"
+  }
 }

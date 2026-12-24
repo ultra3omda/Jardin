@@ -74,5 +74,6 @@
     "days": "Hace {{count}} día",
     "days_plural": "Hace {{count}} días"
   },
-  "noBrowser": "Este dispositivo no tiene navegador para abrir el documento."
+  "noBrowser": "Este dispositivo no tiene navegador para abrir el documento.",
+  "callNumber": "Llamar al {{number}}"
 }

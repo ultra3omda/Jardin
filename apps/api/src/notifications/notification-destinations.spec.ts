@@ -14,20 +14,20 @@ describe('where a notification leads', () => {
   });
 
   it.each([
-    ['GRADE', { studentName: 'Lina' }, '/notes'],
-    ['ATTENDANCE', { studentName: 'Lina', justified: false }, '/absences'],
-    ['INVOICE', { studentName: 'Lina', amount: 300 }, '/payments'],
-    ['PAYMENT_REMINDER', { installmentId: 'i1' }, '/payments'],
-    ['OBSERVATION', { studentId: 's1' }, '/observations'],
-    ['ACTIVITY_REPORT', { activityId: 'a1' }, '/activities'],
-    ['APPOINTMENT', { appointmentId: 'r1' }, '/appointments'],
-    ['ANNOUNCEMENT', { announcementTitle: 'Sortie' }, '/announcements'],
+    ['GRADE', { studentName: 'Lina' }, '/notes', '/pedagogy'],
+    ['ATTENDANCE', { studentName: 'Lina', justified: false }, '/absences', '/parent/attendance'],
+    ['INVOICE', { studentName: 'Lina', amount: 300 }, '/payments', '/parent/payments'],
+    ['PAYMENT_REMINDER', { installmentId: 'i1' }, '/payments', '/parent/payments'],
+    ['OBSERVATION', { studentId: 's1' }, '/observations', '/parent/observations'],
+    ['ACTIVITY_REPORT', { activityId: 'a1' }, '/activities', '/parent/activities'],
+    ['APPOINTMENT', { appointmentId: 'r1' }, '/appointments', '/parent/appointments'],
+    ['ANNOUNCEMENT', { announcementTitle: 'Sortie' }, '/announcements', '/messages/announcements'],
     // The type says nothing here: what the row holds tells the subjects apart.
-    ['SYSTEM', { studentName: 'Lina', severity: 'MINOR' }, '/discipline'],
-    ['SYSTEM', { studentName: 'Lina', outcome: 'EMERGENCY' }, '/health'],
-    ['SYSTEM', { kind: 'journal', studentId: 's1', date: '2026-12-23' }, '/journal'],
-  ])('leads a parent from %s %j to %s, whatever the age of the row', (type, data, web) => {
-    expect(destinationOf(type, data, 'PARENT')?.web).toBe(web);
+    ['SYSTEM', { studentName: 'Lina', severity: 'MINOR' }, '/discipline', '/parent/discipline'],
+    ['SYSTEM', { studentName: 'Lina', outcome: 'EMERGENCY' }, '/health', '/parent/health'],
+    ['SYSTEM', { kind: 'journal', studentId: 's1', date: '2026-12-23' }, '/journal', '/life'],
+  ])('leads a parent from %s %j to %s, whatever the age of the row', (type, data, web, screen) => {
+    expect(destinationOf(type, data, 'PARENT')).toEqual({ web, mobile: `/(app)${screen}` });
   });
 
   it('opens the invoice itself when the notification says which one', () => {

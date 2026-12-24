@@ -74,5 +74,6 @@
     "days": "{{count}} day ago",
     "days_plural": "{{count}} days ago"
   },
-  "noBrowser": "This device has no browser to open the document with."
+  "noBrowser": "This device has no browser to open the document with.",
+  "callNumber": "Call {{number}}"
 }

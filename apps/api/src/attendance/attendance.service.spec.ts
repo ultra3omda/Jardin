@@ -44,8 +44,8 @@ describe('AttendanceService.myChildrenAttendance', () => {
       { student: { id: 's2', firstName: 'Karim', lastName: 'Ben Ali' } },
     ]);
     prisma.attendance.findMany.mockResolvedValue([
-      { studentId: 's1', date: new Date('2026-06-02'), status: AttendanceStatus.PRESENT, notes: null },
-      { studentId: 's2', date: new Date('2026-06-01'), status: AttendanceStatus.ABSENT, notes: 'malade' },
+      { id: 'a2', studentId: 's1', date: new Date('2026-06-02'), status: AttendanceStatus.PRESENT, notes: null },
+      { id: 'a1', studentId: 's2', date: new Date('2026-06-01'), status: AttendanceStatus.ABSENT, notes: 'malade' },
     ]);
 
     prisma.attendance.count.mockResolvedValue(2);
@@ -55,7 +55,7 @@ describe('AttendanceService.myChildrenAttendance', () => {
     // Query restricted to the parent's children ids.
     expect(prisma.attendance.findMany.mock.calls[0][0].where.studentId).toEqual({ in: ['s1', 's2'] });
     expect(res.total).toBe(2);
-    expect(res.items[0]).toMatchObject({ studentName: 'Lina Ben Ali', status: 'PRESENT', date: '2026-06-02' });
+    expect(res.items[0]).toMatchObject({ id: 'a2', studentName: 'Lina Ben Ali', status: 'PRESENT', date: '2026-06-02' });
     expect(res.items[1]).toMatchObject({ studentName: 'Karim Ben Ali', status: 'ABSENT', notes: 'malade' });
   });
 

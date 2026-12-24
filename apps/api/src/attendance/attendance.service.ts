@@ -100,7 +100,8 @@ export class AttendanceService {
       this.prisma.attendance.count({ where }),
     ]);
     return {
-      items: rows.map(({ studentId, date, status, notes }) => ({
+      items: rows.map(({ id, studentId, date, status, notes }) => ({
+        id,
         studentId,
         studentName: nameById.get(studentId) ?? '',
         date: fromDateColumn(date),

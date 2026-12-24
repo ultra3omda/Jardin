@@ -29,8 +29,8 @@ export type NotificationSubject = (typeof NOTIFICATION_SUBJECTS)[number];
 export interface NotificationDestination {
   /** Page of the web app, without its language. */
   web: string;
-  /** Screen of the phone app; null when it has none on this subject. */
-  mobile: string | null;
+  /** Screen of the phone app. */
+  mobile: string;
 }
 
 /**
@@ -61,13 +61,13 @@ export const NOTIFICATION_DESTINATIONS: Record<NotificationSubject, readonly Des
     { readers: PARENTS, web: '/appointments', mobile: '/(app)/parent/appointments' },
   ],
   grade: [{ readers: PARENTS, web: '/notes', mobile: '/(app)/pedagogy' }],
-  absence: [{ readers: PARENTS, web: '/absences', mobile: null }],
+  absence: [{ readers: PARENTS, web: '/absences', mobile: '/(app)/parent/attendance' }],
   invoice: [{ readers: PARENTS, web: '/payments/:invoiceId', mobile: '/(app)/parent/payments' }],
   'payment-reminder': [{ readers: PARENTS, web: '/payments', mobile: '/(app)/parent/payments' }],
   observation: [{ readers: PARENTS, web: '/observations', mobile: '/(app)/parent/observations' }],
   'activity-report': [{ readers: PARENTS, web: '/activities', mobile: '/(app)/parent/activities' }],
-  discipline: [{ readers: PARENTS, web: '/discipline', mobile: null }],
-  infirmary: [{ readers: PARENTS, web: '/health', mobile: null }],
+  discipline: [{ readers: PARENTS, web: '/discipline', mobile: '/(app)/parent/discipline' }],
+  infirmary: [{ readers: PARENTS, web: '/health', mobile: '/(app)/parent/health' }],
   journal: [{ readers: PARENTS, web: '/journal', mobile: '/(app)/life' }],
 };
 
@@ -112,7 +112,7 @@ export function destinationOf(
     subject && NOTIFICATION_DESTINATIONS[subject].find(({ readers }) => isOneOf(readers, reader));
   if (!destination) return null;
   const { web, mobile } = destination;
-  return { web: fill(web, data), mobile: mobile && fill(mobile, data) };
+  return { web: fill(web, data), mobile: fill(mobile, data) };
 }
 
 const isOneOf = (readers: readonly string[], reader: string): boolean => readers.includes(reader);

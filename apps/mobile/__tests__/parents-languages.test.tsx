@@ -13,7 +13,10 @@ import type { ReactElement } from 'react';
 import BulletinScreen from '@/app/(app)/bulletin/[id]';
 import SchoolLifeScreen from '@/app/(app)/life';
 import ParentActivitiesScreen from '@/app/(app)/parent/activities';
+import ParentAttendanceScreen from '@/app/(app)/parent/attendance';
 import ParentCanteenScreen from '@/app/(app)/parent/canteen';
+import ParentDisciplineScreen from '@/app/(app)/parent/discipline';
+import ParentHealthScreen from '@/app/(app)/parent/health';
 import ParentHomeworkScreen from '@/app/(app)/parent/homework';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
 import ParentPaymentsScreen from '@/app/(app)/parent/payments';
@@ -225,6 +228,55 @@ const ROUTES: Routes = {
         ],
       },
     ]),
+  'GET /api/attendance/my-children': () =>
+    page({
+      id: 'a1',
+      studentName: LINA_NAME,
+      date: '2026-10-15',
+      status: 'LATE',
+      notes: 'وصلت على العاشرة',
+    }),
+  'GET /api/discipline': () =>
+    page({
+      id: 'd1',
+      studentName: LINA_NAME,
+      type: 'MINOR',
+      occurredAt: '2026-10-14T00:00:00.000Z',
+      description: 'دفعت زميلا لها',
+      sanction: 'تنبيه شفوي',
+      status: 'RESOLVED',
+    }),
+  'GET /api/infirmary-visits': () =>
+    page({
+      id: 'v1',
+      studentName: LINA_NAME,
+      visitedAt: '2026-10-15T09:00:00.000Z',
+      reason: 'صداع',
+      treatment: 'راحة',
+      temperature: 38.5,
+      outcome: 'SENT_HOME',
+    }),
+  'GET /api/vaccinations': () =>
+    page({
+      id: 'x1',
+      studentName: LINA_NAME,
+      vaccineName: 'الحصبة',
+      administeredAt: '2026-10-15T00:00:00.000Z',
+      nextDueAt: '2031-10-15T00:00:00.000Z',
+      notes: null,
+    }),
+  'GET /api/health-records': () =>
+    page({
+      id: 'r1',
+      studentName: LINA_NAME,
+      bloodType: null,
+      allergies: 'الفول السوداني',
+      doctorName: 'الدكتور العياري',
+      doctorPhone: '+216 70 000 001',
+      emergencyContactName: 'أمها',
+      emergencyContactPhone: '+216 20 000 002',
+      notes: 'تضع نظارات',
+    }),
   'GET /api/bulletins/my-children': () =>
     json(200, [
       {
@@ -262,6 +314,9 @@ const SCREENS: [name: string, page: ReactElement][] = [
   ['payments', <ParentPaymentsScreen key="payments" />],
   ['journal', <SchoolLifeScreen key="journal" />],
   ['marks and report cards', <BulletinScreen key="marks" />],
+  ['attendance', <ParentAttendanceScreen key="attendance" />],
+  ['incidents', <ParentDisciplineScreen key="incidents" />],
+  ['infirmary', <ParentHealthScreen key="infirmary" />],
 ];
 
 describe('in Arabic, no French word is left', () => {
@@ -283,6 +338,36 @@ describe('in Arabic, no French word is left', () => {
     const screen = await open('ar', page, outOfReach(ROUTES));
 
     expect(screen.allByRole('button', RETRY_IN_ARABIC).length).toBeGreaterThan(0);
+    expect(latinWordsOn(screen)).toEqual([]);
+  });
+});
+
+describe('the health of the children, in Arabic', () => {
+  const PARTS = ['التلاقيح', 'الملف'];
+  const openPart = async (part: string, routes: Routes) => {
+    const screen = await open('ar', <ParentHealthScreen />, routes);
+    await screen.press(part, 'tab');
+    return screen;
+  };
+
+  it.each(PARTS)('has no French word left in the part %s', async (part) => {
+    const screen = await openPart(part, ROUTES);
+
+    expect(screen.texts().length).toBeGreaterThan(5);
+    expect(latinWordsOn(screen)).toEqual([]);
+  });
+
+  it.each(PARTS)('has none either when there is nothing in the part %s', async (part) => {
+    const screen = await openPart(part, withNothing(ROUTES));
+
+    expect(screen.texts().length).toBeGreaterThan(4);
+    expect(latinWordsOn(screen)).toEqual([]);
+  });
+
+  it.each(PARTS)('nor when the part %s could not be loaded', async (part) => {
+    const screen = await openPart(part, outOfReach(ROUTES));
+
+    expect(screen.allByRole('button', RETRY_IN_ARABIC)).toHaveLength(1);
     expect(latinWordsOn(screen)).toEqual([]);
   });
 });

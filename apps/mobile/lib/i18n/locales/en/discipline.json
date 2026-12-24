@@ -24,5 +24,6 @@
   "send": "Report",
   "notSaved": "The incident has not been saved. {{reason}}",
   "severityOf": "Severity",
-  "whatHappened": "What happened…"
+  "whatHappened": "What happened…",
+  "title": "Discipline"
 }

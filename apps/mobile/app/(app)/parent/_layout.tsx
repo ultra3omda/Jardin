@@ -30,6 +30,9 @@ export default function ParentLayout() {
       <Stack.Screen name="activities" options={{ ...header, title: t('activities.title') }} />
       <Stack.Screen name="appointments" options={{ ...header, title: t('appointments.title') }} />
       <Stack.Screen name="calendar" options={{ ...header, title: t('calendar.title') }} />
+      <Stack.Screen name="attendance" options={{ ...header, title: t('rollCall.family.title') }} />
+      <Stack.Screen name="discipline" options={{ ...header, title: t('discipline.title') }} />
+      <Stack.Screen name="health" options={{ ...header, title: t('health.title') }} />
     </Stack>
   );
 }

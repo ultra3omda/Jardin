@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { Button, ConfirmDialog, EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
 import {
+  ATTENDANCE_COLORS,
   useRollCall,
   type AttendanceSheet,
   type AttendanceStatus,
@@ -21,12 +22,7 @@ import i18n, { currentLanguage } from '@/lib/i18n';
  * Lot 2 — Pointage de présence d'une classe pour une date (admin + enseignant).
  * Par défaut tout le monde est « présent » : on ne marque que les autres.
  */
-const STATUSES: { value: AttendanceStatus; color: string }[] = [
-  { value: 'PRESENT', color: colors.success },
-  { value: 'ABSENT', color: colors.danger },
-  { value: 'LATE', color: colors.action },
-  { value: 'EXCUSED', color: colors.ink[500] },
-];
+const STATUSES = Object.keys(ATTENDANCE_COLORS) as AttendanceStatus[];
 
 export default function AttendanceScreen() {
   const { t } = useTranslation();
@@ -183,14 +179,14 @@ function PupilCard({
         </Text>
       ) : (
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-          {STATUSES.map(({ value, color }) => {
+          {STATUSES.map((value) => {
             const label = t(`rollCall.status.${value}`);
             return (
               <StatusChoice
                 key={value}
                 name={t('common.labelled', { label: name, value: label })}
                 label={label}
-                color={color}
+                color={ATTENDANCE_COLORS[value]}
                 isChosen={status === value}
                 disabled={isSaving}
                 onChoose={() => onMark(value)}

@@ -17,5 +17,12 @@
   "save": "Save the roll call",
   "leaveQuestion": "Change day without saving the roll call?",
   "leave": "Change without saving",
-  "markedIn": "{{status}}, marked in {{name}} ({{year}})"
+  "markedIn": "{{status}}, marked in {{name}} ({{year}})",
+  "family": {
+    "title": "My children's attendance",
+    "notLoaded": "The attendance could not be loaded.",
+    "none": "No attendance records",
+    "noneText": "Your children's attendance will appear here.",
+    "earlier": "Show earlier days"
+  }
 }

@@ -17,5 +17,12 @@
   "save": "Guardar la lista",
   "leaveQuestion": "¿Cambiar de día sin guardar la lista?",
   "leave": "Cambiar sin guardar",
-  "markedIn": "{{status}}, marcado en {{name}} ({{year}})"
+  "markedIn": "{{status}}, marcado en {{name}} ({{year}})",
+  "family": {
+    "title": "Asistencia de mis hijos",
+    "notLoaded": "No se ha podido cargar la asistencia.",
+    "none": "No hay registros de asistencia",
+    "noneText": "La asistencia de tus hijos aparecerá aquí.",
+    "earlier": "Ver los días anteriores"
+  }
 }

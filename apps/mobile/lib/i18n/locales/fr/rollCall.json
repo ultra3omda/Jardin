@@ -17,5 +17,12 @@
   "save": "Enregistrer l'appel",
   "leaveQuestion": "Changer sans enregistrer l'appel ?",
   "leave": "Changer sans enregistrer",
-  "markedIn": "{{status}}, pointé en {{name}} ({{year}})"
+  "markedIn": "{{status}}, pointé en {{name}} ({{year}})",
+  "family": {
+    "title": "Présences de mes enfants",
+    "notLoaded": "Impossible de charger les présences.",
+    "none": "Aucun relevé de présence",
+    "noneText": "Les présences de vos enfants apparaîtront ici.",
+    "earlier": "Voir les jours précédents"
+  }
 }
