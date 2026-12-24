@@ -85,5 +85,55 @@
     "created": "Invitation créée",
     "createdText": "Transmettez ce lien à <ltr>{email}</ltr> : aucun e-mail n'est envoyé, et il ne sera plus affiché.",
     "validUntil": "Valable jusqu'au {day}."
+  },
+  "overview": {
+    "title": "Tableau de bord plateforme",
+    "intro": "Vue d'ensemble de tous les établissements.",
+    "notLoaded": "Impossible de charger les indicateurs de la plateforme.",
+    "schools": "Établissements",
+    "users": "Utilisateurs",
+    "waitingDemos": "Demandes de démo en attente",
+    "manageSchools": "Gérer les établissements",
+    "auditLog": "Journal d'audit"
+  },
+  "revenue": {
+    "title": "Revenu (abonnements actifs)",
+    "monthly": "Revenu mensuel récurrent",
+    "yearly": "Revenu annuel récurrent",
+    "subscriptions": "Abonnements actifs",
+    "subscriptionCount": "{count, plural, one {{count} abonnement actif} other {{count} abonnements actifs}}",
+    "loading": "Chargement du revenu…",
+    "notLoaded": "Impossible de charger le revenu."
+  },
+  "analytics": {
+    "title": "Analytique plateforme",
+    "link": "Analytique",
+    "intro": "Croissance et répartition des établissements et utilisateurs.",
+    "notLoaded": "Impossible de charger l'analytique.",
+    "none": "Aucune donnée.",
+    "growth": "Croissance des établissements",
+    "growthByMonth": "Croissance cumulée par mois",
+    "schoolsIn": "{count, plural, one {{month} : {count} établissement} other {{month} : {count} établissements}}",
+    "byType": "Par type d'établissement",
+    "byLanguage": "Par langue",
+    "byRole": "Utilisateurs par rôle"
+  },
+  "demo": {
+    "title": "Demandes de démo",
+    "intro": "Prospects ayant demandé une démonstration depuis le site public.",
+    "notLoaded": "Impossible de charger les demandes de démo.",
+    "none": "Aucune demande",
+    "noneText": "Aucune demande de démo n'a encore été reçue.",
+    "contact": "Contact",
+    "size": "Effectif",
+    "receivedOn": "Reçue le",
+    "states": {
+      "NEW": "Nouvelle",
+      "CONTACTED": "Contactée",
+      "SCHEDULED": "Planifiée",
+      "DONE": "Terminée",
+      "DECLINED": "Refusée"
+    },
+    "updated": "Statut mis à jour : {status}"
   }
 }

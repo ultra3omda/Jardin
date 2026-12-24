@@ -85,5 +85,55 @@
     "created": "Invitation created",
     "createdText": "Pass this link on to <ltr>{email}</ltr>: no email is sent, and it will not be shown again.",
     "validUntil": "Valid until {day}."
+  },
+  "overview": {
+    "title": "Platform dashboard",
+    "intro": "An overview of all the schools.",
+    "notLoaded": "The figures of the platform could not be loaded.",
+    "schools": "Schools",
+    "users": "Users",
+    "waitingDemos": "Demo requests waiting",
+    "manageSchools": "Manage the schools",
+    "auditLog": "Audit log"
+  },
+  "revenue": {
+    "title": "Revenue (active subscriptions)",
+    "monthly": "Monthly recurring revenue",
+    "yearly": "Annual recurring revenue",
+    "subscriptions": "Active subscriptions",
+    "subscriptionCount": "{count, plural, one {{count} active subscription} other {{count} active subscriptions}}",
+    "loading": "Loading the revenue…",
+    "notLoaded": "The revenue could not be loaded."
+  },
+  "analytics": {
+    "title": "Platform analytics",
+    "link": "Analytics",
+    "intro": "Growth and breakdown of the schools and users.",
+    "notLoaded": "The analytics could not be loaded.",
+    "none": "No data.",
+    "growth": "Growth in the number of schools",
+    "growthByMonth": "Cumulative growth by month",
+    "schoolsIn": "{count, plural, one {{month}: {count} school} other {{month}: {count} schools}}",
+    "byType": "By type of school",
+    "byLanguage": "By language",
+    "byRole": "Users by role"
+  },
+  "demo": {
+    "title": "Demo requests",
+    "intro": "People who asked for a demo on the public site.",
+    "notLoaded": "The demo requests could not be loaded.",
+    "none": "No requests",
+    "noneText": "No demo request has been received yet.",
+    "contact": "Contact",
+    "size": "Students",
+    "receivedOn": "Received on",
+    "states": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "SCHEDULED": "Scheduled",
+      "DONE": "Done",
+      "DECLINED": "Declined"
+    },
+    "updated": "Status updated: {status}"
   }
 }

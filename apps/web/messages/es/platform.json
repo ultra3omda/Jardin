@@ -85,5 +85,55 @@
     "created": "Invitación creada",
     "createdText": "Haz llegar este enlace a <ltr>{email}</ltr>: no se envía ningún correo y el enlace no volverá a mostrarse.",
     "validUntil": "Válido hasta el {day}."
+  },
+  "overview": {
+    "title": "Panel de control de la plataforma",
+    "intro": "Visión general de todos los centros.",
+    "notLoaded": "No se han podido cargar los indicadores de la plataforma.",
+    "schools": "Centros",
+    "users": "Usuarios",
+    "waitingDemos": "Solicitudes de demo pendientes",
+    "manageSchools": "Gestionar los centros",
+    "auditLog": "Registro de auditoría"
+  },
+  "revenue": {
+    "title": "Ingresos (suscripciones activas)",
+    "monthly": "Ingresos mensuales recurrentes",
+    "yearly": "Ingresos anuales recurrentes",
+    "subscriptions": "Suscripciones activas",
+    "subscriptionCount": "{count, plural, one {{count} suscripción activa} other {{count} suscripciones activas}}",
+    "loading": "Cargando los ingresos…",
+    "notLoaded": "No se han podido cargar los ingresos."
+  },
+  "analytics": {
+    "title": "Analítica de la plataforma",
+    "link": "Analítica",
+    "intro": "Crecimiento y distribución de los centros y los usuarios.",
+    "notLoaded": "No se ha podido cargar la analítica.",
+    "none": "No hay datos.",
+    "growth": "Crecimiento de los centros",
+    "growthByMonth": "Crecimiento acumulado por mes",
+    "schoolsIn": "{count, plural, one {{month}: {count} centro} other {{month}: {count} centros}}",
+    "byType": "Por tipo de centro",
+    "byLanguage": "Por idioma",
+    "byRole": "Usuarios por rol"
+  },
+  "demo": {
+    "title": "Solicitudes de demo",
+    "intro": "Personas que han solicitado una demo desde el sitio público.",
+    "notLoaded": "No se han podido cargar las solicitudes de demo.",
+    "none": "No hay solicitudes",
+    "noneText": "Todavía no se ha recibido ninguna solicitud de demo.",
+    "contact": "Contacto",
+    "size": "Alumnos",
+    "receivedOn": "Recibida el",
+    "states": {
+      "NEW": "Nueva",
+      "CONTACTED": "Contactada",
+      "SCHEDULED": "Programada",
+      "DONE": "Realizada",
+      "DECLINED": "Rechazada"
+    },
+    "updated": "Estado actualizado: {status}"
   }
 }
