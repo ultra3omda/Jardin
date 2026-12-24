@@ -1,16 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import type { Locale } from '@/i18n';
+import { closeSchool } from '@/lib/api/__tests__/fake-school-api';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import { FIGURES, type FigureId } from '@/lib/dashboard/figures';
-import { schoolTermsOf } from '@/lib/school/use-school-terms';
 
 import { anOverview } from './an-overview';
+import { wordsFor } from './words';
 
-const read = (figure: FigureId, known: Partial<DashboardOverview>, nursery = false) =>
-  FIGURES[figure](anOverview(known), schoolTermsOf(nursery ? 'KINDERGARTEN' : 'PRIMARY_SCHOOL'));
+const read = (
+  figure: FigureId,
+  known: Partial<DashboardOverview>,
+  nursery = false,
+  locale: Locale = 'fr',
+) =>
+  FIGURES[figure](anOverview(known), wordsFor(nursery ? 'KINDERGARTEN' : 'PRIMARY_SCHOOL', locale));
 
 /** French writes thousands with a narrow space that cannot be cut: read as a plain one here. */
 const spaced = (text: string | null | undefined) => text?.replace(/\s/g, ' ');
+
+afterEach(closeSchool);
 
 describe('attendance', () => {
   it('is not zero as long as nobody called the register', () => {
@@ -81,10 +90,10 @@ describe('money', () => {
     expect(spaced(note)).toBe('1 250,500 TND à recouvrer');
   });
 
-  it('says that no due day is past', () => {
+  it('says that no invoice is late', () => {
     expect(
       read('overdueInvoices', { pendingPayments: 600, overduePayments: 0, overdueAmount: 0 }),
-    ).toEqual({ value: '0', note: 'Aucune échéance dépassée' });
+    ).toEqual({ value: '0', note: 'Aucune facture en retard' });
   });
 
   it('tells a parent what is left to pay, and what is late in it', () => {
@@ -142,5 +151,43 @@ it('writes one and many as they are written', () => {
   expect(read('journal', { journalToday: 9, totalStudents: 14 }, true)).toEqual({
     value: '9',
     note: 'sur 14 enfants',
+  });
+});
+
+it('calls the classes of a nursery groups', () => {
+  expect(read('pupils', { totalStudents: 40, classesCount: 2 }, true).note).toBe('2 groupes');
+  expect(read('ownPupils', { today: '2026-09-02', classesCount: 0 }, true).note).toBe(
+    'Pas de groupe en 2026-2027',
+  );
+});
+
+describe('in another language', () => {
+  const REGISTER = { attendanceRate: 92, classesMarked: 1, classesCount: 5 };
+  const LATE = { overduePayments: 2, overdueAmount: 1250.5 };
+
+  it('writes the figures the way it writes numbers', () => {
+    expect(read('attendance', REGISTER, false, 'en')).toEqual({
+      value: '92%',
+      note: 'Roll call taken in 1 class out of 5',
+    });
+    expect(spaced(read('overdueInvoices', LATE, false, 'en').note)).toBe(
+      'TND 1,250.500 to collect',
+    );
+    expect(read('average', { averageGrade: 12.5 }, false, 'en').value).toBe('12.50');
+    expect(spaced(read('attendance', REGISTER, false, 'es').value)).toBe('92 %');
+    expect(read('average', { averageGrade: 12.5 }, false, 'es').value).toBe('12,50');
+  });
+
+  it('counts in Arabic with its own words for two, for a few and for many', () => {
+    const classes = (classesCount: number, nursery = false) =>
+      read('pupils', { classesCount }, nursery, 'ar').note;
+
+    expect([1, 2, 3, 11].map((count) => classes(count))).toEqual([
+      'قسم واحد',
+      'قسمان',
+      '3 أقسام',
+      '11 قسمًا',
+    ]);
+    expect(classes(2, true)).toBe('مجموعتان');
   });
 });

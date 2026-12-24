@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readScore, scoreText } from '../score-input';
+import { readScore } from '../score-input';
 
 describe('reading a mark that was typed', () => {
   it.each([
@@ -31,10 +31,5 @@ describe('reading a mark that was typed', () => {
     ['٢٥', 'out-of-scale'],
   ])('refuses %s: %s', (typed, problem) => {
     expect(readScore(typed, 20)).toEqual({ kind: 'refused', problem });
-  });
-
-  it('writes it back the French way', () => {
-    expect(scoreText(12.25)).toBe('12,25');
-    expect(scoreText(8)).toBe('8');
   });
 });

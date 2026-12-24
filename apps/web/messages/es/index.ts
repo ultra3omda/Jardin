@@ -19,6 +19,7 @@ import errors from './errors.json';
 import evaluations from './evaluations.json';
 import fields from './fields.json';
 import health from './health.json';
+import home from './home.json';
 import homework from './homework.json';
 import imports from './imports.json';
 import journal from './journal.json';
@@ -63,6 +64,7 @@ const messages = {
   evaluations,
   fields,
   health,
+  home,
   homework,
   imports,
   journal,

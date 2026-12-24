@@ -1,0 +1,126 @@
+{
+  "heading": {
+    "dashboard": "Tableau de bord",
+    "hello": "Bonjour, {name}.",
+    "today": "Aujourd'hui",
+    "childToday": "{name} aujourd'hui",
+    "childrenToday": "Vos enfants aujourd'hui"
+  },
+  "notLoaded": "Impossible de charger votre tableau de bord. Vérifiez votre connexion, puis réessayez.",
+  "shortcuts": "Raccourcis",
+  "actions": {
+    "journal": "Journal du jour",
+    "messages": "Messages",
+    "rollCall": "Faire l'appel",
+    "activities": "Activités",
+    "announce": "Créer une annonce",
+    "invoices": "Mes factures",
+    "reportCards": "Bulletins",
+    "payments": "Voir les paiements",
+    "addPupil": "{schoolType, select, kindergarten {Ajouter un enfant} other {Ajouter un élève}}",
+    "evaluations": "Évaluations",
+    "schedule": "Emploi du temps",
+    "canteen": "Cantine",
+    "transport": "Transport",
+    "health": "Santé",
+    "reportIncident": "Signaler un incident"
+  },
+  "figures": {
+    "pupils": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
+    "ownPupils": "{schoolType, select, kindergarten {Mes enfants} other {Mes élèves}}",
+    "children": "Mes enfants",
+    "attendance": "Présence aujourd'hui",
+    "present": "Enfants présents",
+    "childAttendance": "Présence",
+    "average": "Moyenne générale",
+    "newGrades": "Nouvelles notes",
+    "testsToGrade": "Évaluations à noter",
+    "lessons": "Cours aujourd'hui",
+    "journal": "Journaux remplis",
+    "photos": "Photos du jour",
+    "activities": "Activités du jour",
+    "overdueInvoices": "Factures en retard",
+    "amountDue": "Reste à payer",
+    "meals": "Repas réservés",
+    "buses": "Lignes de bus",
+    "infirmary": "Passages à l'infirmerie"
+  },
+  "notes": {
+    "notCalled": "Appel non fait",
+    "notKnown": "Chiffre indisponible",
+    "classes": "{schoolType, select, kindergarten {{count, plural, one {{count} groupe} other {{count} groupes}}} other {{count, plural, one {{count} classe} other {{count} classes}}}}",
+    "noClass": "{schoolType, select, kindergarten {Pas de groupe en {year}} other {Pas de classe en {year}}}",
+    "calledIn": "{schoolType, select, kindergarten {{count, plural, one {Appel fait dans {count} groupe sur {total}} other {Appel fait dans {count} groupes sur {total}}}} other {{count, plural, one {Appel fait dans {count} classe sur {total}} other {Appel fait dans {count} classes sur {total}}}}}",
+    "outOf": "{count} sur {total}",
+    "ofChildren": "{count, plural, one {sur {count} enfant} other {sur {count} enfants}}",
+    "childrenPresent": "enfants présents",
+    "noMark": "Pas encore de note",
+    "noTerm": "Aucune période en cours",
+    "lastDays": "Ces 14 derniers jours",
+    "marksMissing": "Il y manque des notes",
+    "marksEntered": "Toutes les notes sont saisies",
+    "toCollect": "{amount} à recouvrer",
+    "noneLate": "Aucune facture en retard",
+    "nothingDue": "Aucune facture à régler",
+    "currency": "TND",
+    "currencyLate": "{count, plural, one {{currency}, dont {count} facture en retard} other {{currency}, dont {count} factures en retard}}",
+    "forToday": "pour aujourd'hui",
+    "running": "en service",
+    "today": "aujourd'hui"
+  },
+  "toDo": {
+    "title": "À traiter aujourd'hui",
+    "nothing": "Rien à traiter pour le moment.",
+    "view": "Voir",
+    "mark": "Pointer",
+    "lateInvoices": "{count, plural, one {{count} facture en retard} other {{count} factures en retard}}",
+    "viewLateInvoices": "Voir les factures en retard",
+    "invoicesToPay": "{count, plural, one {{count} facture à régler} other {{count} factures à régler}}",
+    "viewInvoicesToPay": "Voir les factures à régler",
+    "amountLate": "{count, plural, one {{amount}, dont {count} en retard} other {{amount}, dont {count} en retard}}",
+    "absences": "{count, plural, one {{count} absence ou retard aujourd'hui} other {{count} absences ou retards aujourd'hui}}",
+    "viewAbsences": "Voir les absences et les retards du jour",
+    "markAbsences": "Pointer les absences et les retards du jour"
+  },
+  "absences": {
+    "title": "Absences du jour",
+    "view": "Voir les absences",
+    "present": "Présents",
+    "absent": "Absents",
+    "late": "Retards",
+    "excused": "Excusés",
+    "notCalled": "L'appel n'est pas encore fait aujourd'hui.",
+    "nobody": "Personne ne manque."
+  },
+  "announcements": {
+    "title": "Annonces",
+    "view": "Voir toutes les annonces",
+    "none": "Aucune annonce pour le moment."
+  },
+  "incidents": {
+    "title": "Incidents en cours",
+    "view": "Voir tous les incidents",
+    "none": "Aucun incident en cours."
+  },
+  "marks": {
+    "title": "Dernières notes",
+    "view": "Voir toutes les notes",
+    "none": "Aucune note cette année. Les dernières saisies apparaîtront ici.",
+    "mark": "Note"
+  },
+  "journal": {
+    "title": "Journal du jour",
+    "view": "Voir le journal",
+    "fill": "Remplir le journal",
+    "notYet": "Pas encore rempli. L'équipe complète le journal au fil de la journée.",
+    "nobodyInCare": "Aucun enfant ne vous est confié cette année.",
+    "nobodyEnrolled": "Aucun enfant n'est inscrit pour le moment.",
+    "allFilled": "Le journal de tous les enfants est rempli.",
+    "filledFor": "{count, plural, one {<strong>{count} enfant sur {total}</strong> avec un journal aujourd'hui} other {<strong>{count} enfants sur {total}</strong> avec un journal aujourd'hui}}",
+    "stillToFill": "Reste à remplir"
+  },
+  "andOthers": {
+    "people": "{count, plural, one {et {count} autre} other {et {count} autres}}",
+    "incidents": "{count, plural, one {et {count} autre} other {et {count} autres}}"
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "heading": {
+    "dashboard": "Panel de control",
+    "hello": "Hola, {name}.",
+    "today": "Hoy",
+    "childToday": "{name} hoy",
+    "childrenToday": "Tus hijos hoy"
+  },
+  "notLoaded": "No se ha podido cargar tu panel de control. Comprueba tu conexión y vuelve a intentarlo.",
+  "shortcuts": "Accesos directos",
+  "actions": {
+    "journal": "Diario del día",
+    "messages": "Mensajes",
+    "rollCall": "Pasar lista",
+    "activities": "Actividades",
+    "announce": "Crear un aviso",
+    "invoices": "Mis facturas",
+    "reportCards": "Boletines",
+    "payments": "Ver los pagos",
+    "addPupil": "{schoolType, select, kindergarten {Añadir un niño} other {Añadir un alumno}}",
+    "evaluations": "Evaluaciones",
+    "schedule": "Horario",
+    "canteen": "Comedor",
+    "transport": "Transporte",
+    "health": "Salud",
+    "reportIncident": "Comunicar un incidente"
+  },
+  "figures": {
+    "pupils": "{schoolType, select, kindergarten {Niños} other {Alumnos}}",
+    "ownPupils": "{schoolType, select, kindergarten {Niños de mis grupos} other {Mis alumnos}}",
+    "children": "Mis hijos",
+    "attendance": "Asistencia de hoy",
+    "present": "Niños presentes",
+    "childAttendance": "Asistencia",
+    "average": "Media general",
+    "newGrades": "Notas nuevas",
+    "testsToGrade": "Evaluaciones por corregir",
+    "lessons": "Sesiones de hoy",
+    "journal": "Diarios rellenados",
+    "photos": "Fotos del día",
+    "activities": "Actividades del día",
+    "overdueInvoices": "Facturas vencidas",
+    "amountDue": "Pendiente de pago",
+    "meals": "Comidas reservadas",
+    "buses": "Líneas de autobús",
+    "infirmary": "Visitas a la enfermería"
+  },
+  "notes": {
+    "notCalled": "Lista sin pasar",
+    "notKnown": "Dato no disponible",
+    "classes": "{schoolType, select, kindergarten {{count, plural, one {{count} grupo} other {{count} grupos}}} other {{count, plural, one {{count} clase} other {{count} clases}}}}",
+    "noClass": "{schoolType, select, kindergarten {Sin grupos en {year}} other {Sin clases en {year}}}",
+    "calledIn": "{schoolType, select, kindergarten {{count, plural, one {Lista pasada en {count} grupo de {total}} other {Lista pasada en {count} grupos de {total}}}} other {{count, plural, one {Lista pasada en {count} clase de {total}} other {Lista pasada en {count} clases de {total}}}}}",
+    "outOf": "{count} de {total}",
+    "ofChildren": "{count, plural, one {de {count} niño} other {de {count} niños}}",
+    "childrenPresent": "niños presentes",
+    "noMark": "Aún no hay notas",
+    "noTerm": "Ningún periodo en curso",
+    "lastDays": "En los últimos 14 días",
+    "marksMissing": "Faltan notas",
+    "marksEntered": "Todas las notas están introducidas",
+    "toCollect": "{amount} por cobrar",
+    "noneLate": "Ninguna factura vencida",
+    "nothingDue": "Ninguna factura por pagar",
+    "currency": "TND",
+    "currencyLate": "{count, plural, one {{currency}, incluida {count} factura vencida} other {{currency}, incluidas {count} facturas vencidas}}",
+    "forToday": "para hoy",
+    "running": "en servicio",
+    "today": "hoy"
+  },
+  "toDo": {
+    "title": "Pendiente para hoy",
+    "nothing": "Nada pendiente por el momento.",
+    "view": "Ver",
+    "mark": "Marcar",
+    "lateInvoices": "{count, plural, one {{count} factura vencida} other {{count} facturas vencidas}}",
+    "viewLateInvoices": "Ver las facturas vencidas",
+    "invoicesToPay": "{count, plural, one {{count} factura por pagar} other {{count} facturas por pagar}}",
+    "viewInvoicesToPay": "Ver las facturas por pagar",
+    "amountLate": "{count, plural, one {{amount}, {count} vencida} other {{amount}, {count} vencidas}}",
+    "absences": "{count, plural, one {{count} ausencia o retraso hoy} other {{count} ausencias o retrasos hoy}}",
+    "viewAbsences": "Ver las ausencias y los retrasos de hoy",
+    "markAbsences": "Marcar las ausencias y los retrasos de hoy"
+  },
+  "absences": {
+    "title": "Ausencias del día",
+    "view": "Ver las ausencias",
+    "present": "Presentes",
+    "absent": "Ausentes",
+    "late": "Retrasos",
+    "excused": "Justificados",
+    "notCalled": "Hoy aún no se ha pasado lista.",
+    "nobody": "No falta nadie."
+  },
+  "announcements": {
+    "title": "Avisos",
+    "view": "Ver todos los avisos",
+    "none": "No hay avisos por el momento."
+  },
+  "incidents": {
+    "title": "Incidentes abiertos",
+    "view": "Ver todos los incidentes",
+    "none": "No hay incidentes abiertos."
+  },
+  "marks": {
+    "title": "Últimas notas",
+    "view": "Ver todas las notas",
+    "none": "No hay notas este curso. Las últimas aparecerán aquí.",
+    "mark": "Nota"
+  },
+  "journal": {
+    "title": "Diario del día",
+    "view": "Ver el diario",
+    "fill": "Rellenar el diario",
+    "notYet": "Aún sin rellenar. El equipo completa el diario a lo largo del día.",
+    "nobodyInCare": "No tienes niños a tu cargo este curso.",
+    "nobodyEnrolled": "No hay niños inscritos por el momento.",
+    "allFilled": "El diario está relleno para todos los niños.",
+    "filledFor": "{count, plural, one {<strong>{count} niño de {total}</strong> con diario hoy} other {<strong>{count} niños de {total}</strong> con diario hoy}}",
+    "stillToFill": "Quedan por rellenar"
+  },
+  "andOthers": {
+    "people": "{count, plural, one {y {count} más} other {y {count} más}}",
+    "incidents": "{count, plural, one {y {count} más} other {y {count} más}}"
+  }
+}

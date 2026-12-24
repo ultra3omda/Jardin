@@ -1,0 +1,126 @@
+{
+  "heading": {
+    "dashboard": "Dashboard",
+    "hello": "Hello, {name}.",
+    "today": "Today",
+    "childToday": "{name} today",
+    "childrenToday": "Your children today"
+  },
+  "notLoaded": "Your dashboard could not be loaded. Check your connection, then try again.",
+  "shortcuts": "Shortcuts",
+  "actions": {
+    "journal": "Today's journal",
+    "messages": "Messages",
+    "rollCall": "Take the roll call",
+    "activities": "Activities",
+    "announce": "Create an announcement",
+    "invoices": "My invoices",
+    "reportCards": "Report cards",
+    "payments": "View the payments",
+    "addPupil": "{schoolType, select, kindergarten {Add a child} other {Add a student}}",
+    "evaluations": "Assessments",
+    "schedule": "Timetable",
+    "canteen": "Canteen",
+    "transport": "Transport",
+    "health": "Health",
+    "reportIncident": "Report an incident"
+  },
+  "figures": {
+    "pupils": "{schoolType, select, kindergarten {Children} other {Students}}",
+    "ownPupils": "{schoolType, select, kindergarten {Children in my groups} other {My students}}",
+    "children": "My children",
+    "attendance": "Attendance today",
+    "present": "Children present",
+    "childAttendance": "Attendance",
+    "average": "Overall average",
+    "newGrades": "New marks",
+    "testsToGrade": "Assessments to mark",
+    "lessons": "Lessons today",
+    "journal": "Journals filled in",
+    "photos": "Photos of the day",
+    "activities": "Today's activities",
+    "overdueInvoices": "Overdue invoices",
+    "amountDue": "Left to pay",
+    "meals": "Meals booked",
+    "buses": "Bus lines",
+    "infirmary": "Infirmary visits"
+  },
+  "notes": {
+    "notCalled": "Roll call not taken",
+    "notKnown": "Figure not available",
+    "classes": "{schoolType, select, kindergarten {{count, plural, one {{count} group} other {{count} groups}}} other {{count, plural, one {{count} class} other {{count} classes}}}}",
+    "noClass": "{schoolType, select, kindergarten {No groups in {year}} other {No classes in {year}}}",
+    "calledIn": "{schoolType, select, kindergarten {{count, plural, one {Roll call taken in {count} group out of {total}} other {Roll call taken in {count} groups out of {total}}}} other {{count, plural, one {Roll call taken in {count} class out of {total}} other {Roll call taken in {count} classes out of {total}}}}}",
+    "outOf": "{count} out of {total}",
+    "ofChildren": "{count, plural, one {out of {count} child} other {out of {count} children}}",
+    "childrenPresent": "children present",
+    "noMark": "No marks yet",
+    "noTerm": "No term in progress",
+    "lastDays": "In the last 14 days",
+    "marksMissing": "Some marks are missing",
+    "marksEntered": "All the marks are entered",
+    "toCollect": "{amount} to collect",
+    "noneLate": "No overdue invoices",
+    "nothingDue": "No invoices to pay",
+    "currency": "TND",
+    "currencyLate": "{count, plural, one {{currency}, including {count} overdue invoice} other {{currency}, including {count} overdue invoices}}",
+    "forToday": "for today",
+    "running": "in service",
+    "today": "today"
+  },
+  "toDo": {
+    "title": "To handle today",
+    "nothing": "Nothing to handle for now.",
+    "view": "View",
+    "mark": "Mark",
+    "lateInvoices": "{count, plural, one {{count} overdue invoice} other {{count} overdue invoices}}",
+    "viewLateInvoices": "View the overdue invoices",
+    "invoicesToPay": "{count, plural, one {{count} invoice to pay} other {{count} invoices to pay}}",
+    "viewInvoicesToPay": "View the invoices to pay",
+    "amountLate": "{count, plural, one {{amount}, including {count} overdue} other {{amount}, including {count} overdue}}",
+    "absences": "{count, plural, one {{count} absence or late arrival today} other {{count} absences or late arrivals today}}",
+    "viewAbsences": "View today's absences and late arrivals",
+    "markAbsences": "Mark today's absences and late arrivals"
+  },
+  "absences": {
+    "title": "Today's absences",
+    "view": "View the absences",
+    "present": "Present",
+    "absent": "Absent",
+    "late": "Late",
+    "excused": "Excused",
+    "notCalled": "The roll call has not been taken yet today.",
+    "nobody": "Nobody is missing."
+  },
+  "announcements": {
+    "title": "Announcements",
+    "view": "View all announcements",
+    "none": "No announcements for now."
+  },
+  "incidents": {
+    "title": "Open incidents",
+    "view": "View all incidents",
+    "none": "No open incidents."
+  },
+  "marks": {
+    "title": "Latest marks",
+    "view": "View all marks",
+    "none": "No marks this year. The latest ones will appear here.",
+    "mark": "Mark"
+  },
+  "journal": {
+    "title": "Today's journal",
+    "view": "View the journal",
+    "fill": "Fill in the journal",
+    "notYet": "Not filled in yet. The staff complete the journal during the day.",
+    "nobodyInCare": "No children are in your care this year.",
+    "nobodyEnrolled": "No children are enrolled for now.",
+    "allFilled": "The journal is filled in for every child.",
+    "filledFor": "{count, plural, one {<strong>{count} child out of {total}</strong> with a journal today} other {<strong>{count} children out of {total}</strong> with a journal today}}",
+    "stillToFill": "Still to fill in"
+  },
+  "andOthers": {
+    "people": "{count, plural, one {and {count} other} other {and {count} others}}",
+    "incidents": "{count, plural, one {and {count} other} other {and {count} others}}"
+  }
+}

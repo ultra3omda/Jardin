@@ -9,11 +9,11 @@ vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 const LATE_INVOICES: ToDoItem = {
   id: 'late-invoices',
   icon: Wallet,
-  label: 'factures en retard',
-  value: '3',
+  label: '3 factures en retard',
   detail: '1 250,000 TND à recouvrer',
   href: '/billing',
   cta: 'Voir',
+  ctaName: 'Voir les factures en retard',
   tone: 'danger',
 };
 
@@ -23,7 +23,7 @@ describe('ToDoPanel', () => {
 
     expect(screen.getByText('3 factures en retard')).toBeInTheDocument();
     expect(screen.getByText('1 250,000 TND à recouvrer')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voir : factures en retard' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Voir les factures en retard' })).toHaveAttribute(
       'href',
       '/billing',
     );

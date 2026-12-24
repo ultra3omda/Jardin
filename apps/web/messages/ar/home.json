@@ -1,0 +1,126 @@
+{
+  "heading": {
+    "dashboard": "لوحة القيادة",
+    "hello": "مرحبًا، {name}",
+    "today": "اليوم",
+    "childToday": "{name} اليوم",
+    "childrenToday": "أبناؤك اليوم"
+  },
+  "notLoaded": "تعذّر تحميل لوحة القيادة. تحقّق من اتصالك ثم أعد المحاولة.",
+  "shortcuts": "اختصارات",
+  "actions": {
+    "journal": "يوميات اليوم",
+    "messages": "الرسائل",
+    "rollCall": "المناداة",
+    "activities": "الأنشطة",
+    "announce": "إنشاء إعلان",
+    "invoices": "فواتيري",
+    "reportCards": "بطاقات الأعداد",
+    "payments": "عرض الدفوعات",
+    "addPupil": "{schoolType, select, kindergarten {إضافة طفل} other {إضافة تلميذ}}",
+    "evaluations": "التقييمات",
+    "schedule": "جدول الأوقات",
+    "canteen": "المطعم المدرسي",
+    "transport": "النقل",
+    "health": "الصحة",
+    "reportIncident": "الإبلاغ عن حادثة"
+  },
+  "figures": {
+    "pupils": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
+    "ownPupils": "{schoolType, select, kindergarten {أطفال مجموعاتي} other {تلاميذي}}",
+    "children": "أبنائي",
+    "attendance": "الحضور اليوم",
+    "present": "الأطفال الحاضرون",
+    "childAttendance": "الحضور",
+    "average": "المعدل العام",
+    "newGrades": "أعداد جديدة",
+    "testsToGrade": "تقييمات للتصحيح",
+    "lessons": "حصص اليوم",
+    "journal": "اليوميات المعبّأة",
+    "photos": "صور اليوم",
+    "activities": "أنشطة اليوم",
+    "overdueInvoices": "الفواتير المتأخرة",
+    "amountDue": "المتبقّي للدفع",
+    "meals": "الوجبات المحجوزة",
+    "buses": "خطوط الحافلات",
+    "infirmary": "زيارات غرفة التمريض"
+  },
+  "notes": {
+    "notCalled": "لم تُجرَ المناداة",
+    "notKnown": "الرقم غير متاح",
+    "classes": "{schoolType, select, kindergarten {{count, plural, zero {لا توجد مجموعات} one {مجموعة واحدة} two {مجموعتان} few {{count} مجموعات} many {{count} مجموعة} other {{count} مجموعة}}} other {{count, plural, zero {لا توجد أقسام} one {قسم واحد} two {قسمان} few {{count} أقسام} many {{count} قسمًا} other {{count} قسم}}}}",
+    "noClass": "{schoolType, select, kindergarten {لا توجد مجموعات في {year}} other {لا توجد أقسام في {year}}}",
+    "calledIn": "{schoolType, select, kindergarten {{count, plural, zero {لم تُجرَ المناداة في أي مجموعة من أصل {total}} one {أُجريت المناداة في مجموعة واحدة من أصل {total}} two {أُجريت المناداة في مجموعتين من أصل {total}} few {أُجريت المناداة في {count} مجموعات من أصل {total}} many {أُجريت المناداة في {count} مجموعة من أصل {total}} other {أُجريت المناداة في {count} مجموعة من أصل {total}}}} other {{count, plural, zero {لم تُجرَ المناداة في أي قسم من أصل {total}} one {أُجريت المناداة في قسم واحد من أصل {total}} two {أُجريت المناداة في قسمين من أصل {total}} few {أُجريت المناداة في {count} أقسام من أصل {total}} many {أُجريت المناداة في {count} قسمًا من أصل {total}} other {أُجريت المناداة في {count} قسم من أصل {total}}}}}",
+    "outOf": "{count} من أصل {total}",
+    "ofChildren": "{count, plural, zero {من أصل {count} طفل} one {من أصل طفل واحد} two {من أصل طفلين} few {من أصل {count} أطفال} many {من أصل {count} طفلًا} other {من أصل {count} طفل}}",
+    "childrenPresent": "أطفال حاضرون",
+    "noMark": "لا توجد أعداد بعد",
+    "noTerm": "لا توجد فترة جارية",
+    "lastDays": "خلال آخر 14 يومًا",
+    "marksMissing": "تنقصها أعداد",
+    "marksEntered": "أُدخلت كل الأعداد",
+    "toCollect": "{amount} للاستخلاص",
+    "noneLate": "لا توجد فواتير متأخرة",
+    "nothingDue": "لا توجد فواتير في انتظار الدفع",
+    "currency": "د.ت",
+    "currencyLate": "{count, plural, zero {{currency}} one {{currency}، منها فاتورة واحدة متأخرة} two {{currency}، منها فاتورتان متأخرتان} few {{currency}، منها {count} فواتير متأخرة} many {{currency}، منها {count} فاتورة متأخرة} other {{currency}، منها {count} فاتورة متأخرة}}",
+    "forToday": "لهذا اليوم",
+    "running": "قيد الخدمة",
+    "today": "اليوم"
+  },
+  "toDo": {
+    "title": "للمعالجة اليوم",
+    "nothing": "لا شيء للمعالجة حاليًا.",
+    "view": "عرض",
+    "mark": "تسجيل",
+    "lateInvoices": "{count, plural, zero {لا توجد فواتير متأخرة} one {فاتورة واحدة متأخرة} two {فاتورتان متأخرتان} few {{count} فواتير متأخرة} many {{count} فاتورة متأخرة} other {{count} فاتورة متأخرة}}",
+    "viewLateInvoices": "عرض الفواتير المتأخرة",
+    "invoicesToPay": "{count, plural, zero {لا توجد فواتير في انتظار الدفع} one {فاتورة واحدة في انتظار الدفع} two {فاتورتان في انتظار الدفع} few {{count} فواتير في انتظار الدفع} many {{count} فاتورة في انتظار الدفع} other {{count} فاتورة في انتظار الدفع}}",
+    "viewInvoicesToPay": "عرض الفواتير التي في انتظار الدفع",
+    "amountLate": "{count, plural, zero {{amount}} one {{amount}، منها فاتورة واحدة متأخرة} two {{amount}، منها فاتورتان متأخرتان} few {{amount}، منها {count} فواتير متأخرة} many {{amount}، منها {count} فاتورة متأخرة} other {{amount}، منها {count} فاتورة متأخرة}}",
+    "absences": "{count, plural, zero {لا غياب ولا تأخير اليوم} one {غياب أو تأخير واحد اليوم} two {غيابان أو تأخيران اليوم} few {{count} غيابات أو تأخيرات اليوم} many {{count} غيابًا أو تأخيرًا اليوم} other {{count} غياب أو تأخير اليوم}}",
+    "viewAbsences": "عرض غيابات اليوم وتأخيراته",
+    "markAbsences": "تسجيل غيابات اليوم وتأخيراته"
+  },
+  "absences": {
+    "title": "غيابات اليوم",
+    "view": "عرض الغيابات",
+    "present": "حاضرون",
+    "absent": "غائبون",
+    "late": "متأخرون",
+    "excused": "بعذر",
+    "notCalled": "لم تُجرَ المناداة بعد اليوم.",
+    "nobody": "لا أحد متغيّب."
+  },
+  "announcements": {
+    "title": "الإعلانات",
+    "view": "عرض كل الإعلانات",
+    "none": "لا توجد إعلانات حاليًا."
+  },
+  "incidents": {
+    "title": "الحوادث الجارية",
+    "view": "عرض كل الحوادث",
+    "none": "لا توجد حوادث جارية."
+  },
+  "marks": {
+    "title": "آخر الأعداد",
+    "view": "عرض كل الأعداد",
+    "none": "لا توجد أعداد هذه السنة. ستظهر آخر الأعداد هنا.",
+    "mark": "العدد"
+  },
+  "journal": {
+    "title": "يوميات اليوم",
+    "view": "عرض اليوميات",
+    "fill": "تعبئة اليوميات",
+    "notYet": "لم تُعبَّأ بعد. يكمل الفريق اليوميات على مدار اليوم.",
+    "nobodyInCare": "لم يُعهد إليك بأي طفل هذه السنة.",
+    "nobodyEnrolled": "لا يوجد أطفال مسجّلون حاليًا.",
+    "allFilled": "اليوميات معبّأة لكل الأطفال.",
+    "filledFor": "{count, plural, zero {<strong>لا طفل من أصل {total}</strong> له يوميات اليوم} one {<strong>طفل واحد من أصل {total}</strong> له يوميات اليوم} two {<strong>طفلان من أصل {total}</strong> لهما يوميات اليوم} few {<strong>{count} أطفال من أصل {total}</strong> لهم يوميات اليوم} many {<strong>{count} طفلًا من أصل {total}</strong> لهم يوميات اليوم} other {<strong>{count} طفل من أصل {total}</strong> لهم يوميات اليوم}}",
+    "stillToFill": "في انتظار التعبئة"
+  },
+  "andOthers": {
+    "people": "{count, plural, zero {ولا أحد غيرهم} one {وشخص آخر} two {وشخصان آخران} few {و{count} آخرون} many {و{count} آخرون} other {و{count} آخرون}}",
+    "incidents": "{count, plural, zero {ولا حادثة أخرى} one {وحادثة أخرى} two {وحادثتان أخريان} few {و{count} حوادث أخرى} many {و{count} حادثة أخرى} other {و{count} حادثة أخرى}}"
+  }
+}
