@@ -1,6 +1,12 @@
 'use client';
 
-import { changedFields, isHexColor, onlyChanged, type TenantBrand } from '@ecole-saas/shared';
+import {
+  changedFields,
+  isHexColor,
+  onceSaved,
+  onlyChanged,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
@@ -40,7 +46,7 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
 
   function show(saved: TenantBrand) {
     setOpened(saved);
-    setBrand(saved);
+    setBrand((typed) => onceSaved(saved, brand, typed));
   }
 
   function submit(event: FormEvent) {

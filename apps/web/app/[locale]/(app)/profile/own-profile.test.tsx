@@ -171,6 +171,23 @@ describe('what is typed in the profile', () => {
     expect(unsaved()).toEqual([]);
   });
 
+  it('stays, and is held, when it is typed while the rest is being saved', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    openProfile({ [PROFILE]: (request) => answered.then(() => saved(request)) });
+    await userEvent.type(screen.getByLabelText('Prénom'), 'a');
+    await press('Enregistrer');
+
+    await userEvent.type(screen.getByLabelText('Nom'), ' Trabelsi');
+    answer();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    const { lastName } = useAuthStore.getState().user!;
+    expect(screen.getByLabelText('Nom')).toHaveValue(`${lastName} Trabelsi`);
+    expect(unsaved()).toEqual(['typed']);
+    expect(screen.queryByText('Vos informations sont enregistrées.')).not.toBeInTheDocument();
+  });
+
   it('is held for a new password too: it would not have changed', async () => {
     openProfile();
 

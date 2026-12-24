@@ -55,6 +55,9 @@ export function returnToScreen(): void {
 }
 
 export const useRouter = () => router;
+/** Nothing was left open elsewhere in the app. */
+const navigation = { getRootState: () => undefined, dispatch: jest.fn() };
+export const useNavigationContainerRef = () => navigation;
 export const usePathname = () => current.pathname;
 export const useLocalSearchParams = () =>
   useSyncExternalStore(

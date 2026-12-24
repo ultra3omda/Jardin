@@ -22,3 +22,8 @@ export function onlyChanged<Input extends object>(
   const kept = Object.entries(input).filter(([field]) => changed.includes(field));
   return Object.fromEntries(kept) as Partial<Input>;
 }
+
+/** What a form shows once saved: what is kept now, and what was typed since it was sent. */
+export function onceSaved<T extends object>(kept: T, sent: T, typed: T): T {
+  return { ...kept, ...onlyChanged(typed, changedFields(sent, typed)) };
+}

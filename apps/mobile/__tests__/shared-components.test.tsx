@@ -2,7 +2,7 @@
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import type { JSX } from 'react';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   Avatar,
@@ -133,6 +133,32 @@ it('finds a choice whatever the accents, the case and the order of the words', a
 
   expect(screen.shows('Hélène Émani')).toBe(true);
   expect(screen.shows('Karim Jaziri')).toBe(false);
+});
+
+it('says that a choice cannot be made yet, and does not open it', async () => {
+  const screen = await render(
+    <Picker
+      label="Classe"
+      value=""
+      onChange={nothing}
+      options={CLASSES}
+      placeholder="Aucune"
+      disabled
+    />,
+  );
+
+  const field = screen.byRole('button', 'Classe. Aucune');
+  expect(field.props.accessibilityState).toMatchObject({ disabled: true });
+  await screen.press('Classe. Aucune');
+
+  expect(screen.shows('CE1')).toBe(false);
+});
+
+it('lets the keyboard scroll a timetable wider than the screen', async () => {
+  const slot = { ...MONDAY, id: 's1', subject: 'Calcul', className: 'CP' };
+  const { root } = await render(<ScheduleGrid slots={[slot]} />);
+
+  expect(root.findByType(ScrollView).props.tabIndex).toBe(0);
 });
 
 it.each([

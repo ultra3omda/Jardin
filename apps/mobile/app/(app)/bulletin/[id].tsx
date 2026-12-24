@@ -46,6 +46,8 @@ export default function BulletinScreen() {
 
   return (
     <ScrollView
+      // The page stays open behind the others: it starts afresh for another child.
+      key={id}
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
     >

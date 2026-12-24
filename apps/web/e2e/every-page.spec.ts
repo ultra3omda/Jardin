@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { schoolMenu } from '../lib/nav/school-menu';
 import fr from '../messages/fr/index';
@@ -16,11 +16,18 @@ const MENUS = [
  * These have a title of their own: the home page greets its reader, and two pages of the parents
  * speak of their children.
  */
-const TITLED_OTHERWISE = ['dashboard', 'notes'];
+const HOME = ['dashboard', 'myChildren'];
+const TITLED_OTHERWISE = [...HOME, 'notes'];
 const PARENTS_TITLE_OTHERWISE = [...TITLED_OTHERWISE, 'absences'];
 
 /** Some forty pages for the direction. */
 const WHOLE_MENU_TIMEOUT_MS = 120_000;
+
+/** A page is named by its title, or by its list of tabs when each of them has a title. */
+function named(page: Page, name: string): Locator {
+  const title = page.getByRole('heading', { level: 1, name, exact: true });
+  return title.or(page.getByRole('tablist', { name, exact: true }));
+}
 
 /** What goes wrong behind the pages from now on: calls that fail, and errors of the scripts. */
 function failuresOf(page: Page): string[] {
@@ -53,7 +60,7 @@ for (const [role, code] of MENUS) {
 
         await expect(page).toHaveURL(new RegExp(`${href}$`));
         await expect(title).toBeVisible();
-        if (!titledOtherwise.includes(entry)) await expect(title).toHaveText(label);
+        if (!titledOtherwise.includes(entry)) await expect(named(page, label)).toBeVisible();
         await expectLoaded(page);
         expect(failures, `behind ${href}`).toEqual([]);
       }

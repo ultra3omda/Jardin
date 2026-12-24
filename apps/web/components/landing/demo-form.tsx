@@ -3,10 +3,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Link } from '@/i18n/routing';
+import { useIsReady } from '@/lib/ui/use-is-ready';
 import {
   demoRequestSchema,
   type DemoRequestFormValues,
@@ -53,10 +54,7 @@ function DemoRequestForm({ onSent }: { onSent: (receipt: DemoRequestReceipt) => 
   const widget = useRef<TurnstileInstance>(null);
   const token = useRef('');
   const [failure, setFailure] = useState<DemoRequestFailure | null>(null);
-  // Before React takes over, the browser would send the form by itself: the
-  // page would reload with everything typed in its address.
-  const [isReady, setIsReady] = useState(false);
-  useEffect(() => setIsReady(true), []);
+  const isReady = useIsReady();
   // No default values: they would erase what was typed before React took over.
   const form = useForm<DemoRequestFormValues>({ resolver: zodResolver(demoRequestSchema) });
   const { errors, isSubmitting } = form.formState;

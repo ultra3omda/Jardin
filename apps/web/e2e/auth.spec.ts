@@ -48,6 +48,29 @@ test.describe('Auth UI smoke', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test('the form is there before the scripts, and keeps what is typed until then', async ({
+    page,
+  }) => {
+    let letThrough = () => {};
+    const slowNetwork = new Promise<void>((resolve) => (letThrough = resolve));
+    await page.route('**/_next/static/chunks/**', async (script) => {
+      await slowNetwork;
+      await script.continue();
+    });
+    const email = page.getByLabel('E-mail');
+    const signIn = page.getByRole('button', { name: 'Se connecter' });
+
+    await page.goto('/login', { waitUntil: 'commit' });
+    await email.fill('lina@ecole.example');
+    await expect(signIn).toBeDisabled();
+    letThrough();
+    await signIn.click();
+
+    await expect(page.getByLabel('Mot de passe', { exact: true })).toBeFocused();
+    await expect(email).toHaveValue('lina@ecole.example');
+    await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('the cookie notice leaves the end of the page free on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/login');

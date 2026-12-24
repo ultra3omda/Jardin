@@ -66,7 +66,8 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
   if (times.length === 0) return null;
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    // `tabIndex`: in a browser, nothing in the grid would let the keyboard scroll it.
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} tabIndex={0}>
       <View
         style={{
           borderWidth: 1,

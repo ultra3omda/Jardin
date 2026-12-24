@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
 
 /**
- * The title of the page behind each entry of the menu. Not here: the home pages, which greet their
- * reader.
+ * The title of the page behind each entry of the menu, or the name of its list of tabs. Not here:
+ * the home pages, which greet their reader.
  */
 const TITLES: Record<string, string> = {
   myChildren: 'children.mine',
@@ -74,7 +74,7 @@ const read = (texts: unknown, path: string): unknown =>
     .reduce((part, key) => (part as Record<string, unknown> | undefined)?.[key], texts);
 
 describe('the name of a page', () => {
-  it.each(LOCALES)('is the same in the menu and at its top, in %s', (locale) => {
+  it.each(LOCALES)('is the same in the menu and on it, in %s', (locale) => {
     const inTheMenu = Object.keys(TITLES).map((id) => [id, read(MESSAGES[locale].shell.pages, id)]);
     const atTheTop = Object.entries(TITLES).map(([id, path]) => [id, read(MESSAGES[locale], path)]);
 

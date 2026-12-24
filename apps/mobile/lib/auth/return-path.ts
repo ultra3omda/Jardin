@@ -1,4 +1,4 @@
-import type { Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { NON_TAB_ROUTES, getTabsForRole } from '@/lib/tabs';
 import type { UserRole } from './types';
 
@@ -19,4 +19,9 @@ export function pathAfterLogin(next: unknown, role: UserRole): Href {
     ...NON_TAB_ROUTES,
   ];
   return section && sections.includes(section) ? (next as Href) : HOME;
+}
+
+/** Opens it over the list of its section, which "back" leads to. */
+export function openAfterLogin(next: unknown, role: UserRole): void {
+  router.replace(pathAfterLogin(next, role), { withAnchor: true });
 }

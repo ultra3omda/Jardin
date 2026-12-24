@@ -26,8 +26,8 @@ let screen: Screen;
 
 beforeAll(() => i18n.changeLanguage('fr'));
 
-async function open(): Promise<void> {
-  visit('/login');
+async function open(params?: { next: string }): Promise<void> {
+  visit('/login', params);
   screen = await render(<LoginScreen />);
 }
 
@@ -38,6 +38,15 @@ async function signIn(): Promise<void> {
 }
 
 afterEach(() => endSession(null));
+
+it('leads to the page that asked for it, with the list of its section behind', async () => {
+  installFakeApi({ 'POST /api/auth/login': () => json(200, sessionOf(PARENT, 'new')) });
+  await open({ next: '/messages/12' });
+
+  await signIn();
+
+  expect(router.replace.mock.calls).toEqual([['/messages/12', { withAnchor: true }]]);
+});
 
 describe('a login that fails', () => {
   it.each([

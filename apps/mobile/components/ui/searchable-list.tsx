@@ -41,6 +41,8 @@ export function SearchableList<T extends { id: string }>({
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => renderItem(item)}
       refreshControl={refreshControl}
+      // In a browser, a list of texts alone would not be scrolled with the keyboard.
+      tabIndex={0}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 16, paddingBottom: ROOM_FOR_BUTTON }}
       ListHeaderComponent={
