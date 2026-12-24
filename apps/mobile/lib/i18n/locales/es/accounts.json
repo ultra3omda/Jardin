@@ -18,9 +18,9 @@
   "closed": "Cuenta desactivada",
   "closeQuestion": "¿Desactivar la cuenta de {{name}}?",
   "closeText": {
-    "teachers": "Esta persona ya no podrá iniciar sesión. Sus clases siguen en el horario: recuerda asignarlas a otra persona. Podrás reactivar la cuenta.",
-    "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Los vínculos con ellos se conservan, y podrás reactivar la cuenta.",
-    "staff": "Esta persona ya no podrá iniciar sesión. Podrás reactivar la cuenta."
+    "teachers": "Esta persona ya no podrá iniciar sesión. Sus clases siguen en el horario: recuerda asignarlas a otra persona. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta.",
+    "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Sus próximas citas se cancelarán. Los vínculos con sus hijos se conservan, y podrás reactivar la cuenta.",
+    "staff": "Esta persona ya no podrá iniciar sesión. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta."
   },
   "created": "Cuenta creada",
   "canSignIn": "{{name}} ({{email}}) ya puede iniciar sesión.",

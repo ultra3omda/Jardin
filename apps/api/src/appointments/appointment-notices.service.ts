@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppointmentStatus, SmsStatus } from '@prisma/client';
 
-import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { SmsLogService } from '../common/sms/sms-log.service';
@@ -10,6 +9,7 @@ import { TenantContextService } from '../common/tenant/tenant-context.service';
 import type { NoticeOf } from '../notifications/delivery/notice';
 import { noticeText, withoutMarks } from '../notifications/delivery/notice-text';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
+import type { Actor } from './appointment-changes.service';
 import type { AppointmentDto } from './dto/appointments.dto';
 
 type AppointmentNotice = NoticeOf<'appointment'>;
@@ -47,7 +47,7 @@ export class AppointmentNotices {
   ) {}
 
   /** Once the request is over. Whoever did it knows already. */
-  tell(appointment: AppointmentDto, actor: AuthenticatedUser): void {
+  tell(appointment: AppointmentDto, actor: Actor): void {
     const event = eventOf(appointment);
     if (!event) return;
     this.tenantContext.runDetached(async () => {
@@ -62,7 +62,7 @@ export class AppointmentNotices {
   private async tellBoth(
     event: AppointmentNotice['event'],
     { id, slot, ...appointment }: AppointmentDto,
-    actor: AuthenticatedUser,
+    actor: Actor,
   ): Promise<void> {
     const tenantId = actor.tenantId!;
     const about = { event, at: slot.startsAt, appointmentId: id };

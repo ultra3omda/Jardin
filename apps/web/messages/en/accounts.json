@@ -6,9 +6,9 @@
   "reopen": "Reactivate",
   "closeQuestion": "Deactivate {name}'s account?",
   "closeText": {
-    "teachers": "This person will no longer be able to sign in. Their lessons stay in the timetable, marked “{mark}”. You can reactivate the account.",
-    "parents": "This person will no longer be able to sign in or follow their children. The links with them are kept, and you can reactivate the account.",
-    "staff": "This person will no longer be able to sign in. You can reactivate the account."
+    "teachers": "This person will no longer be able to sign in. Their lessons stay in the timetable, marked “{mark}”. Their upcoming appointments will be cancelled and the families told. You can reactivate the account.",
+    "parents": "This person will no longer be able to sign in or follow their children. Their upcoming appointments will be cancelled. The links with their children are kept, and you can reactivate the account.",
+    "staff": "This person will no longer be able to sign in. Their upcoming appointments will be cancelled and the families told. You can reactivate the account."
   },
   "nowClosed": "{name}'s account is deactivated.",
   "nowOpen": "{name} can sign in again.",

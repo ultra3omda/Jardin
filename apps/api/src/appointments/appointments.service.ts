@@ -13,12 +13,12 @@ import {
 } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
-import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { pageOf, type PageQueryDto } from '../student-health/shared/list-page';
 import { childrenOf } from '../students/student-visibility';
+import { AppointmentChanges, partiesOf } from './appointment-changes.service';
 import { AppointmentNotices } from './appointment-notices.service';
-import { FREE, REACHED_FROM, REFUSALS, slotsFor, WORKS_HERE } from './appointment-rules';
+import { FREE, REFUSALS, slotsFor, WORKS_HERE } from './appointment-rules';
 import { type AppointmentRow, AppointmentViews, WITH_SLOT } from './appointment-views.service';
 import type {
   AppointmentDto,
@@ -26,22 +26,6 @@ import type {
   BookDto,
   CreateTypeDto,
 } from './dto/appointments.dto';
-
-const TRACED_AS: Record<AppointmentStatus, string> = {
-  REQUESTED: 'requested',
-  CONFIRMED: 'confirmed',
-  CANCELLED: 'cancelled',
-  COMPLETED: 'completed',
-  NO_SHOW: 'missed',
-};
-
-/** Whose appointment it was, and about what: what is left of it once its slot has another one. */
-const partiesOf = ({ id, parentUserId, studentId, typeId }: Appointment) => ({
-  appointmentId: id,
-  parentUserId,
-  studentId,
-  typeId,
-});
 
 /**
  * Appointments between the families and the people of the school, from the
@@ -53,7 +37,7 @@ export class AppointmentsService {
     private readonly prisma: PrismaService,
     private readonly views: AppointmentViews,
     private readonly notices: AppointmentNotices,
-    private readonly auditTrail: AuditTrailService,
+    private readonly changes: AppointmentChanges,
   ) {}
 
   listTypes(tenantId: string): Promise<AppointmentType[]> {
@@ -123,7 +107,7 @@ export class AppointmentsService {
       note: dto.note ?? null,
     };
     const booked = await this.prisma.$transaction(async (tx) => {
-      const cancelled = await this.claim(tx, dto.slotId, tenantId);
+      const cancelled = await this.claim(tx, dto.slotId, parent);
       // The one that was cancelled leaves its row to this one: a slot has only one.
       const created = await tx.appointment.upsert({
         where: { slotId: dto.slotId },
@@ -131,7 +115,8 @@ export class AppointmentsService {
         update: { id: createId(), createdAt: new Date(), ...request },
         include: WITH_SLOT,
       });
-      await this.trace(tx, created, parent, cancelled && { replaces: partiesOf(cancelled) });
+      const replaced = cancelled && { replaces: partiesOf(cancelled) };
+      await this.changes.trace(tx, created, parent, replaced);
       return created;
     });
     return this.told(booked, parent);
@@ -184,19 +169,16 @@ export class AppointmentsService {
   private async claim(
     tx: Prisma.TransactionClient,
     slotId: string,
-    tenantId: string,
+    parent: AuthenticatedUser,
   ): Promise<Appointment | null> {
+    const tenantId = parent.tenantId!;
     const slot = await tx.appointmentSlot.findFirst({
       where: { id: slotId, tenantId, ...FREE },
       select: { staffUserId: true, startsAt: true, appointment: true },
     });
-    const host =
-      slot &&
-      (await tx.user.findFirst({
-        where: { id: slot.staffUserId, tenantId, ...WORKS_HERE },
-        select: { id: true },
-      }));
-    if (!host) throw new ConflictException(REFUSALS.slotNotAvailable);
+    if (!slot || !(await this.areStillHere(tx, slot.staffUserId, parent))) {
+      throw new ConflictException(REFUSALS.slotNotAvailable);
+    }
     if (slot.startsAt <= new Date()) throw new ConflictException(REFUSALS.slotInPast);
     const { count } = await tx.appointmentSlot.updateMany({
       where: { id: slotId, tenantId, isBooked: false },
@@ -207,60 +189,49 @@ export class AppointmentsService {
   }
 
   /**
+   * An account cancels the appointments it finds when it is closed. At the same
+   * moment as a booking, one waits for the other: this one must not outlive it.
+   */
+  private async areStillHere(
+    tx: Prisma.TransactionClient,
+    hostId: string,
+    parent: AuthenticatedUser,
+  ): Promise<boolean> {
+    await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" IN (${hostId}, ${parent.id}) FOR SHARE`;
+    const here = await tx.user.count({
+      where: {
+        tenantId: parent.tenantId!,
+        OR: [
+          { id: hostId, ...WORKS_HERE },
+          { id: parent.id, deletedAt: null },
+        ],
+      },
+    });
+    return here === 2;
+  }
+
+  /**
    * The same request sent twice changes nothing the second time, and nobody is
-   * told again. Only the first of two people who decide at the same time does.
+   * told again.
    */
   private async become(
     status: AppointmentStatus,
     found: AppointmentRow,
     actor: AuthenticatedUser,
   ): Promise<AppointmentDto> {
-    const { id, tenantId, slotId } = found;
     const changed = { ...found, status };
-    const isChanged = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.appointment.updateMany({
-        where: { id, tenantId, status: { in: REACHED_FROM[status] } },
-        data: { status },
-      });
-      if (count === 0) return false;
-      if (status === AppointmentStatus.CANCELLED) {
-        await tx.appointmentSlot.updateMany({
-          where: { id: slotId, tenantId },
-          data: { isBooked: false },
-        });
-      }
-      await this.trace(tx, changed, actor, { from: found.status });
-      return true;
-    });
+    const isChanged = await this.prisma.$transaction((tx) =>
+      this.changes.become(tx, status, found, actor),
+    );
     if (isChanged) return this.told(changed, actor);
 
     const { status: current } = await this.prisma.appointment.findFirstOrThrow({
-      where: { id, tenantId },
+      where: { id: found.id, tenantId: found.tenantId },
       select: { status: true },
     });
     if (current !== status) throw new ConflictException(REFUSALS.appointmentClosed);
     const [unchanged] = await this.views.of([changed], actor);
     return unchanged!;
-  }
-
-  private trace(
-    tx: Prisma.TransactionClient,
-    row: AppointmentRow,
-    actor: AuthenticatedUser,
-    details: Prisma.InputJsonObject | null,
-  ): Promise<void> {
-    const event = {
-      action: `appointment.${TRACED_AS[row.status]}`,
-      resource: 'appointment',
-      metadata: {
-        ...partiesOf(row),
-        slotId: row.slotId,
-        staffUserId: row.slot.staffUserId,
-        startsAt: row.slot.startsAt.toISOString(),
-        ...details,
-      },
-    };
-    return this.auditTrail.record(event, actor, {}, tx);
   }
 
   private async told(row: AppointmentRow, actor: AuthenticatedUser): Promise<AppointmentDto> {

@@ -5,6 +5,7 @@ import { Locale, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LeaverAppointments } from '../appointments/leaver-appointments.service';
 import { AccountSessionsService } from '../auth/core/account-sessions.service';
 import { AuthTrailService } from '../auth/core/auth-trail.service';
 import { LiveConnectionsService } from '../auth/core/live-connections.service';
@@ -55,6 +56,8 @@ describe('OwnAccountService', () => {
         LiveConnectionsService,
         PasswordLinksService,
         TenantContextService,
+        // How they are cancelled is in test/appointment-departures.e2e-spec.ts.
+        { provide: LeaverAppointments, useValue: { cancelAll: vi.fn(), tell: vi.fn() } },
         { provide: PrismaService, useValue: prisma },
         {
           provide: ConfigService,

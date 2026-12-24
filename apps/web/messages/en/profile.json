@@ -14,7 +14,7 @@
   },
   "closing": {
     "question": "Delete your account?",
-    "text": "Your devices will be signed out and you will no longer be able to enter Klasso. Your school keeps the school records and the invoices that bear your name.",
+    "text": "Your devices will be signed out and you will no longer be able to enter Klasso. Your upcoming appointments will be cancelled. Your school keeps the school records and the invoices that bear your name.",
     "password": "Your current password",
     "confirm": "Delete my account",
     "running": "Deleting…"

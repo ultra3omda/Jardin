@@ -92,7 +92,7 @@ describe('Accounts of the school', () => {
     await press('Parents');
 
     await press('Désactiver Nadia Zouari');
-    expect(texts().join('\n')).toMatch(/Les liens avec eux sont gardés/);
+    expect(texts().join('\n')).toMatch(/Les liens avec ses enfants sont gardés/);
     await press('Désactiver');
 
     expect(buttonNames()).toContain('Réactiver Nadia Zouari');

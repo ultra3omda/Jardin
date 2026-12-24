@@ -14,7 +14,7 @@
   },
   "closing": {
     "question": "¿Eliminar tu cuenta?",
-    "text": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Tu centro conserva los expedientes escolares y las facturas donde figura tu nombre.",
+    "text": "Se cerrará la sesión en tus dispositivos y ya no podrás entrar en Klasso. Tus próximas citas se cancelarán. Tu centro conserva los expedientes escolares y las facturas donde figura tu nombre.",
     "password": "Tu contraseña actual",
     "confirm": "Eliminar mi cuenta",
     "running": "Eliminando…"

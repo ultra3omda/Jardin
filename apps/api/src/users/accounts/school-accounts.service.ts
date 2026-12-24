@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { Prisma, UserRole, type User } from '@prisma/client';
 
+import type { Actor } from '../../appointments/appointment-changes.service';
+import { LeaverAppointments } from '../../appointments/leaver-appointments.service';
 import { AccountSessionsService } from '../../auth/core/account-sessions.service';
 import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -68,6 +70,7 @@ export class SchoolAccountsService {
     private readonly accountSessions: AccountSessionsService,
     private readonly passwordLinks: PasswordLinksService,
     private readonly tenantContext: TenantContextService,
+    private readonly appointments: LeaverAppointments,
   ) {}
 
   list(
@@ -129,18 +132,30 @@ export class SchoolAccountsService {
    * Every session ends with the account — an access token already handed out runs
    * out within minutes — and the phone stops receiving news about the children.
    * The links sent to choose a password end too: they would open the account
-   * again to whoever kept them, once it is reopened.
+   * again to whoever kept them, once it is reopened. And nobody must come to
+   * meet somebody who left.
    */
-  private close(account: AccountRef, details: Prisma.UserUpdateInput): Promise<SchoolAccount> {
-    return this.accountSessions.closeAllWith(account.id, async (tx, closedAt) => {
-      await this.trace(tx, 'users.account_closed', account);
-      await this.passwordLinks.endAll(tx, account.id, closedAt);
-      return tx.user.update({
-        where: { id: account.id },
-        data: { ...details, deletedAt: closedAt },
-        select: ACCOUNT_SELECT,
-      });
-    });
+  private async close(
+    account: AccountRef,
+    details: Prisma.UserUpdateInput,
+  ): Promise<SchoolAccount> {
+    const { userId, role } = this.tenantContext.get()!;
+    const actor: Actor = { id: userId, role, tenantId: account.tenantId };
+    const { closed, cancelled } = await this.accountSessions.closeAllWith(
+      account.id,
+      async (tx, closedAt) => {
+        await this.trace(tx, 'users.account_closed', account);
+        await this.passwordLinks.endAll(tx, account.id, closedAt);
+        const closed = await tx.user.update({
+          where: { id: account.id },
+          data: { ...details, deletedAt: closedAt },
+          select: ACCOUNT_SELECT,
+        });
+        return { closed, cancelled: await this.appointments.cancelAll(tx, account, actor) };
+      },
+    );
+    await this.appointments.tell(cancelled, actor);
+    return closed;
   }
 
   /** Who gave or took away an access. The author is whoever makes the request. */

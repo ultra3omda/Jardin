@@ -19,6 +19,8 @@ export const PERSON = {
 } satisfies Prisma.UserSelect;
 export type Person = Prisma.UserGetPayload<{ select: typeof PERSON }>;
 
+type Reader = Pick<AuthenticatedUser, 'id' | 'tenantId' | 'role'>;
+
 /**
  * Appointments with the names of the people, the child and the reason they are
  * about: the table only holds their ids.
@@ -27,7 +29,7 @@ export type Person = Prisma.UserGetPayload<{ select: typeof PERSON }>;
 export class AppointmentViews {
   constructor(private readonly prisma: PrismaService) {}
 
-  async of(rows: AppointmentRow[], reader: AuthenticatedUser): Promise<AppointmentDto[]> {
+  async of(rows: AppointmentRow[], reader: Reader): Promise<AppointmentDto[]> {
     const tenantId = reader.tenantId!;
     const [people, pupils, types] = await Promise.all([
       this.prisma.user.findMany({
@@ -88,5 +90,5 @@ export function slotView(slot: AppointmentSlot, host: Person | undefined): Appoi
 }
 
 /** What a family writes is for the person they meet; the office only runs the agenda. */
-const mayReadNote = ({ parentUserId, slot }: AppointmentRow, reader: AuthenticatedUser): boolean =>
+const mayReadNote = ({ parentUserId, slot }: AppointmentRow, reader: Reader): boolean =>
   [parentUserId, slot.staffUserId].includes(reader.id) || reader.role === UserRole.SCHOOL_ADMIN;
