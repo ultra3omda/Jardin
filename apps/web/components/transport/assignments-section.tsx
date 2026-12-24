@@ -17,6 +17,7 @@ import { SearchableList } from '@/components/crud/searchable-list';
 import { TransportAssignmentForm } from '@/components/crud/transport-assignment-form';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listTransportAssignments,
   createTransportAssignment,
@@ -89,48 +90,46 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         }
         skeletonCols={4}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('student')}</th>
-                <th className="px-4 py-3">{t('line')}</th>
-                <th className="px-4 py-3">{t('stop')}</th>
-                <th className="px-4 py-3">{t('journey')}</th>
-                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {assignments.map((a) => (
-                <tr key={a.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium">{a.studentName}</td>
-                  <td className="px-4 py-3">{a.routeName}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{a.stopName ?? '—'}</td>
+        <WideTable label={t('assignments')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('student')}</th>
+              <th className="px-4 py-3">{t('line')}</th>
+              <th className="px-4 py-3">{t('stop')}</th>
+              <th className="px-4 py-3">{t('journey')}</th>
+              {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {assignments.map((a) => (
+              <tr key={a.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{a.studentName}</td>
+                <td className="px-4 py-3">{a.routeName}</td>
+                <td className="px-4 py-3 text-muted-foreground">{a.stopName ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    {t(`journeys.${a.direction}`)}
+                  </span>
+                </td>
+                {canManage && (
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                      {t(`journeys.${a.direction}`)}
-                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: a.studentName,
+                      })}
+                      onClick={() => setDeleting(a)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
                   </td>
-                  {canManage && (
-                    <td className="px-4 py-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: a.studentName,
-                        })}
-                        onClick={() => setDeleting(a)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('assignOne')} onClose={() => setCreateOpen(false)}>

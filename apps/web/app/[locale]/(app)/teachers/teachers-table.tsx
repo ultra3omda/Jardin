@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -32,24 +33,22 @@ export function TeachersTable({ teachers, canManage, onAsk }: Props) {
   ];
 
   return (
-    <div className="relative overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm" aria-label={t('list')}>
-        <thead className="bg-muted/50 text-navy-700">
-          <tr>
-            {columns.map((column) => (
-              <th key={column} scope="col" className={cn(CELL, 'text-start font-medium')}>
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {teachers.map((teacher) => (
-            <TeacherRow key={teacher.id} teacher={teacher} canManage={canManage} onAsk={onAsk} />
+    <WideTable label={t('list')}>
+      <thead className="bg-muted/50 text-navy-700">
+        <tr>
+          {columns.map((column) => (
+            <th key={column} scope="col" className={cn(CELL, 'text-start font-medium')}>
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {teachers.map((teacher) => (
+          <TeacherRow key={teacher.id} teacher={teacher} canManage={canManage} onAsk={onAsk} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

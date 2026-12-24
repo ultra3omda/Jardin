@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import { useSchoolToday } from '@/lib/grades/school-terms';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -17,6 +18,7 @@ interface TermsTableProps {
 }
 
 export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Element {
+  const t = useTranslations('terms');
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
   const { day } = useFormats();
@@ -29,37 +31,35 @@ export function TermsTable({ terms, onEdit, onAct }: TermsTableProps): JSX.Eleme
     tCommon('actions'),
   ];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
-            {columns.map((column) => (
-              <th key={column} scope="col" className="px-4 py-3 text-start">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {terms.map((term) => (
-            <tr key={term.id} className="border-b last:border-0 hover:bg-slate-50">
-              <th scope="row" className="px-4 py-3 text-start font-medium text-navy-900">
-                {term.name}
-              </th>
-              <td className="px-4 py-3 text-navy-700">{term.schoolYear}</td>
-              <td className="px-4 py-3 text-navy-700">{day(term.startDate)}</td>
-              <td className="px-4 py-3 text-navy-700">{day(term.endDate)}</td>
-              <td className="px-4 py-3">
-                <Status term={term} />
-              </td>
-              <td className="px-4 py-2">
-                <Actions term={term} onEdit={onEdit} onAct={onAct} />
-              </td>
-            </tr>
+    <WideTable label={t('title')}>
+      <thead>
+        <tr className="border-b bg-slate-50 text-xs font-semibold uppercase tracking-wide text-navy-700">
+          {columns.map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 text-start">
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {terms.map((term) => (
+          <tr key={term.id} className="border-b last:border-0 hover:bg-slate-50">
+            <th scope="row" className="px-4 py-3 text-start font-medium text-navy-900">
+              {term.name}
+            </th>
+            <td className="px-4 py-3 text-navy-700">{term.schoolYear}</td>
+            <td className="px-4 py-3 text-navy-700">{day(term.startDate)}</td>
+            <td className="px-4 py-3 text-navy-700">{day(term.endDate)}</td>
+            <td className="px-4 py-3">
+              <Status term={term} />
+            </td>
+            <td className="px-4 py-2">
+              <Actions term={term} onEdit={onEdit} onAct={onAct} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

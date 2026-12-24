@@ -11,6 +11,7 @@ import { DirectionBadge, directionState } from '@/components/admin/school-direct
 import { ContractDialog } from '@/components/commercial/contract-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import {
   listOrganizations,
@@ -91,26 +92,24 @@ function OrganizationsTable({ organizations, onTask }: OrganizationsTableProps) 
   const tSchools = useTranslations('schools');
   const tCommon = useTranslations('common');
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
-      <table className="min-w-full divide-y divide-border">
-        <thead className="bg-muted/50">
-          <tr>
-            <Th>{tSchools('school')}</Th>
-            <Th>{t('state')}</Th>
-            <Th>{tSchools('direction.title')}</Th>
-            <Th>{t('contracts')}</Th>
-            <Th>
-              <span className="sr-only">{tCommon('actions')}</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {organizations.map((organization) => (
-            <OrganizationRow key={organization.id} organization={organization} onTask={onTask} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <WideTable label={t('title')} className="divide-y divide-border">
+      <thead className="bg-muted/50">
+        <tr>
+          <Th>{tSchools('school')}</Th>
+          <Th>{t('state')}</Th>
+          <Th>{tSchools('direction.title')}</Th>
+          <Th>{t('contracts')}</Th>
+          <Th>
+            <span className="sr-only">{tCommon('actions')}</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {organizations.map((organization) => (
+          <OrganizationRow key={organization.id} organization={organization} onTask={onTask} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 
