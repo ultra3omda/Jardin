@@ -10,6 +10,7 @@ import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { EmailVerificationService } from '../../auth/email-verification.service';
 import { AuditTrailService, describeChanges } from '../../common/audit/audit-trail.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { sameText } from '../../common/prisma/same-text';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { closeStaffFile } from '../../hr/departure';
 import { type LinkAuthor, ParentLinksService } from '../../parent-relations/parent-links.service';
@@ -250,7 +251,7 @@ export class SchoolAccountsService {
     await tx.student.updateMany({
       where: {
         tenantId,
-        parentEmail: { equals: email, mode: 'insensitive' },
+        parentEmail: sameText(email),
         parentRelations: { some: { parentUserId: id } },
       },
       data: { parentEmail: newEmail },

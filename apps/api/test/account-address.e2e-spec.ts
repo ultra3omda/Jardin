@@ -169,6 +169,30 @@ describe('The address of an account (e2e)', () => {
       expect(await childrenOf(parent)).toEqual([child.id]);
     });
 
+    it('and never the child of a family whose address looks like it', async () => {
+      const email = address('ben_ali').toLowerCase();
+      const child = await harness.addPupil(school, null, { parentEmail: email });
+      await harness.addPupil(school, null, { parentEmail: email.replace('ben_ali', 'ben.ali') });
+      const parent = await harness.account(school, UserRole.PARENT);
+
+      await change(parent, { email }).expect(200);
+
+      expect(await childrenOf(parent)).toEqual([child.id]);
+    });
+
+    it('while a file that names the other parent stays as it is, however close', async () => {
+      const email = address('ben_ali').toLowerCase();
+      const parent = await harness.account(school, UserRole.PARENT, { email });
+      const parentEmail = email.replace('ben_ali', 'ben.ali');
+      const child = await harness.addPupil(school, null, { parentEmail });
+      await harness.linkParent(parent, child);
+
+      await change(parent, { email: address() }).expect(200);
+
+      const file = await harness.prisma.student.findUniqueOrThrow({ where: { id: child.id } });
+      expect(file.parentEmail).toBe(parentEmail);
+    });
+
     it('and their file follows, so that nobody else is ever linked by the former one', async () => {
       const parent = await harness.account(school, UserRole.PARENT);
       const mine = await harness.addPupil(school, null, { parentEmail: parent.user.email });

@@ -126,6 +126,12 @@ describe('Timetable (e2e)', () => {
     });
   });
 
+  it('does not take a room for another one that looks like it', async () => {
+    await insert(cpA, { room: 'Salle A1' });
+
+    await add(cpB, { room: 'Salle _1' }).expect(201);
+  });
+
   it('refuses a room already in use, unless the direction insists', async () => {
     await insert(cpA, { subject: 'Maths', room: 'Salle 12' });
     const lesson = { room: ' salle 12 ', periodStart: '08:30', periodEnd: '09:30' };

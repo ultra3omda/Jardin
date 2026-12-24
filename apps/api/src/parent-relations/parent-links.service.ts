@@ -4,6 +4,7 @@ import { type ParentStudent, type Prisma, RelationType, UserRole } from '@prisma
 
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { type AuditActor, AuditTrailService } from '../common/audit/audit-trail.service';
+import { sameText } from '../common/prisma/same-text';
 import { normalizeEmail } from '../users/accounts/new-account';
 
 /** How a parent came to see a child. Kept in the audit trail. */
@@ -144,7 +145,7 @@ export class ParentLinksService {
     const children = await tx.student.findMany({
       where: {
         tenantId: parent.tenantId,
-        parentEmail: { equals: parent.email, mode: 'insensitive' },
+        parentEmail: sameText(parent.email),
         parentRelations: { none: { parentUserId: parent.id } },
       },
       select: { id: true },

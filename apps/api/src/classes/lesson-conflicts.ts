@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma, TimeSlot } from '@prisma/client';
 
+import { sameText } from '../common/prisma/same-text';
+
 const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 /** What a lesson takes up: a class, perhaps a teacher and a room, for some hours of the week. */
@@ -52,7 +54,7 @@ export async function refuseConflicts(
     if (rival) throw teacherConflict(rival);
   }
   if (claims.has('room') && plan.room) {
-    const rival = await rivalWith({ room: { equals: plan.room, mode: 'insensitive' } });
+    const rival = await rivalWith({ room: sameText(plan.room) });
     if (rival) throw roomConflict(rival);
   }
 }
