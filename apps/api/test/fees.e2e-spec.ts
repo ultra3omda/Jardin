@@ -147,13 +147,15 @@ describe('Fees (e2e)', () => {
     expect(res.body.skipped).toBe(2);
   });
 
-  it('liste les impayés (échéances PENDING)', async () => {
-    const res = await request(app.getHttpServer())
-      .get('/api/billing/unpaid')
-      .set('Authorization', `Bearer ${adminA.accessToken}`)
-      .expect(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    // 2 élèves × 3 tranches = 6 échéances impayées
+  it('liste les échéances à venir, dont aucune n’est encore en retard', async () => {
+    const listed = (query: string) =>
+      request(app.getHttpServer())
+        .get(`/api/billing/unpaid${query}`)
+        .set('Authorization', `Bearer ${adminA.accessToken}`)
+        .expect(200);
+    expect((await listed('')).body).toEqual([]);
+    const res = await listed('?when=upcoming');
+    // 2 élèves × 3 tranches = 6 échéances à venir
     expect(res.body.length).toBe(6);
     expect(res.body[0]).toHaveProperty('studentName');
     expect(res.body[0]).toHaveProperty('amount');

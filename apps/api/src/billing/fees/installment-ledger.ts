@@ -49,7 +49,7 @@ export async function syncInstallmentsWithInvoice(
  * Two instalments of one fee settled at the same moment would each read the
  * other as unpaid. One order for everybody, so that nobody waits in a circle.
  */
-async function lockAssignments(
+export async function lockAssignments(
   tx: Prisma.TransactionClient,
   tenantId: string,
   ids: string[],
