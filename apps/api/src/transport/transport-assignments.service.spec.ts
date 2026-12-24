@@ -3,6 +3,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
 
@@ -45,7 +46,10 @@ describe('TransportAssignmentsService', () => {
 
   beforeEach(() => {
     prisma = makePrisma();
-    service = new TransportAssignmentsService(prisma as unknown as PrismaService);
+    service = new TransportAssignmentsService(
+      prisma as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
   it('create throws TENANT_REQUIRED without a tenant', async () => {

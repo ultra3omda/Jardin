@@ -3,6 +3,7 @@ import { type TimeSlot, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { TimetableService } from './timetable.service';
 
@@ -61,7 +62,10 @@ describe('TimetableService', () => {
 
   beforeEach(() => {
     database = fakeDatabase();
-    service = new TimetableService(database as unknown as PrismaService);
+    service = new TimetableService(
+      database as unknown as PrismaService,
+      { record: vi.fn() } as unknown as AuditTrailService,
+    );
   });
 
   describe('addLesson', () => {

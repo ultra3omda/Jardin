@@ -8,6 +8,8 @@ import { Prisma, TransportDirection } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
 import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
@@ -46,7 +48,10 @@ const ALREADY_SEATED = {
 
 @Injectable()
 export class TransportAssignmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListTransportAssignmentsQueryDto,
@@ -72,12 +77,7 @@ export class TransportAssignmentsService {
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<TransportAssignmentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const row = await this.prisma.transportAssignment.findFirst({
-      where: { id, tenantId: user.tenantId, ...LIVE },
-      include: WITH_NAMES,
-    });
-    if (!row) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
+    const row = await this.find(id, user);
     await assertMayRead(this.prisma, user, row.studentId);
     return this.toResponse(row);
   }
@@ -136,15 +136,12 @@ export class TransportAssignmentsService {
     id: string,
     dto: UpdateTransportAssignmentDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<TransportAssignmentResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.transportAssignment.findFirst({
-      where: { id, tenantId: user.tenantId, ...LIVE },
-    });
-    if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
+    const existing = await this.find(id, user);
     if (dto.stopId !== undefined && dto.stopId !== null) {
       const stop = await this.prisma.busStop.findFirst({
-        where: { id: dto.stopId, tenantId: user.tenantId, routeId: existing.routeId },
+        where: { id: dto.stopId, tenantId: existing.tenantId, routeId: existing.routeId },
         select: { id: true },
       });
       if (!stop) throw busStopNotFound();
@@ -154,7 +151,7 @@ export class TransportAssignmentsService {
       if (direction && direction !== existing.direction) {
         await this.freeSeat(tx, { ...existing, direction });
       }
-      return tx.transportAssignment.update({
+      const saved = await tx.transportAssignment.update({
         where: { id },
         data: {
           ...(dto.stopId !== undefined ? { stopId: dto.stopId } : {}),
@@ -162,6 +159,13 @@ export class TransportAssignmentsService {
         },
         include: WITH_NAMES,
       });
+      const changes = describeChanges(rideOf(existing), rideOf(saved), {
+        show: ['stop', 'direction'],
+      });
+      if (changes.fields.length > 0) {
+        await this.trace(tx, 'transport_assignment.updated', existing, changes, user, meta);
+      }
+      return saved;
     });
     return this.toResponse(row);
   }
@@ -186,16 +190,36 @@ export class TransportAssignmentsService {
     });
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const existing = await this.find(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.transportAssignment.update({ where: { id }, data: { deletedAt: new Date() } });
+      const ride = rideOf(existing);
+      await this.trace(tx, 'transport_assignment.deleted', existing, ride, user, meta);
+    });
+  }
+
+  private async find(id: string, user: AuthenticatedUser): Promise<Row> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.transportAssignment.findFirst({
+    const seat = await this.prisma.transportAssignment.findFirst({
       where: { id, tenantId: user.tenantId, ...LIVE },
+      include: WITH_NAMES,
     });
-    if (!existing) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
-    await this.prisma.transportAssignment.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    });
+    if (!seat) throw new NotFoundException({ code: 'ASSIGNMENT_NOT_FOUND' });
+    return seat;
+  }
+
+  private trace(
+    tx: Prisma.TransactionClient,
+    action: string,
+    { id, studentId, routeId, route }: Row,
+    details: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const metadata = { assignmentId: id, studentId, routeId, route: route.name, ...details };
+    const event = { action, resource: 'transport_assignment', metadata };
+    return this.audit.record(event, user, meta, tx);
   }
 
   private toResponse(r: Row): TransportAssignmentResponseDto {
@@ -212,3 +236,6 @@ export class TransportAssignmentsService {
     };
   }
 }
+
+/** When the pupil takes the bus and where they get on, for the audit trail. */
+const rideOf = ({ stop, direction }: Row) => ({ stop: stop?.name ?? null, direction });

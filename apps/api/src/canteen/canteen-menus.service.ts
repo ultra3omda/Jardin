@@ -3,8 +3,11 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { createOrRevive, TWIN_SELECT } from '../student-health/shared/create-or-revive';
+import { realChanges } from '../student-health/shared/entry-trace';
 import { pageOf } from '../student-health/shared/list-page';
 import { dishNotFound } from './dishes.service';
 import type {
@@ -20,7 +23,10 @@ type Row = Prisma.CanteenMenuGetPayload<Record<string, never>>;
 
 @Injectable()
 export class CanteenMenusService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(
     query: ListCanteenMenusQueryDto,
@@ -43,12 +49,7 @@ export class CanteenMenusService {
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<CanteenMenuResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const row = await this.prisma.canteenMenu.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!row) throw new NotFoundException({ code: 'CANTEEN_MENU_NOT_FOUND' });
-    return this.toResponse(row);
+    return this.toResponse(await this.find(id, user));
   }
 
   /** Every dish is of the school's catalogue, or already on the menu. */
@@ -102,35 +103,56 @@ export class CanteenMenusService {
 
   async update(
     id: string,
-    dto: UpdateCanteenMenuDto,
+    { dishIds, starter, main, dessert, vegetarian }: UpdateCanteenMenuDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<CanteenMenuResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.canteenMenu.findFirst({
-      where: { id, tenantId: user.tenantId, deletedAt: null },
-    });
-    if (!existing) throw new NotFoundException({ code: 'CANTEEN_MENU_NOT_FOUND' });
-    await this.assertDishes(user.tenantId, dto.dishIds, existing.dishIds);
-    const row = await this.prisma.canteenMenu.update({
-      where: { id },
-      data: {
-        ...(dto.dishIds !== undefined ? { dishIds: dto.dishIds } : {}),
-        ...(dto.starter !== undefined ? { starter: dto.starter } : {}),
-        ...(dto.main !== undefined ? { main: dto.main } : {}),
-        ...(dto.dessert !== undefined ? { dessert: dto.dessert } : {}),
-        ...(dto.vegetarian !== undefined ? { vegetarian: dto.vegetarian } : {}),
-      },
+    const existing = await this.find(id, user);
+    await this.assertDishes(existing.tenantId, dishIds, existing.dishIds);
+    const row = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.canteenMenu.update({
+        where: { id },
+        data: { dishIds, starter, main, dessert, vegetarian },
+      });
+      const contentOf = await readContents(tx, [existing, saved]);
+      const after = contentOf(saved);
+      const changes = realChanges(contentOf(existing), after, Object.keys(after));
+      if (changes.fields.length > 0) {
+        await this.trace(tx, 'canteen_menu.updated', existing, changes, user, meta);
+      }
+      return saved;
     });
     return this.toResponse(row);
   }
 
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const existing = await this.find(id, user);
+    await this.prisma.$transaction(async (tx) => {
+      const contentOf = await readContents(tx, [existing]);
+      await tx.canteenMenu.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.trace(tx, 'canteen_menu.deleted', existing, contentOf(existing), user, meta);
+    });
+  }
+
+  private async find(id: string, user: AuthenticatedUser): Promise<Row> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const existing = await this.prisma.canteenMenu.findFirst({
+    const menu = await this.prisma.canteenMenu.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
     });
-    if (!existing) throw new NotFoundException({ code: 'CANTEEN_MENU_NOT_FOUND' });
-    await this.prisma.canteenMenu.update({ where: { id }, data: { deletedAt: new Date() } });
+    if (!menu) throw new NotFoundException({ code: 'CANTEEN_MENU_NOT_FOUND' });
+    return menu;
+  }
+
+  private trace(
+    tx: Prisma.TransactionClient,
+    action: string,
+    { id, date }: Row,
+    details: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const metadata = { menuId: id, date: dayOf(date), ...details };
+    return this.audit.record({ action, resource: 'canteen_menu', metadata }, user, meta, tx);
   }
 
   private async toResponse(row: Row): Promise<CanteenMenuResponseDto> {
@@ -144,7 +166,7 @@ export class CanteenMenusService {
       const dishes = dishesOf(r).map(({ id, name, allergens }) => ({ id, name, allergens }));
       return {
         id: r.id,
-        date: r.date.toISOString().slice(0, 10),
+        date: dayOf(r.date),
         starter: r.starter,
         main: r.main,
         dessert: r.dessert,
@@ -156,4 +178,18 @@ export class CanteenMenusService {
       };
     });
   }
+}
+
+const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+
+/** Gives what is written on each of these menus, for the audit trail: their dishes by their name. */
+async function readContents(db: Pick<Prisma.TransactionClient, 'dish'>, menus: [Row, ...Row[]]) {
+  const dishesOf = await readMenuDishes(db, menus[0].tenantId, menus);
+  return ({ starter, main, dessert, vegetarian, dishIds }: Row) => ({
+    starter,
+    main,
+    dessert,
+    vegetarian,
+    dishes: dishesOf({ dishIds }).map(({ name }) => name),
+  });
 }

@@ -19,7 +19,7 @@ export interface TraceSubject {
 }
 
 /** Who or what an action was about; null when its trace gives no name. */
-export function subjectOf({ details }: Trace, { names, t }: Words): TraceSubject | null {
+export function subjectOf({ details }: Trace, { names, t, formats }: Words): TraceSubject | null {
   const key = NAMED_BY.find((candidate) => names[textAt(details, candidate)]);
   if (key) {
     const id = textAt(details, key);
@@ -27,9 +27,12 @@ export function subjectOf({ details }: Trace, { names, t }: Words): TraceSubject
   }
   const pupils = details.count ?? details.rowCount;
   if (typeof pupils === 'number') return { text: t('pupils', { count: pupils }) };
+  const day = textAt(details, 'date');
   const text =
     textFor('words', `entity_${textAt(details, 'entity')}`, t) ??
-    ['title', 'name', 'email'].map((candidate) => textAt(details, candidate)).find(Boolean);
+    ['title', 'name', 'email'].map((candidate) => textAt(details, candidate)).find(Boolean) ??
+    // The menu of a day has no name but its day.
+    (day && formats.longDay(day));
   return text ? { text } : null;
 }
 

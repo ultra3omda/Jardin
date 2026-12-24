@@ -5,9 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import type { TimeSlot } from '@prisma/client';
+import type { Prisma, TimeSlot } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CLASS_NOT_FOUND, schoolYearToday } from './class-lookup';
 import { toLesson } from './class-response';
@@ -22,11 +24,23 @@ import { teacherOrThrow } from './teacher-check';
 
 const SLOT_NOT_FOUND = { code: 'SLOT_NOT_FOUND', message: "Ce créneau n'existe plus." };
 const EVERYTHING: readonly Claim[] = ['class', 'teacher', 'room'];
+/** What the audit trail says of a lesson. */
+const TRACED = [
+  'subject',
+  'dayOfWeek',
+  'periodStart',
+  'periodEnd',
+  'teacherUserId',
+  'room',
+] as const;
 
 /** The weekly lessons of the classes, and the timetable of whoever teaches them. */
 @Injectable()
 export class TimetableService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   /** The caller's own lessons, all classes together, for one school year: today's by default. */
   async mySchedule(user: AuthenticatedUser, schoolYear?: string): Promise<MyScheduleResponseDto> {
@@ -91,6 +105,7 @@ export class TimetableService {
     id: string,
     dto: UpdateTimeSlotDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<TimeSlotResponseDto> {
     const tenantId = tenantOf(user);
     const lesson = await this.prisma.timeSlot.findFirst({
@@ -108,20 +123,39 @@ export class TimetableService {
 
     const { schoolYear } = lesson.class;
     const claims = claimsOf(newClaims(lesson, plan), dto.allowRoomConflict);
+    const traced = describeChanges(lesson, changes, { show: TRACED });
     const updated = await this.prisma.$transaction(async (tx) => {
       await refuseConflicts(tx, { tenantId, schoolYear, lessonId: id }, plan, claims);
+      if (traced.fields.length > 0) {
+        await this.trace(tx, 'lesson.updated', lesson, traced, user, meta);
+      }
       return tx.timeSlot.update({ where: { id }, data: changes });
     });
     return toLesson(updated);
   }
 
-  async removeLesson(id: string, user: AuthenticatedUser): Promise<void> {
+  async removeLesson(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
     const lesson = await this.prisma.timeSlot.findFirst({
       where: { id, tenantId: tenantOf(user) },
-      select: { id: true },
     });
     if (!lesson) throw new NotFoundException(SLOT_NOT_FOUND);
-    await this.prisma.timeSlot.delete({ where: { id } });
+    const facts = Object.fromEntries(TRACED.map((field) => [field, lesson[field]]));
+    await this.prisma.$transaction(async (tx) => {
+      await tx.timeSlot.delete({ where: { id } });
+      await this.trace(tx, 'lesson.deleted', lesson, facts, user, meta);
+    });
+  }
+
+  private trace(
+    tx: Prisma.TransactionClient,
+    action: string,
+    { id, classId }: TimeSlot,
+    details: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const metadata = { lessonId: id, classId, ...details };
+    return this.audit.record({ action, resource: 'lesson', metadata }, user, meta, tx);
   }
 }
 

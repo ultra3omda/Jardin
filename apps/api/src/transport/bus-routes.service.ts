@@ -3,7 +3,10 @@ import { Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { realChanges } from '../student-health/shared/entry-trace';
 import { CURRENT_STUDENT } from '../students/student-roster';
 import type {
   BusRouteResponseDto,
@@ -25,6 +28,17 @@ const WITH_STOPS_AND_PUPILS = {
 
 type Row = Prisma.BusRouteGetPayload<{ include: typeof WITH_STOPS_AND_PUPILS }>;
 
+/** The settings of a line whose content is traced: of the driver's phone, only the change is. */
+const SHOWN_IN_TRACE = [
+  'name',
+  'driverName',
+  'vehiclePlate',
+  'departureTime',
+  'returnTime',
+  'status',
+  'capacity',
+];
+
 export function busRouteNotFound(): NotFoundException {
   return new NotFoundException({
     code: 'BUS_ROUTE_NOT_FOUND',
@@ -41,7 +55,10 @@ export function busStopNotFound(): NotFoundException {
 
 @Injectable()
 export class BusRoutesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   async list(user: AuthenticatedUser): Promise<ListBusRoutesResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
@@ -102,29 +119,38 @@ export class BusRoutesService {
     id: string,
     dto: UpdateBusRouteDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<BusRouteResponseDto> {
-    await this.findRouteOrThrow(id, user);
-    await this.prisma.busRoute.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.driverName !== undefined ? { driverName: dto.driverName } : {}),
-        ...(dto.driverPhone !== undefined ? { driverPhone: dto.driverPhone } : {}),
-        ...(dto.vehiclePlate !== undefined ? { vehiclePlate: dto.vehiclePlate } : {}),
-        ...(dto.departureTime !== undefined ? { departureTime: dto.departureTime } : {}),
-        ...(dto.returnTime !== undefined ? { returnTime: dto.returnTime } : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
-      },
+    const route = await this.findRouteOrThrow(id, user);
+    const { driverName, driverPhone, vehiclePlate, departureTime, returnTime } = dto;
+    const { status, capacity } = dto;
+    // What was not sent is `undefined`: Prisma leaves it as it is.
+    const data = {
+      name: dto.name?.trim(),
+      driverName,
+      driverPhone,
+      vehiclePlate,
+      departureTime,
+      returnTime,
+      status,
+      capacity,
+    };
+    const changes = realChanges(route, data, SHOWN_IN_TRACE);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.busRoute.update({ where: { id }, data });
+      if (changes.fields.length > 0) {
+        const metadata = { routeId: id, name: route.name, ...changes };
+        const event = { action: 'bus_route.updated', resource: 'bus_route', metadata };
+        await this.audit.record(event, user, meta, tx);
+      }
     });
     return this.getById(id, user);
   }
 
   /** The line goes with the seats of its pupils: they have no bus any more. */
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const { tenantId } = user;
-    await this.findRouteOrThrow(id, user);
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+    const { tenantId, name, assignments } = await this.findRouteOrThrow(id, user);
+    const studentIds = assignments.map(({ studentId }) => studentId);
     const deletedAt = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.busRoute.update({ where: { id }, data: { deletedAt } });
@@ -132,6 +158,9 @@ export class BusRoutesService {
         where: { tenantId, routeId: id, deletedAt: null },
         data: { deletedAt },
       });
+      const metadata = { routeId: id, name, studentIds };
+      const event = { action: 'bus_route.deleted', resource: 'bus_route', metadata };
+      await this.audit.record(event, user, meta, tx);
     });
   }
 
@@ -155,17 +184,30 @@ export class BusRoutesService {
     return this.getById(routeId, user);
   }
 
+  /** The pupils who got on there keep their seat, without a stop. */
   async removeStop(
     routeId: string,
     stopId: string,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<BusRouteResponseDto> {
-    if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    await this.findRouteOrThrow(routeId, user);
-    const res = await this.prisma.busStop.deleteMany({
-      where: { id: stopId, tenantId: user.tenantId, routeId },
+    const route = await this.findRouteOrThrow(routeId, user);
+    const { tenantId } = route;
+    const stop = route.stops.find(({ id }) => id === stopId);
+    if (!stop) throw busStopNotFound();
+    await this.prisma.$transaction(async (tx) => {
+      const seats = await tx.transportAssignment.findMany({
+        where: { tenantId, stopId, deletedAt: null, student: CURRENT_STUDENT },
+        select: { studentId: true },
+        distinct: ['studentId'],
+      });
+      const { count } = await tx.busStop.deleteMany({ where: { id: stopId, tenantId, routeId } });
+      if (count === 0) throw busStopNotFound();
+      const studentIds = seats.map(({ studentId }) => studentId);
+      const metadata = { stopId, routeId, route: route.name, name: stop.name, studentIds };
+      const event = { action: 'bus_stop.deleted', resource: 'bus_stop', metadata };
+      await this.audit.record(event, user, meta, tx);
     });
-    if (res.count === 0) throw busStopNotFound();
     return this.getById(routeId, user);
   }
 

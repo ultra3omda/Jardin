@@ -1,10 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { DishesService } from './dishes.service';
 import {
   CanteenStatsQueryDto,
@@ -49,14 +51,15 @@ export class CanteenExtraController {
     @CurrentUser() u: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateDishDto,
+    @Req() req: Request,
   ) {
-    return this.dishes.update(u.tenantId!, id, dto);
+    return this.dishes.update(u.tenantId!, id, dto, u, getRequestMeta(req));
   }
 
   @Delete('dishes/:id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  deleteDish(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string) {
-    return this.dishes.remove(u.tenantId!, id);
+  deleteDish(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string, @Req() req: Request) {
+    return this.dishes.remove(u.tenantId!, id, u, getRequestMeta(req));
   }
 
   // ─── Reservations ────────────────────────────────────────────────────────

@@ -84,10 +84,32 @@ describe('The details of a trace', () => {
     ]);
   });
 
+  it('name the days of the week, and read the lists that the changes keep as text', () => {
+    const { changes } = describeTrace(
+      trace({
+        dayOfWeek: 1,
+        fields: ['dayOfWeek', 'allergens', 'levels'],
+        values: {
+          dayOfWeek: { from: 1, to: 2 },
+          allergens: { from: '["gluten","arachides"]', to: '["gluten"]' },
+          levels: { from: '[]', to: '["CP"]' },
+        },
+      }),
+      forDirector(),
+    );
+
+    expect(lines({ dayOfWeek: 1 })).toEqual([['Jour', 'Lundi']]);
+    expect(changes.map(({ label, before, after }) => [label, before, after])).toEqual([
+      ['Jour', 'Lundi', 'Mardi'],
+      ['Allergènes', 'gluten, arachides', 'gluten'],
+      ['Niveaux', 'vide', 'CP'],
+    ]);
+  });
+
   it('are given as they were typed when they only look like a code', () => {
-    expect(lines({ title: 'constructor', location: 'toString', note: 'LATE.' })).toEqual([
+    expect(lines({ title: 'constructor', location: '[Gymnase]', note: 'LATE.' })).toEqual([
       ['Titre', 'constructor'],
-      ['Lieu', 'toString'],
+      ['Lieu', '[Gymnase]'],
       ['Note interne', 'LATE.'],
     ]);
   });
@@ -179,6 +201,7 @@ describe('What an action was about', () => {
     [{ email: 'rim@ecole.test', reason: 'not-found' }, { text: 'rim@ecole.test' }],
     [{ rowCount: 32, studentIds: [PUPIL] }, { text: '32 élèves' }],
     [{ entity: 'bus-routes', imported: 4 }, { text: 'Lignes de bus' }],
+    [{ menuId: UNKNOWN, date: '2027-03-01' }, { text: 'lundi 1 mars 2027' }],
     [{ sessionId: UNKNOWN }, null],
   ])('%j', (details, expected) => {
     expect(subjectOf(trace(details), forDirector())).toEqual(expected);

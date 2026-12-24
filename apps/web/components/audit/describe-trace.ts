@@ -102,10 +102,21 @@ function textsOf(
   words: Words,
   path: string,
 ): string[] {
-  if (Array.isArray(value)) return textsOfList(value, key, lengths, words, path);
+  const list = typeof value === 'string' ? listIn(value) : value;
+  if (Array.isArray(list)) return textsOfList(list, key, lengths, words, path);
   if (isRecord(value)) return textsOfRecord(value, lengths, words, `${path}.`);
   const text = textOf(value, key, words);
   return text ? [text] : [];
+}
+
+/** What a list was before and after a change is kept as JSON text. */
+function listIn(text: string): unknown {
+  if (!text.startsWith('[')) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 function textsOfList(
@@ -146,7 +157,9 @@ function textsOfRecord(
 function textOf(value: unknown, key: string, words: Words): string | null {
   const { names, t, formats, locale, isTechnical } = words;
   if (typeof value === 'boolean') return value ? t('yes') : t('no');
-  if (typeof value === 'number') return formats.number(value);
+  if (typeof value === 'number') {
+    return key === 'dayOfWeek' ? formats.weekdayTitle(value) : formats.number(value);
+  }
   if (typeof value !== 'string' || value === '') return null;
   if (Object.hasOwn(names, value)) return names[value];
   if (ID.test(value)) return isTechnical ? value : null;

@@ -10,6 +10,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ClassesService } from './classes.service';
 
@@ -133,7 +134,11 @@ describe('ClassesService', () => {
     };
 
     const mod = await Test.createTestingModule({
-      providers: [ClassesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        ClassesService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditTrailService, useValue: { record: vi.fn() } },
+      ],
     }).compile();
     service = mod.get(ClassesService);
   });

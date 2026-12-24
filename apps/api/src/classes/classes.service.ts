@@ -9,12 +9,19 @@ import { createId } from '@paralleldrive/cuid2';
 import { type Class, Prisma, TenantType, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CURRENT_STUDENT, rosterOf } from '../students/student-roster';
 import { childrenOf } from '../students/student-visibility';
 import { CLASS_NOT_FOUND } from './class-lookup';
 import { releaseName, retiredName, withFreeName } from './class-names';
-import { CLASS_DETAIL_INCLUDE, toAssignment, toClassDetail, toClassResponse } from './class-response';
+import {
+  CLASS_DETAIL_INCLUDE,
+  toAssignment,
+  toClassDetail,
+  toClassResponse,
+} from './class-response';
 import {
   type AssignTeacherDto,
   type ClassResponseDto,
@@ -39,18 +46,27 @@ const HOMEROOM_TEACHER = 'Enseignant principal';
  */
 @Injectable()
 export class ClassesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditTrailService,
+  ) {}
 
   // ───── Classes ─────
 
-  async create(dto: CreateClassDto, user: AuthenticatedUser): Promise<ClassResponseDto> {
+  async create(
+    dto: CreateClassDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<ClassResponseDto> {
     const tenantId = tenantOf(user);
     const { name, level, schoolYear } = dto;
     const key = { tenantId, schoolYear, name };
     const created = await withFreeName(key, () =>
       this.prisma.$transaction(async (tx) => {
         await releaseName(tx, key);
-        return tx.class.create({ data: { id: createId(), ...key, level } });
+        const row = await tx.class.create({ data: { id: createId(), ...key, level } });
+        await this.trace(tx, 'class.created', factsOf(row), user, meta);
+        return row;
       }),
     );
     return toClassResponse(created);
@@ -90,12 +106,18 @@ export class ClassesService {
     return toClassDetail(found, user);
   }
 
-  async update(id: string, dto: UpdateClassDto, user: AuthenticatedUser): Promise<ClassResponseDto> {
+  async update(
+    id: string,
+    dto: UpdateClassDto,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<ClassResponseDto> {
     const before = await this.findOwn(id, user);
     const { name = before.name, schoolYear = before.schoolYear, level } = dto;
     const key = { tenantId: before.tenantId, schoolYear, name };
     const isRenamed = name !== before.name;
     const isOtherYear = schoolYear !== before.schoolYear;
+    const changes = describeChanges(before, dto, { show: ['name', 'level', 'schoolYear'] });
 
     const updated = await withFreeName(key, () =>
       this.prisma.$transaction(async (tx) => {
@@ -107,6 +129,9 @@ export class ClassesService {
             data: { classroom: name },
           });
         }
+        if (changes.fields.length > 0) {
+          await this.trace(tx, 'class.updated', { classId: id, ...changes }, user, meta);
+        }
         return tx.class.update({
           where: { id },
           data: { name: dto.name, level, schoolYear: dto.schoolYear },
@@ -117,7 +142,7 @@ export class ClassesService {
   }
 
   /** An empty class only: its pupils would vanish with it from every roster. */
-  async remove(id: string, user: AuthenticatedUser): Promise<void> {
+  async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
     const schoolClass = await this.findOwn(id, user);
     await this.prisma.$transaction(async (tx) => {
       const studentCount = await tx.student.count({ where: rosterOf(schoolClass.tenantId, id) });
@@ -126,6 +151,7 @@ export class ClassesService {
         where: { id },
         data: { deletedAt: new Date(), name: await retiredName(tx, schoolClass) },
       });
+      await this.trace(tx, 'class.deleted', factsOf(schoolClass), user, meta);
     });
   }
 
@@ -135,21 +161,21 @@ export class ClassesService {
     classId: string,
     dto: AssignTeacherDto,
     user: AuthenticatedUser,
+    meta: RequestMeta = {},
   ): Promise<ClassTeacherResponseDto> {
     const { tenantId } = await this.findOwn(classId, user);
     await teacherOrThrow(this.prisma, tenantId, dto.teacherUserId);
-    const subject = dto.subject || (await this.usualRole(tenantId));
+    const assignment = {
+      classId,
+      teacherUserId: dto.teacherUserId,
+      subject: dto.subject || (await this.usualRole(tenantId)),
+      isMainTeacher: dto.isMainTeacher ?? false,
+    };
 
     try {
-      const created = await this.prisma.classTeacher.create({
-        data: {
-          id: createId(),
-          tenantId,
-          classId,
-          teacherUserId: dto.teacherUserId,
-          subject,
-          isMainTeacher: dto.isMainTeacher ?? false,
-        },
+      const created = await this.prisma.$transaction(async (tx) => {
+        await this.trace(tx, 'class.teacher_assigned', assignment, user, meta);
+        return tx.classTeacher.create({ data: { id: createId(), tenantId, ...assignment } });
       });
       return toAssignment(created);
     } catch (e) {
@@ -163,7 +189,11 @@ export class ClassesService {
     }
   }
 
-  async unassignTeacher(assignmentId: string, user: AuthenticatedUser): Promise<void> {
+  async unassignTeacher(
+    assignmentId: string,
+    user: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<void> {
     const existing = await this.prisma.classTeacher.findFirst({
       where: { id: assignmentId, tenantId: tenantOf(user) },
     });
@@ -173,10 +203,25 @@ export class ClassesService {
         message: "Cette affectation n'existe plus.",
       });
     }
-    await this.prisma.classTeacher.delete({ where: { id: assignmentId } });
+    const { classId, teacherUserId, subject, isMainTeacher } = existing;
+    const details = { assignmentId, classId, teacherUserId, subject, isMainTeacher };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.classTeacher.delete({ where: { id: assignmentId } });
+      await this.trace(tx, 'class.teacher_removed', details, user, meta);
+    });
   }
 
   // ───── Helpers ─────
+
+  private trace(
+    tx: Prisma.TransactionClient,
+    action: string,
+    metadata: Prisma.InputJsonObject,
+    user: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    return this.audit.record({ action, resource: 'class', metadata }, user, meta, tx);
+  }
 
   private async findOwn(id: string, user: AuthenticatedUser): Promise<Class> {
     const found = await this.prisma.class.findFirst({
@@ -200,6 +245,14 @@ function tenantOf(user: AuthenticatedUser): string {
   if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
   return user.tenantId;
 }
+
+/** What the audit trail keeps of a class: once removed, it gives its name back. */
+const factsOf = ({ id, name, level, schoolYear }: Class) => ({
+  classId: id,
+  name,
+  level,
+  schoolYear,
+});
 
 /** A parent never sees another class than those of their children, whatever they ask for. */
 function visibleTo(user: AuthenticatedUser): Prisma.ClassWhereInput {

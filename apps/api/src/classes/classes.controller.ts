@@ -9,13 +9,16 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { ClassesService } from './classes.service';
 import {
   AssignTeacherDto,
@@ -66,8 +69,9 @@ export class ClassesController {
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateClassDto,
+    @Req() req: Request,
   ): Promise<ClassResponseDto> {
-    return this.service.create(dto, user);
+    return this.service.create(dto, user, getRequestMeta(req));
   }
 
   @Get('my-schedule')
@@ -105,8 +109,9 @@ export class ClassesController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateClassDto,
+    @Req() req: Request,
   ): Promise<ClassResponseDto> {
-    return this.service.update(id, dto, user);
+    return this.service.update(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
@@ -116,8 +121,12 @@ export class ClassesController {
     summary: 'Soft-delete an empty class (SCHOOL_ADMIN)',
     description: '409 CLASS_NOT_EMPTY, with `studentCount`, while it has pupils.',
   })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(id, user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.remove(id, user, getRequestMeta(req));
   }
 
   @Post(':id/teachers')
@@ -129,8 +138,9 @@ export class ClassesController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: AssignTeacherDto,
+    @Req() req: Request,
   ): Promise<ClassTeacherResponseDto> {
-    return this.service.assignTeacher(id, dto, user);
+    return this.service.assignTeacher(id, dto, user, getRequestMeta(req));
   }
 
   @Delete('teachers/:assignmentId')
@@ -140,8 +150,9 @@ export class ClassesController {
   unassignTeacher(
     @CurrentUser() user: AuthenticatedUser,
     @Param('assignmentId') assignmentId: string,
+    @Req() req: Request,
   ): Promise<void> {
-    return this.service.unassignTeacher(assignmentId, user);
+    return this.service.unassignTeacher(assignmentId, user, getRequestMeta(req));
   }
 
   @Post(':id/timeslots')
@@ -168,8 +179,9 @@ export class ClassesController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('slotId') slotId: string,
     @Body() dto: UpdateTimeSlotDto,
+    @Req() req: Request,
   ): Promise<TimeSlotResponseDto> {
-    return this.timetable.changeLesson(slotId, dto, user);
+    return this.timetable.changeLesson(slotId, dto, user, getRequestMeta(req));
   }
 
   @Delete('timeslots/:slotId')
@@ -179,7 +191,8 @@ export class ClassesController {
   deleteTimeSlot(
     @CurrentUser() user: AuthenticatedUser,
     @Param('slotId') slotId: string,
+    @Req() req: Request,
   ): Promise<void> {
-    return this.timetable.removeLesson(slotId, user);
+    return this.timetable.removeLesson(slotId, user, getRequestMeta(req));
   }
 }
