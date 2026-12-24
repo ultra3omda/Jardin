@@ -310,6 +310,8 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:4000
       PLAYWRIGHT_BASE_URL: http://localhost:3000
+      # An account of the platform, opened below for this run only.
+      SUPER_ADMIN_EMAIL: platform@klasso.test
       # Same placeholder as test-api. Sending an e-mail is best-effort: a refusal
       # does not stop the journeys tested here.
       RESEND_API_KEY: re_ci_placeholder
@@ -351,6 +353,17 @@ jobs:
 
       - name: Install Playwright browsers
         run: pnpm --filter=@ecole-saas/web exec playwright install --with-deps chromium
+
+      # The seed gives that account a password nobody knows, and without one the
+      # journey of the platform would be skipped. This one is made here, is never
+      # shown, and opens a database that ends with the job.
+      - name: Open an account of the platform
+        id: platform
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          SUPER_ADMIN_NEW_PASSWORD="$password" pnpm --filter=@ecole-saas/api exec tsx scripts/reset-super-admin-password.ts
+          echo "password=$password" >> "$GITHUB_OUTPUT"
 
       - name: Start API (background)
         env:
@@ -402,6 +415,7 @@ jobs:
       - name: Run Playwright tests
         env:
           CI: 'true'
+          SUPER_ADMIN_PASSWORD: ${{ steps.platform.outputs.password }}
         run: pnpm --filter=@ecole-saas/web test:e2e
 
       - name: Upload Playwright report on failure

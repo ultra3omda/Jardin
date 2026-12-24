@@ -93,6 +93,8 @@ check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/dep
 check 'the mobile web is installed after the API it calls' \
   comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
 check 'the Caddy configuration is tested' file_has "$WORKFLOWS_DIR/ci.yml" 'deploy/tests/caddy\.sh'
+check 'the journey of the platform has an account to sign in with' \
+  file_has "$WORKFLOWS_DIR/ci.yml" 'SUPER_ADMIN_PASSWORD: \$\{\{ steps\.platform\.outputs\.password \}\}'
 check 'no text typed in a form is read through an expression' nothing typed_texts_in_expressions
 check 'no workflow reads a database connection secret' absent 'secrets\.(DATABASE_URL|IMPORT_DATABASE_URL)'
 check 'no workflow reads a Vercel or Railway token' absent 'secrets\.(VERCEL_TOKEN|RAILWAY_TOKEN[A-Z_]*)'
