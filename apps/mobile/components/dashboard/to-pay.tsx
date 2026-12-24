@@ -1,38 +1,41 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text } from 'react-native';
 
 import { Card, colors } from '@klasso/ui-mobile';
 import type { DashboardOverview } from '@/lib/api/dashboard';
-import { countOf } from '@/lib/dashboard/figures';
 import { openScreen } from '@/lib/open-screen';
 import { formatAmount } from '@/lib/school/money';
 import { SectionTitle } from './section-title';
 
-const URGENT = '#d97706';
-
 /** What a family still owes. Nothing when it owes nothing. */
 export function ToPay({ overview }: { overview: DashboardOverview }) {
+  const { t } = useTranslation();
   const { pendingPayments, amountDue, overduePayments } = overview;
   if (!pendingPayments || amountDue === null) return null;
-  const late = overduePayments ? `, dont ${overduePayments} en retard` : '';
   return (
     <>
-      <SectionTitle>À traiter</SectionTitle>
-      <Card accent={URGENT}>
-        <Text style={{ fontSize: 12, color: colors.ink[500] }}>Reste à payer</Text>
-        <Text style={{ fontSize: 22, fontWeight: '800', color: URGENT, marginTop: 2 }}>
+      <SectionTitle>{t('home.toPay.title')}</SectionTitle>
+      <Card accent={colors.gold[600]}>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{t('home.toPay.left')}</Text>
+        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.warning, marginTop: 2 }}>
           {formatAmount(amountDue)}
         </Text>
         <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 2 }}>
-          {`${countOf(pendingPayments, 'facture', 'factures')}${late}`}
+          {t('home.toPay.invoices', { count: pendingPayments })}
         </Text>
+        {overduePayments ? (
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.danger, marginTop: 2 }}>
+            {t('home.toPay.late', { count: overduePayments })}
+          </Text>
+        ) : null}
         <Pressable
           onPress={() => openScreen('/(app)/parent/payments')}
-          accessibilityRole="link"
+          accessibilityRole="button"
           hitSlop={8}
           style={{ alignSelf: 'flex-start', paddingTop: 8 }}
         >
           <Text style={{ fontSize: 13, color: colors.ambre[700], fontWeight: '600' }}>
-            Voir les factures
+            {t('home.toPay.view')}
           </Text>
         </Pressable>
       </Card>

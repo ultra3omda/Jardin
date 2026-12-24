@@ -1,4 +1,5 @@
 import type { TenantType, UserRole } from '@/lib/auth/types';
+import type { TextsOf } from '@/lib/i18n/texts-of';
 
 interface Person {
   role: UserRole;
@@ -13,13 +14,14 @@ export function headingOf(
   { role, firstName }: Person,
   school: TenantType | null,
   children: Pick<Person, 'firstName'>[] | undefined,
+  t: TextsOf<'home'>,
 ): string {
-  if (role === 'SCHOOL_ADMIN') return 'Tableau de bord';
+  if (role === 'SCHOOL_ADMIN') return t('heading.dashboard');
   if (role === 'PARENT' && school === 'KINDERGARTEN') {
-    if (!children) return 'Aujourd’hui';
+    if (!children) return t('heading.today');
     const [child, ...others] = children;
-    if (child)
-      return others.length > 0 ? 'Vos enfants aujourd’hui' : `${child.firstName} aujourd’hui`;
+    if (child && others.length > 0) return t('heading.childrenToday');
+    if (child) return t('heading.childToday', { name: child.firstName });
   }
-  return `Bonjour, ${firstName}.`;
+  return t('heading.hello', { name: firstName });
 }

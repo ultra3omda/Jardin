@@ -126,17 +126,29 @@ describe('the direction of a primary school', () => {
 
     expect(card('Factures en retard')).toHaveTextContent(/1\s*450,125 TND à recouvrer/);
     expect(card('Factures en retard')).toHaveAttribute('href', '/billing?status=OVERDUE');
-    expect(card('Présence aujourd’hui')).toHaveTextContent(/92 %\s*Appel fait dans 1 classe sur 2/);
+    expect(card("Présence aujourd'hui")).toHaveTextContent(/92 %\s*Appel fait dans 1 classe sur 2/);
     expect(card('Moyenne générale')).toHaveTextContent(/12,50\s*Trimestre 1/);
+  });
+
+  it('hears each card as one sentence', async () => {
+    openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: { ...FULL_DAY, attendanceRate: null } });
+
+    expect(await screen.findByRole('link', { name: 'Élèves : 14, 2 classes' })).toHaveAttribute(
+      'href',
+      '/students',
+    );
+    expect(
+      screen.getByRole('link', { name: "Présence aujourd'hui : Appel non fait" }),
+    ).toHaveAttribute('href', '/absences');
   });
 
   it('knows that the register is not called yet', async () => {
     openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: { totalStudents: 14 } });
     await screen.findByText('Élèves');
 
-    expect(card('Présence aujourd’hui')).toHaveTextContent('Appel non fait');
+    expect(card("Présence aujourd'hui")).toHaveTextContent('Appel non fait');
     const absences = await panel('Absences du jour');
-    expect(absences).toHaveTextContent('L’appel n’est pas encore fait aujourd’hui.');
+    expect(absences).toHaveTextContent("L'appel n'est pas encore fait aujourd'hui.");
     expect(absences).not.toHaveTextContent('0');
   });
 
@@ -155,7 +167,7 @@ describe('the direction of a primary school', () => {
     const absences = await panel('Absences du jour');
 
     expect(absences).toHaveTextContent('et 3 autres');
-    expect(within(absences).getByRole('link', { name: 'Voir tout' })).toHaveAttribute(
+    expect(within(absences).getByRole('link', { name: 'Voir les absences' })).toHaveAttribute(
       'href',
       '/absences',
     );
@@ -171,7 +183,7 @@ describe('the direction of a primary school', () => {
   it('reads the day it is at the school', async () => {
     openAs('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', { overview: { today: '2026-12-24' } });
 
-    expect(await screen.findByText('Jeudi 24 décembre 2026')).toBeInTheDocument();
+    expect(await screen.findByText('jeudi 24 décembre 2026')).toBeInTheDocument();
   });
 });
 
@@ -206,6 +218,25 @@ describe('the direction and the educators of a nursery', () => {
       expect(asked?.query.get('date')).toBe(TODAY);
     },
   );
+
+  it('names both of two children who have the same name', async () => {
+    const complained = vi.spyOn(console, 'error');
+    openAs('SCHOOL_ADMIN', 'KINDERGARTEN', {
+      routes: {
+        ...NURSERY,
+        'GET /api/students/directory': () => ({
+          items: ['s2', 's3'].map((id) => inClass('mine', id, 'Lina', 'Sassi')),
+          total: 2,
+        }),
+      },
+    });
+    const journal = await panel('Journal du jour');
+
+    expect(await within(journal).findAllByText('Lina Sassi')).toHaveLength(2);
+    // React tells the lines of a list apart by their key, and says so when two have the same.
+    expect(complained).not.toHaveBeenCalled();
+    complained.mockRestore();
+  });
 
   describe('with another class next door', () => {
     const NEXT_DOOR = {
@@ -287,9 +318,9 @@ describe('a parent of a nursery', () => {
       },
     });
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Aujourd’hui');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent("Aujourd'hui");
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Sami aujourd’hui' }),
+      await screen.findByRole('heading', { level: 1, name: "Sami aujourd'hui" }),
     ).toBeInTheDocument();
     const day = await screen.findByRole('article', { name: 'Sami Gharbi' });
     expect(day).toHaveTextContent('La moitié');
@@ -307,7 +338,7 @@ describe('a parent of a nursery', () => {
     });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Vos enfants aujourd’hui' }),
+      await screen.findByRole('heading', { level: 1, name: "Vos enfants aujourd'hui" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Nour Gharbi' })).toHaveTextContent(
       'Pas encore rempli',
@@ -359,7 +390,7 @@ describe('a parent of a primary school', () => {
 
     expect(
       await screen.findByText(
-        'Aucun enfant n’est rattaché à votre compte. Demandez à l’établissement de le faire.',
+        "Aucun enfant n'est rattaché à votre compte. Demandez à l'établissement de le faire.",
       ),
     ).toBeInTheDocument();
   });
@@ -382,7 +413,7 @@ describe('the staff', () => {
 
     expect(card('Repas réservés')).toHaveTextContent('48');
     expect(card('Lignes de bus')).toHaveTextContent('3');
-    expect(card('Passages à l’infirmerie')).toHaveTextContent('1');
+    expect(card("Passages à l'infirmerie")).toHaveTextContent('1');
     expect(screen.queryByText(/TND|facture/)).not.toBeInTheDocument();
   });
 
@@ -393,7 +424,7 @@ describe('the staff', () => {
     const incidents = await panel('Incidents en cours');
 
     expect(await within(incidents).findByText('Fumée dans la cuisine')).toBeInTheDocument();
-    expect(incidents).toHaveTextContent('Incendie');
+    expect(incidents).toHaveTextContent(/Incendie, \W?Cuisine\W?, 22 déc\. 2026/);
     expect(incidents).toHaveTextContent('et 6 autres');
     const asked = sent.find(({ path }) => path === '/api/security-incidents');
     expect(asked?.query.get('status')).toBe('OPEN');

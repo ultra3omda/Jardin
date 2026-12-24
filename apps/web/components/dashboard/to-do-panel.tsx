@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Link } from '@/i18n/routing';
 
@@ -7,14 +8,15 @@ import { NothingYet, Panel } from './panel';
 export interface ToDoItem {
   id: string;
   icon: LucideIcon;
-  /** How many there are. */
-  value: string;
-  /** What they are: `factures en retard`. */
+  /** What there is, and how much: « 3 factures en retard ». */
   label: string;
   /** What more there is to know before opening them. */
   detail?: string;
   href: string;
+  /** What the button says: « Voir ». */
   cta: string;
+  /** Its whole name, for those who do not see what it stands next to: « Voir les factures ». */
+  ctaName: string;
   tone: 'danger' | 'warn' | 'info';
 }
 
@@ -26,13 +28,14 @@ const TONE: Record<ToDoItem['tone'], string> = {
 
 /** What waits for the person who opens the page, before the figures. */
 export function ToDoPanel({ items }: { items: ToDoItem[] }) {
+  const t = useTranslations('home.toDo');
   return (
-    <Panel title="À traiter aujourd’hui">
+    <Panel title={t('title')}>
       {items.length === 0 ? (
-        <NothingYet>Rien à traiter pour le moment.</NothingYet>
+        <NothingYet>{t('nothing')}</NothingYet>
       ) : (
         <ul className="space-y-2">
-          {items.map(({ id, icon: Icon, value, label, detail, href, cta, tone }) => (
+          {items.map(({ id, icon: Icon, label, detail, href, cta, ctaName, tone }) => (
             <li
               key={id}
               className="flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-2.5"
@@ -43,12 +46,12 @@ export function ToDoPanel({ items }: { items: ToDoItem[] }) {
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink-900">{`${value} ${label}`}</p>
+                <p className="text-sm font-semibold text-ink-900">{label}</p>
                 {detail ? <p className="truncate text-xs text-ink-500">{detail}</p> : null}
               </div>
               <Link
                 href={href}
-                aria-label={`${cta} : ${label}`}
+                aria-label={ctaName}
                 className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {cta}

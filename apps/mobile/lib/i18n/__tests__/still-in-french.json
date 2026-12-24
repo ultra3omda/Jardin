@@ -1,19 +1,6 @@
 [
-  "app/(app)/dashboard.tsx",
   "app/(app)/manage/hr.tsx",
   "app/(app)/manage/my-file.tsx",
-  "components/dashboard/announcements-card.tsx",
-  "components/dashboard/commercial-dashboard.tsx",
-  "components/dashboard/dashboard-not-loaded.tsx",
-  "components/dashboard/nursery-day.tsx",
-  "components/dashboard/parent-dashboard.tsx",
-  "components/dashboard/pupils.tsx",
-  "components/dashboard/recent-journal.tsx",
-  "components/dashboard/register-card.tsx",
-  "components/dashboard/shortcuts.tsx",
-  "components/dashboard/super-admin-dashboard.tsx",
-  "components/dashboard/team-dashboard.tsx",
-  "components/dashboard/to-pay.tsx",
   "components/hr/contract-sheet.tsx",
   "components/hr/contracts-tab.tsx",
   "components/hr/employee-picker.tsx",
@@ -34,8 +21,5 @@
   "components/hr/payslips-tab.tsx",
   "components/hr/reason-sheet.tsx",
   "components/hr/texts.ts",
-  "components/hr/use-contract-form.ts",
-  "lib/dashboard/cards.ts",
-  "lib/dashboard/figures.ts",
-  "lib/family-shortcuts.ts"
+  "components/hr/use-contract-form.ts"
 ]

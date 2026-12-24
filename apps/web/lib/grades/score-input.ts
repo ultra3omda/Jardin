@@ -20,13 +20,3 @@ export function readScore(typed: string, maxScore: number): ReadScore {
   if (Number(score.toFixed(DECIMALS)) !== score) return { kind: 'refused', problem: 'too-precise' };
   return { kind: 'score', score };
 }
-
-/** A mark or a scale as a French reader writes it: 12,5. */
-export function scoreText(score: number): string {
-  return String(score).replace('.', ',');
-}
-
-/** An average, always with two decimals: 12,50. */
-export function averageText(average: number | null): string {
-  return average === null ? '—' : average.toFixed(2).replace('.', ',');
-}

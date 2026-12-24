@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { getDashboardOverview, type DashboardOverview } from '@/lib/api/dashboard';
-import { formatDay, useSchoolClock } from '@/lib/api/school-clock';
+import { useSchoolClock } from '@/lib/api/school-clock';
 import type { AuthUser } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { DashboardConfig, PanelId } from '@/lib/dashboard/config';
 import { headingOf } from '@/lib/dashboard/heading';
 import { toDoItems } from '@/lib/dashboard/to-do-items';
+import { useHomeWords } from '@/lib/dashboard/use-home-words';
 import { useResource } from '@/lib/hooks/use-resource';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
 import { AbsencesPanel } from './absences-panel';
 import { AnnouncementsPanel } from './announcements-panel';
@@ -34,18 +34,11 @@ interface PanelProps {
 const PANELS: Record<PanelId, (props: PanelProps) => ReactNode> = {
   absences: ({ overview }) => <AbsencesPanel overview={overview} />,
   grades: ({ overview, isParent }) => (
-    <NotesPanel grades={overview.recentGrades} who={isParent ? 'Enfant' : 'Élève'} />
+    <NotesPanel grades={overview.recentGrades} isFamily={isParent} />
   ),
   journal: ({ day }) => <JournalTodayPanel day={day} />,
   incidents: () => <IncidentsPanel />,
 };
-
-const WHOLE_DATE = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
-
-function writtenDate(day: string): string {
-  const date = formatDay(day, WHOLE_DATE);
-  return date.charAt(0).toUpperCase() + date.slice(1);
-}
 
 interface Props {
   user: AuthUser;
@@ -55,7 +48,8 @@ interface Props {
 /** The first screen of someone in a school. */
 export function SchoolDashboard({ user, dashboard }: Props) {
   const school = useAuthStore((s) => s.tenant?.type ?? null);
-  const terms = useSchoolTerms();
+  const words = useHomeWords();
+  const { t, formats } = words;
   const clock = useSchoolClock();
   const isParent = user.role === 'PARENT';
   const { data: children } = useMyChildren(isParent);
@@ -70,33 +64,28 @@ export function SchoolDashboard({ user, dashboard }: Props) {
     <div className="space-y-5">
       <header className="pt-2">
         <h1 className="text-xl font-bold leading-tight text-ink-900 sm:text-2xl md:text-[28px]">
-          {headingOf(user, school, children)}
+          {headingOf(user, school, children, t)}
         </h1>
-        <p className="mt-1 text-sm text-ink-500">{writtenDate(day)}</p>
+        <p className="mt-1 text-sm text-ink-500 first-letter:uppercase">{formats.longDay(day)}</p>
       </header>
 
-      {!overview && isError && (
-        <ErrorRetry
-          message="Impossible de charger votre tableau de bord. Vérifiez votre connexion, puis réessayez."
-          onRetry={refetch}
-        />
-      )}
+      {!overview && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
       {!overview && !isError && <FigureCardsLoading count={dashboard.kpis.length} />}
       {overview && (
         <>
-          {user.role !== 'TEACHER' && <ToDoPanel items={toDoItems(user.role, overview)} />}
-          <FigureCards cards={dashboard.kpis} overview={overview} terms={terms} />
+          {user.role !== 'TEACHER' && <ToDoPanel items={toDoItems(user.role, overview, words)} />}
+          <FigureCards cards={dashboard.kpis} overview={overview} />
         </>
       )}
 
       {isParent && <ChildrenPanel />}
 
       <nav
-        aria-label="Raccourcis"
+        aria-label={t('shortcuts')}
         className="grid grid-cols-2 gap-4 md:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]"
       >
-        {dashboard.actions.map((action) => (
-          <QuickAction key={action.href} {...action} />
+        {dashboard.actions.map(({ label, ...action }) => (
+          <QuickAction key={action.href} {...action} label={t(`actions.${label}`)} />
         ))}
       </nav>
 

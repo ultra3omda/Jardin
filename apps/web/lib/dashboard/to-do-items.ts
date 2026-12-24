@@ -3,55 +3,65 @@ import { UserX, Wallet } from 'lucide-react';
 import type { ToDoItem } from '@/components/dashboard/to-do-panel';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { UserRole } from '@/lib/auth/types';
-import { formatMoney } from '@/lib/ui/format-money';
 
 import { LATE_INVOICES } from './config';
+import type { HomeWords } from './use-home-words';
 
 /** What waits for someone today, the most urgent first. */
-export function toDoItems(role: UserRole, overview: DashboardOverview): ToDoItem[] {
+export function toDoItems(
+  role: UserRole,
+  overview: DashboardOverview,
+  words: HomeWords,
+): ToDoItem[] {
+  const { t } = words;
   switch (role) {
-    case 'SCHOOL_ADMIN':
-      return [...lateInvoices(overview), ...absences(overview, 'Pointer')];
+    case 'SCHOOL_ADMIN': {
+      const mark = { cta: t('toDo.mark'), ctaName: t('toDo.markAbsences') };
+      return [...lateInvoices(overview, words), ...absences(overview, words, mark)];
+    }
     case 'STAFF':
-      return absences(overview, 'Voir');
+      return absences(overview, words, { cta: t('toDo.view'), ctaName: t('toDo.viewAbsences') });
     case 'PARENT':
-      return invoicesToPay(overview);
+      return invoicesToPay(overview, words);
     default:
       return [];
   }
 }
 
-function lateInvoices({ overduePayments, overdueAmount }: DashboardOverview): ToDoItem[] {
+function lateInvoices(
+  { overduePayments, overdueAmount }: DashboardOverview,
+  { t, formats }: HomeWords,
+): ToDoItem[] {
   if (!overduePayments) return [];
   return [
     {
       id: 'late-invoices',
       icon: Wallet,
-      value: String(overduePayments),
-      label: overduePayments > 1 ? 'factures en retard' : 'facture en retard',
-      detail: `${formatMoney(overdueAmount ?? 0)} à recouvrer`,
+      label: t('toDo.lateInvoices', { count: overduePayments }),
+      detail: t('notes.toCollect', { amount: formats.money(overdueAmount ?? 0) }),
       href: LATE_INVOICES,
-      cta: 'Voir',
+      cta: t('toDo.view'),
+      ctaName: t('toDo.viewLateInvoices'),
       tone: 'danger',
     },
   ];
 }
 
-function invoicesToPay({
-  pendingPayments,
-  amountDue,
-  overduePayments,
-}: DashboardOverview): ToDoItem[] {
+function invoicesToPay(
+  { pendingPayments, amountDue, overduePayments }: DashboardOverview,
+  { t, formats }: HomeWords,
+): ToDoItem[] {
   if (!pendingPayments) return [];
+  const amount = formats.money(amountDue ?? 0);
   return [
     {
       id: 'invoices-to-pay',
       icon: Wallet,
-      value: String(pendingPayments),
-      label: pendingPayments > 1 ? 'factures à régler' : 'facture à régler',
-      detail: `${formatMoney(amountDue ?? 0)}${overduePayments ? `, dont ${overduePayments} en retard` : ''}`,
+      label: t('toDo.invoicesToPay', { count: pendingPayments }),
+      detail: overduePayments ? t('toDo.amountLate', { amount, count: overduePayments }) : amount,
       href: '/payments',
-      cta: 'Voir',
+      cta: t('toDo.view'),
+      ctaName: t('toDo.viewInvoicesToPay'),
       tone: overduePayments ? 'danger' : 'warn',
     },
   ];
@@ -60,7 +70,8 @@ function invoicesToPay({
 /** Only once the register is called: before, nobody is known to be missing. */
 function absences(
   { attendanceTaken, todayAttendance: { absent, late } }: DashboardOverview,
-  cta: string,
+  { t }: HomeWords,
+  open: Pick<ToDoItem, 'cta' | 'ctaName'>,
 ): ToDoItem[] {
   const count = (absent ?? 0) + (late ?? 0);
   if (!attendanceTaken || count === 0) return [];
@@ -68,10 +79,9 @@ function absences(
     {
       id: 'absences',
       icon: UserX,
-      value: String(count),
-      label: `${count > 1 ? 'absences ou retards' : 'absence ou retard'} aujourd’hui`,
+      label: t('toDo.absences', { count }),
       href: '/absences',
-      cta,
+      ...open,
       tone: 'warn',
     },
   ];

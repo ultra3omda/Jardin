@@ -1,23 +1,26 @@
+import { useTranslations } from 'next-intl';
+
 import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 
 import { AndOthers, NothingYet, Panel } from './panel';
 
 const COLUMNS = [
-  { column: 'present', label: 'Présents', tone: 'bg-green-50 text-green-800' },
-  { column: 'absent', label: 'Absents', tone: 'bg-red-50 text-red-800' },
-  { column: 'late', label: 'Retards', tone: 'bg-yellow-50 text-yellow-800' },
-  { column: 'excused', label: 'Excusés', tone: 'bg-slate-50 text-slate-700' },
+  { column: 'present', tone: 'bg-green-50 text-green-800' },
+  { column: 'absent', tone: 'bg-red-50 text-red-800' },
+  { column: 'late', tone: 'bg-yellow-50 text-yellow-800' },
+  { column: 'excused', tone: 'bg-slate-50 text-slate-700' },
 ] as const;
 
 /** Who is missing or late today, once the register is called. */
 export function AbsencesPanel({ overview }: { overview: DashboardOverview }) {
+  const t = useTranslations('home.absences');
   return (
-    <Panel title="Absences du jour" link={{ label: 'Voir tout', href: '/absences' }}>
+    <Panel title={t('title')} link={{ label: t('view'), href: '/absences' }}>
       {overview.attendanceTaken ? (
         <Register overview={overview} />
       ) : (
-        <NothingYet>L’appel n’est pas encore fait aujourd’hui.</NothingYet>
+        <NothingYet>{t('notCalled')}</NothingYet>
       )}
     </Panel>
   );
@@ -28,19 +31,20 @@ function Register({
 }: {
   overview: DashboardOverview;
 }) {
+  const t = useTranslations('home');
   const { absent, late, excused } = todayAttendance;
   const away = (absent ?? 0) + (late ?? 0) + (excused ?? 0);
   return (
     <>
       <dl className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {COLUMNS.map(({ column, label, tone }) => (
+        {COLUMNS.map(({ column, tone }) => (
           <div key={column} className={`flex flex-col-reverse rounded-xl p-3 ${tone}`}>
-            <dt className="text-xs">{label}</dt>
+            <dt className="text-xs">{t(`absences.${column}`)}</dt>
             <dd className="text-lg font-bold">{todayAttendance[column]}</dd>
           </div>
         ))}
       </dl>
-      {away === 0 && <NothingYet>Personne ne manque.</NothingYet>}
+      {away === 0 && <NothingYet>{t('absences.nobody')}</NothingYet>}
       <ul className="space-y-2">
         {absentStudents.map(({ name, className, status }, index) => (
           <li
@@ -55,7 +59,11 @@ function Register({
           </li>
         ))}
       </ul>
-      <AndOthers shown={absentStudents.length} total={away} />
+      <AndOthers
+        shown={absentStudents.length}
+        total={away}
+        say={(count) => t('andOthers.people', { count })}
+      />
     </>
   );
 }

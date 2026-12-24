@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Avatar, colors, radius } from '@klasso/ui-mobile';
@@ -9,17 +10,18 @@ import { SectionTitle } from './section-title';
 
 /** The children of a parent at a school that gives marks, each with where they stand. */
 export function Pupils({ pupils }: { pupils: MyChild[] }) {
+  const { t } = useTranslation();
   const { data: grades, isError, refetch } = useMyGrades();
   const averages = new Map(grades?.map(({ studentId, average }) => [studentId, average]));
   return (
     <>
-      <SectionTitle>Mes enfants</SectionTitle>
+      <SectionTitle>{t('home.children.mine')}</SectionTitle>
       {pupils.map((pupil) => (
         <Pupil key={pupil.id} pupil={pupil} average={averages.get(pupil.id) ?? null} />
       ))}
       {isError && !grades ? (
         <ChoicesNotLoaded
-          message="Impossible de charger les moyennes."
+          message={t('home.children.averagesNotLoaded')}
           onRetry={() => void refetch()}
         />
       ) : null}
@@ -28,8 +30,8 @@ export function Pupils({ pupils }: { pupils: MyChild[] }) {
 }
 
 function Pupil({ pupil, average }: { pupil: MyChild; average: number | null }) {
+  const { t } = useTranslation();
   const { firstName, lastName, className } = pupil;
-  const standing = average === null ? '' : ` · Moyenne ${averageText(average)}/20`;
   return (
     <View
       accessible
@@ -51,8 +53,13 @@ function Pupil({ pupil, average }: { pupil: MyChild; average: number | null }) {
           {`${firstName} ${lastName}`}
         </Text>
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
-          {`${className ?? 'Sans classe'}${standing}`}
+          {className ?? t('children.noClass')}
         </Text>
+        {average === null ? null : (
+          <Text style={{ fontSize: 12, color: colors.ink[700], marginTop: 2 }}>
+            {t('classes.average', { value: averageText(average) })}
+          </Text>
+        )}
       </View>
     </View>
   );
