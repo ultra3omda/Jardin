@@ -1,4 +1,4 @@
-import { type TenantBrand, hexToHslTriplet } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, type TenantBrand, hexToHslTriplet } from '@ecole-saas/shared';
 
 // Colours below are the `H S% L%` triplets the browser paints: measuring the original
 // hex value instead would miss the rounding, and with it a contrast close to the limit.
@@ -43,23 +43,37 @@ function readableAsText(color: string): string {
 }
 
 /**
- * V1.6 — Build the inline CSS string injected in <style> to override the
- * shadcn HSL variables for a tenant's brand. Used by both:
- *   - (app)/layout.tsx (post-auth, brand from getMeFromCookies)
- *   - (auth)/t/[slug]/layout.tsx (pre-auth, brand from public endpoint)
- *
  * A school picks any colour, so the ones that depend on it are computed: the text
  * on the buttons, and a readable shade for the links and the focus ring.
- *
- * Security: all 3 input colors must already match /^#[0-9a-f]{6}$/i
- * (server-side guarantee via class-validator UpdateBrandingDto + Zod
- * branding.schemas on web). hexToHslTriplet output is a numeric triplet
- * "H S% L%" with no special characters — XSS-safe inside <style>.
  */
-export function buildBrandStyleTag(brand: TenantBrand): string {
-  const primary = hexToHslTriplet(brand.primaryColor);
-  const primaryHover = hexToHslTriplet(brand.primaryHover);
-  const primaryText = readableAsText(primary);
-  const secondary = hexToHslTriplet(brand.secondaryColor);
-  return `:root { --primary: ${primary}; --primary-foreground: ${readableOn(primary)}; --primary-hover: ${primaryHover}; --primary-text: ${primaryText}; --ring: ${primaryText}; --secondary: ${secondary}; --secondary-foreground: ${readableOn(secondary)}; }`;
+function primaryColours(hex: string) {
+  const primary = hexToHslTriplet(hex);
+  const link = readableAsText(primary);
+  return {
+    primary,
+    'primary-foreground': readableOn(primary),
+    'primary-text': link,
+    ring: link,
+  };
+}
+
+function secondaryColours(hex: string) {
+  const secondary = hexToHslTriplet(hex);
+  return { secondary, 'secondary-foreground': readableOn(secondary) };
+}
+
+/**
+ * What a <style> holds to paint the pages in the colours of a school, over those of
+ * `globals.css`: a colour that the school did not choose is not written at all.
+ *
+ * It only ever holds numbers: `hexToHslTriplet` refuses anything that is not a colour, and
+ * `brandOf` leaves it out before.
+ */
+export function buildBrandStyleTag({ primaryColor, secondaryColor }: TenantBrand): string {
+  const colours = {
+    ...(primaryColor === DEFAULT_BRAND.primaryColor ? {} : primaryColours(primaryColor)),
+    ...(secondaryColor === DEFAULT_BRAND.secondaryColor ? {} : secondaryColours(secondaryColor)),
+  };
+  const written = Object.entries(colours).map(([name, triplet]) => ` --${name}: ${triplet};`);
+  return `:root {${written.join('')} }`;
 }

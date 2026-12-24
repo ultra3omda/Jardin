@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { ResendService } from '../common/email/resend.service';
 import { ResetPasswordEmail, resetPasswordSubject } from '../common/email/templates/reset-password';
@@ -164,7 +164,6 @@ export class PasswordRecoveryService {
     { email, firstName, locale, tenant }: Recipient,
     { url }: PasswordLink,
   ): Promise<string | null> {
-    const storedBrand = (tenant?.brand ?? {}) as Partial<TenantBrand>;
     try {
       const { success, error = 'unknown' } = await this.resend.send({
         tenantId: tenant?.id ?? null,
@@ -177,7 +176,7 @@ export class PasswordRecoveryService {
           locale,
           firstName,
           resetUrl: url,
-          brand: { ...DEFAULT_BRAND, ...storedBrand },
+          brand: brandOf(tenant?.brand),
           tenantName: tenant?.name,
         }),
       });

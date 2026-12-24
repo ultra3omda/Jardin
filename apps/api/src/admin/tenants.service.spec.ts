@@ -108,6 +108,24 @@ describe('TenantsService.create', () => {
     service = mod.get(TenantsService);
   });
 
+  it.each([
+    [{ primaryColor: '#7a30ff' }, { primaryColor: '#7a30ff' }],
+    // An empty field of the form is not a choice.
+    [{ primaryColor: '', logoUrl: undefined }, undefined],
+  ])('keeps what was chosen of the look of a school, and nothing else (%j)', async (look, kept) => {
+    await service.create('super-1', {
+      name: 'Demo',
+      slug: 'demo',
+      type: TenantType.PRIMARY_SCHOOL,
+      adminEmail: 'admin@demo.fr',
+      adminFirstName: 'Jean',
+      adminLastName: 'Dupont',
+      ...look,
+    } as any);
+
+    expect(tx.tenant.create.mock.calls[0][0].data.brand).toEqual(kept);
+  });
+
   it('creates tenant + user + invite atomically', async () => {
     const res = await service.create(
       'super-1',

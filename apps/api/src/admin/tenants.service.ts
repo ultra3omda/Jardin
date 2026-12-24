@@ -2,12 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { DomainStatus, Locale, Prisma, UserRole, type Tenant } from '@prisma/client';
-import {
-  DEFAULT_BRAND,
-  DEFAULT_TIME_ZONE,
-  RESERVED_SLUGS,
-  type TenantBrand,
-} from '@ecole-saas/shared';
+import { DEFAULT_TIME_ZONE, RESERVED_SLUGS, type TenantBrand } from '@ecole-saas/shared';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 
@@ -27,15 +22,12 @@ import { TenantSummariesService } from './tenant-summaries.service';
 
 const PLACEHOLDER_PASSWORD_BYTES = 32;
 
-/** Builds a TenantBrand from the optional brand fields of CreateTenantDto. */
-function buildBrandFromDto(dto: CreateTenantDto): TenantBrand | null {
-  const overrides: Partial<TenantBrand> = {};
-  if (dto.primaryColor) overrides.primaryColor = dto.primaryColor;
-  if (dto.primaryHover) overrides.primaryHover = dto.primaryHover;
-  if (dto.secondaryColor) overrides.secondaryColor = dto.secondaryColor;
-  if (dto.emailHeaderColor) overrides.emailHeaderColor = dto.emailHeaderColor;
-  if (dto.logoUrl) overrides.logoUrl = dto.logoUrl;
-  return Object.keys(overrides).length > 0 ? { ...DEFAULT_BRAND, ...overrides } : null;
+/** What was chosen for a new school, and nothing else: the rest follows the look of Klasso. */
+function buildBrandFromDto(dto: CreateTenantDto): Partial<TenantBrand> | null {
+  const { primaryColor, primaryHover, secondaryColor, emailHeaderColor, logoUrl } = dto;
+  const asked = { primaryColor, primaryHover, secondaryColor, emailHeaderColor, logoUrl };
+  const chosen = Object.entries(asked).filter(([, value]) => value);
+  return chosen.length > 0 ? Object.fromEntries(chosen) : null;
 }
 
 @Injectable()

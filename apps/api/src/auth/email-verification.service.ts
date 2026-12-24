@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { User } from '@prisma/client';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type Locale, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf, DEFAULT_BRAND, type Locale, type TenantBrand } from '@ecole-saas/shared';
 
 import { ResendService } from '../common/email/resend.service';
 import { VerifyEmail, verifyEmailSubject } from '../common/email/templates/verify-email';
@@ -173,10 +173,9 @@ export class EmailVerificationService {
       },
     });
     if (!u?.tenant) return { locale: u?.locale, brand: DEFAULT_BRAND, tenantId: null };
-    const stored = (u.tenant.brand ?? {}) as Partial<TenantBrand>;
     return {
       locale: u.locale,
-      brand: { ...DEFAULT_BRAND, ...stored },
+      brand: brandOf(u.tenant.brand),
       tenantId: u.tenant.id,
       tenantName: u.tenant.name,
       tenantSlug: u.tenant.slug,

@@ -176,7 +176,7 @@ describe('Tenant branding (e2e)', () => {
         .get(`/api/public/tenant-brand/${tenantSlugA}`)
         .expect(200);
       expect(res.body.name).toBe(`School ${tenantSlugA}`);
-      expect(res.body.brand.primaryColor).toBe('#4f46e5');
+      expect(res.body.brand.primaryColor).toBe(DEFAULT_BRAND.primaryColor);
       expect(res.headers['cache-control']).toMatch(/max-age=300/);
     });
 
@@ -194,7 +194,7 @@ describe('Tenant branding (e2e)', () => {
         .get('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
         .expect(200);
-      expect(res.body.primaryColor).toBe('#4f46e5');
+      expect(res.body.primaryColor).toBe(DEFAULT_BRAND.primaryColor);
       expect(res.body.logoUrl).toBeNull();
     });
 
@@ -335,7 +335,7 @@ describe('Tenant branding (e2e)', () => {
         .get('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminB_token}`)
         .expect(200);
-      expect(resB.body.primaryColor).toBe('#4f46e5');
+      expect(resB.body.primaryColor).toBe(DEFAULT_BRAND.primaryColor);
     });
   });
 
@@ -350,12 +350,12 @@ describe('Tenant branding (e2e)', () => {
         .delete('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
         .expect(200);
-      expect(reset.body.primaryColor).toBe('#4f46e5');
+      expect(reset.body.primaryColor).toBe(DEFAULT_BRAND.primaryColor);
       const after = await request(app.getHttpServer())
         .get('/api/admin/tenant/branding')
         .set('Authorization', `Bearer ${adminA_token}`)
         .expect(200);
-      expect(after.body.primaryColor).toBe('#4f46e5');
+      expect(after.body.primaryColor).toBe(DEFAULT_BRAND.primaryColor);
     });
   });
 
@@ -372,7 +372,7 @@ describe('Tenant branding (e2e)', () => {
     it('is kept with the colours, and without the address of the pictures', async () => {
       const director = await prisma.user.findFirstOrThrow({ where: { email: adminEmailB } });
       const look = {
-        primaryColor: '#0b7375',
+        primaryColor: '#7a30ff',
         secondaryColor: DEFAULT_BRAND.secondaryColor,
         logoUrl: await placeFor(adminB_token, 'logo'),
       };
@@ -385,12 +385,12 @@ describe('Tenant branding (e2e)', () => {
       ]);
       expect(traces[0]?.metadata).toEqual({
         fields: ['primaryColor', 'logoUrl'],
-        values: { primaryColor: { from: DEFAULT_BRAND.primaryColor, to: '#0b7375' } },
+        values: { primaryColor: { from: DEFAULT_BRAND.primaryColor, to: '#7a30ff' } },
       });
     });
 
     it('is not kept when the form is saved as it was', async () => {
-      await asDirectorOfB('patch').send({ primaryColor: '#0b7375' }).expect(200);
+      await asDirectorOfB('patch').send({ primaryColor: '#7a30ff' }).expect(200);
 
       expect(await tracesOfB('tenant.brand.updated')).toHaveLength(1);
     });
@@ -403,7 +403,7 @@ describe('Tenant branding (e2e)', () => {
       expect(traces.map(({ metadata }) => metadata)).toEqual([
         {
           fields: ['primaryColor', 'logoUrl'],
-          values: { primaryColor: { from: '#0b7375', to: DEFAULT_BRAND.primaryColor } },
+          values: { primaryColor: { from: '#7a30ff', to: DEFAULT_BRAND.primaryColor } },
         },
       ]);
     });

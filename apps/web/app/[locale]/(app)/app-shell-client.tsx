@@ -1,5 +1,6 @@
 'use client';
 
+import { brandOf } from '@ecole-saas/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
@@ -18,7 +19,6 @@ import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { pageTitle } from '@/lib/nav/current-page';
 import { getNavForUser } from '@/lib/nav/menu';
-import { brandOf } from '@/lib/tenant/brand-of';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
@@ -84,7 +84,7 @@ function AppShell({ children }: { children: ReactNode }) {
   }, [needsOnboarding, router]);
 
   // The platform and its agents have no school: they see the colours of Klasso.
-  const brand = useMemo(() => (tenant ? brandOf(tenant) : null), [tenant]);
+  const brand = useMemo(() => (tenant ? brandOf(tenant.brand) : null), [tenant]);
 
   useEffect(() => {
     if (!user) return;

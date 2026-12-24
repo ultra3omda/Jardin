@@ -30,13 +30,6 @@ export const es: AccountMailTexts = {
     signIn: 'Después iniciarás sesión con esta dirección de correo, en la página de tu centro:',
     help: 'Si el centro te ha dado una contraseña provisional, también funciona en esa página. Si el enlace ha caducado, pide otro desde ella.',
   }),
-  dataExport: (sender, until) => ({
-    subject: `Tu exportación de datos de ${sender} está lista`,
-    preview: `Tu exportación de datos de ${sender} está lista`,
-    intro: `La exportación de tus datos personales (RGPD) está lista. Haz clic en el botón de abajo para descargarla. El enlace es válido hasta el ${until}.`,
-    button: 'Descargar mis datos',
-    content: `El archivo ZIP contiene la información de tu cuenta de ${sender}: tu perfil, tus conexiones y tu registro de actividad.`,
-  }),
   invitation: (inviter, school, days) => {
     const link = `Este enlace es personal, solo funciona una vez y caduca en ${inDays(days)}.`;
     if (!school) {

@@ -24,9 +24,7 @@
  * package `exports["."].react-native` condition; web/api read it from `dist`
  * after `pnpm --filter @ecole-saas/shared build`.
  *
- * NOTE (known item, NOT changed here): the white-label fallback DEFAULT_BRAND in
- * ./tenant-brand.ts is still indigo (#4f46e5) while the V7 app base is teal —
- * a white-label concern, deliberately out of scope for the token contract.
+ * A school that chose its colours replaces the primary one on both platforms: ./tenant-brand.ts.
  */
 
 // ============================================================================

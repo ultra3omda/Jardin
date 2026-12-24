@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
@@ -25,8 +27,31 @@ const LEVELS = Array.from({ length: 18 }, (_, i) => (i * 15).toString(16).padSta
 const ANY_COLOUR = LEVELS.flatMap((r) => LEVELS.flatMap((g) => LEVELS.map((b) => `#${r}${g}${b}`)));
 
 describe('buildBrandStyleTag', () => {
-  it('writes in white on the dark secondary colour of the default theme', () => {
-    const brand = brandColours({});
+  it('leaves to the style sheet what the school did not choose', () => {
+    expect(brandColours({})).toEqual({});
+    expect(Object.keys(brandColours({ primaryColor: '#7a30ff' }))).toEqual([
+      'primary',
+      'primary-foreground',
+      'primary-text',
+      'ring',
+    ]);
+    expect(Object.keys(brandColours({ secondaryColor: '#7a30ff' }))).toEqual([
+      'secondary',
+      'secondary-foreground',
+    ]);
+  });
+
+  it('starts from the colours of the style sheet: the settings show what is on the screen', () => {
+    const styles = readFileSync('app/globals.css', 'utf8');
+    const inStyleSheet = (name: string) =>
+      hslTripletToHex(styles.match(new RegExp(`--${name}: ([^;]+);`))![1]);
+
+    expect(inStyleSheet('primary')).toBe(DEFAULT_BRAND.primaryColor);
+    expect(inStyleSheet('secondary')).toBe(DEFAULT_BRAND.secondaryColor);
+  });
+
+  it('writes in white on a dark secondary colour', () => {
+    const brand = brandColours({ secondaryColor: '#1e2b4b' });
     expect(brand['secondary-foreground']).toBe('#ffffff');
     expect(contrastRatio(brand['secondary-foreground'], brand.secondary)).toBeGreaterThan(TEXT);
   });

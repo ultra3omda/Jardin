@@ -59,7 +59,7 @@ export class TenantBrandController {
 
   @Delete()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Reset tenant branding to DEFAULT_BRAND (indigo)' })
+  @ApiOperation({ summary: 'Reset tenant branding to DEFAULT_BRAND' })
   @ApiResponse({ status: 200 })
   async reset(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
     return this.service.reset(this.requireTenantId(user), getRequestMeta(req));

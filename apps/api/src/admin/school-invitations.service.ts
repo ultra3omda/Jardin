@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 import { Injectable } from '@nestjs/common';
 import { UserRole, type Prisma, type Tenant } from '@prisma/client';
 
@@ -77,7 +77,6 @@ export class SchoolInvitationsService {
     inviterId?: string,
   ): Promise<boolean> {
     if (!invite.invitedEmail) return false;
-    const brand = (school.brand ?? {}) as Partial<TenantBrand>;
     const { success } = await this.resend.send({
       tenantId: null,
       kind: 'school-invite',
@@ -87,7 +86,7 @@ export class SchoolInvitationsService {
         locale: school.locale,
         inviterName: await this.nameOf(inviterId),
         tenantName: school.name,
-        brand: { ...DEFAULT_BRAND, ...brand },
+        brand: brandOf(school.brand),
         registerUrl: invite.url,
         expiresInDays: INVITE_EXPIRES_IN_DAYS,
       }),

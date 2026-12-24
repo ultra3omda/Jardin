@@ -3,7 +3,6 @@ import { Locale, TenantType } from '@prisma/client';
 import {
   IsEmail,
   IsEnum,
-  IsHexColor,
   IsOptional,
   IsString,
   IsUrl,
@@ -13,6 +12,8 @@ import {
 } from 'class-validator';
 
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { MayBeLeftOut } from '../../student-health/shared/request-fields';
+import { IsHexColor } from '../../tenant-brand/validators/hex-color.validator';
 
 export class CreateTenantDto {
   @ApiProperty({ example: 'École Saint Pierre', maxLength: 100 })
@@ -61,25 +62,25 @@ export class CreateTenantDto {
   adminLastName!: string;
 
   @ApiPropertyOptional({
-    example: '#6366f1',
+    example: '#0b7375',
     description: 'Couleur primaire HEX optionnelle pour pré-brand (fallback DEFAULT_BRAND).',
   })
-  @IsOptional()
+  @MayBeLeftOut()
   @IsHexColor()
   primaryColor?: string;
 
-  @ApiPropertyOptional({ example: '#4f46e5', description: 'Couleur primaire (hover) HEX.' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#095e60', description: 'Couleur primaire (hover) HEX.' })
+  @MayBeLeftOut()
   @IsHexColor()
   primaryHover?: string;
 
-  @ApiPropertyOptional({ example: '#1e1b4b', description: 'Couleur secondaire HEX.' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#f2f7f8', description: 'Couleur secondaire HEX.' })
+  @MayBeLeftOut()
   @IsHexColor()
   secondaryColor?: string;
 
-  @ApiPropertyOptional({ example: '#4f46e5', description: 'Couleur d’en-tête des emails HEX.' })
-  @IsOptional()
+  @ApiPropertyOptional({ example: '#0b7375', description: 'Couleur d’en-tête des emails HEX.' })
+  @MayBeLeftOut()
   @IsHexColor()
   emailHeaderColor?: string;
 

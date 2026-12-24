@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@/lib/api/query-client';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
-import type { AuthSessionResponse, TenantType } from '@/lib/auth/types';
+import type { AuthSessionResponse, AuthTenant, TenantType } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import fr from '@/messages/fr/index';
 
@@ -168,15 +168,25 @@ describe('the colours of a page', () => {
     openBackOffice();
   };
   const agent = { id: 'agent', role: 'COMMERCIAL' } as AuthSessionResponse['user'];
+  const schoolThatChose = (brand: AuthTenant['brand']) => ({
+    tenant: { ...sessionOf('fresh').tenant!, brand },
+  });
 
   it('are those of the school', () => {
-    open({});
+    open(schoolThatChose({ primaryColor: '#7a30ff' }));
 
     expect(document.head.querySelector(PAINT)).toHaveTextContent('--primary:');
   });
 
+  it('are those of Klasso when the school chose none, or one that cannot be painted', () => {
+    open(schoolThatChose({ primaryColor: '#fff', secondaryColor: 'red;}</style><script>' }));
+
+    expect(screen.getByLabelText('Remarque')).toBeInTheDocument();
+    expect(document.head.querySelector(PAINT)).toHaveTextContent(':root { }');
+  });
+
   it('are those of Klasso for its own people, even after somebody of a school', () => {
-    open({});
+    open(schoolThatChose({ primaryColor: '#7a30ff' }));
     cleanup();
 
     open({ user: agent, tenant: null });

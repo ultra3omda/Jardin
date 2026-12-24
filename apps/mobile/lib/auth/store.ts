@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import type { TenantBrand } from '@ecole-saas/shared';
 import { setAccessToken } from '@/lib/api/client';
 import type { AuthUser, AuthTenant } from '@/lib/auth/types';
 import { useTenantStore } from '@/lib/tenant/store';
@@ -58,9 +57,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       queryClient.clear();
     }
     if (tenant) {
-      useTenantStore
-        .getState()
-        .setTenant(tenant.slug, tenant.name, (tenant.brand ?? {}) as Partial<TenantBrand>);
+      useTenantStore.getState().setTenant(tenant.slug, tenant.name, tenant.brand);
     }
     set({ accessToken, user, tenant, isHydrated: true, isUnreachable: false, endReason: null });
   },
@@ -69,9 +66,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!s.tenant) return s;
       const tenant = { ...s.tenant, ...patch };
       if (patch.name !== undefined || patch.brand !== undefined) {
-        useTenantStore
-          .getState()
-          .setTenant(tenant.slug, tenant.name, (tenant.brand ?? {}) as Partial<TenantBrand>);
+        useTenantStore.getState().setTenant(tenant.slug, tenant.name, tenant.brand);
       }
       return { tenant };
     }),

@@ -61,16 +61,6 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // Legacy indigo landing palette (pre-V7). Kept for backward-compat only;
-        // the app primary is now Médina teal (--primary). Avoid for new UI.
-        brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          900: '#312e81',
-        },
         // Tunisian Editorial palette (V0.5) — references CSS vars set in globals.css
         paper: {
           DEFAULT: oklchVar('paper'),

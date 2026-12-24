@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_BRAND, TenantBrand } from '@ecole-saas/shared';
+import { brandOf, type TenantBrand } from '@ecole-saas/shared';
 
 import {
   SchoolFilesService,
@@ -46,13 +46,9 @@ export class TenantBrandService {
     private readonly tenantContext: TenantContextService,
   ) {}
 
-  /**
-   * Load the brand for a tenant (by id). Returns a fully-populated TenantBrand
-   * by merging stored partial JSON over DEFAULT_BRAND. Safe to call for any
-   * tenant — never throws if brand is null/empty.
-   */
+  /** The look of a school, complete, whatever it chose. */
   async findByTenant(tenantId: string): Promise<TenantBrand> {
-    return { ...DEFAULT_BRAND, ...(await this.chosenBy(tenantId)) };
+    return brandOf(await this.chosenBy(tenantId));
   }
 
   /** What the school chose itself, without what Klasso gives in the place of the rest. */
@@ -80,8 +76,7 @@ export class TenantBrandService {
       select: { id: true, name: true, brand: true, deletedAt: true },
     });
     if (!t || t.deletedAt) return null;
-    const stored = (t.brand ?? {}) as Partial<TenantBrand>;
-    return { name: t.name, brand: { ...DEFAULT_BRAND, ...stored } };
+    return { name: t.name, brand: brandOf(t.brand) };
   }
 
   /**
@@ -100,7 +95,7 @@ export class TenantBrandService {
     });
   }
 
-  /** Reset brand to NULL → DEFAULT_BRAND on next read. */
+  /** Forgets what the school chose: it follows the look of Klasso again. */
   reset(tenantId: string, meta: RequestMeta = {}): Promise<TenantBrand> {
     return this.change(tenantId, 'tenant.brand.reset', meta, () => null);
   }
@@ -121,8 +116,8 @@ export class TenantBrandService {
         data: { brand: next ?? Prisma.DbNull },
       });
 
-      const look = { ...DEFAULT_BRAND, ...next };
-      const metadata = describeChanges({ ...DEFAULT_BRAND, ...chosen }, look, TRACED);
+      const look = brandOf(next);
+      const metadata = describeChanges(brandOf(chosen), look, TRACED);
       if (metadata.fields.length > 0) {
         const event = { action, resource: 'tenant', metadata };
         await this.audit.record(event, { id: this.authorId(), tenantId }, meta, tx);

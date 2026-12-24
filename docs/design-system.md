@@ -69,7 +69,10 @@ behind a white text, uses a shade measured at 4.5:1 or more:
 
 **Colours of a school.** A school may choose its own (`Tenant.brand`): they replace the accent only, never
 the structure. The text on its buttons and the shade of its links are computed from it
-(`apps/web/lib/tenant/brand-style-tag.ts`, `packages/ui-mobile/src/theme.tsx`).
+(`apps/web/lib/tenant/brand-style-tag.ts`, `packages/ui-mobile/src/theme.tsx`), and so is the text of its
+e-mails (`textOn`). Only what the school chose is stored: read it with `brandOf`
+(`packages/shared/src/tenant-brand.ts`), which completes it with the look of Klasso and leaves out a
+colour that no page could paint with.
 
 The app is light on both platforms. The `.dark` variables of the web exist, but nothing turns them on.
 

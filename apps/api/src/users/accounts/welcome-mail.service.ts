@@ -3,7 +3,7 @@ import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Tenant } from '@prisma/client';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { ResendService } from '../../common/email/resend.service';
@@ -98,7 +98,6 @@ export class WelcomeMailService implements OnModuleDestroy {
         { id: recipient.id, tenantSlug: school.slug },
         LINK_TTL_MS,
       );
-      const storedBrand = (school.brand ?? {}) as Partial<TenantBrand>;
       const result = await this.resend.send({
         tenantId: school.id,
         kind: 'welcome',
@@ -113,7 +112,7 @@ export class WelcomeMailService implements OnModuleDestroy {
           passwordUrl,
           loginUrl: this.passwordLinks.loginUrl(school.slug),
           expiresInDays: LINK_TTL_DAYS,
-          brand: { ...DEFAULT_BRAND, ...storedBrand },
+          brand: brandOf(school.brand),
         }),
       });
       if (!result.success) {

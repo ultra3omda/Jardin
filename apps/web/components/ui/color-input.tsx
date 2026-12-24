@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
@@ -50,7 +51,7 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
           dir="ltr"
           value={value}
           maxLength={7}
-          placeholder="#4f46e5"
+          placeholder={DEFAULT_BRAND.primaryColor}
           onChange={(e) => onChange(e.target.value)}
           aria-label={label ?? (id ? undefined : t('colourCode'))}
           disabled={disabled}

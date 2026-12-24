@@ -10,12 +10,18 @@ import {
   Text,
 } from '@react-email/components';
 import type { ReactNode } from 'react';
-import { DEFAULT_BRAND, DEFAULT_LOCALE, type Locale, type TenantBrand } from '@ecole-saas/shared';
+import {
+  DEFAULT_BRAND,
+  DEFAULT_LOCALE,
+  textOn,
+  type Locale,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 
 interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
-  /** Tenant-specific branding. Defaults to indigo / "Klasso" wordmark. */
+  /** The look of the school. Without it, the colours and the name of Klasso. */
   brand?: TenantBrand;
   /** Display name of the tenant. Falls back to "Klasso". */
   tenantName?: string;
@@ -30,8 +36,7 @@ interface EmailLayoutProps {
  * header (logo if Tenant.brand.logoUrl set, else tenant name).
  * Keep it minimal — gmail and outlook strip most CSS anyway.
  *
- * V1.6 — brand + tenantName are optional for backward compatibility.
- * V1.5 callers without those props get the indigo/"Klasso" defaults.
+ * A school picks any colour: the text on it is computed, so that it can be read.
  */
 export function EmailLayout({
   preview,
@@ -55,7 +60,7 @@ export function EmailLayout({
             {b.logoUrl ? (
               <Img src={b.logoUrl} alt={name} width="120" style={{ display: 'block' }} />
             ) : (
-              <Text style={brandStyle}>{name}</Text>
+              <Text style={{ ...brandStyle, color: textOn(b.emailHeaderColor) }}>{name}</Text>
             )}
           </Section>
           <Section style={{ padding: '24px' }}>{children}</Section>
@@ -98,7 +103,6 @@ const headerStyle = {
 const brandStyle = {
   fontSize: '20px',
   fontWeight: 600,
-  color: '#ffffff',
   margin: 0,
 };
 
@@ -126,7 +130,7 @@ const footerStyle = {
 export function ctaButtonStyle(brand: TenantBrand) {
   return {
     backgroundColor: brand.primaryColor,
-    color: '#ffffff',
+    color: textOn(brand.primaryColor),
     fontSize: '14px',
     fontWeight: 600,
     textDecoration: 'none' as const,

@@ -4,19 +4,9 @@ import { Text, View } from 'react-native';
 
 import { Choice, colors, fonts, readableOn } from '@klasso/ui-mobile';
 
-/** Colours on which a name can be read; the settings of the school accept any other. */
-const COLOURS = {
-  teal: '#0b7375',
-  blue: '#1d4ed8',
-  green: '#15803d',
-  purple: '#7e22ce',
-  pink: '#be185d',
-  red: '#b91c1c',
-  orange: '#c2461f',
-  slate: '#334155',
-} as const;
+import { SCHOOL_COLOURS } from '@/lib/tenant/school-colours';
 
-const NAMES = Object.keys(COLOURS) as (keyof typeof COLOURS)[];
+const NAMES = Object.keys(SCHOOL_COLOURS) as (keyof typeof SCHOOL_COLOURS)[];
 /** Large enough for a thumb. */
 const SIZE = 48;
 
@@ -39,7 +29,7 @@ export function ColourChoice({ value, onChange }: ColourChoiceProps) {
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
         {NAMES.map((name) => {
-          const colour = COLOURS[name];
+          const colour = SCHOOL_COLOURS[name];
           const isChosen = colour === value;
           return (
             <Choice

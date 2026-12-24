@@ -1,9 +1,8 @@
-import type { Locale } from '@ecole-saas/shared';
+import { DEFAULT_BRAND, type Locale } from '@ecole-saas/shared';
 import { render } from '@react-email/render';
 import { createElement, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { ExportReadyEmail, exportReadySubject } from './export-ready';
 import { InviteEmail, inviteSubject } from './invite';
 import { ResetPasswordEmail, resetPasswordSubject } from './reset-password';
 import { VerifyEmail, verifyEmailSubject } from './verify-email';
@@ -50,16 +49,6 @@ const MAILS: Record<string, (locale?: Locale) => Mail> = {
       expiresInDays: 7,
     }),
   }),
-  'that gives the exported data': (locale) => ({
-    subject: exportReadySubject(locale, SCHOOL),
-    template: createElement(ExportReadyEmail, {
-      locale,
-      firstName: 'Salma',
-      downloadUrl: LINK,
-      expiresAtIso: '2026-07-01T08:00:00.000Z',
-      tenantName: SCHOOL,
-    }),
-  }),
   'that invites a director': (locale) => ({
     subject: inviteSubject(locale, SCHOOL),
     template: createElement(InviteEmail, {
@@ -78,7 +67,7 @@ const FRENCH = /\b(vous|votre|bonjour|lien|cliquez|jours?|heures|école)\b/i;
 /** What is read, without the names and the addresses that are the same in every language. */
 async function wordsOf({ subject, template }: Mail): Promise<string> {
   const text = await render(template, { plainText: true });
-  return [LINK, LOGIN, SCHOOL, 'Salma', 'Amine', 'Klasso', 'ZIP'].reduce(
+  return [LINK, LOGIN, SCHOOL, 'Salma', 'Amine', 'Klasso'].reduce(
     (words, name) => words.replaceAll(name, ''),
     `${subject}\n${text}`,
   );
@@ -133,15 +122,33 @@ describe('What the mails about an account say', () => {
     expect(text).toContain('déjà créé');
     expect(text).toContain("ne fonctionne qu'une fois et expire dans 14 jours");
   });
+});
 
-  it('gives the end of a link in the time of the school', async () => {
-    expect(await textOf('that gives the exported data', 'fr')).toContain(
-      "valable jusqu'au 01 juillet 2026 à 09:00",
+describe('The colours of a mail', () => {
+  const mailIn = (primaryColor: string, emailHeaderColor: string) =>
+    render(
+      createElement(VerifyEmail, {
+        firstName: 'Salma',
+        verifyUrl: LINK,
+        tenantName: SCHOOL,
+        brand: { ...DEFAULT_BRAND, primaryColor, emailHeaderColor },
+      }),
     );
+  /** Text colours, without the backgrounds. */
+  const textColours = (html: string) => html.match(/(?<=[;"])color:#\w{6}/g) ?? [];
+
+  it('keep the name of the school and the button readable, however light they are', async () => {
+    const html = await mailIn('#facc15', '#fde68a');
+
+    expect(html).toContain('background-color:#facc15');
+    expect(html).toContain('background-color:#fde68a');
+    expect(textColours(html)).toEqual(expect.arrayContaining(['color:#000000']));
+    expect(textColours(html)).not.toContain('color:#ffffff');
   });
 
-  it('promises nothing that the exported data does not hold', async () => {
-    const text = await textOf('that gives the exported data');
-    expect(text).not.toMatch(/messages|factures|classes/i);
+  it('write in white on a dark one', async () => {
+    const html = await mailIn('#5012c4', '#1e1b4b');
+
+    expect(textColours(html).filter((colour) => colour === 'color:#ffffff')).toHaveLength(2);
   });
 });

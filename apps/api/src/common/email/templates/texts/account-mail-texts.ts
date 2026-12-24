@@ -20,7 +20,6 @@ export interface AccountMailTexts {
   verification(sender: string): MailTexts;
   passwordReset(sender: string): MailTexts & { notYou: string };
   welcome(school: string, days: number): MailTexts & { signIn: string; help: string };
-  dataExport(sender: string, until: string): MailTexts & { content: string };
   invitation(inviter: string, school: string | undefined, days: number): MailTexts;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { isHexColor } from '@ecole-saas/shared';
+import { isHexColor, type TenantBrand } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
@@ -17,6 +17,16 @@ import { LogoField } from './logo-field';
 
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 100;
+
+type Look = Pick<TenantBrand, 'primaryColor' | 'secondaryColor' | 'logoUrl'>;
+
+/** What was changed here, and nothing else: the rest goes on following the look of Klasso. */
+function chosenLook(before: Look, now: Look): Partial<Look> | null {
+  const fields = Object.keys(now) as (keyof Look)[];
+  const chosen = fields.filter((field) => now[field] !== before[field]);
+  if (chosen.length === 0) return null;
+  return Object.fromEntries(chosen.map((field) => [field, now[field]]));
+}
 
 interface SchoolFormProps {
   status: OnboardingStatus;
@@ -46,8 +56,8 @@ export function SchoolForm({ status, onSaved }: SchoolFormProps) {
     setSaving(true);
     setFailure(null);
     try {
-      const brand = { primaryColor, secondaryColor, ...(logoUrl ? { logoUrl } : {}) };
-      await completeOnboarding(token, { name: name.trim(), brand });
+      const brand = chosenLook(status.brand, { primaryColor, secondaryColor, logoUrl });
+      await completeOnboarding(token, { name: name.trim(), ...(brand && { brand }) });
       // The session says whether the school is set up: without the new one, the app sends back here.
       await renewSession();
       onSaved();

@@ -22,7 +22,7 @@ export interface Theme {
 
 // ─── default (Médina) + builder ─────────────────────────────────────────────
 
-/** The default app accent when a tenant has no custom brand. */
+/** The accent of the app for a school that chose no colour. */
 export const DEFAULT_THEME: Theme = {
   primary: colors.action,
   primaryText: colors.action,
@@ -31,20 +31,9 @@ export const DEFAULT_THEME: Theme = {
   onPrimary: colors.white,
 };
 
-/** White-label default (indigo) — treated as "no custom brand" on mobile. */
-const WHITE_LABEL_DEFAULT_PRIMARY = '#4f46e5';
-
-/**
- * Build the runtime theme from a tenant's primary colour. Falls back to the
- * Médina default when the colour is missing/invalid OR is the platform's
- * indigo default (i.e. the tenant never customised its brand).
- */
-export function buildTheme(primaryColor?: string | null): Theme {
-  const isHex = typeof primaryColor === 'string' && /^#[0-9a-f]{6}$/i.test(primaryColor);
-  if (!isHex || primaryColor!.toLowerCase() === WHITE_LABEL_DEFAULT_PRIMARY) {
-    return DEFAULT_THEME;
-  }
-  const primary = primaryColor as string;
+/** The theme painted with the colour of a school; that of Klasso without a colour. */
+export function buildTheme(primary?: string | null): Theme {
+  if (!primary || !/^#[0-9a-f]{6}$/i.test(primary)) return DEFAULT_THEME;
   return {
     primary,
     primaryText: readable(primary),

@@ -30,13 +30,6 @@ export const fr: AccountMailTexts = {
     signIn: 'Vous vous connecterez ensuite avec cette adresse e-mail, sur la page de votre école :',
     help: "Si l'école vous a remis un mot de passe temporaire, il fonctionne aussi sur cette page. Si le lien a expiré, utilisez « Mot de passe oublié ».",
   }),
-  dataExport: (sender, until) => ({
-    subject: `Votre export de données ${sender} est prêt`,
-    preview: `Votre export de données ${sender} est prêt`,
-    intro: `Votre export de données personnelles (RGPD) est prêt. Cliquez sur le bouton ci-dessous pour le télécharger. Le lien est valable jusqu'au ${until}.`,
-    button: 'Télécharger mes données',
-    content: `Le fichier ZIP contient les informations de votre compte ${sender} : votre profil, vos connexions et votre journal d'activité.`,
-  }),
   invitation: (inviter, school, days) => {
     const link = `Ce lien vous est personnel, ne fonctionne qu'une fois et expire dans ${inDays(days)}.`;
     if (!school) {

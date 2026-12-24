@@ -7,10 +7,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider, buildTheme } from '@klasso/ui-mobile';
+import { ThemeProvider } from '@klasso/ui-mobile';
 import { PageDirection } from '@/components/ui/page-direction';
 import { TranslatedUi } from '@/components/ui/translated-ui';
 import { useTenantStore } from '@/lib/tenant/store';
+import { themeOf } from '@/lib/tenant/theme';
 import { queryClient } from '@/lib/query-client';
 
 export { AppCrash as ErrorBoundary } from '@/components/ui/app-crash';
@@ -63,8 +64,8 @@ export default function RootLayout() {
  * when the tenant has no custom brand.
  */
 function ThemedApp() {
-  const primary = useTenantStore((s) => s.brand?.primaryColor);
-  const theme = useMemo(() => buildTheme(primary), [primary]);
+  const brand = useTenantStore((s) => s.brand);
+  const theme = useMemo(() => themeOf(brand), [brand]);
   return (
     <ThemeProvider value={theme}>
       <TranslatedUi>

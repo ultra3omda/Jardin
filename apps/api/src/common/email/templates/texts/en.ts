@@ -30,13 +30,6 @@ export const en: AccountMailTexts = {
     signIn: 'You will then sign in with this email address, on the page of your school:',
     help: 'If the school gave you a temporary password, it works on that page too. If the link has expired, ask for a new one there.',
   }),
-  dataExport: (sender, until) => ({
-    subject: `Your ${sender} data export is ready`,
-    preview: `Your ${sender} data export is ready`,
-    intro: `The export of your personal data (GDPR) is ready. Click the button below to download it. The link is valid until ${until}.`,
-    button: 'Download my data',
-    content: `The ZIP file holds the information of your ${sender} account: your profile, your sign-ins and your activity log.`,
-  }),
   invitation: (inviter, school, days) => {
     const link = `This link is yours alone, works only once and expires in ${inDays(days)}.`;
     if (!school) {
