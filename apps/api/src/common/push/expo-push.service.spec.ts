@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../../test/support/never-answers';
 import { DemoSchoolsService } from '../demo/demo-schools.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExpoPushService, type ExpoPushMessage } from './expo-push.service';
@@ -53,13 +54,6 @@ function jsonResponse(body: unknown, init?: { ok?: boolean; status?: number }): 
     status: init?.status ?? 200,
     json: async () => body,
   } as unknown as Response;
-}
-
-/** A service that never answers: only the time limit ends the wait. */
-function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
-  return new Promise((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error));
-  });
 }
 
 describe('ExpoPushService', () => {

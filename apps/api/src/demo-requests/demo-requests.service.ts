@@ -13,6 +13,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ResendService } from '../common/email/resend.service';
+import { outsideServiceLimit } from '../common/http/time-limit';
 import { errorKind } from '../common/logger/error-kind';
 import { deriveDemoRequests, MAX_DEMO_AUDIT_ROWS, type DemoRequestRecord } from './demo-status.util';
 import type { CreateDemoRequestDto } from './dto/demo-request.dto';
@@ -264,12 +265,24 @@ export class DemoRequestsService {
     const body = new URLSearchParams({ secret, response: token });
     if (ip) body.append('remoteip', ip);
 
-    const res = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body });
-    if (!res.ok) throw turnstileFailed();
-    const data = (await res.json()) as SiteVerifyResponse;
-    if (!data.success) {
-      this.logger.warn(`Turnstile rejected: ${(data['error-codes'] ?? []).join(',')}`);
-      throw turnstileFailed();
+    const { success, reasons } = await this.askCloudflare(body);
+    if (success) return;
+    this.logger.warn(`Turnstile rejected: ${reasons.join(',')}`);
+    throw turnstileFailed();
+  }
+
+  /** One that does not answer cannot vouch for anybody: the visitor is asked to try again. */
+  private async askCloudflare(
+    body: URLSearchParams,
+  ): Promise<{ success: boolean; reasons: string[] }> {
+    try {
+      const signal = outsideServiceLimit();
+      const response = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body, signal });
+      if (!response.ok) return { success: false, reasons: [`status ${response.status}`] };
+      const answer = (await response.json()) as SiteVerifyResponse;
+      return { success: answer.success, reasons: answer['error-codes'] ?? [] };
+    } catch (error) {
+      return { success: false, reasons: [errorKind(error)] };
     }
   }
 }

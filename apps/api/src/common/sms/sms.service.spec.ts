@@ -1,18 +1,12 @@
 import { ConfigService } from '@nestjs/config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../../test/support/never-answers';
 import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import type { TenantContextService } from '../tenant/tenant-context.service';
 import { SmsService } from './sms.service';
 
 vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
-
-/** A service that never answers: only the time limit ends the wait. */
-function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
-  return new Promise((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error));
-  });
-}
 
 function configWith(values: Record<string, string | undefined>): ConfigService {
   return {

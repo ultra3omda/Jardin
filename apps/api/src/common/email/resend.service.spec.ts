@@ -3,17 +3,11 @@ import type { ConfigService } from '@nestjs/config';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../../test/support/never-answers';
 import type { DemoSchoolsService } from '../demo/demo-schools.service';
 import { ResendService, type SendEmailOptions } from './resend.service';
 
 vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
-
-/** A service that never answers: only the time limit ends the wait. */
-function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
-  return new Promise((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error));
-  });
-}
 
 const MAIL: SendEmailOptions = {
   tenantId: 'school-1',

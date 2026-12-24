@@ -4,11 +4,16 @@ import { Test } from '@nestjs/testing';
 import { render } from '@react-email/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { neverAnswers } from '../../test/support/never-answers';
 import type { SendEmailOptions, SendResult } from '../common/email/resend.service';
 import { ResendService } from '../common/email/resend.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DemoRequestsService } from './demo-requests.service';
 import type { CreateDemoRequestDto } from './dto/demo-request.dto';
+
+vi.mock('../common/http/time-limit', () => ({
+  outsideServiceLimit: () => AbortSignal.timeout(5),
+}));
 
 const TEAM = 'team@klasso.example';
 const PROSPECT = 'direction@ecole-exemple.tn';
@@ -300,6 +305,20 @@ describe('DemoRequestsService.submit', () => {
 
       await expect(
         service.submit(request({ turnstileToken: 'forged' }), VISITOR),
+      ).rejects.toMatchObject({ response: { code: 'TURNSTILE_FAILED' } });
+      expect(auditLog.rows).toEqual([]);
+    });
+
+    it.each([
+      ['does not answer', neverAnswers],
+      ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
+      ['answers with a page', () => Promise.resolve(new Response('<html>'))],
+    ])('says that the check failed when Cloudflare %s', async (_case, answer) => {
+      settings['turnstile.secretKey'] = 'TEST_SECRET';
+      siteverify.mockImplementationOnce(answer);
+
+      await expect(
+        service.submit(request({ turnstileToken: 'cf-test' }), VISITOR),
       ).rejects.toMatchObject({ response: { code: 'TURNSTILE_FAILED' } });
       expect(auditLog.rows).toEqual([]);
     });
