@@ -18,6 +18,7 @@ export default function ParentPaymentsScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
+      tabIndex={0}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
       refreshControl={refreshControl}
     >
