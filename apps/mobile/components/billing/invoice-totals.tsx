@@ -39,7 +39,8 @@ function Total({ label, amount, color }: { label: string; amount: number; color:
   return (
     <View
       style={{
-        width: '47.5%',
+        // Two on a line, or one when an amount needs more: it is never cut in two.
+        minWidth: '47.5%',
         flexGrow: 1,
         backgroundColor: colors.white,
         borderRadius: radius.lg,
