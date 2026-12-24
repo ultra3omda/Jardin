@@ -41,8 +41,8 @@ describe('PlatformAnalyticsService', () => {
       students: 40,
       pendingDemoRequests: 1,
       activeSubscriptions: 0,
-      mrr: '0',
-      arr: '0',
+      mrr: 0,
+      arr: 0,
       currency: 'TND',
     });
 
@@ -54,25 +54,28 @@ describe('PlatformAnalyticsService', () => {
       where: { deletedAt: null, tenant: { slug: notDemo } },
     });
     expect(prisma.student.count).toHaveBeenCalledWith({
-      where: { deletedAt: null, tenant: { slug: notDemo } },
+      where: { deletedAt: null, status: 'ACTIVE', tenant: { slug: notDemo } },
     });
   });
 
-  it('overview computes MRR from active subscriptions (yearly normalised /12)', async () => {
-    prisma.tenant.count.mockResolvedValue(2);
-    prisma.user.count.mockResolvedValue(5);
-    prisma.student.count.mockResolvedValue(10);
-    prisma.auditLog.findMany.mockResolvedValue([]);
+  it('overview counts what schools really paid, a year being spread over its months', async () => {
     const { Prisma } = await import('@prisma/client');
+    const paid = (interval: string, amount?: number) => ({
+      plan: { interval },
+      transactions: amount === undefined ? [] : [{ amount: new Prisma.Decimal(amount) }],
+    });
     prisma.tenantSubscription.findMany.mockResolvedValueOnce([
-      { plan: { price: new Prisma.Decimal('49.000'), interval: 'MONTHLY' } },
-      { plan: { price: new Prisma.Decimal('490.000'), interval: 'YEARLY' } }, // → 40.833/mo
+      paid('MONTHLY', 1200), // 200 pupils at 6 TND
+      paid('YEARLY', 12_000),
+      paid('YEARLY', 490), // 40.833 a month, and 490 a year all the same
+      paid('MONTHLY'), // offered
     ]);
-    const result = await service.overview();
-    expect(result.activeSubscriptions).toBe(2);
-    // 49 + 490/12 = 89.833...
-    expect(Number(result.mrr)).toBeCloseTo(89.833, 2);
-    expect(result.currency).toBe('TND');
+    expect(await service.overview()).toMatchObject({
+      activeSubscriptions: 4,
+      mrr: 2240.833,
+      arr: 26_890,
+      currency: 'TND',
+    });
   });
 
   it('analytics builds cumulative monthly growth and distributions', async () => {
