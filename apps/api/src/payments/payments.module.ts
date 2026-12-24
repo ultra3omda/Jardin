@@ -1,31 +1,27 @@
-import { Logger, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
+import type { AppConfig } from '../common/config/configuration';
+import { chooseGateway } from './gateway/choose-gateway';
+import { PAYMENT_GATEWAY } from './gateway/payment-gateway.interface';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
-import { ClicToPayGateway } from './gateway/clictopay.gateway';
-import { MockGateway } from './gateway/mock.gateway';
-import { PAYMENT_GATEWAY } from './gateway/payment-gateway.interface';
+import { SubscriptionsService } from './subscriptions.service';
 
-/**
- * GTM — Payments. Selects the real ClicToPay gateway when CLICTOPAY_USER is set,
- * otherwise a deterministic MockGateway (dev/tests/CI).
- */
+/** GTM — What a school pays to Klasso, through the gateway that `chooseGateway` picks. */
 @Module({
   controllers: [PaymentsController],
   providers: [
     PaymentsService,
-    ClicToPayGateway,
-    MockGateway,
+    SubscriptionsService,
     {
       provide: PAYMENT_GATEWAY,
-      inject: [ClicToPayGateway, MockGateway],
-      useFactory: (clictopay: ClicToPayGateway, mock: MockGateway) => {
-        const useReal = Boolean(process.env.CLICTOPAY_USER);
-        new Logger('PaymentsModule').log(
-          `Payment gateway: ${useReal ? 'ClicToPay' : 'Mock (set CLICTOPAY_USER to enable ClicToPay)'}`,
-        );
-        return useReal ? clictopay : mock;
-      },
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<AppConfig, true>) =>
+        chooseGateway(
+          config.get('clicToPay', { infer: true }),
+          config.get('allowMockPayments', { infer: true }),
+        ),
     },
   ],
 })

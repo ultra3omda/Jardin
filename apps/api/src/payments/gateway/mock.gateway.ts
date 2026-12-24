@@ -1,5 +1,3 @@
-import { Injectable } from '@nestjs/common';
-
 import { ORDER_STATUS_PAID } from './payment-gateway.interface';
 import type {
   CreatePaymentParams,
@@ -8,27 +6,24 @@ import type {
   PaymentGateway,
 } from './payment-gateway.interface';
 
-/**
- * Deterministic in-memory gateway for dev/tests (no network). Mirrors the
- * ClicToPay contract: paid unless the orderNumber contains "fail" (→ status 6).
- */
-@Injectable()
-export class MockGateway implements PaymentGateway {
-  private readonly orders = new Map<string, { orderNumber: string }>();
+/** What tells a pretended payment from one that brought money: the revenue leaves these out. */
+export const MOCK_ORDER_PREFIX = 'mock_';
 
-  async createPayment(params: CreatePaymentParams): Promise<CreatePaymentResult> {
-    const gatewayOrderId = `mock_${params.orderNumber}`;
-    this.orders.set(gatewayOrderId, { orderNumber: params.orderNumber });
-    const sep = params.returnUrl.includes('?') ? '&' : '?';
-    return {
-      gatewayOrderId,
-      redirectUrl: `${params.returnUrl}${sep}mock=1&orderNumber=${encodeURIComponent(params.orderNumber)}`,
-    };
+/**
+ * Pretends to be the bank, for tests and preprod: no page to pay on, the browser
+ * comes straight back, and every order is paid.
+ */
+export class MockGateway implements PaymentGateway {
+  createPayment({ orderNumber, returnUrl }: CreatePaymentParams): Promise<CreatePaymentResult> {
+    const redirectUrl = new URL(returnUrl);
+    redirectUrl.searchParams.set('mock', '1');
+    return Promise.resolve({
+      gatewayOrderId: `${MOCK_ORDER_PREFIX}${orderNumber}`,
+      redirectUrl: redirectUrl.toString(),
+    });
   }
 
-  async getStatus(gatewayOrderId: string): Promise<GatewayStatus> {
-    const order = this.orders.get(gatewayOrderId);
-    const failed = order?.orderNumber.toLowerCase().includes('fail');
-    return { orderStatus: failed ? 6 : ORDER_STATUS_PAID, raw: { mock: true, gatewayOrderId } };
+  getStatus(gatewayOrderId: string): Promise<GatewayStatus> {
+    return Promise.resolve({ orderStatus: ORDER_STATUS_PAID, raw: { mock: true, gatewayOrderId } });
   }
 }

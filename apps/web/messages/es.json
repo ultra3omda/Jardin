@@ -159,7 +159,13 @@
       "VARIANCE_NOTE_REQUIRED": "El importe contado no es el esperado: explica por qué en la nota.",
       "SUPPLIER_NOT_FOUND": "No se encuentra este proveedor. Es posible que se haya eliminado.",
       "EXPENSE_NOT_FOUND": "No se encuentra este gasto. Es posible que se haya eliminado.",
-      "EXPENSE_LOCKED_BY_CLOSURE": "Este gasto está en una caja ya cerrada: ya no se puede eliminar."
+      "EXPENSE_LOCKED_BY_CLOSURE": "Este gasto está en una caja ya cerrada: ya no se puede eliminar.",
+      "PAYMENTS_NOT_CONFIGURED": "El pago en línea todavía no está abierto. Ponte en contacto con el soporte de Klasso.",
+      "PAYMENT_GATEWAY_FAILED": "El banco no responde en este momento. Inténtalo de nuevo dentro de unos minutos.",
+      "PLAN_NOT_FOUND": "Este plan de suscripción ya no está disponible.",
+      "PLAN_STUDENT_LIMIT_EXCEEDED": "Este plan no cubre a todos tus alumnos. Elige uno más amplio.",
+      "TRANSACTION_NOT_FOUND": "No se encuentra este pago.",
+      "INVALID_ORDER_NUMBER": "Este número de pago está incompleto."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

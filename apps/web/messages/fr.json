@@ -159,7 +159,13 @@
       "VARIANCE_NOTE_REQUIRED": "Le montant compté n'est pas celui attendu : dites pourquoi dans la note.",
       "SUPPLIER_NOT_FOUND": "Ce fournisseur est introuvable. Il a peut-être été supprimé.",
       "EXPENSE_NOT_FOUND": "Cette dépense est introuvable. Elle a peut-être été supprimée.",
-      "EXPENSE_LOCKED_BY_CLOSURE": "Cette dépense est dans une caisse déjà clôturée : elle ne peut plus être supprimée."
+      "EXPENSE_LOCKED_BY_CLOSURE": "Cette dépense est dans une caisse déjà clôturée : elle ne peut plus être supprimée.",
+      "PAYMENTS_NOT_CONFIGURED": "Le paiement en ligne n'est pas encore ouvert. Contactez le support de Klasso.",
+      "PAYMENT_GATEWAY_FAILED": "La banque ne répond pas pour le moment. Réessayez dans quelques minutes.",
+      "PLAN_NOT_FOUND": "Cette formule d'abonnement n'est plus proposée.",
+      "PLAN_STUDENT_LIMIT_EXCEEDED": "Cette formule ne couvre pas tous vos élèves. Choisissez une formule plus large.",
+      "TRANSACTION_NOT_FOUND": "Ce paiement est introuvable.",
+      "INVALID_ORDER_NUMBER": "Ce numéro de paiement est incomplet."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

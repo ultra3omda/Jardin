@@ -159,7 +159,13 @@
       "VARIANCE_NOTE_REQUIRED": "The amount counted is not the one expected: say why in the note.",
       "SUPPLIER_NOT_FOUND": "This supplier cannot be found. It may have been deleted.",
       "EXPENSE_NOT_FOUND": "This expense cannot be found. It may have been deleted.",
-      "EXPENSE_LOCKED_BY_CLOSURE": "This expense is in a cash desk that is already closed: it can no longer be deleted."
+      "EXPENSE_LOCKED_BY_CLOSURE": "This expense is in a cash desk that is already closed: it can no longer be deleted.",
+      "PAYMENTS_NOT_CONFIGURED": "Online payment is not open yet. Contact Klasso support.",
+      "PAYMENT_GATEWAY_FAILED": "The bank is not answering at the moment. Try again in a few minutes.",
+      "PLAN_NOT_FOUND": "This subscription plan is no longer available.",
+      "PLAN_STUDENT_LIMIT_EXCEEDED": "This plan does not cover all your students. Choose a larger one.",
+      "TRANSACTION_NOT_FOUND": "This payment could not be found.",
+      "INVALID_ORDER_NUMBER": "This payment number is incomplete."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

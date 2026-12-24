@@ -74,6 +74,7 @@ const GROUPS: [beginning: string, label: string][] = [
   ['demo.', 'Démonstration'],
   ['onboarding.', 'Établissement'],
   ['school_contact.', "Coordonnées de l'établissement"],
+  ['subscription.', 'Abonnement Klasso'],
   ['ops.', 'Interventions de Klasso'],
 ];
 
@@ -200,6 +201,8 @@ const NAMES: Record<string, string> = {
 
   'onboarding.completed': "Fiche de l'école remplie",
   'school_contact.updated': "Coordonnées de l'établissement modifiées",
+  'subscription.checkout_started': "Paiement de l'abonnement commencé",
+  'subscription.activated': 'Abonnement payé et activé',
   'ops.tenant_admin.password_set': 'Mot de passe de la direction remplacé',
   'ops.import.completed': 'Données reprises par Klasso',
 };
