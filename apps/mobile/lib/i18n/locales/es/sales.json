@@ -27,7 +27,6 @@
     "notLoaded": "No se ha podido cargar la organización.",
     "unknown": "Este centro no existe o ya no existe.",
     "openContract": "Abrir el contrato firmado",
-    "contractOnWebsite": "El contrato firmado se abre desde el sitio web.",
     "notTheirs": "Otra persona se ocupa de este centro.",
     "noContract": "No se encuentra este contrato."
   },

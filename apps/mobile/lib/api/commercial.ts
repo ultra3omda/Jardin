@@ -1,7 +1,7 @@
-import { Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
+import { openInBrowser } from './documents';
 
 /**
  * Pipeline commercial (rôle COMMERCIAL / SUPER_ADMIN). Miroir mobile de
@@ -113,16 +113,10 @@ export function useCreateOrganization() {
   });
 }
 
-/** Whether a contract can be opened: only from the app opened in a browser, for now. */
-export const canOpenContract = (): boolean => Platform.OS === 'web';
-
 /** Opens the last contract of a school, a private PDF, at an address that works for a while. */
 export async function openContractPdf(id: string): Promise<void> {
-  if (!canOpenContract()) return;
   const { url } = await fetchApi<{ url: string; fileName: string }>(
     `/api/commercial/organizations/${encodeURIComponent(id)}/contract`,
   );
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w: any = globalThis;
-  w.open(url, '_blank', 'noopener,noreferrer');
+  await openInBrowser(url);
 }

@@ -27,7 +27,6 @@
     "notLoaded": "The organisation could not be loaded.",
     "unknown": "This school does not exist, or no longer does.",
     "openContract": "Open the signed contract",
-    "contractOnWebsite": "The signed contract is opened from the website.",
     "notTheirs": "Someone else looks after this school.",
     "noContract": "This contract cannot be found."
   },

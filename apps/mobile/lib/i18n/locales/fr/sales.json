@@ -27,7 +27,6 @@
     "notLoaded": "Impossible de charger l'organisation.",
     "unknown": "Cet établissement n'existe pas ou n'existe plus.",
     "openContract": "Ouvrir le contrat signé",
-    "contractOnWebsite": "Le contrat signé s'ouvre depuis le site web.",
     "notTheirs": "Cet établissement est suivi par quelqu'un d'autre.",
     "noContract": "Ce contrat est introuvable."
   },
