@@ -195,10 +195,11 @@ describe('a new school in Arabic', () => {
 });
 
 describe('the headers', () => {
+  // The list has none, but an iPhone writes its title next to the arrow that leads back to it.
   it.each([
-    ['ar', ['مؤسسة جديدة', 'المؤسسة']],
-    ['en', ['New organisation', 'Organisation']],
-    ['es', ['Nueva organización', 'Organización']],
+    ['ar', ['المؤسسات', 'مؤسسة جديدة', 'المؤسسة']],
+    ['en', ['Organisations', 'New organisation', 'Organisation']],
+    ['es', ['Organizaciones', 'Nueva organización', 'Organización']],
   ])('of the pages are written in the language of the reader (%s)', async (language, titles) => {
     const screen = await openIn(language, <CommercialLayout />);
 
