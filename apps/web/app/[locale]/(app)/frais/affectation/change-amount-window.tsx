@@ -44,6 +44,7 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
       }
       onClose={onClose}
       dismissible={false}
+      isBusy={isPending}
     >
       <form noValidate onSubmit={save} className="space-y-4">
         <Controller

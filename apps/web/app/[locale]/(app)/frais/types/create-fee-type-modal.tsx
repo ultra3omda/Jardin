@@ -79,6 +79,7 @@ export function FeeTypeWindow({ fee, onClose }: Props) {
       title={fee ? tCommon('editNamed', { name: fee.name }) : t('new')}
       onClose={onClose}
       dismissible={false}
+      isBusy={isPending}
     >
       <form noValidate onSubmit={save} className="space-y-4">
         <NameAndAmount form={form} isKnown={fee !== undefined} />

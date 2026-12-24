@@ -35,14 +35,14 @@ export function OpenSessionModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Modal open title={t('open')} onClose={onClose} dismissible={false}>
+    <Modal open title={t('open')} onClose={onClose} dismissible={false} isBusy={open.isPending}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <AmountField name="openingFloat" label={t('float')} hint={t('floatHint')} required />
           <LongTextField name="notes" label={t('note')} maxLength={LONGEST_NOTE} />
           <WriteFailed what={t('notOpened')} maybe={t('maybeOpened')} error={open.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={open.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={open.isPending}>

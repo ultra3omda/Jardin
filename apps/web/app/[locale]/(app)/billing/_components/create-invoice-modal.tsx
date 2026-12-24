@@ -75,6 +75,7 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
       description={t('newText')}
       onClose={onClose}
       dismissible={false}
+      isBusy={create.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
@@ -96,7 +97,7 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
           />
           <WriteFailed what={t('notCreated')} maybe={t('maybeCreated')} error={create.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={create.isPending}>

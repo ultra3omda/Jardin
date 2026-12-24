@@ -46,6 +46,7 @@ export function UndoPaymentModal({ invoice, payment, onClose }: Props) {
       description={payment.isInTill ? t('undoCashText') : t('undoText')}
       onClose={onClose}
       dismissible={false}
+      isBusy={undo.isPending}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
@@ -59,7 +60,7 @@ export function UndoPaymentModal({ invoice, payment, onClose }: Props) {
           />
           <NotSaved what={t('notUndone')} error={undo.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={undo.isPending}>
               {tCommon('back')}
             </Button>
             <Button type="submit" variant="destructive" disabled={undo.isPending}>

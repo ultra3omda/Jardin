@@ -55,7 +55,14 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Modal open size="lg" title={t('new')} onClose={onClose} dismissible={false}>
+    <Modal
+      open
+      size="lg"
+      title={t('new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={create.isPending}
+    >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <ExpenseDetailFields today={today}>
@@ -74,7 +81,7 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
           </ExpenseDetailFields>
           <WriteFailed what={t('notRecorded')} maybe={t('maybeRecorded')} error={create.error} />
           <ModalActions>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
               {tCommon('cancel')}
             </Button>
             <Button type="submit" disabled={create.isPending}>
