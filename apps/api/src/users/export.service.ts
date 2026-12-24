@@ -75,7 +75,8 @@ export class ExportService {
       {
         action: 'users.export_generated',
         resource: 'user',
-        metadata: Object.fromEntries(counts),
+        // Under one name: how much left matters after a leak, not in the journal of a school.
+        metadata: { contents: Object.fromEntries(counts) },
       },
       { id: userId, tenantId },
       meta,

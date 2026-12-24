@@ -217,7 +217,9 @@ describe('The export of one’s own data (e2e)', () => {
 
     const [trace] = await harness.traces(school, 'users.export_generated');
     expect(trace).toMatchObject({ userId: parent.user.id, resource: 'user' });
-    expect(trace?.metadata).toMatchObject({ messagesSent: 1, invoices: 1, payslips: 0 });
+    expect(trace?.metadata).toMatchObject({
+      contents: { messagesSent: 1, invoices: 1, payslips: 0 },
+    });
     expect(JSON.stringify(trace?.metadata)).not.toContain('Bonjour');
   });
 
