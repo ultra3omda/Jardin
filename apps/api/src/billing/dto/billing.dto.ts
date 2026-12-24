@@ -90,31 +90,6 @@ export class UpdateInvoiceDto {
   notes?: string;
 }
 
-export class RecordPaymentDto {
-  @ApiProperty({ example: 175.0, minimum: 0.001 })
-  @IsNumber()
-  @Min(0.001)
-  amount!: number;
-
-  @ApiProperty({ example: 'cash', description: 'cash | bank_transfer | stripe | konnect' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(50)
-  method!: string;
-
-  @ApiPropertyOptional({ example: 'CHQ-2025-001' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  reference?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-}
-
 // ───── Response DTOs ─────
 
 export class InvoiceItemResponseDto {
@@ -134,6 +109,14 @@ export class PaymentResponseDto {
   @ApiPropertyOptional() reference?: string | null;
   @ApiPropertyOptional() notes?: string | null;
   @ApiProperty() paidAt!: Date;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'On one invoice, for the direction. Unknown for what was recorded long ago',
+  })
+  recordedByName?: string | null;
+  @ApiPropertyOptional({ description: 'On one invoice: whether this cash went into a till' })
+  isInTill?: boolean;
 }
 
 export class InvoiceResponseDto {

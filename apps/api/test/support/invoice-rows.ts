@@ -1,4 +1,5 @@
 /** Invoices and payments written straight into the test database, as they may be found there. */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { type Invoice, type Prisma, type Tenant } from '@prisma/client';
 
@@ -32,4 +33,40 @@ export function addInvoice(
       ...data,
     },
   });
+}
+
+/** A fee of one instalment, billed by `invoice`. */
+export async function addInstalment(
+  { prisma }: SchoolHarness,
+  { id: invoiceId, tenantId, studentId }: Invoice,
+  amount: number,
+): Promise<{ assignmentId: string; installmentId: string }> {
+  if (!studentId) throw new Error('An instalment belongs to a pupil');
+  const schoolYear = currentSchoolYear();
+  const [feeTypeId, assignmentId, installmentId] = [createId(), createId(), createId()];
+  await prisma.feeType.create({
+    data: {
+      id: feeTypeId,
+      tenantId,
+      name: 'Scolarité',
+      category: 'STANDARD',
+      schoolYear,
+      defaultAmount: amount,
+    },
+  });
+  await prisma.feeAssignment.create({
+    data: { id: assignmentId, tenantId, studentId, feeTypeId, schoolYear, totalAmount: amount },
+  });
+  await prisma.feeInstallment.create({
+    data: {
+      id: installmentId,
+      tenantId,
+      assignmentId,
+      label: 'Tranche 1',
+      dueDate: new Date(FAR_AHEAD),
+      amount,
+      invoiceId,
+    },
+  });
+  return { assignmentId, installmentId };
 }

@@ -60,6 +60,8 @@ const GROUPS: [beginning: string, label: string][] = [
   ['visitor_log.', 'Visiteurs'],
   ['announcement.', 'Annonces'],
   ['appointment.', 'Rendez-vous'],
+  ['invoice.', 'Factures'],
+  ['payment.', 'Paiements'],
   ['contract.', 'Contrats'],
   ['leave.', 'Congés'],
   ['payslip.', 'Fiches de paie'],
@@ -137,6 +139,9 @@ const NAMES: Record<string, string> = {
   'appointment.cancelled': 'Rendez-vous annulé',
   'appointment.completed': 'Rendez-vous tenu',
   'appointment.missed': 'Rendez-vous manqué',
+
+  'payment.recorded': 'Paiement enregistré',
+  'payment.reversed': 'Paiement annulé',
 
   'contract.created': 'Contrat ajouté',
   'contract.updated': 'Contrat modifié',

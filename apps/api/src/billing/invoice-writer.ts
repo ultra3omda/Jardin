@@ -3,12 +3,9 @@ import { createId } from '@paralleldrive/cuid2';
 import { InvoiceStatus, Prisma } from '@prisma/client';
 
 import { todayAt } from '../attendance/classroom/school-clock';
+import { HIGHEST_AMOUNT, MILLIMES } from '../common/validation/is-amount';
 import { takeInvoiceNumbers } from './invoice-number';
 import { INVOICE_DETAIL, type InvoiceWithDetail } from './invoice-response';
-
-/** What the columns of amounts can hold: ten figures, three of them after the point. */
-export const HIGHEST_AMOUNT = 9_999_999.999;
-const MILLIMES = 3;
 
 export interface NewInvoiceLine {
   label: string;

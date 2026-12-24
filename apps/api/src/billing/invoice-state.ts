@@ -26,14 +26,25 @@ const NOTHING = new Prisma.Decimal(0);
 export const receivedOn = (payments: Payments): Prisma.Decimal =>
   payments.reduce((sum, { amount }) => sum.add(amount), NOTHING);
 
-/** The state that payments give to an invoice: what is stored each time one of them changes. */
-export function statusFromPayments(
+/** The state that payments give to an invoice. */
+function statusFromPayments(
   amount: Prisma.Decimal,
   payments: Payments,
 ): Exclude<InvoiceState['status'], 'CANCELLED'> {
   const received = receivedOn(payments);
   if (received.gte(amount)) return InvoiceStatus.PAID;
   return received.gt(0) ? InvoiceStatus.PARTIAL : InvoiceStatus.PENDING;
+}
+
+/** What is stored on an invoice once its payments have changed: it is paid on the day of the last. */
+export function settlementOf(
+  amount: Prisma.Decimal,
+  payments: readonly { amount: Prisma.Decimal; paidAt: Date }[],
+): { status: ReturnType<typeof statusFromPayments>; paidAt: Date | null } {
+  const status = statusFromPayments(amount, payments);
+  if (status !== InvoiceStatus.PAID || payments.length === 0) return { status, paidAt: null };
+  const last = Math.max(...payments.map(({ paidAt }) => paidAt.getTime()));
+  return { status, paidAt: new Date(last) };
 }
 
 /**

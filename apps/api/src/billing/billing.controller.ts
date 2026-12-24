@@ -9,32 +9,38 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   BillingDashboardStatsDto,
   CreateInvoiceDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
-  RecordPaymentDto,
   UpdateInvoiceDto,
 } from './dto/billing.dto';
 import { InvoiceQueryDto } from './dto/invoice-query.dto';
+import { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { BillingService } from './billing.service';
+import { InvoicePaymentsService } from './invoice-payments.service';
 
 /** V8 — Billing / Invoices & Payments (SCHOOL_ADMIN). */
 @ApiTags('billing')
 @ApiBearerAuth()
 @Controller('billing')
 export class BillingController {
-  constructor(private readonly service: BillingService) {}
+  constructor(
+    private readonly service: BillingService,
+    private readonly payments: InvoicePaymentsService,
+  ) {}
 
   // NOTE: /stats must be declared BEFORE /:id routes to avoid NestJS routing ambiguity.
 
@@ -131,13 +137,37 @@ export class BillingController {
   @Post('invoices/:id/payments')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Record a payment — auto-updates invoice status (PARTIAL / PAID)' })
+  @ApiOperation({
+    summary: 'Record a payment',
+    description:
+      'Cash enters the open till. Answers 409 when the invoice is settled or cancelled, or when the same payment was recorded within ten seconds.',
+  })
   @ApiResponse({ status: 201, type: InvoiceResponseDto })
   recordPayment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') invoiceId: string,
     @Body() dto: RecordPaymentDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.recordPayment(user.tenantId!, invoiceId, dto);
+    return this.payments.record(user, invoiceId, dto, getRequestMeta(req));
+  }
+
+  @Post('invoices/:id/payments/:paymentId/reversal')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({
+    summary: 'Undo a payment entered by mistake',
+    description:
+      'The invoice, its instalments and the till follow. Answers 409 when its cash is in a closed till and none is open.',
+  })
+  @ApiResponse({ status: 200, type: InvoiceResponseDto })
+  reversePayment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') invoiceId: string,
+    @Param('paymentId') paymentId: string,
+    @Body() dto: ReversePaymentDto,
+    @Req() req: Request,
+  ): Promise<InvoiceResponseDto> {
+    return this.payments.reverse(user, invoiceId, paymentId, dto, getRequestMeta(req));
   }
 }

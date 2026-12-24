@@ -74,7 +74,7 @@
       "ALREADY_ISSUED": "Cette fiche de paie est déjà émise.",
       "CANNOT_REVIEW_OWN_LEAVE": "Vous ne pouvez pas traiter votre propre demande de congé.",
       "ONLY_PENDING_CANCELLABLE": "Seule une demande en attente peut être annulée.",
-      "INVOICE_CANCELLED": "Cette facture est annulée : aucun paiement ne peut y être enregistré.",
+      "INVOICE_CANCELLED": "Cette facture est annulée : elle ne peut plus changer.",
       "INVOICE_ITEMS_REQUIRED": "Ajoutez au moins une ligne à la facture.",
       "CASH_SESSION_ALREADY_OPEN": "Une caisse est déjà ouverte. Clôturez-la avant d'en ouvrir une autre.",
       "ALREADY_INVOICED": "Cette échéance est déjà facturée.",
@@ -143,7 +143,16 @@
       "ORGANIZATION_NOT_OWNED": "Cet établissement est suivi par quelqu'un d'autre.",
       "CONTRACT_FILE_UNKNOWN": "Le fichier du contrat n'a pas été reçu. Choisissez-le et envoyez-le à nouveau.",
       "CONTRACT_NOT_FOUND": "Ce contrat est introuvable.",
-      "IMPORT_BUSY": "Un autre fichier est en cours de lecture. Réessayez dans une minute."
+      "IMPORT_BUSY": "Un autre fichier est en cours de lecture. Réessayez dans une minute.",
+      "INVOICE_NOT_FOUND": "Cette facture est introuvable.",
+      "INVOICE_AMOUNT_TOO_HIGH": "Le total d'une facture ne peut pas atteindre 10 millions de dinars.",
+      "INVOICE_ALREADY_PAID": "Cette facture est déjà réglée.",
+      "PAYMENT_EXCEEDS_BALANCE": "Ce montant dépasse ce qu'il reste à payer sur cette facture.",
+      "DUPLICATE_PAYMENT": "Ce paiement vient d'être enregistré. Pour en ajouter un autre du même montant, attendez quelques secondes.",
+      "CHEQUE_REFERENCE_REQUIRED": "Indiquez le numéro du chèque.",
+      "PAYMENT_DATE_IN_FUTURE": "La date du paiement ne peut pas être dans le futur.",
+      "PAYMENT_NOT_FOUND": "Ce paiement est introuvable. Il a peut-être déjà été annulé.",
+      "NO_OPEN_TILL": "Ces espèces sont dans une caisse déjà clôturée. Ouvrez une caisse : elles en sortiront."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

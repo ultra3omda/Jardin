@@ -127,6 +127,7 @@ export * from './calendar';
 // ============================================================================
 
 export * from './money';
+export * from './payment-methods';
 
 // ============================================================================
 // Journal : les réponses habituelles, telles qu'elles sont enregistrées

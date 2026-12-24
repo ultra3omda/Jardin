@@ -1,7 +1,7 @@
 import { InvoiceStatus, Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
-import { type InvoiceFacts, invoiceStateOf, statusFromPayments } from './invoice-state';
+import { type InvoiceFacts, invoiceStateOf, settlementOf } from './invoice-state';
 
 const DUE = '2026-10-05';
 const THE_DAY_AFTER = '2026-10-06';
@@ -107,14 +107,23 @@ describe('invoiceStateOf', () => {
   });
 });
 
-describe('statusFromPayments', () => {
-  it.each([
-    [[], 'PENDING'],
-    [[0.001], 'PARTIAL'],
-    [[50, 49.999], 'PARTIAL'],
-    [[50, 50], 'PAID'],
-  ])('after %j on 100, the invoice is %s', (paid, expected) => {
-    const payments = paid.map((amount) => ({ amount: dec(amount) }));
-    expect(statusFromPayments(dec(100), payments)).toBe(expected);
+describe('settlementOf', () => {
+  const settlement = (...paid: [amount: number, day: string][]) =>
+    settlementOf(
+      dec(100),
+      paid.map(([amount, day]) => ({ amount: dec(amount), paidAt: new Date(day) })),
+    );
+
+  it('is not settled one millime short', () => {
+    expect(settlement()).toEqual({ status: 'PENDING', paidAt: null });
+    expect(settlement([0.001, DUE])).toEqual({ status: 'PARTIAL', paidAt: null });
+    expect(settlement([50, DUE], [49.999, DUE])).toEqual({ status: 'PARTIAL', paidAt: null });
+  });
+
+  it('is settled on the day of the last payment, in whatever order they were entered', () => {
+    expect(settlement([50, THE_DAY_AFTER], [50, DUE])).toEqual({
+      status: 'PAID',
+      paidAt: new Date(THE_DAY_AFTER),
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { InvoiceItem, Payment, Prisma } from '@prisma/client';
 
+import { namesOf } from '../common/people/names-of';
 import type {
   InvoiceItemResponseDto,
   InvoiceResponseDto,
@@ -10,24 +11,28 @@ import { invoiceStateOf } from './invoice-state';
 /** What every answer about an invoice is made from. */
 export const INVOICE_DETAIL = {
   items: true,
-  payments: { orderBy: [{ paidAt: 'asc' }, { id: 'asc' }] },
+  payments: {
+    orderBy: [{ paidAt: 'asc' }, { recordedAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+  },
   student: { select: { firstName: true, lastName: true, class: { select: { name: true } } } },
 } satisfies Prisma.InvoiceInclude;
 
 export type InvoiceWithDetail = Prisma.InvoiceGetPayload<{ include: typeof INVOICE_DETAIL }>;
 
+export const studentNameOf = ({ student }: Pick<InvoiceWithDetail, 'student'>): string | null =>
+  student && `${student.firstName} ${student.lastName}`.trim();
+
 /** An invoice as every screen reads it: amounts are numbers, to the millime. */
 export function toInvoiceResponse(invoice: InvoiceWithDetail, today: string): InvoiceResponseDto {
-  const { student } = invoice;
   const { status, paidAmount, balance, isOverdue } = invoiceStateOf(invoice, today);
   return {
     id: invoice.id,
     tenantId: invoice.tenantId,
     number: invoice.number,
     studentId: invoice.studentId,
-    studentName: student && `${student.firstName} ${student.lastName}`.trim(),
+    studentName: studentNameOf(invoice),
     // The `classroom` text of a pupil who left keeps the name of a class of the past.
-    className: student?.class?.name ?? null,
+    className: invoice.student?.class?.name ?? null,
     title: invoice.title,
     amount: invoice.amount.toNumber(),
     paidAmount: paidAmount.toNumber(),
@@ -42,6 +47,30 @@ export function toInvoiceResponse(invoice: InvoiceWithDetail, today: string): In
     updatedAt: invoice.updatedAt,
     items: invoice.items.map(toItemResponse),
     payments: invoice.payments.map(toPaymentResponse),
+  };
+}
+
+/**
+ * One invoice as the direction opens it: who recorded each payment, and which
+ * cash went into a till. A list, and the page of a parent, do without them.
+ */
+export async function toInvoiceDetail(
+  db: Pick<Prisma.TransactionClient, 'user'>,
+  invoice: InvoiceWithDetail,
+  today: string,
+): Promise<InvoiceResponseDto> {
+  const recorders = await namesOf(
+    db,
+    invoice.tenantId,
+    invoice.payments.map(({ recordedById }) => recordedById),
+  );
+  return {
+    ...toInvoiceResponse(invoice, today),
+    payments: invoice.payments.map((payment) => ({
+      ...toPaymentResponse(payment),
+      recordedByName: recorders.get(payment.recordedById ?? '') ?? null,
+      isInTill: payment.cashSessionId !== null,
+    })),
   };
 }
 

@@ -97,20 +97,11 @@ function buildPrismaMock() {
       findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone: 'Africa/Tunis' }),
     },
     payment: {
-      create: vi.fn(),
-      update: vi.fn(),
       aggregate: vi.fn(),
     },
-    // G1 — caisse : par défaut aucune session ouverte (le chemin cash est un no-op)
     // Invoices made by hand; those of an instalment: test/fee-invoices.e2e-spec.ts.
     feeInstallment: {
       findMany: vi.fn().mockResolvedValue([]),
-    },
-    cashRegisterSession: {
-      findFirst: vi.fn().mockResolvedValue(null),
-    },
-    cashMovement: {
-      create: vi.fn(),
     },
   };
 }
@@ -273,134 +264,6 @@ describe('BillingService', () => {
       await expect(
         service.create(TENANT_A, { ...baseDto, studentId: 'stu_unknown' }),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  // ─── recordPayment ─────────────────────────────────────────────────────────
-
-  describe('recordPayment', () => {
-    it('sets status to PARTIAL when payment covers less than invoice amount', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(
-        makeInvoice({ amount: dec(350), payments: [] }),
-      );
-
-      const updatedInv = makeInvoice({
-        status: InvoiceStatus.PARTIAL,
-        payments: [makePayment(175)],
-      });
-
-      prisma.$transaction.mockImplementationOnce(
-        async (fn: (tx: any) => Promise<any>) => fn(prisma),
-      );
-      prisma.payment.create.mockResolvedValueOnce({});
-      prisma.invoice.update.mockResolvedValueOnce(updatedInv);
-
-      const result = await service.recordPayment(TENANT_A, 'inv_1', {
-        amount: 175,
-        method: 'cash',
-      });
-
-      expect(result.status).toBe(InvoiceStatus.PARTIAL);
-      expect(prisma.invoice.update.mock.calls[0][0].data.status).toBe(InvoiceStatus.PARTIAL);
-    });
-
-    it('G1 — paiement cash sans session ouverte : aucun mouvement de caisse', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(makeInvoice({ amount: dec(350), payments: [] }));
-      prisma.$transaction.mockImplementationOnce(async (fn: (tx: any) => Promise<any>) => fn(prisma));
-      prisma.payment.create.mockResolvedValueOnce({});
-      prisma.invoice.update.mockResolvedValueOnce(makeInvoice({ status: InvoiceStatus.PARTIAL }));
-
-      await service.recordPayment(TENANT_A, 'inv_1', { amount: 175, method: 'cash' });
-
-      expect(prisma.cashMovement.create).not.toHaveBeenCalled();
-    });
-
-    it('G1 — paiement cash avec session ouverte : 1 mouvement INCOME + payment rattaché', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(makeInvoice({ amount: dec(350), payments: [] }));
-      prisma.$transaction.mockImplementationOnce(async (fn: (tx: any) => Promise<any>) => fn(prisma));
-      prisma.payment.create.mockResolvedValueOnce({});
-      prisma.cashRegisterSession.findFirst.mockResolvedValueOnce({ id: 'sess_1', openedById: 'user_1' });
-      prisma.invoice.update.mockResolvedValueOnce(makeInvoice({ status: InvoiceStatus.PARTIAL }));
-
-      await service.recordPayment(TENANT_A, 'inv_1', { amount: 175, method: 'cash' });
-
-      expect(prisma.cashMovement.create).toHaveBeenCalledTimes(1);
-      const mv = prisma.cashMovement.create.mock.calls[0][0].data;
-      expect(mv.kind).toBe('INCOME');
-      expect(mv.sessionId).toBe('sess_1');
-      expect(mv.createdById).toBe('user_1');
-      expect(prisma.payment.update).toHaveBeenCalledTimes(1);
-    });
-
-    it('sets status to PAID and stamps paidAt when payment covers full amount', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(
-        makeInvoice({ amount: dec(350), payments: [] }),
-      );
-
-      const paidAt = new Date();
-      const updatedInv = makeInvoice({
-        status: InvoiceStatus.PAID,
-        paidAt,
-        payments: [makePayment(350)],
-      });
-
-      prisma.$transaction.mockImplementationOnce(
-        async (fn: (tx: any) => Promise<any>) => fn(prisma),
-      );
-      prisma.payment.create.mockResolvedValueOnce({});
-      prisma.invoice.update.mockResolvedValueOnce(updatedInv);
-
-      const result = await service.recordPayment(TENANT_A, 'inv_1', {
-        amount: 350,
-        method: 'bank_transfer',
-      });
-
-      expect(result.status).toBe(InvoiceStatus.PAID);
-      expect(result.paidAt).not.toBeNull();
-      expect(prisma.invoice.update.mock.calls[0][0].data.status).toBe(InvoiceStatus.PAID);
-    });
-
-    it('accumulates prior payments — stays PARTIAL when total still below amount', async () => {
-      // Existing: 100, new: 100, total: 200 < 350 → PARTIAL
-      prisma.invoice.findFirst.mockResolvedValueOnce(
-        makeInvoice({ amount: dec(350), payments: [makePayment(100)] }),
-      );
-
-      prisma.$transaction.mockImplementationOnce(
-        async (fn: (tx: any) => Promise<any>) => fn(prisma),
-      );
-      prisma.payment.create.mockResolvedValueOnce({});
-      prisma.invoice.update.mockResolvedValueOnce(
-        makeInvoice({
-          status: InvoiceStatus.PARTIAL,
-          payments: [makePayment(100), makePayment(100, 'pay_1')],
-        }),
-      );
-
-      const result = await service.recordPayment(TENANT_A, 'inv_1', {
-        amount: 100,
-        method: 'cash',
-      });
-
-      expect(result.status).toBe(InvoiceStatus.PARTIAL);
-    });
-
-    it('throws NotFoundException when invoice belongs to a different tenant', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(null);
-
-      await expect(
-        service.recordPayment(TENANT_B, 'inv_1', { amount: 175, method: 'cash' }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('throws BadRequestException when invoice is CANCELLED', async () => {
-      prisma.invoice.findFirst.mockResolvedValueOnce(
-        makeInvoice({ status: InvoiceStatus.CANCELLED }),
-      );
-
-      await expect(
-        service.recordPayment(TENANT_A, 'inv_1', { amount: 175, method: 'cash' }),
-      ).rejects.toThrow(BadRequestException);
     });
   });
 

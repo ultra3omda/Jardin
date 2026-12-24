@@ -4,8 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { createId } from '@paralleldrive/cuid2';
-import { InvoiceStatus, Prisma, UserRole } from '@prisma/client';
+import { InvoiceStatus, UserRole } from '@prisma/client';
 
 import { todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -17,7 +16,7 @@ import { syncInstallmentsWithInvoice, type InvoiceState } from './fees/installme
 import { InvoicePdfService } from './invoice-pdf.service';
 import { schoolFigures } from './invoice-figures';
 import { invoicesMatching } from './invoice-queries';
-import { INVOICE_DETAIL, toInvoiceResponse } from './invoice-response';
+import { INVOICE_DETAIL, toInvoiceDetail, toInvoiceResponse } from './invoice-response';
 import { createInvoice } from './invoice-writer';
 
 const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
@@ -41,7 +40,6 @@ import type {
   CreateInvoiceDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
-  RecordPaymentDto,
   UpdateInvoiceDto,
 } from './dto/billing.dto';
 import type { InvoiceQueryDto } from './dto/invoice-query.dto';
@@ -165,7 +163,7 @@ export class BillingService {
       include: INVOICE_DETAIL,
     });
     if (!invoice) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
-    return toInvoiceResponse(invoice, await todayAt(this.prisma, tenantId));
+    return toInvoiceDetail(this.prisma, invoice, await todayAt(this.prisma, tenantId));
   }
 
   // ───── Mutations ─────
@@ -233,93 +231,6 @@ export class BillingService {
           ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
           ...(paidAt !== undefined ? { paidAt } : {}),
         },
-        include: INVOICE_DETAIL,
-      });
-    });
-
-    return toInvoiceResponse(updated, await todayAt(this.prisma, tenantId));
-  }
-
-  async recordPayment(
-    tenantId: string,
-    invoiceId: string,
-    dto: RecordPaymentDto,
-  ): Promise<InvoiceResponseDto> {
-    const invoice = await this.prisma.invoice.findFirst({
-      where: { id: invoiceId, tenantId },
-      include: { payments: true },
-    });
-    if (!invoice) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
-
-    if (invoice.status === InvoiceStatus.CANCELLED) {
-      throw new BadRequestException({ code: 'INVOICE_CANCELLED' });
-    }
-
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const paymentId = createId();
-      await tx.payment.create({
-        data: {
-          id: paymentId,
-          invoiceId,
-          amount: new Prisma.Decimal(dto.amount),
-          method: dto.method,
-          reference: dto.reference ?? null,
-          notes: dto.notes ?? null,
-        },
-      });
-
-      // G1 — encaissement espèce rattaché à la session de caisse ouverte (si présente).
-      // Attribué à l'ouvreur de la caisse (recordPayment n'a pas l'utilisateur courant).
-      if (dto.method === 'cash') {
-        const session = await tx.cashRegisterSession.findFirst({
-          where: { tenantId, status: 'OPEN' },
-        });
-        if (session) {
-          await tx.cashMovement.create({
-            data: {
-              id: createId(),
-              tenantId,
-              sessionId: session.id,
-              kind: 'INCOME',
-              amount: new Prisma.Decimal(dto.amount),
-              label: 'Encaissement facture',
-              paymentId,
-              createdById: session.openedById,
-            },
-          });
-          await tx.payment.update({
-            where: { id: paymentId },
-            data: { cashSessionId: session.id },
-          });
-        }
-      }
-
-      // Recalculate total paid (existing payments + new payment)
-      const existingPaidSum = invoice.payments.reduce(
-        (sum, p) => sum.add(p.amount),
-        new Prisma.Decimal(0),
-      );
-      const newTotalPaid = existingPaidSum.add(new Prisma.Decimal(dto.amount));
-      const invoiceAmount = invoice.amount;
-
-      let newStatus: InvoiceStatus;
-      let paidAt: Date | null = invoice.paidAt;
-
-      if (newTotalPaid.greaterThanOrEqualTo(invoiceAmount)) {
-        newStatus = InvoiceStatus.PAID;
-        paidAt = paidAt ?? new Date();
-      } else {
-        newStatus = InvoiceStatus.PARTIAL;
-      }
-      await syncInstallmentsWithInvoice(tx, {
-        tenantId,
-        invoiceId,
-        state: INSTALLMENT_STATE[newStatus],
-      });
-
-      return tx.invoice.update({
-        where: { id: invoiceId },
-        data: { status: newStatus, paidAt },
         include: INVOICE_DETAIL,
       });
     });
