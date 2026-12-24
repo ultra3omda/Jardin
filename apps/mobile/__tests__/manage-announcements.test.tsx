@@ -61,7 +61,7 @@ it('publishes a new one for those chosen', async () => {
   await screen.type('Titre', ' Kermesse ');
   await screen.type('Message', 'Dans la cour, à 15 h.');
   await screen.press('Destinataires. Tous');
-  await screen.press('Parents');
+  await screen.press('Parents', 'radio');
   await screen.press('Publier');
 
   expect(api.callsTo('POST /api/announcements').map(({ body }) => body)).toEqual([

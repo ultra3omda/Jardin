@@ -208,7 +208,7 @@ describe('in Arabic, no French word is left', () => {
 
     await screen.type('النهاية', '11:00');
     await screen.press('المادة. اختر…');
-    await screen.press('حساب');
+    await screen.press('حساب', 'radio');
     await screen.press('إضافة الحصة');
     expect(screen.allByRole('button', 'مشاركة القاعة')).toHaveLength(1);
     expect(latinWordsOn(screen)).toEqual([]);

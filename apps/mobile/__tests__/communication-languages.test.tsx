@@ -326,13 +326,13 @@ describe('the appointments of a parent', () => {
 
     await screen.press('مع من. اختر شخصًا');
     expectArabic(screen, 'معلّم');
-    await screen.press('سامي الغربي');
+    await screen.press('سامي الغربي', 'radio');
     await screen.press(buttonStarting(screen, 'حجز 15:00 – 15:20'));
     expectArabic(screen, 'مع سامي الغربي', 'السبب', 'الطفل المعني', 'يطّلع عليها سامي الغربي');
 
     await screen.press('السبب. متابعة');
     expectArabic(screen, '20 دق');
-    await screen.press('متابعة');
+    await screen.press('متابعة', 'radio');
     await screen.press('حجز');
     expectArabic(screen, 'حُجز الموعد');
   });

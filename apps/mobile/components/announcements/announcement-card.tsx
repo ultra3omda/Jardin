@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import { isoDateIn } from '@ecole-saas/shared';
+import { OutsideLink } from '@/components/ui/outside-link';
 import { WrittenText } from '@/components/ui/written-text';
 import { isPlanned, type Announcement } from '@/lib/api/announcements';
 import { formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
@@ -93,9 +94,8 @@ function Detail({ children }: { children: string }) {
 function DocumentLink({ url, of }: { url: string; of: string }) {
   const { t } = useTranslation();
   return (
-    <Pressable
-      onPress={() => void Linking.openURL(url)}
-      accessibilityRole="link"
+    <OutsideLink
+      address={url}
       accessibilityLabel={t('announcements.openDocumentOf', { title: of })}
       hitSlop={8}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}
@@ -104,6 +104,6 @@ function DocumentLink({ url, of }: { url: string; of: string }) {
       <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ambre[700] }}>
         {t('announcements.openDocument')}
       </Text>
-    </Pressable>
+    </OutsideLink>
   );
 }

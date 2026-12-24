@@ -1,6 +1,6 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Choice, colors, radius } from '@klasso/ui-mobile';
 
 interface StatusChoiceProps {
   /** What a screen reader says: the pupil and the status. */
@@ -22,12 +22,12 @@ export function StatusChoice({
   onChoose,
 }: StatusChoiceProps) {
   return (
-    <Pressable
+    <Choice
+      role="radio"
+      isChosen={isChosen}
       onPress={onChoose}
       disabled={disabled}
-      accessibilityRole="radio"
       accessibilityLabel={name}
-      aria-checked={isChosen}
       style={{
         flex: 1,
         minHeight: 44,
@@ -48,6 +48,6 @@ export function StatusChoice({
       >
         {label}
       </Text>
-    </Pressable>
+    </Choice>
   );
 }

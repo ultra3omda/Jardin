@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import {
   submissionLabel,
   useRecordStatus,
@@ -41,9 +42,21 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
       }}
     >
       <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{studentName}</Text>
-      {inClass ? null : <Detail text={t('homework.leftClass')} />}
-      {feedback ? <Detail text={feedback} /> : null}
-      <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+      {inClass ? null : (
+        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
+          {t('homework.leftClass')}
+        </Text>
+      )}
+      {feedback ? (
+        <WrittenText style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
+          {feedback}
+        </WrittenText>
+      ) : null}
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={studentName}
+        style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}
+      >
         {STATUSES.map(({ value, color }) => (
           <StatusChoice
             key={value}
@@ -68,8 +81,4 @@ export function SubmissionCard({ homeworkId, submission }: SubmissionCardProps) 
       ) : null}
     </View>
   );
-}
-
-function Detail({ text }: { text: string }) {
-  return <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{text}</Text>;
 }

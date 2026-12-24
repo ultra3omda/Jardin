@@ -213,7 +213,7 @@ describe('an entry of the journal in Arabic', () => {
 
     await screen.press('التلميذ. اختر تلميذًا…');
     expectArabic(screen);
-    await screen.press('الطرابلسي لينا');
+    await screen.press('الطرابلسي لينا', 'radio');
     await screen.type('كلمة اليوم', 'يوم جميل.');
     await screen.press('حفظ');
     expectArabic(screen, 'لم تُحفظ التدوينة. سبب الرفض.');
@@ -322,7 +322,7 @@ describe('an observation in Arabic', () => {
     expectArabic(screen);
 
     await screen.press('التلميذ. اختر تلميذًا…');
-    await screen.press('الطرابلسي لينا');
+    await screen.press('الطرابلسي لينا', 'radio');
     await screen.type('العنوان', 'الألوان');
     await screen.type('الملاحظة', 'تعرفها كلها.');
     await screen.press('إنشاء');
@@ -366,9 +366,9 @@ describe('an incident in Arabic', () => {
     expectArabic(screen, 'أدخل الوصف');
 
     await screen.press('الخطورة. بسيطة');
-    await screen.press('رفت مؤقت');
+    await screen.press('رفت مؤقت', 'radio');
     await screen.press('التلميذ. اختر تلميذًا…');
-    await screen.press('الطرابلسي لينا');
+    await screen.press('الطرابلسي لينا', 'radio');
     await screen.type('التاريخ', '2026-10-15');
     await screen.type('الوصف', 'شجار');
     await screen.press('إبلاغ');

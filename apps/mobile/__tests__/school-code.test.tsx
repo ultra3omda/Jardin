@@ -56,7 +56,7 @@ it.each([
 });
 
 it('can be left without a code', async () => {
-  await screen.press('Se connecter sans code', 'link');
+  await screen.press('Se connecter sans code');
 
   expect(router.replace).toHaveBeenCalledWith(LOGIN_PAGE);
 });

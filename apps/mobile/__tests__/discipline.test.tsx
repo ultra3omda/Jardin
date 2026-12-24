@@ -96,7 +96,7 @@ describe('reporting an incident', () => {
   async function fill(screen: Screen) {
     await screen.press('Signaler un incident');
     await screen.press('Élève. Choisir un élève…');
-    await screen.press('Zouari Adam');
+    await screen.press('Zouari Adam', 'radio');
     await screen.type('Description', ' Il a caché le cartable de Lina. ');
   }
 

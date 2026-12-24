@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Choice, colors } from '@klasso/ui-mobile';
 import {
   clearSelection,
   isAllSelected,
@@ -71,12 +71,12 @@ export function StudentMultiSelect({
         {students.map((s) => {
           const checked = selected.has(s.id);
           return (
-            <Pressable
+            <Choice
               key={s.id}
+              role="checkbox"
+              isChosen={checked}
               onPress={() => onChange(selectionToArray(toggleStudent(selected, s.id)))}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
               accessibilityLabel={`${s.firstName} ${s.lastName}`}
             >
               <View
@@ -98,7 +98,7 @@ export function StudentMultiSelect({
               <Text style={{ fontSize: 14, color: colors.ink[900] }}>
                 {s.firstName} {s.lastName}
               </Text>
-            </Pressable>
+            </Choice>
           );
         })}
       </ScrollView>

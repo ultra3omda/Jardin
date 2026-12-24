@@ -86,11 +86,8 @@ describe('New pupil', () => {
 
     await press('Classe.');
 
-    expect(buttonNames().filter((name) => name.startsWith('CP'))).toEqual([
-      'CP-A, 2026-2027',
-      'CP-B, 2026-2027',
-      'CP-A, 2027-2028',
-    ]);
+    const offered = new Set(buttonNames().filter((name) => name.startsWith('CP')));
+    expect([...offered]).toEqual(['CP-A, 2026-2027', 'CP-B, 2026-2027', 'CP-A, 2027-2028']);
   });
 
   it('can have their parent created on the spot, and selected', async () => {

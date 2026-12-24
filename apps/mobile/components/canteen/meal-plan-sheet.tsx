@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, FormField, FormSheet, colors } from '@klasso/ui-mobile';
+import { Button, Choice, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import { MEALS_KEY } from '@/lib/api/canteen';
@@ -109,11 +109,11 @@ function RegimeChoice({
         {MEAL_REGIMES.map((regime) => {
           const isChosen = regime === value;
           return (
-            <Pressable
+            <Choice
               key={regime}
+              role="radio"
+              isChosen={isChosen}
               onPress={() => onChange(regime)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isChosen }}
               style={{
                 borderWidth: 1,
                 borderColor: isChosen ? colors.action : colors.line,
@@ -132,7 +132,7 @@ function RegimeChoice({
               >
                 {t(`canteen.regimes.${regime}`)}
               </Text>
-            </Pressable>
+            </Choice>
           );
         })}
       </View>

@@ -179,7 +179,7 @@ describe('the import of a list', () => {
       },
     });
     await screen.press('Liste à importer. Parents');
-    await screen.press('Cantine');
+    await screen.press('Cantine', 'radio');
 
     await screen.press('Modèle Excel');
 
@@ -210,7 +210,7 @@ describe('the import of a list', () => {
     expect(screen.shows("jusqu'à 2\u202f000 lignes")).toBe(true);
 
     await screen.press('Liste à importer. Parents');
-    await screen.press('Cantine');
+    await screen.press('Cantine', 'radio');
 
     expect(screen.allByRole('button', 'Importer 2 lignes')).toHaveLength(0);
     expect(screen.shows("jusqu'à 1\u202f000 lignes")).toBe(true);

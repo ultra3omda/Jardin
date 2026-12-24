@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { OutsideLink } from '@/components/ui/outside-link';
 import { WrittenText } from '@/components/ui/written-text';
 import { categoryOf, type Observation, type ObservationMedia } from '@/lib/api/observations';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
@@ -65,10 +66,9 @@ function MediaLinks({ observation: { title, media } }: { observation: Observatio
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
       {shown.map((one, index) => (
-        <Pressable
+        <OutsideLink
           key={one.id}
-          onPress={() => void Linking.openURL(one.url)}
-          accessibilityRole="link"
+          address={one.url}
           accessibilityLabel={t(one.kind === 'PHOTO' ? 'observations.photo' : 'observations.film', {
             number: index + 1,
             title,
@@ -84,7 +84,7 @@ function MediaLinks({ observation: { title, media } }: { observation: Observatio
           }}
         >
           <Thumbnail media={one} />
-        </Pressable>
+        </OutsideLink>
       ))}
     </View>
   );

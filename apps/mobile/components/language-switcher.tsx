@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
+import { Choice, colors, fonts, radius, useTheme } from '@klasso/ui-mobile';
 import { LANGUAGES, setAppLanguage, type AppLanguage } from '@/lib/i18n';
 
 /**
@@ -25,15 +25,15 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t('profile.language')} style={{ gap: 8 }}>
       {LANGUAGES.map((lang) => {
         const active = lang.code === current;
         return (
-          <Pressable
+          <Choice
             key={lang.code}
-            onPress={() => choose(lang.code)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
+            role="radio"
+            isChosen={active}
+            onPress={() => void choose(lang.code)}
             accessibilityLabel={lang.label}
             style={{
               flexDirection: 'row',
@@ -59,7 +59,7 @@ export function LanguageSwitcher() {
             {active ? (
               <Ionicons name="checkmark-circle" size={20} color={theme.primary} />
             ) : null}
-          </Pressable>
+          </Choice>
         );
       })}
     </View>

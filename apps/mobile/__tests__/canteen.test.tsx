@@ -174,7 +174,7 @@ describe('Meals of the day in the kitchen', () => {
       async (screen) => {
         await screen.press('Nouveau dossier');
         await screen.press('Élève. Choisir un élève…');
-        await screen.press('Trabelsi Lina');
+        await screen.press('Trabelsi Lina', 'radio');
         await screen.press('Enregistrer');
       },
     ],

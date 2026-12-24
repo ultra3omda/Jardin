@@ -96,8 +96,8 @@ describe('a parent', () => {
     const screen = await open();
 
     await screen.press('Période. Trimestre 2');
-    expect(screen.allByRole('button', 'Trimestre 3')).toHaveLength(0);
-    await screen.press('Trimestre 1');
+    expect(screen.allByRole('radio', 'Trimestre 3')).toHaveLength(0);
+    await screen.press('Trimestre 1', 'radio');
 
     expect(api.callsTo(MY_GRADES).map(({ query }) => query)).toEqual([{}, { gradePeriodId: 't1' }]);
     expect(screen.shows('CP-A · Trimestre 1 2026-2027')).toBe(true);

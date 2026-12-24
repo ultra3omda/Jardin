@@ -49,7 +49,7 @@ const openForm = () =>
   );
 const choose = async (screen: Screen, field: string, choice: string) => {
   await screen.press(field);
-  await screen.press(choice);
+  await screen.press(choice, 'radio');
 };
 
 beforeEach(async () => {
@@ -98,8 +98,8 @@ describe('a new evaluation', () => {
     await choose(screen, 'Classe. Choisir une classe…', 'CP-A (2025-2026)');
     await screen.press('Période. Trimestre 3 (2025-2026)');
 
-    expect(screen.allByRole('button', 'Trimestre 3 (2025-2026)')).toHaveLength(1);
-    expect(screen.allByRole('button', 'Trimestre 1')).toHaveLength(0);
+    expect(screen.allByRole('radio', 'Trimestre 3 (2025-2026)')).toHaveLength(1);
+    expect(screen.allByRole('radio', 'Trimestre 1')).toHaveLength(0);
   });
 
   it('goes in the next term once the one that runs is closed', async () => {
@@ -114,7 +114,8 @@ describe('a new evaluation', () => {
     expect(screen.allByRole('button', 'Classe. CP-A')).toHaveLength(1);
     expect(screen.allByRole('button', 'Période. Trimestre 3')).toHaveLength(1);
     await screen.press('Période. Trimestre 3');
-    expect(screen.allByRole('button', 'Trimestre 2')).toHaveLength(0);
+    expect(screen.allByRole('radio', 'Trimestre 3')).toHaveLength(1);
+    expect(screen.allByRole('radio', 'Trimestre 2')).toHaveLength(0);
   });
 
   it('warns about a date outside the term, without forbidding it', async () => {

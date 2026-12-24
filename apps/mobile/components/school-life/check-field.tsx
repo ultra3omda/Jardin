@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors } from '@klasso/ui-mobile';
+import { Choice, colors } from '@klasso/ui-mobile';
 
 interface CheckFieldProps {
   label: string;
@@ -16,11 +16,11 @@ const BOX_SIZE = 22;
 /** A box to tick in a form. */
 export function CheckField({ label, hint, isChecked, onChange }: CheckFieldProps) {
   return (
-    <Pressable
+    <Choice
+      role="checkbox"
+      isChosen={isChecked}
       onPress={() => onChange(!isChecked)}
-      accessibilityRole="checkbox"
       accessibilityLabel={label}
-      aria-checked={isChecked}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -47,6 +47,6 @@ export function CheckField({ label, hint, isChecked, onChange }: CheckFieldProps
         <Text style={{ fontSize: 15, color: colors.ink[900] }}>{label}</Text>
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>{hint}</Text>
       </View>
-    </Pressable>
+    </Choice>
   );
 }

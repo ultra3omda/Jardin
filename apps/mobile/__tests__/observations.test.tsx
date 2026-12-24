@@ -160,7 +160,7 @@ describe('the observations a parent reads', () => {
 describe('writing an observation', () => {
   async function fill(screen: Screen) {
     await screen.press('Élève. Choisir un élève…');
-    await screen.press('Ben Ali Lina');
+    await screen.press('Ben Ali Lina', 'radio');
     await screen.type('Titre', ' Compte jusqu’à dix ');
     await screen.type('Observation', 'Sans se tromper.');
   }

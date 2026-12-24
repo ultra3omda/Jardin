@@ -259,7 +259,7 @@ describe('in Arabic, no French word is left', () => {
     expect(latinWordsOn(screen)).toEqual([]);
 
     await screen.press('القسم. اختر قسمًا…');
-    await screen.press('القسم أ (2025-2026)');
+    await screen.press('القسم أ (2025-2026)', 'radio');
     expect(screen.shows('ليس لهذا القسم أي فترة مفتوحة.')).toBe(true);
     await screen.type('التاريخ', '2026-02-31');
     await screen.press('إنشاء');

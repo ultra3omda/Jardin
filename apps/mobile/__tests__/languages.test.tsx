@@ -65,7 +65,7 @@ describe('the profile', () => {
     const screen = await render(<ProfileScreen />);
     expect(screen.shows('Informations du compte')).toBe(true);
 
-    await screen.press('English');
+    await screen.press('English', 'radio');
 
     expect(screen.shows('Account details')).toBe(true);
     expect(screen.shows('Informations du compte')).toBe(false);

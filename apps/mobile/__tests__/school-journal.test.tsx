@@ -230,7 +230,7 @@ describe('the journal of the staff', () => {
 
     await screen.press('Ajouter une entrée');
     await screen.press('Élève. Choisir un élève…');
-    await screen.press('Ayari Aziz');
+    await screen.press('Ayari Aziz', 'radio');
 
     expect(screen.shows('Aziz Ayari a déjà une entrée ce jour-là : vous la complétez.')).toBe(true);
     expect(isChosen(screen, 'Repas : Tout mangé')).toBe(true);
@@ -249,7 +249,7 @@ describe('the journal of the staff', () => {
     const screen = await openJournal();
     await screen.press('Ajouter une entrée');
     await screen.press('Élève. Choisir un élève…');
-    await screen.press('Ayari Aziz');
+    await screen.press('Ayari Aziz', 'radio');
     await screen.type('Mot du jour', 'A bien joué.');
 
     await screen.press('Enregistrer');

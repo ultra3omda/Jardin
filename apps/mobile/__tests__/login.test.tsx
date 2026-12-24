@@ -138,7 +138,7 @@ describe('a school whose code was given on this device', () => {
     expect(screen.shows('Email ou mot de passe incorrect pour Les Jasmins.')).toBe(true);
 
     isKnown = true;
-    await screen.press(ELSEWHERE, 'link');
+    await screen.press(ELSEWHERE);
 
     const [, second] = api.callsTo(LOGIN);
     expect(second?.body).toEqual({ email: PARENT.email, password: 'un mot de passe' });
@@ -158,7 +158,7 @@ describe('a school whose code was given on this device', () => {
   it('is forgotten once another code is asked for', async () => {
     await openForSchool();
 
-    await screen.press('Changer de code établissement', 'link');
+    await screen.press('Changer de code établissement');
 
     expect(router.replace).toHaveBeenCalledWith('/(onboarding)/school-code');
     expect(await getSavedTenantSlug()).toBeNull();

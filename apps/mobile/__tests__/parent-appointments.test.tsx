@@ -71,7 +71,7 @@ it('shows the free times of the person chosen, and of nobody else', async () => 
   await screen.press('Avec qui. Choisissez une personne');
   expect(screen.shows('Enseignant')).toBe(true);
   expect(screen.shows('Direction')).toBe(true);
-  await screen.press('Sami Gharbi');
+  await screen.press('Sami Gharbi', 'radio');
 
   expect(screen.allByRole('button', FIRST_TIME)).toHaveLength(1);
   expect(screen.shows('16:00')).toBe(false);
@@ -85,9 +85,9 @@ it('books with a person, for a reason, about a child and with a word', async () 
   await screen.press(FIRST_TIME);
   expect(screen.shows('Sami Gharbi, jeudi 24 décembre 2026, 15:00 – 15:20')).toBe(true);
   await screen.press('Motif. Suivi scolaire');
-  await screen.press('Inscription');
+  await screen.press('Inscription', 'radio');
   await screen.press('Enfant concerné. Aucun en particulier');
-  await screen.press('Lina Ben Ali');
+  await screen.press('Lina Ben Ali', 'radio');
   await screen.type('Message', ' Elle a peur des contrôles. ');
   await screen.press('Réserver');
 

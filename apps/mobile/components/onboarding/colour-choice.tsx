@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, fonts, readableOn } from '@klasso/ui-mobile';
+import { Choice, colors, fonts, readableOn } from '@klasso/ui-mobile';
 
 /** Colours on which a name can be read; the settings of the school accept any other. */
 const COLOURS = {
@@ -42,11 +42,11 @@ export function ColourChoice({ value, onChange }: ColourChoiceProps) {
           const colour = COLOURS[name];
           const isChosen = colour === value;
           return (
-            <Pressable
+            <Choice
               key={name}
+              role="radio"
+              isChosen={isChosen}
               onPress={() => onChange(isChosen ? null : colour)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isChosen }}
               accessibilityLabel={t(`setup.colours.${name}`)}
               style={{
                 width: SIZE,
@@ -58,7 +58,7 @@ export function ColourChoice({ value, onChange }: ColourChoiceProps) {
               }}
             >
               {isChosen ? <Ionicons name="checkmark" size={24} color={readableOn(colour)} /> : null}
-            </Pressable>
+            </Choice>
           );
         })}
       </View>

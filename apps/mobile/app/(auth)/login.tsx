@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField, colors, fonts } from '@klasso/ui-mobile';
@@ -151,7 +151,7 @@ export default function LoginScreen() {
           />
           <TextLink
             label={t('auth.forgotPassword')}
-            onPress={() => void Linking.openURL(siteUrl('/forgot-password', i18n.language))}
+            address={siteUrl('/forgot-password', i18n.language)}
           />
 
           <DemoAccounts

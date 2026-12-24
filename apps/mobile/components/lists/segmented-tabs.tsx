@@ -1,6 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, radius } from '@klasso/ui-mobile';
+import { Choice, colors, radius } from '@klasso/ui-mobile';
 
 interface SegmentedTabsProps<T extends string> {
   tabs: readonly { value: T; label: string }[];
@@ -23,12 +23,11 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
       {tabs.map((tab) => {
         const isActive = tab.value === value;
         return (
-          <Pressable
+          <Choice
             key={tab.value}
+            role="tab"
+            isChosen={isActive}
             onPress={() => onChange(tab.value)}
-            accessibilityRole="tab"
-            // Rather than `accessibilityState`, which the web build ignores.
-            aria-selected={isActive}
             style={{
               flex: 1,
               paddingVertical: 8,
@@ -46,7 +45,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
             >
               {tab.label}
             </Text>
-          </Pressable>
+          </Choice>
         );
       })}
     </View>

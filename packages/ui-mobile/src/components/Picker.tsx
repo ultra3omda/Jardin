@@ -7,6 +7,7 @@ import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
 import { useUiTexts } from '../texts';
+import { Choice } from './Choice';
 
 export interface PickerOption {
   value: string;
@@ -172,6 +173,8 @@ export function Picker({
               data={filtered}
               keyExtractor={(o) => o.value}
               keyboardShouldPersistTaps="handled"
+              accessibilityRole="radiogroup"
+              accessibilityLabel={label}
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
               ListEmptyComponent={
                 <Text style={{ padding: 16, color: colors.muted, textAlign: 'center' }}>
@@ -181,9 +184,10 @@ export function Picker({
               renderItem={({ item }) => {
                 const isSel = item.value === value;
                 return (
-                  <Pressable
+                  <Choice
+                    role="radio"
+                    isChosen={isSel}
                     onPress={() => pick(item.value)}
-                    accessibilityRole="button"
                     accessibilityLabel={item.label}
                     style={{
                       flexDirection: 'row',
@@ -211,7 +215,7 @@ export function Picker({
                     {isSel ? (
                       <Ionicons name="checkmark-circle" size={20} color={colors.action} />
                     ) : null}
-                  </Pressable>
+                  </Choice>
                 );
               }}
             />

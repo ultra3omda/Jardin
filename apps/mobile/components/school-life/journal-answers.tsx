@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { MEAL_TEXTS, NAP_TEXTS, type UsualMeal, type UsualNap } from '@ecole-saas/shared';
-import { colors, radius } from '@klasso/ui-mobile';
+import { Choice, colors, radius } from '@klasso/ui-mobile';
 import type { ChildMood } from '@/lib/api/journal';
 import i18n from '@/lib/i18n';
 
@@ -73,18 +73,22 @@ export function UsualAnswers({
           {title}
         </Text>
       ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={name}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+      >
         {answers.map((answer) => {
           const isChosen = answer === value;
           const words = wordsOf(field, answer);
           return (
-            <Pressable
+            <Choice
               key={answer}
+              role="radio"
+              isChosen={isChosen}
               onPress={() => onChange(isChosen ? '' : answer)}
               disabled={disabled}
-              accessibilityRole="radio"
               accessibilityLabel={t('common.labelled', { label: name, value: words })}
-              aria-checked={isChosen}
               style={{
                 minHeight: 44,
                 paddingHorizontal: 14,
@@ -104,7 +108,7 @@ export function UsualAnswers({
               >
                 {words}
               </Text>
-            </Pressable>
+            </Choice>
           );
         })}
       </View>

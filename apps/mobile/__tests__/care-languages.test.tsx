@@ -218,7 +218,7 @@ describe('a menu in Arabic', () => {
     await screen.type('التاريخ', '2026-10-20');
     await screen.press('الأطباق. إضافة طبق…');
     expectArabic(screen, 'مسببات الحساسية غير مذكورة');
-    await screen.press('مرطبات');
+    await screen.press('مرطبات', 'radio');
     expect(screen.allByRole('button', 'إزالة مرطبات')).toHaveLength(1);
     await screen.press('إنشاء');
     expectArabic(screen, 'خطأ: سبب الرفض.');
@@ -282,7 +282,7 @@ describe('a health record in Arabic', () => {
     expectArabic(screen, 'اختر التلميذ');
 
     await screen.press('التلميذ. اختر تلميذًا…');
-    await screen.press('الطرابلسي آدم');
+    await screen.press('الطرابلسي آدم', 'radio');
     await screen.type('الحساسية', 'لوز');
     await screen.press('حفظ');
     expectArabic(screen, 'خطأ: سبب الرفض.');
@@ -318,9 +318,9 @@ describe('the safety registers in Arabic', () => {
     expectArabic(screen);
 
     await screen.press('النوع. تسلّل');
-    await screen.press('حريق');
+    await screen.press('حريق', 'radio');
     await screen.press('الخطورة. متوسطة');
-    await screen.press('عالية');
+    await screen.press('عالية', 'radio');
     await screen.type('التاريخ', '2026-10-15');
     await screen.type('الساعة', '10:00');
     await screen.type('الوصف', 'دخان.');
@@ -382,7 +382,7 @@ describe('the safety registers in Arabic', () => {
     });
     await screen.press('تمرين جديد');
     await screen.press('النوع. حريق');
-    await screen.press('زلزال');
+    await screen.press('زلزال', 'radio');
     await screen.press('حفظ');
 
     expectArabic(screen, 'خطأ: سبب الرفض.');

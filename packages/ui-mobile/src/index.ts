@@ -16,6 +16,7 @@ export { EmptyState } from './components/EmptyState';
 export { ErrorState } from './components/ErrorState';
 export { Skeleton } from './components/Skeleton';
 export { Card } from './components/Card';
+export { Choice } from './components/Choice';
 export { FormField } from './components/FormField';
 export { Picker, type PickerOption } from './components/Picker';
 export { ConfirmDialog } from './components/ConfirmDialog';

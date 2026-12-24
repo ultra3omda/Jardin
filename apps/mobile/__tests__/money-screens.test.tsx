@@ -169,7 +169,7 @@ describe('the invoices', () => {
     expectArabic(screen, 'معلوم جانفي');
     await screen.type('المبلغ', '٨٠٫٥');
     await screen.press('وسيلة الدفع. نقدًا');
-    await screen.press('شيك');
+    await screen.press('شيك', 'radio');
     await screen.press('تسجيل');
 
     expect(sent).toEqual([{ amount: 80.5, method: 'cheque' }]);

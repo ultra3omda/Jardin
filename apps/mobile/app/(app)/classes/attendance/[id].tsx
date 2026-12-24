@@ -181,7 +181,11 @@ function PupilCard({
           })}
         </Text>
       ) : (
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={name}
+          style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}
+        >
           {STATUSES.map((value) => {
             const label = t(`rollCall.status.${value}`);
             return (
