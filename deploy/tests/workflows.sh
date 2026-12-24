@@ -53,10 +53,19 @@ nothing() { # command... -> true when it prints nothing
   [[ -z "$("$@")" ]]
 }
 
+comes_before() { # file first second -> true when both are there, in this order
+  local first second
+  first="$(grep -nE -- "$2" "$1" | head -n 1 | cut -d: -f1)"
+  second="$(grep -nE -- "$3" "$1" | head -n 1 | cut -d: -f1)"
+  [[ -n "$first" && -n "$second" && "$first" -lt "$second" ]]
+}
+
 check 'every action of a third party is pinned to a commit' nothing unpinned_actions
 check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
 check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
 check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
+check 'the mobile web is installed after the API it calls' \
+  comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
 check 'the Caddy configuration is tested' file_has "$WORKFLOWS_DIR/ci.yml" 'deploy/tests/caddy\.sh'
 check 'no password is read through a ${{ inputs.* }} expression' absent '\$\{\{ *inputs\.(password|[a-z_]*password[a-z_]*) *\}\}'
 check 'no workflow reads a database connection secret' absent 'secrets\.(DATABASE_URL|IMPORT_DATABASE_URL)'
