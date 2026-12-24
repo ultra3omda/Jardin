@@ -10,7 +10,7 @@ function buildConfig(map: Record<string, string | undefined>): ConfigService {
 }
 
 describe('link to send a file', () => {
-  it('says nothing about the content, which is not known yet', async () => {
+  const linkTo = async (key: string, contentType: string): Promise<URL> => {
     const storage = new R2Service(
       buildConfig({
         'r2.accountId': 'account',
@@ -18,10 +18,20 @@ describe('link to send a file', () => {
         'r2.secretAccessKey': 'secret',
       }),
     );
-    const link = new URL(await storage.signedPutUrl('students/photo.png', 'image/png'));
+    return new URL(await storage.signedPutUrl(key, contentType));
+  };
+
+  it('says nothing about the content, which is not known yet', async () => {
+    const link = await linkTo('students/photo.png', 'image/png');
 
     // The SDK would add the checksum of an empty file, which no real file has.
     expect([...link.searchParams.keys()].filter((name) => /checksum/i.test(name))).toEqual([]);
+  });
+
+  it('only takes the kind of file it was asked for: everybody can open what is there', async () => {
+    const link = await linkTo('students/photo.png', 'image/png');
+
+    expect(link.searchParams.get('X-Amz-SignedHeaders')).toBe('content-type;host');
   });
 });
 

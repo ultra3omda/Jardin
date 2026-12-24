@@ -102,6 +102,7 @@ export class R2Service {
    * V1.6 — Generate a pre-signed PUT URL so the client (browser) can upload
    * directly to R2 without proxying through our API. Optionally targets
    * a different bucket than the default (e.g. tenant-assets vs exports).
+   * The client must send the file with this very `contentType`.
    *
    * Used by TenantBrandService.createUploadUrl for school logos/favicons.
    * Default TTL: 5 minutes (uploads should happen quickly after URL handoff).
@@ -122,7 +123,8 @@ export class R2Service {
         Key: key,
         ContentType: contentType,
       }),
-      { expiresIn: expiresInSeconds },
+      // Left out of the signature by default: a link for a photo would take a web page.
+      { expiresIn: expiresInSeconds, signableHeaders: new Set(['content-type']) },
     );
   }
 }
