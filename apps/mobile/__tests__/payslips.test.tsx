@@ -195,7 +195,7 @@ describe('a draft', () => {
     expect(amountOf('Brut')).toBe(formatAmount(1550.5));
     expect(amountOf('Retenues')).toBe(formatAmount(50.125));
     expect(amountOf('Net à payer')).toBe(formatAmount(1500.375));
-    expect(said()).toContain('les cotisations CNSS et l');
+    expect(said()).toContain('Klasso ne calcule ni les cotisations CNSS ni l');
   });
 
   it('keeps the line that is typed until the school has recorded it', async () => {

@@ -112,7 +112,9 @@ describe('the printed payslip', () => {
   });
 
   it('says that it does not replace the statutory declaration', async () => {
-    expect(LEGAL_NOTICE).toMatch(/ne remplace pas la déclaration légale.*CNSS.*impôt/);
+    expect(LEGAL_NOTICE).toMatch(/ne remplace pas la déclaration légale/);
+    // Said so that it stays true when the school has entered these amounts itself.
+    expect(LEGAL_NOTICE).toMatch(/Klasso ne calcule ni les cotisations CNSS ni l'impôt/);
     expect(await linesOf()).toContain(LEGAL_NOTICE);
   });
 

@@ -54,4 +54,4 @@ export function monthText(period: string): string {
 
 /** Also at the bottom of the printed payslip. */
 export const LEGAL_NOTICE =
-  "Ce document ne remplace pas la déclaration légale : les cotisations CNSS et l'impôt sur le revenu n'y sont pas calculés.";
+  "Ce document ne remplace pas la déclaration légale. Klasso ne calcule ni les cotisations CNSS ni l'impôt sur le revenu : les montants sont ceux que l'école a saisis.";

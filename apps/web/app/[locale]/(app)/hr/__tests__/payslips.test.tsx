@@ -136,7 +136,9 @@ describe('a draft payslip', () => {
     school();
     await openOne();
 
-    expect(inWindow().getByText(/ne remplace pas la déclaration légale/)).toBeInTheDocument();
+    expect(inWindow().getByText(/ne remplace pas la déclaration légale/)).toHaveTextContent(
+      /Klasso ne calcule ni les cotisations CNSS ni l’impôt sur le revenu/,
+    );
   });
 
   it('takes a line, and empties the form only once it is recorded', async () => {
