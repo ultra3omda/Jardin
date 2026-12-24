@@ -89,6 +89,23 @@ describe('a new invoice', () => {
     });
   });
 
+  it('forgets a line that is taken out, and keeps the others as they were typed', async () => {
+    const sent = open();
+    await userEvent.type(field('Titre'), 'Octobre');
+    await fillLine(1, 'Erreur', '99');
+    await press('Ajouter une ligne');
+    await fillLine(2, 'Frais', '10.5', '3');
+
+    await press('Retirer la ligne 1');
+
+    expect(screen.queryByRole('button', { name: /^Retirer la ligne/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ajouter une ligne' })).toHaveFocus();
+    expect(screen.getByText(/^31,500\sTND$/)).toBeInTheDocument();
+    await press('Créer la facture');
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.items).toEqual([{ label: 'Frais', quantity: 3, unitPrice: 10.5 }]);
+  });
+
   it('is announced by its number, and the window closes', async () => {
     open();
     await userEvent.type(field('Titre'), 'Octobre');

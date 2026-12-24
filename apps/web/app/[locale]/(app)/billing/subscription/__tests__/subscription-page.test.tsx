@@ -28,6 +28,8 @@ const NO_PLAN = plan({
   currentPeriodEnd: null,
 });
 
+const NO_PLAN_SAID = "Votre établissement n'a pas encore d'abonnement.";
+
 const said = (status: string) => ({ orderNumber: ORDER, status });
 
 /** The page the bank sends back to, once a payment is made, refused or given up. */
@@ -74,10 +76,18 @@ describe('coming back from the bank', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Paiement refusé' })).toBeInTheDocument();
-    expect(
-      await screen.findByText("Votre établissement n'a pas encore d'abonnement."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(NO_PLAN_SAID)).toBeInTheDocument();
     expect(screen.queryByText('Paiement reçu')).toBeNull();
+  });
+
+  it('says that a payment was given back', async () => {
+    comeBack(
+      () => said('REFUNDED'),
+      () => NO_PLAN,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Paiement remboursé' })).toBeInTheDocument();
+    expect(await screen.findByText(NO_PLAN_SAID)).toBeInTheDocument();
   });
 
   it('can ask again while the bank has not answered, and shows the plan that follows', async () => {
@@ -92,7 +102,7 @@ describe('coming back from the bank', () => {
       () => (isPaid ? plan() : NO_PLAN),
     );
     expect(await screen.findByText(/sans payer une seconde fois\.$/)).toBeInTheDocument();
-    await screen.findByText("Votre établissement n'a pas encore d'abonnement.");
+    await screen.findByText(NO_PLAN_SAID);
 
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier de nouveau' }));
 
@@ -127,12 +137,17 @@ describe('the subscription, opened without an order', () => {
     await waitFor(() => expect(requested).toEqual([MINE]));
   });
 
-  it('is not said to be missing when it could not be loaded', async () => {
-    fakeSchoolApi({ [MINE]: () => refuse(503) });
+  it('is not said to be missing when it could not be loaded, and can be asked for again', async () => {
+    let isUp = false;
+    fakeSchoolApi({ [MINE]: () => (isUp ? plan() : refuse(503)) });
     renderScreen(<SubscriptionPage searchParams={{}} />);
 
     expect(await screen.findByText('Impossible de charger votre abonnement.')).toBeInTheDocument();
-    expect(screen.queryByText("Votre établissement n'a pas encore d'abonnement.")).toBeNull();
+    expect(screen.queryByText(NO_PLAN_SAID)).toBeNull();
+
+    isUp = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText('Pro annuel')).toBeInTheDocument();
   });
 });
 
