@@ -23,7 +23,7 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const t = await getTranslations({ locale });
   return {
     metadataBase: siteAddress(),
-    title: `Klasso — ${t('common.tagline')}`,
+    title: `${t('common.appName')} — ${t('common.tagline')}`,
     description: t('landing.hero.description'),
     openGraph: { siteName: 'Klasso', images: [SHARE_PICTURE] },
     twitter: { card: 'summary_large_image' },
