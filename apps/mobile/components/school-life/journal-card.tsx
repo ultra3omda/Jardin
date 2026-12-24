@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import type { DailyLogEntry } from '@/lib/api/journal';
 import { formatLongDay } from '@/lib/api/school-day';
 import { MOOD_EMOJIS, wordsOf } from './journal-answers';
@@ -14,7 +15,7 @@ function Row({ label, value }: { label: string; value: string }) {
       <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[500], width: 90 }}>
         {label}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], flex: 1 }}>{value}</Text>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], flex: 1 }}>{value}</WrittenText>
     </View>
   );
 }

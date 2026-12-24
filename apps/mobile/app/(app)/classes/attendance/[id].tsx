@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/attendance';
 import { DayField } from '@/components/school-life/day-field';
 import { StatusChoice } from '@/components/school-life/status-choice';
+import { WrittenText } from '@/components/ui/written-text';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n, { currentLanguage } from '@/lib/i18n';
 
@@ -167,7 +168,9 @@ function PupilCard({
     >
       <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
       {line.notes ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{line.notes}</Text>
+        <WrittenText style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
+          {line.notes}
+        </WrittenText>
       ) : null}
       {line.recordedIn ? (
         <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 6 }}>

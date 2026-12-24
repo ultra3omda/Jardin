@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import {
   activityCategoryColor,
   activityCategoryLabel,
@@ -72,9 +73,9 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
         </View>
       ) : null}
       {description ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 6, lineHeight: 18 }}>
+        <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 6, lineHeight: 18 }}>
           {description}
-        </Text>
+        </WrittenText>
       ) : null}
 
       {report ? <Report activity={activity} report={report} /> : null}
@@ -93,7 +94,9 @@ function Report({ activity, report }: { activity: Activity; report: ActivityRepo
           {t('activities.notShared')}
         </Text>
       )}
-      <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 18 }}>{report.summary}</Text>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 18 }}>
+        {report.summary}
+      </WrittenText>
       {report.photoUrls.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {report.photoUrls.map((url, index) => (

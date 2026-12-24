@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { LongText } from '@/components/ui/long-text';
 import { canBeShown } from '@/lib/api/classroom';
 import type { Observation, ObservationCategory } from '@/lib/api/observations';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -48,7 +49,7 @@ export function ObservationCard({
           {list(authorName ? [...at, authorName] : at)}
         </p>
       </div>
-      <p className="whitespace-pre-line break-words text-sm text-ink-700">{content}</p>
+      <LongText text={content} about={title} className="text-sm text-ink-700" />
       <ObservationMedia observation={observation} />
       {children && <div className="mt-auto space-y-3 border-t pt-3">{children}</div>}
     </article>

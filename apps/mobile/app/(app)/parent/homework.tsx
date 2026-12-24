@@ -6,6 +6,7 @@ import { colors, radius } from '@klasso/ui-mobile';
 import { AttachmentLink } from '@/components/school-life/attachment-link';
 import { PagedCards } from '@/components/school-life/paged-cards';
 import { StatusChip } from '@/components/school-life/status-chip';
+import { WrittenText } from '@/components/ui/written-text';
 import {
   lineOfChild,
   submissionLabel,
@@ -86,9 +87,9 @@ function ChildHomeworkCard({ homework }: { homework: ChildHomework }) {
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3 }}>
         {[studentName, className, subjectName].filter(Boolean).join(' · ')}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
         {instructions}
-      </Text>
+      </WrittenText>
       <Text style={{ fontSize: 13, color: colors.ink[900], fontWeight: '600', marginTop: 8 }}>
         {t('homework.due', { day: formatLongDay(homework.dueDate) })}
       </Text>

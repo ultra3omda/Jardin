@@ -5,6 +5,7 @@ import { colors } from '@klasso/ui-mobile';
 import { PagedCards } from '@/components/school-life/paged-cards';
 import { StatusChip } from '@/components/school-life/status-chip';
 import { EntryCard } from '@/components/ui/entry-card';
+import { WrittenText } from '@/components/ui/written-text';
 import { ATTENDANCE_COLORS, useChildrenAttendance, type RecordedDay } from '@/lib/api/attendance';
 import { formatLongDay } from '@/lib/api/school-day';
 
@@ -46,9 +47,9 @@ function DayCard({ day: { date, status, studentName, notes } }: { day: RecordedD
       </View>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>{studentName}</Text>
       {notes ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
+        <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
           {notes}
-        </Text>
+        </WrittenText>
       ) : null}
     </EntryCard>
   );

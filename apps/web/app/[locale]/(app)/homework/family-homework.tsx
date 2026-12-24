@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { LongText } from '@/components/ui/long-text';
 import { useSchoolTimeZone } from '@/lib/api/classroom';
 import {
   lineOfChild,
@@ -95,7 +96,7 @@ function ChildHomeworkCard({ homework, today }: { homework: ChildHomework; today
       <p className="text-sm text-muted-foreground">
         {list([studentName, className, subjectName ?? ''].filter(Boolean))}
       </p>
-      <p className="whitespace-pre-line break-words text-sm">{instructions}</p>
+      <LongText text={instructions} about={title} className="text-sm" />
       <p className="text-sm font-medium text-navy-900">{t('due', { day: longDay(dueDate) })}</p>
       <AttachmentLink address={homework.attachmentUrl} />
     </article>

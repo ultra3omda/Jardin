@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { colors } from '@klasso/ui-mobile';
 import { StatusChip } from '@/components/school-life/status-chip';
 import { EntryCard } from '@/components/ui/entry-card';
+import { WrittenText } from '@/components/ui/written-text';
 import type { InfirmaryOutcome, InfirmaryVisit } from '@/lib/api/family-health';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { currentIntlLocale } from '@/lib/i18n';
@@ -39,9 +40,9 @@ export function InfirmaryVisitCard({ visit }: { visit: InfirmaryVisit }) {
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
         {formatMoment(visitedAt, timeZone)}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
         {reason}
-      </Text>
+      </WrittenText>
       {care.map((line) => (
         <Text key={String(line)} style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>
           {line}

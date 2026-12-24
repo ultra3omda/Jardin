@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import {
   DISCIPLINE_KEY,
   SEVERITY_COLORS,
@@ -83,9 +84,9 @@ function IncidentCard({ incident, onAsk }: IncidentCardProps) {
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
         {formatDay(occurredAt)} · {t(`discipline.status.${status}`)}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 6 }}>
         {description}
-      </Text>
+      </WrittenText>
       {sanction ? (
         <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
           {t('common.labelled', { label: t('discipline.sanction'), value: sanction })}

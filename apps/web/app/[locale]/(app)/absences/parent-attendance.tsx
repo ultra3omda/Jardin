@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { AttendanceStatusBadge } from '@/components/attendance/attendance-status-badge';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { WrittenText } from '@/components/ui/written-text';
 import { getMyChildrenAttendance, HISTORY_PAGE_SIZE } from '@/lib/api/attendance';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -61,7 +62,11 @@ export function ParentAttendance() {
                 <td className="px-4 py-3 text-muted-foreground">{day(date)}</td>
                 <td className="px-4 py-3">
                   <AttendanceStatusBadge status={status} />
-                  {notes && <p className="mt-1 text-xs text-muted-foreground">{notes}</p>}
+                  {notes && (
+                    <WrittenText className="mt-1 text-xs text-muted-foreground">
+                      {notes}
+                    </WrittenText>
+                  )}
                 </td>
               </tr>
             ))}

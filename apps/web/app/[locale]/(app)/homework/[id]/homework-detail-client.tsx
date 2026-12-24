@@ -7,6 +7,7 @@ import { BackLink } from '@/components/ui/back-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { WrittenText } from '@/components/ui/written-text';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -84,7 +85,7 @@ function Assignment({ homework }: { homework: Homework }) {
         </p>
         <p className="mt-1 text-sm font-medium">{t('due', { day: longDay(dueDate) })}</p>
       </div>
-      <p className="whitespace-pre-wrap text-sm">{instructions}</p>
+      <WrittenText className="text-sm">{instructions}</WrittenText>
       <AttachmentLink address={attachmentUrl} />
     </header>
   );

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Activity, WrittenReport } from '@/lib/api/activities';
 import { downloadActivityReportPdf } from '@/lib/api/activity-reports';
 import { canBeShown } from '@/lib/api/classroom';
@@ -50,7 +51,7 @@ export function ReportReader({ activity, report, onClose }: ReportReaderProps) {
       onClose={onClose}
     >
       <div className="space-y-4">
-        <p className="whitespace-pre-line break-words text-sm text-ink-700">{report.summary}</p>
+        <WrittenText className="text-sm text-ink-700">{report.summary}</WrittenText>
         <Photos activityName={activity.name} urls={report.photoUrls.filter(canBeShown)} />
         <NotSaved what={tCommon('pdfNotDownloaded')} error={download.error} />
       </div>

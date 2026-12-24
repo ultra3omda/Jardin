@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { LongText } from '@/components/ui/long-text';
 import type { Activity, ActivityCategory } from '@/lib/api/activities';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -53,9 +54,11 @@ export function ActivityCard({ activity, actions }: ActivityCardProps) {
         </span>
       </div>
       {activity.description && (
-        <p className="whitespace-pre-line break-words text-sm text-muted-foreground">
-          {activity.description}
-        </p>
+        <LongText
+          text={activity.description}
+          about={name}
+          className="text-sm text-muted-foreground"
+        />
       )}
       {schedule && (
         <p className="text-xs text-muted-foreground first-letter:uppercase">{schedule}</p>

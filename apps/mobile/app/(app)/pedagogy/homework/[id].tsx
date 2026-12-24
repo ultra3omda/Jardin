@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { AttachmentLink } from '@/components/school-life/attachment-link';
 import { SubmissionCard } from '@/components/school-life/submission-card';
+import { WrittenText } from '@/components/ui/written-text';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { formatLongDay } from '@/lib/api/school-day';
 
@@ -98,7 +99,9 @@ function Assignment({ homework }: { homework: Homework }) {
           marginTop: 12,
         }}
       >
-        <Text style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20 }}>{instructions}</Text>
+        <WrittenText style={{ fontSize: 14, color: colors.ink[700], lineHeight: 20 }}>
+          {instructions}
+        </WrittenText>
         <AttachmentLink address={attachmentUrl} />
       </View>
     </>

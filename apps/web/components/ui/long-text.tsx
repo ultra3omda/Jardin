@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import { cn } from '@/lib/utils';
+import { WrittenText } from './written-text';
 
 /** Up to there, a text is shown whole: a button for its last words would be no help. */
 const SHORT_TEXT = { characters: 280, lines: 6 };
@@ -36,14 +36,9 @@ export function LongText({ text, about, className }: Props): JSX.Element {
   const excerpt = excerptOf(text);
   return (
     <div>
-      <p
-        id={id}
-        // Each line runs the way it is written, French or Arabic.
-        dir="auto"
-        className={cn('whitespace-pre-line break-words [unicode-bidi:plaintext]', className)}
-      >
+      <WrittenText id={id} className={className}>
         {isOpen ? text : excerpt}
-      </p>
+      </WrittenText>
       {excerpt !== text && (
         <button
           type="button"

@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { MOODS, useUsualAnswers, wordsOf } from '@/components/journal/choices';
+import { WrittenText } from '@/components/ui/written-text';
 import { canBeShown } from '@/lib/api/classroom';
 import type { DailyLog } from '@/lib/api/journal';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -46,7 +47,7 @@ export function JournalCard({ entry, actions }: { entry: DailyLog; actions?: Rea
         </dl>
       )}
       {entry.generalNote && (
-        <p className="whitespace-pre-line break-words text-sm text-ink-700">{entry.generalNote}</p>
+        <WrittenText className="text-sm text-ink-700">{entry.generalNote}</WrittenText>
       )}
       {actions && <div className="mt-auto flex gap-2 border-t pt-3">{actions}</div>}
     </article>

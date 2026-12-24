@@ -9,6 +9,7 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
+import { WrittenText } from '@/components/ui/written-text';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
@@ -134,7 +135,9 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
                 <tr key={v.id} className="border-b last:border-0 hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium">{v.studentName}</td>
                   <td className="px-4 py-3 text-muted-foreground">{format.moment(v.visitedAt)}</td>
-                  <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">{v.reason}</td>
+                  <td className="max-w-xs px-4 py-3 text-xs text-muted-foreground">
+                    <WrittenText>{v.reason}</WrittenText>
+                  </td>
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOURS[v.outcome]}`}

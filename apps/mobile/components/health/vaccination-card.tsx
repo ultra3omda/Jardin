@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import { EntryCard } from '@/components/ui/entry-card';
+import { WrittenText } from '@/components/ui/written-text';
 import type { Vaccination } from '@/lib/api/family-health';
 import { formatDay } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
@@ -26,7 +27,9 @@ export function VaccinationCard({ vaccination }: { vaccination: Vaccination }) {
         </Text>
       ) : null}
       {notes ? (
-        <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{notes}</Text>
+        <WrittenText style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>
+          {notes}
+        </WrittenText>
       ) : null}
     </EntryCard>
   );

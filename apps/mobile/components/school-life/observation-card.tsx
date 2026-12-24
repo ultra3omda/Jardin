@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
+import { WrittenText } from '@/components/ui/written-text';
 import { categoryOf, type Observation, type ObservationMedia } from '@/lib/api/observations';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { StatusChip } from './status-chip';
@@ -45,9 +46,9 @@ export function ObservationCard({ observation, actions }: ObservationCardProps) 
       <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 3 }}>
         {[formatMoment(observedAt, timeZone), authorName].filter(Boolean).join(' · ')}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
+      <WrittenText style={{ fontSize: 13, color: colors.ink[700], lineHeight: 19, marginTop: 8 }}>
         {content}
-      </Text>
+      </WrittenText>
       <MediaLinks observation={observation} />
       {actions}
     </View>

@@ -2,6 +2,7 @@ import { countryName, languageName } from '@ecole-saas/shared';
 import { useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { WrittenText } from '@/components/ui/written-text';
 import type { StudentFile } from '@/lib/api/students';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -67,7 +68,7 @@ export function StudentFilePanels({ student }: { student: StudentFile }) {
       {student.medicalNotes && (
         <section className="rounded-lg border-2 border-ambre-300 bg-accent p-6 text-accent-foreground">
           <h2 className="mb-2 text-lg font-semibold">{t('medicalNotes')}</h2>
-          <p className="whitespace-pre-wrap text-sm">{student.medicalNotes}</p>
+          <WrittenText className="text-sm">{student.medicalNotes}</WrittenText>
         </section>
       )}
     </div>

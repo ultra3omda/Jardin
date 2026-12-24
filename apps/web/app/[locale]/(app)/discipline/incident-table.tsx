@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { LongText } from '@/components/ui/long-text';
 import type { DisciplineIncident, DisciplineSeverity } from '@/lib/api/discipline';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -65,7 +66,7 @@ function IncidentRow({
   onOpen,
 }: { incident: DisciplineIncident } & Pick<IncidentTableProps, 'onOpen'>) {
   const t = useTranslations('discipline');
-  const { day } = useFormats();
+  const { day, list } = useFormats();
   const { occurredAt, studentName, type, description, sanction, status } = incident;
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
@@ -74,8 +75,8 @@ function IncidentRow({
       <td className={CELL}>
         <span className={`${BADGE} ${SEVERITY_BADGE[type]}`}>{t(`severity.${type}`)}</span>
       </td>
-      <td className={`${CELL} max-w-xs whitespace-pre-line break-words text-muted-foreground`}>
-        {description}
+      <td className={`${CELL} max-w-xs text-muted-foreground`}>
+        <LongText text={description} about={list([studentName, day(occurredAt)])} />
       </td>
       <td className={`${CELL} text-muted-foreground`}>{sanction ?? '—'}</td>
       <td className={CELL}>
