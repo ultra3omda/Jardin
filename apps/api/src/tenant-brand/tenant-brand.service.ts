@@ -39,12 +39,16 @@ export class TenantBrandService {
    * tenant — never throws if brand is null/empty.
    */
   async findByTenant(tenantId: string): Promise<TenantBrand> {
+    return { ...DEFAULT_BRAND, ...(await this.chosenBy(tenantId)) };
+  }
+
+  /** What the school chose itself, without what Klasso gives in the place of the rest. */
+  private async chosenBy(tenantId: string): Promise<Partial<TenantBrand>> {
     const t = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { brand: true },
     });
-    const stored = (t?.brand ?? {}) as Partial<TenantBrand>;
-    return { ...DEFAULT_BRAND, ...stored };
+    return (t?.brand ?? {}) as Partial<TenantBrand>;
   }
 
   /**
@@ -69,15 +73,18 @@ export class TenantBrandService {
    * school sent to our storage: everybody's screen opens the address, and so
    * may our own server. The one already kept is not looked at again, since the
    * folders had another name before.
+   *
+   * Only what the school chose is kept: one that only adds its logo goes on
+   * following the colours of Klasso, whatever they become.
    */
   async update(
     tenantId: string,
     dto: UpdateBrandingDto,
   ): Promise<TenantBrand> {
-    const current = await this.findByTenant(tenantId);
+    const chosen = await this.chosenBy(tenantId);
     for (const picture of PICTURES) {
       const address = dto[`${picture}Url`];
-      if (!address || address === current[`${picture}Url`]) continue;
+      if (!address || address === chosen[`${picture}Url`]) continue;
       if (this.files.isUploaded(address, folderOf(tenantId, picture))) continue;
       throw new BadRequestException({
         code: 'BRAND_URL_NOT_IN_R2',
@@ -86,7 +93,7 @@ export class TenantBrandService {
     }
     // A field of the DTO that was not sent is there all the same, undefined.
     const sent = Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== undefined));
-    const next: TenantBrand = { ...current, ...sent };
+    const next: Partial<TenantBrand> = { ...chosen, ...sent };
 
     await this.prisma.tenant.update({
       where: { id: tenantId },
@@ -96,7 +103,7 @@ export class TenantBrandService {
     this.logger.log(
       `tenant.brand.updated tenantId=${tenantId} fields=${Object.keys(sent).join(',')}`,
     );
-    return next;
+    return { ...DEFAULT_BRAND, ...next };
   }
 
   /** Reset brand to NULL → DEFAULT_BRAND on next read. */

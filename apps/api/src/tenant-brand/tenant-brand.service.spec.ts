@@ -133,6 +133,21 @@ describe('TenantBrandService', () => {
       expect(prisma.tenant.update).toHaveBeenCalled();
     });
 
+    it('keeps what the school chose, and nothing of what it leaves to Klasso', async () => {
+      const logoUrl = 'https://assets.ecole-saas.com/tenants/t1/logo/abc.png';
+      config.get.mockReturnValue('https://assets.ecole-saas.com');
+      prisma.tenant.findUnique.mockResolvedValue({ brand: { emailHeaderColor: '#101010' } });
+      prisma.tenant.update.mockResolvedValue({});
+
+      const look = await svc.update('t1', { logoUrl });
+
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { brand: { emailHeaderColor: '#101010', logoUrl } },
+      });
+      expect(look).toEqual({ ...DEFAULT_BRAND, emailHeaderColor: '#101010', logoUrl });
+    });
+
     it('takes no address from elsewhere either while the storage has no public one', async () => {
       config.get.mockImplementation((_key: string, fallback?: string) => fallback);
       prisma.tenant.findUnique.mockResolvedValue({ brand: null });
