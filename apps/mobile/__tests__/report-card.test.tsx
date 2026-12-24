@@ -4,7 +4,7 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import BulletinScreen from '@/app/(app)/bulletin/[id]';
 import type { ChildBulletins } from '@/lib/api/bulletins';
@@ -20,6 +20,8 @@ import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 const REPORT_CARDS = 'GET /api/bulletins/my-children';
 const PDF = 'GET /api/bulletins/adam-2/t1/pdf';
 const DOWNLOAD = 'Télécharger le bulletin Trimestre 1 de Adam Mansour';
+const OPEN = 'Ouvrir le bulletin Trimestre 1 de Adam Mansour';
+const LINK = 'POST /api/document-links';
 
 const marksOf = (studentId: string, className: string): ChildGrades => ({
   studentId,
@@ -42,9 +44,11 @@ const cardsOf = (studentId: string, ...terms: string[]): ChildBulletins => ({
   })),
 });
 
+let api: ReturnType<typeof installFakeApi>;
+
 /** Opens the screen of the second of two children who have the same name. */
 async function openReportCard(routes: Record<string, (call: ApiCall) => Response> = {}) {
-  installFakeApi({
+  api = installFakeApi({
     'GET /api/evaluations/my-grades': () =>
       json(200, [marksOf('adam-1', 'CP-A'), marksOf('adam-2', 'CE1-A')]),
     'GET /api/grade-periods': () => json(200, { items: [], total: 0 }),
@@ -78,6 +82,8 @@ afterEach(async () => {
   await endSession(null);
   jest.useRealTimers();
   jest.restoreAllMocks();
+  // The links of the test environment are a mock already: it keeps its calls.
+  jest.clearAllMocks();
   Reflect.deleteProperty(globalThis, 'document');
 });
 
@@ -110,12 +116,36 @@ describe('the marks and report cards of a child', () => {
 
     expect(screen.shows('T1 (2026-2027)')).toBe(true);
   });
+});
 
-  it('say on a phone that the PDF is on the web app', async () => {
-    const screen = await openReportCard();
+describe('the PDF of a report card, on a phone', () => {
+  const url = '/api/bulletins/adam-2/t1/pdf?link=two-minutes';
 
-    expect(screen.shows('à télécharger sur app.klasso.tn')).toBe(true);
-    expect(screen.allByRole('button', DOWNLOAD)).toHaveLength(0);
+  it('is shown by the browser, at an address that needs no session', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const screen = await openReportCard({ [LINK]: () => json(201, { url }) });
+
+    await screen.press(OPEN);
+
+    expect(api.callsTo(LINK)).toMatchObject([{ body: { path: '/api/bulletins/adam-2/t1/pdf' } }]);
+    expect(opened.mock.calls).toEqual([[`http://localhost:4000${url}`]]);
+    expect(screen.allByRole('alert')).toHaveLength(0);
+  });
+
+  it('is explained when the address is refused, or when no browser opens it', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No Activity found'));
+    let isRefused = true;
+    const screen = await openReportCard({
+      [LINK]: () => (isRefused ? json(429, {}) : json(201, { url })),
+    });
+
+    await screen.press(OPEN);
+    expect(screen.allByRole('alert')).toHaveLength(1);
+    expect(opened).not.toHaveBeenCalled();
+
+    isRefused = false;
+    await screen.press(OPEN);
+    expect(screen.shows("Cet appareil n'a pas de navigateur pour ouvrir le document.")).toBe(true);
   });
 });
 

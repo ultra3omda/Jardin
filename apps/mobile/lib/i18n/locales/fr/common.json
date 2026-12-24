@@ -73,5 +73,6 @@
     "hours_plural": "Il y a {{count}} h",
     "days": "Il y a {{count}} j",
     "days_plural": "Il y a {{count}} j"
-  }
+  },
+  "noBrowser": "Cet appareil n'a pas de navigateur pour ouvrir le document."
 }

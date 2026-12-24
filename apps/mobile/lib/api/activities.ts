@@ -1,8 +1,6 @@
-import { Platform } from 'react-native';
-import * as Linking from 'expo-linking';
-
 import i18n from '@/lib/i18n';
-import { fetchApi, fetchApiBlob } from './client';
+import { fetchApi } from './client';
+import { openDocument } from './documents';
 import { usePagedList } from './paged-list';
 
 /**
@@ -99,32 +97,10 @@ export function addPresentPupils(activityId: string, day: string): Promise<Added
   });
 }
 
-/**
- * Récupère le PDF du rapport (avec en-tête Authorization, route JWT) et l'ouvre.
- * Web : object URL dans un nouvel onglet. Natif : data URL via Linking.
- * Retourne false si l'ouverture échoue (le caller affiche un feedback).
- */
-export async function openActivityReportPdf(activityId: string): Promise<boolean> {
-  const blob = await fetchApiBlob(`/api/activities/${activityId}/report/pdf`);
-
-  if (Platform.OS === 'web' && typeof URL !== 'undefined' && 'createObjectURL' in URL) {
-    const objectUrl = URL.createObjectURL(blob);
-    const opened = globalThis.open?.(objectUrl, '_blank');
-    return opened != null;
-  }
-
-  const dataUrl = await blobToDataUrl(blob);
-  const can = await Linking.canOpenURL(dataUrl);
-  if (!can) return false;
-  await Linking.openURL(dataUrl);
-  return true;
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('PDF_READ_FAILED'));
-    reader.onloadend = () => resolve(String(reader.result));
-    reader.readAsDataURL(blob);
-  });
+/** The report as the school keeps it: a parent only finds the names of their children in it. */
+export function openActivityReport({ id, name }: Pick<Activity, 'id' | 'name'>): Promise<void> {
+  return openDocument(
+    `/api/activities/${id}/report/pdf`,
+    i18n.t('activities.reportFile', { name }),
+  );
 }

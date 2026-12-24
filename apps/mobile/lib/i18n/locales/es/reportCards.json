@@ -4,6 +4,6 @@
   "notLoaded": "No se han podido cargar los boletines.",
   "loading": "Cargando los boletines",
   "downloadOf": "Descargar el boletín {{term}} de {{name}}",
-  "onTheSite": "{{card}}: para descargar en app.klasso.tn",
-  "forStaff": "El boletín oficial se genera en el sitio web, en el espacio de la dirección. Las notas de cada evaluación están en la pestaña Pedagogía."
+  "forStaff": "El boletín oficial se genera en el sitio web, en el espacio de la dirección. Las notas de cada evaluación están en la pestaña Pedagogía.",
+  "openOf": "Abrir el boletín {{term}} de {{name}}"
 }

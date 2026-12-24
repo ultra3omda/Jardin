@@ -73,5 +73,6 @@
     "hours_plural": "Hace {{count}} h",
     "days": "Hace {{count}} día",
     "days_plural": "Hace {{count}} días"
-  }
+  },
+  "noBrowser": "Este dispositivo no tiene navegador para abrir el documento."
 }

@@ -6,14 +6,14 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { Platform } from 'react-native';
-import { openActivityReportPdf } from '../activities';
+import { Linking, Platform } from 'react-native';
+import { openActivityReport } from '../activities';
 import { fetchAttendanceSheet, saveAttendanceBulk } from '../attendance';
-import { downloadBulletinPdf } from '../bulletins';
+import { openReportCard } from '../bulletins';
 import { openContractPdf } from '../commercial';
 import { runImport } from '../imports';
 import { deleteStudent, listStudents } from '../students';
-import { ApiError } from '../client';
+import { API_BASE_URL, ApiError } from '../client';
 import { endSession, openSession } from '@/lib/auth/session';
 import { installFakeApi, json, type ApiCall } from '@/lib/test-utils/fake-api';
 import { TEACHER, sessionOf } from '@/lib/test-utils/sessions';
@@ -105,7 +105,7 @@ describe('a call made with an expired access token goes through', () => {
       'GET /api/bulletins/s1/p1/pdf': onceRenewed(() => new Response('%PDF')),
     });
 
-    await downloadBulletinPdf('s1', 'p1', 'bulletin.pdf');
+    await openReportCard({ studentId: 's1', gradePeriodId: 'p1', fileName: 'bulletin' });
 
     expect(link).toMatchObject({ href: 'blob:file', download: 'bulletin.pdf' });
     expect(link.click).toHaveBeenCalledTimes(1);
@@ -113,14 +113,30 @@ describe('a call made with an expired access token goes through', () => {
 
   it('for the PDF of an activity report', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    const { opened } = installBrowser();
+    const { link } = installBrowser();
     installFakeApi({
       'POST /api/auth/refresh': () => json(200, NEW),
       'GET /api/activities/a1/report/pdf': onceRenewed(() => new Response('%PDF')),
     });
 
-    await expect(openActivityReportPdf('a1')).resolves.toBe(true);
-    expect(opened).toHaveBeenCalledWith('blob:file', '_blank');
+    await openActivityReport({ id: 'a1', name: 'Sortie au zoo' });
+
+    expect(link).toMatchObject({ href: 'blob:file', download: 'Rapport - Sortie au zoo.pdf' });
+    expect(link.click).toHaveBeenCalledTimes(1);
+  });
+
+  it('for the address of a document that a phone opens in its browser', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const url = '/api/activities/a1/report/pdf?link=two-minutes';
+    installFakeApi({
+      'POST /api/auth/refresh': () => json(200, NEW),
+      'POST /api/document-links': onceRenewed(() => json(201, { url })),
+    });
+
+    await openActivityReport({ id: 'a1', name: 'Sortie au zoo' });
+
+    expect(opened).toHaveBeenCalledWith(`${API_BASE_URL}${url}`);
   });
 
   it('for the contract of an organisation', async () => {

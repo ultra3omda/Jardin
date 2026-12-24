@@ -16,7 +16,6 @@
   "photo": "الصورة {{number}}: {{name}}",
   "seeReport": "عرض التقرير (PDF)",
   "seeReportOf": "عرض تقرير PDF: {{name}}",
-  "pdfNotOpened": "لا يمكن فتح ملف PDF على هذا الجهاز.",
   "reportNotOpened": "تعذّر فتح التقرير. {{reason}}",
   "categories": {
     "ART": "الفنون التشكيلية",
@@ -42,5 +41,8 @@
   "enrolledLate": "تم التسجيل: {{students}}، عدد المتأخرين منهم {{late}}.",
   "removeQuestion": "حذف هذا النشاط؟",
   "removeText": "«{{name}}»: لن يراه الأولياء ولا الفريق بعد الآن.",
-  "notRemoved": "لم يُحذف النشاط."
+  "notRemoved": "لم يُحذف النشاط.",
+  "downloadReport": "تنزيل التقرير (PDF)",
+  "downloadReportOf": "تنزيل تقرير PDF: {{name}}",
+  "reportFile": "تقرير - {{name}}"
 }

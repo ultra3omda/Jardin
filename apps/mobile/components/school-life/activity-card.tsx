@@ -7,10 +7,11 @@ import { colors, radius } from '@klasso/ui-mobile';
 import {
   activityCategoryColor,
   activityCategoryLabel,
-  openActivityReportPdf,
+  openActivityReport,
   type Activity,
   type ActivityReport,
 } from '@/lib/api/activities';
+import { savesDocuments } from '@/lib/api/documents';
 import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { StatusChip } from './status-chip';
 
@@ -121,13 +122,13 @@ function PdfButton({ activity }: { activity: Activity }) {
   const { t } = useTranslation();
   const [isOpening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isSaved = savesDocuments();
 
   async function open() {
     setError(null);
     setOpening(true);
     try {
-      const isOpen = await openActivityReportPdf(activity.id);
-      if (!isOpen) setError(t('activities.pdfNotOpened'));
+      await openActivityReport(activity);
     } catch (cause) {
       setError(t('activities.reportNotOpened', { reason: (cause as Error).message }));
     } finally {
@@ -142,7 +143,9 @@ function PdfButton({ activity }: { activity: Activity }) {
         disabled={isOpening}
         accessibilityRole="button"
         aria-busy={isOpening}
-        accessibilityLabel={t('activities.seeReportOf', { name: activity.name })}
+        accessibilityLabel={t(isSaved ? 'activities.downloadReportOf' : 'activities.seeReportOf', {
+          name: activity.name,
+        })}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -164,7 +167,7 @@ function PdfButton({ activity }: { activity: Activity }) {
           <Ionicons name="document-text-outline" size={16} color={colors.action} />
         )}
         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.action }}>
-          {t('activities.seeReport')}
+          {t(isSaved ? 'activities.downloadReport' : 'activities.seeReport')}
         </Text>
       </Pressable>
       {error ? (

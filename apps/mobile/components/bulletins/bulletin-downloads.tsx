@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import {
-  downloadBulletinPdf,
+  openReportCard,
   useMyChildrenBulletins,
   type ChildBulletinEntry,
   type ChildBulletins,
 } from '@/lib/api/bulletins';
+import { savesDocuments } from '@/lib/api/documents';
 import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 
 /** Les bulletins officiels (PDF) d'un enfant : ceux que l'établissement a émis, et eux seuls. */
@@ -61,45 +62,48 @@ export function BulletinDownloads({ studentId }: { studentId: string }) {
 
 function fileName({ studentName }: ChildBulletins, bulletin: ChildBulletinEntry): string {
   const { gradePeriodName, schoolYear } = bulletin;
-  return `bulletin_${studentName}_${gradePeriodName}_${schoolYear}.pdf`.replace(/\s+/g, '_');
+  return `bulletin_${studentName}_${gradePeriodName}_${schoolYear}`.replace(/\s+/g, '_');
 }
 
 function Bulletin({ child, bulletin }: { child: ChildBulletins; bulletin: ChildBulletinEntry }) {
   const { t } = useTranslation();
   const { gradePeriodId, gradePeriodName, schoolYear } = bulletin;
-  const download = useMutation({
+  const opening = useMutation({
     mutationFn: () =>
-      downloadBulletinPdf(child.studentId, gradePeriodId, fileName(child, bulletin)),
+      openReportCard({
+        studentId: child.studentId,
+        gradePeriodId,
+        fileName: fileName(child, bulletin),
+      }),
   });
-  const title = `${gradePeriodName} (${schoolYear})`;
+  const isSaved = savesDocuments();
 
-  if (Platform.OS !== 'web') {
-    return (
-      <Text style={{ fontSize: 13, color: colors.ink[500], paddingVertical: 6 }}>
-        {t('reportCards.onTheSite', { card: title })}
-      </Text>
-    );
-  }
   return (
     <View>
       <Pressable
-        onPress={() => download.mutate()}
-        disabled={download.isPending}
+        onPress={() => opening.mutate()}
+        disabled={opening.isPending}
         accessibilityRole="button"
-        accessibilityLabel={t('reportCards.downloadOf', {
+        accessibilityLabel={t(isSaved ? 'reportCards.downloadOf' : 'reportCards.openOf', {
           term: gradePeriodName,
           name: child.studentName,
         })}
-        accessibilityState={{ busy: download.isPending, disabled: download.isPending }}
+        aria-busy={opening.isPending}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
       >
-        <Ionicons name="download-outline" size={18} color={colors.action} />
-        <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>{title}</Text>
-        {download.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
+        <Ionicons
+          name={isSaved ? 'download-outline' : 'open-outline'}
+          size={18}
+          color={colors.action}
+        />
+        <Text style={{ flex: 1, fontSize: 14, color: colors.ink[900] }}>
+          {`${gradePeriodName} (${schoolYear})`}
+        </Text>
+        {opening.isPending ? <ActivityIndicator size="small" color={colors.ambre[500]} /> : null}
       </Pressable>
-      {download.isError ? (
+      {opening.isError ? (
         <Text accessibilityRole="alert" style={{ fontSize: 13, color: PROBLEM_TEXT }}>
-          {download.error.message}
+          {opening.error.message}
         </Text>
       ) : null}
     </View>

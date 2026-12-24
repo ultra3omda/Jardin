@@ -4,6 +4,6 @@
   "notLoaded": "Impossible de charger les bulletins.",
   "loading": "Chargement des bulletins",
   "downloadOf": "Télécharger le bulletin {{term}} de {{name}}",
-  "onTheSite": "{{card}} : à télécharger sur app.klasso.tn",
-  "forStaff": "Le bulletin officiel se génère depuis le site, dans l'espace de la direction. Les notes de chaque évaluation sont dans l'onglet Pédagogie."
+  "forStaff": "Le bulletin officiel se génère depuis le site, dans l'espace de la direction. Les notes de chaque évaluation sont dans l'onglet Pédagogie.",
+  "openOf": "Ouvrir le bulletin {{term}} de {{name}}"
 }

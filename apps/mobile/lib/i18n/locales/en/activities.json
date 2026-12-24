@@ -12,7 +12,6 @@
   "photo": "Photo {{number}}: {{name}}",
   "seeReport": "View the report (PDF)",
   "seeReportOf": "View the PDF report: {{name}}",
-  "pdfNotOpened": "The PDF cannot be opened on this device.",
   "reportNotOpened": "The report could not be opened. {{reason}}",
   "categories": {
     "ART": "Arts and crafts",
@@ -38,5 +37,8 @@
   "enrolledLate": "Enrolled: {{students}}, {{late}} of them late.",
   "removeQuestion": "Delete this activity?",
   "removeText": "“{{name}}”: neither the parents nor the staff will see it any more.",
-  "notRemoved": "The activity has not been deleted."
+  "notRemoved": "The activity has not been deleted.",
+  "downloadReport": "Download the report (PDF)",
+  "downloadReportOf": "Download the PDF report: {{name}}",
+  "reportFile": "Report - {{name}}"
 }

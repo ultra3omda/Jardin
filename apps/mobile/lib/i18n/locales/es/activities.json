@@ -12,7 +12,6 @@
   "photo": "Foto {{number}}: {{name}}",
   "seeReport": "Ver el informe (PDF)",
   "seeReportOf": "Ver el informe PDF: {{name}}",
-  "pdfNotOpened": "No se puede abrir el PDF en este dispositivo.",
   "reportNotOpened": "No se ha podido abrir el informe. {{reason}}",
   "categories": {
     "ART": "Artes plásticas",
@@ -38,5 +37,8 @@
   "enrolledLate": "Inscripción hecha: {{students}}, {{late}} de ellos con retraso.",
   "removeQuestion": "¿Eliminar esta actividad?",
   "removeText": "«{{name}}»: ni las familias ni el equipo la verán más.",
-  "notRemoved": "La actividad no se ha eliminado."
+  "notRemoved": "La actividad no se ha eliminado.",
+  "downloadReport": "Descargar el informe (PDF)",
+  "downloadReportOf": "Descargar el informe PDF: {{name}}",
+  "reportFile": "Informe - {{name}}"
 }

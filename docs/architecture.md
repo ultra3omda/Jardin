@@ -59,6 +59,10 @@ L'application mobile appelle l'API directement et suit les étapes 3 à 5.
 - La partie connectée du site est rendue dans le navigateur : ce renouvellement ne se prête pas au rendu
   côté serveur (`app/[locale]/(app)/layout.tsx`).
 
+Un téléphone montre les PDF (bulletins, rapports d'activité) avec son navigateur, qui n'a pas de
+session : l'application lui donne une adresse qui n'ouvre que ce document, pendant deux minutes
+([ADR 0017](adr/0017-document-links.md)).
+
 Détails : [ADR 0001](adr/0001-auth-strategy.md).
 
 ## Modules de l'API

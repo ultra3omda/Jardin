@@ -4,6 +4,6 @@
   "notLoaded": "The report cards could not be loaded.",
   "loading": "Loading the report cards",
   "downloadOf": "Download the {{term}} report card of {{name}}",
-  "onTheSite": "{{card}}: to download on app.klasso.tn",
-  "forStaff": "The official report card is issued on the website, by the management. The marks of each assessment are in the Teaching tab."
+  "forStaff": "The official report card is issued on the website, by the management. The marks of each assessment are in the Teaching tab.",
+  "openOf": "Open the {{term}} report card of {{name}}"
 }

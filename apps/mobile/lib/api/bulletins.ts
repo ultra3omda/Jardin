@@ -1,15 +1,9 @@
-import { Platform } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
-import { saveFile } from '@/lib/save-file';
-import { fetchApi, fetchApiBlob } from './client';
+import { fetchApi } from './client';
+import { openDocument } from './documents';
 
-/**
- * Bulletins officiels (PDF) côté parent. La liste vient de
- * GET /api/bulletins/my-children ; le téléchargement passe par
- * GET /api/bulletins/:studentId/:gradePeriodId/pdf (autorisé au PARENT pour ses
- * enfants). Téléchargement web-only (blob) — natif différé (expo-file-system).
- */
+/** The official report cards (PDF) of the children of a parent, once the school has issued them. */
 
 export interface ChildBulletinEntry {
   gradePeriodId: string;
@@ -36,15 +30,11 @@ export function useMyChildrenBulletins() {
   });
 }
 
-/** Web-only : récupère le PDF (authentifié) et déclenche le téléchargement. */
-export async function downloadBulletinPdf(
-  studentId: string,
-  gradePeriodId: string,
-  fileName: string,
-): Promise<void> {
-  if (Platform.OS !== 'web') return;
-  const blob = await fetchApiBlob(
-    `/api/bulletins/${encodeURIComponent(studentId)}/${encodeURIComponent(gradePeriodId)}/pdf`,
-  );
-  saveFile(blob, fileName);
+export function openReportCard(card: {
+  studentId: string;
+  gradePeriodId: string;
+  fileName: string;
+}): Promise<void> {
+  const { studentId, gradePeriodId, fileName } = card;
+  return openDocument(`/api/bulletins/${studentId}/${gradePeriodId}/pdf`, fileName);
 }
