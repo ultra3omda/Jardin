@@ -64,5 +64,28 @@
     "otherChildren": "Y {{count}} niño más.",
     "otherChildren_plural": "Y {{count}} niños más."
   },
-  "viewAnnouncements": "Ver todos los avisos"
+  "viewAnnouncements": "Ver todos los avisos",
+  "children": {
+    "mine": "Mis hijos",
+    "averagesNotLoaded": "No se han podido cargar las medias."
+  },
+  "toPay": {
+    "title": "Pendiente",
+    "left": "Pendiente de pago",
+    "invoices": "{{count}} factura por pagar",
+    "invoices_plural": "{{count}} facturas por pagar",
+    "late": "{{count}} factura vencida",
+    "late_plural": "{{count}} facturas vencidas",
+    "view": "Ver las facturas"
+  },
+  "journal": {
+    "title": "Diario del día",
+    "view": "Ver el diario",
+    "notYet": "Aún sin rellenar. El equipo completa el diario a lo largo del día."
+  },
+  "shortcuts": {
+    "title": "Accesos directos",
+    "marks": "Notas",
+    "attendance": "Asistencia"
+  }
 }

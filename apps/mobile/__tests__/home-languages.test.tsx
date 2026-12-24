@@ -1,4 +1,4 @@
-/** The first screen of each role, in another language than French. */
+/** The first screen of those who work in a school, in another language than French. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
@@ -9,27 +9,12 @@ jest.mock(
 );
 
 import DashboardScreen from '@/app/(app)/dashboard';
-import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { AuthUser, TenantType } from '@/lib/auth/types';
-import { json } from '@/lib/test-utils/fake-api';
-import { latinWordsOn } from '@/lib/test-utils/latin-words';
-import type { Screen } from '@/lib/test-utils/render';
 import { TEACHER } from '@/lib/test-utils/sessions';
 import { overviewOf } from './support/dashboard-answer';
-import {
-  DIRECTION,
-  RETRY_IN_ARABIC,
-  backToFrench,
-  openFor,
-  outOfReach,
-  type Routes,
-} from './support/in-language';
+import { answering, expectArabic, heard, named, openIn, read } from './support/home-in-language';
+import { DIRECTION, RETRY_IN_ARABIC, backToFrench, outOfReach } from './support/in-language';
 
-const named = (user: AuthUser): AuthUser => ({
-  ...user,
-  firstName: 'أمل',
-  lastName: 'الطرابلسي',
-});
 const HEAD = named(DIRECTION);
 const STAFF: AuthUser = { ...HEAD, id: 'user-staff', role: 'STAFF' };
 const IN_CLASS = named(TEACHER);
@@ -64,24 +49,6 @@ const FULL_DAY = overviewOf({
 
 /** The first morning of the year: nothing is written yet. */
 const FIRST_MORNING = overviewOf({ today: '2026-09-02', overduePayments: 0, evalsToGrade: 0 });
-
-const answering = (overview: DashboardOverview): Routes => ({
-  'GET /api/dashboard/overview': () => json(200, overview),
-});
-
-const openIn = (language: string, user: AuthUser, type: TenantType, routes: Routes) =>
-  openFor({ language, user, school: { type } }, <DashboardScreen />, routes);
-
-function expectArabic(screen: Screen, ...texts: string[]) {
-  for (const text of texts) expect(screen.texts().join('\n')).toContain(text);
-  expect(latinWordsOn(screen)).toEqual([]);
-}
-
-/** The cards as they are heard; a number and its unit are read with a plain space. */
-const heard = (screen: Screen) =>
-  screen
-    .allByRole('button')
-    .map(({ props }) => String(props.accessibilityLabel).replace(/\s/g, ' '));
 
 afterEach(backToFrench);
 
@@ -123,19 +90,20 @@ describe.each<[who: string, AuthUser, TenantType, day: string[], morning: string
   ],
 ])('the first screen of %s, in Arabic', (_who, user, type, day, morning) => {
   it('tells the day', async () => {
-    const screen = await openIn('ar', user, type, answering(FULL_DAY));
+    const screen = await openIn('ar', user, type, <DashboardScreen />, answering(FULL_DAY));
 
     expectArabic(screen, ...day, 'زيارة المتحف', 'عرض كل الإعلانات');
   });
 
   it('says what is not known yet', async () => {
-    const screen = await openIn('ar', user, type, answering(FIRST_MORNING));
+    const screen = await openIn('ar', user, type, <DashboardScreen />, answering(FIRST_MORNING));
 
     expectArabic(screen, ...morning);
   });
 
   it('says that it did not load, and offers to try again', async () => {
-    const screen = await openIn('ar', user, type, outOfReach(answering(FULL_DAY)));
+    const nothing = outOfReach(answering(FULL_DAY));
+    const screen = await openIn('ar', user, type, <DashboardScreen />, nothing);
 
     expectArabic(screen, 'تعذّر تحميل لوحة القيادة.');
     expect(screen.allByRole('button', RETRY_IN_ARABIC)).toHaveLength(1);
@@ -204,8 +172,8 @@ it.each<[string, who: string, AuthUser, TenantType, shown: string[], cards: stri
     ],
   ],
 ])('is read in %s by %s', async (language, _who, user, type, shown, cards) => {
-  const screen = await openIn(language, user, type, answering(FULL_DAY));
+  const screen = await openIn(language, user, type, <DashboardScreen />, answering(FULL_DAY));
 
-  expect(screen.texts()).toEqual(expect.arrayContaining(shown));
+  expect(read(screen)).toEqual(expect.arrayContaining(shown));
   expect(heard(screen)).toEqual(expect.arrayContaining(cards));
 });

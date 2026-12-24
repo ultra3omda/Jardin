@@ -64,5 +64,28 @@
     "otherChildren": "And {{count}} other child.",
     "otherChildren_plural": "And {{count}} other children."
   },
-  "viewAnnouncements": "View all announcements"
+  "viewAnnouncements": "View all announcements",
+  "children": {
+    "mine": "My children",
+    "averagesNotLoaded": "The averages could not be loaded."
+  },
+  "toPay": {
+    "title": "To handle",
+    "left": "Left to pay",
+    "invoices": "{{count}} invoice to pay",
+    "invoices_plural": "{{count}} invoices to pay",
+    "late": "{{count}} overdue invoice",
+    "late_plural": "{{count}} overdue invoices",
+    "view": "View the invoices"
+  },
+  "journal": {
+    "title": "Today's journal",
+    "view": "View the journal",
+    "notYet": "Not filled in yet. The staff complete the journal during the day."
+  },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "marks": "Marks",
+    "attendance": "Attendance"
+  }
 }

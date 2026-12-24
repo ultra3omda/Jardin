@@ -8,11 +8,9 @@ export function SectionTitle({ children }: { children: string }) {
     <Text
       accessibilityRole="header"
       style={{
-        fontSize: 11,
+        fontSize: 14,
         fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-        color: colors.ink[500],
+        color: colors.ink[900],
         marginTop: 16,
         marginBottom: 10,
       }}

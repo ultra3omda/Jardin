@@ -13,6 +13,7 @@ import DashboardScreen from '@/app/(app)/dashboard';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { AuthTenant } from '@/lib/auth/types';
 import { familyShortcuts } from '@/lib/family-shortcuts';
+import i18n from '@/lib/i18n';
 import { formatAmount } from '@/lib/school/money';
 
 import { overviewOf } from './support/dashboard-answer';
@@ -113,12 +114,20 @@ describe('what is left to pay', () => {
       expect.arrayContaining([
         'Reste à payer',
         formatAmount(350.5),
-        '2 factures, dont 1 en retard',
+        '2 factures à régler',
+        '1 facture en retard',
       ]),
     );
 
     await press('Voir les factures');
     expect(router.push).toHaveBeenCalledWith('/(app)/parent/payments', expect.anything());
+  });
+
+  it('does not speak of being late when nothing is', async () => {
+    await openFor({ pendingPayments: 1, amountDue: 120, overduePayments: 0, overdueAmount: 0 });
+
+    expect(texts()).toContain('1 facture à régler');
+    expect(texts().filter((text) => text.includes('en retard'))).toEqual([]);
   });
 
   it('takes no room when everything is paid', async () => {
@@ -145,7 +154,8 @@ describe('the children of a primary school', () => {
     expect(texts()).toEqual(
       expect.arrayContaining([
         'Lina Ben Ali',
-        'CP-A · Moyenne 13,46/20',
+        'CP-A',
+        'Moyenne : 13,46/20',
         'Adam Ben Ali',
         'Sans classe',
       ]),
@@ -170,7 +180,7 @@ describe('the children of a primary school', () => {
     isDown = false;
     await press('Réessayer');
 
-    expect(texts()).toContain('CP-A · Moyenne 12,00/20');
+    expect(texts()).toContain('Moyenne : 12,00/20');
   });
 
   it('come with the last lines of their journal, asked for alone', async () => {
@@ -220,7 +230,7 @@ describe('the children of a nursery', () => {
         'Tout mangé',
         'Une belle journée.',
         'Adam Ben Ali',
-        'Pas encore rempli. L’équipe complète le journal au fil de la journée.',
+        "Pas encore rempli. L'équipe complète le journal au fil de la journée.",
       ]),
     );
   });
@@ -290,7 +300,9 @@ describe('the ways to the other screens', () => {
   ])('are those of %s, the most useful first', async (_, school) => {
     await openFor({}, { school });
 
-    const labels = familyShortcuts(school.type ?? 'PRIMARY_SCHOOL').map(({ label }) => label);
+    const labels = familyShortcuts(school.type ?? 'PRIMARY_SCHOOL').map(({ label }) =>
+      i18n.t(label),
+    );
     expect(buttonNames().filter((name) => labels.includes(name))).toEqual(labels);
   });
 });
@@ -298,8 +310,11 @@ describe('the ways to the other screens', () => {
 it('asks the parent of nobody to have their child linked', async () => {
   await openFor({ totalStudents: 0 }, { routes: { [CHILDREN]: () => [] } });
 
-  expect(texts()).toContain(
-    'Aucun enfant n’est rattaché à votre compte. Demandez à l’établissement de le faire.',
+  expect(texts()).toEqual(
+    expect.arrayContaining([
+      'Aucun enfant rattaché à votre compte',
+      "L'établissement peut rattacher votre enfant à votre compte.",
+    ]),
   );
 });
 
