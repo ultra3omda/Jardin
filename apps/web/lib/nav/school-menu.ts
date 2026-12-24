@@ -47,6 +47,7 @@ const HEALTH = page('health');
 const HOMEWORK = page('homework');
 const IMPORTS = page('imports');
 const JOURNAL = page('journal');
+const MARKS_TO_ENTER = page('notes', { name: 'enterNotes' });
 const OBSERVATIONS = page('observations');
 const ROLL_CALLS = page('absences');
 const SECURITY = page('security');
@@ -99,7 +100,7 @@ function directionMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
       page('classPromotion', { href: '/classes/promotion' }),
     ]),
     domain('pedagogie', 'teaching', [
-      ...only(hasPrimary, page('notes'), BULLETINS, EVALUATIONS, HOMEWORK),
+      ...only(hasPrimary, MARKS_TO_ENTER, BULLETINS, EVALUATIONS, HOMEWORK),
       ...only(hasNursery, JOURNAL),
       ...only(!hasPrimary, ACTIVITIES),
       OBSERVATIONS,
@@ -136,7 +137,7 @@ function teacherMenu({ hasNursery, hasPrimary }: School): MenuDomain[] {
     hasPrimary ? HOME : domain('accueil', 'home', [page('dashboard', { name: 'myDay' })]),
     domain('pedagogie', hasPrimary ? 'teaching' : 'everyDay', [
       ...only(hasNursery, JOURNAL),
-      ...only(hasPrimary, page('notes', { name: 'enterNotes' }), EVALUATIONS, HOMEWORK, BULLETINS),
+      ...only(hasPrimary, MARKS_TO_ENTER, EVALUATIONS, HOMEWORK, BULLETINS),
       ROLL_CALLS,
       ...only(hasPrimary, DISCIPLINE),
       ACTIVITIES,
