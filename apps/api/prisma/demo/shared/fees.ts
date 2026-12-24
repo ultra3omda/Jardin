@@ -155,10 +155,11 @@ function settlementOf(
   const about = `${key} ${pupil.key} ${number}`;
   const day = addDays(dueDay, -draw(`${about} paid before`, 0, MOST_DAYS_IN_ADVANCE));
   const isCheque = draw(`${about} by cheque`, 0, 1) === 1;
+  const reference = draw(`${about} number`, 1000, 9999);
   return {
     amount,
     method: isCheque ? 'cheque' : 'bank_transfer',
-    reference: `${isCheque ? 'Chèque' : 'Virement'} ${draw(`${about} number`, 1000, 9999)}`,
+    reference: isCheque ? `000${reference}` : `VIR-${reference}`,
     paidAt: instantAt(openDay(day, -1), PAID_AT),
   };
 }

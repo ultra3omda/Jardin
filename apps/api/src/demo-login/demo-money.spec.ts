@@ -73,6 +73,16 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
     }
   });
 
+  // The pages and the receipts already say "cheque number" before it.
+  it('give a cheque by its number alone, as the expenses do', () => {
+    const { of } = demoSchoolOn(slug, '2026-12-23');
+
+    const paid = [...of('Payment'), ...of('Expense')];
+    const cheques = paid.filter(({ method }) => method === 'cheque');
+    expect(cheques.length).toBeGreaterThan(1);
+    for (const { reference } of cheques) expect(reference).toMatch(/^\d{7}$/);
+  });
+
   it('follow the instalments of the fees, which add up to what the family owes', () => {
     const written = demoSchoolOn(slug, '2026-12-23');
     const invoices = new Map(written.of('Invoice').map((invoice) => [invoice.id, invoice]));

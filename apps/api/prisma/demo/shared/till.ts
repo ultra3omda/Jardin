@@ -73,7 +73,7 @@ const EXPENSES: ExpensePlan[] = [
     supplier: 'garden',
     category: 'Cantine',
     amount: '142.300',
-    reference: 'Chèque 0452',
+    reference: '0000452',
     paid: { by: 'cheque', daysAgo: 3 },
   },
   {
@@ -86,7 +86,7 @@ const EXPENSES: ExpensePlan[] = [
     key: 'electricity',
     category: 'Électricité',
     amount: '318.750',
-    reference: 'Virement 1207',
+    reference: 'VIR-1207',
     paid: { by: 'bank_transfer', daysAgo: 8 },
   },
 ];
