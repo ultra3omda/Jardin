@@ -1,12 +1,14 @@
-import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, type StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { OpenedByLink } from '../auth/document-links/opened-by-link.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { pdfFile } from '../common/http/pdf-file';
 import { ActivityReportService } from './activity-report.service';
 import { ActivityReportResponseDto, ReportPhotoUrlDto, UpsertReportDto } from './dto/activity-report.dto';
 
@@ -39,17 +41,12 @@ export class ActivityReportController {
   }
 
   @Get(':id/report/pdf')
+  @OpenedByLink()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @ApiResponse({ status: 200, description: 'application/pdf' })
-  async pdf(
-    @CurrentUser() u: AuthenticatedUser,
-    @Param('id') id: string,
-    @Res() res: Response,
-  ): Promise<void> {
-    const buffer = await this.service.getPdf(id, u);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="rapport_${id}.pdf"`);
-    res.send(buffer);
+  async pdf(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string): Promise<StreamableFile> {
+    const { pdf, name } = await this.service.getPdf(id, u);
+    return pdfFile(pdf, name);
   }
 
   @Post(':id/report/photo-upload-url')

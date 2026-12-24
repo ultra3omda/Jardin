@@ -44,6 +44,10 @@ export function readSnapshot(data: unknown): BulletinSnapshot | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** What the file of a card is called: families keep several, of several children. */
+export const cardFileName = ({ student, period }: BulletinSnapshot): string =>
+  `bulletin ${student.firstName} ${student.lastName} ${period.name} ${period.schoolYear}`;
+
 /** Whether both cards read the same, apart from their date. */
 export function saysTheSame(stored: unknown, draft: BulletinSnapshot): boolean {
   const content = (data: unknown) => {

@@ -9,7 +9,7 @@ import {
   Query,
   Req,
   Res,
-  StreamableFile,
+  type StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
@@ -18,7 +18,9 @@ import type { Request, Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { OpenedByLink } from '../auth/document-links/opened-by-link.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { pdfFile } from '../common/http/pdf-file';
 import { BulletinsService } from './bulletins.service';
 import { ClassBulletinsService } from './class-bulletins.service';
 import {
@@ -33,18 +35,6 @@ import {
   ClassPdfQueryDto,
   GenerateClassBulletinsDto,
 } from './dto/class-bulletins.dto';
-
-/**
- * Returned, never written on the response by hand: the request transaction must
- * be committed before the browser is told that the card was issued.
- */
-function pdfFile(pdf: Buffer, name: string): StreamableFile {
-  return new StreamableFile(pdf, {
-    type: 'application/pdf',
-    disposition: `inline; filename="${name.replace(/[^\w-]/g, '')}.pdf"`,
-    length: pdf.length,
-  });
-}
 
 /** V6 — Bulletins: issued by the direction, read by everyone concerned. */
 @ApiTags('bulletins')
@@ -120,6 +110,7 @@ export class BulletinsController {
   }
 
   @Get(':studentId/:gradePeriodId/pdf')
+  @OpenedByLink()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF, UserRole.PARENT)
   @ApiOperation({
     summary: 'The card as it was issued; before that, a preview for the direction and teachers',
@@ -130,8 +121,8 @@ export class BulletinsController {
     @Param('studentId') studentId: string,
     @Param('gradePeriodId') gradePeriodId: string,
   ): Promise<StreamableFile> {
-    const pdf = await this.service.getPdf({ studentId, gradePeriodId }, user);
-    return pdfFile(pdf, `bulletin_${studentId}_${gradePeriodId}`);
+    const { pdf, name } = await this.service.getPdf({ studentId, gradePeriodId }, user);
+    return pdfFile(pdf, name);
   }
 
   @Get(':studentId/:gradePeriodId/latest')

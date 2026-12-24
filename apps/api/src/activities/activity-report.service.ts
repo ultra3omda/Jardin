@@ -101,7 +101,10 @@ export class ActivityReportService {
   }
 
   /** The copy of a parent names only their own children, among the number of all. */
-  async getPdf(activityId: string, user: AuthenticatedUser): Promise<Buffer> {
+  async getPdf(
+    activityId: string,
+    user: AuthenticatedUser,
+  ): Promise<{ pdf: Buffer; name: string }> {
     const tenantId = schoolOf(user);
     const { name, scheduledAt, report } = await findActivity(this.prisma, tenantId, activityId);
     if (!report) {
@@ -121,7 +124,7 @@ export class ActivityReportService {
     });
     const addresses = report.photoUrls.filter((url) => this.canBeOpened(url, report));
     const photos = await this.photos.read(addresses.slice(0, MAX_PHOTOS));
-    return this.pdf.render({
+    const pdf = await this.pdf.render({
       schoolName: school.name,
       activityName: name,
       date: scheduledAt ? writtenDay(isoDateIn(school.timezone, scheduledAt)) : '',
@@ -132,6 +135,7 @@ export class ActivityReportService {
       participants: named.map(({ studentName }) => studentName),
       participantCount: participants.length,
     });
+    return { pdf, name: `rapport ${name}` };
   }
 
   async photoUploadUrl(

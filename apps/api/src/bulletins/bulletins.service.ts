@@ -10,7 +10,7 @@ import { BulletinDraftsService } from './bulletin-drafts.service';
 import { BulletinIssuerService } from './bulletin-issuer.service';
 import { BulletinPrinterService } from './bulletin-printer.service';
 import { refuseCard } from './bulletin-refusals';
-import { readSnapshot } from './bulletin-snapshot';
+import { type BulletinSnapshot, cardFileName, readSnapshot } from './bulletin-snapshot';
 import type {
   BulletinResponseDto,
   ChildBulletinsDto,
@@ -25,6 +25,8 @@ const toResponse = (bulletin: Bulletin): BulletinResponseDto => ({
   generatedById: bulletin.generatedById,
   pdfUrl: bulletin.pdfUrl,
 });
+
+const named = (card: BulletinSnapshot, pdf: Buffer) => ({ pdf, name: cardFileName(card) });
 
 /** The report card of one pupil. */
 @Injectable()
@@ -62,21 +64,23 @@ export class BulletinsService {
   async getPdf(
     { studentId, gradePeriodId }: GenerateBulletinDto,
     user: AuthenticatedUser,
-  ): Promise<Buffer> {
+  ): Promise<{ pdf: Buffer; name: string }> {
     const tenantId = schoolOf(user);
     await this.ensureMayRead(user, studentId);
     const issued = await this.prisma.bulletin.findFirst({
       where: { tenantId, studentId, gradePeriodId },
       select: { data: true },
     });
-    if (issued) return this.printer.printIssued(tenantId, [issued.data]);
+    const card = issued && readSnapshot(issued.data);
+    if (issued && !card) throw refuseCard.unreadable();
+    if (card) return named(card, await this.printer.printIssued(tenantId, [card]));
 
     if (user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.TEACHER) {
       throw refuseCard.notIssued();
     }
-    const drafts = await this.drafts.forPupils(tenantId, gradePeriodId, [studentId]);
-    if (drafts.length === 0) throw refuse.studentNotFound();
-    return this.printer.printPreview(tenantId, drafts);
+    const [draft] = await this.drafts.forPupils(tenantId, gradePeriodId, [studentId]);
+    if (!draft) throw refuse.studentNotFound();
+    return named(draft, await this.printer.printPreview(tenantId, [draft]));
   }
 
   /** When and by whom the card was issued. Without one, the answer is the same as for the PDF. */

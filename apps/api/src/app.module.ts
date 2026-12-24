@@ -23,6 +23,8 @@ import { DemoLoginModule } from './demo-login/demo-login.module';
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { DisciplineModule } from './discipline/discipline.module';
 import { StudentHealthModule } from './student-health/student-health.module';
+import { DocumentLinksModule } from './auth/document-links/document-links.module';
+import { LinkClosedFilter } from './auth/document-links/link-closed.filter';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { OnboardingGuard } from './auth/guards/onboarding.guard';
@@ -91,6 +93,7 @@ import { UsersModule } from './users/users.module';
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     AuthModule,
+    DocumentLinksModule, // PDF opened by the browser of a phone
     AdminModule,
     CommercialModule, // GTM — commercial back-office (contrats + création d'org)
     OnboardingModule, // GTM — onboarding bloquant (nom + couleurs + logo)
@@ -131,8 +134,9 @@ import { UsersModule } from './users/users.module';
     // V1.5 — Sentry global filter MUST be first so it catches every other
     // filter's caught exceptions and forwards them to Sentry.
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
-    // Declared after it so it answers first for the database errors it knows.
+    // Declared after it so they answer first for the errors they know.
     { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    { provide: APP_FILTER, useClass: LinkClosedFilter },
     // Order matters: rate limit first, then auth, then role check, then the
     // onboarding gate (server-side block of writes for not-yet-onboarded
     // SCHOOL_ADMINs — ADR 0016), then wrap the request in a tenant context for
