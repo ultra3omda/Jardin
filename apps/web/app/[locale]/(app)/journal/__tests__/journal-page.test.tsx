@@ -184,6 +184,19 @@ describe('Journal of the day, for the staff', () => {
     expect(field('Date')).toHaveValue('2026-10-13');
   });
 
+  it('proposes no day to come, neither to read nor to write', async () => {
+    openSchool({ entries: [entry('s1', { meals: 'Rien' })] });
+    const user = userEvent.setup();
+    renderScreen(<JournalPage />);
+
+    await card('Aziz Ayari');
+    expect(field('Date')).toHaveAttribute('max', TODAY);
+    await user.click(screen.getByRole('button', { name: 'Ajouter une entrée' }));
+
+    const written = within(screen.getByRole('dialog')).getByLabelText(/^Date/);
+    expect(written).toHaveAttribute('max', TODAY);
+  });
+
   it('leads to the other pages of a day that does not fit on one', async () => {
     const requested = openSchool({ entries: [entry('s1', { meals: 'Rien' })], total: 60 });
     const user = userEvent.setup();

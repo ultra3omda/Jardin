@@ -44,6 +44,8 @@ export interface DailyLogFormProps {
   entry?: DailyLog;
   /** The day proposed for a new entry. */
   day?: string;
+  /** Today at the school: a new entry is about a day that has come. */
+  latest?: string;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
   notSaved?: ReactNode;
@@ -64,6 +66,7 @@ function useEntryOf(studentId: string, date: string, enabled: boolean): DailyLog
 export function DailyLogForm({
   entry,
   day = '',
+  latest,
   pending,
   notSaved,
   onSubmit,
@@ -116,7 +119,7 @@ export function DailyLogForm({
             {t('entryOf', { name: entry.studentName, day: longDay(entry.date) })}
           </p>
         ) : (
-          <WhoAndWhen control={control} existing={existing} />
+          <WhoAndWhen control={control} existing={existing} latest={latest} />
         )}
         <MoodField control={control} usual={usual.mood} />
         <TextField control={control} name="meals" label={t('fields.meals')} usual={usual.meals} />
@@ -162,7 +165,15 @@ function inWords(
 
 type DailyLogControl = Control<DailyLogValues>;
 
-function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?: DailyLog }) {
+function WhoAndWhen({
+  control,
+  existing,
+  latest,
+}: {
+  control: DailyLogControl;
+  existing?: DailyLog;
+  latest?: string;
+}) {
   const t = useTranslations('journal');
   const tField = useSchoolTexts('fields');
   return (
@@ -187,7 +198,7 @@ function WhoAndWhen({ control, existing }: { control: DailyLogControl; existing?
           <FormItem required>
             <FormLabel>{tField('date')}</FormLabel>
             <FormControl>
-              <Input type="date" {...field} />
+              <Input type="date" max={latest} {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>

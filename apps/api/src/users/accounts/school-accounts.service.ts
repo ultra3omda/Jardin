@@ -152,6 +152,7 @@ export class SchoolAccountsService {
     const account = await this.findOrThrow(tenantId, role, id);
     const outcome = outcomeOf(account, changes);
     if (outcome.isMoving) {
+      await this.newAddress.refuseSharedAddress(tenantId, account.email);
       await assertEmailAvailable(this.prisma, tenantId, String(outcome.details.email));
     }
     const unknownPassword = outcome.isMoving ? await this.newAddress.unknownPassword() : null;

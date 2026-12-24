@@ -11,6 +11,7 @@
   "DEMO_ACCOUNTS_DISABLED": "Les comptes de démonstration ne sont pas disponibles.",
   "OWN_DATA_TAKEN_TOO_OFTEN": "Vous avez demandé vos données trois fois en une heure. Réessayez dans une heure.",
   "DEMO_ACCOUNT_SHARED": "Ce compte de démonstration est partagé entre les visiteurs : l'export de ses données n'est pas disponible.",
+  "DEMO_ADDRESS_SHARED": "Cette adresse ouvre un compte de démonstration partagé entre les visiteurs : elle ne peut pas changer.",
   "INVITE_TOKEN_UNKNOWN": "Ce lien d'invitation n'est pas reconnu. Demandez-en un nouveau.",
   "INVITE_TOKEN_EXPIRED": "Ce lien d'invitation a expiré. Demandez-en un nouveau.",
   "INVITE_TOKEN_CONSUMED": "Ce lien d'invitation a déjà été utilisé. Connectez-vous avec le compte créé.",

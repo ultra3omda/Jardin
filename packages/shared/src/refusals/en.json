@@ -11,6 +11,7 @@
   "DEMO_ACCOUNTS_DISABLED": "The demo accounts are not available.",
   "OWN_DATA_TAKEN_TOO_OFTEN": "You asked for your data three times within an hour. Try again in an hour.",
   "DEMO_ACCOUNT_SHARED": "This demo account is shared by its visitors: its data cannot be exported.",
+  "DEMO_ADDRESS_SHARED": "This address opens a demo account shared by its visitors: it cannot be changed.",
   "INVITE_TOKEN_UNKNOWN": "This invitation link is not recognised. Ask for a new one.",
   "INVITE_TOKEN_EXPIRED": "This invitation link has expired. Ask for a new one.",
   "INVITE_TOKEN_CONSUMED": "This invitation link has already been used. Sign in with the account that was created.",

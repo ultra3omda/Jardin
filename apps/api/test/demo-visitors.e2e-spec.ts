@@ -106,6 +106,34 @@ describe('Sessions of a shared account (e2e)', () => {
     expect(res.body.code).toBe('DEMO_ACCOUNT_SHARED');
   });
 
+  it('lets nobody take an account of the demo away by changing its address', async () => {
+    const openWith = async (persona: string) => {
+      const { body } = await harness.http
+        .post('/api/auth/demo-login')
+        .send({ persona })
+        .expect(200);
+      return body as { accessToken: string; user: { id: string; email: string } };
+    };
+    const { accessToken } = await openWith('admin-primary');
+    const teacher = (await openWith('teacher-primary')).user;
+    const correct = (id: string, changes: object) =>
+      harness.http
+        .patch(`/api/users/teachers/${id}`)
+        .auth(accessToken, { type: 'bearer' })
+        .send(changes);
+
+    const refused = await correct(teacher.id, { email: harness.email('visitor') }).expect(403);
+
+    expect(refused.body.code).toBe('DEMO_ADDRESS_SHARED');
+    await correct(teacher.id, { email: teacher.email.toUpperCase() }).expect(200);
+    const added = await harness.http
+      .post('/api/users/teachers')
+      .auth(accessToken, { type: 'bearer' })
+      .send({ email: harness.email('added'), firstName: 'Amel', lastName: 'Trabelsi' })
+      .expect(201);
+    await correct(added.body.id, { email: harness.email('corrected') }).expect(200);
+  });
+
   it('says in the journal of the school neither who visits it nor from where', async () => {
     const mine = await signIn(demoAccount, MINE);
     await signIn(demoAccount, THEIRS);

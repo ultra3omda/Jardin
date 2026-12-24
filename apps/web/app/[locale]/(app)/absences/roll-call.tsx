@@ -67,7 +67,8 @@ function ClassRollCall({
   const timeZone = useSchoolTimeZone();
   // Until a day is chosen it is today, also in a tab left open since yesterday.
   const [chosen, setChosen] = useState<Partial<ClassDay>>({});
-  const { classId = defaultClassId, date = isoDateIn(timeZone) } = chosen;
+  const today = isoDateIn(timeZone);
+  const { classId = defaultClassId, date = today } = chosen;
   const rollCall = useRollCall(classId, date);
   const { unsavedCount, isSaving } = rollCall;
   useUnsavedChanges(unsavedCount > 0, isSaving);
@@ -78,6 +79,7 @@ function ClassRollCall({
         classId={classId}
         date={date}
         groups={groups}
+        latest={today}
         disabled={isSaving}
         unsavedCount={unsavedCount}
         question={t('leaveQuestion')}

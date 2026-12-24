@@ -14,6 +14,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { dayFromToday, isoDay } from './support/gradebook';
+
+/** A parent books the meals of the days to come only. */
+const TOMORROW = isoDay(dayFromToday(1));
+const NEXT_WEEK = isoDay(dayFromToday(7));
+const IN_TWO_WEEKS = isoDay(dayFromToday(14));
 
 const TENANT_A_SLUG = 'g4-canteen-a';
 const TENANT_B_SLUG = 'g4-canteen-b';
@@ -137,12 +143,12 @@ describe('Canteen reservation (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
-      .send({ studentId: studentOwned, date: '2026-02-12' })
+      .send({ studentId: studentOwned, date: TOMORROW })
       .expect(201);
     await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
-      .send({ studentId: studentOther, date: '2026-02-12' })
+      .send({ studentId: studentOther, date: TOMORROW })
       .expect(404);
   });
 
@@ -151,7 +157,7 @@ describe('Canteen reservation (e2e)', () => {
     const own = await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
-      .send({ studentId: studentOwned, date: '2026-02-20' })
+      .send({ studentId: studentOwned, date: NEXT_WEEK })
       .expect(201);
     await request(app.getHttpServer())
       .patch(`/api/canteen/reservations/${own.body.id}`)
@@ -163,7 +169,7 @@ describe('Canteen reservation (e2e)', () => {
     const other = await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${adminA.accessToken}`)
-      .send({ studentId: studentOther, date: '2026-02-20' })
+      .send({ studentId: studentOther, date: NEXT_WEEK })
       .expect(201);
     await request(app.getHttpServer())
       .patch(`/api/canteen/reservations/${other.body.id}`)
@@ -175,7 +181,7 @@ describe('Canteen reservation (e2e)', () => {
     const own2 = await request(app.getHttpServer())
       .post('/api/canteen/reservations')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
-      .send({ studentId: studentOwned, date: '2026-02-21' })
+      .send({ studentId: studentOwned, date: IN_TWO_WEEKS })
       .expect(201);
     const served = await request(app.getHttpServer())
       .patch(`/api/canteen/reservations/${own2.body.id}`)

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserRole, type Prisma, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -6,12 +6,17 @@ import * as bcrypt from 'bcrypt';
 import { PasswordLinksService } from '../../auth/core/password-links.service';
 import { EmailVerificationService } from '../../auth/email-verification.service';
 import type { RequestMeta } from '../../auth/utils/request-meta.utils';
+import { DemoSchoolsService } from '../../common/demo/demo-schools.service';
 import { sameText } from '../../common/prisma/same-text';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
+import { DEMO_PERSONA_MAP } from '../../demo-login/demo-login.constants';
 import { generateTemporaryPassword } from './temporary-password';
 import { WelcomeMailService, type WelcomeMailRecipient } from './welcome-mail.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
+
+/** The addresses the one-click sign-in of the demo looks its accounts up by. */
+const ADDRESSES_OF_THE_DEMO = Object.values(DEMO_PERSONA_MAP).map(({ email }) => email);
 
 type Tx = Prisma.TransactionClient;
 type Former = Pick<User, 'id' | 'role' | 'email'>;
@@ -28,7 +33,22 @@ export class NewAddressService {
     private readonly emailVerification: EmailVerificationService,
     private readonly welcomeMail: WelcomeMailService,
     private readonly tenantContext: TenantContextService,
+    private readonly demoSchools: DemoSchoolsService,
   ) {}
+
+  /**
+   * Every visitor signs in to a demo school with the same accounts, found by their address: with
+   * another one, the next visitors would be given a new account, without a class or a child.
+   */
+  async refuseSharedAddress(tenantId: string, email: string): Promise<void> {
+    if (!ADDRESSES_OF_THE_DEMO.includes(email)) return;
+    if (!(await this.demoSchools.isDemo(tenantId))) return;
+    throw new ForbiddenException({
+      code: 'DEMO_ADDRESS_SHARED',
+      message:
+        'Cette adresse ouvre un compte de démonstration partagé entre les visiteurs : elle ne peut pas changer.',
+    });
+  }
 
   /** The hash of a password nobody knows. Slow on purpose: to make before the transaction. */
   async unknownPassword(): Promise<string> {

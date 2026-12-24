@@ -44,7 +44,8 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
   const timeZone = useSchoolTimeZone();
   // Until a day is chosen it is today, also in a tab left open since yesterday.
   const [chosen, setChosen] = useState<Partial<ClassDay>>({});
-  const { classId = defaultClassId, date = isoDateIn(timeZone) } = chosen;
+  const today = isoDateIn(timeZone);
+  const { classId = defaultClassId, date = today } = chosen;
   const [isFilling, setFilling] = useState(false);
   const [writing, setWriting] = useState<{ entry?: DailyLog } | null>(null);
   const group = useGroupEntry(classId, date, isFilling);
@@ -72,6 +73,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
         classId={classId}
         date={date}
         groups={groups}
+        latest={today}
         noClass={tStudents('allClasses')}
         disabled={group.isSaving}
         unsavedCount={group.unsavedCount}
@@ -100,6 +102,7 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
         <EntryDialog
           entry={writing.entry}
           day={date}
+          latest={today}
           onSaved={(day) => {
             see({ date: day });
             setWriting(null);
@@ -114,11 +117,13 @@ function DayJournal({ groups, defaultClassId }: { groups: ClassGroup[]; defaultC
 function EntryDialog({
   entry,
   day,
+  latest,
   onSaved,
   onClose,
 }: {
   entry?: DailyLog;
   day: string;
+  latest: string;
   /** Receives the day of the entry: the page goes there, else it would seem not to be saved. */
   onSaved: (day: string) => void;
   onClose: () => void;
@@ -147,6 +152,7 @@ function EntryDialog({
       <DailyLogForm
         entry={entry}
         day={day}
+        latest={latest}
         pending={saving.isPending}
         notSaved={<NotSaved what={t('entryNotSaved')} error={saving.error} />}
         onSubmit={save}

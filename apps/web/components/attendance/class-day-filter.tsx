@@ -19,6 +19,8 @@ export interface ClassDay {
 
 export interface ClassDayFilterProps extends ClassDay {
   groups: ClassGroup[];
+  /** Today at the school: nothing is written before the day itself. */
+  latest: string;
   /** Label of the choice that stands for all the classes. */
   noClass?: string;
   disabled?: boolean;
@@ -35,6 +37,7 @@ export function ClassDayFilter({
   classId,
   date,
   groups,
+  latest,
   noClass,
   disabled,
   unsavedCount,
@@ -42,10 +45,12 @@ export function ClassDayFilter({
   onMove,
 }: ClassDayFilterProps) {
   const t = useTranslations('common');
+  const tRefusal = useTranslations('errors.codes');
   const tField = useSchoolTexts('fields');
   const id = useId();
   const [typedDate, setTypedDate] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<Partial<ClassDay> | null>(null);
+  const isToCome = typedDate !== null && COMPLETE_DAY.test(typedDate) && typedDate > latest;
 
   function stay() {
     setTypedDate(null);
@@ -64,7 +69,8 @@ export function ClassDayFilter({
 
   function typeDate(value: string) {
     setTypedDate(value);
-    if (COMPLETE_DAY.test(value) && value !== date) askToMove({ date: value });
+    if (!COMPLETE_DAY.test(value) || value > latest || value === date) return;
+    askToMove({ date: value });
   }
 
   return (
@@ -83,15 +89,25 @@ export function ClassDayFilter({
       <label htmlFor={`${id}-date`} className="sr-only">
         {tField('date')}
       </label>
-      <input
-        id={`${id}-date`}
-        type="date"
-        className="h-10 rounded-md border bg-white px-3 text-sm"
-        value={typedDate ?? date}
-        disabled={disabled}
-        onChange={(event) => typeDate(event.target.value)}
-        onBlur={() => pendingMove || setTypedDate(null)}
-      />
+      <div className="space-y-1">
+        <input
+          id={`${id}-date`}
+          type="date"
+          max={latest}
+          className="h-10 rounded-md border bg-white px-3 text-sm"
+          value={typedDate ?? date}
+          disabled={disabled}
+          aria-invalid={isToCome}
+          aria-describedby={isToCome ? `${id}-to-come` : undefined}
+          onChange={(event) => typeDate(event.target.value)}
+          onBlur={() => pendingMove || setTypedDate(null)}
+        />
+        {isToCome && (
+          <p id={`${id}-to-come`} role="alert" className="text-sm text-destructive">
+            {tRefusal('DAY_TO_COME')}
+          </p>
+        )}
+      </div>
       <ConfirmDialog
         open={pendingMove !== null}
         title={question}

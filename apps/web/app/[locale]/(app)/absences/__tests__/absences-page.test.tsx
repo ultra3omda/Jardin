@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -269,6 +269,23 @@ describe('Roll call', () => {
     );
     expect(screen.getByLabelText('Classe')).toHaveValue('c2');
     await waitFor(() => expect(choice('Ayari Amine', 'Présent')).toBeChecked());
+  });
+
+  it('has no day to come: nobody can be there before the day itself', async () => {
+    const requested = openSchool({});
+    renderScreen(<AbsencesPage />);
+    await screen.findByText('Ayari Amine');
+    const date = screen.getByLabelText('Date');
+    expect(date).toHaveAttribute('max', '2026-10-15');
+
+    fireEvent.change(date, { target: { value: '2026-10-16' } });
+
+    expect(date).toHaveAccessibleDescription(/Ce jour n'est pas encore arrivé/);
+    expect(date).toBeInvalid();
+    fireEvent.blur(date);
+    expect(date).toHaveValue('2026-10-15');
+    expect(date).toBeValid();
+    expect(requested.join()).not.toContain('date=2026-10-16');
   });
 
   it('keeps the marks while a date is being typed', async () => {
