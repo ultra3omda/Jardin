@@ -15,9 +15,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 
+import { FIXTURE_PASSWORD } from './support/accounts-harness';
+
 const RUN = randomUUID().slice(0, 8);
 const SLUG = `fee-invoices-${RUN}`;
-const PASSWORD = 'FeeInvoices1234!';
 const SCHOOL_YEAR = '2025-2026';
 
 describe('An instalment and its invoice (e2e)', () => {
@@ -74,7 +75,7 @@ describe('An instalment and its invoice (e2e)', () => {
         id: randomUUID(),
         tenantId,
         email,
-        passwordHash: await bcrypt.hash(PASSWORD, 4),
+        passwordHash: await bcrypt.hash(FIXTURE_PASSWORD, 4),
         firstName: 'Direction',
         lastName: 'E2E',
         role: UserRole.SCHOOL_ADMIN,
@@ -83,7 +84,7 @@ describe('An instalment and its invoice (e2e)', () => {
     });
     const login = await request(app.getHttpServer())
       .post('/api/auth/login')
-      .send({ email, password: PASSWORD })
+      .send({ email, password: FIXTURE_PASSWORD })
       .expect(200);
     token = login.body.accessToken;
 
