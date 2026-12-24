@@ -127,7 +127,7 @@ describe('coming from the unpaid instalments', () => {
     expect(
       await inWindow().findByText(/^250,500\sTND reçus pour la facture 2026-000123\.$/),
     ).toBeInTheDocument();
-    expect(inWindow().getByText(/^Aucune caisse n'est ouverte/)).toBeInTheDocument();
+    expect(inWindow().getByText(/ dans aucune caisse\.$/)).toBeInTheDocument();
     expect(inWindow().getByRole('button', { name: 'Télécharger le reçu' })).toBeInTheDocument();
   });
 

@@ -132,7 +132,7 @@ describe('a payment', () => {
 
     await screen.press('Encaisser');
 
-    expect(screen.shows("Aucune caisse n'est ouverte")).toBe(true);
+    expect(screen.shows('dans aucune caisse.')).toBe(true);
   });
 
   it('is recorded once when its answer was lost, however often it is sent', async () => {
