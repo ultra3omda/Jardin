@@ -3,19 +3,24 @@
 > Classes, élèves, parents, enseignants et paiements, à partir des exports d'EducaKids. L'import s'écrit
 > en entier ou pas du tout, et se relance sans rien doubler. Notes, absences et photos ne sont pas
 > reprises.
+>
+> **Le workflow GitHub « Import EducaKids → Klasso » ne sert pas encore** : il ne demande ni l'école ni
+> son nom, et s'arrête sans rien écrire (« TENANT_SLUG is required »). Jusqu'à sa mise à jour, simuler
+> et importer depuis un poste, avec la commande donnée plus bas.
 
 ## Marche à suivre
 
 1. **Créer l'école** dans la console de la plateforme. L'import n'en crée pas : il demande son adresse
    (`slug`) **et** son nom, et refuse s'ils ne vont pas ensemble.
-2. **Simuler** : workflow « Import EducaKids → Klasso », environnement `prod`, `dry_run` coché. Rien
-   n'est écrit, la base elle-même refuse les écritures. Le rapport finit par un verdict.
+2. **Simuler** : la commande ci-dessous avec `DRY_RUN=true` (ou le workflow, environnement `prod`,
+   `dry_run` coché). Rien n'est écrit, la base elle-même refuse les écritures. Le rapport finit par un
+   verdict.
 3. **Corriger dans EducaKids** ce que le rapport signale, puis simuler de nouveau. Un écart qu'on ne peut
    pas corriger s'accepte par son code et son nombre, avec la ligne `--accept` que donne le verdict.
 4. **Contrôler les totaux** : le rapport donne la somme des espèces et des chèques, à comparer avec
    EducaKids. Vérifier aussi 5 chèques (voir « Les deux dates d'un chèque »).
-5. **Importer** : mêmes options, `dry_run` décoché, `confirm` = `IMPORT`. Un import réel est refusé sur
-   la préprod, qui ne contient que des personnes inventées.
+5. **Importer** : mêmes options avec `DRY_RUN=false` (ou `dry_run` décoché et `confirm` = `IMPORT`). Un
+   import réel est refusé sur la préprod, qui ne contient que des personnes inventées.
 6. **Traiter la liste « À vérifier dans Klasso »** avec la direction.
 
 Tant que l'école encaisse encore dans EducaKids, relancer l'import suffit : seules les nouveautés sont
@@ -46,7 +51,8 @@ l'année en cours, par exemple un export de juin importé en septembre.
 
 ## Lire le rapport
 
-Il part dans le journal public de GitHub : il ne contient que des nombres, des montants et des numéros.
+Lancé par le workflow, il part dans le journal public de GitHub : il ne contient que des nombres, des
+montants et des numéros.
 `élève#101` est le numéro de l'élève dans EducaKids, `groupe#710` celui du groupe, `cash#12` et
 `cheque#12` la ligne 12 du fichier des espèces ou des chèques, `fiche …`, `compte …` et `facture …` des
 identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
