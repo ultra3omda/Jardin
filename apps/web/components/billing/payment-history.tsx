@@ -1,12 +1,12 @@
 'use client';
 
-import { isPaymentMethod } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
 import { receiptPath, type Invoice, type InvoicePayment } from '@/lib/api/billing';
 import { numberOf } from '@/lib/billing/invoice-name';
+import { usePaymentWords } from '@/lib/billing/use-payment-words';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { DownloadPdf } from './download-pdf';
@@ -85,14 +85,10 @@ function PaymentRow({ invoice, payment, onUndo }: Props & { payment: InvoicePaym
 /** How it was paid, and what helps to find it again: its reference, and who recorded it. */
 function PaymentDetails({ payment }: { payment: InvoicePayment }) {
   const t = useTranslations('invoices');
-  const tCommon = useTranslations('common');
+  const { methodOf, referenceOf } = usePaymentWords();
   const { method, reference, notes, recordedByName, isInTill } = payment;
   const details = [
-    reference &&
-      tCommon('labelled', {
-        label: method === 'cheque' ? t('chequeNumber') : t('reference'),
-        value: reference,
-      }),
+    reference && referenceOf(method, reference),
     recordedByName && t('recordedBy', { name: recordedByName }),
     method === 'cash' && isInTill === false && t('outOfTill'),
     notes,
@@ -100,7 +96,7 @@ function PaymentDetails({ payment }: { payment: InvoicePayment }) {
 
   return (
     <>
-      <p>{isPaymentMethod(method) ? t(`methods.${method}`) : method}</p>
+      <p>{methodOf(method)}</p>
       {details.map((detail) => (
         <p key={detail} className="text-muted-foreground">
           {detail}

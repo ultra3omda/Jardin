@@ -1,10 +1,12 @@
 import old from '../ar.json';
 import activities from './activities.json';
 import activityJournal from './activityJournal.json';
+import caisse from './caisse.json';
 import canteen from './canteen.json';
 import common from './common.json';
 import cookies from './cookies.json';
 import discipline from './discipline.json';
+import expenses from './expenses.json';
 import fields from './fields.json';
 import health from './health.json';
 import homework from './homework.json';
@@ -16,16 +18,19 @@ import onboarding from './onboarding.json';
 import rollCall from './rollCall.json';
 import security from './security.json';
 import students from './students.json';
+import suppliers from './suppliers.json';
 import transport from './transport.json';
 
 const messages = {
   ...old,
   activities,
   activityJournal,
+  caisse,
   canteen,
   common,
   cookies,
   discipline,
+  expenses,
   fields,
   health,
   homework,
@@ -37,6 +42,7 @@ const messages = {
   rollCall,
   security,
   students,
+  suppliers,
   transport,
 };
 

@@ -2,10 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
-import { NotSaved } from '@/components/crud/not-saved';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ApiError } from '@/lib/api/api-error';
-import { mayBeRecorded } from '@/lib/api/money-write';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 /** What is left to pay, when a colleague recorded a payment in the meantime. */
@@ -20,18 +19,14 @@ export function PaymentNotRecorded({ error, currency }: { error: unknown; curren
   const t = useTranslations('invoices');
   const tErrors = useTranslations('fields.errors');
   const { money } = useFormats();
-  if (!error) return null;
-
   const balance = balanceIn(error);
-  if (balance === undefined && !mayBeRecorded(error)) {
-    return <NotSaved what={t('notReceived')} error={error} />;
+  if (balance === undefined) {
+    return <WriteFailed what={t('notReceived')} maybe={t('maybeReceived')} error={error} />;
   }
   return (
     <Alert variant="destructive">
       <AlertDescription>
-        {balance === undefined
-          ? t('maybeReceived')
-          : tErrors('balance', { balance: money(balance, currency) })}
+        {tErrors('balance', { balance: money(balance, currency) })}
       </AlertDescription>
     </Alert>
   );

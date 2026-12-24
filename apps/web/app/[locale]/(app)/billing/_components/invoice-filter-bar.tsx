@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
 
+import { DayFilter } from '@/components/crud/day-filter';
 import { FilterSelect } from '@/components/crud/filter-select';
 import { ClassOptions } from '@/components/students/class-options';
 import { Button } from '@/components/ui/button';
@@ -87,23 +87,5 @@ function ClassFilter({ value = '', onChange }: FilterProps) {
       <option value="">{t('allClasses')}</option>
       <ClassOptions classes={classes} />
     </select>
-  );
-}
-
-function DayFilter({ label, value = '', onChange }: FilterProps & { label: string }) {
-  const id = useId();
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-xs text-muted-foreground">
-        {label}
-      </label>
-      <Input
-        id={id}
-        type="date"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-auto"
-      />
-    </div>
   );
 }

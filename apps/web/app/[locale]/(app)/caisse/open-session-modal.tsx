@@ -1,136 +1,57 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { useOpenSession, CashRegisterApiError } from '@/lib/api/cash-register';
+import { AmountField, LongTextField } from '@/components/crud/form-fields';
+import { useSendOnce } from '@/components/crud/use-send-once';
+import { WriteFailed } from '@/components/crud/write-failed';
+import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
+import { Modal, ModalActions } from '@/components/ui/modal';
+import { openTheTill } from '@/lib/api/cash-register';
+import { useMoneyWrite } from '@/lib/api/money-write';
+import { LONGEST_NOTE, openingSchema } from '@/lib/till/till-schema';
 import { useToast } from '@/lib/ui/use-toast';
-import { openSessionSchema, type OpenSessionValues } from '@/lib/validation/cash-register.schemas';
+import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
 
-interface Props {
-  open: boolean;
-  onClose: () => void;
-}
+type Typed = z.input<typeof openingSchema>;
+type Read = z.output<typeof openingSchema>;
 
-const INPUT =
-  'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
-
-export function OpenSessionModal({ open, onClose }: Props) {
+/** Opens the till of the day with the money it holds. */
+export function OpenSessionModal({ onClose }: { onClose: () => void }) {
+  const t = useTranslations('caisse');
+  const tCommon = useTranslations('common');
   const toast = useToast();
-  const mutation = useOpenSession();
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<OpenSessionValues>({
-    resolver: zodResolver(openSessionSchema),
-    defaultValues: { openingFloat: 0 },
+  const form = useForm<Typed, unknown, Read>({
+    resolver: useReadingResolver(openingSchema),
+    defaultValues: { openingFloat: '', notes: '' },
   });
-
-  function handleClose() {
-    reset();
+  const open = useMoneyWrite(openTheTill);
+  const send = useSendOnce(async ({ openingFloat, notes }: Read) => {
+    await open.mutateAsync({ openingFloat, notes: notes || undefined });
+    toast.success(t('opened'));
     onClose();
-  }
-
-  const onSubmit = handleSubmit((values) => {
-    mutation.mutate(
-      {
-        openingFloat: values.openingFloat,
-        notes: values.notes?.trim() || undefined,
-      },
-      {
-        onSuccess: () => {
-          toast.success('Caisse ouverte.');
-          handleClose();
-        },
-        onError: (err) => {
-          toast.error(
-            err instanceof CashRegisterApiError ? err.message : 'Ouverture impossible.',
-          );
-        },
-      },
-    );
   });
-
-  if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="open-session-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
-      <div className="w-full max-w-sm rounded-xl bg-white shadow-2xl dark:bg-navy-800">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-white/10">
-          <h2 id="open-session-title" className="text-lg font-semibold">
-            Ouvrir la caisse
-          </h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Fermer la modale"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-
-        <form onSubmit={onSubmit} className="p-6">
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="opening-float" className="mb-1 block text-sm font-medium">
-                Fond de caisse (TND) <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="opening-float"
-                type="number"
-                min={0}
-                step="0.001"
-                {...register('openingFloat')}
-                aria-invalid={!!errors.openingFloat}
-                className={INPUT}
-              />
-              {errors.openingFloat && (
-                <p role="alert" className="mt-1 text-xs text-rose-600">
-                  {errors.openingFloat.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="opening-notes" className="mb-1 block text-sm font-medium">
-                Notes{' '}
-                <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
-              </label>
-              <textarea
-                id="opening-notes"
-                {...register('notes')}
-                rows={3}
-                className="w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
-              />
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="h-10 rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Ouverture…' : 'Ouvrir la caisse'}
-            </button>
-          </div>
+    <Modal open title={t('open')} onClose={onClose} dismissible={false}>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
+          <AmountField name="openingFloat" label={t('float')} hint={t('floatHint')} required />
+          <LongTextField name="notes" label={t('note')} maxLength={LONGEST_NOTE} />
+          <WriteFailed what={t('notOpened')} maybe={t('maybeOpened')} error={open.error} />
+          <ModalActions>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {tCommon('cancel')}
+            </Button>
+            <Button type="submit" disabled={open.isPending}>
+              {open.isPending ? tCommon('pleaseWait') : t('open')}
+            </Button>
+          </ModalActions>
         </form>
-      </div>
-    </div>
+      </Form>
+    </Modal>
   );
 }

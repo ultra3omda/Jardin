@@ -4,10 +4,9 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { LongTextField, TextField } from '@/components/crud/form-fields';
-import { NotSaved } from '@/components/crud/not-saved';
 import { useSendOnce } from '@/components/crud/use-send-once';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -19,7 +18,7 @@ import {
 } from '@/components/ui/form';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { createInvoice } from '@/lib/api/billing';
-import { mayBeRecorded, useMoneyWrite } from '@/lib/api/money-write';
+import { useMoneyWrite } from '@/lib/api/money-write';
 import { addDays, useSchoolClock } from '@/lib/api/school-clock';
 import { numberOf } from '@/lib/billing/invoice-name';
 import {
@@ -89,7 +88,7 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
           <TextField name="dueDate" type="date" label={t('dueDate')} required />
           <InvoiceLineFields />
           <LongTextField name="notes" label={t('notes')} maxLength={LONGEST_NOTES} />
-          <NotCreated error={create.error} />
+          <WriteFailed what={t('notCreated')} maybe={t('maybeCreated')} error={create.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {tCommon('cancel')}
@@ -120,16 +119,5 @@ function StudentField() {
         </FormItem>
       )}
     />
-  );
-}
-
-/** Why the invoice is not created, or that nobody knows whether it is. */
-function NotCreated({ error }: { error: unknown }) {
-  const t = useTranslations('invoices');
-  if (!mayBeRecorded(error)) return <NotSaved what={t('notCreated')} error={error} />;
-  return (
-    <Alert variant="destructive">
-      <AlertDescription>{t('maybeCreated')}</AlertDescription>
-    </Alert>
   );
 }
