@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { expect, it, vi } from 'vitest';
 
 import { Form } from '@/components/ui/form';
-import { NumberInput } from '@/components/ui/number-input';
 import type { Locale } from '@/i18n';
 import { inLocale } from '@/lib/test-utils/in-locale';
 
@@ -88,18 +87,6 @@ it.each([
   ['ar', '37,5'],
 ] as const)('is shown in %s as this language writes it', (locale, shown) => {
   expect(openForm(37.5, locale).field).toHaveValue(shown);
-});
-
-it('opens with the three decimals of an amount when it is told to', async () => {
-  const send = vi.fn();
-  const amount = <NumberInput aria-label="Montant" value={250.5} decimals={3} onChange={send} />;
-  render(inLocale(amount, 'fr'));
-  const field = screen.getByLabelText('Montant');
-  expect(field).toHaveValue('250,500');
-
-  await userEvent.type(field, '1');
-
-  expect(send).toHaveBeenCalledWith(250.5001);
 });
 
 it('is emptied with its form', async () => {

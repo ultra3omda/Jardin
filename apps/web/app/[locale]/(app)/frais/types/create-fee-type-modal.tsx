@@ -6,11 +6,11 @@ import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
+import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
-import { NumberInput } from '@/components/ui/number-input';
 import { useClasses } from '@/lib/api/classes';
 import {
   createFeeType,
@@ -30,7 +30,6 @@ import {
   MAX_FEE_NAME_LENGTH,
   type FeeTypeValues,
 } from '@/lib/validation/fees.schemas';
-import { DECIMALS } from '@/lib/validation/typed-amount';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
@@ -148,7 +147,7 @@ function NameAndAmount({ form, isKnown }: { form: FeeTypeForm; isKnown: boolean 
             hint={isKnown ? t('amountFromNow') : undefined}
             error={errors.defaultAmount?.message}
           >
-            <NumberInput required decimals={DECIMALS} {...field} />
+            <AmountInput required {...field} />
           </FormField>
         )}
       />

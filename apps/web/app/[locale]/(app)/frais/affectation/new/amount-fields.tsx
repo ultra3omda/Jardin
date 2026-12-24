@@ -3,13 +3,12 @@
 import { Controller } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
+import { AmountInput } from '@/components/ui/amount-input';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
-import { NumberInput } from '@/components/ui/number-input';
 import type { FeeRecurrence, FeeType } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { DECIMALS } from '@/lib/validation/typed-amount';
 
 import type { AssignFeeForm, ProblemOf } from './assign-form';
 import { MOST_INSTALMENTS } from './proposed-schedule';
@@ -87,7 +86,7 @@ function OptionalAmount({ form, name, label, hint, problemOf }: OptionalAmountPr
       name={name}
       render={({ field }) => (
         <FormField label={label} hint={hint} error={problemOf(name)}>
-          <NumberInput decimals={DECIMALS} {...field} />
+          <AmountInput {...field} />
         </FormField>
       )}
     />

@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 
 import type { Locale } from '@/i18n';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { readNumber } from '@/lib/ui/read-number';
 
 type DateOptions = Intl.DateTimeFormatOptions;
 
@@ -15,11 +16,19 @@ const LONG_DAY: DateOptions = { weekday: 'long', day: 'numeric', month: 'long', 
 const TIME: DateOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 const MOMENT: DateOptions = { day: '2-digit', month: 'short', year: 'numeric', ...TIME };
 
+/** What sets the thousands of `money` apart, besides a space. The last one is on Arabic keyboards. */
+const THOUSANDS: Record<Locale, string> = {
+  fr: '\u066c',
+  en: ',\u066c',
+  es: '.\u066c',
+  ar: '.\u066c',
+};
+
 const MINUTE_S = 60;
 const HOUR_S = 60 * MINUTE_S;
 const DAY_S = 24 * HOUR_S;
 
-/** How days, hours, amounts and lists are written for the reader of a page. */
+/** How days, hours, amounts and lists are written for the reader of a page, and typed by them. */
 export interface Formats {
   /** A day of the calendar (`2019-03-08`), such as a birth date: it has no hour, and never moves. */
   day: (isoDate: string, options?: DateOptions) => string;
@@ -41,6 +50,8 @@ export interface Formats {
   ago: (instant: string, now?: number) => string;
   /** An amount with its currency. The API sends some as text. */
   money: (amount: number | string, currency?: string) => string;
+  /** The amount somebody typed the way `money` writes it: see `readNumber`. */
+  readAmount: (typed: string) => number | null;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
   /** A mark, a scale or a coefficient, as it was given: « 12,5 ». Or with that many decimals. */
   mark: (score: number, decimals?: number) => string;
@@ -71,6 +82,7 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     moment: (instant) => at(instant, MOMENT),
     ago: (instant, now) => timeAgo(intlLocale, instant, now),
     money: (amount, currency) => formatMoney(Number(amount), currency, locale),
+    readAmount: (typed) => readNumber(typed, THOUSANDS[locale]),
     number: (value, options) => value.toLocaleString(intlLocale, options),
     mark: (score, decimals) =>
       withDecimals(decimals === undefined ? String(score) : score.toFixed(decimals)),

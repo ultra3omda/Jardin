@@ -5,15 +5,14 @@ import { Controller, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
+import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
-import { NumberInput } from '@/components/ui/number-input';
 import { changeFeeAmount, refusalDetail, useFeeWrite, type FeeAssignment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import { feeTotalSchema, type FeeTotalValues } from '@/lib/validation/fees.schemas';
-import { DECIMALS } from '@/lib/validation/typed-amount';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { YearInText } from '../_components/fee-cells';
@@ -52,7 +51,7 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
           name="totalAmount"
           render={({ field }) => (
             <FormField label={t('change.total')} hint={hint} error={problem}>
-              <NumberInput required decimals={DECIMALS} {...field} />
+              <AmountInput required {...field} />
             </FormField>
           )}
         />

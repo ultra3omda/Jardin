@@ -14,10 +14,14 @@ export interface AmountRules {
   atMost?: { amount: number; text: string };
 }
 
+/** Whether it is an amount that can be paid: a fourth decimal is worth no coin. */
+export const isInMillimes = (amount: number | null | undefined): amount is number =>
+  typeof amount === 'number' && Number(amount.toFixed(DECIMALS)) === amount;
+
 /** Things that are counted, from one, as `NumberInput` gives them. */
 export const countField = ({ max }: { max: number }) => z.number().int().min(1).max(max);
 
-/** An amount as `NumberInput` gives it: a field left empty holds none, which is not zero. */
+/** An amount as `AmountInput` gives it: a field left empty holds none, which is not zero. */
 export const amountField = ({ orZero = false, atMost }: AmountRules = {}) =>
   z.number().superRefine((amount, context) => {
     const problem = problemWith(amount, orZero, atMost);
@@ -37,7 +41,7 @@ function problemWith(
 ): ReturnType<typeof say> | undefined {
   if (amount < 0 && orZero) return say('atLeast', { min: 0 });
   if (amount <= 0 && !orZero) return say('moreThan', { min: 0 });
-  if (Number(amount.toFixed(DECIMALS)) !== amount) return say('decimals');
+  if (!isInMillimes(amount)) return say('decimals');
   if (atMost && amount > atMost.amount) return say('balance', { balance: atMost.text });
   return amount > HIGHEST_AMOUNT ? say('atMost', { max: HIGHEST_AMOUNT }) : undefined;
 }

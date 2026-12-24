@@ -56,7 +56,7 @@ export function PaymentForm({ invoice, receiving, onCancel }: Props) {
       <form onSubmit={submit} noValidate className="space-y-4">
         <Account invoice={invoice} />
         <fieldset disabled={isLocked} className="min-w-0 space-y-4">
-          <PaymentFields today={today} />
+          <PaymentFields today={today} currency={invoice.currency} />
         </fieldset>
         <PaymentNotRecorded error={error} currency={invoice.currency} />
         <ModalActions>
@@ -94,12 +94,12 @@ function Sum({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PaymentFields({ today }: { today: string }) {
+function PaymentFields({ today, currency }: { today: string; currency: string }) {
   const t = useTranslations('invoices');
   const method = useWatch<PaymentValues, 'method'>({ name: 'method' });
   return (
     <>
-      <AmountField name="amount" label={t('amount')} required />
+      <AmountField name="amount" label={t('amount')} currency={currency} required />
       <SelectField name="method" label={t('method')}>
         {PAYMENT_METHODS.map((way) => (
           <option key={way} value={way}>
