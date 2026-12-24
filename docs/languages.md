@@ -147,11 +147,17 @@ Le même mot partout, sur le site comme dans l'application.
 | annonce | announcement | aviso | إعلان |
 | rendez-vous | appointment | cita | موعد |
 | calendrier | calendar | calendario | رزنامة |
-| facture | invoice | factura | فاتورة |
-| échéance | instalment | plazo | قسط |
+| frais | fee | cuota | رسم (رسوم) |
+| facture | invoice | factura | فاتورة (فواتير) |
+| échéance (ce qui est dû) | instalment | plazo | قسط (أقساط) |
+| échéance (la date) | due date | vencimiento | تاريخ الاستحقاق |
+| paiement | payment | pago | دفعة (دفوعات) |
+| relance | reminder | recordatorio | تذكير |
 | caisse | cash desk | caja | الصندوق |
 | dépense | expense | gasto | مصروف (مصاريف) |
+| fournisseur | supplier | proveedor | مورّد (مورّدون) |
 | impayés | unpaid | impagos | المبالغ غير المدفوعة |
+| abonnement, formule (Klasso) | subscription, plan | suscripción, plan | اشتراك، صيغة |
 | fiche de paie | payslip | nómina | بطاقة خلاص |
 | exercice (sécurité) | drill | simulacro | تمرين |
 

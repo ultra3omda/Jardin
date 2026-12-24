@@ -63,11 +63,12 @@ flaky build Docker API.
 | Vague | Contenu | Statut |
 |---|---|---|
 | 1. Fondations | Comptes et sessions (API, web, mobile) · site public en quatre langues · composants partagés et contrastes · déploiement, sauvegardes et surveillance du serveur | 🔄 préprod |
-| 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | 🔄 préprod |
+| 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · finances (frais et impayés, factures, paiements, caisse, dépenses, abonnement Klasso) · données de démonstration | 🔄 préprod |
 | 3. Finitions | Traduction du back-office et du mobile (faite pour les modules métier ; restent les menus, les accueils, la RH et le profil) · accessibilité · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 en cours |
 
-**Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
-workflows GitHub, activation de la RLS, textes et mentions légales.
+**Traités à part, sur accord explicite** : migrations du schéma Prisma, workflows GitHub, activation de
+la RLS, textes et mentions légales. Les finances l'ont été aussi : elles arrivent en une seule pull
+request, avec la migration `20261224100000_invoice_numbers`, qui numérote les factures existantes.
 
 ---
 

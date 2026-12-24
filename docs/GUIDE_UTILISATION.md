@@ -34,7 +34,7 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 |---|---|---|
 | **Direction** | `admin@demo-ecole.klasso.tn` | Tout l'établissement : élèves, classes (CP-A, CE1-B, CE2-A), enseignants, notes, présences, finances, RH, annonces. |
 | **Enseignant** | `prof@demo-ecole.klasso.tn` | Ses classes, saisie de notes, présences, journal, messages. |
-| **Parent** | `parent@demo-ecole.klasso.tn` | Uniquement **ses enfants** : bulletins, présences, cantine, transport, santé, messages. |
+| **Parent** | `parent@demo-ecole.klasso.tn` | Uniquement **ses enfants** : bulletins, présences, cantine, transport, santé, factures, messages. |
 | **Personnel** | `staff@demo-ecole.klasso.tn` | Cantine, transport, sécurité, infirmerie selon habilitation. |
 
 ### Jardin d'enfants — `demo-maternelle` (Démo Jardin Les Pétales)
@@ -42,7 +42,7 @@ adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 |---|---|---|
 | **Direction** | `admin@demo-maternelle.klasso.tn` | L'établissement : sections (Petite/Grande Section), animateurs, enfants, journal, activités. |
 | **Animateur (enseignant)** | `anim@demo-maternelle.klasso.tn` | Ses sections, cahier de liaison, activités. |
-| **Parent** | `parent@demo-maternelle.klasso.tn` | Son enfant : cahier de liaison, activités, cantine, santé. |
+| **Parent** | `parent@demo-maternelle.klasso.tn` | Son enfant : cahier de liaison, activités, cantine, santé, factures. |
 | **Personnel** | `staff@demo-maternelle.klasso.tn` | Cantine, sécurité. |
 
 ### Plateforme Klasso (gestion des établissements)
@@ -80,16 +80,23 @@ Résultat : un **nouvel établissement isolé**, brandé à ses couleurs, access
 ### Direction (SCHOOL_ADMIN)
 Tableau de bord → **Élèves** (CRUD, import CSV) · **Classes** (élèves + enseignant) ·
 **Pédagogie** (évaluations, notes, bulletins) · **Présences** · **RH/Paie** (contrats, congés,
-bulletins de paie) · **Finance** (factures, abonnement Klasso) · **Communication** (annonces,
-messages) · **Opérations** (cantine, transport, santé, sécurité) · **Réglages** (branding, matières).
+bulletins de paie) · **Finances** (référentiel de frais, affectations, impayés, factures, paiements,
+caisse, dépenses, fournisseurs, abonnement Klasso) · **Communication** (annonces, messages) ·
+**Opérations** (cantine, transport, santé, sécurité) · **Réglages** (branding, matières).
+
+**De la rentrée au paiement** : un frais se crée dans *Référentiel de frais*, puis s'affecte à une classe
+ou à un niveau, avec ses échéances, dans *Affectations de frais*. Ce qui est en retard se lit dans
+*Impayés* : on y fait la facture, on relance la famille, on encaisse. Une facture hors frais se crée
+dans *Facturation*. Un paiement en espèces n'entre dans la *Caisse du jour* que si elle est ouverte.
 
 ### Enseignant
 Ses classes → saisir **notes** et **présences**, tenir le **journal**, publier des **annonces**,
 échanger en **messagerie**.
 
 ### Parent
-Ses enfants → consulter **bulletins**, **présences**, **cantine/transport/santé**, recevoir les
-**annonces** et **notifications** (in-app, email, push, SMS), échanger avec l'école.
+Ses enfants → consulter **bulletins**, **présences**, **cantine/transport/santé**, ses **factures** et
+leurs reçus en PDF, recevoir les **annonces** et **notifications** (in-app, email, push, SMS), échanger
+avec l'école.
 
 ---
 
