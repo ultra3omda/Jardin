@@ -1,24 +1,20 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
+import { Controller, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { NumberInput } from '@/components/ui/number-input';
 import { changeFeeAmount, refusalDetail, useFeeWrite, type FeeAssignment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
-import { amountToType } from '@/lib/validation/fees-amount';
-import { useFeeResolver } from '@/lib/validation/fees-resolver';
-import {
-  feeTotalSchema,
-  type FeeTotalValues,
-  type TypedFeeTotal,
-} from '@/lib/validation/fees.schemas';
+import { feeTotalSchema, type FeeTotalValues } from '@/lib/validation/fees.schemas';
+import { DECIMALS } from '@/lib/validation/typed-amount';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { YearInText } from '../_components/fee-cells';
 import { InstalmentTable, stateOf } from './instalment-table';
@@ -33,7 +29,8 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   const { studentName, feeName, schoolYear } = assignment;
-  const { total, save, isPending, problem, failure } = useNewTotal(assignment, onClose);
+  const { control, save, isPending, problem, failure } = useNewTotal(assignment, onClose);
+  const hint = useHint(assignment);
   return (
     <Modal
       open
@@ -49,9 +46,15 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
       dismissible={false}
     >
       <form noValidate onSubmit={save} className="space-y-4">
-        <FormField label={t('change.total')} hint={useHint(assignment)} error={problem}>
-          <Input required inputMode="decimal" autoComplete="off" {...total} />
-        </FormField>
+        <Controller
+          control={control}
+          name="totalAmount"
+          render={({ field }) => (
+            <FormField label={t('change.total')} hint={hint} error={problem}>
+              <NumberInput required decimals={DECIMALS} {...field} />
+            </FormField>
+          )}
+        />
         <Schedule assignment={assignment} />
         <NotSaved what={t('change.notDone')} error={failure} />
         <ModalActions>
@@ -70,11 +73,10 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
 function useNewTotal({ id, totalAmount }: FeeAssignment, onDone: () => void) {
   const t = useSchoolTexts('fees');
   const { money } = useFormats();
-  const locale = useLocale();
   const toast = useToast();
-  const { register, handleSubmit, formState } = useForm<TypedFeeTotal, unknown, FeeTotalValues>({
-    resolver: useFeeResolver(feeTotalSchema),
-    defaultValues: { totalAmount: amountToType(totalAmount, locale) },
+  const { control, handleSubmit, formState } = useForm<FeeTotalValues>({
+    resolver: useSchemaResolver(feeTotalSchema),
+    defaultValues: { totalAmount },
   });
   const { mutate, isPending, error } = useFeeWrite(changeFeeAmount);
   const save = handleSubmit((values) =>
@@ -90,7 +92,7 @@ function useNewTotal({ id, totalAmount }: FeeAssignment, onDone: () => void) {
   );
   const tooLow = refusalDetail<{ invoicedAmount: number }>(error, 'FEE_AMOUNT_BELOW_INVOICED');
   return {
-    total: register('totalAmount'),
+    control,
     save,
     isPending,
     problem:

@@ -17,6 +17,7 @@ import {
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 
 import { YearInText } from '../../_components/fee-cells';
 import { AssignOutcome } from './assign-outcome';
@@ -41,6 +42,7 @@ export function AssignReview(props: Props) {
   // Those who are given it again are not named by the next check.
   const [takenBackFrom] = useState(preview.cancelledBefore);
   const { assign, isPending, isSuccess, error } = useAssign();
+  useUnsavedChanges(!isSuccess, isPending);
   const isLeaving = isPending || isSuccess;
   const isBusy = isLeaving || checking !== undefined;
   return (

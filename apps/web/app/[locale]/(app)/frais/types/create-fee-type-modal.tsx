@@ -1,8 +1,8 @@
 'use client';
 
 import { schoolYearFrom } from '@ecole-saas/shared';
-import { useLocale, useTranslations } from 'next-intl';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { NotSaved } from '@/components/crud/not-saved';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import { NumberInput } from '@/components/ui/number-input';
 import { useClasses } from '@/lib/api/classes';
 import {
   createFeeType,
@@ -23,14 +24,13 @@ import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { levelsOf } from '@/lib/school/class-levels';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
 import { useToast } from '@/lib/ui/use-toast';
-import { amountToType } from '@/lib/validation/fees-amount';
-import { useFeeResolver } from '@/lib/validation/fees-resolver';
 import {
   feeTypeSchema,
   MAX_FEE_NAME_LENGTH,
   type FeeTypeValues,
-  type TypedFeeType,
 } from '@/lib/validation/fees.schemas';
+import { DECIMALS } from '@/lib/validation/typed-amount';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   /** The fee to change; left out for a new one. */
@@ -38,7 +38,7 @@ interface Props {
   onClose: () => void;
 }
 
-type FeeTypeForm = UseFormReturn<TypedFeeType, unknown, FeeTypeValues>;
+type FeeTypeForm = UseFormReturn<FeeTypeValues>;
 
 /**
  * Adds a fee to the catalogue, or changes its name and its amount. Its year and how often it
@@ -89,15 +89,14 @@ export function FeeTypeWindow({ fee, onClose }: Props) {
 }
 
 function useFeeTypeForm(fee?: FeeType): FeeTypeForm {
-  const locale = useLocale();
   const currentYear = useCurrentSchoolYear();
-  return useForm<TypedFeeType, unknown, FeeTypeValues>({
-    resolver: useFeeResolver(feeTypeSchema),
+  return useForm<FeeTypeValues>({
+    resolver: useSchemaResolver(feeTypeSchema),
     defaultValues: {
       name: fee?.name ?? '',
       recurrence: fee?.recurrence ?? 'MONTHLY',
       // Empty, not zero: a fee of zero is a choice, and has to be typed.
-      defaultAmount: fee ? amountToType(fee.defaultAmount, locale) : '',
+      defaultAmount: fee?.defaultAmount,
       schoolYear: fee?.schoolYear ?? currentYear,
       level: fee?.level ?? '',
       category: fee?.category ?? 'STANDARD',
@@ -130,18 +129,19 @@ function NameAndAmount({ form, isKnown }: { form: FeeTypeForm; isKnown: boolean 
           </select>
         </FormField>
       )}
-      <FormField
-        label={t(`amountFor.${form.watch('recurrence')}`)}
-        hint={isKnown ? t('amountFromNow') : undefined}
-        error={errors.defaultAmount?.message}
-      >
-        <Input
-          required
-          inputMode="decimal"
-          autoComplete="off"
-          {...form.register('defaultAmount')}
-        />
-      </FormField>
+      <Controller
+        control={form.control}
+        name="defaultAmount"
+        render={({ field }) => (
+          <FormField
+            label={t(`amountFor.${form.watch('recurrence')}`)}
+            hint={isKnown ? t('amountFromNow') : undefined}
+            error={errors.defaultAmount?.message}
+          >
+            <NumberInput required decimals={DECIMALS} {...field} />
+          </FormField>
+        )}
+      />
     </>
   );
 }

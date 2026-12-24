@@ -42,8 +42,8 @@ export interface Formats {
   /** An amount with its currency. The API sends some as text. */
   money: (amount: number | string, currency?: string) => string;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
-  /** A mark, a scale or a coefficient, as it was given: « 12,5 ». */
-  mark: (score: number) => string;
+  /** A mark, a scale or a coefficient, as it was given: « 12,5 ». Or with that many decimals. */
+  mark: (score: number, decimals?: number) => string;
   /** An average, always with two decimals as on the report card: « 12,50 ». */
   average: (average: number | null) => string;
   /** « gluten, lait », with the comma of the language. */
@@ -72,7 +72,8 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     ago: (instant, now) => timeAgo(intlLocale, instant, now),
     money: (amount, currency) => formatMoney(Number(amount), currency, locale),
     number: (value, options) => value.toLocaleString(intlLocale, options),
-    mark: (score) => withDecimals(String(score)),
+    mark: (score, decimals) =>
+      withDecimals(decimals === undefined ? String(score) : score.toFixed(decimals)),
     average: (average) => (average === null ? '—' : withDecimals(average.toFixed(2))),
     list: (items) => items.join(locale === 'ar' ? '، ' : ', '),
   };

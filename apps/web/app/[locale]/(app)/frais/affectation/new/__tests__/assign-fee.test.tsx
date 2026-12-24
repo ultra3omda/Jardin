@@ -7,6 +7,7 @@ import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-ro
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { useRouter } from '@/lib/api/__tests__/fake-navigation';
 import type { FeeAssignmentPreview, FeeType } from '@/lib/api/fees';
+import { useUnsavedWork } from '@/lib/ui/unsaved-work';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import AssignFeePage from '../page';
@@ -280,9 +281,24 @@ describe('What is checked before anything is written', () => {
 
     expect(screen.getByLabelText(/^Frais/)).toHaveFocus();
     expect(screen.getByLabelText(/^Classe/)).toHaveValue('c2');
-    expect(screen.getByLabelText('Montant par mois')).toHaveValue('75,5');
+    expect(screen.getByLabelText('Montant par mois')).toHaveValue('75,500');
     expect(bodies(sent, CHECK)[0]).toMatchObject({ amount: 75.5, advanceAmount: 50 });
     expect(bodies(sent, ASSIGN)).toEqual([]);
+  });
+
+  it('is not lost by a link followed by mistake, until it is written', async () => {
+    const unsaved = () => [...useUnsavedWork.getState().holders.values()];
+    const { user } = open();
+    await choose(user, 'f1');
+    expect(unsaved()).toEqual([]);
+
+    await choose(user, 'f1', 'c1');
+    expect(unsaved()).toEqual(['typed']);
+    await go(user);
+    await user.click(await screen.findByRole('button', { name: 'Affecter le frais' }));
+
+    await waitFor(() => expect(said()).toHaveLength(1));
+    expect(unsaved()).toEqual([]);
   });
 
   it('says who has the fee already, and stops when everybody has', async () => {

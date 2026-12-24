@@ -40,7 +40,7 @@ export function RemoveFeeWindow({ fee, onClose }: { fee: FeeType; onClose: () =>
       open
       title={tCommon('deleteNamed', { name: fee.name })}
       onClose={onClose}
-      dismissible={!isPending}
+      isBusy={isPending}
     >
       <div className="space-y-4">
         <p className="text-sm">{situation}</p>

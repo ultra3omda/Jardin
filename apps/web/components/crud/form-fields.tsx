@@ -13,6 +13,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input, type InputProps } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
+import { DECIMALS } from '@/lib/validation/typed-amount';
 
 /** The common fields of a form, inside `<Form>`: label, control, hint, and what is wrong with it. */
 interface FieldProps {
@@ -55,16 +57,10 @@ export function TextField({ name, label, hint, required, ...input }: TextFieldPr
   );
 }
 
-/**
- * An amount, typed with a comma or a point, to be read with `amountField`. Not a field of
- * numbers: those of the browser give nothing at all for « 10,5 », or lose the comma.
- */
+/** An amount in dinars, to be checked with `amountField`: `null` until one is typed. */
 export function AmountField(props: FieldProps) {
   return (
-    <Labelled
-      {...props}
-      control={(field) => <Input inputMode="decimal" autoComplete="off" {...field} />}
-    />
+    <Labelled {...props} control={(field) => <NumberInput decimals={DECIMALS} {...field} />} />
   );
 }
 

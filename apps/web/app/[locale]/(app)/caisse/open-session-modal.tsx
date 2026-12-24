@@ -14,22 +14,21 @@ import { openTheTill } from '@/lib/api/cash-register';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { LONGEST_NOTE, openingSchema } from '@/lib/till/till-schema';
 import { useToast } from '@/lib/ui/use-toast';
-import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-type Typed = z.input<typeof openingSchema>;
-type Read = z.output<typeof openingSchema>;
+type Values = z.infer<typeof openingSchema>;
 
 /** Opens the till of the day with the money it holds. */
 export function OpenSessionModal({ onClose }: { onClose: () => void }) {
   const t = useTranslations('caisse');
   const tCommon = useTranslations('common');
   const toast = useToast();
-  const form = useForm<Typed, unknown, Read>({
-    resolver: useReadingResolver(openingSchema),
-    defaultValues: { openingFloat: '', notes: '' },
+  const form = useForm<Values>({
+    resolver: useSchemaResolver(openingSchema),
+    defaultValues: { notes: '' },
   });
   const open = useMoneyWrite(openTheTill);
-  const send = useSendOnce(async ({ openingFloat, notes }: Read) => {
+  const send = useSendOnce(async ({ openingFloat, notes }: Values) => {
     await open.mutateAsync({ openingFloat, notes: notes || undefined });
     toast.success(t('opened'));
     onClose();

@@ -14,22 +14,21 @@ import { addMovement } from '@/lib/api/cash-register';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { LONGEST_LABEL, MOVEMENT_KINDS, movementSchema } from '@/lib/till/till-schema';
 import { useToast } from '@/lib/ui/use-toast';
-import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-type Typed = z.input<typeof movementSchema>;
-type Read = z.output<typeof movementSchema>;
+type Values = z.infer<typeof movementSchema>;
 
 /** Records cash that came in or went out without an invoice or an expense. */
 export function AddMovementModal({ tillId, onClose }: { tillId: string; onClose: () => void }) {
   const t = useTranslations('caisse');
   const tCommon = useTranslations('common');
   const toast = useToast();
-  const form = useForm<Typed, unknown, Read>({
-    resolver: useReadingResolver(movementSchema),
-    defaultValues: { kind: 'INCOME', amount: '', label: '' },
+  const form = useForm<Values>({
+    resolver: useSchemaResolver(movementSchema),
+    defaultValues: { kind: 'INCOME', label: '' },
   });
   const add = useMoneyWrite(addMovement);
-  const send = useSendOnce(async (movement: Read) => {
+  const send = useSendOnce(async (movement: Values) => {
     await add.mutateAsync({ tillId, ...movement });
     toast.success(t('added'));
     onClose();

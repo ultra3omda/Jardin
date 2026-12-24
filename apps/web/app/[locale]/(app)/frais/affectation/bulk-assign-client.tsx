@@ -20,13 +20,14 @@ import {
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-import { useFeeResolver } from '@/lib/validation/fees-resolver';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import {
   assignFeeSchema,
   NOTHING_CHOSEN,
   type AssignFeeValues,
   type TypedAssignFee,
 } from '@/lib/validation/fees.schemas';
+import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
 
 import { FeePage } from '../_components/fee-page';
 import { AssignForm } from './new/assign-form';
@@ -77,12 +78,13 @@ type Checked = Asked & { preview: FeeAssignmentPreview };
 
 function Steps({ fees, classes }: { fees: FeeType[]; classes: SchoolClass[] }) {
   const form = useForm<TypedAssignFee, unknown, AssignFeeValues>({
-    resolver: useFeeResolver(assignFeeSchema),
+    resolver: useReadingResolver(assignFeeSchema),
     defaultValues: NOTHING_CHOSEN,
   });
   const [checked, setChecked] = useState<Checked | null>(null);
   const [isBack, setIsBack] = useState(false);
   const { mutate: check, isPending, variables, error } = useCheck(setChecked);
+  useUnsavedChanges(form.formState.isDirty && !checked);
 
   if (checked) {
     return (

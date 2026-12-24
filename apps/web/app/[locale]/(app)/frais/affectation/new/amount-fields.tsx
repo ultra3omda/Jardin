@@ -1,11 +1,15 @@
 'use client';
 
+import { Controller } from 'react-hook-form';
+
 import { FormField } from '@/components/crud/form-page';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import type { FeeRecurrence, FeeType } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { DECIMALS } from '@/lib/validation/typed-amount';
 
 import type { AssignFeeForm, ProblemOf } from './assign-form';
 import { MOST_INSTALMENTS } from './proposed-schedule';
@@ -17,8 +21,6 @@ const COUNTED = {
   TERM: 'give.terms',
   YEARLY: 'give.parts',
 } as const satisfies Record<FeeRecurrence, string>;
-
-const AMOUNT = { inputMode: 'decimal', autoComplete: 'off' } as const;
 
 interface Props {
   form: AssignFeeForm;
@@ -36,13 +38,13 @@ export function AmountFields({ form, fee, problemOf }: Props) {
   const rhythm = t(recurrence === 'TERM' ? 'give.everyTerm' : 'give.everyMonth');
   return (
     <>
-      <FormField
+      <OptionalAmount
+        form={form}
+        name="amount"
         label={t(`amountFor.${recurrence}`)}
         hint={t('give.amountHint', { amount: money(defaultAmount) })}
-        error={problemOf('amount')}
-      >
-        <Input {...AMOUNT} {...form.register('amount')} />
-      </FormField>
+        problemOf={problemOf}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={t(COUNTED[recurrence])} error={problemOf('installments')}>
           <select className={SELECT_CLASS} {...form.register('installments')}>
@@ -61,13 +63,33 @@ export function AmountFields({ form, fee, problemOf }: Props) {
           <Input type="date" required {...form.register('firstDueDate')} />
         </FormField>
       </div>
-      <FormField
+      <OptionalAmount
+        form={form}
+        name="advanceAmount"
         label={t('give.advance')}
         hint={t('give.advanceHint')}
-        error={problemOf('advanceAmount')}
-      >
-        <Input {...AMOUNT} {...form.register('advanceAmount')} />
-      </FormField>
+        problemOf={problemOf}
+      />
     </>
+  );
+}
+
+interface OptionalAmountProps extends Pick<Props, 'form' | 'problemOf'> {
+  name: 'amount' | 'advanceAmount';
+  label: string;
+  hint: string;
+}
+
+function OptionalAmount({ form, name, label, hint, problemOf }: OptionalAmountProps) {
+  return (
+    <Controller
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormField label={label} hint={hint} error={problemOf(name)}>
+          <NumberInput decimals={DECIMALS} {...field} />
+        </FormField>
+      )}
+    />
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { PAYMENT_METHODS } from '@ecole-saas/shared';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -17,12 +17,10 @@ import {
   LONGEST_NOTES,
   LONGEST_REFERENCE,
   paymentSchema,
-  type ReadPayment,
-  type TypedPayment,
+  type PaymentValues,
 } from '@/lib/billing/payment-schema';
 import { useFormats } from '@/lib/i18n/use-formats';
-import { typedAmount } from '@/lib/validation/typed-amount';
-import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { PaymentNotRecorded } from './payment-not-recorded';
 
@@ -43,7 +41,7 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
   const record = useMoneyWrite(recordPayment);
   const form = usePaymentForm(invoice, today, record.isPending);
   const method = form.watch('method');
-  const send = useSendOnce(async ({ reference, notes, ...payment }: ReadPayment) =>
+  const send = useSendOnce(async ({ reference, notes, ...payment }: PaymentValues) =>
     onRecorded(
       await record.mutateAsync({
         invoiceId: id,
@@ -110,23 +108,21 @@ function Sum({ label, value }: { label: string; value: string }) {
 
 /** Opens on the whole balance, paid today in cash: what a school records most often. */
 function usePaymentForm({ balance, currency }: Invoice, today: string, isRecording: boolean) {
-  const locale = useLocale();
   const { money } = useFormats();
   const schema = useMemo(
     () => paymentSchema({ atMost: { amount: balance, text: money(balance, currency) }, today }),
     [balance, currency, money, today],
   );
-  const left = typedAmount(balance, locale);
-  const form = useForm<TypedPayment, unknown, ReadPayment>({
-    resolver: useReadingResolver(schema),
-    defaultValues: { amount: left, method: 'cash', reference: '', paidOn: today, notes: '' },
+  const form = useForm<PaymentValues>({
+    resolver: useSchemaResolver(schema),
+    defaultValues: { amount: balance, method: 'cash', reference: '', paidOn: today, notes: '' },
   });
 
   // The list may be older than the last payment: an amount that nobody typed follows the balance.
   const { formState, resetField } = form;
   const isFollowing = !formState.dirtyFields.amount && !isRecording;
   useEffect(() => {
-    if (isFollowing) resetField('amount', { defaultValue: left });
-  }, [isFollowing, left, resetField]);
+    if (isFollowing) resetField('amount', { defaultValue: balance });
+  }, [isFollowing, balance, resetField]);
   return form;
 }

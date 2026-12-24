@@ -9,6 +9,8 @@ import { readNumber } from '@/lib/ui/read-number';
 interface NumberInputProps extends Omit<InputProps, 'value' | 'onChange' | 'type'> {
   value: number | null | undefined;
   onChange: (value: number | null) => void;
+  /** How many of them the number opens with: an amount reads « 250,500 ». As few as it has if not. */
+  decimals?: number;
 }
 
 /**
@@ -19,14 +21,14 @@ interface NumberInputProps extends Omit<InputProps, 'value' | 'onChange' | 'type
  * react-hook-form puts back the value the form opened with. `NaN` is not a number.
  */
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(
-  { value, onChange, ...input },
+  { value, onChange, decimals, ...input },
   ref,
 ) {
   const { mark } = useFormats();
   // Shown as it was typed for as long as it is the number that the form holds.
   const [typed, setTyped] = useState('');
   const held = value ?? null;
-  const written = held === null ? '' : mark(held);
+  const written = held === null ? '' : mark(held, decimals);
 
   return (
     <Input

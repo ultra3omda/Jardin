@@ -18,12 +18,11 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePaymentWords } from '@/lib/billing/use-payment-words';
 import { expenseSchema } from '@/lib/till/expense-schema';
 import { useToast } from '@/lib/ui/use-toast';
-import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { ExpenseDetailFields } from './expense-detail-fields';
 
-type Typed = z.input<ReturnType<typeof expenseSchema>>;
-type Read = z.output<ReturnType<typeof expenseSchema>>;
+type Values = z.infer<ReturnType<typeof expenseSchema>>;
 
 /** Records what the school has just paid. Cash comes out of the open till. */
 export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
@@ -35,11 +34,10 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
   const { today: now } = useSchoolClock();
   const today = now();
   const schema = useMemo(() => expenseSchema(today), [today]);
-  const form = useForm<Typed, unknown, Read>({
-    resolver: useReadingResolver(schema),
+  const form = useForm<Values>({
+    resolver: useSchemaResolver(schema),
     defaultValues: {
       category: '',
-      amount: '',
       paidAt: today,
       method: 'cash',
       supplierId: '',
@@ -49,7 +47,7 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
   });
   const method = useWatch({ control: form.control, name: 'method' });
   const create = useMoneyWrite(createExpense);
-  const send = useSendOnce(async (values: Read) => {
+  const send = useSendOnce(async (values: Values) => {
     const { method: paidWith, isInTill } = await create.mutateAsync(values);
     const isOutOfTill = paidWith === 'cash' && !isInTill;
     toast.success(isOutOfTill ? `${t('recorded')} ${t('outOfTill')}` : t('recorded'));

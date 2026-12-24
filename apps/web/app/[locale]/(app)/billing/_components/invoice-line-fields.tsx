@@ -2,12 +2,13 @@
 
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
-import { useFieldArray, useWatch } from 'react-hook-form';
+import { useRef, type ReactElement } from 'react';
+import { useFieldArray, useWatch, type ControllerRenderProps } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input, type InputProps } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import {
   EMPTY_LINE,
   LONGEST_LABEL,
@@ -17,6 +18,7 @@ import {
 } from '@/lib/billing/invoice-schema';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
+import { DECIMALS } from '@/lib/validation/typed-amount';
 
 /** The label on its own row on a phone, everything on one row from there up. */
 const ROW = 'grid grid-cols-[5rem_1fr_2.5rem] gap-2 sm:grid-cols-[1fr_5rem_8rem_2.5rem]';
@@ -75,20 +77,26 @@ function LineFields({ index, onRemove }: { index: number; onRemove?: () => void 
         name={`lines.${index}.label`}
         label={t('lineLabel', { number })}
         className="col-span-3 sm:col-span-1"
-        placeholder={t('lineExample')}
-        maxLength={LONGEST_LABEL}
+        control={(field) => (
+          <Input
+            autoComplete="off"
+            placeholder={t('lineExample')}
+            maxLength={LONGEST_LABEL}
+            {...field}
+          />
+        )}
       />
       <LineField
         name={`lines.${index}.quantity`}
         label={t('lineQuantity', { number })}
         heading={t('quantity')}
-        inputMode="numeric"
+        control={(field) => <NumberInput inputMode="numeric" {...field} />}
       />
       <LineField
         name={`lines.${index}.unitPrice`}
         label={t('linePrice', { number })}
         heading={t('unitPrice')}
-        inputMode="decimal"
+        control={(field) => <NumberInput decimals={DECIMALS} {...field} />}
       />
       {onRemove && (
         <Button
@@ -106,16 +114,17 @@ function LineFields({ index, onRemove }: { index: number; onRemove?: () => void 
   );
 }
 
-interface LineFieldProps extends Pick<InputProps, 'inputMode' | 'placeholder' | 'maxLength'> {
+interface LineFieldProps {
   name: string;
   label: string;
   /** A phone shows this one word instead: the whole name does not fit above a narrow field. */
   heading?: string;
   className?: string;
+  control: (field: ControllerRenderProps & { className: string }) => ReactElement;
 }
 
 /** Its name is only seen on a phone, where no heading stands above the fields. */
-function LineField({ name, label, heading, className, ...input }: LineFieldProps) {
+function LineField({ name, label, heading, className, control }: LineFieldProps) {
   return (
     <FormField
       name={name}
@@ -131,10 +140,8 @@ function LineField({ name, label, heading, className, ...input }: LineFieldProps
               {heading}
             </p>
           )}
-          <FormControl>
-            {/* Its hidden name leaves no gap: the field stands level with the bin of its line. */}
-            <Input autoComplete="off" className="sm:!mt-0" {...input} {...field} />
-          </FormControl>
+          {/* Its hidden name leaves no gap: the field stands level with the bin of its line. */}
+          <FormControl>{control({ ...field, className: 'sm:!mt-0' })}</FormControl>
           <FormMessage />
         </FormItem>
       )}

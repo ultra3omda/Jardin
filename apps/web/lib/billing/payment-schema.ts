@@ -32,5 +32,4 @@ export const paymentSchema = ({ atMost, today }: PaymentRules) =>
       ...say('required'),
     });
 
-export type TypedPayment = z.input<ReturnType<typeof paymentSchema>>;
-export type ReadPayment = z.output<ReturnType<typeof paymentSchema>>;
+export type PaymentValues = z.infer<ReturnType<typeof paymentSchema>>;

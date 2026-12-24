@@ -18,7 +18,7 @@ import { closeTheTill, type Closure, type OpenTill } from '@/lib/api/cash-regist
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { countSchema, LONGEST_NOTE, typedGap } from '@/lib/till/till-schema';
-import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   till: OpenTill;
@@ -26,8 +26,7 @@ interface Props {
   onClosed: (closure: Closure) => void;
 }
 
-type Typed = z.input<ReturnType<typeof countSchema>>;
-type Read = z.output<ReturnType<typeof countSchema>>;
+type Values = z.infer<ReturnType<typeof countSchema>>;
 
 /** Counts the till and closes it. What is missing, or too much, has to be explained. */
 export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClosed }: Props) {
@@ -35,13 +34,13 @@ export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClose
   const tCommon = useTranslations('common');
   const { money } = useFormats();
   const schema = useMemo(() => countSchema(liveExpected), [liveExpected]);
-  const form = useForm<Typed, unknown, Read>({
-    resolver: useReadingResolver(schema),
-    defaultValues: { countedAmount: '', notes: '' },
+  const form = useForm<Values>({
+    resolver: useSchemaResolver(schema),
+    defaultValues: { notes: '' },
   });
   const gap = typedGap(liveExpected, useWatch({ control: form.control, name: 'countedAmount' }));
   const close = useMoneyWrite(closeTheTill);
-  const send = useSendOnce(async ({ countedAmount, notes }: Read) => {
+  const send = useSendOnce(async ({ countedAmount, notes }: Values) => {
     onClosed(await close.mutateAsync({ tillId: id, countedAmount, notes: notes || undefined }));
   });
 
