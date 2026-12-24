@@ -1,18 +1,12 @@
-import { Platform } from 'react-native';
-
-import { fetchApiBlob } from '@/lib/api/client';
-
-/** Only the web build can keep a file: the phone app has nowhere to put one yet. */
-export const canSaveFiles = (): boolean => Platform.OS === 'web';
+const FORBIDDEN_IN_FILE_NAMES = /[\\/:*?"<>|]/g;
 
 /**
- * Saves a file of the API on the computer of the person. Its address stays valid until the
- * page is closed: Safari only reads the file after the click.
+ * Web build only: saves a file on the computer. Its address stays valid until the page is closed:
+ * Safari only reads the file after the click, and these files are small.
  */
-export async function saveFile(path: string, name: string): Promise<void> {
-  const content = await fetchApiBlob(path);
+export function saveFile(content: Blob, name: string): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(content);
-  link.download = name;
+  link.download = name.replace(FORBIDDEN_IN_FILE_NAMES, '-');
   link.click();
 }

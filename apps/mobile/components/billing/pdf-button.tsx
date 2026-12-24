@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
 import { Notice } from '@/components/ui/notice';
-import { canSaveFiles, saveFile } from '@/lib/save-file';
+import { canSaveDocuments, saveDocument } from '@/lib/api/billing';
 
 interface PdfButtonProps {
   /** Where the API gives the document. */
@@ -18,8 +18,8 @@ interface PdfButtonProps {
 
 /** Saves a document of the school. The phone app has nowhere to put one: it shows nothing. */
 export function PdfButton({ path, fileName, label, spoken, notDownloaded }: PdfButtonProps) {
-  const saving = useMutation({ mutationFn: () => saveFile(path, fileName) });
-  if (!canSaveFiles()) return null;
+  const saving = useMutation({ mutationFn: () => saveDocument(path, fileName) });
+  if (!canSaveDocuments()) return null;
   return (
     <View style={{ gap: 8 }}>
       <Button

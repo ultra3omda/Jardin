@@ -3,10 +3,9 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Card, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { FamilyInvoice } from '@/components/billing/family-invoice';
-import type { Invoice } from '@/lib/api/billing';
+import { type Invoice, canSaveDocuments } from '@/lib/api/billing';
 import { useMyInvoices } from '@/lib/api/parent';
 import { sumOutstanding } from '@/lib/billing/outstanding';
-import { canSaveFiles } from '@/lib/save-file';
 import { formatAmount } from '@/lib/school/money';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
@@ -60,7 +59,7 @@ function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
   const due = sumOutstanding(invoices);
   const notes = [
     due > 0 && t('payments.payAtSchool'),
-    !canSaveFiles() && t('payments.onTheSite'),
+    !canSaveDocuments() && t('payments.onTheSite'),
   ].filter((text): text is string => Boolean(text));
   return (
     <>
