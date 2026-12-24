@@ -254,6 +254,7 @@ describe('the staff file', () => {
     school();
     render(<HrPage />, { wrapper: frenchTab() });
 
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Contrats, congés et paie');
     expect(screen.getByRole('link', { name: 'Mon dossier' })).toHaveAttribute(
       'href',
       '/mon-dossier',

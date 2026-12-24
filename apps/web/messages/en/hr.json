@@ -1,5 +1,5 @@
 {
-  "title": "Staff file",
+  "title": "Contracts, leave and pay",
   "ownTitle": "My file",
   "onlyDirection": "This page is for the school management only. Your contract, your leave and your payslips are in <link>My file</link>.",
   "staff": {
@@ -223,5 +223,5 @@
     "EARNING": "Earning",
     "DEDUCTION": "Deduction"
   },
-  "onlyEmployees": "{schoolType, select, kindergarten {This page is for the educators and the staff. The school management finds their contracts, leave and payslips in the <link>staff file</link>.} other {This page is for the teachers and the staff. The school management finds their contracts, leave and payslips in the <link>staff file</link>.}}"
+  "onlyEmployees": "{schoolType, select, kindergarten {This page is for the educators and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.} other {This page is for the teachers and the staff. The school management finds their files in <link>Contracts, leave and pay</link>.}}"
 }

@@ -1,5 +1,5 @@
 {
-  "title": "Dossier du personnel",
+  "title": "Contrats, congés et paie",
   "ownTitle": "Mon dossier",
   "onlyDirection": "Cette page est réservée à la direction. Votre contrat, vos congés et vos fiches de paie sont dans <link>Mon dossier</link>.",
   "staff": {
@@ -223,5 +223,5 @@
     "EARNING": "Gain",
     "DEDUCTION": "Retenue"
   },
-  "onlyEmployees": "{schoolType, select, kindergarten {Cette page est celle des animateurs et du personnel. La direction trouve leurs contrats, congés et fiches de paie dans le <link>dossier du personnel</link>.} other {Cette page est celle des enseignants et du personnel. La direction trouve leurs contrats, congés et fiches de paie dans le <link>dossier du personnel</link>.}}"
+  "onlyEmployees": "{schoolType, select, kindergarten {Cette page est celle des animateurs et du personnel. La direction trouve leurs dossiers dans <link>Contrats, congés et paie</link>.} other {Cette page est celle des enseignants et du personnel. La direction trouve leurs dossiers dans <link>Contrats, congés et paie</link>.}}"
 }

@@ -1,5 +1,5 @@
 {
-  "title": "Expediente del personal",
+  "title": "Contratos, permisos y nóminas",
   "ownTitle": "Mi expediente",
   "onlyDirection": "Esta página está reservada a la dirección. Tu contrato, tus permisos y tus nóminas están en <link>Mi expediente</link>.",
   "staff": {
@@ -223,5 +223,5 @@
     "EARNING": "Devengo",
     "DEDUCTION": "Retención"
   },
-  "onlyEmployees": "{schoolType, select, kindergarten {Esta página es la de los educadores y el personal. La dirección encuentra sus contratos, permisos y nóminas en el <link>expediente del personal</link>.} other {Esta página es la de los profesores y el personal. La dirección encuentra sus contratos, permisos y nóminas en el <link>expediente del personal</link>.}}"
+  "onlyEmployees": "{schoolType, select, kindergarten {Esta página es la de los educadores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.} other {Esta página es la de los profesores y el personal. La dirección encuentra sus expedientes en <link>Contratos, permisos y nóminas</link>.}}"
 }

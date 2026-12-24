@@ -217,6 +217,9 @@ it('sends the direction to the file of the staff', () => {
   const sent = school();
   render(<OwnFilePage />, { wrapper: frenchTab() });
 
-  expect(screen.getByRole('link', { name: 'dossier du personnel' })).toHaveAttribute('href', '/hr');
+  expect(screen.getByRole('link', { name: 'Contrats, congés et paie' })).toHaveAttribute(
+    'href',
+    '/hr',
+  );
   expect(sent).toEqual([]);
 });
