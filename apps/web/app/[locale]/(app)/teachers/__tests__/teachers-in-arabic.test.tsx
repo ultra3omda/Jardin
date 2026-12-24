@@ -24,11 +24,11 @@ const teachers = {
   page: () => <TeachersPage />,
 } as const;
 
-/** What can be asked about the first one, in this order: correct, subjects, close. */
-const [SUBJECTS, CLOSE] = [1, 2];
+/** What can be asked about the first one, in this order: correct, subjects (not in a nursery), close. */
+const [SUBJECTS, CLOSE] = [1, -1];
 const ask = async (user: UserEvent, question: number) => {
   const row = await screen.findByRole('row', { name: /ليلى/ });
-  await user.click(within(row).getAllByRole('button')[question] as HTMLElement);
+  await user.click(within(row).getAllByRole('button').at(question) as HTMLElement);
   return within(await screen.findByRole('dialog'));
 };
 
@@ -39,11 +39,13 @@ readsInArabic('The teachers of a school, an account about to be closed', {
 
 readsInArabic('The subjects of a teacher', {
   ...teachers,
+  inKindergarten: false,
   open: async (user) => ask(user, SUBJECTS),
 });
 
 readsInArabic('The subjects of a teacher, in a school that has none', {
   ...teachers,
+  inKindergarten: false,
   routes: { ...teachers.routes, '/api/subjects': () => ({ items: [], total: 0 }) },
   open: async (user) => ask(user, SUBJECTS),
 });

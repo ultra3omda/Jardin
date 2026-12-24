@@ -7,6 +7,7 @@ import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
   frenchTab,
+  inSchoolOf,
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
@@ -64,6 +65,22 @@ beforeEach(() => signIn('SCHOOL_ADMIN'));
 afterEach(() => {
   closeSchool();
   useToastStore.setState({ toasts: [] });
+});
+
+describe('The subjects of a teacher', () => {
+  it.each([
+    ['PRIMARY_SCHOOL', 'Matières', 1],
+    ['KINDERGARTEN', 'Matières', 0],
+    ['KINDERGARTEN', 'Modifier', 1],
+  ] as const)('in a %s, a line has the button "%s": %i', async (type, name, count) => {
+    inSchoolOf(type);
+    school();
+    await openPage();
+
+    const found = within(rowOf('Rim')).queryAllByRole('button', { name: new RegExp(`^${name}`) });
+
+    expect(found).toHaveLength(count);
+  });
 });
 
 describe('Closing the account of a teacher', () => {

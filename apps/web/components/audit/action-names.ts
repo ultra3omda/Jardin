@@ -144,6 +144,18 @@ type Subject<Action> = Action extends `${infer Start}.${string}` ? Start : never
 const subjectOf = (action: (typeof SCHOOL_ACTIONS)[number]) =>
   action.slice(0, action.indexOf('.')) as Subject<typeof action>;
 
+/** What nobody does in a nursery, which has neither marks nor homework. */
+const FOR_SCHOOLS_ONLY: readonly string[] = [
+  'grade',
+  'evaluation',
+  'bulletin',
+  'subject',
+  'period',
+  'homework',
+  'homework_submission',
+  'discipline',
+] satisfies ReturnType<typeof subjectOf>[];
+
 /** The actions about one thing, as a director looks for them. */
 export interface ActionGroup {
   label: string;
@@ -152,8 +164,11 @@ export interface ActionGroup {
   actions: { action: string; name: string }[];
 }
 
-export function actionGroups(t: JournalTexts): ActionGroup[] {
-  return [...new Set(SCHOOL_ACTIONS.map(subjectOf))].map((subject) => ({
+export function actionGroups(t: JournalTexts, isNursery: boolean): ActionGroup[] {
+  const subjects = [...new Set(SCHOOL_ACTIONS.map(subjectOf))].filter(
+    (subject) => !(isNursery && FOR_SCHOOLS_ONLY.includes(subject)),
+  );
+  return subjects.map((subject) => ({
     label: t(`subjects.${subject}`),
     beginning: `${subject}.`,
     actions: SCHOOL_ACTIONS.filter((action) => subjectOf(action) === subject).map((action) => ({

@@ -230,6 +230,22 @@ describe('Looking for something in the journal', () => {
     ).toHaveValue('auth.login.blocked.email_unverified');
   });
 
+  it('offers a nursery nothing about marks, homework or discipline', async () => {
+    inSchoolOf('KINDERGARTEN');
+    openPage();
+    await journal();
+
+    const subjects = within(screen.getByRole('combobox', { name: 'Action' }))
+      .getAllByRole('group')
+      .map((group) => group.getAttribute('label'));
+
+    expect(subjects).toEqual(expect.arrayContaining(['Enfants', 'Groupes', 'Observations']));
+    expect(
+      subjects.filter((name) => /note|évaluation|bulletin|matière|période/i.test(name!)),
+    ).toEqual([]);
+    expect(subjects.filter((name) => /devoir|discipline/i.test(name!))).toEqual([]);
+  });
+
   it('goes back to the first page when the question changes', async () => {
     const { sent, user } = openPage(() => aPage([aLine()], 60));
     await user.click(await screen.findByRole('button', { name: 'Suivant' }));

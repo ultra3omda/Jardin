@@ -8,6 +8,7 @@ import { WideTable } from '@/components/ui/wide-table';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 import { cn } from '@/lib/utils';
 
 import type { TeacherQuestion } from './teacher-dialogs';
@@ -88,6 +89,7 @@ function TeacherActions({ teacher, isClosed, onAsk }: ActionsProps) {
   const tSubjects = useTranslations('subjects');
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
+  const isNursery = useIsKindergarten();
   const name = `${teacher.firstName} ${teacher.lastName}`;
   if (isClosed) {
     return (
@@ -100,7 +102,7 @@ function TeacherActions({ teacher, isClosed, onAsk }: ActionsProps) {
   }
   const actions = [
     { kind: 'rename', label: tCommon('edit') },
-    { kind: 'subjects', label: tSubjects('title') },
+    ...(isNursery ? [] : ([{ kind: 'subjects', label: tSubjects('title') }] as const)),
     { kind: 'close', label: tAccounts('close') },
   ] as const;
   return (
