@@ -1,7 +1,8 @@
 import { createId } from '@paralleldrive/cuid2';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, Tenant } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
+import type { PrismaService } from '../../common/prisma/prisma.service';
 import type { SchoolAccountRole } from './school-account.roles';
 import { generateTemporaryPassword } from './temporary-password';
 
@@ -23,13 +24,26 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** What an account takes from its school: its language, until the person chooses another. */
+type SchoolOfAccount = Pick<Tenant, 'id' | 'locale'>;
+
+export function findSchoolOfAccount(
+  prisma: Pick<PrismaService, 'tenant'>,
+  tenantId: string,
+): Promise<SchoolOfAccount> {
+  return prisma.tenant.findUniqueOrThrow({
+    where: { id: tenantId },
+    select: { id: true, locale: true },
+  });
+}
+
 /**
  * Everything an account needs to be usable at once: its own password, and an
  * address the school vouches for. Hashing is slow on purpose, so this must
  * never run inside a database transaction.
  */
 export async function prepareAccount(
-  tenantId: string,
+  school: SchoolOfAccount,
   person: NewSchoolAccount,
   bcryptRounds: number,
 ): Promise<PreparedAccount> {
@@ -38,7 +52,8 @@ export async function prepareAccount(
     tempPassword,
     data: {
       id: createId(),
-      tenantId,
+      tenantId: school.id,
+      locale: school.locale,
       role: person.role,
       email: normalizeEmail(person.email),
       passwordHash: await bcrypt.hash(tempPassword, bcryptRounds),

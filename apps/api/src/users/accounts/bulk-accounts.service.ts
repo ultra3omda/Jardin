@@ -6,7 +6,12 @@ import { WorkQueue } from '../../common/async/work-queue';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { ParentLinksService } from '../../parent-relations/parent-links.service';
-import { normalizeEmail, prepareAccount, type PreparedAccount } from './new-account';
+import {
+  findSchoolOfAccount,
+  normalizeEmail,
+  prepareAccount,
+  type PreparedAccount,
+} from './new-account';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
 
@@ -133,13 +138,14 @@ export class BulkAccountsService {
     role: SchoolAccountRole,
     people: readonly PersonToAdd[],
   ): Promise<PreparedAccount[]> {
+    const school = await findSchoolOfAccount(this.prisma, tenantId);
     const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
     const prepared: PreparedAccount[] = [];
     // A few at a time, so that two imports go forward together.
     for (let start = 0; start < people.length; start += HASHES_AT_ONCE) {
       const batch = people.slice(start, start + HASHES_AT_ONCE);
       const accounts = batch.map((person) =>
-        this.hashing.run(() => prepareAccount(tenantId, { ...person, role }, rounds)),
+        this.hashing.run(() => prepareAccount(school, { ...person, role }, rounds)),
       );
       prepared.push(...(await Promise.all(accounts)));
     }

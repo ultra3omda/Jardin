@@ -11,7 +11,12 @@ import { TenantContextService } from '../../common/tenant/tenant-context.service
 import { closeStaffFile } from '../../hr/departure';
 import { type LinkAuthor, ParentLinksService } from '../../parent-relations/parent-links.service';
 import { assertEmailAvailable, refusingATakenAddress } from './address-conflict';
-import { normalizeEmail, prepareAccount, type NewSchoolAccount } from './new-account';
+import {
+  findSchoolOfAccount,
+  normalizeEmail,
+  prepareAccount,
+  type NewSchoolAccount,
+} from './new-account';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
 
@@ -99,7 +104,7 @@ export class SchoolAccountsService {
     await assertEmailAvailable(this.prisma, tenantId, normalizeEmail(input.email));
 
     const { data, tempPassword } = await prepareAccount(
-      tenantId,
+      await findSchoolOfAccount(this.prisma, tenantId),
       input,
       this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS),
     );

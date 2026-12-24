@@ -25,7 +25,10 @@ function emptyDatabase(): PrismaService {
       Promise.resolve((where.id?.in ?? []).map((id) => ({ id }))),
     createMany: () => Promise.resolve(),
   };
+  const findUniqueOrThrow = ({ where }: { where: { id: string } }) =>
+    Promise.resolve({ id: where.id, locale: 'fr' });
   return {
+    tenant: { findUniqueOrThrow },
     user,
     $transaction: (work: (tx: { user: typeof user }) => unknown) => work({ user }),
   } as unknown as PrismaService;

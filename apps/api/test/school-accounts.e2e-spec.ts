@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { hashRefreshToken } from '../src/auth/utils/token.utils';
 import { ResendService } from '../src/common/email/resend.service';
+import { BulkAccountsService } from '../src/users/accounts/bulk-accounts.service';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -119,6 +120,23 @@ describe('Accounts created by a school (e2e)', () => {
       expect(JSON.stringify(list.body)).not.toContain(first.body.tempPassword);
       expect(JSON.stringify(list.body)).not.toContain('passwordHash');
     });
+  });
+
+  it('reads Klasso in the language of the school, opened alone or with a list', async () => {
+    const arabic = await harness.createSchool({ locale: 'ar' });
+    const director = await harness.createAccount(arabic.id, UserRole.SCHOOL_ADMIN);
+    const { accessToken } = await harness.login(director);
+    const [alone, listed] = [person(), person()];
+
+    const opened = await create('teachers', alone, accessToken).expect(201);
+    const { accounts } = await harness.app
+      .get(BulkAccountsService)
+      .create(arabic.id, UserRole.TEACHER, [{ row: 1, ...listed }]);
+
+    for (const { email, tempPassword } of [opened.body, ...accounts]) {
+      const session = await login(email, tempPassword).expect(200);
+      expect(session.body.user).toMatchObject({ locale: 'ar' });
+    }
   });
 
   describe('address already taken', () => {
