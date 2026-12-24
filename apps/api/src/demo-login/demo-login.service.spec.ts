@@ -27,9 +27,11 @@ function buildPrismaMock() {
 
 function buildAuthMock() {
   return {
-    issueTokens: vi.fn(async () => ({
+    issueTokens: vi.fn(async ({ tenant, ...user }: { tenant: unknown }) => ({
       accessToken: 'access',
       refreshToken: 'refresh',
+      user,
+      tenant,
     })),
   };
 }
