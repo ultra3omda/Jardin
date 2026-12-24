@@ -107,9 +107,3 @@ export class CreateDemoRequestDto {
   @Min(0)
   elapsedMs?: number;
 }
-
-/**
- * What the former notification template reads (`common/email/templates/demo-request.tsx`).
- * It knows French and Arabic only and is no longer rendered: remove this with it.
- */
-export type DemoRequestDto = Omit<CreateDemoRequestDto, 'locale'> & { locale: 'fr' | 'ar' };
