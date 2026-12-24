@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { saveFile } from '@/lib/save-file';
-import { fetchApi } from './client';
+import { fetchApi, fetchApiBlob } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 import { usePagedList } from './use-paged-list';
 
@@ -199,9 +199,10 @@ export function usePayslip(id: string) {
   });
 }
 
-/** For the web build only: see `canSaveFiles`. */
-export const downloadPayslip = (id: string, name: string) =>
-  saveFile(`/api/hr/payslips/${id}/pdf`, name);
+/** Saves the PDF on the computer: for the web build only. */
+export async function downloadPayslip(id: string, name: string): Promise<void> {
+  saveFile(await fetchApiBlob(`/api/hr/payslips/${id}/pdf`), name);
+}
 
 export const generatePayslip = (input: { userId: string; period: string }) =>
   post<Payslip>('/api/hr/payslips', input);

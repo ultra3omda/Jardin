@@ -1,10 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { Button, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { downloadPayslip, usePayslip, type Payslip } from '@/lib/api/hr';
-import { canSaveFiles } from '@/lib/save-file';
 import { NotDone } from '@/components/ui/not-done';
 import { monthText } from './texts';
 
@@ -35,11 +34,14 @@ export function PayslipFrame({ id, children }: PayslipFrameProps) {
   );
 }
 
-/** Saves the payslip as a PDF to print, where the app can keep a file. */
+/**
+ * Saves the payslip as a PDF to print. Only the web build can keep a file: the phone app has nowhere
+ * to put one yet.
+ */
 export function DownloadPayslip({ payslip }: { payslip: Payslip }) {
   const name = `Fiche de paie ${monthText(payslip.period)} ${payslip.employeeName}.pdf`;
   const download = useMutation({ mutationFn: () => downloadPayslip(payslip.id, name) });
-  if (!canSaveFiles()) {
+  if (Platform.OS !== 'web') {
     return (
       <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink[700] }}>
         Pour l&apos;imprimer, téléchargez-la depuis le site web.
