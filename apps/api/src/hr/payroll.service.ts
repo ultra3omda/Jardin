@@ -34,6 +34,9 @@ import {
   type PayslipRow,
 } from './payslip.mapper';
 
+// Offered here as well: the payslips of the demo schools add up with the same function.
+export { computePayslipTotals };
+
 type Tx = Prisma.TransactionClient;
 
 /** There is one payslip for each employee and each month of a school. */
