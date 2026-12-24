@@ -11,11 +11,13 @@ import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
 import { listTenants } from '@/lib/api/admin-tenants';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 export function TenantsList() {
   const t = useTranslations('platform');
   const tSchools = useTranslations('schools');
   const tFields = useTranslations('fields');
+  const { number } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -59,7 +61,7 @@ export function TenantsList() {
           <tbody className="divide-y divide-border">
             {rows.map((school) => (
               <tr key={school.id} className="hover:bg-muted/30">
-                <td className="px-4 py-3 text-sm font-medium">
+                <td className="min-w-48 px-4 py-3 text-sm font-medium">
                   <Link
                     href={`/admin/tenants/${school.id}`}
                     className="text-primary hover:underline"
@@ -69,7 +71,7 @@ export function TenantsList() {
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">{ltr(school.slug)}</td>
                 <td className="px-4 py-3 text-sm">{tFields(`schoolTypes.${school.type}`)}</td>
-                <td className="px-4 py-3 text-sm">{school.usersCount}</td>
+                <td className="px-4 py-3 text-sm">{number(school.usersCount)}</td>
                 <td className="px-4 py-3">
                   <DirectionBadge
                     state={directionState(school.adminOnboarded, school.inviteStatus)}

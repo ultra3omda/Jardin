@@ -70,7 +70,7 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
         <tbody>
           {requests.map((request) => (
             <tr key={request.requestId} className="border-b last:border-0">
-              <td className="px-4 py-3 font-medium text-navy-900">
+              <td className="min-w-48 px-4 py-3 font-medium text-navy-900">
                 <bdi>{request.schoolName}</bdi>
               </td>
               <td className="px-4 py-3 text-muted-foreground">

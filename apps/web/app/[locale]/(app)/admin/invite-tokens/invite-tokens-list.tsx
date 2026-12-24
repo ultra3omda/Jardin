@@ -125,7 +125,7 @@ function InviteRow({ invite, onRevoke }: { invite: InviteToken; onRevoke: () => 
       <td className="px-4 py-3">
         <bdi>{address}</bdi>
       </td>
-      <td className="px-4 py-3">
+      <td className="min-w-40 px-4 py-3">
         {invite.tenantId ? (
           <Link
             href={`/admin/tenants/${invite.tenantId}`}

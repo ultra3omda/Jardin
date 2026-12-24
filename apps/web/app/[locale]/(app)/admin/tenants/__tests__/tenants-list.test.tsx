@@ -38,6 +38,13 @@ it('says who directs each school, whatever became of the last invitation', async
   );
 });
 
+it('writes a large number of accounts as the page of the school does', async () => {
+  fakeSchoolRoutes({ 'GET /api/admin/tenants': () => [aSchool({ usersCount: 1412 })] });
+  render(<AdminTenantsPage />, { wrapper: frenchTab() });
+
+  expect(await screen.findByRole('cell', { name: /^1\s412$/ })).toBeInTheDocument();
+});
+
 it('scrolls inside its frame when the screen is too narrow for it', async () => {
   fakeSchoolRoutes({ 'GET /api/admin/tenants': () => [aSchool()] });
   render(<AdminTenantsPage />, { wrapper: frenchTab() });

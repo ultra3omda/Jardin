@@ -126,7 +126,7 @@ function OrganizationRow({
   const isDirected = inviteStatus === 'consumed' || onboardingCompleted;
   return (
     <tr className="hover:bg-muted/30">
-      <td className="px-4 py-3 text-sm">
+      <td className="min-w-48 px-4 py-3 text-sm">
         <span className="block font-medium">{name}</span>
         <span className="block text-xs text-muted-foreground">
           {tSchools.rich('codeIs', { code: slug, ltr })}
