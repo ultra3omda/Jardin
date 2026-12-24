@@ -1,6 +1,6 @@
 /** The staff file on the phone of the direction: contracts and leave. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import StaffFileScreen from '@/app/(app)/manage/hr';

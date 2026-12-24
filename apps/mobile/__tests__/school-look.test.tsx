@@ -1,6 +1,6 @@
 /** "Réglages" on the phone of the direction: the colours and the logo of the school. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';

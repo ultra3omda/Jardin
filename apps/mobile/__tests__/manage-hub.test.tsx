@@ -3,7 +3,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('@/lib/test-utils/expo-router-mock'),
   Stack: jest.requireActual('./support/fake-stack').Stack,
 }));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import ManageLayout from '@/app/(app)/manage/_layout';

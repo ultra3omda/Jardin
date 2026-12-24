@@ -1,6 +1,6 @@
 /** The payslips on the phone of the direction: made, completed, issued, then only cancelled. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { Linking, Platform } from 'react-native';

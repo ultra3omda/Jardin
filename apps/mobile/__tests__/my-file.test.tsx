@@ -1,6 +1,6 @@
 /** "Mon dossier" on the phone of an employee: their leave, their payslips, their contract. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { act } from 'react';

@@ -1,6 +1,6 @@
 /** The first screen of a parent on the phone: what waits for them, then how their children do. */
 jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-mock'));
-jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock(
   'react-native-safe-area-context',
