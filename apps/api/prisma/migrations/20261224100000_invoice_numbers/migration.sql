@@ -69,8 +69,8 @@ CREATE UNIQUE INDEX "Invoice_tenantId_number_key" ON "Invoice"("tenantId", "numb
 
 -- ─── The state of an invoice follows its payments ────────────────────────────
 -- Two payments recorded at the same moment left a settled invoice partly paid.
--- An invoice marked paid without a payment (import, demo) stays settled, and
--- "late" is no longer stored: it depends on the day it is read.
+-- An invoice marked paid without a payment (import, demo) stays settled, one of
+-- nothing at all is, and "late" is no longer stored: it depends on the day it is read.
 
 WITH "received" AS (
   SELECT "invoiceId", sum("amount") AS "total", max("paidAt") AS "lastPaidAt"
@@ -81,7 +81,7 @@ WITH "received" AS (
     i."id",
     r."lastPaidAt",
     CASE
-      WHEN r."total" >= i."amount" THEN 'PAID'
+      WHEN COALESCE(r."total", 0) >= i."amount" THEN 'PAID'
       WHEN r."total" > 0 THEN 'PARTIAL'
       ELSE 'PENDING'
     END::"InvoiceStatus" AS "status"

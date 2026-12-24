@@ -11,9 +11,20 @@ import { numberLike } from './invoice-number';
 
 type Db = Pick<Prisma.TransactionClient, 'student'>;
 
-/** Something is left to pay. "Late" is no longer stored, but older rows may say it. */
+/** Neither settled nor cancelled. "Late" is no longer stored, but older rows may say it. */
+const OPEN = {
+  in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE],
+} satisfies Prisma.EnumInvoiceStatusFilter;
+
+/** Something is left to pay. */
 export const UNPAID = {
-  status: { in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE] },
+  status: OPEN,
+  amount: { gt: 0 },
+} satisfies Prisma.InvoiceWhereInput;
+
+/** Nothing is: an old invoice can be of nothing at all. */
+const SETTLED = {
+  OR: [{ status: InvoiceStatus.PAID }, { status: OPEN, amount: { lte: 0 } }],
 } satisfies Prisma.InvoiceWhereInput;
 
 /** Due before `today`, the day it is at the school. */
@@ -33,7 +44,7 @@ function showing(filter: InvoiceFilter, today: string): Prisma.InvoiceWhereInput
     case InvoiceFilter.UNPAID:
       return UNPAID;
     case InvoiceFilter.PAID:
-      return { status: InvoiceStatus.PAID };
+      return SETTLED;
     case InvoiceFilter.CANCELLED:
       return { status: InvoiceStatus.CANCELLED };
   }

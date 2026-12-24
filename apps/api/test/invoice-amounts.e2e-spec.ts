@@ -77,8 +77,9 @@ describe('What is owed on invoices (e2e)', () => {
       await addInvoice(harness, school, { amount: 500, paid: [400.001], dueOn: LONG_AGO });
       await addInvoice(harness, school, { amount: 70, dueOn: LONG_AGO });
       await addInvoice(harness, school, { amount: 80, paid: [80], status: 'PAID' });
-      // Paid before the payments were kept, and cancelled.
+      // Paid before the payments were kept, of nothing at all, and cancelled.
       await addInvoice(harness, school, { amount: 150, status: 'PAID', dueOn: LONG_AGO });
+      await addInvoice(harness, school, { amount: 0, dueOn: LONG_AGO });
       await addInvoice(harness, school, { amount: 5000, status: 'CANCELLED', dueOn: LONG_AGO });
 
       const stats = await read('stats');
@@ -141,6 +142,7 @@ describe('What is owed on invoices (e2e)', () => {
     await addInvoice(harness, school, { title: 'part and late', paid: [1], dueOn: LONG_AGO });
     await addInvoice(harness, school, { title: 'marked late', status: 'OVERDUE' });
     await addInvoice(harness, school, { title: 'paid', paid: [100], status: 'PAID' });
+    await addInvoice(harness, school, { title: 'of nothing', amount: 0, dueOn: LONG_AGO });
     await addInvoice(harness, school, { title: 'cancelled', status: 'CANCELLED', dueOn: LONG_AGO });
 
     const under = async (state: string) => (await titles(`status=${state}`)).sort();
@@ -154,7 +156,7 @@ describe('What is owed on invoices (e2e)', () => {
       'part and late',
       'to come',
     ]);
-    expect(await under('PAID')).toEqual(['paid']);
+    expect(await under('PAID')).toEqual(['of nothing', 'paid']);
     expect(await under('CANCELLED')).toEqual(['cancelled']);
   });
 
