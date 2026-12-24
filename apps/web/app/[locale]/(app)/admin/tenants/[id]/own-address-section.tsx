@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { SchoolSection } from '@/components/admin/school-section';
 import { DomainStatusBadge } from '@/components/tenants/domain-status-badge';
@@ -12,9 +13,11 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 /** The address that belongs to the school alone, when the platform is able to create one. */
 export function OwnAddressSection({ school }: { school: TenantSummary }) {
+  const t = useTranslations('platform.address');
+  const tCommon = useTranslations('common');
   const { customDomain, domainStatus, isDomainAutomated } = school;
   return (
-    <SchoolSection title="Adresse propre à l'école">
+    <SchoolSection title={t('title')}>
       {domainStatus !== 'NONE' && (
         <div className="flex flex-wrap items-center gap-3">
           <DomainStatusBadge status={domainStatus} />
@@ -27,7 +30,7 @@ export function OwnAddressSection({ school }: { school: TenantSummary }) {
               className="text-sm font-medium text-primary hover:underline"
             >
               {customDomain}
-              <span className="sr-only"> (nouvel onglet)</span>
+              <span className="sr-only"> {tCommon('newTab')}</span>
             </a>
           )}
         </div>
@@ -35,16 +38,14 @@ export function OwnAddressSection({ school }: { school: TenantSummary }) {
       {isDomainAutomated ? (
         <CreateAddress school={school} />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          La création automatique des adresses n&apos;est pas activée. L&apos;école utilise la page
-          de connexion ci-dessus.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('off')}</p>
       )}
     </SchoolSection>
   );
 }
 
 function CreateAddress({ school }: { school: TenantSummary }) {
+  const t = useTranslations('platform.address');
   const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
@@ -55,11 +56,7 @@ function CreateAddress({ school }: { school: TenantSummary }) {
 
   if (school.domainStatus === 'ACTIVE') return null;
   if (school.domainStatus === 'PROVISIONING') {
-    return (
-      <p className="text-sm text-muted-foreground">
-        L&apos;adresse est en cours de création. Cela peut prendre une demi-heure.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{t('inProgress')}</p>;
   }
   return (
     <>
@@ -69,7 +66,7 @@ function CreateAddress({ school }: { school: TenantSummary }) {
         onClick={() => creation.mutate()}
         disabled={creation.isPending}
       >
-        {school.domainStatus === 'FAILED' ? "Recréer l'adresse propre" : "Créer l'adresse propre"}
+        {t(school.domainStatus === 'FAILED' ? 'createAgain' : 'create')}
       </Button>
       {creation.error && (
         <p role="alert" className="text-sm text-destructive">

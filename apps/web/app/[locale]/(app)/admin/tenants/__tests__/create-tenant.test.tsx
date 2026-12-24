@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -124,6 +124,34 @@ describe('Creating a school', () => {
     );
     expect(screen.getByLabelText(CODE)).toHaveFocus();
     expect(screen.getByLabelText(NAME)).toHaveValue('École des Oliviers');
+  });
+
+  it('says how to write a colour that it cannot read, and asks nothing of the API', async () => {
+    const sent = fakeSchoolRoutes({});
+    render(<NewTenantPage />, { wrapper: frenchTab() });
+    const colour = screen.getByLabelText('Couleur principale (facultatif)');
+    fireEvent.change(colour, { target: { value: 'vert' } });
+    fireEvent.submit(document.querySelector('form')!);
+
+    await waitFor(() =>
+      expect(colour).toHaveAccessibleDescription(
+        expect.stringContaining('Écrivez la couleur sous la forme #1A2B3C.'),
+      ),
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('names each language in its own language', async () => {
+    fakeSchoolRoutes({});
+    render(<NewTenantPage />, { wrapper: frenchTab() });
+
+    const languages = within(screen.getByLabelText('Langue par défaut')).getAllByRole('option');
+    expect(languages.map((option) => [option.lang, option.textContent])).toEqual([
+      ['fr', 'Français'],
+      ['ar', 'العربية'],
+      ['en', 'English'],
+      ['es', 'Español'],
+    ]);
   });
 
   it('says at the end of the form what is not about one field', async () => {

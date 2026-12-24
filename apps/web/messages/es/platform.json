@@ -1,0 +1,89 @@
+{
+  "schools": {
+    "title": "Centros",
+    "intro": "Los centros que usan Klasso y si su director ya se ha incorporado.",
+    "notLoaded": "No se han podido cargar los centros.",
+    "none": "No hay centros",
+    "noneText": "Los centros creados en la plataforma aparecerán aquí.",
+    "all": "Todos los centros",
+    "accounts": "Cuentas"
+  },
+  "school": {
+    "notFound": "Centro no encontrado",
+    "about": "Centro",
+    "language": "Idioma",
+    "createdOn": "Creado el"
+  },
+  "direction": {
+    "invite": "Invitar al director",
+    "inviteText": "La persona invitada elegirá su contraseña y dirigirá el centro.",
+    "checkAddress": "Comprueba la dirección antes de enviar. El enlace enviado anteriormente dejará de funcionar.",
+    "nameAnother": "Nombrar a otro director",
+    "nameAnotherText": "La persona invitada tendrá los mismos derechos que la dirección actual, que conserva los suyos.",
+    "nobody": "Nadie dirige este centro por ahora.",
+    "waiting": "<ltr>{email}</ltr> aún no ha respondido a su invitación.",
+    "lapsed": "La invitación enviada a <ltr>{email}</ltr> ya no es válida.",
+    "otherWaiting": "Se ha invitado a otra persona: <ltr>{email}</ltr> aún no ha respondido.",
+    "otherLapsed": "Se invitó a otra persona: el enlace enviado a <ltr>{email}</ltr> ya no es válido.",
+    "inUse": "La dirección del centro usa Klasso."
+  },
+  "address": {
+    "title": "Dirección propia del centro",
+    "off": "La creación automática de direcciones no está activada. El centro usa la página de inicio de sesión de arriba.",
+    "inProgress": "La dirección se está creando. Puede tardar media hora.",
+    "create": "Crear la dirección propia",
+    "createAgain": "Volver a crear la dirección propia",
+    "states": {
+      "PROVISIONING": "Dominio en curso…",
+      "ACTIVE": "Dominio activo",
+      "FAILED": "Fallo del dominio"
+    }
+  },
+  "newSchool": {
+    "title": "Nuevo centro",
+    "intro": "Su director recibirá una invitación para elegir su contraseña y abrirlo.",
+    "submit": "Crear el centro",
+    "see": "Ver la ficha del centro",
+    "settings": "Ajustes iniciales",
+    "language": "Idioma predeterminado",
+    "colour": "Color principal (opcional)",
+    "colourHint": "El director podrá cambiarlo en Ajustes, Apariencia.",
+    "colourInvalid": "Escribe el color con la forma #1A2B3C.",
+    "sendNow": "Enviar la invitación por correo en cuanto se cree el centro",
+    "sentLater": "La dirección <ltr>{address}</ltr> se está creando. La invitación se enviará a <ltr>{email}</ltr> en cuanto funcione.",
+    "passOn": "Haz llegar este enlace a <ltr>{email}</ltr>: no se ha enviado ningún correo."
+  },
+  "invites": {
+    "title": "Invitaciones",
+    "intro": "Los enlaces enviados para dirigir un centro o para crear uno.",
+    "notLoaded": "No se han podido cargar las invitaciones.",
+    "none": "No hay invitaciones",
+    "noneText": "Las invitaciones enviadas a los directores aparecerán aquí.",
+    "address": "Dirección",
+    "anyAddress": "Cualquier dirección",
+    "toCreate": "Centro por crear",
+    "createdOn": "Creada el",
+    "expiresOn": "Caduca el",
+    "state": "Estado",
+    "states": {
+      "pending": "Pendiente",
+      "consumed": "Utilizada",
+      "expired": "Caducada"
+    },
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar esta invitación?",
+    "revokeText": "El enlace enviado a {email} dejará de funcionar.",
+    "revokeOpenText": "Este enlace, válido para cualquier dirección, dejará de funcionar.",
+    "revoked": "La invitación se ha revocado.",
+    "new": "Invitar a crear un centro",
+    "newText": "La persona invitada inscribirá su propio centro y lo dirigirá.",
+    "email": "Correo electrónico",
+    "validFor": "Enlace válido durante",
+    "hours": "{count, plural, one {{count} hora} other {{count} horas}}",
+    "days": "{count, plural, one {{count} día} other {{count} días}}",
+    "submit": "Crear la invitación",
+    "created": "Invitación creada",
+    "createdText": "Haz llegar este enlace a <ltr>{email}</ltr>: no se envía ningún correo y el enlace no volverá a mostrarse.",
+    "validUntil": "Válido hasta el {day}."
+  }
+}

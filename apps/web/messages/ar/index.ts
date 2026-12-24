@@ -26,6 +26,7 @@ import notifications from './notifications.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import parents from './parents.json';
+import platform from './platform.json';
 import promotion from './promotion.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
@@ -68,6 +69,7 @@ const messages = {
   observations,
   onboarding,
   parents,
+  platform,
   promotion,
   reportCards,
   rollCall,

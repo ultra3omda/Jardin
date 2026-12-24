@@ -1,0 +1,89 @@
+{
+  "schools": {
+    "title": "Écoles",
+    "intro": "Les établissements qui utilisent Klasso, et où en est leur direction.",
+    "notLoaded": "Impossible de charger les établissements.",
+    "none": "Aucun établissement",
+    "noneText": "Les écoles créées sur la plateforme apparaîtront ici.",
+    "all": "Toutes les écoles",
+    "accounts": "Comptes"
+  },
+  "school": {
+    "notFound": "École introuvable",
+    "about": "Établissement",
+    "language": "Langue",
+    "createdOn": "Créé le"
+  },
+  "direction": {
+    "invite": "Inviter le directeur",
+    "inviteText": "La personne invitée choisira son mot de passe et dirigera l'établissement.",
+    "checkAddress": "Vérifiez l'adresse avant l'envoi. Le lien envoyé précédemment ne fonctionnera plus.",
+    "nameAnother": "Nommer un autre directeur",
+    "nameAnotherText": "La personne invitée aura les mêmes droits que la direction actuelle, qui garde les siens.",
+    "nobody": "Personne ne dirige cet établissement pour le moment.",
+    "waiting": "<ltr>{email}</ltr> n'a pas encore répondu à son invitation.",
+    "lapsed": "L'invitation envoyée à <ltr>{email}</ltr> n'est plus valable.",
+    "otherWaiting": "Une autre personne est invitée : <ltr>{email}</ltr> n'a pas encore répondu.",
+    "otherLapsed": "Une autre personne a été invitée : le lien envoyé à <ltr>{email}</ltr> n'est plus valable.",
+    "inUse": "La direction de l'établissement utilise Klasso."
+  },
+  "address": {
+    "title": "Adresse propre à l'école",
+    "off": "La création automatique des adresses n'est pas activée. L'école utilise la page de connexion ci-dessus.",
+    "inProgress": "L'adresse est en cours de création. Cela peut prendre une demi-heure.",
+    "create": "Créer l'adresse propre",
+    "createAgain": "Recréer l'adresse propre",
+    "states": {
+      "PROVISIONING": "Domaine en cours…",
+      "ACTIVE": "Domaine actif",
+      "FAILED": "Échec domaine"
+    }
+  },
+  "newSchool": {
+    "title": "Nouvelle école",
+    "intro": "Son directeur recevra une invitation pour choisir son mot de passe et l'ouvrir.",
+    "submit": "Créer l'école",
+    "see": "Voir la fiche de l'école",
+    "settings": "Réglages de départ",
+    "language": "Langue par défaut",
+    "colour": "Couleur principale (facultatif)",
+    "colourHint": "Le directeur pourra la changer dans Paramètres, Apparence.",
+    "colourInvalid": "Écrivez la couleur sous la forme #1A2B3C.",
+    "sendNow": "Envoyer l'invitation par e-mail dès la création",
+    "sentLater": "L'adresse <ltr>{address}</ltr> est en cours de création. L'invitation partira à <ltr>{email}</ltr> dès qu'elle fonctionnera.",
+    "passOn": "Transmettez ce lien à <ltr>{email}</ltr> : aucun e-mail n'a été envoyé."
+  },
+  "invites": {
+    "title": "Invitations",
+    "intro": "Les liens envoyés pour diriger une école, ou pour en créer une.",
+    "notLoaded": "Impossible de charger les invitations.",
+    "none": "Aucune invitation",
+    "noneText": "Les invitations envoyées aux directeurs apparaîtront ici.",
+    "address": "Adresse",
+    "anyAddress": "Toute adresse",
+    "toCreate": "École à créer",
+    "createdOn": "Créée le",
+    "expiresOn": "Expire le",
+    "state": "État",
+    "states": {
+      "pending": "En attente",
+      "consumed": "Utilisée",
+      "expired": "Expirée"
+    },
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer cette invitation ?",
+    "revokeText": "Le lien envoyé à {email} ne fonctionnera plus.",
+    "revokeOpenText": "Ce lien, valable pour toute adresse, ne fonctionnera plus.",
+    "revoked": "Invitation révoquée.",
+    "new": "Inviter à créer une école",
+    "newText": "La personne invitée inscrira elle-même son école et la dirigera.",
+    "email": "Adresse e-mail",
+    "validFor": "Lien valable pendant",
+    "hours": "{count, plural, one {{count} heure} other {{count} heures}}",
+    "days": "{count, plural, one {{count} jour} other {{count} jours}}",
+    "submit": "Créer l'invitation",
+    "created": "Invitation créée",
+    "createdText": "Transmettez ce lien à <ltr>{email}</ltr> : aucun e-mail n'est envoyé, et il ne sera plus affiché.",
+    "validUntil": "Valable jusqu'au {day}."
+  }
+}

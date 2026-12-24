@@ -1,11 +1,12 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { CopyLink } from '@/components/admin/copy-link';
+import { ltr } from '@/components/admin/left-to-right';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
@@ -15,27 +16,28 @@ import { createInviteToken, type CreateInviteTokenResult } from '@/lib/api/admin
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { formatEventDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-const DURATIONS = [
-  { days: 1, label: '24 heures' },
-  { days: 2, label: '48 heures' },
-  { days: 7, label: '7 jours' },
-  { days: 30, label: '30 jours' },
-];
+/** How many days a link may work. The shortest are said in hours. */
+const DURATIONS = [1, 2, 7, 30];
+const LONGEST_IN_HOURS = 2;
+const HOURS_PER_DAY = 24;
 
 const schema = z.object({
-  invitedEmail: z.string().trim().toLowerCase().email('Adresse e-mail invalide'),
+  invitedEmail: z.string().trim().toLowerCase().min(1).email(),
   expiresInDays: z.coerce.number(),
 });
 
 /** Lets somebody create their own school. The link is given once: the API keeps no copy of it. */
 export function CreateInviteModal({ onClose }: { onClose: () => void }) {
+  const t = useTranslations('platform.invites');
+  const tCommon = useTranslations('common');
   const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const { register, handleSubmit, formState } = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    resolver: useSchemaResolver(schema),
     defaultValues: { invitedEmail: '', expiresInDays: 7 },
   });
   const creation = useMutation({
@@ -44,34 +46,27 @@ export function CreateInviteModal({ onClose }: { onClose: () => void }) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin', 'invite-tokens'] }),
   });
 
+  const durationOf = (days: number) =>
+    days > LONGEST_IN_HOURS
+      ? t('days', { count: days })
+      : t('hours', { count: days * HOURS_PER_DAY });
+
   if (creation.data) return <InvitationCreated invite={creation.data} onClose={onClose} />;
   return (
-    <Modal
-      open
-      title="Inviter à créer une école"
-      description="La personne invitée inscrira elle-même son école et la dirigera."
-      onClose={onClose}
-    >
+    <Modal open title={t('new')} description={t('newText')} onClose={onClose}>
       <form
         noValidate
         className="space-y-4"
         onSubmit={handleSubmit((values) => creation.mutate(values))}
       >
-        <FormField label="Adresse e-mail" error={formState.errors.invitedEmail?.message}>
-          <Input
-            {...register('invitedEmail')}
-            type="email"
-            dir="ltr"
-            autoComplete="off"
-            placeholder="direction@ecole.tn"
-            required
-          />
+        <FormField label={t('email')} error={formState.errors.invitedEmail?.message}>
+          <Input {...register('invitedEmail')} type="email" dir="ltr" autoComplete="off" required />
         </FormField>
-        <FormField label="Lien valable pendant">
+        <FormField label={t('validFor')}>
           <select {...register('expiresInDays')} className={SELECT_CLASS}>
-            {DURATIONS.map(({ days, label }) => (
+            {DURATIONS.map((days) => (
               <option key={days} value={days}>
-                {label}
+                {durationOf(days)}
               </option>
             ))}
           </select>
@@ -83,10 +78,10 @@ export function CreateInviteModal({ onClose }: { onClose: () => void }) {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={creation.isPending}>
-            {creation.isPending ? 'Création en cours…' : "Créer l'invitation"}
+            {creation.isPending ? tCommon('pleaseWait') : t('submit')}
           </Button>
         </ModalActions>
       </form>
@@ -101,23 +96,27 @@ interface InvitationCreatedProps {
 
 /** Only the button closes it: the link could not be found again. */
 function InvitationCreated({ invite, onClose }: InvitationCreatedProps) {
+  const t = useTranslations('platform.invites');
+  const tSchools = useTranslations('schools');
+  const tCommon = useTranslations('common');
+  const { dayOf } = useFormats();
   return (
     <Modal
       open
-      title="Invitation créée"
-      description={`Transmettez ce lien à ${invite.invitedEmail} : aucun e-mail n'est envoyé, et il ne sera plus affiché.`}
+      title={t('created')}
+      description={t.rich('createdText', { email: invite.invitedEmail ?? '', ltr })}
       onClose={onClose}
       dismissible={false}
       closeButton={false}
     >
       <CopyLink
-        label="Lien d'invitation"
+        label={tSchools('invitation.link')}
         url={invite.url}
-        note={`Valable jusqu'au ${formatEventDay(invite.expiresAt)}.`}
+        note={t('validUntil', { day: dayOf(invite.expiresAt) })}
       />
       <ModalActions>
         <Button type="button" onClick={onClose}>
-          Fermer
+          {tCommon('close')}
         </Button>
       </ModalActions>
     </Modal>

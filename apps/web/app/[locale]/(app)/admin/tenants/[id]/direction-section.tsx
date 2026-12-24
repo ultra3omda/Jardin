@@ -1,9 +1,11 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { InviteDirectorDialog } from '@/components/admin/invite-director-dialog';
+import { ltr } from '@/components/admin/left-to-right';
 import {
   DirectionBadge,
   directionState,
@@ -15,49 +17,36 @@ import { inviteDirector, resendInvite, type TenantSummary } from '@/lib/api/admi
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
-interface Invitation {
-  action: string;
-  description: string;
-  send: typeof resendInvite;
-}
-
-const RESEND: Invitation = {
-  action: "Renvoyer l'invitation",
-  description:
-    "Vérifiez l'adresse avant l'envoi. Le lien envoyé précédemment ne fonctionnera plus.",
-  send: resendInvite,
-};
-const FIRST: Invitation = {
-  action: 'Inviter le directeur',
-  description: "La personne invitée choisira son mot de passe et dirigera l'établissement.",
-  send: resendInvite,
-};
-const ANOTHER: Invitation = {
-  action: 'Nommer un autre directeur',
-  description:
-    'La personne invitée aura les mêmes droits que la direction actuelle, qui garde les siens.',
-  send: inviteDirector,
-};
-
-const INVITATIONS: Record<DirectionState, Invitation> = {
-  active: ANOTHER,
-  invited: RESEND,
-  expired: RESEND,
-  missing: FIRST,
+/** The invitation that makes sense next. */
+const INVITATIONS: Record<DirectionState, 'first' | 'again' | 'another'> = {
+  active: 'another',
+  invited: 'again',
+  expired: 'again',
+  missing: 'first',
 };
 
 /** Who directs the school, and how to bring that person in. */
 export function DirectionSection({ school }: { school: TenantSummary }) {
+  const t = useTranslations('platform.direction');
+  const tSchools = useTranslations('schools');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [isInviting, setIsInviting] = useState(false);
 
   const state = directionState(school.adminOnboarded, school.inviteStatus);
-  const { action, description, send } = INVITATIONS[state];
+  const invitation = INVITATIONS[state];
+  const { action, description } = {
+    first: { action: t('invite'), description: t('inviteText') },
+    again: { action: tSchools('invitation.sendAgain'), description: t('checkAddress') },
+    another: { action: t('nameAnother'), description: t('nameAnotherText') },
+  }[invitation];
+  const send = invitation === 'another' ? inviteDirector : resendInvite;
   return (
-    <SchoolSection title="Direction">
+    <SchoolSection title={tSchools('direction.title')}>
       <DirectionBadge state={state} />
-      <p className="text-sm text-muted-foreground">{situationOf(school, state)}</p>
+      <p className="text-sm text-muted-foreground">
+        {t.rich(situationOf(school, state), { email: school.invitedEmail ?? '', ltr })}
+      </p>
       <Button type="button" variant="outline" onClick={() => setIsInviting(true)}>
         {action}
       </Button>
@@ -75,15 +64,12 @@ export function DirectionSection({ school }: { school: TenantSummary }) {
   );
 }
 
-function situationOf({ inviteStatus, invitedEmail }: TenantSummary, state: DirectionState): string {
-  if (state === 'missing') return 'Personne ne dirige cet établissement pour le moment.';
-  if (state === 'invited') return `${invitedEmail} n'a pas encore répondu à son invitation.`;
-  if (state === 'expired') return `L'invitation envoyée à ${invitedEmail} n'est plus valable.`;
-  if (inviteStatus === 'pending') {
-    return `Une autre personne est invitée : ${invitedEmail} n'a pas encore répondu.`;
-  }
-  if (inviteStatus === 'expired') {
-    return `Une autre personne a été invitée : le lien envoyé à ${invitedEmail} n'est plus valable.`;
-  }
-  return "La direction de l'établissement utilise Klasso.";
+/** Where the school stands, as a text of `platform.direction`. */
+function situationOf({ inviteStatus }: TenantSummary, state: DirectionState) {
+  if (state === 'missing') return 'nobody';
+  if (state === 'invited') return 'waiting';
+  if (state === 'expired') return 'lapsed';
+  if (inviteStatus === 'pending') return 'otherWaiting';
+  if (inviteStatus === 'expired') return 'otherLapsed';
+  return 'inUse';
 }

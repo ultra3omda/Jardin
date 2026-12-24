@@ -76,6 +76,7 @@ export function InviteDirectorDialog({
   );
 }
 
+/** Only its button closes it: the link could not be found again. */
 function InvitationSent({ invite, onClose }: { invite: SentInvite; onClose: () => void }) {
   const t = useTranslations('schools.invitation');
   const tCommon = useTranslations('common');
@@ -87,6 +88,8 @@ function InvitationSent({ invite, onClose }: { invite: SentInvite; onClose: () =
       title={t(emailSent ? 'sent' : 'notSent')}
       description={t.rich(emailSent ? 'sentTo' : 'passOn', { email, ltr })}
       onClose={onClose}
+      dismissible={false}
+      closeButton={false}
     >
       <CopyLink
         label={t('link')}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,6 +82,22 @@ describe('A school whose director has not answered', () => {
     expect(inDialog().getByRole('button', { name: /^Copié/ })).toBeInTheDocument();
   });
 
+  it('keeps the link on screen until somebody says that they are done with it', async () => {
+    const { user } = await openPage(
+      {},
+      { [`POST ${SCHOOL}/resend-invite`]: () => anInvite('lina@ecole.example', false) },
+    );
+    await user.click(button("Renvoyer l'invitation"));
+    await user.click(inDialog().getByRole('button', { name: "Envoyer l'invitation" }));
+    const answer = await screen.findByRole('dialog', { name: "L'e-mail n'est pas parti" });
+
+    // What the back gesture of a phone and the Escape key send: the link is not given twice.
+    fireEvent(answer, new Event('cancel', { cancelable: true }));
+    expect(answer).toBeInTheDocument();
+    await user.click(inDialog().getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('says why the invitation could not be sent, and keeps what was typed', async () => {
     const { user } = await openPage(
       {},
@@ -143,6 +159,7 @@ describe('A school that is in use', () => {
     expect(school).toHaveTextContent("Jardin d'enfants");
     expect(school).toHaveTextContent('Arabe');
     expect(school).toHaveTextContent('14');
+    expect(school).toHaveTextContent('02/11/2026');
     expect(document.body).not.toHaveTextContent(/KINDERGARTEN|[✓⏳⚠↗←]/);
   });
 });

@@ -37,3 +37,13 @@ it('says who directs each school, whatever became of the last invitation', async
     '/admin/tenants/b',
   );
 });
+
+it('scrolls inside its frame when the screen is too narrow for it', async () => {
+  fakeSchoolRoutes({ 'GET /api/admin/tenants': () => [aSchool()] });
+  render(<AdminTenantsPage />, { wrapper: frenchTab() });
+
+  expect((await screen.findByRole('table')).parentElement).toHaveClass(
+    'relative',
+    'overflow-x-auto',
+  );
+});
