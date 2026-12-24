@@ -93,7 +93,7 @@ export const fr: NoticeCatalogue = {
     }
     return {
       title: 'Nouvelle demande de rendez-vous',
-      body: `${other} demande un rendez-vous${student ? ` au sujet de ${student}` : ''} : ${format.moment(at)}.${reason ? ` Motif : ${reason}.` : ''}`,
+      body: `${other} demande un rendez-vous${student ? ` au sujet ${ofName(student)}` : ''} : ${format.moment(at)}.${reason ? ` Motif : ${reason}.` : ''}`,
       action,
     };
   },
@@ -102,7 +102,7 @@ export const fr: NoticeCatalogue = {
     body: `Un incident de discipline (${SEVERITY[severity]}) a été enregistré pour ${student}.`,
     action: "Voir l'incident",
     discreet: {
-      title: `Un message de l'école au sujet de ${student}`,
+      title: `Un message de l'école au sujet ${ofName(student)}`,
       body: 'Ouvrez Klasso pour le lire.',
     },
   }),
@@ -114,14 +114,14 @@ export const fr: NoticeCatalogue = {
         title: `Urgence infirmerie — ${student}`,
         body: `L'infirmerie prend en charge ${student} en urgence. Contactez l'école sans attendre.`,
         action,
-        discreet: { title: `Urgent : contactez l'école au sujet de ${student}`, body },
+        discreet: { title: `Urgent : contactez l'école au sujet ${ofName(student)}`, body },
       };
     }
     return {
       title: `Passage à l'infirmerie — ${student}`,
       body: `Après un passage à l'infirmerie, ${student} doit rentrer à la maison. Contactez l'école.`,
       action,
-      discreet: { title: `Merci de contacter l'école au sujet de ${student}`, body },
+      discreet: { title: `Merci de contacter l'école au sujet ${ofName(student)}`, body },
     };
   },
   journal: ({ student, day }, format) => ({

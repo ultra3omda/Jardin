@@ -103,6 +103,15 @@ describe('the text of a notice', () => {
     expect(read(absence, 'ar').title).toMatch(/غياب.*Lina Ayari/);
   });
 
+  it("says « d'Amine » in French, whatever happened", () => {
+    const about = NOTICES.filter((notice) => 'student' in notice);
+
+    for (const notice of about) {
+      const { title, body, push } = read({ ...notice, student: 'Amine Ayari' } as Notice);
+      expect(`${title} ${body} ${push}`).not.toMatch(/de Amine/);
+    }
+  });
+
   it.each([
     ['grade', 'en', /\bmark\b/],
     ['announcement', 'es', /\baviso\b/],
