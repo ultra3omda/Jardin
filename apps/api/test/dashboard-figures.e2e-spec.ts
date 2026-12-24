@@ -202,6 +202,20 @@ describe('Dashboard of the year (e2e)', () => {
       expect((await overview(teacher)).evalsToGrade).toBe(1);
     });
 
+    it('counts the tests of every subject for whoever has the whole class', async () => {
+      const klass = await book.addClass('CE2-A');
+      await book.addPupil(klass);
+      await book.addTest(klass, maths);
+      await book.addTest(klass, await book.addSubject('Éveil'));
+      const homeroom = await book.addTeacher();
+      const direction = await book.as(book.director);
+      await direction('post', `classes/${klass.id}/teachers`, {
+        teacherUserId: homeroom.id,
+      }).expect(201);
+
+      expect((await overview(homeroom)).evalsToGrade).toBe(2);
+    });
+
     it('counts the lessons of today', async () => {
       const lesson = (dayOfWeek: number, teacherUserId: string | null, classId = mine.id) =>
         harness.prisma.timeSlot.create({

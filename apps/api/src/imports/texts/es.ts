@@ -228,6 +228,7 @@ const pupilRemarks = (say: InThisSchool): PupilTexts => ({
   noClass: (typed, year) => `«${typed}» no existe en el curso ${year}.`,
   parentToCome: `Ninguna cuenta de familiar tiene esta dirección: ${say('el alumno', 'el niño')} quedará vinculado cuando se cree la cuenta.`,
   enrolled: 'Ya inscrito: nada cambia.',
+  archived: `${say('Este alumno', 'Este niño')} está en los archivos: restaura su ficha para volver a inscribirlo.`,
   hasLeft: `${say('Este alumno', 'Este niño')} ha dejado el centro: vuelve a inscribirlo desde su ficha.`,
   otherClass: (name) =>
     say(

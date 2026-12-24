@@ -230,6 +230,7 @@ const pupilRemarks = (say: InThisSchool): PupilTexts => ({
   noClass: (typed, year) => `“${typed}” does not exist for the year ${year}.`,
   parentToCome: `No parent account has this address: ${say('the student', 'the child')} will be linked to it once the account is created.`,
   enrolled: 'Already enrolled: nothing changes.',
+  archived: `${say('This student', 'This child')} is in the archives: restore their record to enrol them again.`,
   hasLeft: say(
     'This student has left the school: enrol them again from their record.',
     'This child has left the school: enrol them again from their record.',

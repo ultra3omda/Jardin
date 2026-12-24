@@ -64,6 +64,13 @@ describe('Timetable (e2e)', () => {
       expect(await lessonsOf(cpA)).toHaveLength(1);
     });
 
+    it('takes one lesson of the two that are typed at the same moment', async () => {
+      const answers = await Promise.all([add(cpA, { subject: 'Maths' }), add(cpA)]);
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
+      expect(await lessonsOf(cpA)).toHaveLength(1);
+    });
+
     it.each([
       ['just after', { periodStart: '09:00', periodEnd: '10:00' }],
       ['just before', { periodStart: '07:15', periodEnd: '08:00' }],
@@ -171,6 +178,18 @@ describe('Timetable (e2e)', () => {
       expect(late.body.code).toBe('CLASS_ALREADY_HAS_LESSON');
       const twice = await change(art, { teacherUserId: teacher.user.id }).expect(409);
       expect(twice.body.code).toBe('TEACHER_ALREADY_TEACHING');
+    });
+
+    it('is checked with the changes that a colleague makes at the same moment', async () => {
+      await insert(cpA, { room: 'Salle 1', periodStart: '14:00', periodEnd: '15:00' });
+      const lesson = await insert(cpB, { room: 'Salle 2' });
+
+      const answers = await Promise.all([
+        change(lesson, { room: 'Salle 1' }),
+        change(lesson, { periodStart: '14:00', periodEnd: '15:00' }),
+      ]);
+
+      expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
     });
 
     it('does not hold an old overlap against a change of subject', async () => {

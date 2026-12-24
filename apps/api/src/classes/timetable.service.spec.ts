@@ -51,6 +51,8 @@ function fakeDatabase() {
     timeSlot,
     class: { findFirst: vi.fn().mockResolvedValue(THIS_YEAR) },
     user: { findFirst: vi.fn().mockResolvedValue({ role: UserRole.TEACHER }) },
+    // Its turn comes at once.
+    $executeRaw: vi.fn(),
     $transaction: vi.fn((work: (tx: unknown) => Promise<unknown>) => work(database)),
   };
   return database;
@@ -128,7 +130,9 @@ describe('TimetableService', () => {
 
   describe('changeLesson', () => {
     beforeEach(() => {
-      database.timeSlot.findFirst.mockResolvedValueOnce({ ...LESSON, class: THIS_YEAR });
+      // Read once to know whose turn to wait for, and again once it has come.
+      const lesson = { ...LESSON, class: THIS_YEAR };
+      database.timeSlot.findFirst.mockResolvedValueOnce(lesson).mockResolvedValueOnce(lesson);
     });
 
     it('writes what was sent and nothing else', async () => {

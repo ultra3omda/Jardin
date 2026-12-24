@@ -12,10 +12,12 @@ import {
   type Student,
   type User,
 } from '@prisma/client';
+import { isoDateIn } from '@ecole-saas/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AccountsHarness } from './support/accounts-harness';
 import { as, ClassroomFixtures } from './support/classroom-fixtures';
+import { dayFromToday, isoDay } from './support/gradebook';
 
 const { ABSENT, EXCUSED, LATE, PRESENT } = AttendanceStatus;
 
@@ -108,6 +110,23 @@ describe('Roll call (e2e)', () => {
         metadata: { path: ['date'], equals: day },
       },
     });
+
+  it('is not taken for a day that has not come', async () => {
+    const entries = [{ studentId: amine.id, status: ABSENT }];
+    const tomorrow = isoDay(dayFromToday(2));
+
+    const refused = await as(teacherToken, harness.http.post('/api/attendance/bulk')).send({
+      classId: cpA.id,
+      date: tomorrow,
+      entries,
+    });
+
+    expect([refused.status, refused.body.code]).toEqual([400, 'DAY_TO_COME']);
+    expect((await sheet(cpA.id, tomorrow)).body.lastSaved).toBeNull();
+    await as(teacherToken, harness.http.post('/api/attendance/bulk'))
+      .send({ classId: cpA.id, date: isoDateIn('Africa/Tunis'), entries })
+      .expect(201);
+  });
 
   describe('the sheet of a class', () => {
     it('lists the current pupils of the class by name, and says who is not recorded yet', async () => {

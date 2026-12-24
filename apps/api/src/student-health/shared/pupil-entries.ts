@@ -22,18 +22,19 @@ export const fullName = (pupil: PupilName): string => `${pupil.firstName} ${pupi
 
 interface PupilFilter {
   studentId?: { in: string[] };
-  student?: typeof CURRENT_STUDENT;
+  student?: Prisma.StudentWhereInput;
 }
 
 /**
  * Whose entries a list gives. A parent only ever gets those of their own
- * children. Pupils who left are not listed any more; the school still reaches
- * the history of one of them by asking for their id.
+ * children. Pupils who left are not listed any more, unless `among` lets them
+ * in; the school still reaches the history of one of them by asking for their id.
  */
 export async function pupilFilter(
   db: Pick<Prisma.TransactionClient, 'student' | 'parentStudent'>,
   user: AuthenticatedUser,
   query: Pick<PupilListQueryDto, 'studentId' | 'search'>,
+  among: Prisma.StudentWhereInput = CURRENT_STUDENT,
 ): Promise<PupilFilter> {
   const tenantId = user.tenantId!;
   const { studentId } = query;
@@ -54,11 +55,11 @@ export async function pupilFilter(
       studentId: { in: links.filter((l) => isSought(l.student)).map((l) => l.studentId) },
     };
   }
-  if (!search) return studentId ? { studentId: { in: [studentId] } } : { student: CURRENT_STUDENT };
+  if (!search) return studentId ? { studentId: { in: [studentId] } } : { student: among };
 
   // Matched here rather than in SQL: ILIKE does not see through accents.
   const pupils = await db.student.findMany({
-    where: { tenantId, ...(studentId ? { id: studentId } : CURRENT_STUDENT) },
+    where: { tenantId, ...(studentId ? { id: studentId } : among) },
     select: { id: true, ...PUPIL_NAME },
   });
   return { studentId: { in: pupils.filter(isSought).map((pupil) => pupil.id) } };

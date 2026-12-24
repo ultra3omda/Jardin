@@ -25,7 +25,6 @@ import type {
   StudentResponseDto,
 } from './dto/student-response.dto';
 import {
-  NO_CLASS,
   resolveMove,
   resolvePlacement,
   STUDENT_TRACE_RULES,
@@ -318,79 +317,5 @@ export class StudentsService {
       author,
       relationType,
     );
-  }
-
-  async softDelete(
-    id: string,
-    currentUser: AuthenticatedUser,
-    meta: RequestMeta = {},
-  ): Promise<void> {
-    if (!currentUser.tenantId) {
-      throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    }
-    const existing = await this.prisma.student.findFirst({
-      where: { id, tenantId: currentUser.tenantId, deletedAt: null },
-    });
-    if (!existing) {
-      throw new NotFoundException(STUDENT_NOT_FOUND);
-    }
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.student.update({
-        where: { id },
-        data: { deletedAt: new Date() },
-      });
-      await tx.auditLog.create({
-        data: {
-          id: createId(),
-          action: 'student.deleted',
-          resource: 'student',
-          tenantId: existing.tenantId,
-          userId: currentUser.id,
-          metadata: { studentId: id },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
-      });
-    });
-  }
-
-  /**
-   * Brings an archived pupil back, with everything that was theirs. Only a class
-   * deleted in the meantime cannot be given back.
-   */
-  async restore(
-    id: string,
-    currentUser: AuthenticatedUser,
-    meta: RequestMeta = {},
-  ): Promise<StudentResponseDto> {
-    if (!currentUser.tenantId) {
-      throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    }
-    const archived = await this.prisma.student.findFirst({
-      where: { id, tenantId: currentUser.tenantId, deletedAt: { not: null } },
-      select: { class: { select: { deletedAt: true } } },
-    });
-    if (!archived) {
-      throw new NotFoundException({
-        code: 'STUDENT_NOT_FOUND',
-        message: "Cet élève n'est pas dans les archives.",
-      });
-    }
-
-    const restored = await this.prisma.$transaction(async (tx) => {
-      await this.audit.record(
-        { action: 'student.restored', resource: 'student', metadata: { studentId: id } },
-        currentUser,
-        meta,
-        tx,
-      );
-      return tx.student.update({
-        where: { id },
-        data: { deletedAt: null, ...(archived.class?.deletedAt ? NO_CLASS : {}) },
-        include: STUDENT_FILE_INCLUDE,
-      });
-    });
-    return toFile(restored, FULL_ACCESS);
   }
 }

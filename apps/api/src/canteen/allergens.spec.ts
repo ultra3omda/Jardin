@@ -124,11 +124,26 @@ describe('saysNothing', () => {
     'لا يوجد',
     'لا توجد أي حساسية',
     'لا شيء',
+    'Sans allergie connue',
+    'without any known allergy',
+    'sin alergias',
+    'بدون حساسية',
   ])('is true for "%s"', (text) => {
     expect(saysNothing(text)).toBe(true);
   });
 
   it.each(['Arachides', 'Aucune sauf le lait', 'Asthme', 'البيض'])('is false for "%s"', (text) => {
+    expect(saysNothing(text)).toBe(false);
+  });
+
+  it.each([
+    'Allergie alimentaire sévère',
+    'Risque de choc anaphylactique',
+    'Allergique',
+    'Severe allergy',
+    'Alergia grave',
+    'حساسية شديدة',
+  ])('is false for "%s": there is one, even if nobody wrote to what', (text) => {
     expect(saysNothing(text)).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import { AttendanceNoticesService, type StatusChange } from './attendance-notice
 import { toAttendanceDto } from './attendance.mapper';
 import { fromDateColumn, toDateColumn } from './classroom/calendar-day';
 import { findClassOfSchool, schoolOf } from './classroom/school-checks';
+import { refuseDayToCome } from './classroom/school-clock';
 import { waitForTurn } from './classroom/turn';
 import type {
   AttendanceEntryDto,
@@ -65,6 +66,7 @@ export class AttendanceRecorderService {
     } satisfies Prisma.AttendanceWhereInput;
 
     const { lines, changes } = await this.prisma.$transaction(async (tx) => {
+      await refuseDayToCome(tx, tenantId, day);
       await waitForTurn(tx, turnOf(tenantId, day));
       await findClassOfSchool(tx, tenantId, classId);
       const stored = await tx.attendance.findMany({

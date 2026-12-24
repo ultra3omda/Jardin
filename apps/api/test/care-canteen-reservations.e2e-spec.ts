@@ -16,6 +16,7 @@ import {
   openCareSchool,
   type CareSchool,
 } from './support/care-school';
+import { dayFromToday, isoDay } from './support/gradebook';
 
 describe('Canteen reservations (e2e)', () => {
   let harness: AccountsHarness;
@@ -197,6 +198,54 @@ describe('Canteen reservations (e2e)', () => {
       expect(await readIds(`&studentId=${child.id}`)).toEqual([own.id]);
       expect(await readIds(`&studentId=${classmate.id}`)).toEqual([]);
       expect(await readIds('')).toEqual([own.id, other.id].sort());
+    });
+  });
+
+  describe('what is over', () => {
+    const YESTERDAY = isoDay(dayFromToday(-2));
+
+    it('is no longer for a parent to change', async () => {
+      const { parent, child } = school;
+      const eaten = await givenReservation(school, child.id, YESTERDAY, ReservationStatus.RESERVED);
+
+      const cancelled = await parent.patch(`/canteen/reservations/${eaten.id}`, {
+        status: 'CANCELLED',
+      });
+      const booked = await parent.post('/canteen/reservations', {
+        studentId: child.id,
+        date: isoDay(dayFromToday(-3)),
+      });
+
+      expect([cancelled.status, cancelled.body.code]).toEqual([409, 'MEAL_DAY_OVER']);
+      expect([booked.status, booked.body.code]).toEqual([409, 'MEAL_DAY_OVER']);
+      expect(await reservationsOn(YESTERDAY)).toEqual([eaten]);
+      expect(await reservationsOn(isoDay(dayFromToday(-3)))).toEqual([]);
+    });
+
+    it('can still be corrected by the canteen', async () => {
+      const { staff, classmate } = school;
+      const meal = await givenReservation(
+        school,
+        classmate.id,
+        YESTERDAY,
+        ReservationStatus.RESERVED,
+      );
+
+      await staff.patch(`/canteen/reservations/${meal.id}`, { status: 'CANCELLED' }).expect(200);
+    });
+
+    it('is a meal already served, even today', async () => {
+      const { parent, child } = school;
+      const served = await givenReservation(
+        school,
+        child.id,
+        isoDay(dayFromToday(5)),
+        ReservationStatus.SERVED,
+      );
+
+      const res = await parent.patch(`/canteen/reservations/${served.id}`, { status: 'CANCELLED' });
+
+      expect([res.status, res.body.code]).toEqual([409, 'MEAL_ALREADY_SERVED']);
     });
   });
 

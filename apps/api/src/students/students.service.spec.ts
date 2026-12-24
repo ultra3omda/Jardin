@@ -13,7 +13,7 @@ import { StudentsService } from './students.service';
 
 /**
  * V2 — StudentsService unit tests.
- * Couvre : RBAC PARENT/SCHOOL_ADMIN/TEACHER/STAFF, audit logs, soft-delete,
+ * Couvre : RBAC PARENT/SCHOOL_ADMIN/TEACHER/STAFF, audit logs,
  * et la projection toResponse (Date → ISO).
  */
 
@@ -273,21 +273,6 @@ describe('StudentsService', () => {
       await expect(
         service.update('missing', { classroom: 'X' } as any, schoolAdmin, {}),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  describe('softDelete', () => {
-    it('sets deletedAt and writes an audit log', async () => {
-      await service.softDelete('stu_1', schoolAdmin, { ip: '127.0.0.1' });
-      expect(prisma.student.findFirst).toHaveBeenCalledTimes(1);
-      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    });
-
-    it('throws NotFound when target does not exist', async () => {
-      prisma.student.findFirst.mockResolvedValueOnce(null);
-      await expect(service.softDelete('missing', schoolAdmin, {})).rejects.toThrow(
-        NotFoundException,
-      );
     });
   });
 });

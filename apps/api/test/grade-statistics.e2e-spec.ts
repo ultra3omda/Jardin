@@ -224,6 +224,25 @@ describe('Grades read by families and by the school (e2e)', () => {
       ]);
     });
 
+    it('follows every subject for whoever has the whole class', async () => {
+      const book = await openGradebook();
+      const klass = await book.addClass('CP-A');
+      const [graded] = [await book.addPupil(klass), await book.addPupil(klass)];
+      const maths = await book.addSubject('Mathématiques', 3);
+      const drawing = await book.addSubject('Dessin', 1);
+      await book.grade(await book.addTest(klass, maths), graded, 10);
+      await book.grade(await book.addTest(klass, drawing), graded, 18);
+      const teacher = await book.addTeacher();
+      const direction = await book.as(book.director);
+      await direction('post', `classes/${klass.id}/teachers`, { teacherUserId: teacher.id }).expect(
+        201,
+      );
+
+      expect(await read<ClassProgress[]>(teacher, 'my-classes')).toMatchObject([
+        { className: 'CP-A', average: 12, studentCount: 2, doneCount: 1 },
+      ]);
+    });
+
     it('shows no average for a subject that no longer exists, not the one of all the others', async () => {
       const book = await openGradebook();
       const maths = await book.addSubject('Mathématiques');

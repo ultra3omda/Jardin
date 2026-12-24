@@ -7,6 +7,7 @@ import {
 import { createId } from '@paralleldrive/cuid2';
 import type { Prisma, TimeSlot } from '@prisma/client';
 
+import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
@@ -33,6 +34,10 @@ const TRACED = [
   'teacherUserId',
   'room',
 ] as const;
+
+/** Those who write the timetable of a year take turns: each must see what the other has just booked. */
+const turnOf = (tenantId: string, schoolYear: string): string =>
+  `timetable:${tenantId}:${schoolYear}`;
 
 /** The weekly lessons of the classes, and the timetable of whoever teaches them. */
 @Injectable()
@@ -93,6 +98,7 @@ export class TimetableService {
     const { schoolYear } = schoolClass;
     const claims = claimsOf(EVERYTHING, dto.allowRoomConflict);
     const created = await this.prisma.$transaction(async (tx) => {
+      await waitForTurn(tx, turnOf(tenantId, schoolYear));
       await refuseConflicts(tx, { tenantId, schoolYear }, plan, claims);
       return tx.timeSlot.create({
         data: { id: createId(), tenantId, ...plan, subject: dto.subject },
@@ -108,24 +114,22 @@ export class TimetableService {
     meta: RequestMeta = {},
   ): Promise<TimeSlotResponseDto> {
     const tenantId = tenantOf(user);
-    const lesson = await this.prisma.timeSlot.findFirst({
-      where: { id, tenantId },
-      include: { class: { select: { schoolYear: true } } },
-    });
-    if (!lesson) throw new NotFoundException(SLOT_NOT_FOUND);
-
     const changes = toChanges(dto);
-    const plan = changedPlan(lesson, changes);
-    refuseBackwardHours(plan);
-    if (plan.teacherUserId && plan.teacherUserId !== lesson.teacherUserId) {
-      await teacherOrThrow(this.prisma, tenantId, plan.teacherUserId);
-    }
-
-    const { schoolYear } = lesson.class;
-    const claims = claimsOf(newClaims(lesson, plan), dto.allowRoomConflict);
-    const traced = describeChanges(lesson, changes, { show: TRACED });
     const updated = await this.prisma.$transaction(async (tx) => {
+      const { schoolYear } = (await findLesson(tx, tenantId, id)).class;
+      await waitForTurn(tx, turnOf(tenantId, schoolYear));
+      // Read again: a colleague may have moved it in the meantime.
+      const lesson = await findLesson(tx, tenantId, id);
+
+      const plan = changedPlan(lesson, changes);
+      refuseBackwardHours(plan);
+      if (plan.teacherUserId && plan.teacherUserId !== lesson.teacherUserId) {
+        await teacherOrThrow(tx, tenantId, plan.teacherUserId);
+      }
+      const claims = claimsOf(newClaims(lesson, plan), dto.allowRoomConflict);
       await refuseConflicts(tx, { tenantId, schoolYear, lessonId: id }, plan, claims);
+
+      const traced = describeChanges(lesson, changes, { show: TRACED });
       if (traced.fields.length > 0) {
         await this.trace(tx, 'lesson.updated', lesson, traced, user, meta);
       }
@@ -157,6 +161,19 @@ export class TimetableService {
     const metadata = { lessonId: id, classId, ...details };
     return this.audit.record({ action, resource: 'lesson', metadata }, user, meta, tx);
   }
+}
+
+async function findLesson(
+  db: Pick<Prisma.TransactionClient, 'timeSlot'>,
+  tenantId: string,
+  id: string,
+): Promise<TimeSlot & { class: { schoolYear: string } }> {
+  const lesson = await db.timeSlot.findFirst({
+    where: { id, tenantId },
+    include: { class: { select: { schoolYear: true } } },
+  });
+  if (!lesson) throw new NotFoundException(SLOT_NOT_FOUND);
+  return lesson;
 }
 
 function tenantOf(user: AuthenticatedUser): string {

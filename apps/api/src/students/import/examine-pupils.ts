@@ -36,6 +36,7 @@ const KNOWN_PUPIL_SELECT = {
   lastName: true,
   dateOfBirth: true,
   status: true,
+  deletedAt: true,
   classId: true,
   classroom: true,
   parentRelations: { select: { parentUserId: true } },
@@ -91,8 +92,10 @@ async function loadSchool(
     select: { id: true, email: true },
   });
   const known = await db.student.findMany({
-    where: { tenantId, deletedAt: null, dateOfBirth: { in: rows.map((row) => row.dateOfBirth) } },
+    where: { tenantId, dateOfBirth: { in: rows.map((row) => row.dateOfBirth) } },
     select: KNOWN_PUPIL_SELECT,
+    // The last one of a key wins: whoever is at the school comes after the archives.
+    orderBy: { deletedAt: { sort: 'asc', nulls: 'last' } },
   });
 
   return {
@@ -169,6 +172,7 @@ function remarksOn(
   parentUserId: string | null,
   { pupil }: ImportTexts,
 ): string[] {
+  if (known.deletedAt) return [pupil.archived];
   const remarks = [pupil.enrolled];
   if (known.status === StudentStatus.ALUMNI) remarks.push(pupil.hasLeft);
   else if (schoolClass && schoolClass.id !== known.classId) {

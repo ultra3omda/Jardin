@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import {
   MealRegime,
@@ -8,6 +13,8 @@ import {
   type Prisma,
 } from '@prisma/client';
 
+import { toDateColumn } from '../attendance/classroom/calendar-day';
+import { todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { currentPupilOrThrow } from '../student-health/shared/current-pupil';
@@ -58,6 +65,7 @@ export class ReservationsService {
     await currentPupilOrThrow(this.prisma, tenantId, studentId, mayBookFor(user));
 
     const meal = { tenantId, studentId, date: new Date(dto.date) };
+    await this.refuseDayOver(user, meal.date);
     await this.prisma.canteenReservation.createMany({
       data: [{ id: createId(), ...meal, createdById: user.id }],
       skipDuplicates: true,
@@ -116,7 +124,7 @@ export class ReservationsService {
     return { created, alreadyReserved: total - created - cancelled, cancelled, total };
   }
 
-  /** A parent may only cancel, and only for their own children. */
+  /** A parent may only cancel, only for their own children, and before the meal. */
   async setStatus(
     user: AuthenticatedUser,
     id: string,
@@ -125,7 +133,7 @@ export class ReservationsService {
     const tenantId = user.tenantId!;
     const existing = await this.prisma.canteenReservation.findFirst({
       where: { id, tenantId, student: mayBookFor(user) },
-      select: { id: true },
+      select: { date: true, status: true },
     });
     if (!existing) {
       throw new NotFoundException({
@@ -139,13 +147,34 @@ export class ReservationsService {
         message: 'Depuis un compte parent, un repas réservé peut seulement être annulé.',
       });
     }
+    if (user.role === UserRole.PARENT && existing.status === ReservationStatus.SERVED) {
+      throw new ConflictException({
+        code: 'MEAL_ALREADY_SERVED',
+        message: 'Ce repas a déjà été servi : il ne peut plus être annulé.',
+      });
+    }
+    await this.refuseDayOver(user, existing.date);
     return this.prisma.canteenReservation.update({ where: { id }, data: { status } });
+  }
+
+  /** The canteen corrects its counts afterwards; a parent does not change what was eaten. */
+  private async refuseDayOver({ role, tenantId }: AuthenticatedUser, date: Date): Promise<void> {
+    if (role !== UserRole.PARENT || date >= (await this.today(tenantId!))) return;
+    throw new ConflictException({
+      code: 'MEAL_DAY_OVER',
+      message: 'Ce jour est passé : ses repas ne peuvent plus être changés.',
+    });
+  }
+
+  /** The day it is at the school, as the meals hold it. */
+  private async today(tenantId: string): Promise<Date> {
+    return toDateColumn(await todayAt(this.prisma, tenantId));
   }
 
   /**
    * The meals, each with the diet and allergies of the child and the dishes of
    * the day to check. Those of a day are all given, whatever their number: the
-   * kitchen counts them.
+   * kitchen counts them. A day gone by keeps those of pupils who have left since.
    */
   async list(
     user: AuthenticatedUser,
@@ -153,12 +182,13 @@ export class ReservationsService {
   ): Promise<ReservationResponseDto[]> {
     const tenantId = user.tenantId!;
     const { date, classId } = query;
+    const isOver = date !== undefined && new Date(date) < (await this.today(tenantId));
     const meals = await this.prisma.canteenReservation.findMany({
       where: {
         tenantId,
         ...(date ? { date: new Date(date) } : {}),
         AND: [
-          await pupilFilter(this.prisma, user, query),
+          await pupilFilter(this.prisma, user, query, isOver ? {} : CURRENT_STUDENT),
           ...(classId ? [{ student: { classId } }] : []),
         ],
       },
@@ -198,13 +228,14 @@ export class ReservationsService {
   /**
    * Meals of the period per day and per diet. A diet counts for each meal its
    * pupil takes, so both add up to the same number; no diet in force is STANDARD.
+   * Whoever has left takes no meal to come, but those they had stay counted.
    */
   async stats(tenantId: string, from: string, to: string): Promise<CanteenStatsResponseDto> {
     const where: Prisma.CanteenReservationWhereInput = {
       tenantId,
       date: { gte: new Date(from), lte: new Date(to) },
       status: { in: [ReservationStatus.RESERVED, ReservationStatus.SERVED] },
-      student: CURRENT_STUDENT,
+      OR: [{ date: { lt: await this.today(tenantId) } }, { student: CURRENT_STUDENT }],
     };
     const [perDay, perPupil, plans] = await Promise.all([
       this.prisma.canteenReservation.groupBy({

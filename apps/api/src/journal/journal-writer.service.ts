@@ -4,6 +4,7 @@ import type { DailyLogEntry, Prisma } from '@prisma/client';
 
 import { fromDateColumn, toDateColumn } from '../attendance/classroom/calendar-day';
 import { findClassOfSchool, schoolOf } from '../attendance/classroom/school-checks';
+import { refuseDayToCome } from '../attendance/classroom/school-clock';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import { waitForTurn } from '../attendance/classroom/turn';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -207,6 +208,7 @@ export class JournalWriterService {
     additions: readonly Addition[],
   ): Promise<void> {
     const { tenantId, day } = page;
+    await refuseDayToCome(tx, tenantId, day);
     await waitForTurn(tx, `journal:${tenantId}:${day}`);
     const stored = await tx.dailyLogEntry.findMany({
       where: {

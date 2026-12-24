@@ -2,17 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { HOMEROOM_TEACHER } from '../classes/whole-class';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { findCurrentTerm } from '../grade-periods/current-term';
 import { CURRENT_STUDENT } from '../students/student-roster';
-import {
-  AVERAGE_SCALE,
-  averageText,
-  computeAverages,
-  roundAverage,
-  type ScoredGrade,
-  subjectAverage,
-} from './averages';
+import { AVERAGE_SCALE, averageText, computeAverages, type ScoredGrade } from './averages';
 import type {
   AdminClassPerfDto,
   ChildGradesDto,
@@ -124,31 +118,36 @@ export class GradeStatisticsService {
       },
       orderBy: [{ class: { name: 'asc' } }, { subject: 'asc' }],
     });
-    // An assignment names its subject in plain text.
+    // An assignment names its subject in plain text, or says that it covers them all.
     const tests = await this.prisma.evaluation.findMany({
       where: {
         tenantId,
         gradePeriodId: term.id,
-        classId: { in: charges.map((charge) => charge.class.id) },
-        subject: { name: { in: charges.map(({ subject }) => subject) } },
+        OR: charges.map(({ subject, class: { id: classId } }) => ({
+          classId,
+          ...(subject === HOMEROOM_TEACHER ? {} : { subject: { name: subject } }),
+        })),
       },
       select: {
         classId: true,
         maxScore: true,
-        subject: { select: { name: true } },
+        subject: { select: { id: true, name: true, coefficient: true } },
         grades: { where: LIVING_GRADES, select: { studentId: true, score: true } },
       },
     });
 
     return charges.map(({ subject, class: { id, name, students } }) => {
-      const own = tests.filter((test) => test.classId === id && test.subject.name === subject);
+      const own = tests.filter(
+        (test) =>
+          test.classId === id && (subject === HOMEROOM_TEACHER || test.subject.name === subject),
+      );
       const graded = new Set(own.flatMap((test) => test.grades.map(({ studentId }) => studentId)));
       return {
         classId: id,
         className: name,
         subjectName: subject,
         period: toTerm(term),
-        average: roundAverage(subjectAverage(own.flatMap(scoredGrades))),
+        average: computeAverages(gradesBySubject(own, scoredGrades)).overall,
         studentCount: students.length,
         doneCount: students.filter((pupil) => graded.has(pupil.id)).length,
       };

@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DailyLogResponseDto } from '../src/journal/dto/journal.dto';
 import { AccountsHarness } from './support/accounts-harness';
 import { as, ClassroomFixtures } from './support/classroom-fixtures';
+import { dayFromToday, isoDay } from './support/gradebook';
 
 describe('Daily journal through the day (e2e)', () => {
   let harness: AccountsHarness;
@@ -81,6 +82,17 @@ describe('Daily journal through the day (e2e)', () => {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+  it('tells nothing of a day that has not come', async () => {
+    const date = isoDay(dayFromToday(2));
+
+    const one = await write({ studentId: aziz.id, meals: 'Tout mangé', date });
+    const group = await fillGroup([{ studentId: aziz.id, meals: 'Tout mangé' }], { date });
+
+    expect([one.status, one.body.code]).toEqual([400, 'DAY_TO_COME']);
+    expect([group.status, group.body.code]).toEqual([400, 'DAY_TO_COME']);
+    expect((await list({ date })).total).toBe(0);
+  });
 
   it('completes the entry of the day, and erases nothing that is left empty', async () => {
     const lunch = await write({ studentId: aziz.id, meals: 'La moitié', mood: 'CALM' }).expect(201);

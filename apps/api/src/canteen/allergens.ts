@@ -63,6 +63,9 @@ const NO_ALLERGY = new Set(
   ),
 );
 
+/** Small words that also deny what follows: « sans allergie connue ». */
+const WITHOUT = new Set(lettersOf('sans without sin بدون دون').map(inTheSingular));
+
 /** Words as they are typed, without accents nor case. Arabic writes some letters in two ways. */
 function lettersOf(text: string): string[] {
   return text
@@ -104,14 +107,25 @@ function readingsOf(word: string): Word {
 const isOneOf = (names: ReadonlySet<string>, word: Word): boolean =>
   word.some((reading) => names.has(reading));
 
-const tellingWordsOf = (text: string): Word[] =>
+const wordsOf = (text: string): Word[] =>
   lettersOf(text)
     .map(readingsOf)
-    .filter((word) => word.length > 0 && !isOneOf(SMALL_WORDS, word));
+    .filter((word) => word.length > 0);
 
-/** True for an empty field, a dash, « Aucune allergie connue », « RAS »… */
+const tellingWordsOf = (text: string): Word[] =>
+  wordsOf(text).filter((word) => !isOneOf(SMALL_WORDS, word));
+
+/**
+ * True for an empty field, a dash, « Aucune allergie connue », « RAS »… but not for
+ * « Allergie sévère »: there is one, even if nobody wrote to what.
+ */
 export function saysNothing(text: string): boolean {
-  return tellingWordsOf(text).every((word) => isOneOf(NO_ALLERGY, word));
+  const words = wordsOf(text);
+  const isDenied = words.some((word) => isOneOf(NO_ALLERGY, word) || isOneOf(WITHOUT, word));
+  return (
+    words.length === 0 ||
+    (isDenied && tellingWordsOf(text).every((word) => isOneOf(NO_ALLERGY, word)))
+  );
 }
 
 interface Reading {

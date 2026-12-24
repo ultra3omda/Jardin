@@ -9,6 +9,10 @@ describe('readAllergies', () => {
     expect(readAllergies('Arachides, lactose')).toBe('Arachides, lactose');
   });
 
+  it('keeps an allergy written without its cause', () => {
+    expect(readAllergies('Allergie sévère')).toBe('Allergie sévère');
+  });
+
   it.each(SUPPORTED_LOCALES)('erases with the word that the remarks give in %s', (locale) => {
     expect(readAllergies(importTexts(locale).allergy.none)).toBeNull();
   });

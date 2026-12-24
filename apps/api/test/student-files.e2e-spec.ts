@@ -20,6 +20,7 @@ import { type Account, SchoolHarness } from './support/school-harness';
 
 const THIS_YEAR = currentSchoolYear();
 const NEXT_YEAR = schoolYearFrom(THIS_YEAR, 1);
+const LAST_YEAR = schoolYearFrom(THIS_YEAR, -1);
 
 describe('Pupil files (e2e)', () => {
   let harness: SchoolHarness;
@@ -341,6 +342,31 @@ describe('Pupil files (e2e)', () => {
         .expect(200);
 
       expect(body).toMatchObject({ classId: null, classroom: '' });
+    });
+
+    it('does not put a pupil back in the class they had another year', async () => {
+      const former = await harness.addClass(school, { name: 'GS-A', schoolYear: LAST_YEAR });
+      const pupil = await harness.addPupil(school, former, { deletedAt: new Date() });
+
+      const { body } = await harness
+        .as(direction)
+        .post(`/api/students/${pupil.id}/restore`)
+        .expect(200);
+
+      expect(body).toMatchObject({ classId: null, classroom: '', archivedAt: null });
+    });
+
+    it('waits in that class with the others until they are all moved up', async () => {
+      const former = await harness.addClass(school, { name: 'GS-A', schoolYear: LAST_YEAR });
+      await harness.addPupil(school, former);
+      const pupil = await harness.addPupil(school, former, { deletedAt: new Date() });
+
+      const { body } = await harness
+        .as(direction)
+        .post(`/api/students/${pupil.id}/restore`)
+        .expect(200);
+
+      expect(body).toMatchObject({ classId: former.id, classroom: 'GS-A' });
     });
 
     it('answers 404 for a pupil who is not archived, or who belongs to another school', async () => {

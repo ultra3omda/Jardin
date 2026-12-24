@@ -39,6 +39,7 @@ import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/stu
 import { ExportedStudentsDto, ExportStudentsDto } from './dto/student-export.dto';
 import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
 import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
+import { StudentArchiveService } from './student-archive.service';
 import { StudentDirectoryService } from './student-directory.service';
 import { MAX_PUPILS_FILE_BYTES, StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsExportService } from './students-export.service';
@@ -66,6 +67,7 @@ const FILES = { default: { limit: 20, ttl: 60_000 } };
 export class StudentsController {
   constructor(
     private readonly students: StudentsService,
+    private readonly archive: StudentArchiveService,
     private readonly bulkImport: StudentsBulkImportService,
     private readonly exporter: StudentsExportService,
     private readonly photo: StudentsPhotoService,
@@ -199,7 +201,7 @@ export class StudentsController {
     @Param('id') id: string,
     @Req() req: Request,
   ): Promise<void> {
-    await this.students.softDelete(id, user, getRequestMeta(req));
+    await this.archive.archive(id, user, getRequestMeta(req));
   }
 
   @Post(':id/restore')
@@ -212,7 +214,7 @@ export class StudentsController {
     @Param('id') id: string,
     @Req() req: Request,
   ): Promise<StudentResponseDto> {
-    return this.students.restore(id, user, getRequestMeta(req));
+    return this.archive.restore(id, user, getRequestMeta(req));
   }
 
   @Post(':id/photo-upload-url')

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 
 import { toDateColumn } from '../../attendance/classroom/calendar-day';
+import { HOMEROOM_TEACHER } from '../../classes/whole-class';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { findCurrentTerm } from '../../grade-periods/current-term';
 import type { DashboardScope } from '../dashboard-scope';
@@ -15,8 +16,8 @@ const weekdayOf = (day: string): number => toDateColumn(day).getUTCDay() || SUND
 
 /**
  * The tests of a teacher that were given and where a pupil of the class has no
- * grade: those they wrote, and those of the subject they teach in the class. A
- * raw query bypasses the tenant filter: the school is named here.
+ * grade: those they wrote, and those of what they teach in the class, one subject
+ * or all of them. A raw query bypasses the tenant filter: the school is named here.
  */
 async function testsToGrade(
   prisma: PrismaService,
@@ -36,7 +37,8 @@ async function testsToGrade(
         e."createdById" = ${userId}
         OR EXISTS (
           SELECT 1 FROM "class_teachers" t
-          JOIN "subjects" s ON s."id" = e."subjectId" AND s."name" = t."subject"
+          JOIN "subjects" s
+            ON s."id" = e."subjectId" AND t."subject" IN (s."name", ${HOMEROOM_TEACHER})
           WHERE t."classId" = e."classId" AND t."teacherUserId" = ${userId}
         )
       )

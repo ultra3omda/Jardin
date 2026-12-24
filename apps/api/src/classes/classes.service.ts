@@ -31,10 +31,7 @@ import {
   type UpdateClassDto,
 } from './dto/class.dto';
 import { teacherOrThrow } from './teacher-check';
-
-/** What somebody in charge of a class does there when nobody typed a subject. */
-const GROUP_EDUCATOR = 'Éducatrice du groupe';
-const HOMEROOM_TEACHER = 'Enseignant principal';
+import { GROUP_EDUCATOR, HOMEROOM_TEACHER } from './whole-class';
 
 /**
  * V4 — Classes and the teachers assigned to them. Lessons are in TimetableService.

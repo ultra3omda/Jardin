@@ -3,6 +3,7 @@
  *
  * Requires the same env as the other e2e specs (DATABASE_URL, JWT_*_SECRET, migrations).
  */
+import { createId } from '@paralleldrive/cuid2';
 import { StudentStatus, type Student } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -13,6 +14,7 @@ import {
   openCareSchool,
   type CareSchool,
 } from './support/care-school';
+import { dayFromToday, isoDay } from './support/gradebook';
 
 describe('Meals by diet (e2e)', () => {
   let harness: AccountsHarness;
@@ -31,7 +33,11 @@ describe('Meals by diet (e2e)', () => {
     await school.staff.post('/canteen/reservations', { studentId: pupil.id, date }).expect(201);
   };
 
-  const PERIOD = 'from=2027-03-01&to=2027-03-05';
+  /** Days to come, so that the calendar never catches up with this spec. */
+  const [first, third, fifth, later] = [30, 32, 34, 37].map((offset) =>
+    isoDay(dayFromToday(offset)),
+  ) as [string, string, string, string];
+  const PERIOD = `from=${first}&to=${fifth}`;
 
   it('counts the meals booked in the period, not the diets of the school', async () => {
     const { staff, tenantId } = school;
@@ -55,14 +61,14 @@ describe('Meals by diet (e2e)', () => {
     await giveDiet(gone, 'HALAL');
     await giveDiet(cancelled, 'HALAL');
     const meals: Array<[Student, string]> = [
-      [vegetarian, '2027-03-05'],
-      [vegetarian, '2027-03-01'],
-      [vegetarian, '2027-03-03'],
-      [plain, '2027-03-01'],
-      [suspended, '2027-03-03'],
-      [gone, '2027-03-01'],
-      [cancelled, '2027-03-01'],
-      [absent, '2027-03-08'],
+      [vegetarian, fifth],
+      [vegetarian, first],
+      [vegetarian, third],
+      [plain, first],
+      [suspended, third],
+      [gone, first],
+      [cancelled, first],
+      [absent, isoDay(dayFromToday(90))],
     ];
     for (const [pupil, date] of meals) await book(pupil, date);
     await harness.prisma.student.update({
@@ -70,11 +76,11 @@ describe('Meals by diet (e2e)', () => {
       data: { status: StudentStatus.ALUMNI },
     });
     const { body: day } = await staff.get(
-      `/canteen/reservations?date=2027-03-01&studentId=${cancelled.id}`,
+      `/canteen/reservations?date=${first}&studentId=${cancelled.id}`,
     );
     await staff.patch(`/canteen/reservations/${day[0].id}`, { status: 'CANCELLED' }).expect(200);
     const { body: served } = await staff.get(
-      `/canteen/reservations?date=2027-03-03&studentId=${vegetarian.id}`,
+      `/canteen/reservations?date=${third}&studentId=${vegetarian.id}`,
     );
     await staff.patch(`/canteen/reservations/${served[0].id}`, { status: 'SERVED' }).expect(200);
 
@@ -82,9 +88,9 @@ describe('Meals by diet (e2e)', () => {
 
     expect(body).toEqual({
       perDay: [
-        { date: '2027-03-01T00:00:00.000Z', count: 2 },
-        { date: '2027-03-03T00:00:00.000Z', count: 2 },
-        { date: '2027-03-05T00:00:00.000Z', count: 1 },
+        { date: `${first}T00:00:00.000Z`, count: 2 },
+        { date: `${third}T00:00:00.000Z`, count: 2 },
+        { date: `${fifth}T00:00:00.000Z`, count: 1 },
       ],
       regimes: [
         { regime: 'VEGETARIAN', count: 3 },
@@ -93,9 +99,31 @@ describe('Meals by diet (e2e)', () => {
     });
   });
 
+  it('keeps the meals already eaten by those who have left since', async () => {
+    const { tenantId, staff } = school;
+    const day = isoDay(dayFromToday(-20));
+    const left = await createPupil(harness, tenantId, { status: StudentStatus.ALUMNI });
+    const archived = await createPupil(harness, tenantId, { deletedAt: new Date() });
+    await harness.prisma.canteenReservation.createMany({
+      data: [left, archived].map(({ id: studentId }) => ({
+        id: createId(),
+        tenantId,
+        studentId,
+        date: new Date(day),
+        createdById: staff.id,
+      })),
+    });
+
+    const stats = await staff.get(`/canteen/reservations/stats?from=${day}&to=${day}`).expect(200);
+    const meals = await staff.get(`/canteen/reservations?date=${day}`).expect(200);
+
+    expect(stats.body.perDay).toEqual([{ date: `${day}T00:00:00.000Z`, count: 2 }]);
+    expect(meals.body).toHaveLength(2);
+  });
+
   it('is empty for a period without a meal', async () => {
     const { body } = await school.staff
-      .get('/canteen/reservations/stats?from=2027-04-01&to=2027-04-30')
+      .get(`/canteen/reservations/stats?from=${later}&to=${isoDay(dayFromToday(60))}`)
       .expect(200);
 
     expect(body).toEqual({ perDay: [], regimes: [] });

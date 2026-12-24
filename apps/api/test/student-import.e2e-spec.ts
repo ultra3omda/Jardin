@@ -176,6 +176,19 @@ describe('Pupil import (e2e)', () => {
     expect(rows[1]?.messages.join()).toContain('CP-B');
   });
 
+  it('does not enrol again a pupil who is in the archives', async () => {
+    const lina = { firstName: 'Lina', dateOfBirth: new Date('2018-09-15'), deletedAt: new Date() };
+    await harness.addPupil(school, null, lina);
+
+    const report = await commit(
+      csv([['Lina', 'Ben Salem', '2018-09-15', 'F', 'CP-A', parent.user.email]]),
+    );
+
+    expect(report).toMatchObject({ imported: 0, known: 1, rows: [{ verdict: 'known' }] });
+    expect(report.rows[0]?.messages.join()).toMatch(/dans les archives : restaurez sa fiche/);
+    expect(await pupils()).toHaveLength(1);
+  });
+
   it('links the child once the account of the parent is opened', async () => {
     const address = harness.accounts.email('later');
     await commit(csv([['Lina', 'Ben Ali', '2018-09-15', 'F', 'CP-A', address]]));

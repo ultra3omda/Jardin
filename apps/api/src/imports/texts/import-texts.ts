@@ -108,6 +108,7 @@ export interface PupilTexts {
   noClass: (typed: string, year: string) => string;
   parentToCome: string;
   enrolled: string;
+  archived: string;
   hasLeft: string;
   otherClass: (name: string) => string;
   withoutClass: string;
