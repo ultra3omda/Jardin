@@ -49,7 +49,6 @@
   "maybeClosed": "We do not know whether the cash desk was closed. Before trying again, look at the closings.",
   "newExpected": "A movement has just been added: the expected balance is now {amount}.",
   "difference": "Difference",
-  "seeClosures": "View the closings",
   "closuresTitle": "Cash desk closings",
   "closuresText": "What was expected and what was counted, day after day.",
   "closuresNotLoaded": "The closings could not be loaded.",

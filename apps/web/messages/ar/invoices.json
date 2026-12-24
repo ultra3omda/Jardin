@@ -34,7 +34,6 @@
     "OVERDUE": "متأخرة",
     "CANCELLED": "ملغاة"
   },
-  "number": "الرقم",
   "withoutNumber": "بلا رقم",
   "invoice": "الفاتورة",
   "invoiceNumber": "الفاتورة {number}",
@@ -43,7 +42,6 @@
   "paid": "المدفوع",
   "left": "المتبقي",
   "view": "عرض",
-  "of": "{action}: {invoice}",
   "notFound": "الفاتورة غير موجودة",
   "notFoundText": "هذه الفاتورة غير موجودة أو لا يمكنك الاطلاع عليها.",
   "backToList": "عرض الفواتير",
@@ -77,7 +75,6 @@
   "chequeNumber": "رقم الشيك",
   "reference": "المرجع",
   "paidOn": "تاريخ الدفع",
-  "received_": "سُجّلت الدفعة",
   "receivedAmount": "استُلم {amount} عن الفاتورة {number}.",
   "settled": "الفاتورة مدفوعة بالكامل.",
   "stillLeft": "بقي {amount} للدفع.",

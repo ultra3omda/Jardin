@@ -49,7 +49,6 @@
   "maybeClosed": "No sabemos si la caja se ha cerrado. Antes de volver a intentarlo, mira los cierres.",
   "newExpected": "Se acaba de añadir un movimiento: el saldo esperado es ahora de {amount}.",
   "difference": "Diferencia",
-  "seeClosures": "Ver los cierres",
   "closuresTitle": "Cierres de caja",
   "closuresText": "Lo que se esperaba y lo que se contó, día tras día.",
   "closuresNotLoaded": "No se han podido cargar los cierres.",

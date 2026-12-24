@@ -49,7 +49,6 @@
   "maybeClosed": "Nous ne savons pas si la caisse est clôturée. Avant de recommencer, regardez les clôtures.",
   "newExpected": "Un mouvement vient d'être ajouté : le solde attendu est maintenant de {amount}.",
   "difference": "Écart",
-  "seeClosures": "Voir les clôtures",
   "closuresTitle": "Clôtures de caisse",
   "closuresText": "Ce qui était attendu et ce qui a été compté, jour après jour.",
   "closuresNotLoaded": "Impossible de charger les clôtures.",

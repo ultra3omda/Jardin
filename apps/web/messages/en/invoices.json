@@ -34,7 +34,6 @@
     "OVERDUE": "Overdue",
     "CANCELLED": "Cancelled"
   },
-  "number": "Number",
   "withoutNumber": "No number",
   "invoice": "Invoice",
   "invoiceNumber": "Invoice {number}",
@@ -43,7 +42,6 @@
   "paid": "Already paid",
   "left": "Left to pay",
   "view": "View",
-  "of": "{action}: {invoice}",
   "notFound": "Invoice not found",
   "notFoundText": "This invoice does not exist, or you do not have access to it.",
   "backToList": "See the invoices",
@@ -77,7 +75,6 @@
   "chequeNumber": "Cheque number",
   "reference": "Reference",
   "paidOn": "Paid on",
-  "received_": "Payment recorded",
   "receivedAmount": "{amount} received for invoice {number}.",
   "settled": "The invoice is fully paid.",
   "stillLeft": "{amount} is left to pay.",

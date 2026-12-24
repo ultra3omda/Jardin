@@ -34,7 +34,6 @@
     "OVERDUE": "Vencida",
     "CANCELLED": "Anulada"
   },
-  "number": "Número",
   "withoutNumber": "Sin número",
   "invoice": "Factura",
   "invoiceNumber": "Factura {number}",
@@ -43,7 +42,6 @@
   "paid": "Ya pagado",
   "left": "Por pagar",
   "view": "Ver",
-  "of": "{action}: {invoice}",
   "notFound": "Factura no encontrada",
   "notFoundText": "Esta factura no existe o no tienes acceso a ella.",
   "backToList": "Ver las facturas",
@@ -77,7 +75,6 @@
   "chequeNumber": "Número del cheque",
   "reference": "Referencia",
   "paidOn": "Pagado el",
-  "received_": "Pago registrado",
   "receivedAmount": "{amount} recibidos por la factura {number}.",
   "settled": "La factura está pagada del todo.",
   "stillLeft": "Quedan {amount} por pagar.",
