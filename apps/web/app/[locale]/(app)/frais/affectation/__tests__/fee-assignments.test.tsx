@@ -102,6 +102,15 @@ describe('What each pupil owes', () => {
     }
   });
 
+  it('explains what is left when an advance was once taken off', async () => {
+    open(() => [{ ...OWED, totalAmount: 350, untrackedAdvance: 50 }]);
+
+    const row = await rowOf(/Lina/);
+
+    expect(row.getByText(/^300,000.TND$/)).toBeInTheDocument();
+    expect(row.getByText(/^Avance déduite : 50,000.TND$/)).toBeInTheDocument();
+  });
+
   it('tells a scholarship from a fee that is paid', async () => {
     open(() => [{ ...OWED, status: 'PAID', totalAmount: 0, balance: 0, installments: [] }]);
 

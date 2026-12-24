@@ -74,7 +74,7 @@ function Row({ assignment, onAct }: RowProps) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   const { list, money } = useFormats();
-  const { studentName, feeName, schoolYear, status, totalAmount } = assignment;
+  const { studentName, feeName, schoolYear, status, totalAmount, untrackedAdvance } = assignment;
   const isTakenBack = status === 'CANCELLED';
   const isFree = totalAmount === 0 && !isTakenBack;
   return (
@@ -83,7 +83,14 @@ function Row({ assignment, onAct }: RowProps) {
       <OwedForCell what={feeName} schoolYear={schoolYear} />
       <FeeCell isNumber>{money(totalAmount)}</FeeCell>
       <FeeCell isNumber>{money(assignment.paidAmount)}</FeeCell>
-      <FeeCell isNumber>{money(assignment.balance)}</FeeCell>
+      <FeeCell isNumber>
+        <p>{money(assignment.balance)}</p>
+        {untrackedAdvance > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {t('owed.advanceOff', { amount: money(untrackedAdvance) })}
+          </p>
+        )}
+      </FeeCell>
       <FeeCell>
         <FeeBadge tone={TONES[status]}>
           {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
