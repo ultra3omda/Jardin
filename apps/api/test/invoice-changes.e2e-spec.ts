@@ -157,6 +157,26 @@ describe('Changes made to an invoice (e2e)', () => {
       expect(await lateInstalments()).toEqual([]);
     });
 
+    it('moves a settled instalment too: were its payment undone, the new date would count', async () => {
+      const invoice = await addInvoice(harness, school, { studentId: lina.id, dueOn: LONG_AGO });
+      await addInstalment(harness, invoice, 100, { dueOn: LONG_AGO });
+      const payments = `/api/billing/invoices/${invoice.id}/payments`;
+      const paid = await harness
+        .as(director)
+        .post(payments)
+        .send({ amount: 100, method: 'card' })
+        .expect(201);
+
+      await change(invoice, { dueDate: FAR_AHEAD }).expect(200);
+      await harness
+        .as(director)
+        .post(`${payments}/${paid.body.payments[0].id}/reversal`)
+        .send({ reason: 'Saisi deux fois' })
+        .expect(200);
+
+      expect(await lateInstalments()).toEqual([]);
+    });
+
     it('leaves the dates of its instalments alone when only the notes change', async () => {
       // One invoice for several instalments is due on the day of the last one.
       const invoice = await addInvoice(harness, school, { studentId: lina.id, dueOn: FAR_AHEAD });
