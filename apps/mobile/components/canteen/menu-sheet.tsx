@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isoDateIn } from '@ecole-saas/shared';
+import { changedFields, isoDateIn, onlyChanged } from '@ecole-saas/shared';
 import { FormField, FormSheet } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
@@ -22,24 +22,31 @@ const MAX_COURSE_LENGTH = 200;
 
 const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
 
+const coursesOf = (menu: CanteenMenu | null) => ({
+  starter: menu?.starter ?? '',
+  main: menu?.main ?? '',
+  dessert: menu?.dessert ?? '',
+  vegetarian: menu?.vegetarian ?? '',
+});
+
+const idsOf = (dishes: CanteenMenu['dishes']) => dishes.map(({ id }) => id);
+
 /** What is typed in the form, and what saving it does. */
 function useMenuForm(menu: CanteenMenu | null, onSaved: () => void) {
   const queryClient = useQueryClient();
   const timeZone = useSchoolTimeZone();
   const [date, setDate] = useState(() => isoDateIn(timeZone));
   const [dateError, setDateError] = useState<string>();
+  const [opened] = useState(() => ({ ...coursesOf(menu), dishIds: idsOf(menu?.dishes ?? []) }));
   const [dishes, setDishes] = useState(menu?.dishes ?? []);
-  const [courses, setCourses] = useState({
-    starter: menu?.starter ?? '',
-    main: menu?.main ?? '',
-    dessert: menu?.dessert ?? '',
-    vegetarian: menu?.vegetarian ?? '',
-  });
+  const [courses, setCourses] = useState(() => coursesOf(menu));
 
   const saving = useMutation({
     mutationFn: () => {
-      const content = { ...courses, dishIds: dishes.map(({ id }) => id) };
-      return menu ? updateCanteenMenu(menu.id, content) : createCanteenMenu({ date, ...content });
+      const content = { ...courses, dishIds: idsOf(dishes) };
+      return menu
+        ? updateCanteenMenu(menu.id, onlyChanged(content, changedFields(opened, content)))
+        : createCanteenMenu({ date, ...content });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: MENUS_KEY });

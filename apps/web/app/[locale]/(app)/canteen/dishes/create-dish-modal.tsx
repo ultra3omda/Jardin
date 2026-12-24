@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -67,28 +68,30 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
   const updateMutation = useUpdateDish();
   const { isPending, error } = dish ? updateMutation : createMutation;
 
+  const opened = {
+    name: dish?.name ?? '',
+    ingredients: list(dish?.ingredients ?? []),
+    allergens: list(dish?.allergens ?? []),
+  };
   const form = useForm<DishFormValues>({
     resolver: useSchemaResolver(dishFormSchema),
-    defaultValues: {
-      name: dish?.name ?? '',
-      ingredients: list(dish?.ingredients ?? []),
-      allergens: list(dish?.allergens ?? []),
-    },
+    defaultValues: opened,
   });
 
-  function save({ name, ingredients, allergens }: DishFormValues) {
-    // The lists are sent even when empty: this is how an allergen typed by mistake goes away.
+  function save(values: DishFormValues) {
+    // An emptied list is sent too: this is how an allergen typed by mistake goes away.
     const data = {
-      name,
-      ingredients: typedList(ingredients),
-      allergens: typedList(allergens),
+      name: values.name,
+      ingredients: typedList(values.ingredients),
+      allergens: typedList(values.allergens),
     };
     const onSuccess = () => {
       toast.success(t(dish ? 'dishSaved' : 'dishCreated'));
       onClose();
     };
-    if (dish) updateMutation.mutate({ id: dish.id, data }, { onSuccess });
-    else createMutation.mutate(data, { onSuccess });
+    if (!dish) return createMutation.mutate(data, { onSuccess });
+    const changes = onlyChanged(data, changedFields(opened, values));
+    updateMutation.mutate({ id: dish.id, data: changes }, { onSuccess });
   }
 
   return (

@@ -95,7 +95,7 @@ describe('Visiteurs', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.body).toMatchObject({ checkInAt: VISITOR.checkInAt, checkOutAt: null });
+    expect(writes[0]!.body).toEqual({ checkOutAt: null });
   });
 });
 
@@ -110,7 +110,7 @@ describe('Incidents', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.body).toMatchObject({ occurredAt: '2026-12-23T05:30:00.000Z' });
+    expect(writes[0]!.body).toEqual({ occurredAt: '2026-12-23T05:30:00.000Z' });
   });
 });
 
@@ -125,9 +125,6 @@ describe('Exercices', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]!.body).toMatchObject({
-      conductedAt: DRILL.conductedAt,
-      durationMin: null,
-    });
+    expect(writes[0]!.body).toEqual({ durationMin: null });
   });
 });

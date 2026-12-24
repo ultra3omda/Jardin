@@ -1,7 +1,7 @@
+import { changedFields } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { ContractChanges, ContractInput, EmploymentContract } from '@/lib/api/hr';
-import { changedFields } from './changed-fields';
 
 const MAX_AMOUNT = 9_999_999;
 const MILLIME = 0.001;

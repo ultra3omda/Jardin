@@ -66,7 +66,7 @@ it('takes the dishes of a new menu from the catalogue, and says what they contai
   });
 });
 
-it('corrects the menu of a day without losing the rest, nor the dishes it serves', async () => {
+it('sends only what was corrected in the menu of a day', async () => {
   const calls = await openMenus();
 
   await press('Modifier le menu du jeudi 15 octobre');
@@ -75,14 +75,18 @@ it('corrects the menu of a day without losing the rest, nor the dishes it serves
 
   expect(calls).toContainEqual({
     route: 'PATCH /api/canteen-menus/m1',
-    body: {
-      starter: 'Salade',
-      main: 'Poulet rôti',
-      dessert: 'Fruit',
-      vegetarian: 'Omelette',
-      dishIds: ['soup'],
-    },
+    body: { main: 'Poulet rôti' },
   });
+});
+
+it('sends the dishes again once one of them is no longer served', async () => {
+  const calls = await openMenus();
+
+  await press('Modifier le menu du jeudi 15 octobre');
+  await press('Retirer Soupe de poisson');
+  await press('Enregistrer');
+
+  expect(calls).toContainEqual({ route: 'PATCH /api/canteen-menus/m1', body: { dishIds: [] } });
 });
 
 it('lets a menu be written when the catalogue does not load', async () => {

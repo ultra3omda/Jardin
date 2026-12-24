@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -71,14 +72,12 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: CanteenMenuValues }) =>
-      updateCanteenMenu(requireToken(accessToken), vars.id, {
-        starter: vars.values.starter,
-        main: vars.values.main,
-        dessert: vars.values.dessert,
-        vegetarian: vars.values.vegetarian,
-        dishIds: vars.values.dishIds,
-      }),
+    mutationFn: ({ menu, values }: { menu: CanteenMenu; values: CanteenMenuValues }) =>
+      updateCanteenMenu(
+        requireToken(accessToken),
+        menu.id,
+        onlyChanged(values, changedFields(toFormValues(menu), values)),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -165,7 +164,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
             hideDate
             submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ menu: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

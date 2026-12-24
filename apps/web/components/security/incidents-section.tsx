@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -80,11 +81,21 @@ export function IncidentsSection() {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { incident: SecurityIncident; values: SecurityIncidentValues }) =>
-      updateSecurityIncident(requireToken(accessToken), vars.incident.id, {
-        ...vars.values,
-        occurredAt: clock.toInstant(vars.values.occurredAt, vars.incident.occurredAt),
-      }),
+    mutationFn: ({
+      incident,
+      values,
+    }: {
+      incident: SecurityIncident;
+      values: SecurityIncidentValues;
+    }) =>
+      updateSecurityIncident(
+        requireToken(accessToken),
+        incident.id,
+        onlyChanged(
+          { ...values, occurredAt: clock.toInstant(values.occurredAt, incident.occurredAt) },
+          changedFields(toFormValues(incident, clock), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);

@@ -63,8 +63,11 @@ export function createCanteenMenu(
   return fetchApi('/api/canteen-menus', { method: 'POST', body: JSON.stringify(input) });
 }
 
-export function updateCanteenMenu(id: string, content: CanteenMenuContent): Promise<CanteenMenu> {
-  return fetchApi(`/api/canteen-menus/${id}`, { method: 'PATCH', body: JSON.stringify(content) });
+export function updateCanteenMenu(
+  id: string,
+  changes: Partial<CanteenMenuContent>,
+): Promise<CanteenMenu> {
+  return fetchApi(`/api/canteen-menus/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
 export function deleteCanteenMenu(id: string): Promise<void> {

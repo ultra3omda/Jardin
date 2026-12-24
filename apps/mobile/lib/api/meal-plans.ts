@@ -43,10 +43,10 @@ export function createMealPlan(
   });
 }
 
-export function updateMealPlan(id: string, input: MealPlanInput): Promise<MealPlan> {
+export function updateMealPlan(id: string, changes: Partial<MealPlanInput>): Promise<MealPlan> {
   return fetchApi<MealPlan>(`/api/meal-plans/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(input),
+    body: JSON.stringify(changes),
   });
 }
 

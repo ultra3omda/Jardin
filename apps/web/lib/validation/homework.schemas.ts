@@ -1,7 +1,7 @@
+import { changedFields } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { Homework, HomeworkInput } from '@/lib/api/homework';
-import { changedFields } from './changed-fields';
 
 const TITLE_MAX = 200;
 const INSTRUCTIONS_MAX = 5000;

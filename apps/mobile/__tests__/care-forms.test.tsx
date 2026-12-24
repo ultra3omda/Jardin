@@ -99,6 +99,28 @@ const FORMS: Form[] = [
 beforeEach(() => openSession(sessionOf({ ...TEACHER, role: 'SCHOOL_ADMIN' }, 'current')));
 afterEach(() => endSession(null));
 
+it('sends only what was corrected in a diet: the nurse may have added an allergy meanwhile', async () => {
+  const diet = { id: 'mp1', studentId: 'p1', regime: 'VEGETARIAN', allergies: null, notes: null };
+  const api = installFakeApi({
+    'GET /api/students/directory': () => json(200, list(LINA)),
+    'GET /api/meal-plans': () => json(200, list(diet)),
+    'PATCH /api/meal-plans/mp1': () => json(200, {}),
+  });
+  const screen = await render(
+    <WithQueries>
+      <MealPlansSection />
+    </WithQueries>,
+  );
+
+  await screen.press('Lina TrabelsiVégétarien');
+  await screen.type('Notes', 'Mange peu');
+  await screen.pressInDialog('Enregistrer');
+
+  expect(api.callsTo('PATCH /api/meal-plans/mp1').map(({ body }) => body)).toEqual([
+    { notes: 'Mange peu' },
+  ]);
+});
+
 it.each(FORMS)('announces why $name is not saved, and keeps what was typed', async (form) => {
   const [field, text] = form.typed;
   let isBusy = true;

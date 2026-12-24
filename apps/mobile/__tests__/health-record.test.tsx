@@ -57,7 +57,7 @@ it('shows what matters in an emergency, not the allergies alone', async () => {
   );
 });
 
-it('corrects a record without losing what it said, and can empty a field', async () => {
+it('sends only what was corrected, and can empty a field', async () => {
   const calls = await openRecords();
 
   await press('Modifier le dossier de Lina Trabelsi');
@@ -65,12 +65,12 @@ it('corrects a record without losing what it said, and can empty a field', async
   await type('Traitements', '');
   await press('Enregistrer');
 
-  const { id, studentId, studentName, ...content } = RECORD;
+  // Not the rest: a colleague may have written an allergy there since the list was loaded.
   expect(calls).toContainEqual({
-    route: `PATCH /api/health-records/${id}`,
-    body: { ...content, allergies: 'Arachides, lait', medications: '' },
+    route: 'PATCH /api/health-records/hr1',
+    body: { allergies: 'Arachides, lait', medications: '' },
   });
-  expect(studentId && texts()).toContain(studentName);
+  expect(texts()).toContain('Lina Trabelsi');
   expect(texts()).toContain('Allergies : Arachides, lait');
   expect(texts().join()).not.toContain('Traitements');
 });

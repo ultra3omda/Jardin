@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { Button, Choice, FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { SheetFooter } from '@/components/ui/sheet-footer';
@@ -28,16 +29,21 @@ interface MealPlanSheetProps {
 export function MealPlanSheet({ student, plan, onClose }: MealPlanSheetProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [regime, setRegime] = useState<MealRegime>(plan?.regime ?? 'STANDARD');
-  const [allergies, setAllergies] = useState(plan?.allergies ?? '');
-  const [notes, setNotes] = useState(plan?.notes ?? '');
+  const [opened] = useState({
+    regime: plan?.regime ?? 'STANDARD',
+    allergies: plan?.allergies ?? '',
+    notes: plan?.notes ?? '',
+  });
+  const [regime, setRegime] = useState<MealRegime>(opened.regime);
+  const [allergies, setAllergies] = useState(opened.allergies);
+  const [notes, setNotes] = useState(opened.notes);
   const [isRemoving, setRemoving] = useState(false);
 
   const saving = useMutation({
     mutationFn: () => {
       const input = { regime, allergies: allergies.trim(), notes: notes.trim() };
       return plan
-        ? updateMealPlan(plan.id, input)
+        ? updateMealPlan(plan.id, onlyChanged(input, changedFields(opened, input)))
         : createMealPlan({ studentId: student.id, ...input });
     },
     onSuccess: () => {

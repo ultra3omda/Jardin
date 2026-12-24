@@ -96,7 +96,7 @@ describe('Plats de la cantine', () => {
     expect(writes[0]).toEqual({
       method: 'PATCH',
       path: '/api/canteen/dishes/d1',
-      body: { name: 'Couscous royal', ingredients: ['semoule', 'agneau'], allergens: [] },
+      body: { allergens: [] },
     });
   });
 

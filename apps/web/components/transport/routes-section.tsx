@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -84,12 +85,19 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: BusRouteValues }) =>
-      updateBusRoute(requireToken(accessToken), vars.id, {
-        ...vars.values,
-        returnTime: vars.values.returnTime || null,
-        capacity: vars.values.capacity ?? null,
-      }),
+    mutationFn: ({ route, values }: { route: BusRoute; values: BusRouteValues }) =>
+      updateBusRoute(
+        requireToken(accessToken),
+        route.id,
+        onlyChanged(
+          {
+            ...values,
+            returnTime: values.returnTime || null,
+            capacity: values.capacity ?? null,
+          },
+          changedFields(toFormValues(route), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -241,7 +249,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
             defaultValues={toFormValues(editing)}
             submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ route: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

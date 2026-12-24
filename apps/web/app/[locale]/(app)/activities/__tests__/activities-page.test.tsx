@@ -198,10 +198,8 @@ describe('The activities page', () => {
       await press('Enregistrer');
 
       await waitFor(() => expect(sent()).toHaveLength(1));
-      expect(sent()[0]).toMatchObject({
-        to: 'PATCH /api/activities/a1',
-        body: { name: 'Sortie au zoo', scheduledAt: null, durationMin: null, classId: 'c1' },
-      });
+      expect(sent()[0]).toMatchObject({ to: 'PATCH /api/activities/a1' });
+      expect(sent()[0]!.body).toEqual({ scheduledAt: null, durationMin: null });
     });
 
     it('keeps what was typed when it cannot be saved, and says so', async () => {

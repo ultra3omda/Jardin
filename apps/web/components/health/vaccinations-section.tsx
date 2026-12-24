@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -70,13 +71,15 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: VaccinationValues }) =>
-      updateVaccination(requireToken(accessToken), vars.id, {
-        vaccineName: vars.values.vaccineName,
-        administeredAt: vars.values.administeredAt,
-        nextDueAt: vars.values.nextDueAt || null,
-        notes: vars.values.notes,
-      }),
+    mutationFn: ({ entry, values }: { entry: Vaccination; values: VaccinationValues }) =>
+      updateVaccination(
+        requireToken(accessToken),
+        entry.id,
+        onlyChanged(
+          { ...values, nextDueAt: values.nextDueAt || null },
+          changedFields(toFormValues(entry), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -182,7 +185,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
             hideStudentId
             submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ entry: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

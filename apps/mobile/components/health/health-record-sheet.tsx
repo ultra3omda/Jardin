@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { FormField, FormSheet } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import { SheetFooter } from '@/components/ui/sheet-footer';
@@ -50,13 +51,14 @@ function useHealthRecordForm(record: HealthRecord | null, onSaved: () => void) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [studentId, setStudentId] = useState('');
-  const [content, setContent] = useState(() => contentOf(record));
+  const [opened] = useState(() => contentOf(record));
+  const [content, setContent] = useState(opened);
   const [isPupilMissing, setPupilMissing] = useState(false);
 
   const saving = useMutation({
     mutationFn: () =>
       record
-        ? updateHealthRecord(record.id, content)
+        ? updateHealthRecord(record.id, onlyChanged(content, changedFields(opened, content)))
         : createHealthRecord({ studentId, ...content }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: HEALTH_RECORDS_KEY });

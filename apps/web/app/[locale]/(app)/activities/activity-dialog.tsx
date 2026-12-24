@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
@@ -62,9 +63,9 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
   const saving = useMutation({
     mutationFn: (values: ActivityValues) => {
       const input = activityInput(values, timeZone);
-      return activity
-        ? updateActivity(requireToken(token), activity.id, input)
-        : createActivity(requireToken(token), onlyKnown(input));
+      if (!activity) return createActivity(requireToken(token), onlyKnown(input));
+      const changed = changedFields(activityValues(activity, timeZone), values);
+      return updateActivity(requireToken(token), activity.id, onlyChanged(input, changed));
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['activities'] });

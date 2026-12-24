@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -72,11 +73,18 @@ export function DrillsSection() {
 
   const editMut = useMutation({
     mutationFn: ({ drill, values }: { drill: SafetyDrill; values: SafetyDrillValues }) =>
-      updateSafetyDrill(requireToken(accessToken), drill.id, {
-        ...values,
-        conductedAt: clock.toInstant(values.conductedAt, drill.conductedAt),
-        durationMin: values.durationMin ?? null,
-      }),
+      updateSafetyDrill(
+        requireToken(accessToken),
+        drill.id,
+        onlyChanged(
+          {
+            ...values,
+            conductedAt: clock.toInstant(values.conductedAt, drill.conductedAt),
+            durationMin: values.durationMin ?? null,
+          },
+          changedFields(toFormValues(drill, clock), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);

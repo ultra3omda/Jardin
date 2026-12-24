@@ -1,7 +1,7 @@
+import { changedFields } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { Observation, ObservationWords } from '@/lib/api/observations';
-import { changedFields } from './changed-fields';
 import { say, type FieldSentence } from './say';
 
 export const OBSERVATION_CATEGORIES = [

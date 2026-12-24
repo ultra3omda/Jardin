@@ -1,6 +1,6 @@
 'use client';
 
-import { isHexColor, type TenantBrand } from '@ecole-saas/shared';
+import { changedFields, isHexColor, type TenantBrand } from '@ecole-saas/shared';
 import { useState, type FormEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -11,7 +11,6 @@ import { ColorInput } from '@/components/ui/color-input';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useChangeBranding } from '@/lib/api/branding';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
-import { changedFields } from '@/lib/validation/changed-fields';
 
 import { LogoUploader } from './logo-uploader';
 

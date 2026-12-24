@@ -110,10 +110,10 @@ describe('Infirmerie', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]).toMatchObject({
+    expect(writes[0]).toEqual({
       method: 'PATCH',
       path: '/api/infirmary-visits/v1',
-      body: { visitedAt: VISIT.visitedAt, temperature: null },
+      body: { temperature: null },
     });
   });
 });

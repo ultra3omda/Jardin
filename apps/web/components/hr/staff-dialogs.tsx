@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { CreateAccountDialog } from '@/components/accounts/create-account-dialog';
@@ -13,7 +14,6 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { ofPerson } from '@/lib/ui/of-person';
 import { useToast } from '@/lib/ui/use-toast';
-import { changedFields } from '@/lib/validation/changed-fields';
 import type { EditStaffValues } from '@/lib/validation/staff.schemas';
 
 import { useWhatStops } from './what-stops';

@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -79,11 +80,12 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: HealthRecordValues }) => {
-      const { studentId: _studentId, ...rest } = vars.values;
-      void _studentId;
-      return updateHealthRecord(requireToken(accessToken), vars.id, rest);
-    },
+    mutationFn: ({ record, values }: { record: HealthRecord; values: HealthRecordValues }) =>
+      updateHealthRecord(
+        requireToken(accessToken),
+        record.id,
+        onlyChanged(values, changedFields(toFormValues(record), values)),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
@@ -201,7 +203,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
             hideStudentId
             submitLabel={tCommon('save')}
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ record: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}

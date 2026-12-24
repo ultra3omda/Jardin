@@ -1,7 +1,7 @@
+import { changedFields } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import type { DisciplineIncident, IncidentInput } from '@/lib/api/discipline';
-import { changedFields } from './changed-fields';
 
 export const SEVERITIES = ['MINOR', 'MAJOR', 'SUSPENSION'] as const;
 

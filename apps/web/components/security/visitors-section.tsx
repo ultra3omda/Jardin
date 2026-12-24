@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -74,13 +75,20 @@ export function VisitorsSection() {
 
   const editMut = useMutation({
     mutationFn: ({ visitor, values }: { visitor: VisitorLog; values: VisitorLogValues }) =>
-      updateVisitorLog(requireToken(accessToken), visitor.id, {
-        ...values,
-        checkInAt: clock.toInstant(values.checkInAt, visitor.checkInAt),
-        checkOutAt: values.checkOutAt
-          ? clock.toInstant(values.checkOutAt, visitor.checkOutAt)
-          : null,
-      }),
+      updateVisitorLog(
+        requireToken(accessToken),
+        visitor.id,
+        onlyChanged(
+          {
+            ...values,
+            checkInAt: clock.toInstant(values.checkInAt, visitor.checkInAt),
+            checkOutAt: values.checkOutAt
+              ? clock.toInstant(values.checkOutAt, visitor.checkOutAt)
+              : null,
+          },
+          changedFields(toFormValues(visitor, clock), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);

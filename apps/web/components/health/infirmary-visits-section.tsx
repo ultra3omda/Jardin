@@ -1,5 +1,6 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -83,13 +84,18 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
 
   const editMut = useMutation({
     mutationFn: ({ visit, values }: { visit: InfirmaryVisit; values: InfirmaryVisitValues }) =>
-      updateInfirmaryVisit(requireToken(accessToken), visit.id, {
-        visitedAt: clock.toInstant(values.visitedAt, visit.visitedAt),
-        reason: values.reason,
-        treatment: values.treatment,
-        temperature: values.temperature ?? null,
-        outcome: values.outcome,
-      }),
+      updateInfirmaryVisit(
+        requireToken(accessToken),
+        visit.id,
+        onlyChanged(
+          {
+            ...values,
+            visitedAt: clock.toInstant(values.visitedAt, visit.visitedAt),
+            temperature: values.temperature ?? null,
+          },
+          changedFields(toFormValues(visit, clock), values),
+        ),
+      ),
     onSuccess: () => {
       invalidate();
       setEditing(null);
