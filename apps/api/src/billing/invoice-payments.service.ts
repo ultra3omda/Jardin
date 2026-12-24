@@ -45,7 +45,6 @@ export class InvoicePaymentsService {
     meta: RequestMeta,
   ): Promise<InvoiceResponseDto> {
     const tenantId = schoolOf(user);
-    const { amount, method, reference, notes } = dto;
     assertHasReference(dto);
     const timeZone = await timeZoneOf(this.prisma, tenantId);
     const paidAt = paymentTime(timeZone, dto.paidOn);
@@ -53,32 +52,7 @@ export class InvoicePaymentsService {
     const settled = await this.prisma.$transaction(async (tx) => {
       const invoice = await lockInvoice(tx, tenantId, invoiceId);
       assertCanReceive(invoice, dto, isoDateIn(timeZone));
-      const till = method === 'cash' ? await takeOpenTill(tx, tenantId) : null;
-      const payment = await tx.payment.create({
-        data: {
-          id: createId(),
-          invoiceId: invoice.id,
-          amount,
-          method,
-          reference,
-          notes,
-          paidAt,
-          recordedById: user.id,
-          recordedAt: new Date(),
-          cashSessionId: till?.id ?? null,
-        },
-      });
-      if (till) {
-        await addTillLine(tx, {
-          tenantId,
-          sessionId: till.id,
-          kind: CashMovementKind.INCOME,
-          amount,
-          label: `Paiement de la facture ${namedInTill(invoice)}`,
-          createdById: user.id,
-          paymentId: payment.id,
-        });
-      }
+      const payment = await receive(tx, invoice, { ...dto, paidAt, receivedBy: user.id });
       await this.audit.record(
         {
           action: 'payment.recorded',
@@ -142,6 +116,47 @@ export class InvoicePaymentsService {
   private async describe(invoice: InvoiceWithDetail): Promise<InvoiceResponseDto> {
     return toInvoiceDetail(this.prisma, invoice, await todayAt(this.prisma, invoice.tenantId));
   }
+}
+
+interface Received extends Pick<RecordPaymentDto, 'amount' | 'method' | 'reference' | 'notes'> {
+  paidAt: Date;
+  receivedBy: string;
+}
+
+/** Writes what is received. Cash also enters the till that is open, with its line. */
+async function receive(
+  tx: Prisma.TransactionClient,
+  invoice: InvoiceWithDetail,
+  { amount, method, reference, notes, paidAt, receivedBy }: Received,
+): Promise<Payment> {
+  const { id: invoiceId, tenantId } = invoice;
+  const till = method === 'cash' ? await takeOpenTill(tx, tenantId) : null;
+  const payment = await tx.payment.create({
+    data: {
+      id: createId(),
+      invoiceId,
+      amount,
+      method,
+      reference,
+      notes,
+      paidAt,
+      recordedById: receivedBy,
+      recordedAt: new Date(),
+      cashSessionId: till?.id ?? null,
+    },
+  });
+  if (till) {
+    await addTillLine(tx, {
+      tenantId,
+      sessionId: till.id,
+      kind: CashMovementKind.INCOME,
+      amount,
+      label: `Paiement de la facture ${namedInTill(invoice)}`,
+      createdById: receivedBy,
+      paymentId: payment.id,
+    });
+  }
+  return payment;
 }
 
 /**
