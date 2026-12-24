@@ -24,8 +24,8 @@ import { SELECT_CLASS, TEXTAREA_CLASS } from './field-class';
 export interface LeaveRequestFormProps {
   /** Whom it can be for, besides oneself. Left out, it is for oneself. */
   employees?: EmployeeOption[];
-  /** What to say of the days somebody has left; empty is the person who is signed in. */
-  balanceOf?: (userId: string) => ReactNode;
+  /** What to say of the days somebody has left; an empty `userId` is the person who is signed in. */
+  balanceOf?: (leave: Pick<LeaveValues, 'userId' | 'startDate'>) => ReactNode;
   submitLabel: string;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
@@ -47,6 +47,7 @@ export function LeaveRequestForm({
     resolver: zodResolver(leaveSchema),
     defaultValues: { userId: '', type: 'PAID', startDate: '', endDate: '', reason: '' },
   });
+  const [userId, startDate] = form.watch(['userId', 'startDate']);
 
   return (
     <Form {...form}>
@@ -66,7 +67,7 @@ export function LeaveRequestForm({
             )}
           />
         )}
-        {balanceOf?.(form.watch('userId'))}
+        {balanceOf?.({ userId, startDate })}
         <FormField
           control={form.control}
           name="type"

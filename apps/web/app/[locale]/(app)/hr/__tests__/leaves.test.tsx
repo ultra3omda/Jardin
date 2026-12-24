@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,16 +19,16 @@ vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
-const TAKEN: Record<string, number> = { amine: 12, salma: 31 };
+const TAKEN: Record<string, number> = { 'amine 2026': 12, 'amine 2027': 3, 'salma 2027': 31 };
 
 function school(leaves = [aLeave()], routes: Routes = {}): SentRequest[] {
   return fakeSchoolRoutes({
     ...peopleRoutes(),
     'GET /api/hr/leaves': () => allOf(...leaves),
     'GET /api/hr/leaves/balance': ({ query }) => {
-      const userId = query.get('userId') ?? 'me';
-      const takenDays = TAKEN[userId] ?? 0;
-      return { userId, year: 2026, allowanceDays: 30, takenDays, remainingDays: 30 - takenDays };
+      const [userId, year] = [query.get('userId') ?? 'me', Number(query.get('year') ?? 2026)];
+      const takenDays = TAKEN[`${userId} ${year}`] ?? 0;
+      return { userId, year, allowanceDays: 30, takenDays, remainingDays: 30 - takenDays };
     },
     ...routes,
   });
@@ -51,6 +51,12 @@ const written = (sent: SentRequest[]) =>
     .filter(({ method }) => method !== 'GET')
     .map(({ method, path, body }) => [method, path, body]);
 const toasts = () => useToastStore.getState().toasts.map(({ message }) => message);
+/** The years whose balance was asked for, once each. */
+const yearsAsked = (sent: SentRequest[]) => [
+  ...new Set(
+    sent.filter(({ path }) => path.endsWith('/balance')).map(({ query }) => query.get('year')),
+  ),
+];
 
 beforeEach(() => signIn('SCHOOL_ADMIN', 'me'));
 afterEach(() => {
@@ -72,6 +78,10 @@ describe('a leave written by the direction', () => {
     await user.selectOptions(inWindow().getByLabelText('Pour'), 'amine');
     expect(await inWindow().findByText(/12 jours pris sur 30, il en reste 18/)).toBeInTheDocument();
     await user.type(inWindow().getByLabelText('Début'), '2027-01-04');
+    // In the year of the leave, which is not always the one in progress.
+    expect(
+      await inWindow().findByText('Congés payés en 2027 : 3 jours pris sur 30, il en reste 27.'),
+    ).toBeInTheDocument();
     await user.type(inWindow().getByLabelText('Fin'), '2027-01-06');
     await user.click(inWindow().getByRole('button', { name: 'Envoyer la demande' }));
 
@@ -83,6 +93,20 @@ describe('a leave written by the direction', () => {
         { userId: 'amine', type: 'PAID', startDate: '2027-01-04', endDate: '2027-01-06' },
       ],
     ]);
+  });
+
+  it('waits for the year to be typed whole before it asks what is left in it', async () => {
+    const sent = school();
+    const user = await openLeaves();
+
+    await user.click(screen.getByRole('button', { name: 'Demander un congé' }));
+    // What a browser gives while the four figures are typed one after the other.
+    for (const value of ['0002-01-04', '0020-01-04', '0202-01-04', '2027-01-04']) {
+      fireEvent.change(inWindow().getByLabelText('Début'), { target: { value } });
+    }
+
+    expect(await inWindow().findByText(/Congés payés en 2027/)).toBeInTheDocument();
+    expect(yearsAsked(sent)).toEqual([null, '2027']);
   });
 
   it('is not sent when it ends before it starts', async () => {
@@ -137,7 +161,9 @@ describe('the leave of the staff', () => {
     const user = await openLeaves();
 
     await user.click(inRow('Salma', 'Approuver'));
-    expect(await inWindow().findByText(/31 jours pris sur 30, soit 1 de trop/)).toBeInTheDocument();
+    expect(
+      await inWindow().findByText(/Congés payés en 2027 : 31 jours pris sur 30, soit 1 de trop/),
+    ).toBeInTheDocument();
     expect(written(sent)).toEqual([]);
     await user.click(inWindow().getByRole('button', { name: 'Approuver' }));
 
@@ -145,6 +171,20 @@ describe('the leave of the staff', () => {
     expect(written(sent)).toEqual([
       ['POST', '/api/hr/leaves/leave-1/review', { status: 'APPROVED' }],
     ]);
+  });
+
+  it('is approved without a word of the paid leave when it is of another kind', async () => {
+    const sick = aLeave({ id: 'l2', type: 'SICK', employeeName: 'Salma Gharbi (maladie)' });
+    school([aLeave({ employeeName: 'Salma Gharbi (payé)' }), sick]);
+    const user = await openLeaves();
+    await user.click(inRow('payé', 'Approuver'));
+    await inWindow().findByText(/Congés payés en 2027/);
+    await user.click(inWindow().getByRole('button', { name: 'Annuler' }));
+
+    await user.click(inRow('maladie', 'Approuver'));
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/^Maladie du 04\/01\/2027/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(/Congés payés/);
   });
 
   it('is refused with a reason, that the employee reads', async () => {

@@ -48,7 +48,7 @@ export function RequestLeave({ employees, notLoaded, onClose }: Props) {
       {notLoaded}
       <LeaveRequestForm
         employees={employees}
-        balanceOf={(userId) => <LeaveBalanceLine userId={userId || undefined} />}
+        balanceOf={(leave) => <LeaveBalanceLine {...leave} />}
         submitLabel="Envoyer la demande"
         pending={sending.isPending}
         notSaved={<NotSaved what="La demande n’est pas envoyée." error={sending.error} />}

@@ -32,8 +32,12 @@ export function LeaveQuestions({
 }
 
 function Approval({ leave, onClose }: Props) {
-  const { id, userId, employeeName, type } = leave;
-  const balance = useLeaveBalance(userId);
+  const { id, userId, employeeName, type, startDate } = leave;
+  const balance = useLeaveBalance({
+    userId,
+    year: startDate.slice(0, 4),
+    isNeeded: type === 'PAID',
+  });
   const sentences = [
     `${LEAVE_TYPE_LABELS[type]} ${whenOff(leave)}.`,
     balance && balanceText(balance),

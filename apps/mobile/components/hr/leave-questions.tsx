@@ -39,15 +39,16 @@ const isTold = ({ employeeName }: LeaveRequest) => `${employeeName} reçoit une 
 
 function Approval({ leave, onClose }: Props) {
   const { id, userId, type, startDate } = leave;
+  const isPaid = type === 'PAID';
   const { data: balance } = useLeaveBalance({
     userId,
     year: startDate.slice(0, 4),
-    isNeeded: type === 'PAID',
+    isNeeded: isPaid,
   });
   return (
     <ConfirmedAction
       title="Approuver ce congé ?"
-      message={[whatIsAsked(leave), balance && balanceText(balance), isTold(leave)]
+      message={[whatIsAsked(leave), isPaid && balance && balanceText(balance), isTold(leave)]
         .filter(Boolean)
         .join(' ')}
       confirmLabel="Approuver"

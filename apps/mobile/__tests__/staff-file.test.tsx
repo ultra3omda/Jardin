@@ -364,6 +364,19 @@ describe('the leave of the staff', () => {
     ]);
   });
 
+  it('is approved without a word of the paid leave when it is of another kind', async () => {
+    const sick = leaveOf({ id: 'leave-2', type: 'SICK', employeeName: 'Sonia A.' });
+    await openLeaves([leaveOf(), sick], { 'GET /api/hr/leaves/balance': () => BALANCE });
+    await press('Approuver : Sonia Ayari');
+    expect(said()).toContain('Congés payés en 2027');
+    await press('Annuler');
+
+    await press('Approuver : Sonia A.');
+
+    expect(said()).toContain('Sonia A., maladie du 04/01/2027');
+    expect(said()).not.toContain('Congés payés');
+  });
+
   it('is refused with a reason that the employee reads', async () => {
     const calls = await openLeaves([leaveOf()], {
       'POST /api/hr/leaves/leave-1/review': () => leaveOf({ status: 'REJECTED' }),

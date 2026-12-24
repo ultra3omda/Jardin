@@ -114,9 +114,15 @@ export const listLeaves = (
   request: PageRequest & { userId?: string; status?: LeaveStatus },
 ) => apiGet<Page<LeaveRequest>>(withQuery(LEAVES, { ...request }), token);
 
-/** Of the year in progress. Left out, `userId` is the person who asks. */
-export const getLeaveBalance = (token: string, userId?: string) =>
-  apiGet<LeaveBalance>(withQuery(`${LEAVES}/balance`, { userId }), token);
+export interface BalanceRequest {
+  /** Left out, the person who asks. */
+  userId?: string;
+  /** Left out, the year in progress. */
+  year?: string;
+}
+
+export const getLeaveBalance = (token: string, { userId, year }: BalanceRequest) =>
+  apiGet<LeaveBalance>(withQuery(`${LEAVES}/balance`, { userId, year }), token);
 
 export const requestLeave = (token: string, input: LeaveInput) =>
   apiPost<LeaveRequest>(LEAVES, token, input);
