@@ -25,6 +25,14 @@ describe('allergenWatch', () => {
     ['فول سوداني', 'فول سوداني'],
     ['حليب', 'الحليب'],
     ['حساسية من الحليب', 'lait'],
+    ['حساسية للبيض', 'œufs'],
+    ['حساسية للوز', 'amandes'],
+    ['اللاكتوز', 'حليب'],
+    ['الحليب ومشتقاته', 'أرز بالحليب'],
+    ['حساسية شديدة من الفراولة', 'مربى الفراوله'],
+    ['فواكه جافة', 'كعك باللوز'],
+    ['غلوتين', 'مقرونة بالتن'],
+    ['لا يأكل السمك', 'تونة'],
   ])('warns that a pupil with "%s" is served "%s"', (allergy, content) => {
     expect(warnings(allergy, content)).toEqual([
       { dish: 'Plat du jour', contains: content, allergy },
@@ -40,6 +48,8 @@ describe('allergenWatch', () => {
     ['Aucune allergie connue', 'lait'],
     ['', 'lait'],
     ['Allergie alimentaire', 'Repas'],
+    ['لا توجد حساسية', 'حليب'],
+    ['البن', 'اللبن'],
   ])('says nothing of a pupil with "%s" who is served "%s"', (allergy, content) => {
     expect(warnings(allergy, content)).toEqual([]);
   });
@@ -57,6 +67,19 @@ describe('allergenWatch', () => {
     ]);
   });
 
+  it('reads a list as Arabic writes it, with its own comma and « and » stuck to the word', () => {
+    const watch = allergenWatch([
+      { name: 'كسكسي', contains: ['سميد', 'حمص'] },
+      { name: 'كريمة كراميل', contains: ['حليب', 'بيض'] },
+      { name: 'مربى الفراولة', contains: ['مربى الفراولة'] },
+    ]);
+
+    expect(watch(['الفراولة، الكيوي', 'الحليب والبيض'])).toEqual([
+      { dish: 'مربى الفراولة', contains: 'مربى الفراولة', allergy: 'الفراولة' },
+      { dish: 'كريمة كراميل', contains: 'حليب', allergy: 'الحليب والبيض' },
+    ]);
+  });
+
   it('warns once of an allergy written in two places, and of a dish named twice', () => {
     const watch = allergenWatch([
       { name: 'Couscous', contains: ['gluten', 'semoule'] },
@@ -70,14 +93,23 @@ describe('allergenWatch', () => {
 });
 
 describe('saysNothing', () => {
-  it.each(['', '  ', '-', 'Aucune', 'aucune allergie connue', 'Néant', 'RAS', 'Rien à signaler'])(
-    'is true for "%s"',
-    (text) => {
-      expect(saysNothing(text)).toBe(true);
-    },
-  );
+  it.each([
+    '',
+    '  ',
+    '-',
+    'Aucune',
+    'aucune allergie connue',
+    'Néant',
+    'RAS',
+    'Rien à signaler',
+    'لا يوجد',
+    'لا توجد أي حساسية',
+    'لا شيء',
+  ])('is true for "%s"', (text) => {
+    expect(saysNothing(text)).toBe(true);
+  });
 
-  it.each(['Arachides', 'Aucune sauf le lait', 'Asthme'])('is false for "%s"', (text) => {
+  it.each(['Arachides', 'Aucune sauf le lait', 'Asthme', 'البيض'])('is false for "%s"', (text) => {
     expect(saysNothing(text)).toBe(false);
   });
 });
