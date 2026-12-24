@@ -1,72 +1,72 @@
+import type { PaymentMethod } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
-import i18n from '@/lib/i18n';
+
 import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
+import { usePagedList } from './use-paged-list';
 
-/**
- * Lot 6 — Finances (admin). Factures & paiements.
- * Miroir de apps/api/src/billing/billing.controller.ts.
- */
-export type InvoiceStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+/** The invoices of the school. Mirrors apps/api/src/billing (routes /api/billing). */
+const INVOICES = '/api/billing/invoices';
+
+/** Never "late": an invoice that is late can be partly paid too, see `isOverdue`. */
+export type InvoiceStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'CANCELLED';
+
+/** What a list can be narrowed to. `UNPAID` is all that is left to pay, late or not. */
+export type InvoiceFilter = 'UNPAID' | 'OVERDUE' | 'PAID';
 
 export interface BillingStats {
   totalBilled: number;
+  /** Payments received. */
   totalPaid: number;
+  /** Left to pay, not late yet. */
   totalPending: number;
   totalOverdue: number;
-  overdueCount: number;
-  pendingCount: number;
-}
-
-export interface InvoiceItem {
-  id: string;
-  label: string;
-  quantity: number;
-  unitPrice: number;
-  amount: number;
 }
 
 export interface Payment {
   id: string;
   amount: number;
+  /** One of `PAYMENT_METHODS`, or what an older version or an import wrote. */
   method: string;
-  reference?: string | null;
+  reference: string | null;
   paidAt: string;
+  /** Whether cash went into the cash desk; only said of an invoice read alone. */
+  isInTill?: boolean;
 }
 
 export interface Invoice {
   id: string;
-  studentId?: string | null;
+  /** "2027-000123"; the oldest ones may have none. */
+  number: string | null;
+  /** Null when it is for no pupil in particular. */
+  studentName: string | null;
+  className: string | null;
   title: string;
   amount: number;
+  paidAmount: number;
+  /** What is left to pay. */
+  balance: number;
   currency: string;
   status: InvoiceStatus;
+  isOverdue: boolean;
   dueDate: string;
-  paidAt?: string | null;
-  notes?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  items?: InvoiceItem[];
-  payments?: Payment[];
+  payments: Payment[];
 }
 
-interface ListInvoicesResponse {
-  items: Invoice[];
-  total: number;
-}
-
-export interface CreateInvoiceInput {
+export interface NewInvoice {
   studentId?: string;
   title: string;
+  /** `YYYY-MM-DD`. */
   dueDate: string;
-  notes?: string;
   items: { label: string; quantity: number; unitPrice: number }[];
 }
 
-export interface RecordPaymentInput {
+export interface NewPayment {
   amount: number;
-  method: string;
+  method: PaymentMethod;
   reference?: string;
+  /** `YYYY-MM-DD`; left out, it is today at the school. */
+  paidOn?: string;
 }
 
 export const BILLING_KEYS = {
@@ -82,28 +82,34 @@ export function useBillingStats() {
   });
 }
 
-export function useInvoices() {
+/** The latest first; searched by the name of the pupil or the number of the invoice. */
+export function useInvoices(filter?: InvoiceFilter) {
+  return usePagedList<Invoice>(BILLING_KEYS.invoices, INVOICES, { status: filter });
+}
+
+export const readInvoice = (id: string): Promise<Invoice> => fetchApi<Invoice>(`${INVOICES}/${id}`);
+
+/** One invoice as it is now: a colleague may have recorded a payment since the list was read. */
+export function useInvoice(id: string) {
   return useQuery({
-    queryKey: BILLING_KEYS.invoices,
-    queryFn: () => fetchApi<ListInvoicesResponse>('/api/billing/invoices'),
-    staleTime: LIVE_DATA_STALE_MS,
+    queryKey: [...BILLING_KEYS.invoices, 'one', id],
+    queryFn: () => readInvoice(id),
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 
-export function createInvoice(input: CreateInvoiceInput): Promise<Invoice> {
-  return fetchApi<Invoice>('/api/billing/invoices', {
+/** The invoice on paper, for the direction and for the family it is sent to. */
+export const invoicePdfPath = (id: string): string => `${INVOICES}/${id}/pdf`;
+
+export const receiptPath = (invoiceId: string, paymentId: string): string =>
+  `${INVOICES}/${invoiceId}/payments/${paymentId}/receipt`;
+
+export const createInvoice = (input: NewInvoice): Promise<Invoice> =>
+  fetchApi<Invoice>(INVOICES, { method: 'POST', body: JSON.stringify(input) });
+
+export const recordPayment = (invoiceId: string, payment: NewPayment): Promise<Invoice> =>
+  fetchApi<Invoice>(`${INVOICES}/${invoiceId}/payments`, {
     method: 'POST',
-    body: JSON.stringify(input),
+    body: JSON.stringify(payment),
   });
-}
-
-export function recordPayment(invoiceId: string, input: RecordPaymentInput): Promise<Invoice> {
-  return fetchApi<Invoice>(`/api/billing/invoices/${invoiceId}/payments`, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
-export function statusLabel(status: InvoiceStatus): string {
-  return i18n.t(`payments.status.${status}`);
-}

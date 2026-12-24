@@ -21,11 +21,14 @@ export function useMoneyWrite<Input, Answer>(send: (input: Input) => Promise<Ans
 
 const SERVER_ERROR = 500;
 
+/** Thrown when what became of a write cannot be looked up: nobody knows more than before. */
+export class UnknownOutcome extends Error {}
+
 /**
  * No answer came, or not from the API: the money may be recorded all the same. Whoever
  * sends it again must look first.
  */
 export function mayBeRecorded(error: Error): boolean {
-  if (isNetworkError(error)) return true;
+  if (error instanceof UnknownOutcome || isNetworkError(error)) return true;
   return error instanceof ApiError && error.status >= SERVER_ERROR && !error.code;
 }

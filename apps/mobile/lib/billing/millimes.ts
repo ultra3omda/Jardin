@@ -18,3 +18,17 @@ export const gapOf = (expected: number, counted: number): number =>
 
 export const sumOf = (amounts: number[]): number =>
   amounts.reduce((sum, amount) => sum + inMillimes(amount), 0) / MILLIMES;
+
+/** What several of the same thing cost. */
+export const timesOf = (count: number, price: number): number =>
+  (count * inMillimes(price)) / MILLIMES;
+
+/** As many as the API accepts on a line. */
+export const MOST_OF_A_THING = 9999;
+
+/** How many somebody typed, in the digits of any keyboard; null when it is not from 1 to the most. */
+export function readCount(typed: string): number | null {
+  const count = parseDecimal(typed);
+  if (count === null || !Number.isInteger(count)) return null;
+  return count >= 1 && count <= MOST_OF_A_THING ? count : null;
+}

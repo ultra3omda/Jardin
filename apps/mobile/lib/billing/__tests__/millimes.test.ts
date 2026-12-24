@@ -1,4 +1,4 @@
-import { gapOf, readAmount, sumOf } from '../millimes';
+import { gapOf, readAmount, readCount, sumOf, timesOf } from '../millimes';
 
 it.each([
   ['120,500', 120.5],
@@ -18,4 +18,17 @@ it('counts in millimes, where a sum is exact', () => {
   expect(sumOf([])).toBe(0);
   expect(gapOf(900, 600.1)).toBe(-299.9);
   expect(gapOf(123.25, 123.25)).toBe(0);
+  expect(timesOf(3, 19.1)).toBe(57.3);
+});
+
+it.each([
+  ['3', 3],
+  ['٣', 3],
+  ['9999', 9999],
+  ['10000', null],
+  ['0', null],
+  ['1,5', null],
+  ['', null],
+])('reads « %s » things as %s', (typed, count) => {
+  expect(readCount(typed)).toBe(count);
 });

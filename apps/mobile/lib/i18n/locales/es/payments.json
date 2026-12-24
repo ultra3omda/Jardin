@@ -12,5 +12,15 @@
     "PAID": "Pagada",
     "OVERDUE": "Vencida",
     "CANCELLED": "Anulada"
-  }
+  },
+  "invoiceNumber": "Factura {{number}}",
+  "paid": "Ya pagado",
+  "left": "Por pagar",
+  "paidOf": "{{paid}} pagados de {{amount}}",
+  "receipt": "Descargar el recibo",
+  "receiptNotDownloaded": "El recibo no se ha descargado.",
+  "history": "Pagos recibidos",
+  "download": "Descargar la factura",
+  "notDownloaded": "La factura no se ha descargado.",
+  "onTheSite": "Facturas y recibos (PDF): para descargar en app.klasso.tn"
 }
