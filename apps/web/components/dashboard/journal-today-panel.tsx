@@ -4,7 +4,6 @@ import { JournalCard } from '@/app/[locale]/(app)/journal/journal-card';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import { listJournal } from '@/lib/api/journal';
-import { useStudentDirectory } from '@/lib/api/student-directory';
 import type { MyChild } from '@/lib/api/students';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
@@ -12,6 +11,7 @@ import { countStudents } from '@/lib/school/count-students';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
 import { AndOthers, NothingYet, Panel } from './panel';
+import { useChildrenInCharge } from './use-children-in-charge';
 import { useMyChildren } from './use-my-children';
 
 /** Every child of a nursery: the most the API gives at once. */
@@ -84,21 +84,21 @@ function NotToldYet({ child: { firstName, lastName } }: { child: MyChild }) {
 /** For the direction and the educators: how many days are told, and whose are not. */
 function TeamDay({ day }: { day: string }) {
   const journal = useJournalOf(day);
-  const directory = useStudentDirectory();
-  const isMissing = !journal.data || !directory.data;
+  const children = useChildrenInCharge(day);
+  const isMissing = !journal.data || !children.data;
   const written = new Set(journal.data?.items.map(({ studentId }) => studentId));
-  const missing = directory.data?.filter(({ id }) => !written.has(id)) ?? [];
+  const missing = children.data?.filter(({ id }) => !written.has(id)) ?? [];
   const label = missing.length > 0 ? 'Remplir le journal' : 'Voir le journal';
 
   return (
     <Panel title="Journal du jour" link={{ label, href: '/journal' }}>
-      {isMissing && (journal.isError || directory.isError) ? (
-        <CannotRead sources={[journal, directory]} />
+      {isMissing && (journal.isError || children.isError) ? (
+        <CannotRead sources={[journal, children]} />
       ) : isMissing ? (
         <Skeleton className="h-24" />
       ) : (
         <Progress
-          all={directory.data?.length ?? 0}
+          all={children.data?.length ?? 0}
           missing={missing.map(({ firstName, lastName }) => `${firstName} ${lastName}`)}
         />
       )}
@@ -108,7 +108,16 @@ function TeamDay({ day }: { day: string }) {
 
 function Progress({ all, missing }: { all: number; missing: string[] }) {
   const terms = useSchoolTerms();
-  if (all === 0) return <NothingYet>Aucun enfant n’est inscrit pour le moment.</NothingYet>;
+  const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
+  if (all === 0) {
+    return (
+      <NothingYet>
+        {isTeacher
+          ? 'Aucun enfant ne vous est confié cette année.'
+          : 'Aucun enfant n’est inscrit pour le moment.'}
+      </NothingYet>
+    );
+  }
   if (missing.length === 0) {
     return <NothingYet>Le journal de tous les enfants est rempli.</NothingYet>;
   }

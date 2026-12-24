@@ -176,9 +176,14 @@ describe('the direction of a primary school', () => {
 });
 
 describe('the direction and the educators of a nursery', () => {
+  const inClass = (classId: string, ...who: Parameters<typeof pupil>) => ({
+    ...pupil(...who),
+    classId,
+  });
   const NURSERY = {
+    'GET /api/classes': () => ({ items: [{ id: 'mine', name: 'Petite section' }], total: 1 }),
     'GET /api/students/directory': () => ({
-      items: [pupil('s1', 'Aziz', 'Gharbi'), pupil('s2', 'Lina', 'Sassi')],
+      items: [inClass('mine', 's1', 'Aziz', 'Gharbi'), inClass('mine', 's2', 'Lina', 'Sassi')],
       total: 2,
     }),
     'GET /api/journal': () => ({ items: [journalOf('s1', 'Aziz Gharbi')], total: 1 }),
@@ -201,6 +206,58 @@ describe('the direction and the educators of a nursery', () => {
       expect(asked?.query.get('date')).toBe(TODAY);
     },
   );
+
+  describe('with another class next door', () => {
+    const NEXT_DOOR = {
+      ...NURSERY,
+      'GET /api/students/directory': () => ({
+        items: [
+          inClass('mine', 's1', 'Aziz', 'Gharbi'),
+          inClass('mine', 's2', 'Lina', 'Sassi'),
+          inClass('next-door', 's3', 'Omar', 'Ayadi'),
+        ],
+        total: 3,
+      }),
+    };
+
+    it('asks an educator for the children of their own classes this year', async () => {
+      const sent = openAs('TEACHER', 'KINDERGARTEN', { routes: NEXT_DOOR });
+      const journal = await panel('Journal du jour');
+
+      expect(await within(journal).findByText('1 enfant sur 2')).toBeInTheDocument();
+      expect(journal).not.toHaveTextContent('Omar Ayadi');
+      const asked = sent.find(({ path }) => path === '/api/classes');
+      expect(asked?.query.toString()).toBe('mine=true&schoolYear=2026-2027');
+    });
+
+    it('shows the direction all of them', async () => {
+      openAs('SCHOOL_ADMIN', 'KINDERGARTEN', { routes: NEXT_DOOR });
+      const journal = await panel('Journal du jour');
+
+      expect(await within(journal).findByText('1 enfant sur 3')).toBeInTheDocument();
+      expect(journal).toHaveTextContent('Omar Ayadi');
+    });
+
+    it('asks nothing of an educator who has no class this year', async () => {
+      openAs('TEACHER', 'KINDERGARTEN', {
+        routes: { ...NEXT_DOOR, 'GET /api/classes': () => ({ items: [], total: 0 }) },
+      });
+      const journal = await panel('Journal du jour');
+
+      expect(
+        await within(journal).findByText('Aucun enfant ne vous est confié cette année.'),
+      ).toBeInTheDocument();
+      expect(within(journal).getByRole('link', { name: 'Voir le journal' })).toBeInTheDocument();
+    });
+
+    it('says so when the classes of an educator could not be read', async () => {
+      openAs('TEACHER', 'KINDERGARTEN', {
+        routes: { ...NEXT_DOOR, 'GET /api/classes': () => refuseWith(500, 'INTERNAL_ERROR') },
+      });
+
+      expect(await screen.findByText('Impossible de charger le journal.')).toBeInTheDocument();
+    });
+  });
 
   it('says when every day is told', async () => {
     openAs('TEACHER', 'KINDERGARTEN', {
