@@ -9,7 +9,7 @@ type OnExit = (exit: { data: { action: object } }) => void;
 const holding = new Set<OnExit>();
 
 /** `dispatch` is called once the page is really left. */
-export const navigation = { dispatch: jest.fn() };
+export const navigation = { dispatch: jest.fn(), isFocused: () => true };
 
 export const useNavigation = () => navigation;
 
