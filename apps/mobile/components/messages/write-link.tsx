@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
-import { openConversation } from '@/lib/api/messaging';
+import { useOpenConversation } from '@/lib/messaging/use-open-conversation';
 
 interface WriteLinkProps {
   /** The account to write to. */
@@ -17,20 +16,23 @@ interface WriteLinkProps {
 /** Leads from somebody's name to the conversation with them, opened when there was none. */
 export function WriteLink({ to, name }: WriteLinkProps) {
   const { t } = useTranslation();
-  const open = useMutation({
-    mutationFn: () => openConversation(to),
-    onSuccess: ({ id }) =>
+  const { open, opening, error } = useOpenConversation();
+  const isOpening = opening !== null;
+
+  function write() {
+    open(to, ({ id }) =>
       router.push({ pathname: '/(app)/messages/[id]', params: { id, name } }, { withAnchor: true }),
-  });
+    );
+  }
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('conversations.writeTo', { name })}
-        aria-busy={open.isPending}
-        disabled={open.isPending}
-        onPress={() => open.mutate()}
+        aria-busy={isOpening}
+        disabled={isOpening}
+        onPress={write}
         hitSlop={8}
         style={{
           alignSelf: 'flex-start',
@@ -40,7 +42,11 @@ export function WriteLink({ to, name }: WriteLinkProps) {
           minHeight: 32,
         }}
       >
-        <Ionicons name="chatbubble-outline" size={14} color={colors.teal[700]} />
+        {isOpening ? (
+          <ActivityIndicator size={14} color={colors.teal[700]} />
+        ) : (
+          <Ionicons name="chatbubble-outline" size={14} color={colors.teal[700]} />
+        )}
         <Text
           style={{
             fontSize: 13,
@@ -52,7 +58,7 @@ export function WriteLink({ to, name }: WriteLinkProps) {
           {t('conversations.write')}
         </Text>
       </Pressable>
-      <Refusal error={open.error} />
+      <Refusal error={error} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { JSX } from 'react';
-import { Image } from 'react-native';
+import { ActivityIndicator, Image } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { assertReadable } from '@/lib/test-utils/unreadable-texts';
@@ -58,12 +58,13 @@ async function settle(): Promise<void> {
   } while (answered() > before);
 }
 
-/** How many answers the queries of the screen have received. */
+/** How many answers the screen has received. It hears of each a moment after. */
 function answered(): number {
   const queries = client?.getQueryCache().getAll() ?? [];
+  const sent = client?.getMutationCache().getAll() ?? [];
   return queries.reduce(
     (sum, { state }) => sum + state.dataUpdateCount + state.errorUpdateCount,
-    0,
+    sent.filter(({ state }) => state.status !== 'pending').length,
   );
 }
 
@@ -154,6 +155,18 @@ function fieldOf(label: string): ReactTestInstance {
 
 /** What is written in the field with this exact label. */
 export const valueOf = (label: string): string => fieldOf(label).props.value as string;
+
+/** Whether something turns, for what is not there yet. */
+export const isWaiting = (): boolean =>
+  root().findAll(({ type: kind }) => kind === ActivityIndicator).length > 0;
+
+/** For a route that looks at the screen before it answers, however long it takes to be drawn. */
+export async function appears(isThere: () => boolean): Promise<boolean> {
+  for (let turn = 0; turn < 200 && !isThere(); turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  return isThere();
+}
 
 /** The addresses of the pictures on screen. */
 export function pictures(): string[] {

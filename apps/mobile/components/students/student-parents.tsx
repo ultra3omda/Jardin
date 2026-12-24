@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { PhoneLink } from '@/components/ui/phone-link';
 import { useParentsOf, type ParentLink } from '@/lib/api/parent-relations';
+import { useAuthStore } from '@/lib/auth/store';
 import { emailText } from '@/lib/email-text';
 
 const QUIET = { fontSize: 13, fontFamily: fonts.body, color: colors.ink[500] } as const;
@@ -30,6 +31,8 @@ export function StudentParents({ studentId }: { studentId: string }) {
 
 function LinkedParent({ link }: { link: ParentLink }) {
   const { t } = useTranslation();
+  // Families never write to each other: the messages would refuse it.
+  const isOfTheSchool = useAuthStore((s) => s.user?.role !== 'PARENT');
   const { firstName, lastName, isActive, email, phone } = link.parent;
   const name = `${firstName} ${lastName}`;
   return (
@@ -43,11 +46,8 @@ function LinkedParent({ link }: { link: ParentLink }) {
       </View>
       {email ? <Text style={QUIET}>{emailText(email, t)}</Text> : null}
       {phone ? <PhoneLink number={phone} /> : null}
-      {isActive ? (
-        <WriteLink to={link.parentUserId} name={name} />
-      ) : (
-        <Badge>{t('accounts.closed')}</Badge>
-      )}
+      {isActive ? null : <Badge>{t('accounts.closed')}</Badge>}
+      {isActive && isOfTheSchool ? <WriteLink to={link.parentUserId} name={name} /> : null}
     </View>
   );
 }

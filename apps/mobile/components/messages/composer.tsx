@@ -15,13 +15,13 @@ export function Composer({
   const { t } = useTranslation();
   const theme = useTheme();
   const draft = useDraft(conversationId);
-  const send = useSendMessage(conversationId, draft.forget);
+  const { send, isSending, error } = useSendMessage(conversationId, draft.forget);
   const body = draft.text.trim();
-  const isDisabled = send.isPending || !body;
+  const isDisabled = isSending || !body;
 
   function submit() {
     onSend();
-    send.mutate(body);
+    send(body);
   }
 
   return (
@@ -34,12 +34,12 @@ export function Composer({
         borderTopColor: colors.line,
       }}
     >
-      {send.isError ? (
+      {error ? (
         <Text
           accessibilityRole="alert"
           style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
         >
-          {t('conversations.notSent', { reason: send.error.message })}
+          {t('conversations.notSent', { reason: error.message })}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -70,7 +70,7 @@ export function Composer({
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel={t('conversations.send')}
-          aria-busy={send.isPending}
+          aria-busy={isSending}
           style={{
             width: 46,
             height: 46,
@@ -81,7 +81,7 @@ export function Composer({
             opacity: isDisabled ? 0.5 : 1,
           }}
         >
-          {send.isPending ? (
+          {isSending ? (
             <ActivityIndicator color={theme.onPrimary} />
           ) : (
             <Text style={{ color: theme.onPrimary, fontWeight: '800', fontSize: 18 }}>↑</Text>

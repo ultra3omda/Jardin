@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useMutationState } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,10 @@ interface Props {
   onSent: (message: Message) => Promise<void>;
 }
 
-/** Writes in a conversation. The text is only erased once the school has it. */
+/**
+ * Writes in a conversation. The text is only erased once the school has it. Who leaves before the
+ * answer finds the message on its way, or refused, when they come back: they do not send it twice.
+ */
 export function MessageComposer({ conversationId, onSent }: Props): JSX.Element {
   const t = useTranslations('conversations');
   const tCommon = useTranslations('common');
@@ -28,7 +31,11 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
   const errorText = useErrorMessage();
   const draft = useDraft(conversationId);
   const body = draft.text.trim();
-  const send = useMutation({
+  const mutationKey = ['send-message', conversationId];
+  const last = useMutationState({ filters: { mutationKey } }).at(-1);
+  const isSending = last?.status === 'pending';
+  const { mutate } = useMutation({
+    mutationKey,
     mutationFn: (message: string) =>
       sendMessage(requireToken(accessToken), conversationId, message),
     onSuccess: async (sent, message) => {
@@ -38,17 +45,17 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
   });
 
   function submit(): void {
-    if (body && !send.isPending) send.mutate(body);
+    if (body && !isSending) mutate(body);
   }
 
   return (
     <>
-      {send.error && (
+      {last?.error && (
         <p
           role="alert"
           className="border-t border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
-          {t('notSent')} {errorText(send.error)}
+          {t('notSent')} {errorText(last.error)}
         </p>
       )}
       <form
@@ -73,8 +80,8 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
             submit();
           }}
         />
-        <Button type="submit" disabled={!body || send.isPending}>
-          {send.isPending ? tCommon('sending') : t('send')}
+        <Button type="submit" disabled={!body || isSending}>
+          {isSending ? tCommon('sending') : t('send')}
         </Button>
       </form>
     </>

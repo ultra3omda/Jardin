@@ -2,9 +2,20 @@
 import { Linking } from 'react-native';
 
 import StudentDetailScreen from '@/app/(app)/students/[id]';
+import { navigation } from '@/lib/test-utils/exits';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { fakeSchoolApi, refuse, signIn } from './support/fake-school-api';
-import { buttonNames, close, open, press, RENDER_TIMEOUT_MS, texts, touch } from './support/screen';
+import {
+  appears,
+  buttonNames,
+  close,
+  isWaiting,
+  open,
+  press,
+  RENDER_TIMEOUT_MS,
+  texts,
+  touch,
+} from './support/screen';
 
 jest.setTimeout(RENDER_TIMEOUT_MS);
 
@@ -107,15 +118,50 @@ it('writes to them, with the conversations behind', async () => {
   );
 });
 
-it('says why the school does not let a message go', async () => {
-  const message = "Ce parent n'a pas d'enfant dans vos classes.";
+it('shows that the conversation is being opened', async () => {
+  let isSpinning = false;
   await openFile(linked(MOTHER), {
-    'POST /api/messaging/conversations': () => refuse(403, { code: 'NOT_A_CONTACT', message }),
+    'POST /api/messaging/conversations': async () => {
+      isSpinning = await appears(isWaiting);
+      return { id: 'c1' };
+    },
   });
 
   await press('Écrire à Salma Zouari');
 
-  expect(texts()).toContain(message);
+  expect(isSpinning).toBe(true);
+  expect(isWaiting()).toBe(false);
+});
+
+it('leaves alone somebody who went to another tab before the answer', async () => {
+  await openFile(linked(MOTHER), {
+    'POST /api/messaging/conversations': () => {
+      jest.mocked(navigation.isFocused).mockReturnValueOnce(false);
+      return { id: 'c1' };
+    },
+  });
+
+  await press('Écrire à Salma Zouari');
+
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+it('says why the school does not let a message go', async () => {
+  await openFile(linked(MOTHER), {
+    'POST /api/messaging/conversations': () => refuse(404, { code: 'RECIPIENT_NOT_FOUND' }),
+  });
+
+  await press('Écrire à Salma Zouari');
+
+  expect(texts()).toContain('Vous ne pouvez pas écrire à cette personne.');
+});
+
+it('does not offer parents to write to themselves, nor to one another', async () => {
+  signIn('PARENT');
+  await openFile(linked(MOTHER));
+
+  expect(texts()).toContain('Salma Zouari');
+  expect(buttonNames().join()).not.toContain('Écrire à');
 });
 
 it('does not write to somebody whose account is closed', async () => {
