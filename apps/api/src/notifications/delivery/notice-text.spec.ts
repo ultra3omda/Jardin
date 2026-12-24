@@ -30,13 +30,14 @@ const NOTICES: Notice[] = [
   { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND' },
   {
     subject: 'payment-reminder',
-    fee: 'Scolarité',
-    instalment: 'Tranche 2',
     student: 'Lina Ayari',
-    amount: 300,
+    studentId: 's1',
+    total: 420.5,
     currency: 'TND',
-    dueDay: DAY,
-    installmentId: 'i1',
+    dues: [
+      { fee: 'Scolarité', instalment: 'Tranche 2', amount: 300, dueDay: DAY },
+      { fee: 'Cantine', instalment: 'Tranche 3', amount: 120.5, dueDay: DAY },
+    ],
   },
   { subject: 'observation', title: 'Difficultés de langage', studentId: 's1' },
   { subject: 'activity-report', activity: 'Potager', title: 'Première récolte', activityId: 'a1' },
@@ -161,12 +162,28 @@ describe('the text of a notice', () => {
     );
   });
 
-  it('says everything about the amount to pay: the page it leads to may not list it', () => {
-    const { body } = read(noticeOf('payment-reminder'));
+  describe('about what is past due', () => {
+    const reminder = noticeOf('payment-reminder');
 
-    for (const fact of ['Scolarité', 'Tranche 2', 'Lina Ayari', '300,000 TND', '2 décembre 2026']) {
-      expect(body).toContain(fact);
-    }
+    it('gives the total, then what it is made of', () => {
+      expect(read(reminder).body).toBe(
+        'Il reste 420,500 TND à régler pour Lina Ayari. ' +
+          'Scolarité (Tranche 2) : 300,000 TND, échéance du 2 décembre 2026. ' +
+          'Cantine (Tranche 3) : 120,500 TND, échéance du 2 décembre 2026.',
+      );
+    });
+
+    it('does not repeat the amount when there is only one', () => {
+      expect(read({ ...reminder, total: 300, dues: reminder.dues.slice(0, 1) }).body).toBe(
+        'Il reste 300,000 TND à régler pour Lina Ayari. ' +
+          'Scolarité (Tranche 2), échéance du 2 décembre 2026.',
+      );
+    });
+
+    it('shows the total alone on a locked phone, however long the list', () => {
+      expect(read(reminder).push).toContain('Il reste 420,500 TND à régler pour Lina Ayari.');
+      expect(read(reminder).push).not.toContain('Tranche');
+    });
   });
 
   it('keeps the day of an absence, whatever the time zone', () => {
@@ -212,14 +229,18 @@ describe('the text of a notice', () => {
 
     const isTyped = (name: string): boolean => TYPED.test(name);
     /** Every notice that has some, with these words wherever people type theirs. */
-    const typedAs = (words: string): Notice[] =>
-      NOTICES.filter((notice) => Object.keys(notice).some(isTyped)).map((notice) => {
-        const facts = Object.entries(notice).map(([name, fact]) => [
-          name,
-          isTyped(name) ? words : fact,
-        ]);
-        return Object.fromEntries(facts) as Notice;
-      });
+    const typedAs = (words: string): Notice[] => {
+      const retyped = (facts: object): object =>
+        Object.fromEntries(
+          Object.entries(facts).map(([name, fact]: [string, unknown]) => {
+            if (Array.isArray(fact)) return [name, fact.map(retyped)];
+            return [name, isTyped(name) ? words : fact];
+          }),
+        );
+      return NOTICES.filter((notice) => Object.keys(notice).some(isTyped)).map(
+        (notice) => retyped(notice) as Notice,
+      );
+    };
     const allOf = (notice: Notice, locale: Locale): string => {
       const { title, body, push } = read(notice, locale);
       return [title, body, push].join(' ');

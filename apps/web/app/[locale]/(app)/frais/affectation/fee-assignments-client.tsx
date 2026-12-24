@@ -1,0 +1,137 @@
+'use client';
+
+import { ReceiptText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+
+import { FilterSelect } from '@/components/crud/filter-select';
+import { ListPagination } from '@/components/crud/list-pagination';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { Input } from '@/components/ui/input';
+import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { Link } from '@/i18n/routing';
+import { FEE_ASSIGNMENTS_KEY, listFeeAssignments, type FeeAssignment } from '@/lib/api/fees';
+import { usePagedList, type PagedList } from '@/lib/hooks/use-paged-list';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
+
+import { EVERY_FEE, FeeFilters, type FeeFilter } from '../_components/fee-filters';
+import { FeePage } from '../_components/fee-page';
+import { FeeAssignmentRows } from './fee-assignment-rows';
+
+const ASSIGN_A_FEE = '/frais/affectation/new';
+/** The longest text the API searches for. */
+const LONGEST_SEARCH = 100;
+
+interface Filter extends FeeFilter {
+  takenBack: boolean;
+}
+const IN_FORCE: Filter = { ...EVERY_FEE, takenBack: false };
+
+/** G2 — What each pupil owes for each fee, and the way to correct it or to take it back. */
+export function FeeAssignmentsClient() {
+  const t = useSchoolTexts('fees');
+  return (
+    <FeePage
+      title={t('owed.title')}
+      intro={t('owed.intro')}
+      action={
+        <Button asChild>
+          <Link href={ASSIGN_A_FEE}>{t('give.action')}</Link>
+        </Button>
+      }
+    >
+      <Assignments />
+    </FeePage>
+  );
+}
+
+function Assignments() {
+  const [filter, setFilter] = useState(IN_FORCE);
+  const list = usePagedList([...FEE_ASSIGNMENTS_KEY, filter], (token, request) =>
+    listFeeAssignments(token, { ...request, ...filter }),
+  );
+  const narrow = (changes: Partial<Filter>) => {
+    setFilter({ ...filter, ...changes });
+    list.onPage(1);
+  };
+  const showAll = () => {
+    list.onType('');
+    narrow(IN_FORCE);
+  };
+  const isNarrowed = list.search !== '' || Object.values(filter).some(Boolean);
+  return (
+    <div className="space-y-4">
+      <Controls list={list} filter={filter} onChange={narrow} />
+      <Shown list={list} onShowAll={isNarrowed ? showAll : undefined} />
+    </div>
+  );
+}
+
+interface ControlsProps {
+  list: PagedList<FeeAssignment>;
+  filter: Filter;
+  onChange: (changes: Partial<Filter>) => void;
+}
+
+function Controls({ list, filter, onChange }: ControlsProps) {
+  const t = useSchoolTexts('fees');
+  const tField = useSchoolTexts('fields');
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input
+        type="search"
+        aria-label={tField('searchStudent')}
+        placeholder={tField('searchStudent')}
+        maxLength={LONGEST_SEARCH}
+        value={list.typed}
+        onChange={(event) => list.onType(event.target.value)}
+        className="sm:w-64"
+      />
+      <FeeFilters filter={filter} onChange={onChange} />
+      <FilterSelect
+        label={t('owed.shown')}
+        value={filter.takenBack ? 'takenBack' : ''}
+        all={t('owed.inForce')}
+        options={{ takenBack: t('owed.takenBack') }}
+        onChange={(shown) => onChange({ takenBack: shown === 'takenBack' })}
+      />
+    </div>
+  );
+}
+
+interface ShownProps {
+  list: PagedList<FeeAssignment>;
+  /** Left out when nothing is hidden. */
+  onShowAll?: () => void;
+}
+
+function Shown({ list, onShowAll }: ShownProps) {
+  const t = useSchoolTexts('fees');
+  const tCommon = useTranslations('common');
+  if (list.isLoading) return <TableSkeleton rows={6} cols={6} />;
+  if (list.isError) return <ErrorRetry message={t('owed.notLoaded')} onRetry={list.refetch} />;
+  if (list.total === 0) {
+    const nothing = onShowAll
+      ? {
+          title: tCommon('nothingMatches'),
+          action: { label: t('seeAll'), onClick: onShowAll },
+        }
+      : {
+          title: t('owed.none'),
+          description: t('owed.noneText'),
+          action: { label: t('give.action'), href: ASSIGN_A_FEE },
+        };
+    return <EmptyState icon={<ReceiptText className="h-8 w-8" />} {...nothing} />;
+  }
+  return (
+    <div className="space-y-4">
+      <div aria-busy={list.isStale} className={cn(list.isStale && 'opacity-60')}>
+        <FeeAssignmentRows assignments={list.items} />
+      </div>
+      <ListPagination {...list} counted={t('owed.count', { count: list.total })} />
+    </div>
+  );
+}

@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
+import { useOpenBalance } from '@/components/students/open-balance';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
 import {
   useStudentPages,
@@ -25,7 +26,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import {
-  deleteStudent,
   exportStudents,
   restoreStudent,
   type ExportedStudent,
@@ -62,8 +62,9 @@ export function StudentsList() {
   const selected = students.filter((s) => isStudentSelected(selection, s.id));
   const keepSelected = (ids: string[]) => setSelection(new Set(ids));
 
+  const { archiveStudent, isAsked, question } = useOpenBalance(selected);
   const archive = useForEachStudent({
-    send: deleteStudent,
+    send: archiveStudent,
     done: (count) => t('archived', { count }),
   });
   const restore = useForEachStudent({
@@ -143,7 +144,7 @@ export function StudentsList() {
       )}
 
       <ConfirmDialog
-        open={isArchiving}
+        open={isArchiving && !isAsked}
         title={t('archiveQuestion', { count: selected.length })}
         description={t('archiveText', { filter: t('statuses.ARCHIVED') })}
         confirmLabel={t('archive')}
@@ -157,6 +158,7 @@ export function StudentsList() {
         }
         onCancel={() => setIsArchiving(false)}
       />
+      {question}
     </div>
   );
 }

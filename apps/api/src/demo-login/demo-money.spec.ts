@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RowOf } from '../../prisma/demo/school-rows';
 import { demoSchoolOn, PRICE_PER_PUPIL, SOME_DAYS } from '../../test/support/demo-rows';
-import { deriveAssignmentStatus, splitInstallments } from '../billing/fees/fee-installment.util';
+import { deriveAssignmentStatus, splitAmount } from '../billing/fees/fee-installment.util';
 import { invoiceNumber } from '../billing/invoice-number';
 import { computeExpected, computeVariance } from '../cash-register/cash-register.util';
 import { DEMO_SCHOOL_SLUGS } from './demo-login.tenants';
@@ -82,10 +82,9 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
         .of('FeeInstallment')
         .filter(({ assignmentId }) => assignmentId === assignment.id);
       expect(parts.map(({ amount }) => Number(amount))).toEqual(
-        splitInstallments(
-          Number(assignment.totalAmount),
+        splitAmount(
+          Number(assignment.totalAmount) - Number(assignment.advanceAmount ?? 0),
           parts.length,
-          Number(assignment.advanceAmount ?? 0),
         ),
       );
 
@@ -105,6 +104,21 @@ describe.each(DEMO_SCHOOL_SLUGS)('The invoices of %s', (slug) => {
       expect(assignment.status).toBe(
         deriveAssignmentStatus(inMillimes(assignment.totalAmount), paid),
       );
+    }
+  });
+
+  it('ask for the price of the list of fees, by the month for a monthly fee', () => {
+    const written = demoSchoolOn(slug, '2026-12-23');
+
+    for (const { id, name, recurrence, defaultAmount } of written.of('FeeType')) {
+      const owed = written.of('FeeAssignment').filter(({ feeTypeId }) => feeTypeId === id);
+      const months = recurrence === 'MONTHLY' ? 3 : 1;
+      expect(owed.length, name).toBeGreaterThan(0);
+      for (const { totalAmount } of owed) {
+        expect(inMillimes(totalAmount as Amount), name).toBe(
+          inMillimes(defaultAmount as Amount) * months,
+        );
+      }
     }
   });
 

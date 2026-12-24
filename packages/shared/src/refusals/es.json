@@ -220,5 +220,22 @@
   "EXPENSE_NOT_FOUND": "No se encuentra este gasto. Es posible que se haya eliminado.",
   "PAYMENTS_NOT_CONFIGURED": "El pago en línea aún no está abierto. Contacta con el soporte de Klasso.",
   "PAYMENT_GATEWAY_FAILED": "El banco no responde en este momento. Inténtalo de nuevo dentro de unos minutos.",
-  "DEMO_NO_PAYMENT": "El pago en línea no está abierto en un centro de demostración."
+  "DEMO_NO_PAYMENT": "El pago en línea no está abierto en un centro de demostración.",
+  "FEE_TYPE_NOT_FOUND": "Esta cuota no existe o se ha eliminado.",
+  "FEE_TYPE_ASSIGNED": "Esta cuota ya está asignada: quítala primero o desactívala.",
+  "FEE_TYPE_INVOICED": "Hay familias que ya tienen una factura de esta cuota: ya no se puede eliminar. Desactívala.",
+  "FEE_TYPE_INACTIVE": "Esta cuota está desactivada. Reactívala en el catálogo para asignarla.",
+  "FEE_TARGET_REQUIRED": "Elige una clase o un nivel.",
+  "FEE_NO_STUDENT": "No hay nadie inscrito en lo que has elegido: la cuota no se asigna a nadie.",
+  "FEE_YEAR_MISMATCH": "Esta cuota y esta clase no son del mismo curso escolar.",
+  "FEE_DUE_DATE_TOO_FAR": "El primer plazo debe vencer a menos de un año de hoy.",
+  "FEE_SCHEDULE_TOO_LONG": "Los plazos no pueden extenderse más de un año.",
+  "FEE_AMOUNT_TOO_HIGH": "Este total es demasiado alto. Revisa el importe.",
+  "FEE_ADVANCE_EXCEEDS_AMOUNT": "El anticipo supera el total de la cuota.",
+  "INSTALLMENT_NOT_FOUND": "Este plazo ya no existe. Actualiza la página.",
+  "FEE_ASSIGNMENT_NOT_FOUND": "Esta asignación ya no existe. Actualiza la página.",
+  "FEE_ASSIGNMENT_PAID": "La familia ya ha pagado parte de esta cuota. Modifica mejor su importe.",
+  "FEE_ASSIGNMENT_INVOICED": "La familia tiene una factura de esta cuota. Anúlala primero.",
+  "FEE_AMOUNT_BELOW_INVOICED": "Este importe es inferior a lo ya facturado.",
+  "STUDENT_HAS_OPEN_BALANCE": "Quedan cuotas por pagar. No se ha archivado."
 }

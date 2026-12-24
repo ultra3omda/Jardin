@@ -1,0 +1,90 @@
+'use client';
+
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  invoiceInstalments,
+  remindParents,
+  useFeeWrite,
+  type InvoicedInstalments,
+  type Reminders,
+  type UnpaidInstalment,
+} from '@/lib/api/fees';
+import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useToast } from '@/lib/ui/use-toast';
+
+const LEFT_OUT = ['recentlyReminded', 'withoutParent', 'notDue', 'left'] as const;
+
+interface Props {
+  instalments: UnpaidInstalment[];
+  onDone: (news: string[]) => void;
+  onClose: () => void;
+}
+
+/** Families see an invoice as soon as it exists: this asks first. */
+export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
+  const t = useSchoolTexts('unpaid');
+  const notDone = t('notInvoiced');
+  const { isPending, send } = useSending(invoiceInstalments, notDone);
+  const newsOf = ({ invoices, skipped }: InvoicedInstalments) => [
+    invoices > 0 ? t('invoiced', { count: invoices }) : notDone,
+    ...(skipped > 0 ? [t('alreadyInvoiced', { count: skipped })] : []),
+  ];
+  return (
+    <ConfirmDialog
+      open
+      title={t('invoiceQuestion', { count: instalments.length })}
+      description={t('invoiceText')}
+      confirmLabel={t('invoice')}
+      loading={isPending}
+      onConfirm={() => send(instalments, (answer) => onDone(newsOf(answer)))}
+      onCancel={onClose}
+    />
+  );
+}
+
+/** One message per pupil, however many instalments are late. The answer says who gets none. */
+export function RemindQuestion({ instalments, onDone, onClose }: Props) {
+  const t = useSchoolTexts('unpaid');
+  const notDone = t('notReminded');
+  const { isPending, send } = useSending(remindParents, notDone);
+  const newsOf = ({ sent, withoutPhone, skipped }: Reminders) => [
+    sent > 0 ? t('reminding', { count: sent }) : notDone,
+    ...(withoutPhone > 0 ? [t('withoutPhone', { count: withoutPhone })] : []),
+    ...LEFT_OUT.filter((why) => skipped[why] > 0).map((why) =>
+      t(`skipped.${why}`, { count: skipped[why] }),
+    ),
+  ];
+  return (
+    <ConfirmDialog
+      open
+      title={t('remindQuestion', {
+        count: new Set(instalments.map(({ studentId }) => studentId)).size,
+      })}
+      description={t('remindText')}
+      confirmLabel={t('remind')}
+      loading={isPending}
+      onConfirm={() => send(instalments, (answer) => onDone(newsOf(answer)))}
+      onCancel={onClose}
+    />
+  );
+}
+
+/** After a failure the question stays, to try again. */
+function useSending<Answer>(
+  act: (token: string, installmentIds: string[]) => Promise<Answer>,
+  notDone: string,
+) {
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const { isPending, mutate } = useFeeWrite(act);
+  const send = (instalments: UnpaidInstalment[], onSuccess: (answer: Answer) => void) =>
+    mutate(
+      instalments.map(({ installmentId }) => installmentId),
+      {
+        onSuccess,
+        onError: (error) => toast.error(`${notDone} ${errorMessage(error)}`),
+      },
+    );
+  return { isPending, send };
+}

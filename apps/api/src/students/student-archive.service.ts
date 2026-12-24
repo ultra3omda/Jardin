@@ -3,6 +3,8 @@ import type { Class } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import type { OpenBalanceChoice } from '../billing/fees/dto/open-balance.dto';
+import { settleOpenBalance } from '../billing/fees/leaving-balance';
 import { schoolYearToday } from '../classes/class-lookup';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -20,7 +22,13 @@ export class StudentArchiveService {
     private readonly audit: AuditTrailService,
   ) {}
 
-  async archive(id: string, author: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
+  /** `openBalance` says what becomes of what the pupil owes: refused without it when there is some. */
+  async archive(
+    id: string,
+    author: AuthenticatedUser,
+    meta: RequestMeta = {},
+    openBalance?: OpenBalanceChoice,
+  ): Promise<void> {
     const tenantId = schoolOf(author);
     const present = await this.prisma.student.findFirst({
       where: { id, tenantId, deletedAt: null },
@@ -29,11 +37,12 @@ export class StudentArchiveService {
     if (!present) throw new NotFoundException(STUDENT_NOT_FOUND);
 
     await this.prisma.$transaction(async (tx) => {
+      const owed = await settleOpenBalance(tx, { tenantId, studentId: id, choice: openBalance });
       await tx.student.update({ where: { id }, data: { deletedAt: new Date() } });
       const trace = {
         action: 'student.deleted',
         resource: 'student',
-        metadata: { studentId: id },
+        metadata: { studentId: id, ...(owed && { openBalance, ...owed }) },
       };
       await this.audit.record(trace, author, meta, tx);
     });

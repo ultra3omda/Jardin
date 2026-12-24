@@ -70,6 +70,56 @@ describe('The details of a trace', () => {
     ]);
   });
 
+  it('say what became of a fee, and of what families owe for it', () => {
+    const assigned = {
+      feeTypeId: UNKNOWN,
+      name: 'Scolarité',
+      schoolYear: '2026-2027',
+      classId: CLASS_A,
+      amountPerStudent: 150,
+      advanceAmount: 0,
+      installments: [
+        { dueDate: '2026-10-05', amount: 75.5 },
+        { dueDate: '2026-11-05', amount: 74.5 },
+      ],
+      skipped: 3,
+      assignmentIds: [UNKNOWN],
+    };
+    expect(lines(assigned)).toEqual([
+      ['Classe', 'CP A'],
+      ['Nom', 'Scolarité'],
+      ['Année scolaire', '2026-2027'],
+      ['Montant par élève', '150,000'],
+      ['Avance', '0,000'],
+      [
+        'Échéances',
+        'Échéance : 05/10/2026 ; Montant : 75,500',
+        'Échéance : 05/11/2026 ; Montant : 74,500',
+      ],
+      ['Laissés de côté', '3'],
+    ]);
+
+    expect(lines({ category: 'DIVERS', recurrence: 'MONTHLY', level: 'CP' })).toEqual([
+      ['Niveau', 'CP'],
+      ['Fréquence', 'Chaque mois'],
+      ['Catégorie', 'Divers'],
+    ]);
+    expect(
+      lines({ sent: 12, withoutPhone: 2, skipped: { recentlyReminded: 1, left: 0 }, amount: 640 }),
+    ).toEqual([
+      ['Élèves dont les parents sont relancés', '12'],
+      ['Sans téléphone', '2'],
+      ['Montant', '640,000'],
+      ['Laissés de côté', "Déjà relancés depuis moins d'un jour : 1 ; Partis : 0"],
+    ]);
+    expect(lines({ studentId: PUPIL, openBalance: 'cancel', due: 80, upcoming: 320 })).toEqual([
+      ['Élève', 'Lina Haddad'],
+      ['Ce qui restait à payer', 'Échéances à venir annulées'],
+      ['Déjà dû', '80,000'],
+      ['À venir', '320,000'],
+    ]);
+  });
+
   it('name the languages, the countries and what was chosen in a list', () => {
     expect(
       lines({

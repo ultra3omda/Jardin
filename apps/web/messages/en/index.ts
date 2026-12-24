@@ -19,6 +19,7 @@ import discipline from './discipline.json';
 import errors from './errors.json';
 import evaluations from './evaluations.json';
 import expenses from './expenses.json';
+import fees from './fees.json';
 import fields from './fields.json';
 import health from './health.json';
 import home from './home.json';
@@ -51,6 +52,7 @@ import suppliers from './suppliers.json';
 import teachers from './teachers.json';
 import terms from './terms.json';
 import transport from './transport.json';
+import unpaid from './unpaid.json';
 
 const messages = {
   accounts,
@@ -72,6 +74,7 @@ const messages = {
   errors: { ...errors, codes: refusals },
   evaluations,
   expenses,
+  fees,
   fields,
   health,
   home,
@@ -104,6 +107,7 @@ const messages = {
   teachers,
   terms,
   transport,
+  unpaid,
 };
 
 export default messages;

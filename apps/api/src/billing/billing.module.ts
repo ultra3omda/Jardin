@@ -8,15 +8,14 @@ import { BillingDocumentsService } from './documents/billing-documents.service';
 import { LetterheadService } from './documents/letterhead.service';
 import { SchoolContactController } from './documents/school-contact.controller';
 import { SchoolContactService } from './documents/school-contact.service';
-import { FeesController } from './fees/fees.controller';
-import { FeesService } from './fees/fees.service';
+import { FeesModule } from './fees/fees.module';
 import { InvoiceChangesService } from './invoice-changes.service';
 import { InvoicePaymentsService } from './invoice-payments.service';
 
 /** V8 — Billing: Invoices & Payments. G2 — Référentiel de frais (Fees). */
 @Module({
-  imports: [ClassroomModule, NotificationsModule],
-  controllers: [BillingController, FeesController, SchoolContactController],
+  imports: [ClassroomModule, FeesModule, NotificationsModule],
+  controllers: [BillingController, SchoolContactController],
   providers: [
     BillingDocumentsService,
     BillingService,
@@ -24,7 +23,6 @@ import { InvoicePaymentsService } from './invoice-payments.service';
     InvoicePaymentsService,
     LetterheadService,
     SchoolContactService,
-    FeesService,
   ],
   exports: [BillingService],
 })

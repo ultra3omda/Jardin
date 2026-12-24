@@ -26,7 +26,6 @@ function makeService() {
   const prisma = {
     user: { findMany: vi.fn().mockResolvedValue([PARENT]) },
     notification: { create: vi.fn().mockResolvedValue({}) },
-    feeInstallment: { findFirst: vi.fn().mockResolvedValue(null) },
   };
   const resend = { send: vi.fn().mockResolvedValue({ success: true }) };
   const push = { send: vi.fn().mockResolvedValue({ success: true }) };
@@ -40,7 +39,7 @@ function makeService() {
     pacer,
     new ConfigService(),
   );
-  return { service: new NotificationFanoutService(db, delivery), prisma, resend, push, pacer };
+  return { service: new NotificationFanoutService(delivery), prisma, resend, push, pacer };
 }
 
 describe('NotificationFanoutService', () => {
@@ -110,6 +109,30 @@ describe('NotificationFanoutService', () => {
       },
     ],
     [
+      'what is past due',
+      (to: NotificationFanoutService) =>
+        to.fanoutPaymentReminder('t1', 'u1', {
+          student: 'Lina',
+          studentId: 's1',
+          total: 300,
+          currency: 'TND',
+          dues: [
+            {
+              fee: 'Scolarité',
+              instalment: 'Tranche 2',
+              amount: 300,
+              dueDay: new Date('2026-12-05'),
+            },
+          ],
+        }),
+      {
+        type: 'PAYMENT_REMINDER',
+        title: 'Rappel de paiement',
+        body: expect.stringContaining('Scolarité (Tranche 2), échéance du 5 décembre 2026'),
+        data: { studentId: 's1' },
+      },
+    ],
+    [
       'a visit to the infirmary',
       (to: NotificationFanoutService) => to.fanoutInfirmaryVisit('t1', 'u1', 'Lina', 'SENT_HOME'),
       {
@@ -136,21 +159,8 @@ describe('NotificationFanoutService', () => {
 
   it('never fails what it announces', async () => {
     given.prisma.user.findMany.mockRejectedValue(new Error('connection lost'));
-    given.prisma.feeInstallment.findFirst.mockRejectedValue(new Error('connection lost'));
 
     await expect(given.service.fanoutMessage('t1', 'u1', 'Alice', 'c1')).resolves.toBeUndefined();
-    await expect(
-      given.service.fanoutPaymentReminder('t1', 'u1', 'Rappel', 'i1'),
-    ).resolves.toBeUndefined();
-    expect(listed()).toEqual([]);
-  });
-
-  it('reminds nobody of an instalment of another school', async () => {
-    await given.service.fanoutPaymentReminder('t1', 'u1', 'Rappel', 'i1');
-
-    expect(given.prisma.feeInstallment.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'i1', tenantId: 't1' } }),
-    );
     expect(listed()).toEqual([]);
   });
 });

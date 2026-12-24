@@ -1,0 +1,128 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
+
+import { FormField } from '@/components/crud/form-page';
+import { NotSaved } from '@/components/crud/not-saved';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalActions } from '@/components/ui/modal';
+import { changeFeeAmount, refusalDetail, useFeeWrite, type FeeAssignment } from '@/lib/api/fees';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useToast } from '@/lib/ui/use-toast';
+import { amountToType } from '@/lib/validation/fees-amount';
+import { useFeeResolver } from '@/lib/validation/fees-resolver';
+import {
+  feeTotalSchema,
+  type FeeTotalValues,
+  type TypedFeeTotal,
+} from '@/lib/validation/fees.schemas';
+
+import { YearInText } from '../_components/fee-cells';
+import { InstalmentTable, stateOf } from './instalment-table';
+
+interface Props {
+  assignment: FeeAssignment;
+  onClose: () => void;
+}
+
+/** Another amount for one pupil: a discount, a scholarship, or a mistake put right. */
+export function ChangeAmountWindow({ assignment, onClose }: Props) {
+  const t = useSchoolTexts('fees');
+  const tCommon = useTranslations('common');
+  const { studentName, feeName, schoolYear } = assignment;
+  const { total, save, isPending, problem, failure } = useNewTotal(assignment, onClose);
+  return (
+    <Modal
+      open
+      size="lg"
+      title={t('change.action')}
+      description={
+        <>
+          {t('change.whose', { student: studentName, fee: feeName })}{' '}
+          <YearInText year={schoolYear} />
+        </>
+      }
+      onClose={onClose}
+      dismissible={false}
+    >
+      <form noValidate onSubmit={save} className="space-y-4">
+        <FormField label={t('change.total')} hint={useHint(assignment)} error={problem}>
+          <Input required inputMode="decimal" autoComplete="off" {...total} />
+        </FormField>
+        <Schedule assignment={assignment} />
+        <NotSaved what={t('change.notDone')} error={failure} />
+        <ModalActions>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            {tCommon('cancel')}
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {tCommon(isPending ? 'saving' : 'save')}
+          </Button>
+        </ModalActions>
+      </form>
+    </Modal>
+  );
+}
+
+function useNewTotal({ id, totalAmount }: FeeAssignment, onDone: () => void) {
+  const t = useSchoolTexts('fees');
+  const { money } = useFormats();
+  const locale = useLocale();
+  const toast = useToast();
+  const { register, handleSubmit, formState } = useForm<TypedFeeTotal, unknown, FeeTotalValues>({
+    resolver: useFeeResolver(feeTotalSchema),
+    defaultValues: { totalAmount: amountToType(totalAmount, locale) },
+  });
+  const { mutate, isPending, error } = useFeeWrite(changeFeeAmount);
+  const save = handleSubmit((values) =>
+    mutate(
+      { id, ...values },
+      {
+        onSuccess: () => {
+          toast.success(t('change.done'));
+          onDone();
+        },
+      },
+    ),
+  );
+  const tooLow = refusalDetail<{ invoicedAmount: number }>(error, 'FEE_AMOUNT_BELOW_INVOICED');
+  return {
+    total: register('totalAmount'),
+    save,
+    isPending,
+    problem:
+      formState.errors.totalAmount?.message ??
+      (tooLow && t('change.tooLow', { amount: money(tooLow.invoicedAmount) })),
+    failure: tooLow ? null : error,
+  };
+}
+
+/** What cannot change, and where the difference goes. */
+function useHint({ installments }: FeeAssignment): string {
+  const t = useSchoolTexts('fees');
+  const { money } = useFormats();
+  const invoiced = installments
+    .filter((each) => stateOf(each) !== 'free')
+    .reduce((sum, { amount }) => sum + amount, 0);
+  return invoiced > 0 ? t('change.hintInvoiced', { amount: money(invoiced) }) : t('change.hint');
+}
+
+function Schedule({ assignment: { installments, untrackedAdvance } }: Pick<Props, 'assignment'>) {
+  const t = useSchoolTexts('fees');
+  const { money } = useFormats();
+  return (
+    <>
+      {untrackedAdvance > 0 && (
+        <p className="text-sm">{t('change.advanceOff', { amount: money(untrackedAdvance) })}</p>
+      )}
+      {installments.length > 0 ? (
+        <InstalmentTable label={t('instalments.title')} instalments={installments} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('instalments.none')}</p>
+      )}
+    </>
+  );
+}

@@ -72,7 +72,7 @@ export function feeRows(school: DemoSchool, plans: FeePlan[]): SchoolRows {
       name: plan.name,
       category: plan.category,
       recurrence: plan.recurrence,
-      defaultAmount: totalOf(plan),
+      defaultAmount: priceOf(plan),
       schoolYear: school.clock.schoolYear,
     })),
     FeeAssignment: files.map(({ plan, pupil, bills: owed }) => ({
@@ -96,6 +96,9 @@ const assignmentId = (school: DemoSchool, plan: FeePlan, pupil: DemoPupil): stri
 const amountOf = ({ line }: FeePlan): Prisma.Decimal =>
   new Prisma.Decimal(line.unitPrice).mul(line.quantity);
 const totalOf = (plan: FeePlan): Prisma.Decimal => amountOf(plan).mul(INSTALMENTS);
+/** What the list of fees shows: the price of a month for a monthly fee, else the whole fee. */
+const priceOf = (plan: FeePlan): Prisma.Decimal =>
+  plan.recurrence === 'MONTHLY' ? amountOf(plan) : totalOf(plan);
 const paidOn = (bills: Bill[]): Prisma.Decimal =>
   bills.reduce((sum, { payment }) => sum.add(payment?.amount ?? 0), new Prisma.Decimal(0));
 
