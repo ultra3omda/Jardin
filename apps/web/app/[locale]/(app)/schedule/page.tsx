@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useClasses } from '@/lib/api/classes';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { yearsOf, yearToShow } from '@/lib/school/class-years';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
 
@@ -19,6 +20,7 @@ import { MyWeek } from './my-week';
  * their children, choose a class. One school year at a time, the one in progress first.
  */
 export default function SchedulePage() {
+  const t = useSchoolTexts('schedule');
   const role = useAuthStore((s) => s.user?.role);
   const isOwnWeek = role === 'TEACHER' || role === 'STAFF';
   const currentYear = useCurrentSchoolYear();
@@ -30,10 +32,8 @@ export default function SchedulePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isOwnWeek ? 'Mon emploi du temps' : 'Emploi du temps'}
-        description={
-          isOwnWeek ? 'Vos cours, toutes classes confondues.' : 'La semaine de chaque classe.'
-        }
+        title={t(isOwnWeek ? 'mine' : 'title')}
+        description={t(isOwnWeek ? 'mineIntro' : 'intro')}
         actions={
           classes.length > 0 && <YearSelect years={years} value={year} onChange={setChosenYear} />
         }
@@ -41,7 +41,7 @@ export default function SchedulePage() {
       {isLoading ? (
         <TableSkeleton rows={6} cols={6} />
       ) : isError ? (
-        <ErrorRetry message="Impossible de charger l’emploi du temps." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : isOwnWeek ? (
         <MyWeek schoolYear={year} />
       ) : (

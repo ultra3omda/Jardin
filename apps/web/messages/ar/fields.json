@@ -64,5 +64,10 @@
   "description": "الوصف",
   "place": "المكان",
   "duration": "المدة (بالدقائق)",
-  "dateAndTime": "التاريخ والوقت"
+  "dateAndTime": "التاريخ والوقت",
+  "teacher": "{schoolType, select, kindergarten {المنشّط} other {المعلّم}}",
+  "teachers": "{schoolType, select, kindergarten {المنشّطون} other {المعلّمون}}",
+  "level": "{schoolType, select, kindergarten {الفئة العمرية} other {المستوى}}",
+  "day": "اليوم",
+  "room": "القاعة"
 }

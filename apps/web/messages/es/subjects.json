@@ -26,5 +26,6 @@
   "archivedOnes": "Asignaturas archivadas",
   "archivedText": "Ya no se proponen. Sus notas se conservan y siguen contando en las medias.",
   "restore": "Restaurar",
-  "restored": "Asignatura restaurada."
+  "restored": "Asignatura restaurada.",
+  "complete": "Completar las asignaturas del centro"
 }

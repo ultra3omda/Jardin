@@ -122,3 +122,16 @@ describe('the formats of a page', () => {
     expect(formatsOf('fr', 'Africa/Tunis').ago('2026-12-23T12:00:30.000Z', NOW)).toBe('maintenant');
   });
 });
+
+describe('the days of a week', () => {
+  it.each([
+    ['fr', 'lundi', 'Dimanche'],
+    ['en', 'Monday', 'Sunday'],
+    ['es', 'lunes', 'Domingo'],
+    ['ar', 'الاثنين', 'الأحد'],
+  ] as const)('go from Monday to Sunday in %s', (locale, first, last) => {
+    const { weekday, weekdayTitle } = formatsOf(locale, 'Africa/Tunis');
+
+    expect([weekday(1), weekdayTitle(7)]).toEqual([first, last]);
+  });
+});

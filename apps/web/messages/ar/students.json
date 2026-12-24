@@ -8,5 +8,6 @@
   "searchByName": "ابحث بالاسم أو اللقب…",
   "filterByClass": "{schoolType, select, kindergarten {التصفية حسب المجموعة} other {التصفية حسب القسم}}",
   "allClasses": "{schoolType, select, kindergarten {كل المجموعات} other {كل الأقسام}}",
-  "withoutClass": "{schoolType, select, kindergarten {دون مجموعة} other {دون قسم}}"
+  "withoutClass": "{schoolType, select, kindergarten {دون مجموعة} other {دون قسم}}",
+  "count": "{schoolType, select, kindergarten {{count, plural, zero {لا يوجد أطفال} one {طفل واحد} two {طفلان} few {{count} أطفال} many {{count} طفلًا} other {{count} طفل}}} other {{count, plural, zero {لا يوجد تلاميذ} one {تلميذ واحد} two {تلميذان} few {{count} تلاميذ} many {{count} تلميذًا} other {{count} تلميذ}}}}"
 }

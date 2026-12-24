@@ -1,3 +1,7 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import type { TimeSlot } from '@/lib/api/classes';
 
 type WithTeacher = Pick<TimeSlot, 'teacher'>;
@@ -7,7 +11,8 @@ export const hasLostTeacher = ({ teacher }: WithTeacher): boolean => teacher?.is
 
 /** Who gives a lesson, or that somebody else has to. */
 export function LessonTeacher({ lesson }: { lesson: WithTeacher }) {
-  if (hasLostTeacher(lesson)) return <strong>À réattribuer</strong>;
+  const t = useTranslations('schedule');
+  if (hasLostTeacher(lesson)) return <strong>{t('toReassign')}</strong>;
   const { teacher } = lesson;
   return teacher ? (
     <>

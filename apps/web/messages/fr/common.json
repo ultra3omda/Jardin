@@ -58,5 +58,8 @@
   "clearToSeeAll": "Vérifiez l'orthographe, ou effacez la recherche pour tout revoir.",
   "downloadPdf": "Télécharger le PDF",
   "preparing": "Préparation…",
-  "pdfNotDownloaded": "Le PDF n'est pas téléchargé."
+  "pdfNotDownloaded": "Le PDF n'est pas téléchargé.",
+  "continue": "Continuer",
+  "adding": "Ajout…",
+  "newTab": "(nouvel onglet)"
 }

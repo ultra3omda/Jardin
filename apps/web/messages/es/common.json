@@ -58,5 +58,8 @@
   "clearToSeeAll": "Comprueba la ortografía o borra la búsqueda para volver a verlo todo.",
   "downloadPdf": "Descargar el PDF",
   "preparing": "Preparando…",
-  "pdfNotDownloaded": "El PDF no se ha descargado."
+  "pdfNotDownloaded": "El PDF no se ha descargado.",
+  "continue": "Continuar",
+  "adding": "Añadiendo…",
+  "newTab": "(pestaña nueva)"
 }
