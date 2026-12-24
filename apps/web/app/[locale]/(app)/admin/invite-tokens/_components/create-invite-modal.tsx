@@ -6,9 +6,9 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { CopyLink } from '@/components/admin/copy-link';
-import { SELECT_CLASS } from '@/components/admin/new-school-fields';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { createInviteToken, type CreateInviteTokenResult } from '@/lib/api/admin-invite-tokens';

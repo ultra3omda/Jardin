@@ -1,0 +1,51 @@
+{
+  "school": "School",
+  "director": "Head teacher",
+  "directorEmail": "Head teacher's email address",
+  "directorEmailHint": "The invitation to run the school will be sent there.",
+  "codeIs": "School code: <ltr>{code}</ltr>",
+  "direction": {
+    "title": "School management",
+    "active": "Management in place",
+    "invited": "Invitation pending",
+    "expired": "Invitation expired",
+    "missing": "No head teacher"
+  },
+  "invitation": {
+    "title": "Invitation of the head teacher",
+    "directorLink": "Head teacher's invitation link",
+    "link": "Invitation link",
+    "forThemOnly": "Valid until {day}. Give it to this person only.",
+    "opensSchool": "Valid until {day}. It opens the school: give it to this person only.",
+    "send": "Send the invitation",
+    "sendAgain": "Send the invitation again",
+    "sent": "Invitation sent",
+    "sentTo": "The invitation has been sent to <ltr>{email}</ltr>.",
+    "notSent": "The email was not sent",
+    "passOn": "Pass this link on to <ltr>{email}</ltr> yourself.",
+    "notSentTo": "The invitation email was not sent. Pass this link on to <ltr>{email}</ltr> yourself."
+  },
+  "created": {
+    "title": "The school “{name}” has been created",
+    "text": "It will open as soon as its head teacher answers the invitation.",
+    "another": "Create another school"
+  },
+  "addresses": {
+    "title": "Addresses to pass on",
+    "signIn": "Sign-in page",
+    "app": "Mobile app",
+    "appCode": "The app asks for the school code: <ltr>{code}</ltr>"
+  },
+  "copy": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "refused": "The browser refused to copy: copy the selected text yourself.",
+    "open": "Open",
+    "openNamed": "Open: {label} (new tab)"
+  },
+  "noSchool": {
+    "title": "This page belongs to a school",
+    "text": "Your account is not attached to any school. The school management opens this page, with its own account.",
+    "action": "See the schools"
+  }
+}

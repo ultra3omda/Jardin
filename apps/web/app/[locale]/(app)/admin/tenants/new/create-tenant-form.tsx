@@ -1,18 +1,24 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { EMPTY_SCHOOL, NewSchoolFields, SELECT_CLASS } from '@/components/admin/new-school-fields';
-import { invitationNews, SchoolCreated } from '@/components/admin/school-created';
+import {
+  EMPTY_SCHOOL,
+  isAboutTheCode,
+  NewSchoolFields,
+} from '@/components/admin/new-school-fields';
+import { InvitationNews, SchoolCreated } from '@/components/admin/school-created';
 import { FormField, FormPage, FormSection } from '@/components/crud/form-page';
+import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { createTenant, type CreateTenantResponse } from '@/lib/api/admin-tenants';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { createTenantSchema, type CreateTenantFormValues } from '@/lib/validation/tenant.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const EMPTY: CreateTenantFormValues = {
   ...EMPTY_SCHOOL,
@@ -33,13 +39,20 @@ export function CreateTenantForm() {
   const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
+  const [refusal, setRefusal] = useState<string | null>(null);
   const form = useForm<CreateTenantFormValues>({
-    resolver: zodResolver(createTenantSchema),
+    resolver: useSchemaResolver(createTenantSchema),
     defaultValues: EMPTY,
   });
   const creation = useMutation({
     mutationFn: (values: CreateTenantFormValues) => createTenant(requireToken(accessToken), values),
+    onMutate: () => setRefusal(null),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['admin', 'tenants'] }),
+    onError: (error) => {
+      const message = errorMessage(error);
+      if (isAboutTheCode(error)) form.setError('slug', { message }, { shouldFocus: true });
+      else setRefusal(message);
+    },
   });
 
   if (creation.isSuccess) {
@@ -66,7 +79,7 @@ export function CreateTenantForm() {
         description="Son directeur recevra une invitation pour choisir son mot de passe et l'ouvrir."
         onSubmit={form.handleSubmit((values) => creation.mutate(values))}
         submitting={creation.isPending}
-        error={creation.error && errorMessage(creation.error)}
+        error={refusal}
         submitLabel="Créer l'école"
         cancelHref="/admin/tenants"
       >
@@ -101,12 +114,12 @@ export function CreateTenantForm() {
 function newsOf(
   { tenant, invite, inviteEmailSent }: CreateTenantResponse,
   { adminEmail, sendInviteEmail }: CreateTenantFormValues,
-): string {
+): ReactNode {
   if (!invite) {
     return `L'adresse ${tenant.customDomain} est en cours de création. L'invitation partira à ${adminEmail} dès qu'elle fonctionnera.`;
   }
   if (!sendInviteEmail) {
     return `Transmettez ce lien à ${adminEmail} : aucun e-mail n'a été envoyé.`;
   }
-  return invitationNews(adminEmail, inviteEmailSent);
+  return <InvitationNews email={adminEmail} emailSent={inviteEmailSent} />;
 }

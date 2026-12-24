@@ -29,7 +29,9 @@ import parents from './parents.json';
 import promotion from './promotion.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
+import sales from './sales.json';
 import schedule from './schedule.json';
+import schools from './schools.json';
 import security from './security.json';
 import students from './students.json';
 import subjects from './subjects.json';
@@ -69,7 +71,9 @@ const messages = {
   promotion,
   reportCards,
   rollCall,
+  sales,
   schedule,
+  schools,
   security,
   students,
   subjects,

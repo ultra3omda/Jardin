@@ -1,20 +1,22 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { CopyLink } from '@/components/admin/copy-link';
+import { ltr } from '@/components/admin/left-to-right';
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import type { SentInvite } from '@/lib/api/admin-tenants';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { formatEventDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-const schema = z.object({ email: z.string().trim().email('Adresse e-mail invalide') });
+const schema = z.object({ email: z.string().trim().min(1).email().max(254) });
 
 interface InviteDirectorDialogProps {
   title: string;
@@ -36,9 +38,11 @@ export function InviteDirectorDialog({
   onSent,
   onClose,
 }: InviteDirectorDialogProps) {
+  const t = useTranslations('schools');
+  const tCommon = useTranslations('common');
   const errorMessage = useErrorMessage();
   const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    resolver: useSchemaResolver(schema),
     defaultValues: { email: email ?? '' },
   });
   const sending = useMutation({ mutationFn: send, onSuccess: onSent });
@@ -51,7 +55,7 @@ export function InviteDirectorDialog({
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => sending.mutate(values.email))}
       >
-        <FormField label="Adresse e-mail du directeur" error={form.formState.errors.email?.message}>
+        <FormField label={t('directorEmail')} error={form.formState.errors.email?.message}>
           <Input type="email" dir="ltr" autoComplete="off" required {...form.register('email')} />
         </FormField>
         {sending.error && (
@@ -61,10 +65,10 @@ export function InviteDirectorDialog({
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={sending.isPending}>
-            {sending.isPending ? 'Envoi en cours…' : "Envoyer l'invitation"}
+            {sending.isPending ? tCommon('sending') : t('invitation.send')}
           </Button>
         </ModalActions>
       </form>
@@ -73,26 +77,25 @@ export function InviteDirectorDialog({
 }
 
 function InvitationSent({ invite, onClose }: { invite: SentInvite; onClose: () => void }) {
-  const lastDay = formatEventDay(invite.expiresAt);
+  const t = useTranslations('schools.invitation');
+  const tCommon = useTranslations('common');
+  const { dayOf } = useFormats();
+  const { emailSent, invitedEmail: email } = invite;
   return (
     <Modal
       open
-      title={invite.emailSent ? 'Invitation envoyée' : "L'e-mail n'est pas parti"}
-      description={
-        invite.emailSent
-          ? `L'invitation est partie à ${invite.invitedEmail}.`
-          : `Transmettez vous-même ce lien à ${invite.invitedEmail}.`
-      }
+      title={t(emailSent ? 'sent' : 'notSent')}
+      description={t.rich(emailSent ? 'sentTo' : 'passOn', { email, ltr })}
       onClose={onClose}
     >
       <CopyLink
-        label="Lien d'invitation"
+        label={t('link')}
         url={invite.url}
-        note={`Valable jusqu'au ${lastDay}. Il ouvre l'établissement : ne le donnez qu'à cette personne.`}
+        note={t('opensSchool', { day: dayOf(invite.expiresAt) })}
       />
       <ModalActions>
         <Button type="button" onClick={onClose}>
-          Fermer
+          {tCommon('close')}
         </Button>
       </ModalActions>
     </Modal>

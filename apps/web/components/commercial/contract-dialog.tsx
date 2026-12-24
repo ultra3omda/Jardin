@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import {
@@ -30,6 +31,8 @@ interface ContractDialogProps {
 
 /** Reads the last contract of a school, and receives the one that was just signed. */
 export function ContractDialog({ organization, onClose }: ContractDialogProps) {
+  const t = useTranslations('sales.contract');
+  const tCommon = useTranslations('common');
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -44,7 +47,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['commercial'] });
-      toast.success(`Contrat de ${organization.name} enregistré.`);
+      toast.success(t('saved', { name: organization.name }));
       onClose();
     },
     onError: (error) => setProblem(errorMessage(error)),
@@ -53,7 +56,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
   function submit(event: FormEvent) {
     event.preventDefault();
     const found = contractProblem(draft);
-    setProblem(found);
+    setProblem(found && t(`problems.${found}`));
     if (!found && draft.file) saving.mutate(draft.file);
   }
 
@@ -62,7 +65,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
     <Modal
       open
       size="lg"
-      title={isFirst ? `Contrat de ${organization.name}` : `Contrats de ${organization.name}`}
+      title={t(isFirst ? 'firstOf' : 'allOf', { name: organization.name })}
       onClose={onClose}
       dismissible={isBlank(draft) && !saving.isPending}
     >
@@ -76,10 +79,10 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={saving.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={saving.isPending}>
-            {saving.isPending ? 'Envoi en cours…' : 'Enregistrer le contrat'}
+            {saving.isPending ? tCommon('sending') : t('save')}
           </Button>
         </ModalActions>
       </form>
@@ -88,6 +91,8 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
 }
 
 function LastContract({ organizationId }: { organizationId: string }) {
+  const t = useTranslations('sales.contract');
+  const tCommon = useTranslations('common');
   const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const { data, error } = useQuery({
@@ -99,7 +104,7 @@ function LastContract({ organizationId }: { organizationId: string }) {
 
   return (
     <div className="mb-6 rounded-md bg-muted px-4 py-3 text-sm">
-      <p className="text-muted-foreground">Dernier contrat enregistré</p>
+      <p className="text-muted-foreground">{t('last')}</p>
       {data ? (
         <a
           href={data.url}
@@ -107,12 +112,12 @@ function LastContract({ organizationId }: { organizationId: string }) {
           rel="noreferrer"
           className="inline-flex items-center gap-2 break-all font-medium text-primary hover:underline"
         >
-          {data.fileName}
+          <bdi>{data.fileName}</bdi>
           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="sr-only">(nouvel onglet)</span>
+          <span className="sr-only">{tCommon('newTab')}</span>
         </a>
       ) : (
-        <p>{error ? errorMessage(error) : 'Recherche du fichier…'}</p>
+        <p>{error ? errorMessage(error) : t('searching')}</p>
       )}
     </div>
   );

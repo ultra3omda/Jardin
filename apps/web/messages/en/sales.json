@@ -1,0 +1,60 @@
+{
+  "title": "Organisations",
+  "intro": "The schools you have registered, their head teachers and their contracts.",
+  "new": "New organisation",
+  "notLoaded": "The organisations could not be loaded.",
+  "none": "No organisations",
+  "noneText": "The schools you register will appear here.",
+  "state": "Status",
+  "states": {
+    "PENDING_ONBOARDING": "Not open yet",
+    "ACTIVE": "Open",
+    "SUSPENDED": "Suspended"
+  },
+  "checkAddress": "Check the address of the head teacher of {name}. The link sent earlier will stop working.",
+  "contracts": "Contracts",
+  "contract": {
+    "add": "Add a contract",
+    "firstOf": "Contract with {name}",
+    "allOf": "Contracts with {name}",
+    "saved": "The contract with {name} has been saved.",
+    "save": "Save the contract",
+    "last": "Last contract saved",
+    "searching": "Looking for the file…",
+    "signed": "Signed contract",
+    "signedPdf": "Signed contract (PDF)",
+    "later": "Not signed yet? Leave this part empty: you can add it from the list of your organisations.",
+    "signedOn": "Date of signature",
+    "reference": "Reference (optional)",
+    "chooseFile": "Choose the file",
+    "changeFile": "Change the file",
+    "noFile": "No file chosen",
+    "problems": {
+      "noFile": "Choose the contract file.",
+      "notPdf": "The contract must be a PDF file.",
+      "noDates": "Enter the date of signature and the start date of the contract.",
+      "endsBeforeStart": "The contract ends before it starts.",
+      "halfFilled": "Choose the contract file, or clear this part: you can add the contract later."
+    },
+    "end": "End (optional)",
+    "notes": "Notes (optional)"
+  },
+  "create": {
+    "intro": "Register the school and invite its head teacher, who will choose a password and open it.",
+    "submit": "Create the organisation",
+    "seeAll": "See my organisations"
+  },
+  "agents": {
+    "title": "Sales agents",
+    "intro": "A sales agent registers schools, invites their head teachers and saves their contracts, but cannot see any of the schools' data.",
+    "accounts": "Existing accounts",
+    "notLoaded": "The sales agents could not be loaded.",
+    "none": "No sales agents",
+    "noneText": "Create the first account with the form above.",
+    "closeNamed": "Deactivate {name}",
+    "closeText": "This person will be signed out and will no longer be able to sign in. The schools they registered and their contracts are kept.",
+    "passwordHint": "At least {min} characters. No email is sent: pass it on yourself.",
+    "created": "{name}'s account has been created.",
+    "create": "Create the sales agent"
+  }
+}

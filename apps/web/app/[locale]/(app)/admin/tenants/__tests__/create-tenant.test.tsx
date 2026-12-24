@@ -24,12 +24,15 @@ const created = (overrides: Partial<CreateTenantResponse> = {}): CreateTenantRes
   ...overrides,
 });
 
-const TYPED: [label: RegExp, value: string][] = [
-  [/Nom de l'école/, 'École des Oliviers'],
-  [/Identifiant/, 'oliviers'],
-  [/Prénom/, 'Lina'],
-  [/^Nom(?! de l'école)/, 'Trabelsi'],
-  [/Adresse e-mail/, 'lina@ecole.example'],
+const NAME = "Nom de l'établissement";
+const CODE = "Code de l'établissement";
+
+const TYPED: [label: string, value: string][] = [
+  [NAME, 'École des Oliviers'],
+  [CODE, 'oliviers'],
+  ['Prénom', 'Lina'],
+  ['Nom', 'Trabelsi'],
+  ['E-mail', 'lina@ecole.example'],
 ];
 
 async function createSchool(answer: () => unknown, emailIt = true) {
@@ -74,7 +77,7 @@ describe('Creating a school', () => {
 
     await user.click(screen.getByRole('button', { name: 'Créer une autre école' }));
     expect(await title('Nouvelle école')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Nom de l'école/)).toHaveValue('');
+    expect(screen.getByLabelText(NAME)).toHaveValue('');
   });
 
   it('asks to pass the link on when the e-mail did not leave', async () => {
@@ -111,12 +114,22 @@ describe('Creating a school', () => {
     );
   });
 
-  it('says why the school was refused, and keeps what was typed', async () => {
+  it('says under the code that it is taken, and keeps what was typed', async () => {
     await createSchool(() => refuseWith(409, 'SLUG_TAKEN', 'Le slug "oliviers" est déjà utilisé.'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.',
+    const sentence = 'Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.';
+    expect(await screen.findByRole('alert')).toHaveTextContent(sentence);
+    expect(screen.getByLabelText(CODE)).toHaveAccessibleDescription(
+      expect.stringContaining(sentence),
     );
-    expect(screen.getByLabelText(/Nom de l'école/)).toHaveValue('École des Oliviers');
+    expect(screen.getByLabelText(CODE)).toHaveFocus();
+    expect(screen.getByLabelText(NAME)).toHaveValue('École des Oliviers');
+  });
+
+  it('says at the end of the form what is not about one field', async () => {
+    await createSchool(() => refuseWith(503, 'DATABASE_UNAVAILABLE'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/momentanément indisponible/);
+    expect(screen.getByLabelText(CODE)).not.toHaveAccessibleDescription(/indisponible/);
   });
 });

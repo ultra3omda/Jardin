@@ -100,6 +100,35 @@ describe('The sales agents', () => {
     );
   });
 
+  it('says how the account was closed, as for the other accounts', async () => {
+    const { user } = await openPage();
+
+    await user.click(screen.getByRole('button', { name: 'Désactiver Sami Gharbi' }));
+    await user.click(screen.getByRole('button', { name: 'Désactiver' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+        'Le compte de Sami Gharbi est désactivé.',
+      ]),
+    );
+  });
+
+  it('asks for a password as long as the server does', async () => {
+    const { sent, user } = await openPage();
+    fireEvent.change(screen.getByLabelText('Mot de passe temporaire'), {
+      target: { value: LONG_ENOUGH.slice(1) },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Créer le commercial' }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Mot de passe temporaire')).toHaveAccessibleDescription(
+        expect.stringContaining('Écrivez au moins 12 caractères.'),
+      ),
+    );
+    expect(writesOf(sent)).toEqual([]);
+  });
+
   it('says in words why a new one was refused', async () => {
     const { user } = await openPage({
       [`POST ${AGENTS}`]: () => refuseWith(409, 'ACCOUNT_DEACTIVATED'),
@@ -107,7 +136,7 @@ describe('The sales agents', () => {
     for (const [label, value] of [
       ['Prénom', 'Rim'],
       ['Nom', 'Gharbi'],
-      ['Adresse e-mail', 'rim@agents.example'],
+      ['E-mail', 'rim@agents.example'],
       ['Mot de passe temporaire', LONG_ENOUGH],
     ] as const) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });

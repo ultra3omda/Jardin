@@ -1,7 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -13,12 +13,16 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
-import { createStaffSchema } from '@/lib/validation/staff.schemas';
+import { NEW_PASSWORD_MIN } from '@/lib/validation/auth.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-const PASSWORD_MIN = 12;
+const name = z.string().trim().min(1).max(100);
 
-const schema = createStaffSchema.extend({
-  password: z.string().min(PASSWORD_MIN, `${PASSWORD_MIN} caractères au moins`).max(128),
+const schema = z.object({
+  firstName: name,
+  lastName: name,
+  email: z.string().trim().min(1).email().max(254),
+  password: z.string().min(1).min(NEW_PASSWORD_MIN).max(128),
 });
 
 type NewAgent = z.infer<typeof schema>;
@@ -26,19 +30,23 @@ type NewAgent = z.infer<typeof schema>;
 const EMPTY: NewAgent = { firstName: '', lastName: '', email: '', password: '' };
 
 export function NewAgentForm() {
+  const t = useTranslations('sales.agents');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  const tAccounts = useTranslations('accounts');
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset, formState } = useForm<NewAgent>({
-    resolver: zodResolver(schema),
+    resolver: useSchemaResolver(schema),
     defaultValues: EMPTY,
   });
   const creation = useMutation({
     mutationFn: (values: NewAgent) => createAgent(requireToken(accessToken), values),
     onSuccess: ({ firstName, lastName }) => {
       reset(EMPTY);
-      toast.success(`Compte de ${firstName} ${lastName} créé.`);
+      toast.success(t('created', { name: `${firstName} ${lastName}` }));
     },
     // Even refused: the address may belong to an agent whose account was closed.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['commercial', 'agents'] }),
@@ -51,18 +59,18 @@ export function NewAgentForm() {
       className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-6 sm:grid-cols-2"
       onSubmit={handleSubmit((values) => creation.mutate(values))}
     >
-      <FormField label="Prénom" error={errors.firstName?.message}>
+      <FormField label={tFields('firstName')} error={errors.firstName?.message}>
         <Input {...register('firstName')} autoComplete="off" required />
       </FormField>
-      <FormField label="Nom" error={errors.lastName?.message}>
+      <FormField label={tFields('lastName')} error={errors.lastName?.message}>
         <Input {...register('lastName')} autoComplete="off" required />
       </FormField>
-      <FormField label="Adresse e-mail" error={errors.email?.message}>
+      <FormField label={tFields('email')} error={errors.email?.message}>
         <Input {...register('email')} type="email" dir="ltr" autoComplete="off" required />
       </FormField>
       <FormField
-        label="Mot de passe temporaire"
-        hint={`${PASSWORD_MIN} caractères au moins. Aucun e-mail ne part : communiquez-le vous-même.`}
+        label={tAccounts('password')}
+        hint={t('passwordHint', { min: NEW_PASSWORD_MIN })}
         error={errors.password?.message}
       >
         <Input {...register('password')} type="password" autoComplete="new-password" required />
@@ -74,7 +82,7 @@ export function NewAgentForm() {
       )}
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" disabled={creation.isPending}>
-          {creation.isPending ? 'Création en cours…' : 'Créer le commercial'}
+          {creation.isPending ? tCommon('pleaseWait') : t('create')}
         </Button>
       </div>
     </form>

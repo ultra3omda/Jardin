@@ -1,7 +1,8 @@
 'use client';
 
 import { Check, Copy, ExternalLink } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,13 +13,15 @@ const COPIED_SHOWN_MS = 3000;
 interface CopyLinkProps {
   label: string;
   url: string;
-  note?: string;
+  note?: ReactNode;
   /** For a page worth a visit, not for a link that belongs to somebody else. */
   canOpen?: boolean;
 }
 
 /** An address to pass on: shown, copied in one press, and opened when it makes sense. */
 export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
+  const t = useTranslations('schools.copy');
+  const tCommon = useTranslations('common');
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
@@ -41,8 +44,8 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
   }
 
   const isCopied = state === 'copied';
-  const hint =
-    state === 'refused' ? 'Copie refusée par le navigateur : copiez la sélection.' : note;
+  const action = isCopied ? t('copied') : t('copy');
+  const hint = state === 'refused' ? t('refused') : note;
   return (
     <div>
       <label htmlFor={id} className="text-sm font-medium">
@@ -59,21 +62,27 @@ export function CopyLink({ label, url, note, canOpen = false }: CopyLinkProps) {
           onFocus={(event) => event.target.select()}
           className="min-w-0 flex-1 basis-56 bg-muted"
         />
-        <Button type="button" variant="outline" onClick={() => void copy()}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={tCommon('labelled', { label: action, value: label })}
+          onClick={() => void copy()}
+        >
           {isCopied ? (
             <Check className="me-2 h-4 w-4 text-emerald-700" aria-hidden="true" />
           ) : (
             <Copy className="me-2 h-4 w-4" aria-hidden="true" />
           )}
-          <span aria-live="polite">{isCopied ? 'Copié' : 'Copier'}</span>
-          <span className="sr-only"> : {label}</span>
+          {action}
         </Button>
+        <span role="status" className="sr-only">
+          {state !== 'idle' && t(state)}
+        </span>
         {canOpen && (
           <Button asChild variant="outline">
-            <a href={url} target="_blank" rel="noreferrer">
+            <a href={url} target="_blank" rel="noreferrer" aria-label={t('openNamed', { label })}>
               <ExternalLink className="me-2 h-4 w-4" aria-hidden="true" />
-              Ouvrir
-              <span className="sr-only"> : {label} (nouvel onglet)</span>
+              {t('open')}
             </a>
           </Button>
         )}

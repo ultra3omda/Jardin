@@ -1,12 +1,16 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { EMPTY_SCHOOL, NewSchoolFields } from '@/components/admin/new-school-fields';
-import { invitationNews, SchoolCreated } from '@/components/admin/school-created';
+import {
+  EMPTY_SCHOOL,
+  isAboutTheCode,
+  NewSchoolFields,
+} from '@/components/admin/new-school-fields';
+import { InvitationNews, SchoolCreated } from '@/components/admin/school-created';
 import {
   contractProblem,
   isBlank,
@@ -22,18 +26,17 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { newSchoolSchema, type NewSchoolValues } from '@/lib/validation/tenant.schemas';
-
-const MISSING_FILE =
-  'Choisissez le fichier du contrat, ou videz cette partie : vous pourrez ajouter le contrat plus tard.';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export function CreateOrganizationForm() {
+  const t = useTranslations('sales');
   const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [contract, setContract] = useState<ContractDraft>(NO_CONTRACT);
   const [problem, setProblem] = useState<string | null>(null);
   const form = useForm<NewSchoolValues>({
-    resolver: zodResolver(newSchoolSchema),
+    resolver: useSchemaResolver(newSchoolSchema),
     defaultValues: EMPTY_SCHOOL,
   });
 
@@ -44,14 +47,18 @@ export function CreateOrganizationForm() {
       return createOrganization(token, { ...school, ...(sent && { contract: sent }) });
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['commercial'] }),
-    onError: (error) => setProblem(errorMessage(error)),
+    onError: (error) => {
+      const message = errorMessage(error);
+      if (isAboutTheCode(error)) form.setError('slug', { message }, { shouldFocus: true });
+      else setProblem(message);
+    },
   });
   useUnsavedChanges(!creation.isSuccess && (form.formState.isDirty || !isBlank(contract)));
 
   function submit(school: NewSchoolValues) {
     const isLeftOut = isBlank(contract);
-    const found = isLeftOut ? null : contract.file ? contractProblem(contract) : MISSING_FILE;
-    setProblem(found);
+    const found = isLeftOut ? null : contract.file ? contractProblem(contract) : 'halfFilled';
+    setProblem(found && t(`contract.problems.${found}`));
     if (!found) creation.mutate(school);
   }
 
@@ -61,8 +68,8 @@ export function CreateOrganizationForm() {
       <SchoolCreated
         school={organization}
         invite={invite}
-        news={invitationNews(creation.variables.adminEmail, inviteEmailSent)}
-        next={{ label: 'Voir mes organisations', href: '/commercial' }}
+        news={<InvitationNews email={creation.variables.adminEmail} emailSent={inviteEmailSent} />}
+        next={{ label: t('create.seeAll'), href: '/commercial' }}
         onCreateAnother={() => {
           form.reset(EMPTY_SCHOOL);
           setContract(NO_CONTRACT);
@@ -75,20 +82,17 @@ export function CreateOrganizationForm() {
   return (
     <FormProvider {...form}>
       <FormPage
-        title="Nouvelle organisation"
-        description="Inscrivez l'école et invitez son directeur : il choisira son mot de passe et l'ouvrira."
+        title={t('new')}
+        description={t('create.intro')}
         onSubmit={form.handleSubmit(submit)}
         submitting={creation.isPending}
         error={problem}
-        submitLabel="Créer l'organisation"
+        submitLabel={t('create.submit')}
         cancelHref="/commercial"
       >
         <NewSchoolFields />
-        <FormSection legend="Contrat signé" optional>
-          <p className="text-sm text-muted-foreground">
-            Pas encore signé ? Laissez cette partie vide : vous l&apos;ajouterez depuis la liste de
-            vos organisations.
-          </p>
+        <FormSection legend={t('contract.signed')} optional>
+          <p className="text-sm text-muted-foreground">{t('contract.later')}</p>
           <ContractFields draft={contract} onChange={setContract} />
         </FormSection>
       </FormPage>
