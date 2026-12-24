@@ -48,11 +48,20 @@ export const fr: NoticeCatalogue = {
     body: `Une nouvelle facture d'un montant de ${format.money(amount, currency)} a été émise pour ${student}.`,
     action: 'Voir la facture',
   }),
-  'payment-reminder': (due, format) => ({
-    title: 'Rappel de paiement',
-    body: `${due.fee} (${due.instalment}) pour ${due.student} : ${format.money(due.amount, due.currency)}, à régler pour le ${format.day(due.dueDay)}.`,
-    action: 'Voir mes factures',
-  }),
+  'payment-reminder': ({ student, total, currency, dues }, format) => {
+    const title = 'Rappel de paiement';
+    const left = `Il reste ${format.money(total, currency)} à régler pour ${student}.`;
+    const details = dues.map(({ fee, instalment, amount, dueDay }) => {
+      const money = dues.length > 1 ? ` : ${format.money(amount, currency)}` : '';
+      return `${fee} (${instalment})${money}, échéance du ${format.day(dueDay)}.`;
+    });
+    return {
+      title,
+      body: [left, ...details].join(' '),
+      action: 'Voir mes factures',
+      discreet: { title, body: left },
+    };
+  },
   observation: ({ title }) => ({
     title: 'Nouvelle observation',
     body: title,

@@ -11,6 +11,7 @@ import {
   InstallmentIdsDto,
   InvoicedInstallmentsDto,
   ListUnpaidQueryDto,
+  RemindersDto,
   UnpaidInstallmentDto,
 } from './dto/unpaid.dto';
 import { InstalmentInvoicesService } from './instalment-invoices.service';
@@ -62,8 +63,18 @@ export class UnpaidController {
   }
 
   @Post('unpaid/remind')
-  @ApiOperation({ summary: 'Relance notif + SMS pour les échéances impayées' })
-  remind(@CurrentUser() user: AuthenticatedUser, @Body() dto: InstallmentIdsDto) {
-    return this.reminders.remindUnpaid(user.tenantId!, dto.installmentIds);
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Remind the parents of what is past due',
+    description:
+      'One message per parent and pupil, sent after the answer, not twice within a day. What was not invoiced is invoiced first.',
+  })
+  @ApiOkResponse({ type: RemindersDto })
+  remind(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: InstallmentIdsDto,
+    @Req() req: Request,
+  ): Promise<RemindersDto> {
+    return this.reminders.remind(user, dto.installmentIds, getRequestMeta(req));
   }
 }

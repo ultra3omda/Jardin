@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { FeeAssignmentStatus, Prisma } from '@prisma/client';
+import { FeeAssignmentStatus } from '@prisma/client';
 
 import { FamilyNoticesService } from '../../attendance/classroom/family-notices.service';
 import { schoolOf } from '../../attendance/classroom/school-checks';
@@ -10,11 +10,14 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { NotificationFanoutService } from '../../notifications/notification-fanout.service';
 import type { InvoicedInstallmentsDto } from './dto/unpaid.dto';
 import { holdAssignments } from './held-assignments';
-import { type InvoicedPupil, invoiceInstalments } from './invoice-instalments';
+import {
+  amountOf,
+  FEE_CURRENCY,
+  invoicedEvent,
+  type InvoicedPupil,
+  invoiceInstalments,
+} from './invoice-instalments';
 import { LONG_WRITE } from './long-write';
-
-const sumOf = (invoiced: readonly InvoicedPupil[]): number =>
-  invoiced.reduce((sum, { amount }) => sum.add(amount), new Prisma.Decimal(0)).toNumber();
 
 /** G2 — Turns instalments into invoices, which the families see in their app and pay. */
 @Injectable()
@@ -64,7 +67,7 @@ export class InstalmentInvoicesService {
     return {
       invoices: invoiced.length,
       installments,
-      amount: sumOf(invoiced),
+      amount: amountOf(invoiced),
       skipped: new Set(installmentIds).size - installments,
     };
   }
@@ -82,15 +85,7 @@ export class InstalmentInvoicesService {
         installments: { some: { id: { in: [...wanted] } } },
       });
       const written = await invoiceInstalments(tx, tenantId, held, wanted);
-      if (written.length > 0) {
-        const metadata = {
-          invoiceIds: written.map(({ invoiceId }) => invoiceId),
-          installmentIds: written.flatMap((pupil) => pupil.installmentIds),
-          amount: sumOf(written),
-        };
-        const event = { action: 'fee.invoiced', resource: 'fee_installment', metadata };
-        await this.audit.record(event, user, meta, tx);
-      }
+      if (written.length > 0) await this.audit.record(invoicedEvent(written), user, meta, tx);
       return written;
     }, LONG_WRITE);
     this.tellParents(tenantId, invoiced);
@@ -98,16 +93,22 @@ export class InstalmentInvoicesService {
   }
 
   private tellParents(tenantId: string, invoiced: readonly InvoicedPupil[]): void {
-    const amounts = new Map(
-      invoiced
-        .filter(({ isCurrent }) => isCurrent)
-        .map(({ studentId, amount }) => [studentId, amount.toNumber()]),
-    );
+    const current = invoiced.filter(({ isCurrent }) => isCurrent);
+    const byPupil = new Map(current.map((invoice) => [invoice.studentId, invoice]));
     this.families.schedule(
       tenantId,
-      [...amounts.keys()],
-      ({ parentUserId, studentId, studentName }) =>
-        this.fanout.fanoutInvoice(tenantId, parentUserId, studentName, amounts.get(studentId)!),
+      [...byPupil.keys()],
+      ({ parentUserId, studentId, studentName }) => {
+        const { amount, invoiceId } = byPupil.get(studentId)!;
+        return this.fanout.fanoutInvoice(
+          tenantId,
+          parentUserId,
+          studentName,
+          amount.toNumber(),
+          FEE_CURRENCY,
+          invoiceId,
+        );
+      },
     );
   }
 }

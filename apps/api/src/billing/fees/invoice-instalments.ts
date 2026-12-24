@@ -1,6 +1,7 @@
 import type { Locale } from '@ecole-saas/shared';
 import { Prisma } from '@prisma/client';
 
+import type { AuditEvent } from '../../common/audit/audit-trail.service';
 import { groupBy } from '../../imports/educakids/group-by';
 import { createInvoice } from '../invoice-writer';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
@@ -18,6 +19,23 @@ interface Line {
   assignment: HeldAssignment;
   instalment: HeldInstalment;
 }
+
+export const amountOf = (invoiced: readonly InvoicedPupil[]): number =>
+  invoiced.reduce((sum, { amount }) => sum.add(amount), new Prisma.Decimal(0)).toNumber();
+
+/** What the journal of the school keeps of these invoices. */
+export const invoicedEvent = (invoiced: readonly InvoicedPupil[]): AuditEvent => ({
+  action: 'fee.invoiced',
+  resource: 'fee_installment',
+  metadata: {
+    invoiceIds: invoiced.map(({ invoiceId }) => invoiceId),
+    installmentIds: invoiced.flatMap(({ installmentIds }) => installmentIds),
+    amount: amountOf(invoiced),
+  },
+});
+
+/** Schools bill in dinars: a fee has no currency of its own. */
+export const FEE_CURRENCY = 'TND';
 
 /** Beyond this, a title only says the first and the last instalment. */
 const LONGEST_LIST = 3;
@@ -68,6 +86,7 @@ async function invoicePupil(
   const invoice = await createInvoice(tx, {
     tenantId,
     studentId,
+    currency: FEE_CURRENCY,
     feeTypeId: isOneFee ? feeTypeId : null,
     title: titleOf(lines, locale),
     dueDate: lines.at(-1)!.instalment.dueDate,

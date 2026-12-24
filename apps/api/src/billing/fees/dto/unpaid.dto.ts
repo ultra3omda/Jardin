@@ -70,3 +70,20 @@ export class InvoicedInstallmentsDto {
   @ApiProperty({ description: 'Already invoiced, paid or taken back in the meantime' })
   skipped!: number;
 }
+
+export class SkippedPupilsDto {
+  @ApiProperty({ description: 'Nothing chosen is past due and still owed' }) notDue!: number;
+  @ApiProperty({ description: 'Reminded less than a day ago' }) recentlyReminded!: number;
+  @ApiProperty({ description: 'No parent has an account' }) withoutParent!: number;
+  @ApiProperty({ description: 'No longer at the school' }) left!: number;
+}
+
+/** Counted in pupils: their parents get one message for each of them. */
+export class RemindersDto {
+  @ApiProperty({ description: 'Pupils whose parents are being written to, after the answer' })
+  sent!: number;
+  @ApiProperty({ description: 'Of these, those whose parents left no phone number: no SMS' })
+  withoutPhone!: number;
+  @ApiProperty({ type: SkippedPupilsDto, description: 'Pupils nobody is written to about' })
+  skipped!: SkippedPupilsDto;
+}
