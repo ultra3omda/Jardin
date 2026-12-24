@@ -34,6 +34,7 @@ $C logs --since 15m api web postgres
 | **Photo, logo ou export refusé (`503`)** | Variables `R2_*` de `app.env`, jeton encore valide chez Cloudflare                                                                            |
 | **Paiement : `PLAN_NOT_FOUND`**          | Les formules d'abonnement ne sont pas en base : `gh workflow run seed-demo.yml`                                                               |
 | **Paiement : `NO_STUDENTS_TO_BILL`**     | L'école n'a aucun élève actif : normal, la facturation est par élève                                                                          |
+| **Paiement : `PAYMENTS_NOT_CONFIGURED`** | Les variables `CLICTOPAY_*` de `app.env` : il faut les trois. Sans la banque, en préprod : `ALLOW_MOCK_PAYMENTS=true`                         |
 | **Paiement qui reste `PENDING`**         | Adresse de retour enregistrée chez la banque ? voir [clictopay-production-activation.md](clictopay-production-activation.md)                  |
 | **`<école>.klasso.tn` ne répond pas**    | Normal, non activé : utiliser `klasso.tn/t/<école>/login`                                                                                     |
 
