@@ -76,7 +76,7 @@ it('says for which child each invoice is, and what was received, in Arabic', asy
   });
 
   expectArabic(screen, 'لينا بن علي', 'آدم بن علي', 'ملغاة', 'مدفوعة جزئيًا', 'متأخرة');
-  expectArabic(screen, 'الدفعات المقبوضة', 'نقدًا', 'شيك');
+  expectArabic(screen, 'الدفوعات المقبوضة', 'نقدًا', 'شيك');
   // Half past eleven in Greenwich is the next day at the school.
   expectArabic(screen, '12‏/01‏/2027', '15‏/01‏/2027');
 });
