@@ -10,5 +10,21 @@
     "409": "Esta acción entra en conflicto con datos existentes. Vuelve a abrir la pantalla e inténtalo de nuevo.",
     "413": "Este archivo es demasiado grande.",
     "429": "Demasiados intentos. Espera un minuto y vuelve a intentarlo."
+  },
+  "codes": {
+    "INVOICE_NOT_FOUND": "No se encuentra esta factura.",
+    "INVOICE_CANCELLED": "Esta factura está anulada: ya no puede cambiar.",
+    "INVOICE_ALREADY_PAID": "Esta factura ya está pagada.",
+    "INVOICE_AMOUNT_TOO_HIGH": "El total de una factura no puede llegar a 10 millones de dinares.",
+    "NOT_YOUR_INVOICE": "Esta factura no es de ninguno de tus hijos.",
+    "PAYMENT_EXCEEDS_BALANCE": "Este importe supera lo que queda por pagar en esta factura.",
+    "DUPLICATE_PAYMENT": "Este pago se acaba de registrar. Para añadir otro del mismo importe, espera unos segundos.",
+    "CHEQUE_REFERENCE_REQUIRED": "Indica el número del cheque.",
+    "PAYMENT_DATE_IN_FUTURE": "La fecha del pago no puede ser futura.",
+    "PAYMENT_NOT_FOUND": "No se encuentra este pago. Quizá ya se haya anulado.",
+    "CASH_SESSION_ALREADY_OPEN": "Ya hay una caja abierta. Ciérrala antes de abrir otra.",
+    "CASH_SESSION_NOT_FOUND": "No se encuentra esta caja.",
+    "CASH_SESSION_CLOSED": "Esta caja ya está cerrada.",
+    "STUDENT_NOT_FOUND": "Este alumno no existe o ya no está en el centro."
   }
 }

@@ -10,5 +10,21 @@
     "409": "This action conflicts with existing data. Open the screen again, then retry.",
     "413": "This file is too large.",
     "429": "Too many attempts. Wait a minute, then try again."
+  },
+  "codes": {
+    "INVOICE_NOT_FOUND": "This invoice cannot be found.",
+    "INVOICE_CANCELLED": "This invoice is cancelled: it can no longer change.",
+    "INVOICE_ALREADY_PAID": "This invoice is already paid.",
+    "INVOICE_AMOUNT_TOO_HIGH": "The total of an invoice cannot reach 10 million dinars.",
+    "NOT_YOUR_INVOICE": "This invoice is not for one of your children.",
+    "PAYMENT_EXCEEDS_BALANCE": "This amount is more than what is left to pay on this invoice.",
+    "DUPLICATE_PAYMENT": "This payment has just been recorded. To add another one of the same amount, wait a few seconds.",
+    "CHEQUE_REFERENCE_REQUIRED": "Enter the number of the cheque.",
+    "PAYMENT_DATE_IN_FUTURE": "The date of the payment cannot be in the future.",
+    "PAYMENT_NOT_FOUND": "This payment cannot be found. It may already have been cancelled.",
+    "CASH_SESSION_ALREADY_OPEN": "A cash desk is already open. Close it before opening another one.",
+    "CASH_SESSION_NOT_FOUND": "This cash desk cannot be found.",
+    "CASH_SESSION_CLOSED": "This cash desk is already closed.",
+    "STUDENT_NOT_FOUND": "This student does not exist or has left the school."
   }
 }

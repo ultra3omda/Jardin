@@ -2,6 +2,7 @@
  * fetchApi / fetchApiBlob: what the rest of the app receives for each kind of
  * answer. Session renewal is covered by lib/auth/__tests__/session.test.ts.
  */
+import i18n from '@/lib/i18n';
 import { ApiError, NETWORK_ERROR_CODE, fetchApi, fetchApiBlob, setAccessToken } from '../client';
 import { empty, installFakeApi, json, networkDown, silence } from '@/lib/test-utils/fake-api';
 
@@ -45,6 +46,18 @@ describe('fetchApi errors', () => {
     const error = await errorOf(fetchApi('/x', { method: 'POST' }, false));
 
     expect(error.message).toBe(message);
+  });
+
+  it('says in the language of the app what the school refuses most often about money', async () => {
+    installFakeApi({
+      'POST /x': () => json(409, { code: 'INVOICE_ALREADY_PAID', message: 'Déjà réglée.' }),
+    });
+    await i18n.changeLanguage('ar');
+
+    const error = await errorOf(fetchApi('/x', { method: 'POST' }, false));
+    await i18n.changeLanguage('fr');
+
+    expect(error.message).toBe('هذه الفاتورة مدفوعة بالفعل.');
   });
 
   it.each([

@@ -1,11 +1,10 @@
-/** The invoices, the unpaid instalments and the cash desk of the school. */
+/** The invoices and the unpaid instalments of the school. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import type { ReactElement } from 'react';
 
-import ManageCaisseScreen from '@/app/(app)/manage/caisse';
 import ManageFinanceScreen from '@/app/(app)/manage/finance';
 import ManageUnpaidScreen from '@/app/(app)/manage/unpaid';
 import { json } from '@/lib/test-utils/fake-api';
@@ -46,17 +45,6 @@ const instalment = (id: string, studentName: string, overdue: boolean) => ({
   overdue,
 });
 
-const DESK = {
-  id: 'cash-1',
-  openingFloat: '100.5',
-  status: 'OPEN',
-  liveExpected: 123.25,
-  movements: [
-    { id: 'm1', kind: 'INCOME', amount: '30.25', label: 'المطعم' },
-    { id: 'm2', kind: 'EXPENSE', amount: '7.5', label: 'طباشير' },
-  ],
-};
-
 const REFUSED = () => json(409, { code: 'ANY', message: 'سبب الرفض.' });
 
 const ROUTES: Routes = {
@@ -67,9 +55,7 @@ const ROUTES: Routes = {
   'GET /api/students/directory': () => listOf(),
   'GET /api/billing/unpaid': () =>
     json(200, [instalment('u1', 'لينا', true), instalment('u2', 'آدم', false)]),
-  'GET /api/cash-register/current': () => json(200, DESK),
 };
-const NO_DESK: Routes = { 'GET /api/cash-register/current': () => json(200, null) };
 
 const openIn = (language: string, page: ReactElement, routes: Routes = {}, user = DIRECTION) =>
   openFor({ language, user }, page, { ...ROUTES, ...routes });
@@ -89,14 +75,13 @@ describe.each([
     'لا توجد مبالغ غير مدفوعة',
     'تعذّر تحميل المبالغ غير المدفوعة.',
   ],
-  ['cash desk', <ManageCaisseScreen key="caisse" />, 'لا يوجد صندوق مفتوح', 'تعذّر تحميل الصندوق.'],
 ])('the page of the %s in Arabic', (_name, page, whenEmpty, whenFailed) => {
   it('is written in Arabic', async () => {
     expectArabic(await openIn('ar', page));
   });
 
   it('says that there is nothing yet', async () => {
-    const screen = await openIn('ar', page, { ...withNothing(ROUTES), ...NO_DESK });
+    const screen = await openIn('ar', page, withNothing(ROUTES));
 
     expectArabic(screen, whenEmpty);
   });
@@ -218,107 +203,5 @@ describe('the unpaid instalments', () => {
     const screen = await openIn('ar', <ManageUnpaidScreen />, {}, TEACHER);
 
     expectArabic(screen, 'الإدارة وحدها يمكنها عرض المبالغ غير المدفوعة.');
-  });
-});
-
-describe('the cash desk', () => {
-  it('is opened with what it holds in the morning', async () => {
-    const { sent, route } = listening(() => json(201, DESK));
-    const screen = await openIn('ar', <ManageCaisseScreen />, {
-      ...NO_DESK,
-      'POST /api/cash-register/open': route,
-    });
-
-    await screen.press('فتح الصندوق');
-    expectArabic(screen, 'أدخل مبلغًا، مثلًا 120,500.');
-
-    await screen.type('رصيد الافتتاح (د.ت)', '100,5');
-    await screen.press('فتح الصندوق');
-    expect(sent).toEqual([{ openingFloat: 100.5 }]);
-  });
-
-  it('records what comes in and what goes out', async () => {
-    const { sent, route } = listening(() => json(201, DESK.movements[1]));
-    const screen = await openIn('fr', <ManageCaisseScreen />, {
-      'POST /api/cash-register/cash-1/movements': route,
-    });
-
-    await screen.press('Ajouter le mouvement');
-    expect(screen.texts()).toEqual(
-      expect.arrayContaining([
-        'Tapez un montant supérieur à 0, par exemple 120,500.',
-        'Libellé requis',
-      ]),
-    );
-
-    await screen.press('Décaissement', 'tab');
-    await screen.type('Montant (TND)', '7,25');
-    await screen.type('Libellé', 'Craies');
-    await screen.press('Ajouter le mouvement');
-    expect(sent).toEqual([{ kind: 'EXPENSE', amount: 7.25, label: 'Craies' }]);
-  });
-
-  it.each([
-    ['0', 'الحساب مضبوط'],
-    ['-3.25', 'نقص:'],
-    ['2', 'فائض:'],
-  ])('says how the count ends when the difference is %s', async (variance, verdict) => {
-    const screen = await openIn('ar', <ManageCaisseScreen />, {
-      'POST /api/cash-register/cash-1/close': () =>
-        json(201, { status: 'CLOSED', expectedAmount: '123.25', countedAmount: '120', variance }),
-    });
-
-    await screen.type('المبلغ المعدود (د.ت)', '120');
-    await screen.press('إغلاق الصندوق');
-
-    expectArabic(screen, verdict, 'المتوقّع:');
-  });
-
-  it('says why it could not be closed', async () => {
-    const screen = await openIn('ar', <ManageCaisseScreen />, {
-      'POST /api/cash-register/cash-1/close': REFUSED,
-    });
-
-    await screen.press('إغلاق الصندوق');
-    expectArabic(screen, 'أدخل مبلغًا، مثلًا 120,500.');
-
-    await screen.type('المبلغ المعدود (د.ت)', '120');
-    await screen.press('إغلاق الصندوق');
-    expectArabic(screen, 'سبب الرفض.');
-  });
-
-  it('can be opened again after it was closed', async () => {
-    let current: object | null = DESK;
-    const screen = await openIn('ar', <ManageCaisseScreen />, {
-      'GET /api/cash-register/current': () => json(200, current),
-      'POST /api/cash-register/cash-1/close': () => {
-        current = null;
-        return json(201, {
-          status: 'CLOSED',
-          expectedAmount: '123.25',
-          countedAmount: '123.25',
-          variance: '0',
-        });
-      },
-      'POST /api/cash-register/open': () => {
-        current = { ...DESK, id: 'cash-2', movements: [] };
-        return json(201, current);
-      },
-    });
-
-    await screen.type('المبلغ المعدود (د.ت)', '123,25');
-    await screen.press('إغلاق الصندوق');
-    expectArabic(screen, 'الحساب مضبوط', 'لا يوجد صندوق مفتوح');
-
-    await screen.type('رصيد الافتتاح (د.ت)', '100,5');
-    await screen.press('فتح الصندوق');
-    expectArabic(screen, 'الصندوق مفتوح', 'لم تُسجَّل أي حركة بعد.');
-    expect(screen.texts()).not.toContain('الحساب مضبوط');
-  });
-
-  it('is for the direction and the staff only', async () => {
-    const screen = await openIn('ar', <ManageCaisseScreen />, {}, TEACHER);
-
-    expectArabic(screen, 'الصندوق مخصّص للإدارة والموظفين.');
   });
 });

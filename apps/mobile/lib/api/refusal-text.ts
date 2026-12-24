@@ -10,11 +10,14 @@ function sentenceOf(status: number): string {
 
 /**
  * The sentence shown for a refused request. The server's own text is kept when
- * it was written for users: only a refusal with a code has one. Without a code
- * it comes from the framework or from a developer, in English.
+ * it was written for users: only a refusal with a code has one, in French. Those
+ * of `errors.codes` are said in the language of the app. Without a code the text
+ * comes from the framework or from a developer, in English.
  */
 export function refusalText(status: number, body: { code?: unknown; message?: unknown }): string {
   const { code, message } = body;
-  const isForUsers = typeof code === 'string' && typeof message === 'string' && message !== code;
-  return isForUsers ? message : sentenceOf(status);
+  if (typeof code !== 'string') return sentenceOf(status);
+  const ours = i18n.t(`errors.codes.${code}`, { defaultValue: '' });
+  if (ours) return ours;
+  return typeof message === 'string' && message !== code ? message : sentenceOf(status);
 }
