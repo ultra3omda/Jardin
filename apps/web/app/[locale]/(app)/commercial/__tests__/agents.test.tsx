@@ -68,7 +68,7 @@ describe('The sales agents', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(writesOf(sent)).toEqual([['PATCH', `${AGENTS}/sami`, { isActive: false }]]);
     expect(
-      await screen.findByRole('button', { name: 'Réactiver Sami Gharbi' }),
+      await screen.findByRole('button', { name: 'Réactiver : Sami Gharbi' }),
     ).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('The sales agents', () => {
       expect.stringContaining('Sami'),
       expect.stringMatching(/Rim.*Compte désactivé/),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Réactiver Rim Gharbi' }));
+    await user.click(screen.getByRole('button', { name: 'Réactiver : Rim Gharbi' }));
 
     await screen.findByRole('button', { name: 'Désactiver Rim Gharbi' });
     expect(writesOf(sent)).toEqual([['PATCH', `${AGENTS}/rim`, { isActive: true }]]);

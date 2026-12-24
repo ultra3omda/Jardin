@@ -9,7 +9,7 @@ import type { UserRole } from '@/lib/auth/types';
 /** What the API answers for one path: a body, or `refuse(status)`. */
 type Answer = (url: URL, init?: RequestInit) => unknown;
 
-class Refusal {
+export class Refusal {
   constructor(
     readonly status: number,
     readonly body: object,

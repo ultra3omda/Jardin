@@ -4,7 +4,13 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Locale } from '@/i18n';
-import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
+import {
+  closeSchool,
+  fakeSchoolApi,
+  Refusal,
+  refuse,
+  signIn,
+} from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import type { AuthTenant, TenantType, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -30,7 +36,7 @@ export interface PageInArabic {
 /** The same answer, with every list empty. */
 function emptied(value: unknown): unknown {
   if (Array.isArray(value)) return [];
-  if (typeof value !== 'object' || value === null) return value;
+  if (typeof value !== 'object' || value === null || value instanceof Refusal) return value;
   const empty = ([key, child]: [string, unknown]) => [
     key,
     Array.isArray(child) ? [] : key === 'total' ? 0 : child,
@@ -62,6 +68,8 @@ async function show(
   await settled();
   if (open) await open(userEvent.setup());
   await settled();
+  // A page that broke is empty, and an empty page has nothing left in French.
+  expect(document.body.textContent).not.toBe('');
 }
 
 /** The words of a school that a kindergarten does not use. */

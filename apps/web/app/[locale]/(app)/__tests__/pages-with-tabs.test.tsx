@@ -12,7 +12,7 @@ import TransportPage from '../transport/page';
 
 const PAGES: [name: string, Page: ComponentType, tabs: string[]][] = [
   ['cantine', CanteenPage, ['Menus', 'Régimes']],
-  ['santé', HealthPage, ['Infirmerie', 'Vaccinations', 'Dossiers médicaux']],
+  ['santé', HealthPage, ['Infirmerie', 'Vaccinations', 'Dossiers de santé']],
   ['sécurité', SecurityPage, ['Incidents', 'Visiteurs', 'Exercices']],
   ['transport', TransportPage, ['Lignes', 'Affectations']],
 ];
