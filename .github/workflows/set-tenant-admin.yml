@@ -10,16 +10,15 @@ on:
         type: choice
         options: [preprod, prod]
         default: preprod
+      # No default: whoever forgot to change it would reset another school.
       slug:
-        description: 'Slug du tenant'
+        description: "Adresse de l'établissement : la fin de klasso.tn/t/…"
         required: true
-        default: 'smiley'
       email:
-        description: "Email de l'admin (identifiant de connexion)"
+        description: "E-mail du compte de direction (identifiant de connexion)"
         required: true
-        default: 'admin@smiley.import.klasso.tn'
       password:
-        description: 'Mot de passe à définir (8 caractères minimum). Masqué dans les journaux.'
+        description: 'Mot de passe à définir (12 caractères minimum). Masqué dans les journaux.'
         required: true
 
 permissions:
@@ -40,22 +39,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # This repository is public, so are its logs. A step's `env:` block is
-      # printed there and workflow inputs are not masked: the password is read
-      # from the event payload and masked BEFORE anything can echo it.
+      # printed there and workflow inputs are not masked: everything typed in the
+      # form is read from the event payload, and masked BEFORE anything can echo it.
       - name: Prepare parameters
-        env:
-          TENANT_SLUG: ${{ inputs.slug }}
-          ADMIN_EMAIL: ${{ inputs.email }}
         run: |
           umask 077
-          password="$(jq -r '.inputs.password // ""' "$GITHUB_EVENT_PATH")"
-          if [ "${#password}" -lt 8 ]; then
-            echo "::error::Le mot de passe doit contenir au moins 8 caractères."
+          jq -r '.inputs | .password, .email, .slug
+            | select((. // "") != "") | "::add-mask::" + gsub("%"; "%25")' "$GITHUB_EVENT_PATH"
+          if ! jq -e '.inputs.password | length >= 12' "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "::error::Le mot de passe doit contenir au moins 12 caractères."
             exit 1
           fi
-          echo "::add-mask::$password"
-          printf 'TENANT_SLUG=%s\nADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
-            "$TENANT_SLUG" "$ADMIN_EMAIL" "$password" > "$RUNNER_TEMP/parameters"
+          # OPERATOR: who started this run, for the journal.
+          jq -r '.inputs |
+            "TENANT_SLUG=\(.slug)",
+            "ADMIN_EMAIL=\(.email)",
+            "ADMIN_PASSWORD=\(.password)",
+            "OPERATOR=\(env.GITHUB_TRIGGERING_ACTOR)"' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/parameters"
 
       - name: Run on the server
         uses: ./.github/actions/klasso-remote

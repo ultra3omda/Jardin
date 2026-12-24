@@ -24,6 +24,16 @@ test_maintenance() {
   assert_contains 'forwards parameters by name only' "$(cat "$STUB_LOG")" '-e ADMIN_PASSWORD'
   assert_not_contains 'never puts a parameter value on the command line' "$(cat "$STUB_LOG")" 's3cret-Value!'
 
+  # Who started the workflow, for the journal. Optional: see the two runs without.
+  : > "$STUB_LOG"
+  run_maintenance preprod set-tenant-admin $'TENANT_SLUG=ecole-essai\nADMIN_EMAIL=admin@example.test\nADMIN_PASSWORD=s3cret-Value!\nOPERATOR=someone\n'
+  assert_eq 'set-tenant-admin accepts the name of the operator' 0 "$MAINT_CODE"
+  assert_contains 'and gives it to the script' "$(cat "$STUB_LOG")" '-e OPERATOR'
+  : > "$STUB_LOG"
+  run_maintenance preprod reset-super-admin $'SUPER_ADMIN_NEW_PASSWORD=A-long-enough-passw0rd\nOPERATOR=someone\n'
+  assert_eq 'reset-super-admin accepts the name of the operator' 0 "$MAINT_CODE"
+  assert_contains 'and gives it to the script' "$(cat "$STUB_LOG")" '-e OPERATOR'
+
   : > "$STUB_LOG"
   run_maintenance preprod set-tenant-admin $'TENANT_SLUG=ecole-essai\nDATABASE_URL=postgres://elsewhere\n'
   assert_eq 'rejects a parameter that is not allowed for the task (64)' 64 "$MAINT_CODE"

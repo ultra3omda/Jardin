@@ -12,9 +12,8 @@ on:
         options: [preprod, prod]
         default: preprod
       email:
-        description: 'Email du super-admin'
+        description: 'E-mail du super-admin (vide : celui de la plateforme)'
         required: false
-        default: 'support@klasso.tn'
       password:
         description: 'Nouveau mot de passe (12 caractères minimum). Masqué dans les journaux.'
         required: true
@@ -37,22 +36,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # This repository is public, so are its logs. A step's `env:` block is
-      # printed there and workflow inputs are not masked: the password is read
-      # from the event payload and masked BEFORE anything can echo it (the
-      # script on the server prints the credentials it has just set).
+      # printed there and workflow inputs are not masked: everything typed in the
+      # form is read from the event payload, and masked BEFORE anything can echo it.
       - name: Prepare parameters
-        env:
-          SUPER_ADMIN_EMAIL: ${{ inputs.email }}
         run: |
           umask 077
-          password="$(jq -r '.inputs.password // ""' "$GITHUB_EVENT_PATH")"
-          if [ "${#password}" -lt 12 ]; then
+          jq -r '.inputs | .password, .email
+            | select((. // "") != "") | "::add-mask::" + gsub("%"; "%25")' "$GITHUB_EVENT_PATH"
+          if ! jq -e '.inputs.password | length >= 12' "$GITHUB_EVENT_PATH" > /dev/null; then
             echo "::error::Le mot de passe doit contenir au moins 12 caractères."
             exit 1
           fi
-          echo "::add-mask::$password"
-          printf 'SUPER_ADMIN_EMAIL=%s\nSUPER_ADMIN_NEW_PASSWORD=%s\n' \
-            "$SUPER_ADMIN_EMAIL" "$password" > "$RUNNER_TEMP/parameters"
+          # OPERATOR: who started this run, for the journal.
+          jq -r '.inputs |
+            "SUPER_ADMIN_EMAIL=\(.email // "")",
+            "SUPER_ADMIN_NEW_PASSWORD=\(.password)",
+            "OPERATOR=\(env.GITHUB_TRIGGERING_ACTOR)"' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/parameters"
 
       - name: Run on the server
         uses: ./.github/actions/klasso-remote

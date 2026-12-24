@@ -8,16 +8,31 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Environnement cible'
+        description: 'Environnement cible (preprod : simulation seulement)'
         type: choice
-        options: [preprod, prod]
-        default: preprod
-      tenant_name:
-        description: "Établissement cible (créé s'il n'existe pas)"
+        options: [prod, preprod]
+        default: prod
+      # No default for the school: it is named twice, and the server compares.
+      tenant_slug:
+        description: "Adresse de l'établissement : la fin de klasso.tn/t/…"
         required: true
-        default: 'Smiley'
+      tenant_name:
+        description: "Nom de l'établissement, tel qu'il est écrit dans Klasso"
+        required: true
+      school_year:
+        description: 'Année scolaire, AAAA-AAAA (vide : celle des dates des paiements)'
+        required: false
+        default: ''
+      default_sex:
+        description: "Sexe des élèves qui n'en ont pas dans EducaKids : M ou F (vide : aucun)"
+        required: false
+        default: ''
+      accept:
+        description: 'Écarts acceptés, repris de la simulation (code:nombre,code:nombre)'
+        required: false
+        default: ''
       dry_run:
-        description: 'Dry-run (aucune écriture en base)'
+        description: 'Simulation (aucune écriture en base)'
         type: boolean
         default: true
       confirm:
@@ -46,6 +61,13 @@ jobs:
           echo "::error::Import RÉEL demandé sans confirmation. Relance avec confirm=IMPORT."
           exit 1
 
+      # Preprod holds invented people only (docs/deploy/preprod.md).
+      - name: Garde-fou préproduction
+        if: ${{ inputs.environment == 'preprod' && inputs.dry_run == false }}
+        run: |
+          echo "::error::Un import réel contient des données personnelles : il ne se fait qu'en production."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Python
@@ -63,18 +85,26 @@ jobs:
           EDUCAKIDS_PASSWORD: ${{ secrets.EDUCAKIDS_PASSWORD }}
         run: |
           python run.py --phase socle
-          python genre_rescrape.py --col 7
+          python genre_rescrape.py
 
-      # Parameters first, one empty line, then the export as a gzip tarball.
+      # Parameters first, one empty line, then the export as a gzip tarball. The
+      # logs of this repository are public: the school is read from the event
+      # payload, never from an `env:` block, and masked.
       - name: Prepare parameters and export payload
-        env:
-          TENANT_NAME: ${{ inputs.tenant_name }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           umask 077
+          jq -r '.inputs | .tenant_slug, .tenant_name
+            | select((. // "") != "") | "::add-mask::" + gsub("%"; "%25")' "$GITHUB_EVENT_PATH"
           {
-            printf 'TENANT_NAME=%s\nDRY_RUN=%s\n\n' "$TENANT_NAME" "$DRY_RUN"
-            tar -czf - -C tools/educakids-export/output .
+            jq -r '.inputs |
+              "TENANT_SLUG=\(.tenant_slug)",
+              "TENANT_NAME=\(.tenant_name)",
+              "SCHOOL_YEAR=\(.school_year // "")",
+              "DEFAULT_SEX=\(.default_sex // "")",
+              "ACCEPT=\(.accept // "")",
+              "DRY_RUN=\(.dry_run)"' "$GITHUB_EVENT_PATH"
+            echo
+            tar -czf - -C tools/educakids-export/output data
           } > "$RUNNER_TEMP/import-input"
 
       - name: Run on the server

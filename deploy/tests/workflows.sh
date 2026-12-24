@@ -53,6 +53,13 @@ nothing() { # command... -> true when it prints nothing
   [[ -z "$("$@")" ]]
 }
 
+# Prints each input read through an expression that is not a choice or a switch:
+# a text typed in a form must not reach the log.
+typed_texts_in_expressions() {
+  grep -hoE '\$\{\{[^}]*\}\}' "$WORKFLOWS_DIR"/*.yml | grep -oE 'inputs\.[a-z_]+' | sort -u \
+    | grep -vxE 'inputs\.(environment|dry_run|confirm|reset|skip_tests)'
+}
+
 default_of() { # workflow input -> its default value
   awk -v name="$2" '
     $0 == "      " name ":" { inside = 1; found = 1; next }
@@ -75,7 +82,7 @@ check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/dep
 check 'the mobile web is installed after the API it calls' \
   comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
 check 'the Caddy configuration is tested' file_has "$WORKFLOWS_DIR/ci.yml" 'deploy/tests/caddy\.sh'
-check 'no password is read through a ${{ inputs.* }} expression' absent '\$\{\{ *inputs\.(password|[a-z_]*password[a-z_]*) *\}\}'
+check 'no text typed in a form is read through an expression' nothing typed_texts_in_expressions
 check 'no workflow reads a database connection secret' absent 'secrets\.(DATABASE_URL|IMPORT_DATABASE_URL)'
 check 'no workflow reads a Vercel or Railway token' absent 'secrets\.(VERCEL_TOKEN|RAILWAY_TOKEN[A-Z_]*)'
 check 'no workflow prints commands as they run (set -x)' absent '^\s*set -[a-z]*x'
@@ -88,11 +95,28 @@ for name in $MAINTENANCE_WORKFLOWS; do
   check "$name: never interrupts a running task" file_has "$file" 'cancel-in-progress: false'
 done
 
-for name in reset-super-admin set-tenant-admin; do
+for name in reset-super-admin set-tenant-admin import-educakids; do
   file="$WORKFLOWS_DIR/$name.yml"
-  check "$name: masks the password before using it" file_has "$file" '::add-mask::'
-  check "$name: reads the password from the event payload" file_has "$file" 'GITHUB_EVENT_PATH'
+  check "$name: masks what was typed before using it" comes_before "$file" '::add-mask::' '\$RUNNER_TEMP/'
+  check "$name: reads what was typed from the event payload" file_has "$file" 'GITHUB_EVENT_PATH'
 done
+
+for name in reset-super-admin set-tenant-admin; do
+  check "$name: asks for 12 characters, as the script does" file_has "$WORKFLOWS_DIR/$name.yml" 'password \| length >= 12'
+  check "$name: says who started it" file_has "$WORKFLOWS_DIR/$name.yml" 'OPERATOR=.*GITHUB_TRIGGERING_ACTOR'
+done
+
+# The address of a school and the login of an administrator are typed at each
+# run: a value given in advance is the one used by whoever forgets to change it.
+while read -r name input; do
+  check "$name: $input has no default" test -z "$(default_of "$name" "$input")"
+done << 'INPUTS'
+import-educakids tenant_slug
+import-educakids tenant_name
+set-tenant-admin slug
+set-tenant-admin email
+reset-super-admin email
+INPUTS
 
 for name in import-educakids backfill-student-links; do
   check "$name: only simulates by default" test "$(default_of "$name" dry_run)" = 'true'
