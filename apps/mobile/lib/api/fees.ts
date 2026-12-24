@@ -16,6 +16,8 @@ export interface UnpaidInstalment {
   /** Out of the school, but still owing. */
   studentLeft: boolean;
   className: string | null;
+  /** The one of the fee: the same fee comes back every year. */
+  schoolYear: string;
   feeName: string;
   label: string;
   dueDate: string;

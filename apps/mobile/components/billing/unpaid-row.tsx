@@ -20,7 +20,7 @@ interface UnpaidRowProps {
 export function UnpaidRow({ instalment, isTicked, onToggle }: UnpaidRowProps) {
   const { t } = useTranslation();
   const { studentName, studentLeft, className, feeName, label } = instalment;
-  const { amount, installmentAmount, dueDate } = instalment;
+  const { amount, installmentAmount, dueDate, schoolYear } = instalment;
   const what = listOf([className, feeName, label].filter((text) => text !== null));
   const left = formatAmount(amount);
   const owed =
@@ -31,7 +31,7 @@ export function UnpaidRow({ instalment, isTicked, onToggle }: UnpaidRowProps) {
   const gone = studentLeft ? [t('unpaid.gone')] : [];
   return (
     <TickBox
-      name={listOf([studentName, what, owed, due, ...gone])}
+      name={listOf([studentName, what, owed, due, schoolYear, ...gone])}
       isTicked={isTicked}
       onToggle={onToggle}
       style={{
@@ -46,7 +46,18 @@ export function UnpaidRow({ instalment, isTicked, onToggle }: UnpaidRowProps) {
       <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{studentName}</Text>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 4 }}>{what}</Text>
       <Text style={{ fontSize: 14, color: colors.ink[700], marginTop: 4 }}>{owed}</Text>
-      <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>{due}</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          columnGap: 12,
+          marginTop: 2,
+        }}
+      >
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{due}</Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{schoolYear}</Text>
+      </View>
       {gone.map((text) => (
         <View key={text} style={{ marginTop: 6 }}>
           <StatusChip label={text} color={colors.ink[500]} />

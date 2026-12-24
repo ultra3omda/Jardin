@@ -30,6 +30,7 @@ const instalment = (installmentId: string, studentName: string, rest: object = {
   studentName,
   studentLeft: false,
   className: 'CE1 A',
+  schoolYear: '2026-2027',
   feeName: 'Scolarité',
   label: 'Novembre',
   dueDate: '2026-11-05T00:00:00.000Z',
@@ -113,13 +114,21 @@ describe('what families owe and is late', () => {
         'CE1 A, Scolarité, Novembre',
         '80,000 TND',
         'Échéance : 05/11/2026',
+        '2026-2027',
         'Adam Trabelsi',
         '30,000 TND à payer sur 80,000 TND',
       ]),
     );
     expect(plain(boxes(screen)[2]!.name)).toBe(
-      'Adam Trabelsi, CE1 A, Scolarité, Novembre, 30,000 TND à payer sur 80,000 TND, Échéance : 05/11/2026',
+      'Adam Trabelsi, CE1 A, Scolarité, Novembre, 30,000 TND à payer sur 80,000 TND, Échéance : 05/11/2026, 2026-2027',
     );
+  });
+
+  it('tells the same fee of two years apart', async () => {
+    const lastYear = instalment('u0', 'Lina Ben Ali', { schoolYear: '2025-2026' });
+    const screen = await open({ [UNPAID]: () => json(200, [lastYear, LINA]) });
+
+    expect(screen.texts()).toEqual(expect.arrayContaining(['2025-2026', '2026-2027']));
   });
 
   it('says who has left the school, and does without a class', async () => {
