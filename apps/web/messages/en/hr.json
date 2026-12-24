@@ -12,7 +12,6 @@
     "edit": "Edit the employee",
     "saved": "Employee saved.",
     "notSaved": "The employee has not been saved.",
-    "emailHint": "If you change the address, this person is signed out, and the new address receives an email. The password they had chosen no longer works: they will choose another one.",
     "closing": {
       "noSignIn": "This person will no longer be able to sign in.",
       "ending": "Their current contracts end today and their pending leave requests are withdrawn.",

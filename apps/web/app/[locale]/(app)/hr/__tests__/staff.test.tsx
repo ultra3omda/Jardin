@@ -118,6 +118,24 @@ describe('the accounts of the staff', () => {
     ]);
   });
 
+  it('can be corrected without an address, when an import had none to give', async () => {
+    const sami = anAccount('sami', 'Sami', { role: 'STAFF', email: 'sami@ecole.invalid' });
+    const sent = school({
+      [`GET ${ACCOUNTS}`]: () => allOf(sami),
+      [`PATCH ${ACCOUNTS}/sami`]: () => sami,
+    });
+    const user = await openStaff();
+
+    await user.click(inRow('Sami', 'Modifier'));
+    expect(inWindow().getByLabelText('E-mail')).toHaveValue('');
+    expect(inWindow().getByText(/pas encore d'adresse e-mail/)).toBeInTheDocument();
+    await user.type(inWindow().getByLabelText('Nom'), ' Trabelsi');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(toasts()).toEqual(['Employé enregistré.']));
+    expect(written(sent)).toEqual([['PATCH', `${ACCOUNTS}/sami`, { lastName: 'Gharbi Trabelsi' }]]);
+  });
+
   it('keep what was typed when the address is taken, and say so in the window', async () => {
     school({ [`PATCH ${ACCOUNTS}/amine`]: () => refuseWith(409, 'EMAIL_ALREADY_USED') });
     const user = await openStaff();

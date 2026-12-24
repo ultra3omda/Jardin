@@ -20,7 +20,7 @@ export function useEmployees() {
     /** Those who left: their last payslips are still to be made. */
     former: people.filter(({ deletedAt }) => deletedAt),
     isLoading: teachers.isPending || staff.isPending,
-    isError: teachers.isError || staff.isError,
+    isError: teachers.isLoadingError || staff.isLoadingError,
     refetch: () => {
       void teachers.refetch();
       void staff.refetch();

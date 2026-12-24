@@ -12,7 +12,6 @@
     "edit": "Modifier l'employé",
     "saved": "Employé enregistré.",
     "notSaved": "L'employé n'est pas enregistré.",
-    "emailHint": "Si vous changez l'adresse, cette personne est déconnectée, et la nouvelle reçoit un e-mail. Le mot de passe qu'elle avait choisi ne marche plus : elle en choisit un autre.",
     "closing": {
       "noSignIn": "Cette personne ne pourra plus se connecter.",
       "ending": "Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées.",

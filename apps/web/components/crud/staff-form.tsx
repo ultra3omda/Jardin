@@ -1,7 +1,8 @@
 'use client';
 
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import type { StaffEditInput, StaffUser } from '@/lib/api/staff';
+import { shownAddress } from '@/lib/validation/account-address';
 import {
   createStaffSchema,
   editStaffSchema,
@@ -94,33 +97,45 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
 }
 
 export interface StaffEditFormProps {
-  /** With an `email`, the address can be corrected too. */
-  defaultValues: EditStaffValues;
+  person: Pick<StaffUser, 'firstName' | 'lastName' | 'email'>;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
   notSaved?: ReactNode;
-  onSubmit: (values: EditStaffValues) => void;
+  /** Is given what was touched, and nothing else. */
+  onSubmit: (changes: StaffEditInput) => void;
   onCancel: () => void;
 }
 
 export function StaffEditForm({
-  defaultValues,
+  person,
   pending,
   notSaved,
   onSubmit,
   onCancel,
 }: StaffEditFormProps) {
-  const t = useTranslations('hr');
+  const t = useTranslations('accounts');
   const tFields = useTranslations('fields');
   const tCommon = useTranslations('common');
+  const [opened] = useState<EditStaffValues>(() => ({
+    firstName: person.firstName,
+    lastName: person.lastName,
+    email: shownAddress(person.email),
+  }));
+  const hasEmail = opened.email !== '';
+  const [schema] = useState(() => editStaffSchema({ hasEmail }));
   const form = useForm<EditStaffValues>({
-    resolver: useSchemaResolver(editStaffSchema),
-    defaultValues,
+    resolver: useSchemaResolver(schema),
+    defaultValues: opened,
+  });
+  const submit = form.handleSubmit((typed) => {
+    const changed = changedFields(opened, typed);
+    if (changed.length === 0) return onCancel();
+    onSubmit(onlyChanged(typed, changed));
   });
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={submit} className="space-y-4">
         <FormField
           control={form.control}
           name="firstName"
@@ -147,22 +162,20 @@ export function StaffEditForm({
             </FormItem>
           )}
         />
-        {defaultValues.email !== undefined && (
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem required>
-                <FormLabel>{tFields('email')}</FormLabel>
-                <FormControl>
-                  <Input type="email" dir="ltr" {...field} />
-                </FormControl>
-                <FormDescription>{t('staff.emailHint')}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem required={hasEmail}>
+              <FormLabel>{tFields('email')}</FormLabel>
+              <FormControl>
+                <Input type="email" dir="ltr" {...field} />
+              </FormControl>
+              <FormDescription>{t(hasEmail ? 'emailHint' : 'noEmailHint')}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>

@@ -9,5 +9,7 @@
   "subjectsOf": "Asignaturas de {name}",
   "subjectsText": "Marca las asignaturas que esta persona puede impartir.",
   "noSubject": "El centro todavía no tiene asignaturas.",
-  "subjectsSaved": "Asignaturas guardadas."
+  "subjectsSaved": "Asignaturas guardadas.",
+  "saved": "{schoolType, select, kindergarten {Educador guardado.} other {Profesor guardado.}}",
+  "notSaved": "{schoolType, select, kindergarten {El educador no se ha guardado.} other {El profesor no se ha guardado.}}"
 }

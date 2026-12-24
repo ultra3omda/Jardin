@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { accountAddress } from './account-address';
 import { say } from './say';
 
 /** 8 to 40 digits, spaces or phone punctuation, as the API takes them. */
@@ -7,14 +8,12 @@ const PHONE = /^[+0-9 ().-]{8,40}$/;
 
 const personName = z.string().trim().min(1).max(100);
 
-const address = z.string().trim().min(1).email();
-
-/** What the direction corrects on the account of a parent, whose address cannot be taken away. */
+/** What the direction corrects on the account of a parent. */
 export const parentSchema = ({ hasEmail }: { hasEmail: boolean }) =>
   z.object({
     firstName: personName,
     lastName: personName,
-    email: hasEmail ? address : address.or(z.literal('')),
+    email: accountAddress(hasEmail),
     phone: z
       .string()
       .trim()

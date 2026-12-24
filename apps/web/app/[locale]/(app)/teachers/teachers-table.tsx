@@ -101,7 +101,7 @@ function TeacherActions({ teacher, isClosed, onAsk }: ActionsProps) {
     );
   }
   const actions = [
-    { kind: 'rename', label: tCommon('edit') },
+    { kind: 'edit', label: tCommon('edit') },
     ...(isNursery ? [] : ([{ kind: 'subjects', label: tSubjects('title') }] as const)),
     { kind: 'close', label: tAccounts('close') },
   ] as const;
