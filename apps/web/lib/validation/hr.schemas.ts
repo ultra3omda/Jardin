@@ -7,10 +7,14 @@ const MAX_AMOUNT = 9_999_999;
 const MILLIME = 0.001;
 const MAX_TEXT = 2000;
 const END_BEFORE_START = 'La date de fin ne peut pas être avant la date de début.';
+const NOT_A_NUMBER = 'Écrivez un nombre, par exemple 1450,750.';
 
 const amount = (missing: string) =>
   z
-    .number({ required_error: missing, invalid_type_error: missing })
+    .number({
+      // The field gives `NaN` for a text that does not read as a number.
+      errorMap: (_, { data }) => ({ message: Number.isNaN(data) ? NOT_A_NUMBER : missing }),
+    })
     .min(0, 'Un montant ne peut pas être négatif.')
     .max(MAX_AMOUNT, 'Ce montant est trop grand.')
     .multipleOf(MILLIME, 'Un montant a trois décimales au plus.');
@@ -19,6 +23,7 @@ const employee = z.string().min(1, 'Choisissez un employé.');
 const startDay = z.string().min(1, 'Choisissez la date de début.');
 
 // ─── Contracts ───────────────────────────────────────────────────────────────
+const WHOLE_HOURS = 'Un nombre entier d’heures.';
 const HOURS_RANGE = 'Entre 1 et 80 heures.';
 
 export const contractSchema = z
@@ -29,8 +34,8 @@ export const contractSchema = z
     startDate: startDay,
     endDate: z.string(),
     weeklyHours: z
-      .number()
-      .int('Un nombre entier d’heures.')
+      .number({ invalid_type_error: WHOLE_HOURS })
+      .int(WHOLE_HOURS)
       .min(1, HOURS_RANGE)
       .max(80, HOURS_RANGE)
       .nullable(),

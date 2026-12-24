@@ -153,7 +153,7 @@ describe('a draft payslip', () => {
 
     await user.type(inWindow().getByLabelText('Libellé'), 'Avance');
     await user.selectOptions(inWindow().getByLabelText('Type'), 'Retenue');
-    await user.type(inWindow().getByLabelText('Montant (TND)'), '90.125');
+    await user.type(inWindow().getByLabelText('Montant (TND)'), '90,125');
     await press(user, 'Ajouter');
     expect(inWindow().getByLabelText('Libellé')).toHaveValue('Avance');
     accept();
@@ -176,7 +176,7 @@ describe('a draft payslip', () => {
 
     expect(await inWindow().findByRole('alert')).toHaveTextContent(/ne peut plus être modifiée/);
     expect(inWindow().getByLabelText('Libellé')).toHaveValue('Avance');
-    expect(inWindow().getByLabelText('Montant (TND)')).toHaveValue(90);
+    expect(inWindow().getByLabelText('Montant (TND)')).toHaveValue('90');
   });
 
   it('warns of a line that is already there', async () => {

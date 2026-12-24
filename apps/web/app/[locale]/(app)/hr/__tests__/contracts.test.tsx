@@ -89,7 +89,7 @@ describe('the contracts of the staff', () => {
     // Somebody who left cannot be hired without opening their account again.
     expect(inWindow().queryByRole('option', { name: /Rim/ })).not.toBeInTheDocument();
     await user.selectOptions(inWindow().getByLabelText('Employé'), 'amine');
-    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '980.750');
+    await user.type(inWindow().getByLabelText('Salaire de base (TND)'), '980,750');
     await user.type(inWindow().getByLabelText('Début'), '2027-01-04');
     await user.click(inWindow().getByRole('button', { name: 'Créer le contrat' }));
 
@@ -122,6 +122,25 @@ describe('the contracts of the staff', () => {
     expect(written(sent)).toEqual([]);
   });
 
+  it.each([
+    ['Salaire de base (TND)', '1.450,750', 'Écrivez un nombre, par exemple 1450,750.'],
+    ['Salaire de base (TND)', '1450,7505', 'Un montant a trois décimales au plus.'],
+    ['Heures / semaine (optionnel)', '37,5', 'Un nombre entier d’heures.'],
+    ['Heures / semaine (optionnel)', '35 h', 'Un nombre entier d’heures.'],
+  ])('are not written with %s: « %s »', async (field, typed, reason) => {
+    const sent = school();
+    const user = await openContracts();
+
+    await user.click(inRow('Salma', 'Modifier'));
+    await user.clear(inWindow().getByLabelText(field));
+    await user.type(inWindow().getByLabelText(field), typed);
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await inWindow().findByText(reason)).toBeInTheDocument();
+    expect(inWindow().getByLabelText(field)).toHaveValue(typed);
+    expect(written(sent)).toEqual([]);
+  });
+
   it('lose the end that is cleared, and nothing else is sent', async () => {
     const fixedTerm = aContract({ type: 'CDD', endDate: '2027-06-30T00:00:00.000Z' });
     const sent = school([fixedTerm], { 'PATCH /api/hr/contracts/contract-1': () => aContract() });
@@ -132,7 +151,7 @@ describe('the contracts of the staff', () => {
     await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
     await user.clear(inWindow().getByLabelText('Fin (optionnel)'));
     await user.clear(inWindow().getByLabelText('Heures / semaine (optionnel)'));
-    expect(inWindow().getByLabelText('Heures / semaine (optionnel)')).toHaveValue(null);
+    expect(inWindow().getByLabelText('Heures / semaine (optionnel)')).toHaveValue('');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>
@@ -160,7 +179,7 @@ describe('the contracts of the staff', () => {
     expect(await inWindow().findByRole('alert')).toHaveTextContent(
       /Le contrat n’est pas enregistré.*date de fin/,
     );
-    expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveValue(1300);
+    expect(inWindow().getByLabelText('Salaire de base (TND)')).toHaveValue('1300');
     expect(toasts()).toEqual([]);
   });
 

@@ -98,8 +98,6 @@ export function EmploymentContractForm({
             name="baseSalary"
             label="Salaire de base (TND)"
             required
-            min={0}
-            step="0.001"
             placeholder="2200"
           />
           <FormField
@@ -133,8 +131,6 @@ export function EmploymentContractForm({
           control={form.control}
           name="weeklyHours"
           label="Heures / semaine (optionnel)"
-          min={1}
-          max={80}
           placeholder="35"
         />
         {notSaved}

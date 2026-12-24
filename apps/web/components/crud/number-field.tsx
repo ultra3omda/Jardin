@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
 import {
@@ -11,22 +11,27 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input, type InputProps } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { readNumber } from '@/lib/ui/read-number';
 
-interface Props<T extends FieldValues> extends Pick<
-  InputProps,
-  'min' | 'max' | 'step' | 'placeholder'
-> {
+interface Props<T extends FieldValues> {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
   required?: boolean;
   hint?: ReactNode;
+  placeholder?: string;
 }
 
+const written = (number: number | null | undefined): string =>
+  String(number ?? '').replace('.', ',');
+
 /**
- * A field for a number. Left empty it is worth `null`, not zero, which nobody typed; nor
- * `undefined`, for which react-hook-form puts back the value the form opened with.
+ * A field for a number. Text for the browser: in English or in Arabic, its own field for numbers
+ * drops the comma, and « 1450,750 » becomes 1450750.
+ *
+ * Left empty it is worth `null`, not zero, which nobody typed; nor `undefined`, for which
+ * react-hook-form puts back the value the form opened with. `NaN` is not a number.
  */
 export function NumberField<T extends FieldValues>({
   control,
@@ -34,8 +39,11 @@ export function NumberField<T extends FieldValues>({
   label,
   required,
   hint,
-  ...input
+  placeholder,
 }: Props<T>) {
+  // Shown as it was typed for as long as it is the number that the form holds.
+  const [typed, setTyped] = useState('');
+
   return (
     <FormField
       control={control}
@@ -45,11 +53,15 @@ export function NumberField<T extends FieldValues>({
           <FormLabel>{label}</FormLabel>
           <FormControl>
             <Input
-              type="number"
-              {...input}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={placeholder}
               {...field}
-              value={value ?? ''}
-              onChange={({ target }) => onChange(target.value === '' ? null : target.valueAsNumber)}
+              value={Object.is(readNumber(typed), value ?? null) ? typed : written(value)}
+              onChange={({ target }) => {
+                setTyped(target.value);
+                onChange(readNumber(target.value));
+              }}
             />
           </FormControl>
           {hint && <FormDescription>{hint}</FormDescription>}

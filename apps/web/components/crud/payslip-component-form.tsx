@@ -82,8 +82,6 @@ export function PayslipComponentForm({ lines = [], pending, onSubmit }: PayslipC
             name="amount"
             label="Montant (TND)"
             required
-            min={0}
-            step="0.001"
           />
         </div>
         {twin && (
