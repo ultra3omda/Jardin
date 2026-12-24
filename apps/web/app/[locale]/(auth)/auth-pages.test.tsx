@@ -49,6 +49,7 @@ function answer(status: number, body?: unknown): Response {
 
 function show(Page: ComponentType, search = ''): void {
   query = search;
+  window.history.replaceState(null, '', `/fr?${search}`);
   render(
     <NextIntlClientProvider locale="fr" messages={fr}>
       <Page />

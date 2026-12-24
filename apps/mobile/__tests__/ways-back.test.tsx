@@ -12,6 +12,7 @@ import path from 'node:path';
 import { ExpoRoot, Slot, router, useLocalSearchParams, usePathname } from 'expo-router';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import { useEffect, type ReactNode } from 'react';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import { LeaveQuestion } from '@/components/ui/leave-question';
@@ -105,6 +106,15 @@ function isDisplayed(node: ReactTestInstance): boolean {
   return true;
 }
 
+/** A browser keeps the pages that were left, transparent, below the one displayed. */
+function isOutOfReach(node: ReactTestInstance): boolean {
+  for (let around = node.parent; around; around = around.parent) {
+    const style: object = StyleSheet.flatten(around.props.style as ViewStyle) ?? {};
+    if ('visibility' in style && style.visibility === 'hidden') return true;
+  }
+  return false;
+}
+
 async function go(screen: Screen, open: () => void): Promise<void> {
   await screen.run(open);
   await screen.wait(CHANGE_OF_TAB_MS);
@@ -133,6 +143,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await endSession(null);
   jest.useRealTimers();
 });
@@ -335,6 +346,19 @@ describe('the tools', () => {
     expect(address).toBe('/manage/settings');
     expect(screen.root.findAll(({ type }) => type === SchoolLook)).toHaveLength(1);
   });
+});
+
+it('a page that was left is out of reach of the keyboard, in a browser', async () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  const screen = await openAppAs(PARENT);
+  await go(screen, () => openScreen('/(app)/parent/schedule'));
+  const [arrow] = screen.allByRole('button', 'Retour');
+  expect(isOutOfReach(arrow!)).toBe(false);
+
+  await openTab(screen, 'Mon enfant');
+
+  expect(isOutOfReach(arrow!)).toBe(true);
+  expect(isOutOfReach(screen.root.findByType(FirstScreen))).toBe(true);
 });
 
 it('the button of the phone leaves the app from the first screen', async () => {

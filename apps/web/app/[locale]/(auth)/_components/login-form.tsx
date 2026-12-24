@@ -4,7 +4,7 @@ import { chosenLanguage } from '@ecole-saas/shared';
 import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { DemoAccountsBlock } from '@/components/auth/demo-accounts-block';
@@ -26,6 +26,7 @@ import { useAuthPath, useSchoolOfAddress } from './school-of-address';
 import { SelectField } from './select-field';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
+import { useEarlyTyping } from './use-early-typing';
 
 interface School {
   slug: string;
@@ -38,9 +39,11 @@ function schoolsOf(error: unknown): School[] {
   return (error.body as { availableTenants?: School[] }).availableTenants ?? [];
 }
 
+/** The page to open once signed in, as the address asks. */
+const askedPage = () => safeNextPath(new URLSearchParams(window.location.search).get('next'));
+
 function useLogin() {
   const router = useRouter();
-  const next = useSearchParams().get('next');
   const setSession = useAuthStore((s) => s.setSession);
   const [error, setError] = useState<unknown>(null);
   // Kept once known: a wrong password must not take the choice away.
@@ -51,7 +54,7 @@ function useLogin() {
     try {
       const session = await login(values);
       setSession(session);
-      const page = safeNextPath(next) as never;
+      const page = askedPage() as never;
       const locale = chosenLanguage(session.user);
       if (locale) router.push(page, { locale });
       else router.push(page);
@@ -90,7 +93,10 @@ function LoginTitle() {
   );
 }
 
-/** Why the person was sent here, as the address says it. */
+/**
+ * Why the person was sent here, as the address says it. Only the browser knows the address: the
+ * page the server sends has everything else.
+ */
 function LoginNotice() {
   const t = useTranslations('errors.notice');
   const notice = useSearchParams().get('message');
@@ -152,6 +158,7 @@ export function LoginForm() {
     defaultValues: { email: '', password: '', tenantSlug: school?.slug ?? '' },
   });
   const { control, formState, handleSubmit } = form;
+  const formRef = useEarlyTyping(form);
 
   /** The schools to choose from are those of the address they were found with. */
   function changeAddress() {
@@ -163,10 +170,16 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       <LoginTitle />
-      {error ? <LoginRefusal error={error} /> : <LoginNotice />}
+      {error ? (
+        <LoginRefusal error={error} />
+      ) : (
+        <Suspense fallback={null}>
+          <LoginNotice />
+        </Suspense>
+      )}
 
       <Form {...form}>
-        <form onSubmit={handleSubmit(signIn)} noValidate className="space-y-4">
+        <form ref={formRef} onSubmit={handleSubmit(signIn)} noValidate className="space-y-4">
           <TextField
             control={control}
             name="email"

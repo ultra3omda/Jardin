@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Platform, type ViewStyle } from 'react-native';
 
 import { FAMILY_PAGES } from '@/lib/family-pages';
 import { ALL_TAB_NAMES } from '@/lib/tabs';
@@ -12,6 +13,16 @@ import { ScreenBoundary } from '@/components/ui/screen-boundary';
 
 /** Tabs stay mounted: reload what is out of date each time one is displayed. */
 const RELOAD_ON_DISPLAY = { focus: () => void refetchStaleQueries() };
+
+/**
+ * In a browser, a page that is left stays below the one displayed, only transparent: the keyboard
+ * would still walk through its buttons. It is hidden once it has faded out.
+ */
+const OUT_OF_REACH = {
+  visibility: 'hidden',
+  transitionProperty: 'visibility',
+  transitionDelay: '150ms',
+} as ViewStyle;
 
 export default function AppLayout() {
   return (
@@ -38,7 +49,11 @@ function AppTabs() {
       tabBar={(props) => <MobileTabBar {...props} />}
       screenListeners={RELOAD_ON_DISPLAY}
       screenLayout={({ children }) => <ScreenBoundary>{children}</ScreenBoundary>}
-      screenOptions={{ headerShown: false, animation: 'shift' }}
+      screenOptions={({ navigation }) => ({
+        headerShown: false,
+        animation: 'shift',
+        sceneStyle: Platform.OS === 'web' && !navigation.isFocused() ? OUT_OF_REACH : undefined,
+      })}
     >
       {ALL_TAB_NAMES.map((name) => (
         <Tabs.Screen key={name} name={name} />
