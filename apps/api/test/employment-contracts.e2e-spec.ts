@@ -108,6 +108,7 @@ describe('Employment contracts (e2e)', () => {
     const contract = await payroll.hire(await teacherOf(), 900);
 
     await change(contract, { baseSalary: null }).expect(400);
+    await change(contract, { baseSalary: '' }).expect(400);
     await change(contract, { startDate: null }).expect(400);
     await change(contract, { startDate: '2026-02-31' }).expect(400);
   });

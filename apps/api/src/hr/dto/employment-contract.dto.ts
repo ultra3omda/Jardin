@@ -1,19 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ContractStatus, ContractType } from '@prisma/client';
-import {
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
 import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
 import { MayBeLeftOut } from '../../student-health/shared/request-fields';
+import { IsPayAmount } from './is-pay-amount';
 
 export class CreateEmploymentContractDto {
   @ApiProperty({ description: 'Employee user id (TEACHER or STAFF)' })
@@ -34,9 +26,7 @@ export class CreateEmploymentContractDto {
   endDate?: string | null;
 
   @ApiProperty({ example: 2200.5, description: 'Base salary (TND, up to 3 decimals)' })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(9_999_999)
+  @IsPayAmount()
   baseSalary!: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 80 })
@@ -77,9 +67,7 @@ export class UpdateEmploymentContractDto {
 
   @ApiPropertyOptional({ example: 2400 })
   @MayBeLeftOut()
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(9_999_999)
+  @IsPayAmount()
   baseSalary?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 80, nullable: true })

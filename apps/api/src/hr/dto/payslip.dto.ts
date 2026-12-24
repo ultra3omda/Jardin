@@ -1,18 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PayslipComponentKind } from '@prisma/client';
-import {
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 import { IsNotBlank } from '../../attendance/classroom/not-blank';
 import { PageDto, SearchPageQueryDto } from '../../student-health/shared/list-page';
+import { IsPayAmount } from './is-pay-amount';
 
 export class GeneratePayslipDto {
   @ApiProperty({ description: 'Employee user id (TEACHER or STAFF)' })
@@ -42,9 +34,7 @@ export class AddPayslipComponentDto {
   kind!: PayslipComponentKind;
 
   @ApiProperty({ example: 150, description: 'Amount (TND, up to 3 decimals)' })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
-  @Max(9_999_999)
+  @IsPayAmount()
   amount!: number;
 }
 
