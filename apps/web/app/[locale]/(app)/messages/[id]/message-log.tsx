@@ -46,7 +46,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
       tabIndex={0}
       onScroll={onScroll}
       // Positioned: the `sr-only` names of the authors would otherwise lengthen the page.
-      className="relative flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="relative min-h-32 flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {isWaiting ? (
         <ThreadSkeleton />

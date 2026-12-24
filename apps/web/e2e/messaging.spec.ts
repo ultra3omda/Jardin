@@ -6,6 +6,8 @@ import { openDemoAs, openPage } from './demo-account';
 const { conversations } = fr;
 const DIRECTOR = 'Hatem Bouzid';
 const PARENT = 'Salma Ben Ali';
+/** Where families read their messages. */
+const PHONE = { width: 390, height: 844 };
 
 async function write(page: Page, text: string): Promise<void> {
   await page.getByRole('textbox', { name: conversations.yourMessage }).fill(text);
@@ -15,6 +17,17 @@ async function write(page: Page, text: string): Promise<void> {
 const inConversation = (page: Page, text: string) =>
   page.getByRole('log', { name: conversations.title }).getByText(text);
 
+/** The bars above a conversation leave room for the whole field: nobody scrolls the page to answer. */
+async function expectWholeOnScreen(page: Page): Promise<void> {
+  for (const part of [
+    page.getByRole('link', { name: conversations.title, exact: true }).last(),
+    page.getByRole('textbox', { name: conversations.yourMessage }),
+    page.getByRole('button', { name: conversations.send }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+}
+
 test('A parent writes to the direction, which answers without reloading the page', async ({
   browser,
   page: director,
@@ -22,7 +35,7 @@ test('A parent writes to the direction, which answers without reloading the page
   const stamp = Date.now().toString(36);
   // First: on an empty database, the account of the direction only exists once it was opened.
   await openDemoAs(director, 'management');
-  const parent = await (await browser.newContext()).newPage();
+  const parent = await (await browser.newContext({ viewport: PHONE })).newPage();
   await openDemoAs(parent, 'parent');
 
   await openPage(parent, '/messages', conversations.title);
@@ -33,10 +46,12 @@ test('A parent writes to the direction, which answers without reloading the page
   await dialog.getByRole('button', { name: conversations.write }).click();
   await write(parent, `Bonjour ${stamp}`);
   await expect(inConversation(parent, `Bonjour ${stamp}`)).toBeVisible();
+  await expectWholeOnScreen(parent);
 
   await openPage(director, '/messages', conversations.title);
   await director.getByRole('main').getByRole('link', { name: PARENT }).first().click();
   await expect(inConversation(director, `Bonjour ${stamp}`)).toBeVisible();
+  await expectWholeOnScreen(director);
   await write(director, `Merci ${stamp}`);
 
   await expect(inConversation(parent, `Merci ${stamp}`)).toBeVisible();
