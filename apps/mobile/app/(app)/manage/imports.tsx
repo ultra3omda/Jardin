@@ -1,3 +1,4 @@
+import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
@@ -50,6 +51,9 @@ function ImportForm({ lists, first }: { lists: ImportList[]; first: ImportList }
   const state = useFileImport(list.id);
   const { report, isImporting, confirm, forget } = state;
   const accounts = report?.accounts ?? [];
+  const isFocused = useIsFocused();
+  // Behind another page, this one stays: the passwords are shown only once.
+  usePreventRemove(!isFocused && (isImporting || accounts.length > 0), () => undefined);
 
   const chooseList = (id: string) => {
     setListId(id);

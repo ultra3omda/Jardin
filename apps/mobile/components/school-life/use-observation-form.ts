@@ -77,6 +77,7 @@ export function useObservationForm() {
         observedAt,
       });
     },
+    isUnsaved: [words.studentId, words.title, words.content].some((said) => said.trim() !== ''),
     isSaving: saving.isPending,
     isSaved: saving.isSuccess,
     saveError: saving.error,

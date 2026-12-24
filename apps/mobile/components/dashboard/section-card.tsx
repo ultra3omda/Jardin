@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import { Card, colors } from '@klasso/ui-mobile';
-import { openScreen } from '@/lib/open-screen';
+import { useOpenScreen } from '@/lib/open-screen';
 
 interface SectionCardProps {
   title: string;
@@ -13,6 +13,7 @@ interface SectionCardProps {
 
 /** A titled part of the first screen, under the figures. */
 export function SectionCard({ title, children, link }: SectionCardProps) {
+  const openScreen = useOpenScreen();
   return (
     <Card style={{ marginTop: 16 }}>
       <Text

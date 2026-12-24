@@ -43,9 +43,8 @@ function AppTabs() {
       {ALL_TAB_NAMES.map((name) => (
         <Tabs.Screen key={name} name={name} />
       ))}
-      <Tabs.Screen name="bulletin" />
-      {/* The tools are always found at their list, not at the last one that was used. */}
-      <Tabs.Screen name="manage" options={{ popToTopOnBlur: true }} />
+      <Tabs.Screen name="manage" />
+      <Tabs.Screen name="bulletin/[id]" options={pageHeader(t('marks.title'))} />
       {FAMILY_PAGES.map(({ page, title }) => (
         <Tabs.Screen key={page} name={`parent/${page}`} options={pageHeader(t(title))} />
       ))}

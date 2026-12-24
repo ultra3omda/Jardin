@@ -35,7 +35,9 @@ afterEach(async () => {
 function ParentTabs() {
   const routes = getTabsForRole('PARENT').map(({ name }) => ({ key: name, name }));
   const navigation = { emit: () => ({ defaultPrevented: false }), navigate: jest.fn() };
-  const props = { state: { index: 0, routes }, navigation } as unknown as BottomTabBarProps;
+  const history = [{ type: 'route', key: routes[0]!.key }];
+  const state = { index: 0, routes, history };
+  const props = { state, navigation } as unknown as BottomTabBarProps;
   return (
     <WithQueries>
       <MobileTabBar {...props} />

@@ -3,13 +3,14 @@ import { Pressable, Text } from 'react-native';
 
 import { Card, colors } from '@klasso/ui-mobile';
 import type { DashboardOverview } from '@/lib/api/dashboard';
-import { openScreen } from '@/lib/open-screen';
+import { useOpenScreen } from '@/lib/open-screen';
 import { formatAmount } from '@/lib/school/money';
 import { SectionTitle } from './section-title';
 
 /** What a family still owes. Nothing when it owes nothing. */
 export function ToPay({ overview }: { overview: DashboardOverview }) {
   const { t } = useTranslation();
+  const openScreen = useOpenScreen();
   const { pendingPayments, amountDue, overduePayments } = overview;
   if (!pendingPayments || amountDue === null) return null;
   return (
