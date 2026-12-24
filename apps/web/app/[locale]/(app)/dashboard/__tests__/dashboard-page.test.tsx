@@ -385,6 +385,15 @@ describe('a parent of a primary school', () => {
     expect(await panel('Dernières notes')).toHaveTextContent('12,50/20');
   });
 
+  it('tells a good mark from a failing one by its colour', async () => {
+    const mark = { studentName: 'Sami Gharbi', subject: 'Français', maxScore: 20, date: '' };
+    const recentGrades = [17.5, 6].map((score) => ({ ...mark, score }));
+    openAs('PARENT', 'PRIMARY_SCHOOL', { overview: { recentGrades } });
+    const marks = within(await panel('Dernières notes'));
+
+    expect(marks.getByText('17,50/20').className).not.toBe(marks.getByText('6,00/20').className);
+  });
+
   it('is told what to do when no child is linked to their account', async () => {
     openAs('PARENT', 'PRIMARY_SCHOOL');
 

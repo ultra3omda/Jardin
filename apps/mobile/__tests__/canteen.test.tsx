@@ -269,4 +269,17 @@ describe('Menus of the canteen', () => {
       'amandes, gluten',
     ]);
   });
+
+  it('do not repeat a dish that a course names already', async () => {
+    fakeCanteen({ menus: [{ ...MENU_WITH_DISHES, main: 'Couscous royal' }] });
+    const screen = await openAs('PARENT', <CanteenSection />);
+
+    expect(screen.texts()).toEqual([
+      'Jeudi 15 octobre',
+      'Plat',
+      'Couscous royal',
+      'Allergènes',
+      'amandes, gluten',
+    ]);
+  });
 });

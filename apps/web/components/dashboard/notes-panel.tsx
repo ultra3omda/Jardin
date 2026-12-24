@@ -2,8 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
+import { GradeBadge } from '@/components/grades/grade-badge';
 import type { DashboardRecentGrade } from '@/lib/api/dashboard';
-import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { NothingYet, Panel } from './panel';
@@ -49,7 +49,6 @@ export function NotesPanel({ grades, isFamily }: Props) {
 }
 
 function Grade({ studentName, subject, score, maxScore, date }: DashboardRecentGrade) {
-  const { average } = useFormats();
   const outOf20 = maxScore > 0 ? (score / maxScore) * OUT_OF : null;
   return (
     <div role="row" className={`${COLUMNS} border-b border-slate-50 py-3 text-sm text-ink-900`}>
@@ -58,9 +57,7 @@ function Grade({ studentName, subject, score, maxScore, date }: DashboardRecentG
         {subject}
       </div>
       <div role="cell">
-        <span className="inline-flex rounded-full bg-ambre-100 px-2.5 py-0.5 text-xs font-semibold text-ambre-700">
-          {average(outOf20)}/{OUT_OF}
-        </span>
+        <GradeBadge value={outOf20} outOf={OUT_OF} />
       </div>
       {/* Already written by the API: reading it again as a date breaks on Safari. */}
       <div role="cell" className="text-xs text-ink-500">
