@@ -94,6 +94,11 @@ export class ExpenseDto {
   @ApiProperty({ type: String, nullable: true }) recordedByName!: string | null;
   @ApiProperty({ description: 'It came out of a till: that of the moment it was recorded' })
   isInTill!: boolean;
+  @ApiProperty({
+    description:
+      'That till was closed since. Deleted, the expense gives its cash to the one that is open',
+  })
+  isTillClosed!: boolean;
 }
 
 export class ExpensePageDto extends PageDto {

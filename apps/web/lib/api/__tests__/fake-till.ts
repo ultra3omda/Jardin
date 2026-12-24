@@ -82,6 +82,7 @@ export const expense = (overrides: object = {}) => ({
   isSupplierDeleted: false,
   recordedByName: 'Sami Gharbi',
   isInTill: true,
+  isTillClosed: false,
   ...overrides,
 });
 

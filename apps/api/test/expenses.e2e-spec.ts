@@ -64,6 +64,7 @@ describe('Expenses (e2e)', () => {
         isSupplierDeleted: false,
         recordedByName: 'Sonia Trabelsi',
         isInTill: true,
+        isTillClosed: false,
       });
       expect(body.paidAt).toMatch(/^2026-10-05/);
       expect(await linesOf(till)).toMatchObject([
@@ -189,18 +190,39 @@ describe('Expenses (e2e)', () => {
       expect((await desk.list()).body.total).toBe(1);
     });
 
-    it('is refused once its till is closed', async () => {
-      const till = await openTill();
-      const { body: expense } = await desk.spend().expect(201);
-      await closeTill(till, 749.875).expect(201);
+    it('leaves a closed till as it was counted: the money goes into the one that is open', async () => {
+      const closed = await openTill();
+      const { body: expense } = await desk.spend({ amount: 2500 }).expect(201);
+      const { body: closure } = await closeTill(closed, 750).expect(201);
+      expect((await desk.list()).body.items).toMatchObject([
+        { id: expense.id, isInTill: true, isTillClosed: true },
+      ]);
 
-      const { body } = await desk.remove(expense.id).expect(400);
+      const refused = await desk.remove(expense.id).expect(409);
+      expect(refused.body.code).toBe('NO_OPEN_TILL');
+      expect((await desk.list()).body.total).toBe(1);
 
-      expect(body.code).toBe('EXPENSE_LOCKED_BY_CLOSURE');
-      expect(await linesOf(till)).toHaveLength(1);
+      const today = await openTill(500);
+      await desk.remove(expense.id).expect(204);
+
+      expect((await desk.list()).body).toMatchObject({ total: 0, totalAmount: 0 });
+      const { body: open } = await harness.as(sonia).get('/api/cash-register/current').expect(200);
+      expect(open).toMatchObject({
+        id: today,
+        liveExpected: 3000,
+        movements: [{ kind: 'INCOME', amount: 2500, label: 'Dépense supprimée : Fournitures' }],
+      });
+      expect(await linesOf(today)).toMatchObject([
+        { expenseId: expense.id, createdById: ali.user.id },
+      ]);
+      const { body: kept } = await harness
+        .as(ali)
+        .get(`/api/cash-register/closures/${closed}`)
+        .expect(200);
+      expect(kept).toMatchObject({ ...closure, totalExpense: 2500 });
     });
 
-    it('is either in the count of a closing or refused by it', async () => {
+    it('comes before the count of a closing, or waits for another till', async () => {
       const till = await openTill();
       const { body: expense } = await desk.spend({ amount: 400 }).expect(201);
 
@@ -208,7 +230,7 @@ describe('Expenses (e2e)', () => {
 
       expect(closed.status).toBe(201);
       expect([deleted.status, closed.body.expectedAmount]).toEqual(
-        deleted.status === 204 ? [204, 1000] : [400, 600],
+        deleted.status === 204 ? [204, 1000] : [409, 600],
       );
     });
 

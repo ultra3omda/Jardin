@@ -1,7 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import {
-  type CashMovementKind,
+  type CashMovement,
+  CashMovementKind,
   type CashRegisterSession,
   CashSessionStatus,
   type Prisma,
@@ -73,6 +74,54 @@ export interface TillLine {
 }
 
 /** Writes a line in a till that the caller holds: see `takeOpenTill`. */
-export function addTillLine(tx: Prisma.TransactionClient, line: TillLine) {
+export function addTillLine(tx: Prisma.TransactionClient, line: TillLine): Promise<CashMovement> {
   return tx.cashMovement.create({ data: { id: createId(), ...line } });
+}
+
+interface TakenBack {
+  tenantId: string;
+  /** What the line was written for: a payment that is undone, or an expense that is deleted. */
+  origin: { paymentId: string } | { expenseId: string };
+  /** What the opposite line says, when one is needed. */
+  label: string;
+  takenBackById: string;
+}
+
+/**
+ * Takes back what a payment or an expense did to a till, and gives the line that went or
+ * the one that was written. A line leaves the till that is still open. A till that was
+ * counted and closed is not touched: the same money goes the other way in the one that is
+ * open now, and nothing is taken back while there is none.
+ */
+export async function takeBackLine(
+  tx: Prisma.TransactionClient,
+  { tenantId, origin, label, takenBackById }: TakenBack,
+): Promise<CashMovement | null> {
+  // Held while the line is read: a closing that is counting it comes before or after.
+  const today = await takeOpenTill(tx, tenantId);
+  const line = await tx.cashMovement.findFirst({
+    where: { tenantId, ...origin },
+    include: { session: { select: { status: true } } },
+  });
+  if (!line) return null;
+  if (line.session.status === CashSessionStatus.OPEN) {
+    return tx.cashMovement.delete({ where: { id: line.id } });
+  }
+  if (!today) {
+    throw new ConflictException({
+      code: 'NO_OPEN_TILL',
+      message:
+        'Ces espèces ont été comptées dans une caisse déjà clôturée. Ouvrez une caisse, puis recommencez.',
+    });
+  }
+  return addTillLine(tx, {
+    tenantId,
+    sessionId: today.id,
+    kind:
+      line.kind === CashMovementKind.INCOME ? CashMovementKind.EXPENSE : CashMovementKind.INCOME,
+    amount: line.amount,
+    label,
+    createdById: takenBackById,
+    ...origin,
+  });
 }

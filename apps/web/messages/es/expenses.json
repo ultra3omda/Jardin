@@ -29,6 +29,7 @@
   "deleteQuestion": "¿Eliminar el gasto de {amount}?",
   "deleteText": "«{category}» dejará de contar en tus gastos.",
   "deleteCashText": "«{category}» dejará de contar en tus gastos y el efectivo vuelve a la caja.",
+  "deleteClosedText": "«{category}» dejará de contar en tus gastos. La caja de la que salió está cerrada y no cambia: el efectivo vuelve a la caja abierta hoy.",
   "deleted": "Gasto eliminado.",
   "notDeleted": "El gasto no se ha eliminado."
 }

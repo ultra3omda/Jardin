@@ -1,19 +1,13 @@
 import { isoDateIn } from '@ecole-saas/shared';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import {
-  CashMovementKind,
-  CashSessionStatus,
-  InvoiceStatus,
-  type Payment,
-  Prisma,
-} from '@prisma/client';
+import { CashMovementKind, InvoiceStatus, type Payment, Prisma } from '@prisma/client';
 
 import { schoolOf } from '../attendance/classroom/school-checks';
 import { timeZoneOf, todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
-import { addTillLine, takeOpenTill } from '../cash-register/till';
+import { addTillLine, takeBackLine, takeOpenTill } from '../cash-register/till';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { InvoiceResponseDto } from './dto/billing.dto';
@@ -88,7 +82,12 @@ export class InvoicePaymentsService {
           message: 'Ce paiement est introuvable. Il a peut-être déjà été annulé.',
         });
       }
-      await takeOutOfTill(tx, invoice, payment, user.id);
+      await takeBackLine(tx, {
+        tenantId,
+        origin: { paymentId },
+        label: `Paiement annulé de la facture ${namedInTill(invoice)}`,
+        takenBackById: user.id,
+      });
       await tx.payment.delete({ where: { id: payment.id } });
       await this.audit.record(
         {
@@ -157,42 +156,6 @@ async function receive(
     });
   }
   return payment;
-}
-
-/**
- * Cash that sits in the till that is open leaves it with its line. A till that
- * was counted and closed is not touched: the money goes out of today's.
- */
-async function takeOutOfTill(
-  tx: Prisma.TransactionClient,
-  invoice: InvoiceWithDetail,
-  { id: paymentId, amount, cashSessionId }: Payment,
-  userId: string,
-): Promise<void> {
-  if (!cashSessionId) return;
-  const { tenantId } = invoice;
-  const today = await takeOpenTill(tx, tenantId);
-  const own = await tx.cashRegisterSession.findFirst({ where: { id: cashSessionId, tenantId } });
-  if (own?.status === CashSessionStatus.OPEN) {
-    await tx.cashMovement.deleteMany({ where: { tenantId, sessionId: own.id, paymentId } });
-    return;
-  }
-  if (!today) {
-    throw new ConflictException({
-      code: 'NO_OPEN_TILL',
-      message:
-        'Ces espèces sont dans une caisse déjà clôturée. Ouvrez une caisse : elles en sortiront.',
-    });
-  }
-  await addTillLine(tx, {
-    tenantId,
-    sessionId: today.id,
-    kind: CashMovementKind.EXPENSE,
-    amount,
-    label: `Paiement annulé de la facture ${namedInTill(invoice)}`,
-    createdById: userId,
-    paymentId,
-  });
 }
 
 /** Writes what its payments make of an invoice, and of the instalments it was made from. */

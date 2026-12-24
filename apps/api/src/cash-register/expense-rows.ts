@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { CashSessionStatus, type Prisma } from '@prisma/client';
 
 import { namesOf } from '../common/people/names-of';
 import type { ExpenseDto } from './dto/expense.dto';
@@ -9,6 +9,10 @@ export const WITH_SUPPLIER = {
 } satisfies Prisma.ExpenseInclude;
 
 export type ExpenseRow = Prisma.ExpenseGetPayload<{ include: typeof WITH_SUPPLIER }>;
+
+/** Who was paid. Before suppliers were checked, an expense could name that of another school. */
+export const supplierIn = ({ supplier, tenantId }: ExpenseRow): ExpenseRow['supplier'] =>
+  supplier?.tenantId === tenantId ? supplier : null;
 
 /** Holds the expense until the end of the transaction, and reads it as it is now. */
 export async function lockExpense(
@@ -44,14 +48,13 @@ export async function describeExpenses(
     ),
     db.cashMovement.findMany({
       where: { tenantId, expenseId: { in: expenses.map((expense) => expense.id) } },
-      select: { expenseId: true },
+      select: { expenseId: true, session: { select: { status: true } } },
     }),
   ]);
-  const inTill = new Set(lines.map((line) => line.expenseId));
+  const tills = new Map(lines.map(({ expenseId, session }) => [expenseId, session.status]));
   return expenses.map((expense) => {
     const { id, category, amount, paidAt, method, reference, notes, supplierId } = expense;
-    // Before suppliers were checked, an expense could name that of another school.
-    const supplier = expense.supplier?.tenantId === tenantId ? expense.supplier : null;
+    const supplier = supplierIn(expense);
     return {
       id,
       category,
@@ -64,7 +67,8 @@ export async function describeExpenses(
       supplierName: supplier?.name ?? null,
       isSupplierDeleted: !!supplier?.deletedAt,
       recordedByName: names.get(expense.recordedById) ?? null,
-      isInTill: inTill.has(id),
+      isInTill: tills.has(id),
+      isTillClosed: tills.get(id) === CashSessionStatus.CLOSED,
     };
   });
 }

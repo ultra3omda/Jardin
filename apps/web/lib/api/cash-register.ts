@@ -118,6 +118,8 @@ export interface Expense {
   recordedByName: string | null;
   /** Paid with the cash of a till. */
   isInTill: boolean;
+  /** That till was closed since: the cash that comes back goes into the one that is open. */
+  isTillClosed: boolean;
 }
 
 export interface ExpenseFilters {
@@ -165,7 +167,7 @@ export const changeExpense = (
   { id, ...changes }: { id: string } & Partial<ExpenseDetails>,
 ): Promise<Expense> => apiPatch(`${EXPENSES}/${id}`, token, changes);
 
-/** The cash it took goes back into the till. */
+/** The cash it took goes back into its till, or into the one that is open once that is closed. */
 export const deleteExpense = (token: string, id: string): Promise<null> =>
   apiDelete(`${EXPENSES}/${id}`, token);
 

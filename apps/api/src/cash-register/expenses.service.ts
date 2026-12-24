@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
-import { CashMovementKind, CashSessionStatus, type Prisma } from '@prisma/client';
+import { CashMovementKind, type Prisma } from '@prisma/client';
 
 import { fromDateColumn, toDateColumn } from '../attendance/classroom/calendar-day';
 import { schoolOf } from '../attendance/classroom/school-checks';
@@ -16,9 +16,15 @@ import type {
   ExpenseQueryDto,
   UpdateExpenseDto,
 } from './dto/expense.dto';
-import { describeExpenses, type ExpenseRow, lockExpense, WITH_SUPPLIER } from './expense-rows';
+import {
+  describeExpenses,
+  type ExpenseRow,
+  lockExpense,
+  supplierIn,
+  WITH_SUPPLIER,
+} from './expense-rows';
 import { supplierOf } from './suppliers.service';
-import { addTillLine, takeOpenTill } from './till';
+import { addTillLine, takeBackLine, takeOpenTill } from './till';
 
 /** What the school spends. Cash comes out of the till that is open at that moment. */
 @Injectable()
@@ -63,7 +69,7 @@ export class ExpensesService {
     const category = dto.category.trim();
 
     const expense = await this.prisma.$transaction(async (tx) => {
-      const supplier = supplierId ? await supplierOf(tx, tenantId, supplierId) : null;
+      if (supplierId) await supplierOf(tx, tenantId, supplierId);
       const till = method === 'cash' ? await takeOpenTill(tx, tenantId) : null;
       const paidAt = toDateColumn(dto.paidAt);
       const details = { category, amount, method, reference, notes, supplierId, paidAt };
@@ -77,7 +83,7 @@ export class ExpensesService {
           sessionId: till.id,
           kind: CashMovementKind.EXPENSE,
           amount,
-          label: `Dépense : ${category}${supplier ? ` (${supplier.name})` : ''}`,
+          label: `Dépense : ${namedInTill(created)}`,
           createdById: user.id,
           expenseId: created.id,
         });
@@ -132,13 +138,23 @@ export class ExpensesService {
     return this.describe(expense);
   }
 
-  /** Takes its line out of the till that is still open. A till already closed keeps its count. */
+  /** Its cash goes back into the till: its own, or the one that is open once that is closed. */
   async remove(user: AuthenticatedUser, id: string, meta: RequestMeta): Promise<void> {
     const tenantId = schoolOf(user);
     await this.prisma.$transaction(async (tx) => {
       const expense = await lockExpense(tx, tenantId, id);
-      const cashMovement = await this.takeOutOfTill(tx, tenantId, id);
+      const line = await takeBackLine(tx, {
+        tenantId,
+        origin: { expenseId: id },
+        label: `Dépense supprimée : ${namedInTill(expense)}`,
+        takenBackById: user.id,
+      });
       await tx.expense.update({ where: { id }, data: { deletedAt: new Date() } });
+      const cashMovement = line && {
+        id: line.id,
+        cashSessionId: line.sessionId,
+        amount: line.amount.toNumber(),
+      };
       const { recordedById } = expense;
       const metadata = { ...factsOf(expense), recordedById, cashMovement };
       const event = { action: 'expense.deleted', resource: 'expense', metadata };
@@ -146,33 +162,16 @@ export class ExpensesService {
     });
   }
 
-  private async takeOutOfTill(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    expenseId: string,
-  ): Promise<Prisma.InputJsonObject | null> {
-    // Held while it is read: a closing that is counting this line comes before or after.
-    await takeOpenTill(tx, tenantId);
-    const line = await tx.cashMovement.findFirst({
-      where: { tenantId, expenseId },
-      include: { session: { select: { status: true } } },
-    });
-    if (!line) return null;
-    if (line.session.status === CashSessionStatus.CLOSED) {
-      throw new BadRequestException({
-        code: 'EXPENSE_LOCKED_BY_CLOSURE',
-        message:
-          'Cette dépense est dans une caisse déjà clôturée : elle ne peut plus être supprimée.',
-      });
-    }
-    await tx.cashMovement.delete({ where: { id: line.id } });
-    return { id: line.id, cashSessionId: line.sessionId, amount: line.amount.toNumber() };
-  }
-
   private async describe(expense: ExpenseRow): Promise<ExpenseDto> {
     const [described] = await describeExpenses(this.prisma, expense.tenantId, [expense]);
     return described!;
   }
+}
+
+/** How a line of the till names an expense. */
+function namedInTill(expense: ExpenseRow): string {
+  const supplier = supplierIn(expense);
+  return supplier ? `${expense.category} (${supplier.name})` : expense.category;
 }
 
 /** What the journal keeps of an expense. */

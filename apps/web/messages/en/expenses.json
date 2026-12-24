@@ -29,6 +29,7 @@
   "deleteQuestion": "Delete the expense of {amount}?",
   "deleteText": "“{category}” will no longer count in your expenses.",
   "deleteCashText": "“{category}” will no longer count in your expenses, and the cash goes back into the cash desk.",
+  "deleteClosedText": "“{category}” will no longer count in your expenses. The cash desk it came out of is closed and does not change: the cash goes back into the one open today.",
   "deleted": "Expense deleted.",
   "notDeleted": "The expense was not deleted."
 }

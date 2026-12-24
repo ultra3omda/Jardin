@@ -29,6 +29,7 @@
   "deleteQuestion": "Supprimer la dépense de {amount} ?",
   "deleteText": "« {category} » ne comptera plus dans vos dépenses.",
   "deleteCashText": "« {category} » ne comptera plus dans vos dépenses, et les espèces reviennent dans la caisse.",
+  "deleteClosedText": "« {category} » ne comptera plus dans vos dépenses. La caisse d'où elle est sortie est clôturée et ne change pas : les espèces reviennent dans la caisse ouverte aujourd'hui.",
   "deleted": "Dépense supprimée.",
   "notDeleted": "La dépense n'est pas supprimée."
 }

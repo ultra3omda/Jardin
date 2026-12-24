@@ -147,14 +147,20 @@ function ExpenseFilterBar({ filters, onChange, onClear }: FilterBarProps) {
   );
 }
 
+/** Where the cash of an expense goes when it is taken back. */
+function returnText({ isInTill, isTillClosed }: Expense) {
+  if (!isInTill) return 'deleteText';
+  return isTillClosed ? 'deleteClosedText' : 'deleteCashText';
+}
+
 function DeleteExpense({ expense, onClose }: { expense: Expense; onClose: () => void }) {
   const t = useTranslations('expenses');
   const { money } = useFormats();
-  const { id, amount, category, isInTill } = expense;
+  const { id, amount, category } = expense;
   return (
     <QuestionModal
       question={t('deleteQuestion', { amount: money(amount) })}
-      consequence={t(isInTill ? 'deleteCashText' : 'deleteText', { category })}
+      consequence={t(returnText(expense), { category })}
       action={t('delete')}
       act={(token) => deleteExpense(token, id)}
       done={t('deleted')}

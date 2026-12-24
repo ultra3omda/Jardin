@@ -75,12 +75,27 @@ describe('Suppliers (e2e)', () => {
     expect(items).toMatchObject([{ supplierId: null, supplierName: null }]);
   });
 
-  it('of another school are not named on an expense written before the check', async () => {
+  it('of another school are not named by an expense written before the check, nor by the till', async () => {
     const other = await harness.account(await harness.openSchool(), UserRole.STAFF);
     const supplierId = await desk.addSupplier('Chez le voisin', other);
-    const { body: expense } = await desk.spend().expect(201);
+    const till = (path: string, data: object) =>
+      harness.as(sonia).post(`/api/cash-register/${path}`).send(data).expect(201);
+    const { body: first } = await till('open', { openingFloat: 0 });
+    const { body: expense } = await desk.spend({ amount: 10 }).expect(201);
     await harness.prisma.expense.update({ where: { id: expense.id }, data: { supplierId } });
 
     expect((await desk.list()).body.items).toMatchObject([{ supplierName: null }]);
+
+    await till(`${first.id}/close`, { countedAmount: 0, notes: 'Avancés par Sonia' });
+    await till('open', { openingFloat: 0 });
+    await desk.remove(expense.id).expect(204);
+    const lines = await harness.prisma.cashMovement.findMany({
+      where: { expenseId: expense.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(lines.map(({ label }) => label)).toEqual([
+      'Dépense : Fournitures',
+      'Dépense supprimée : Fournitures',
+    ]);
   });
 });

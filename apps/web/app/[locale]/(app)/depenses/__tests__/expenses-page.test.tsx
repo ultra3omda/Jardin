@@ -249,12 +249,25 @@ describe('an expense that is deleted', () => {
     expect(screen.queryByRole('button', { name: /^Supprimer/, hidden: true })).toBeNull();
   });
 
-  it('stays when its till is closed, and the window says why', async () => {
-    open(undefined, () => refuse(400, { code: 'EXPENSE_LOCKED_BY_CLOSURE' }));
+  it('gives its cash to the till of today once its own is closed, and says so before', async () => {
+    const { sent } = open(expenses([expense({ isTillClosed: true })]));
+    await press(/^Supprimer/);
+    expect(
+      inWindow().getByText(/les espèces reviennent dans la caisse ouverte aujourd'hui\.$/),
+    ).toBeInTheDocument();
+    await confirm('Supprimer la dépense');
+
+    expect(await screen.findByText('Dépense supprimée.')).toBeInTheDocument();
+    expect(sent).toEqual([{ method: 'DELETE', path: `${EXPENSES}/exp-1` }]);
+  });
+
+  it('stays while no till can take its cash back, and the window says what to do', async () => {
+    open(expenses([expense({ isTillClosed: true })]), () => refuse(409, { code: 'NO_OPEN_TILL' }));
     await press(/^Supprimer/);
     await confirm('Supprimer la dépense');
 
     expect(await inWindow().findByText("La dépense n'est pas supprimée.")).toBeInTheDocument();
+    expect(inWindow().getByText(/Ouvrez une caisse, puis recommencez\.$/)).toBeInTheDocument();
   });
 });
 
