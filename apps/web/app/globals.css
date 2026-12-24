@@ -141,6 +141,11 @@
   textarea {
     @apply border-input;
   }
+  /* A browser centres a heading unless its row says left or right, and `text-start` does not count:
+     the heading of a column starts where its cells start. */
+  th {
+    text-align: start;
+  }
   /* A radio or a file input is often hidden inside the label that is styled in its place:
      the label is then what shows the keyboard focus. */
   label:has(input.sr-only:focus-visible) {

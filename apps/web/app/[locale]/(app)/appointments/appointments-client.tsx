@@ -37,7 +37,7 @@ export function AppointmentsClient(): JSX.Element {
         title={t('title')}
         description={t('intro')}
         actions={
-          <Button type="button" variant="accent" onClick={() => setOpening(true)}>
+          <Button type="button" onClick={() => setOpening(true)}>
             {t('newSlot')}
           </Button>
         }

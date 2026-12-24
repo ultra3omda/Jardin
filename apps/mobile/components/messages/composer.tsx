@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { colors, radius, useTheme } from '@klasso/ui-mobile';
 import { useSendMessage } from '@/lib/api/messaging';
+import { useDraft } from '@/lib/messaging/use-draft';
 
 /** Writes in a conversation. The text is only erased once the API has it. */
 export function Composer({
@@ -14,17 +14,14 @@ export function Composer({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const send = useSendMessage(conversationId);
-  const [text, setText] = useState('');
-  const body = text.trim();
-  const isDisabled = send.isPending || !body;
+  const draft = useDraft(conversationId);
+  const { send, isSending, error } = useSendMessage(conversationId, draft.forget);
+  const body = draft.text.trim();
+  const isDisabled = isSending || !body;
 
   function submit() {
     onSend();
-    send.mutate(body, {
-      // What was typed while the message was leaving is kept.
-      onSuccess: () => setText((current) => (current.trim() === body ? '' : current)),
-    });
+    send(body);
   }
 
   return (
@@ -37,18 +34,18 @@ export function Composer({
         borderTopColor: colors.line,
       }}
     >
-      {send.isError ? (
+      {error ? (
         <Text
           accessibilityRole="alert"
           style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
         >
-          {t('conversations.notSent', { reason: send.error.message })}
+          {t('conversations.notSent', { reason: error.message })}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <TextInput
-          value={text}
-          onChangeText={setText}
+          value={draft.text}
+          onChangeText={draft.write}
           placeholder={t('conversations.yourMessage')}
           placeholderTextColor={colors.ink[500]}
           multiline
@@ -73,7 +70,7 @@ export function Composer({
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel={t('conversations.send')}
-          aria-busy={send.isPending}
+          aria-busy={isSending}
           style={{
             width: 46,
             height: 46,
@@ -84,7 +81,7 @@ export function Composer({
             opacity: isDisabled ? 0.5 : 1,
           }}
         >
-          {send.isPending ? (
+          {isSending ? (
             <ActivityIndicator color={theme.onPrimary} />
           ) : (
             <Text style={{ color: theme.onPrimary, fontWeight: '800', fontSize: 18 }}>↑</Text>

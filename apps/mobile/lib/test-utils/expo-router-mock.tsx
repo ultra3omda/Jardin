@@ -102,20 +102,30 @@ export function openInTab(content: ReactNode): void {
   page = content;
 }
 
+const FIRST_TAB = { key: 'dashboard', name: 'dashboard' };
+/** What the bar at the bottom is told by the navigator, on the first screen. */
+const AT_THE_FIRST_SCREEN = {
+  state: { index: 0, routes: [FIRST_TAB], history: [{ type: 'route', key: FIRST_TAB.key }] },
+  navigation: { emit: jest.fn(() => ({})), navigate: jest.fn(), reset: jest.fn() },
+};
+
 export function Tabs({
   children,
   screenListeners,
   screenLayout,
+  tabBar,
 }: {
   children?: ReactNode;
   screenListeners?: { focus?: () => void };
   screenLayout?: (props: { children: ReactNode }) => ReactNode;
+  tabBar?: (props: typeof AT_THE_FIRST_SCREEN) => ReactNode;
 }) {
   onTabFocus = screenListeners?.focus;
   return (
     <>
       {children}
       {screenLayout ? screenLayout({ children: page }) : page}
+      {tabBar?.(AT_THE_FIRST_SCREEN)}
     </>
   );
 }

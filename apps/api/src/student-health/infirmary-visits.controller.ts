@@ -24,6 +24,7 @@ import {
   InfirmaryVisitResponseDto,
   ListInfirmaryVisitsQueryDto,
   ListInfirmaryVisitsResponseDto,
+  SavedInfirmaryVisitResponseDto,
   UpdateInfirmaryVisitDto,
 } from './dto/infirmary-visit.dto';
 import { InfirmaryVisitsService } from './infirmary-visits.service';
@@ -64,7 +65,7 @@ export class InfirmaryVisitsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateInfirmaryVisitDto,
     @Req() req: Request,
-  ): Promise<InfirmaryVisitResponseDto> {
+  ): Promise<SavedInfirmaryVisitResponseDto> {
     return this.service.create(dto, user, getRequestMeta(req));
   }
 
@@ -75,7 +76,7 @@ export class InfirmaryVisitsController {
     @Param('id') id: string,
     @Body() dto: UpdateInfirmaryVisitDto,
     @Req() req: Request,
-  ): Promise<InfirmaryVisitResponseDto> {
+  ): Promise<SavedInfirmaryVisitResponseDto> {
     return this.service.update(id, dto, user, getRequestMeta(req));
   }
 

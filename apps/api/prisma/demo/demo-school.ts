@@ -32,6 +32,8 @@ export interface FamilyPlan {
   lastName: string;
   mother: string;
   father?: string;
+  /** The mother gave none: no message of Klasso gets to her. */
+  hasNoEmail?: true;
   children: { firstName: string; sex: Sex; classKey: string }[];
 }
 
@@ -163,6 +165,13 @@ export function fatherKey({ lastName }: FamilyPlan): string {
 /** An address of the demo: nothing is ever sent to it. */
 export function addressOf(slug: DemoSchoolSlug, key: string): string {
   return `${key}@${slug}.klasso.tn`;
+}
+
+/** The address of a mother. What stands for one that was never given is what an import writes. */
+export function motherAddress({ slug, plan }: DemoSchool, position: number): string {
+  const family = plan.families[position];
+  const key = motherKey(family, position);
+  return family.hasNoEmail ? `${key}.${slug}@import.invalid` : addressOf(slug, key);
 }
 
 const ID_LENGTH = 24;

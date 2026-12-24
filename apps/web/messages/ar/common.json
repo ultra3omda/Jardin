@@ -75,5 +75,7 @@
   "siteLanguage": "لغة الموقع",
   "leaveQuestion": "هل تغادر دون حفظ؟",
   "leaveText": "ما أدخلته في هذه الصفحة غير محفوظ، وسيضيع.",
-  "leaveWithoutSaving": "المغادرة دون حفظ"
+  "leaveWithoutSaving": "المغادرة دون حفظ",
+  "outOfDateTime": "تعذّر التحديث. بعض المعلومات تعود إلى الساعة {time}.",
+  "outOfDateMoment": "تعذّر التحديث. بعض المعلومات تعود إلى {moment}."
 }

@@ -22,6 +22,7 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 
 import { AnnouncementCard } from './announcement-card';
 import { AnnouncementFormModal } from './announcement-form-modal';
+import { ParentsNotReached } from './not-reached';
 
 const NEW = 'new';
 const LIST_KEY = [ANNOUNCEMENTS] as const;
@@ -44,12 +45,14 @@ export function AnnouncementsClient(): JSX.Element {
         description={t(canWrite ? 'intro' : 'familyIntro')}
         actions={
           canWrite && (
-            <Button type="button" variant="accent" onClick={() => setEdited(NEW)}>
+            <Button type="button" onClick={() => setEdited(NEW)}>
               {t('new')}
             </Button>
           )
         }
       />
+
+      {user?.role === 'SCHOOL_ADMIN' && <ParentsNotReached />}
 
       <Announcements
         list={list}

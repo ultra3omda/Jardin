@@ -7,8 +7,6 @@ import { MaintenanceRefusal, type MaintenanceTools } from './tools';
 
 const BCRYPT_ROUNDS = 12;
 const MIN_PASSWORD_LENGTH = 12;
-/** Stands for the author in the journal: whoever runs a script is not signed in. */
-const OPERATOR = 'maintenance';
 
 /**
  * Gives the director of a school a new password: every device is signed out and
@@ -19,7 +17,7 @@ const OPERATOR = 'maintenance';
  * over: another director is invited from the page of the school.
  */
 export async function setDirectorPassword(
-  { prisma, sessions, passwordLinks }: MaintenanceTools,
+  { prisma, sessions, passwordLinks, operator }: MaintenanceTools,
   { slug, email, password }: { slug: string; email: string; password: string },
 ): Promise<{ accountId: string }> {
   const passwordHash = await hashPassword(password);
@@ -51,7 +49,7 @@ export async function setDirectorPassword(
       },
     });
     await passwordLinks.endAll(tx, accountId, at);
-    await trace(tx, 'ops.tenant_admin.password_set', school.id, { accountId, role });
+    await trace(tx, 'ops.tenant_admin.password_set', school.id, { accountId, role, operator });
   });
   return { accountId };
 }
@@ -61,7 +59,7 @@ export async function setDirectorPassword(
  * one that was closed is reopened, and one that is missing is created.
  */
 export async function resetSuperAdminPassword(
-  { prisma, sessions, passwordLinks }: MaintenanceTools,
+  { prisma, sessions, passwordLinks, operator }: MaintenanceTools,
   { email, password }: { email: string; password: string },
 ): Promise<{ accountId: string; isNew: boolean }> {
   const passwordHash = await hashPassword(password);
@@ -72,7 +70,7 @@ export async function resetSuperAdminPassword(
     if (holders.length > 0) {
       throw new MaintenanceRefusal('Cette adresse est celle d’un commercial.');
     }
-    return prisma.$transaction((tx) => createSuperAdmin(tx, address, passwordHash));
+    return prisma.$transaction((tx) => createSuperAdmin(tx, address, passwordHash, operator));
   }
 
   const done = { accountId: owner.id, isNew: false };
@@ -87,7 +85,7 @@ export async function resetSuperAdminPassword(
       },
     });
     await passwordLinks.endAll(tx, owner.id, at);
-    await trace(tx, 'ops.super_admin.password_reset', null, done);
+    await trace(tx, 'ops.super_admin.password_reset', null, { ...done, operator });
   });
   return done;
 }
@@ -96,6 +94,7 @@ async function createSuperAdmin(
   tx: Prisma.TransactionClient,
   email: string,
   passwordHash: string,
+  operator: string,
 ): Promise<{ accountId: string; isNew: boolean }> {
   const now = new Date();
   const { id } = await tx.user.create({
@@ -113,7 +112,7 @@ async function createSuperAdmin(
     },
   });
   const done = { accountId: id, isNew: true };
-  await trace(tx, 'ops.super_admin.password_reset', null, done);
+  await trace(tx, 'ops.super_admin.password_reset', null, { ...done, operator });
   return done;
 }
 
@@ -131,7 +130,7 @@ async function trace(
   tx: Prisma.TransactionClient,
   action: string,
   tenantId: string | null,
-  metadata: Prisma.InputJsonObject,
+  metadata: { accountId: string; operator: string; role?: UserRole; isNew?: boolean },
 ): Promise<void> {
   await tx.auditLog.create({
     data: {
@@ -140,7 +139,7 @@ async function trace(
       resource: 'user',
       tenantId,
       userId: null,
-      metadata: { ...metadata, operator: OPERATOR },
+      metadata,
     },
   });
 }

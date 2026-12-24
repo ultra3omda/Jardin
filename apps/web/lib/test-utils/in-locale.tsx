@@ -37,7 +37,7 @@ export function insideFrench(Wrapper: ComponentType<{ children: ReactNode }> = F
 
 /** Names that keep their Latin letters in an Arabic text. */
 const LATIN_NAMES =
-  /support@klasso\.tn|Klasso|OVHcloud|Cloudflare|App Store|Google Play|PDF|CSV|Excel|PNG|JPEG|WebP|SVG|ICO/g;
+  /support@klasso\.tn|OVHcloud|Cloudflare|App Store|Google Play|PDF|CSV|Excel|PNG|JPEG|WebP|SVG|ICO/g;
 const READ_ATTRIBUTES = ['aria-label', 'alt', 'title', 'placeholder'];
 
 /** Announced as another language, such as the names in the language switcher; keys to press. */

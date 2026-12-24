@@ -26,6 +26,7 @@ export default function LegalLayout({
 function LegalShell({ children }: { children: ReactNode }) {
   const t = useTranslations('landing.footer.legalLinks');
   const home = useTranslations('errors.page')('home');
+  const appName = useTranslations('common')('appName');
   const isTranslated = useLocale() === defaultLocale;
 
   return (
@@ -34,7 +35,7 @@ function LegalShell({ children }: { children: ReactNode }) {
         <header className="border-b border-paper-edge">
           <div className="container mx-auto flex items-center justify-between px-4 py-5">
             <Link href="/" className="font-display text-xl font-semibold text-ink">
-              Klasso
+              {appName}
             </Link>
             <Link href="/" className="text-sm text-terracotta hover:underline">
               {home}

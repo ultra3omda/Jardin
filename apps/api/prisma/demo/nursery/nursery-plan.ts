@@ -27,7 +27,7 @@ const FAMILIES: FamilyPlan[] = [
   { lastName: 'Mansour', mother: 'Sana', children: [boy('Hedi', 'gs')] },
   { lastName: 'Brahmi', mother: 'Lamia', children: [girl('Mariem', 'gs')] },
   { lastName: 'Saadaoui', mother: 'Rym', children: [boy('Aymen', 'gs')] },
-  { lastName: 'Nasri', mother: 'Dalila', children: [girl('Farah', 'gs')] },
+  { lastName: 'Nasri', mother: 'Dalila', hasNoEmail: true, children: [girl('Farah', 'gs')] },
 ];
 
 export const NURSERY_PLAN: SchoolPlan = {

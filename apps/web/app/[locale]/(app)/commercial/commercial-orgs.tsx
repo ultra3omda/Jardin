@@ -48,7 +48,7 @@ export function CommercialOrgsList() {
         title={t('title')}
         description={t('intro')}
         action={
-          <Button asChild variant="accent">
+          <Button asChild>
             <Link href="/commercial/new">{t('new')}</Link>
           </Button>
         }

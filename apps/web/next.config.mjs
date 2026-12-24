@@ -32,6 +32,12 @@ const nextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      {
+        // Next asks a browser to check a picture again on every page: the logo of a demo school
+        // came half a second after the menu.
+        source: '/:folder(demo|landing)/:picture*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }],
+      },
     ];
   },
   // Every picture is shipped at its final size, so nothing needs the image

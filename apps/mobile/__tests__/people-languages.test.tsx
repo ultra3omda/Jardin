@@ -103,6 +103,14 @@ const ROUTES: Routes = {
   'GET /api/users/teachers': () =>
     listOf(account('karim', 'كريم'), account('salma', 'سلمى', '2027-01-04T08:00:00.000Z')),
   'GET /api/users/parents': () => listOf(account('nadia', 'نادية')),
+  'GET /api/parent-relations': () =>
+    listOf({
+      id: 'l1',
+      parentUserId: 'nadia',
+      relationType: 'MOTHER',
+      isPrimaryContact: true,
+      parent: { ...account('nadia', 'نادية'), isActive: true, phone: '20 123 456' },
+    }),
   'GET /api/users/staff': () => listOf(account('amel', 'أمل')),
   'GET /api/subjects': () =>
     listOf(subject('s1', 'الرياضيات', true), subject('s2', 'الرسم', false)),
@@ -178,6 +186,7 @@ describe('the file of a pupil', () => {
     const screen = await openIn('ar', <StudentDetailScreen />);
 
     expectArabic(screen, LINA, 'القسم أ', 'أنثى', 'تونس', 'الجزائر', 'الفرنسية', 'ربو');
+    expectArabic(screen, 'الأولياء والأوصياء', 'الأم', 'جهة الاتصال الرئيسية', 'مراسلة');
   });
 
   it.each([

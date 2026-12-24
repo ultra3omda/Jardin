@@ -1,8 +1,7 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useMutationState } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
@@ -10,6 +9,7 @@ import { sendMessage, type Message } from '@/lib/api/messaging';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useDraft } from '@/lib/messaging/use-draft';
 import { cn } from '@/lib/utils';
 
 /** The API refuses longer ones. */
@@ -20,36 +20,42 @@ interface Props {
   onSent: (message: Message) => Promise<void>;
 }
 
-/** Writes in a conversation. The text is only erased once the school has it. */
+/**
+ * Writes in a conversation. The text is only erased once the school has it. Who leaves before the
+ * answer finds the message on its way, or refused, when they come back: they do not send it twice.
+ */
 export function MessageComposer({ conversationId, onSent }: Props): JSX.Element {
   const t = useTranslations('conversations');
   const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const errorText = useErrorMessage();
-  const [text, setText] = useState('');
-  const body = text.trim();
-  const send = useMutation({
+  const draft = useDraft(conversationId);
+  const body = draft.text.trim();
+  const mutationKey = ['send-message', conversationId];
+  const last = useMutationState({ filters: { mutationKey } }).at(-1);
+  const isSending = last?.status === 'pending';
+  const { mutate } = useMutation({
+    mutationKey,
     mutationFn: (message: string) =>
       sendMessage(requireToken(accessToken), conversationId, message),
-    onSuccess: onSent,
+    onSuccess: async (sent, message) => {
+      await onSent(sent);
+      draft.forget(message);
+    },
   });
 
   function submit(): void {
-    if (!body || send.isPending) return;
-    send.mutate(body, {
-      // What was typed while the message was leaving is kept.
-      onSuccess: () => setText((current) => (current.trim() === body ? '' : current)),
-    });
+    if (body && !isSending) mutate(body);
   }
 
   return (
     <>
-      {send.error && (
+      {last?.error && (
         <p
           role="alert"
           className="border-t border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
-          {t('notSent')} {errorText(send.error)}
+          {t('notSent')} {errorText(last.error)}
         </p>
       )}
       <form
@@ -62,8 +68,8 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
         <textarea
           aria-label={t('yourMessage')}
           dir="auto"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+          value={draft.text}
+          onChange={(event) => draft.write(event.target.value)}
           rows={2}
           maxLength={LONGEST_MESSAGE}
           placeholder={t('yourMessage')}
@@ -74,8 +80,8 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
             submit();
           }}
         />
-        <Button type="submit" disabled={!body || send.isPending}>
-          {send.isPending ? tCommon('sending') : t('send')}
+        <Button type="submit" disabled={!body || isSending}>
+          {isSending ? tCommon('sending') : t('send')}
         </Button>
       </form>
     </>

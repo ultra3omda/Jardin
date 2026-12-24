@@ -71,12 +71,7 @@ export function GroupEntry({ classId, group }: { classId: string; group: GroupEn
             {t('filled', { count: filled, total: children.length })}{' '}
             {unsavedCount > 0 ? tCommon('unsaved', { count: unsavedCount }) : t('allSaved')}
           </p>
-          <Button
-            type="button"
-            variant="accent"
-            disabled={isSaving || unsavedCount === 0}
-            onClick={group.save}
-          >
+          <Button type="button" disabled={isSaving || unsavedCount === 0} onClick={group.save}>
             {isSaving ? tCommon('saving') : t('save')}
           </Button>
         </div>

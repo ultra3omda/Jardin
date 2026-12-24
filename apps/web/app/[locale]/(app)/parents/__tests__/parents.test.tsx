@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
+import { goTo } from '@/lib/api/__tests__/fake-address';
 import { useRouter } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
@@ -17,6 +18,7 @@ import { useToastStore } from '@/lib/ui/use-toast';
 import ParentsPage from '../page';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+vi.mock('next/navigation', () => import('@/lib/api/__tests__/fake-address'));
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
 
@@ -65,7 +67,10 @@ const changesOf = (sent: SentRequest[]) =>
     .filter(({ method }) => method !== 'GET')
     .map(({ method, path, body }) => [method, path, body]);
 
-beforeEach(() => signIn('SCHOOL_ADMIN'));
+beforeEach(() => {
+  goTo('/fr/parents');
+  signIn('SCHOOL_ADMIN');
+});
 afterEach(() => {
   closeSchool();
   useToastStore.setState({ toasts: [] });
@@ -270,6 +275,49 @@ describe('The account of a parent', () => {
     await user.clear(screen.getByRole('searchbox'));
     await user.type(screen.getByRole('searchbox'), 'KARIM@');
     expect(names()).toEqual([expect.stringContaining('Karim')]);
+  });
+});
+
+describe('The parents Klasso cannot write to', () => {
+  const CLOSED = { ...WITHOUT_ADDRESS, ...closed, id: 'nour', firstName: 'Nour' };
+  const filter = () => screen.queryByRole('checkbox', { name: /Sans adresse e-mail/ });
+
+  it('are shown apart, until each of them has an address', async () => {
+    school([WITHOUT_ADDRESS, KARIM, CLOSED]);
+    const user = await openPage();
+
+    expect(filter()).toHaveAccessibleName('Sans adresse e-mail (1)');
+    await user.click(filter()!);
+
+    expect(names()).toEqual([expect.stringContaining('Salma')]);
+    expect(screen.getByText(/Rien de ce que Klasso envoie ne leur parvient/)).toBeVisible();
+    expect(window.location.pathname + window.location.search).toBe('/fr/parents?email=none');
+
+    await user.click(cardOf('Salma').getByRole('button', { name: /^Modifier/ }));
+    const dialog = within(screen.getByRole('dialog', { name: /Salma/ }));
+    await user.type(dialog.getByLabelText(/E-mail/), 'salma@famille.test');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByText('Tous les parents ont une adresse e-mail.')).toBeVisible();
+    await user.click(filter()!);
+    expect(names()).toHaveLength(3);
+    expect(window.location.search).toBe('');
+  });
+
+  it('are the ones a link leads to', async () => {
+    goTo('/fr/parents?email=none');
+    school([WITHOUT_ADDRESS, KARIM]);
+    await openPage();
+
+    expect(names()).toEqual([expect.stringContaining('Salma')]);
+    expect(filter()).toBeChecked();
+  });
+
+  it('are not spoken of when there is none', async () => {
+    school([SALMA, KARIM, CLOSED]);
+    await openPage();
+
+    expect(filter()).not.toBeInTheDocument();
   });
 });
 

@@ -1,10 +1,11 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InfirmaryOutcome, Prisma } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
+import { errorKind } from '../common/logger/error-kind';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
 import { NotificationFanoutService } from '../notifications/notification-fanout.service';
@@ -13,6 +14,7 @@ import type {
   InfirmaryVisitResponseDto,
   ListInfirmaryVisitsQueryDto,
   ListInfirmaryVisitsResponseDto,
+  SavedInfirmaryVisitResponseDto,
   UpdateInfirmaryVisitDto,
 } from './dto/infirmary-visit.dto';
 import { currentPupilOrThrow } from './shared/current-pupil';
@@ -24,14 +26,15 @@ const WITH_PUPIL = { student: { select: PUPIL_NAME } } as const;
 
 type Row = Prisma.InfirmaryVisitGetPayload<{ include: typeof WITH_PUPIL }>;
 
-/** Outcomes that trigger a parent notification. */
-const NOTIFY_OUTCOMES: ReadonlySet<InfirmaryOutcome> = new Set([
-  InfirmaryOutcome.SENT_HOME,
-  InfirmaryOutcome.EMERGENCY,
-]);
+/** Outcomes the parents are told about. */
+type OutcomeToTell = 'SENT_HOME' | 'EMERGENCY';
+const isToBeTold = (outcome: InfirmaryOutcome): outcome is OutcomeToTell =>
+  outcome === InfirmaryOutcome.SENT_HOME || outcome === InfirmaryOutcome.EMERGENCY;
 
 @Injectable()
 export class InfirmaryVisitsService {
+  private readonly logger = new Logger(InfirmaryVisitsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly fanout: NotificationFanoutService,
@@ -78,11 +81,11 @@ export class InfirmaryVisitsService {
     dto: CreateInfirmaryVisitDto,
     user: AuthenticatedUser,
     meta: RequestMeta = {},
-  ): Promise<InfirmaryVisitResponseDto> {
+  ): Promise<SavedInfirmaryVisitResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const { tenantId } = user;
     const { studentId } = dto;
-    const pupil = await currentPupilOrThrow(this.prisma, tenantId, studentId);
+    await currentPupilOrThrow(this.prisma, tenantId, studentId);
     const outcome = dto.outcome ?? InfirmaryOutcome.RETURNED_TO_CLASS;
     const content = {
       visitedAt: new Date(dto.visitedAt),
@@ -102,17 +105,7 @@ export class InfirmaryVisitsService {
       await this.audit.record(event, user, meta, tx);
       return saved;
     });
-    if (NOTIFY_OUTCOMES.has(outcome)) {
-      this.tenantContext.runDetached(() =>
-        this.fanoutVisit(
-          tenantId,
-          studentId,
-          fullName(pupil).trim(),
-          outcome as 'SENT_HOME' | 'EMERGENCY',
-        ),
-      );
-    }
-    return this.toResponse(row);
+    return this.savedAndTold(row, isToBeTold(outcome) ? outcome : null);
   }
 
   async update(
@@ -120,7 +113,7 @@ export class InfirmaryVisitsService {
     dto: UpdateInfirmaryVisitDto,
     user: AuthenticatedUser,
     meta: RequestMeta = {},
-  ): Promise<InfirmaryVisitResponseDto> {
+  ): Promise<SavedInfirmaryVisitResponseDto> {
     if (!user.tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     const existing = await this.prisma.infirmaryVisit.findFirst({
       where: { id, tenantId: user.tenantId, deletedAt: null },
@@ -144,24 +137,11 @@ export class InfirmaryVisitsService {
       await this.audit.record(event, user, meta, tx);
       return tx.infirmaryVisit.update({ where: { id }, data: changes, include: WITH_PUPIL });
     });
-    // The form always sends the outcome: only a different one is news. An
-    // emergency is, even for parents who already know the child is sent home.
-    if (
-      dto.outcome !== undefined &&
-      dto.outcome !== existing.outcome &&
-      NOTIFY_OUTCOMES.has(dto.outcome)
-    ) {
-      const notifyTenantId = user.tenantId;
-      this.tenantContext.runDetached(() =>
-        this.fanoutVisit(
-          notifyTenantId,
-          existing.studentId,
-          fullName(existing.student).trim(),
-          dto.outcome as 'SENT_HOME' | 'EMERGENCY',
-        ),
-      );
-    }
-    return this.toResponse(row);
+    // Only another outcome is news. An emergency is, even for parents who already know the child
+    // is sent home.
+    const { outcome = existing.outcome } = dto;
+    const isNews = outcome !== existing.outcome;
+    return this.savedAndTold(row, isNews && isToBeTold(outcome) ? outcome : null);
   }
 
   async remove(id: string, user: AuthenticatedUser, meta: RequestMeta = {}): Promise<void> {
@@ -179,21 +159,37 @@ export class InfirmaryVisitsService {
     });
   }
 
-  private async fanoutVisit(
-    tenantId: string,
-    studentId: string,
-    studentName: string,
-    outcome: 'SENT_HOME' | 'EMERGENCY',
-  ): Promise<void> {
-    const parents = await this.prisma.parentStudent.findMany({
-      where: { tenantId, studentId },
-      select: { parentUserId: true },
-    });
-    await Promise.allSettled(
-      parents.map((p) =>
-        this.fanout.fanoutInfirmaryVisit(tenantId, p.parentUserId, studentName, outcome),
-      ),
-    );
+  private async savedAndTold(
+    row: Row,
+    outcome: OutcomeToTell | null,
+  ): Promise<SavedInfirmaryVisitResponseDto> {
+    const saved = this.toResponse(row);
+    return outcome ? { ...saved, reachedParents: await this.tellParents(row, outcome) } : saved;
+  }
+
+  /**
+   * Tells the parents, without waiting for it, and counts those a message gets to. The visit is
+   * recorded already: what fails here says that nobody was told, not that nothing was saved.
+   */
+  private async tellParents(visit: Row, outcome: OutcomeToTell): Promise<number> {
+    const { tenantId, studentId } = visit;
+    try {
+      const links = await this.prisma.parentStudent.findMany({
+        where: { tenantId, studentId },
+        select: { parentUserId: true },
+      });
+      const parents = links.map(({ parentUserId }) => parentUserId);
+      const pupil = fullName(visit.student).trim();
+      this.tenantContext.runDetached(() =>
+        Promise.allSettled(
+          parents.map((id) => this.fanout.fanoutInfirmaryVisit(tenantId, id, pupil, outcome)),
+        ),
+      );
+      return await this.fanout.countReachable(tenantId, parents);
+    } catch (err) {
+      this.logger.error(`Parents not told of visit ${visit.id}: ${errorKind(err)}`);
+      return 0;
+    }
   }
 
   private toResponse(r: Row): InfirmaryVisitResponseDto {

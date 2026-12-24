@@ -12,6 +12,7 @@ const MENU_ID = 'landing-menu';
 
 export function TopNav() {
   const t = useTranslations('landing.nav');
+  const tCommon = useTranslations('common');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -37,7 +38,7 @@ export function TopNav() {
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-ambre-500 to-ambre-600 text-white">
             <BookOpenText className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="font-display text-xl font-bold">Klasso</span>
+          <span className="font-display text-xl font-bold">{tCommon('appName')}</span>
         </Link>
 
         <nav aria-label={t('label')} className="ms-auto hidden items-center gap-5 text-sm lg:flex">

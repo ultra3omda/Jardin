@@ -69,6 +69,14 @@ export class InfirmaryVisitResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
+export class SavedInfirmaryVisitResponseDto extends InfirmaryVisitResponseDto {
+  @ApiPropertyOptional({
+    description:
+      'When the parents are told of it, how many of them a push or a mail gets to. At 0, the family has to be called.',
+  })
+  reachedParents?: number;
+}
+
 export class ListInfirmaryVisitsResponseDto extends PageDto {
   @ApiProperty({ type: [InfirmaryVisitResponseDto] }) items!: InfirmaryVisitResponseDto[];
 }

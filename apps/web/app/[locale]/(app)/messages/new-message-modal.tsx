@@ -30,16 +30,22 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
   const [isMissing, setMissing] = useState(false);
   const open = useMutation({
     mutationFn: ({ userId }: Contact) => openConversation(requireToken(accessToken), userId),
-    onSuccess: ({ id }) => {
-      onClose();
-      router.push(`/messages/${id}`);
-    },
   });
+
+  function writeTo(contact: Contact): void {
+    // Given to `mutate`, it is not called for somebody who closed the window meanwhile.
+    open.mutate(contact, {
+      onSuccess: ({ id }) => {
+        onClose();
+        router.push(`/messages/${id}`);
+      },
+    });
+  }
 
   function submit(event: FormEvent): void {
     event.preventDefault();
     setMissing(!recipient);
-    if (recipient) open.mutate(recipient);
+    if (recipient) writeTo(recipient);
     else pickerRef.current?.focus();
   }
 

@@ -102,6 +102,9 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 - **Communication** : messages, annonces, calendrier, rendez-vous.
 - **Paramètres** : établissement (adresses à donner aux familles), matières, périodes, apparence, import de données, journal d'activité.
 
+Un parent importé sans adresse e-mail ne reçoit rien de Klasso. La page **Parents** les montre à part
+(« Sans adresse e-mail ») : une fois l'adresse saisie, un message part pour ouvrir le compte.
+
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les
 **annonces** et les **messages**. **Mon dossier** montre son contrat, ses congés et ses fiches de paie, et

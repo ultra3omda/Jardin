@@ -103,6 +103,17 @@ describe('The parents of a pupil', () => {
     expect(screen.getAllByText('Salma Ben Ali')).toHaveLength(1);
   });
 
+  it('can be called, when the school has their number', async () => {
+    const mother = { ...MOTHER, parent: { ...MOTHER.parent!, phone: '20 123 456' } };
+    school([mother, { ...FATHER, parent: { ...FATHER.parent!, phone: null } }]);
+    const { section } = await openParents();
+
+    const numbers = section.getAllByRole('link');
+    expect(numbers).toHaveLength(1);
+    expect(numbers[0]).toHaveTextContent('20 123 456');
+    expect(numbers[0]).toHaveAttribute('href', 'tel:20123456');
+  });
+
   it('say that they have no address, rather than the one an import invented', async () => {
     const invented = 'parent-7f3a@import.invalid';
     school([link('mere', 'Salma', { parent: { ...MOTHER.parent!, email: invented } })], {

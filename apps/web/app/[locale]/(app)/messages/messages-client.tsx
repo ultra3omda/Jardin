@@ -23,7 +23,7 @@ export function MessagesClient(): JSX.Element {
         title={t('title')}
         description={t(isParent ? 'familyIntro' : 'intro')}
         actions={
-          <Button type="button" variant="accent" onClick={write}>
+          <Button type="button" onClick={write}>
             {t('new')}
           </Button>
         }

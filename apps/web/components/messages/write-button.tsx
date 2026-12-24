@@ -27,9 +27,13 @@ export function WriteButton({ to, name, variant = 'outline' }: Props) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const open = useMutation({
     mutationFn: () => openConversation(requireToken(accessToken), to),
-    onSuccess: ({ id }) => router.push(`/messages/${id}`),
     onError: (error) => toast.error(errorText(error)),
   });
+
+  function write(): void {
+    // Given to `mutate`, it is not called for somebody who went to another page meanwhile.
+    open.mutate(undefined, { onSuccess: ({ id }) => router.push(`/messages/${id}`) });
+  }
 
   return (
     <Button
@@ -38,7 +42,7 @@ export function WriteButton({ to, name, variant = 'outline' }: Props) {
       size="sm"
       aria-label={tCommon('labelled', { label: t('write'), value: name })}
       disabled={open.isPending}
-      onClick={() => open.mutate()}
+      onClick={write}
     >
       {t('write')}
     </Button>

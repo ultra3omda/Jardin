@@ -5,6 +5,10 @@ jest.mock('expo-notifications', () =>
   jest.requireActual('@/lib/test-utils/expo-notifications-mock'),
 );
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 import { Text } from 'react-native';
 
@@ -13,13 +17,18 @@ import { useJournal } from '@/lib/api/school-life';
 import i18n from '@/lib/i18n';
 import { endSession, openSession } from '@/lib/auth/session';
 import { openInTab, switchTab, visit } from '@/lib/test-utils/expo-router-mock';
-import { installFakeApi, json } from '@/lib/test-utils/fake-api';
+import { installFakeApi, json, networkDown } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
 import { render, useFakeClock } from '@/lib/test-utils/render';
 import { PARENT, sessionOf } from '@/lib/test-utils/sessions';
 
 const JOURNAL = 'GET /api/journal';
+const UNREAD = 'GET /api/notifications/unread-count';
 const TEN_MINUTES = 10 * 60_000;
+const OUT_OF_DATE = 'La mise à jour a échoué.';
+
+const emptyJournal = () => json(200, { items: [], total: 0 });
+const nothingUnread = () => json(200, { count: 0 });
 
 function JournalTab() {
   useJournal();
@@ -41,7 +50,7 @@ afterEach(async () => {
 });
 
 it('reloads what is out of date when another tab is displayed', async () => {
-  const api = installFakeApi({ [JOURNAL]: () => json(200, { items: [], total: 0 }) });
+  const api = installFakeApi({ [JOURNAL]: emptyJournal, [UNREAD]: nothingUnread });
   const screen = await render(
     <WithQueries>
       <>
@@ -61,7 +70,7 @@ it('reloads what is out of date when another tab is displayed', async () => {
 
 it('keeps the menu when a page breaks, and opens the page again on demand', async () => {
   const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  installFakeApi({ [JOURNAL]: () => json(200, { items: [], total: 0 }) });
+  installFakeApi({ [UNREAD]: nothingUnread });
   let isBroken = true;
   function Page() {
     if (isBroken) throw new TypeError('Cannot read the first name of nobody');
@@ -83,4 +92,40 @@ it('keeps the menu when a page breaks, and opens the page again on demand', asyn
   await screen.press('Réessayer');
   expect(screen.shows('Les nouvelles de Lina')).toBe(true);
   consoleError.mockRestore();
+});
+
+describe('without a network', () => {
+  async function openThenLoseTheNetwork(lost: string) {
+    let isLost = false;
+    const until = (answer: () => Response) => () => (isLost ? networkDown() : answer());
+    installFakeApi({
+      [JOURNAL]: lost === JOURNAL ? until(emptyJournal) : emptyJournal,
+      [UNREAD]: lost === UNREAD ? until(nothingUnread) : nothingUnread,
+    });
+    openInTab(<JournalTab />);
+    const screen = await render(
+      <WithQueries>
+        <AppLayout />
+      </WithQueries>,
+    );
+    expect(screen.shows(OUT_OF_DATE)).toBe(false);
+
+    isLost = true;
+    await screen.wait(TEN_MINUTES);
+    await screen.run(switchTab);
+    await screen.wait(TEN_MINUTES);
+    return screen;
+  }
+
+  it('says above the tabs that the page is no longer up to date', async () => {
+    const screen = await openThenLoseTheNetwork(JOURNAL);
+
+    expect(screen.shows(OUT_OF_DATE)).toBe(true);
+  });
+
+  it('says nothing of the number on the bell, which no page shows', async () => {
+    const screen = await openThenLoseTheNetwork(UNREAD);
+
+    expect(screen.shows(OUT_OF_DATE)).toBe(false);
+  });
 });

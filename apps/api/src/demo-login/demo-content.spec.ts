@@ -1,5 +1,5 @@
-import { isoDateIn } from '@ecole-saas/shared';
-import type { Prisma } from '@prisma/client';
+import { isoDateIn, isUndeliverableEmail } from '@ecole-saas/shared';
+import { type Prisma, UserRole } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
 import { DEMO_TIME_ZONE, isSchoolDay } from '../../prisma/demo/demo-clock';
@@ -61,6 +61,23 @@ describe.each(DEMO_SCHOOL_SLUGS)('The school %s', (slug) => {
       expect(brokenLinks(written), day).toEqual([]);
       expect(doubles(written), day).toEqual([]);
     }
+  });
+
+  it('has a family that no message gets to, for the pages that say so', () => {
+    const { of } = demoSchoolOn(slug, '2026-12-23');
+    const parents = of('User').filter(({ role }) => role === UserRole.PARENT);
+    const withEmail = parents.filter(({ email }) => !isUndeliverableEmail(email));
+    const addresses = new Map(parents.map(({ id, email }) => [id, email]));
+
+    const outOfReach = of('Student').filter(({ id }) =>
+      of('ParentStudent')
+        .filter(({ studentId }) => studentId === id)
+        .every(({ parentUserId }) => isUndeliverableEmail(addresses.get(parentUserId) ?? '')),
+    );
+
+    expect(outOfReach).toHaveLength(1);
+    expect(isUndeliverableEmail(outOfReach[0]!.parentEmail)).toBe(true);
+    expect(withEmail).toHaveLength(parents.length - 1);
   });
 
   it('gives its rows ids of the usual shape, by which some pages recognise them', () => {
