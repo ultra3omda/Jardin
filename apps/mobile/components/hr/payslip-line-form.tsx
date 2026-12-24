@@ -11,6 +11,7 @@ import { typedAmount } from '@/lib/school/money';
 import { amountProblem, hasProblem } from './form-checks';
 import { LINE_KINDS, namesOf, optionsOf } from './labels';
 import { NotDone } from '@/components/ui/not-done';
+import { PAYSLIP_CHANGE } from './payslip-frame';
 
 const MAX_LABEL = 160;
 
@@ -36,6 +37,7 @@ function useLineForm(payslipId: string) {
       await queryClient.invalidateQueries({ queryKey: HR_KEY });
       setTexts(EMPTY);
     },
+    mutationKey: PAYSLIP_CHANGE,
   });
   const send = useSendOnce(adding.mutateAsync);
   return {

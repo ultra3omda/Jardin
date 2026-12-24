@@ -58,6 +58,7 @@ export function DrillSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('security.newDrill')}
       onClose={onClose}
+      isBusy={creation.isPending}
       footer={
         <SheetFooter
           submitLabel={t('common.save')}

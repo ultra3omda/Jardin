@@ -26,6 +26,7 @@ export function CloseAccountSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('profile.closing.question')}
       onClose={onClose}
+      isBusy={closing.isPending}
       footer={
         <SheetFooter
           submitLabel={t('profile.closing.confirm')}

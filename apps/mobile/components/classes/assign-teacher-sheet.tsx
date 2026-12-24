@@ -42,6 +42,7 @@ export function AssignTeacherSheet({ schoolClass, onClose }: AssignTeacherSheetP
       visible
       title={t('classes.assignTeacherTo', { name: schoolClass.name })}
       onClose={onClose}
+      isBusy={assign.isPending}
       footer={
         <SheetButtons
           label={t('classes.assign')}

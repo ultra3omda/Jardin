@@ -55,6 +55,7 @@ export function SubjectSheet({ subject, onClose }: SubjectSheetProps) {
       visible
       title={subject ? t('subjects.edit') : t('subjects.new')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={subject ? t('common.save') : t('common.create')}

@@ -14,6 +14,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   /** Red confirm button for irreversible actions (delete). */
   destructive?: boolean;
+  /** What it sent is on its way: nothing closes it before the answer. */
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -26,9 +27,12 @@ interface ConfirmDialogProps {
 export function ConfirmDialog(dialog: ConfirmDialogProps) {
   const ask = useContext(SheetQuestion);
   if (ask && Platform.OS === 'ios') return <AskedInSheet ask={ask} {...dialog} />;
-  const { visible, onCancel } = dialog;
+  const { visible, loading, onCancel } = dialog;
+  function goBack() {
+    if (!loading) onCancel();
+  }
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={goBack}>
       <Question {...dialog} />
     </Modal>
   );

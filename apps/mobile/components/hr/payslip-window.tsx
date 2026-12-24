@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -10,7 +10,7 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 import { NewPayslip } from './new-payslip';
 import { NotDone } from '@/components/ui/not-done';
 import { PayslipDetails } from './payslip-details';
-import { DownloadPayslip, PayslipFrame } from './payslip-frame';
+import { DownloadPayslip, PAYSLIP_CHANGE, PayslipFrame } from './payslip-frame';
 import { PayslipLineForm } from './payslip-line-form';
 import { PayslipQuestions, type PayslipQuestion } from './payslip-questions';
 import { useGeneratePayslip } from './use-generate-payslip';
@@ -28,11 +28,13 @@ interface PayslipWindowProps {
 export function PayslipWindow({ id: opened, onClose }: PayslipWindowProps) {
   const { t } = useTranslation();
   const [id, setId] = useState(opened);
+  const isChanging = useIsMutating({ mutationKey: PAYSLIP_CHANGE }) > 0;
   return (
     <FormSheet
       visible
       title={t(id ? 'hr.payslips.one' : 'hr.payslips.generateOne')}
       onClose={onClose}
+      isBusy={isChanging}
     >
       {id ? (
         <PayslipFrame id={id}>
@@ -81,6 +83,7 @@ function Draft({ payslip, onAsk }: AskProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const removing = useMutation({
+    mutationKey: PAYSLIP_CHANGE,
     mutationFn: (lineId: string) => removePayslipLine(payslip.id, lineId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: HR_KEY }),
   });
