@@ -69,7 +69,10 @@ it('shows in full what the API lets this person read', async () => {
     'Réunion des parents',
   ]);
   expect(screen.shows('Texte complet : Sortie annulée demain')).toBe(true);
-  expect(screen.shows('11 mars 2026 · Nadia Ben Salah')).toBe(true);
+  expect(screen.shows('11 mars 2026')).toBe(true);
+  expect(screen.shows('Nadia Ben Salah')).toBe(true);
+  // For whom it is matters to those who write them.
+  expect(screen.shows('Destinataires')).toBe(false);
 });
 
 it('lets a text in two languages run both ways', async () => {
@@ -89,7 +92,9 @@ it('says to the direction what is not published yet, when it will be and for who
 
   expect(screen.texts()).toContain('Programmée pour le lundi 1 juin 2026 à 09:00');
   expect(screen.texts().filter((text) => text.startsWith('Programmée'))).toHaveLength(1);
-  expect(screen.shows('Parents · 11 mars 2026')).toBe(true);
+  expect(screen.texts()).toEqual(
+    expect.arrayContaining(['Destinataires : Tous', 'Destinataires : Parents', '11 mars 2026']),
+  );
 });
 
 it('gives the older ones on demand', async () => {

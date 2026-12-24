@@ -188,14 +188,14 @@ describe('reading a conversation', () => {
     layOut(screen, 1000);
     scrollThread(screen, 0, 1000);
 
-    await screen.press('Voir les messages précédents');
+    await screen.press('Messages précédents');
     await screen.wait(0);
 
     expect(api.callsTo(THREAD).at(-1)?.query.before).toBe('m1');
     const shown = screen.texts();
     expect(shown.indexOf(older.body)).toBeGreaterThan(-1);
     expect(shown.indexOf(older.body)).toBeLessThan(shown.indexOf(QUESTION.body));
-    expect(screen.allByRole('button', 'Voir les messages précédents')).toHaveLength(0);
+    expect(screen.allByRole('button', 'Messages précédents')).toHaveLength(0);
     // The person stays where they were reading, below what has just been added.
     const { scrollTo, scrollToEnd } = layOut(screen, 1300);
     expect(scrollTo).toHaveBeenCalledWith({ y: 300, animated: false });
@@ -215,13 +215,13 @@ it('says that the previous messages did not come, and gives them on a second try
   const screen = await openThread();
   await screen.wait(0);
 
-  await screen.press('Voir les messages précédents');
+  await screen.press('Messages précédents');
   await screen.wait(0);
-  expect(screen.shows("Les messages précédents n'ont pas pu être chargés.")).toBe(true);
+  expect(screen.shows('Impossible de charger les messages précédents.')).toBe(true);
   expect(screen.shows(ANSWER.body)).toBe(true);
 
   isDown = false;
-  await screen.press('Voir les messages précédents');
+  await screen.press('Messages précédents');
   await screen.wait(0);
   expect(screen.shows(older.body)).toBe(true);
   expect(screen.allByRole('alert')).toHaveLength(0);
@@ -319,13 +319,13 @@ describe('writing', () => {
     layOut(screen, 2000);
     scrollThread(screen, 0, 2000);
 
-    await screen.type('Votre message', '  Merci beaucoup ');
+    await screen.type('Écrire un message', '  Merci beaucoup ');
     await screen.press('Envoyer');
     await screen.wait(0);
 
     expect(api.callsTo(SEND)[0]?.body).toEqual({ conversationId: 'c1', body: 'Merci beaucoup' });
     expect(screen.shows('Merci beaucoup')).toBe(true);
-    expect(screen.field('Votre message').props.value).toBe('');
+    expect(screen.field('Écrire un message').props.value).toBe('');
     // Even from the top of the thread, the person sees what they have just written.
     expect(layOut(screen, 2060).scrollToEnd).toHaveBeenCalled();
   });
@@ -336,12 +336,12 @@ describe('writing', () => {
     const screen = await openThread();
     await screen.wait(0);
 
-    await screen.type('Votre message', 'Yassine est malade');
+    await screen.type('Écrire un message', 'Yassine est malade');
     await screen.press('Envoyer');
     await screen.wait(0);
 
     expect(screen.allByRole('alert', `Message non envoyé. ${message}`)).toHaveLength(1);
-    expect(screen.field('Votre message').props.value).toBe('Yassine est malade');
+    expect(screen.field('Écrire un message').props.value).toBe('Yassine est malade');
   });
 
   it('explains that nobody would read it when the other person has left', async () => {
@@ -362,13 +362,13 @@ describe('writing', () => {
     const screen = await openThread();
     await screen.wait(0);
 
-    await screen.type('Votre message', 'Merci beaucoup');
+    await screen.type('Écrire un message', 'Merci beaucoup');
     await screen.press('Envoyer');
     await screen.wait(0);
 
     expect(screen.byRole('alert').props.children).toBeTruthy();
     expect(screen.shows('Message non envoyé')).toBe(true);
-    expect(screen.field('Votre message').props.value).toBe('Merci beaucoup');
+    expect(screen.field('Écrire un message').props.value).toBe('Merci beaucoup');
   });
 });
 

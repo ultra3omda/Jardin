@@ -17,7 +17,7 @@ import { appointment, NOW, YESTERDAY } from './support/appointments';
 const UPCOMING = 'GET /api/appointments';
 const PAST = 'GET /api/appointments/past';
 const ONE = 'PATCH /api/appointments/a1';
-const WITH_NADIA = 'le rendez-vous avec Nadia Ben Ali';
+const WITH_NADIA = 'rendez-vous avec Nadia Ben Ali';
 
 type Routes = Parameters<typeof installFakeApi>[0];
 
@@ -70,7 +70,7 @@ it('confirms a request, and reads the agenda again', async () => {
   });
   const screen = await openScreenAs();
 
-  await screen.press(`Confirmer ${WITH_NADIA}`);
+  await screen.press(`Confirmer : ${WITH_NADIA}`);
 
   expect(api.callsTo(ONE).map(({ body }) => body)).toEqual([{ status: 'CONFIRMED' }]);
   expect(api.callsTo(UPCOMING)).toHaveLength(2);
@@ -83,7 +83,7 @@ it('says on the appointment itself why nothing changed', async () => {
   });
   const screen = await openScreenAs();
 
-  await screen.press(`Confirmer ${WITH_NADIA}`);
+  await screen.press(`Confirmer : ${WITH_NADIA}`);
 
   expect(screen.byRole('alert').children.join('')).toContain(reason);
 });
@@ -95,12 +95,12 @@ it('asks before it cancels, and says when it could not', async () => {
   });
   const screen = await openScreenAs();
 
-  await screen.press(`Annuler ${WITH_NADIA}`);
+  await screen.press(`Annuler : ${WITH_NADIA}`);
   expect(screen.shows('15:00 – 15:20, avec Nadia Ben Ali')).toBe(true);
   await screen.press('Non, garder');
   expect(api.callsTo(ONE)).toHaveLength(0);
 
-  await screen.press(`Annuler ${WITH_NADIA}`);
+  await screen.press(`Annuler : ${WITH_NADIA}`);
   await screen.press('Oui, annuler');
   expect(screen.shows("Rien n'est annulé.")).toBe(true);
 
@@ -122,8 +122,8 @@ it('notes whether the family came once the time has passed, not before', async (
   expect(screen.allByRole('button', `Terminé : ${WITH_NADIA}`)).toHaveLength(0);
 
   await screen.press('Passés', 'tab');
-  expect(screen.allByRole('button', 'Terminé : le rendez-vous avec Ali Jaziri')).toHaveLength(1);
-  await screen.press('Absent : le rendez-vous avec Ali Jaziri');
+  expect(screen.allByRole('button', 'Terminé : rendez-vous avec Ali Jaziri')).toHaveLength(1);
+  await screen.press('Absent : rendez-vous avec Ali Jaziri');
 
   expect(api.callsTo('PATCH /api/appointments/a2').map(({ body }) => body)).toEqual([
     { status: 'NO_SHOW' },

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
@@ -7,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import {
   ANNOUNCEMENTS_KEY,
-  AUDIENCE_LABELS,
+  ANNOUNCEMENT_AUDIENCES,
   createAnnouncement,
   isPlanned,
   updateAnnouncement,
@@ -21,8 +22,6 @@ import { formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 const MAX_TITLE_LENGTH = 200;
 const MAX_BODY_LENGTH = 10_000;
 
-const AUDIENCES = Object.entries(AUDIENCE_LABELS).map(([value, label]) => ({ value, label }));
-
 interface AnnouncementSheetProps {
   /** The one to correct; `null` for a new one. */
   announcement: Announcement | null;
@@ -30,6 +29,7 @@ interface AnnouncementSheetProps {
 }
 
 export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(announcement?.title ?? '');
   const [body, setBody] = useState(announcement?.body ?? '');
@@ -54,11 +54,11 @@ export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetPr
   return (
     <FormSheet
       visible
-      title={announcement ? "Modifier l'annonce" : 'Nouvelle annonce'}
+      title={announcement ? t('announcements.editTitle') : t('announcements.new')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel={announcement ? 'Enregistrer' : 'Publier'}
+          submitLabel={announcement ? t('common.save') : t('announcements.publish')}
           onSubmit={submit}
           onCancel={onClose}
           saving={saving}
@@ -67,27 +67,30 @@ export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetPr
     >
       {announcement ? <WhoIsTold announcement={announcement} /> : null}
       <FormField
-        label="Titre"
+        label={t('fields.title')}
         required
         value={title}
         onChangeText={setTitle}
         maxLength={MAX_TITLE_LENGTH}
-        error={isChecked && !title.trim() ? 'Donnez un titre.' : undefined}
+        error={isChecked && !title.trim() ? t('fields.needed.title') : undefined}
       />
       <FormField
-        label="Message"
+        label={t('announcements.body')}
         required
         multiline
         value={body}
         onChangeText={setBody}
         maxLength={MAX_BODY_LENGTH}
-        error={isChecked && !body.trim() ? 'Écrivez le message.' : undefined}
+        error={isChecked && !body.trim() ? t('fields.needed.text') : undefined}
       />
       <Picker
-        label="Destinataires"
+        label={t('announcements.readers')}
         value={audience}
         onChange={(value) => setAudience(value as AnnouncementAudience)}
-        options={AUDIENCES}
+        options={ANNOUNCEMENT_AUDIENCES.map((to) => ({
+          value: to,
+          label: t(`announcements.audiences.${to}`),
+        }))}
       />
     </FormSheet>
   );
@@ -95,6 +98,7 @@ export function AnnouncementSheet({ announcement, onClose }: AnnouncementSheetPr
 
 /** What a correction does, and does not do, for those the announcement is for. */
 function WhoIsTold({ announcement }: { announcement: Announcement }) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   return (
     <View style={{ marginBottom: 14 }}>
@@ -102,8 +106,10 @@ function WhoIsTold({ announcement }: { announcement: Announcement }) {
         tone="info"
         text={
           isPlanned(announcement)
-            ? `Ses destinataires seront prévenus le ${formatMoment(announcement.publishAt, timeZone)}.`
-            : 'Ses destinataires ont déjà été prévenus : ils ne recevront pas de nouvelle notification.'
+            ? t('announcements.toBeTold', {
+                moment: formatMoment(announcement.publishAt, timeZone),
+              })
+            : t('announcements.alreadyTold')
         }
       />
     </View>

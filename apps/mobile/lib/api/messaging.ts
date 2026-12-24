@@ -7,6 +7,8 @@ import {
 } from '@tanstack/react-query';
 
 import type { UserRole } from '@/lib/auth/types';
+import i18n from '@/lib/i18n';
+import { listOf } from '@/lib/i18n/punctuation';
 import { fetchApi } from './client';
 import { usePagedList, type PagedList } from './use-paged-list';
 
@@ -95,23 +97,17 @@ export function fullNameOf({
   return `${firstName} ${lastName}`.trim();
 }
 
-const ROLE_LABEL: Partial<Record<UserRole, string>> = {
-  SCHOOL_ADMIN: 'Direction',
-  TEACHER: 'Enseignant',
-  PARENT: 'Parent',
-  STAFF: 'Personnel',
-};
-
 /** What somebody does at the school. */
 export function roleLabel(role: UserRole | null): string {
-  return (role && ROLE_LABEL[role]) ?? '';
+  return role ? i18n.t(`profile.roles.${role}`) : '';
 }
 
 /** What tells namesakes apart: "Parent de Lina Ben Ali", "Enseignant, CP-A", "Direction". */
 export function describeContact({ role, about }: Contact): string {
-  const label = roleLabel(role);
-  if (about.length === 0) return label;
-  return `${label}${role === 'PARENT' ? ' de ' : ', '}${about.join(', ')}`;
+  if (role === 'PARENT' && about.length > 0) {
+    return i18n.t('conversations.parentOf', { names: listOf(about) });
+  }
+  return listOf([roleLabel(role), ...about]);
 }
 
 /** The people one may write to, searched by their name or by the one of their child. */

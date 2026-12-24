@@ -1,5 +1,6 @@
 import accounts from './accounts.json';
 import activities from './activities.json';
+import announcements from './announcements.json';
 import appointments from './appointments.json';
 import auth from './auth.json';
 import caisse from './caisse.json';
@@ -8,6 +9,7 @@ import canteen from './canteen.json';
 import children from './children.json';
 import classes from './classes.json';
 import common from './common.json';
+import conversations from './conversations.json';
 import discipline from './discipline.json';
 import errors from './errors.json';
 import evaluations from './evaluations.json';
@@ -18,6 +20,7 @@ import homework from './homework.json';
 import journal from './journal.json';
 import manage from './manage.json';
 import marks from './marks.json';
+import notifications from './notifications.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import payments from './payments.json';
@@ -37,6 +40,7 @@ import unpaid from './unpaid.json';
 export default {
   accounts,
   activities,
+  announcements,
   appointments,
   auth,
   caisse,
@@ -45,6 +49,7 @@ export default {
   children,
   classes,
   common,
+  conversations,
   discipline,
   errors,
   evaluations,
@@ -55,6 +60,7 @@ export default {
   journal,
   manage,
   marks,
+  notifications,
   observations,
   onboarding,
   payments,

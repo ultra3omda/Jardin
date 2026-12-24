@@ -1,3 +1,16 @@
 {
-  "title": "Calendar"
+  "title": "Calendar",
+  "notLoaded": "The calendar could not be loaded.",
+  "none": "No events this year",
+  "noneForReaders": "The school's important dates will appear here.",
+  "past": "{{count}} past event",
+  "past_plural": "{{count}} past events",
+  "types": {
+    "VACATION": "Holidays",
+    "HOLIDAY": "Public holiday",
+    "EVENT": "Event",
+    "EXAM": "Exam",
+    "MEETING": "Meeting"
+  },
+  "fromTo": "From {{start}} to {{end}}"
 }

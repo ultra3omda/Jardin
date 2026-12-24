@@ -1,3 +1,16 @@
 {
-  "title": "Calendario"
+  "title": "Calendario",
+  "notLoaded": "No se ha podido cargar el calendario.",
+  "none": "No hay eventos este año",
+  "noneForReaders": "Las fechas importantes del centro aparecerán aquí.",
+  "past": "{{count}} evento pasado",
+  "past_plural": "{{count}} eventos pasados",
+  "types": {
+    "VACATION": "Vacaciones",
+    "HOLIDAY": "Festivo",
+    "EVENT": "Evento",
+    "EXAM": "Examen",
+    "MEETING": "Reunión"
+  },
+  "fromTo": "Del {{start}} al {{end}}"
 }

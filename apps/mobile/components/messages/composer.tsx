@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { colors, radius, useTheme } from '@klasso/ui-mobile';
 import { useSendMessage } from '@/lib/api/messaging';
@@ -11,6 +12,7 @@ export function Composer({
   conversationId: string;
   onSend: () => void;
 }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const send = useSendMessage(conversationId);
   const [text, setText] = useState('');
@@ -40,17 +42,17 @@ export function Composer({
           accessibilityRole="alert"
           style={{ color: colors.danger, fontSize: 13, marginBottom: 8 }}
         >
-          {`Message non envoyé. ${send.error.message}`}
+          {t('conversations.notSent', { reason: send.error.message })}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Votre message…"
+          placeholder={t('conversations.yourMessage')}
           placeholderTextColor={colors.ink[500]}
           multiline
-          accessibilityLabel="Votre message"
+          accessibilityLabel={t('conversations.yourMessage')}
           style={{
             flex: 1,
             maxHeight: 110,
@@ -70,7 +72,7 @@ export function Composer({
           onPress={submit}
           disabled={isDisabled}
           accessibilityRole="button"
-          accessibilityLabel="Envoyer"
+          accessibilityLabel={t('conversations.send')}
           aria-busy={send.isPending}
           style={{
             width: 46,

@@ -60,7 +60,7 @@ it('publishes a new one for those chosen', async () => {
   await screen.press('Nouvelle annonce');
   await screen.type('Titre', ' Kermesse ');
   await screen.type('Message', 'Dans la cour, à 15 h.');
-  await screen.press('Destinataires. Tout le monde');
+  await screen.press('Destinataires. Tous');
   await screen.press('Parents');
   await screen.press('Publier');
 
@@ -77,8 +77,8 @@ it('says what is missing before sending anything', async () => {
   await screen.press('Nouvelle annonce');
   await screen.press('Publier');
 
-  expect(screen.shows('Donnez un titre.')).toBe(true);
-  expect(screen.shows('Écrivez le message.')).toBe(true);
+  expect(screen.shows('Titre requis')).toBe(true);
+  expect(screen.shows('Texte requis')).toBe(true);
   expect(api.calls.filter(({ method }) => method === 'POST')).toEqual([]);
 });
 

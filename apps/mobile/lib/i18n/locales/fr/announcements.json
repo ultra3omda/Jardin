@@ -1,0 +1,27 @@
+{
+  "title": "Annonces",
+  "ofSchool": "Annonces de l'établissement",
+  "new": "Nouvelle annonce",
+  "notLoaded": "Impossible de charger les annonces.",
+  "count": "{{count}} annonce",
+  "count_plural": "{{count}} annonces",
+  "none": "Aucune annonce",
+  "noneForReaders": "Les annonces de l'établissement apparaîtront ici.",
+  "publishFirst": "Publiez la première avec « Nouvelle annonce ».",
+  "plannedFor": "Programmée pour le {{moment}}",
+  "readers": "Destinataires",
+  "audiences": {
+    "ALL": "Tous",
+    "PARENTS": "Parents",
+    "TEACHERS": "Enseignants",
+    "STAFF": "Personnel"
+  },
+  "openDocument": "Ouvrir le document",
+  "openDocumentOf": "Ouvrir le document de « {{title}} »",
+  "editTitle": "Modifier l'annonce",
+  "body": "Message",
+  "publish": "Publier",
+  "toBeTold": "Ses destinataires seront prévenus le {{moment}}.",
+  "alreadyTold": "Ses destinataires ont déjà été prévenus : ils ne recevront pas de nouvelle notification.",
+  "removeText": "Plus personne ne pourra la lire. Cette action est irréversible."
+}

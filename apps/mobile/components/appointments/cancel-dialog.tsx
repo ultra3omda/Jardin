@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { ConfirmDialog } from '@klasso/ui-mobile';
 import {
   hasStarted,
@@ -17,22 +19,27 @@ interface CancelDialogProps {
 
 /** Asks before an appointment is cancelled: it cannot be taken back. A failure is said in place. */
 export function CancelDialog({ appointment, other, cancel, onClose }: CancelDialogProps) {
+  const { t } = useTranslation();
   const { id, slot } = appointment;
   const cancellation = useAppointmentChange(cancel);
   const { day, hours } = slotTime(slot, useSchoolTimeZone());
-  const when = `${day}, ${hours}${other ? `, avec ${other}` : ''}.`;
-  const question = hasStarted(slot)
-    ? when
-    : `${when} Cette personne sera prévenue, et le créneau pourra être réservé par une autre famille.`;
+  const when = other
+    ? t('appointments.whenWith', { day, hours, name: other })
+    : `${t('appointments.when', { day, hours })}.`;
+  const question = hasStarted(slot) ? when : `${when} ${t('appointments.cancelText')}`;
 
   return (
     <ConfirmDialog
       visible
       destructive
-      title="Annuler ce rendez-vous ?"
-      message={cancellation.error ? `Rien n'est annulé. ${cancellation.error.message}` : question}
-      confirmLabel="Oui, annuler"
-      cancelLabel="Non, garder"
+      title={t('appointments.cancelQuestion')}
+      message={
+        cancellation.error
+          ? `${t('appointments.nothingCancelled')} ${cancellation.error.message}`
+          : question
+      }
+      confirmLabel={t('appointments.yesCancel')}
+      cancelLabel={t('appointments.noKeep')}
       loading={cancellation.isPending}
       onConfirm={() => cancellation.mutate(id, { onSuccess: onClose })}
       onCancel={onClose}

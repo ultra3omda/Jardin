@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
@@ -35,12 +37,16 @@ function typeColor(type: string): string {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function relativeTime(iso: string): string {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diff < 60) return "À l'instant";
-  if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)} h`;
-  return `Il y a ${Math.floor(diff / 86400)} j`;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+function relativeTime(iso: string, t: TFunction): string {
+  const elapsed = Date.now() - Date.parse(iso);
+  if (elapsed < MINUTE_MS) return t('common.ago.now');
+  if (elapsed < HOUR_MS) return t('common.ago.minutes', { count: Math.floor(elapsed / MINUTE_MS) });
+  if (elapsed < DAY_MS) return t('common.ago.hours', { count: Math.floor(elapsed / HOUR_MS) });
+  return t('common.ago.days', { count: Math.floor(elapsed / DAY_MS) });
 }
 
 // ---------------------------------------------------------------------------
@@ -91,8 +97,10 @@ interface NotifRowProps {
 }
 
 function NotifRow({ notification: n, onPress }: NotifRowProps) {
+  const { t } = useTranslation();
   const isUnread = !n.readAt;
-  const when = relativeTime(n.createdAt);
+  const when = relativeTime(n.createdAt, t);
+  const read = `${n.title}. ${n.body} ${when}`;
 
   const content = (
     <>
@@ -163,7 +171,7 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${isUnread ? 'Non lue. ' : ''}${n.title}. ${n.body} ${when}`}
+      accessibilityLabel={isUnread ? `${t('notifications.isUnread')} ${read}` : read}
       style={style}
     >
       {content}
@@ -176,6 +184,7 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
 // ---------------------------------------------------------------------------
 
 export default function NotificationsScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const inbox = useNotifications();
@@ -210,7 +219,7 @@ export default function NotificationsScreen() {
             accessibilityRole="header"
             style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900] }}
           >
-            Notifications
+            {t('notifications.title')}
           </Text>
           {notifications?.some((n) => !n.readAt) ? (
             <Pressable
@@ -225,7 +234,7 @@ export default function NotificationsScreen() {
               }}
             >
               <Text style={{ color: theme.onPrimary, fontSize: 12, fontWeight: '700' }}>
-                Tout marquer comme lu
+                {t('notifications.markAllRead')}
               </Text>
             </Pressable>
           ) : null}
@@ -235,14 +244,14 @@ export default function NotificationsScreen() {
 
       {!notifications && inbox.isError ? (
         <ErrorState
-          message="Impossible de charger les notifications."
+          message={t('notifications.notLoaded')}
           onRetry={() => void refetch()}
         />
       ) : !notifications ? (
         <View
           style={{ paddingHorizontal: 16, gap: 8 }}
           accessibilityRole="progressbar"
-          accessibilityLabel="Chargement des notifications"
+          accessibilityLabel={t('notifications.loading')}
         >
           <NotifSkeleton />
           <NotifSkeleton />
@@ -253,8 +262,8 @@ export default function NotificationsScreen() {
       ) : notifications.length === 0 ? (
         <EmptyState
           icon="notifications-outline"
-          title="Aucune notification"
-          description="Vous serez notifié des événements importants ici."
+          title={t('notifications.none')}
+          description={t('notifications.noneText')}
         />
       ) : (
         <View style={{ paddingHorizontal: 16, gap: 8 }}>
@@ -270,11 +279,11 @@ export default function NotificationsScreen() {
             );
           })}
           {inbox.isFetchNextPageError ? (
-            <Notice tone="error" text="Les notifications précédentes n'ont pas pu être chargées." />
+            <Notice tone="error" text={t('notifications.olderNotLoaded')} />
           ) : null}
           {inbox.hasNextPage ? (
             <Button
-              label="Voir les notifications précédentes"
+              label={t('notifications.older')}
               variant="ghost"
               onPress={() => void inbox.fetchNextPage()}
               loading={inbox.isFetchingNextPage}

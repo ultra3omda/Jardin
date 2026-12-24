@@ -9,14 +9,8 @@ const PATH = '/api/announcements';
  * chacun que celles qui lui sont destinées, une fois publiées, et les siennes ;
  * la direction les voit toutes.
  */
-export type AnnouncementAudience = 'ALL' | 'TEACHERS' | 'PARENTS' | 'STAFF';
-
-export const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
-  ALL: 'Tout le monde',
-  PARENTS: 'Parents',
-  TEACHERS: 'Enseignants',
-  STAFF: 'Personnel',
-};
+export const ANNOUNCEMENT_AUDIENCES = ['ALL', 'PARENTS', 'TEACHERS', 'STAFF'] as const;
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
 
 /** G8 — Une circulaire (CIRCULAIRE) est accompagnée d'un PDF ; une actualité, non. */
 export type AnnouncementKind = 'NEWS' | 'CIRCULAIRE';

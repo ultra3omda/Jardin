@@ -1,0 +1,27 @@
+{
+  "title": "Avisos",
+  "ofSchool": "Avisos del centro",
+  "new": "Nuevo aviso",
+  "notLoaded": "No se han podido cargar los avisos.",
+  "count": "{{count}} aviso",
+  "count_plural": "{{count}} avisos",
+  "none": "No hay avisos",
+  "noneForReaders": "Los avisos del centro aparecerán aquí.",
+  "publishFirst": "Publica el primero con «Nuevo aviso».",
+  "plannedFor": "Programado para el {{moment}}",
+  "readers": "Destinatarios",
+  "audiences": {
+    "ALL": "Todos",
+    "PARENTS": "Familias",
+    "TEACHERS": "Profesores",
+    "STAFF": "Personal"
+  },
+  "openDocument": "Abrir el documento",
+  "openDocumentOf": "Abrir el documento de «{{title}}»",
+  "editTitle": "Editar el aviso",
+  "body": "Mensaje",
+  "publish": "Publicar",
+  "toBeTold": "Sus destinatarios recibirán el aviso el {{moment}}.",
+  "alreadyTold": "Sus destinatarios ya han recibido el aviso: no recibirán otra notificación.",
+  "removeText": "Nadie podrá volver a leerlo. Esta acción no se puede deshacer."
+}

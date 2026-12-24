@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@klasso/ui-mobile';
 
@@ -7,42 +8,24 @@ export const unstable_settings = { initialRouteName: 'index' };
 
 /** Stack for Messaging: conversation list (index) + thread ([id]) + announcements. */
 export default function MessagesLayout() {
+  const { t } = useTranslation();
+  const header = {
+    headerShown: true as const,
+    headerTintColor: colors.ink[900],
+    headerStyle: { backgroundColor: colors.surface },
+    headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
+  };
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.paper[50] },
-        headerTitleStyle: { fontFamily: fonts.displayBold, color: colors.ink[900] },
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen
-        name="[id]"
-        options={{
-          headerShown: true,
-          title: 'Conversation',
-          headerTintColor: colors.ink[900],
-          headerStyle: { backgroundColor: colors.surface },
-        }}
-      />
-      <Stack.Screen
-        name="new"
-        options={{
-          headerShown: true,
-          title: 'Nouvelle conversation',
-          headerTintColor: colors.ink[900],
-          headerStyle: { backgroundColor: colors.surface },
-        }}
-      />
-      <Stack.Screen
-        name="announcements"
-        options={{
-          headerShown: true,
-          title: 'Annonces',
-          headerTintColor: colors.ink[900],
-          headerStyle: { backgroundColor: colors.surface },
-        }}
-      />
+      <Stack.Screen name="[id]" options={{ ...header, title: t('conversations.untitled') }} />
+      <Stack.Screen name="new" options={{ ...header, title: t('conversations.new') }} />
+      <Stack.Screen name="announcements" options={{ ...header, title: t('announcements.title') }} />
     </Stack>
   );
 }

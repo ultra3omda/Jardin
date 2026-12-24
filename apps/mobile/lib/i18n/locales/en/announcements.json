@@ -1,0 +1,27 @@
+{
+  "title": "Announcements",
+  "ofSchool": "School announcements",
+  "new": "New announcement",
+  "notLoaded": "The announcements could not be loaded.",
+  "count": "{{count}} announcement",
+  "count_plural": "{{count}} announcements",
+  "none": "No announcements",
+  "noneForReaders": "The school's announcements will appear here.",
+  "publishFirst": "Publish the first one with “New announcement”.",
+  "plannedFor": "Scheduled for {{moment}}",
+  "readers": "Recipients",
+  "audiences": {
+    "ALL": "Everyone",
+    "PARENTS": "Parents",
+    "TEACHERS": "Teachers",
+    "STAFF": "Staff"
+  },
+  "openDocument": "Open the document",
+  "openDocumentOf": "Open the document of “{{title}}”",
+  "editTitle": "Edit the announcement",
+  "body": "Message",
+  "publish": "Publish",
+  "toBeTold": "Its recipients will be told on {{moment}}.",
+  "alreadyTold": "Its recipients have already been told: they will not get another notification.",
+  "removeText": "Nobody will be able to read it any more. This cannot be undone."
+}

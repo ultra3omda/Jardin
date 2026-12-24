@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Platform, Text, View } from 'react-native';
 
 import { Button, colors } from '@klasso/ui-mobile';
 
 /** In place of the composer, when the other person has left the school. */
 export function NobodyReads({ name }: { name: string }) {
+  const { t } = useTranslation();
   return (
     <View
       style={{
@@ -17,10 +19,10 @@ export function NobodyReads({ name }: { name: string }) {
       }}
     >
       <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>
-        {`${name} n'est plus dans l'établissement : personne ne lirait votre message.`}
+        {t('conversations.nobodyReads', { name })}
       </Text>
       <Button
-        label="Écrire à quelqu'un d'autre"
+        label={t('conversations.writeToSomebodyElse')}
         variant="secondary"
         onPress={() => router.push('/(app)/messages/new')}
       />

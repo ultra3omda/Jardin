@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
@@ -17,23 +18,16 @@ import {
 import { useAuthStore } from '@/lib/auth/store';
 import { AppointmentCard } from './appointment-card';
 import { CancelDialog } from './cancel-dialog';
+import { useActionName } from './use-action-name';
 
 const EMPTY = {
-  upcoming: {
-    icon: 'calendar-clear-outline',
-    title: 'Aucun rendez-vous à venir',
-    description:
-      'Les demandes des parents arrivent ici, sur les créneaux que vous ouvrez depuis le site.',
-  },
-  past: {
-    icon: 'calendar-clear-outline',
-    title: 'Aucun rendez-vous passé',
-    description: 'Vous pourrez y noter si la famille est venue.',
-  },
+  upcoming: { title: 'appointments.noneUpcoming', text: 'appointments.noneUpcomingText' },
+  past: { title: 'appointments.nonePast', text: 'appointments.nonePastText' },
 } as const;
 
 /** The appointments that families asked for, and what the team answers. */
 export function Agenda({ period }: { period: Period }) {
+  const { t } = useTranslation();
   const list = useAgenda(period);
   const keepsOneAgenda = useAuthStore((s) => s.user?.role === 'TEACHER');
   const [toCancel, setToCancel] = useState<Appointment | null>(null);
@@ -42,13 +36,17 @@ export function Agenda({ period }: { period: Period }) {
     <View style={{ flex: 1 }}>
       <SearchableList
         list={list}
-        counted={(count) => `${count} rendez-vous`}
-        empty={EMPTY[period]}
-        loadError="Impossible de charger les rendez-vous."
+        counted={(count) => t('appointments.count', { count })}
+        empty={{
+          icon: 'calendar-clear-outline',
+          title: t(EMPTY[period].title),
+          description: t(EMPTY[period].text),
+        }}
+        loadError={t('appointments.notLoaded')}
         renderItem={(appointment) => (
           <AppointmentCard
             appointment={appointment}
-            other={nameOf(appointment)}
+            other={appointment.parentName ?? t('appointments.deletedAccount')}
             host={keepsOneAgenda ? null : appointment.slot.staffName}
           >
             {isOpen(appointment) ? (
@@ -69,18 +67,14 @@ export function Agenda({ period }: { period: Period }) {
   );
 }
 
-function nameOf({ parentName }: Appointment): string {
-  return parentName ?? 'Compte supprimé';
-}
-
 type Answer = Exclude<AppointmentStatus, 'REQUESTED' | 'CANCELLED'>;
 
-/** What the button says, then the same for a screen reader, which does not see the card. */
-const ANSWERS: Record<Answer, { label: string; about: string }> = {
-  CONFIRMED: { label: 'Confirmer', about: 'Confirmer le rendez-vous avec' },
-  COMPLETED: { label: 'Terminé', about: 'Terminé : le rendez-vous avec' },
-  NO_SHOW: { label: 'Absent', about: 'Absent : le rendez-vous avec' },
-};
+/** What the button of each answer says. */
+const ANSWERS = {
+  CONFIRMED: 'common.confirm',
+  COMPLETED: 'appointments.statuses.COMPLETED',
+  NO_SHOW: 'appointments.statuses.NO_SHOW',
+} as const satisfies Record<Answer, string>;
 
 /** Whether the family came is only known once the time has come; it is too late then to confirm. */
 function answersTo({ status, slot }: Appointment): Answer[] {
@@ -94,7 +88,8 @@ interface AnswersProps {
 }
 
 function Answers({ appointment, onCancel }: AnswersProps) {
-  const other = nameOf(appointment);
+  const { t } = useTranslation();
+  const nameOfAction = useActionName(appointment.parentName);
   const answer = useAppointmentChange((status: Answer) =>
     setAppointmentStatus(appointment.id, status),
   );
@@ -104,8 +99,8 @@ function Answers({ appointment, onCancel }: AnswersProps) {
         {answersTo(appointment).map((status) => (
           <Button
             key={status}
-            label={ANSWERS[status].label}
-            accessibilityLabel={`${ANSWERS[status].about} ${other}`}
+            label={t(ANSWERS[status])}
+            accessibilityLabel={nameOfAction(t(ANSWERS[status]))}
             variant={status === 'CONFIRMED' ? 'primary' : 'secondary'}
             loading={answer.isPending && answer.variables === status}
             disabled={answer.isPending}
@@ -113,8 +108,8 @@ function Answers({ appointment, onCancel }: AnswersProps) {
           />
         ))}
         <Button
-          label="Annuler"
-          accessibilityLabel={`Annuler le rendez-vous avec ${other}`}
+          label={t('common.cancel')}
+          accessibilityLabel={nameOfAction(t('common.cancel'))}
           variant="ghost"
           disabled={answer.isPending}
           onPress={onCancel}

@@ -62,5 +62,16 @@
   "quoted": "«{{text}}»",
   "remove": "Quitar",
   "all": "Todos",
-  "none": "Ninguno"
+  "none": "Ninguno",
+  "today": "Hoy",
+  "yesterday": "Ayer",
+  "ago": {
+    "now": "Ahora mismo",
+    "minutes": "Hace {{count}} min",
+    "minutes_plural": "Hace {{count}} min",
+    "hours": "Hace {{count}} h",
+    "hours_plural": "Hace {{count}} h",
+    "days": "Hace {{count}} día",
+    "days_plural": "Hace {{count}} días"
+  }
 }

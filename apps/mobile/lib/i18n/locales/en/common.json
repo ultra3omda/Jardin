@@ -62,5 +62,16 @@
   "quoted": "“{{text}}”",
   "remove": "Remove",
   "all": "All",
-  "none": "None"
+  "none": "None",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "ago": {
+    "now": "Just now",
+    "minutes": "{{count}} min ago",
+    "minutes_plural": "{{count}} min ago",
+    "hours": "{{count}} h ago",
+    "hours_plural": "{{count}} h ago",
+    "days": "{{count}} day ago",
+    "days_plural": "{{count}} days ago"
+  }
 }

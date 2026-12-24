@@ -70,5 +70,28 @@
   "quoted": "«{{text}}»",
   "remove": "إزالة",
   "all": "الكل",
-  "none": "لا شيء"
+  "none": "لا شيء",
+  "today": "اليوم",
+  "yesterday": "أمس",
+  "ago": {
+    "now": "الآن",
+    "minutes_0": "الآن",
+    "minutes_1": "منذ دقيقة",
+    "minutes_2": "منذ دقيقتين",
+    "minutes_3": "منذ {{count}} دقائق",
+    "minutes_4": "منذ {{count}} دقيقة",
+    "minutes_5": "منذ {{count}} دقيقة",
+    "hours_0": "الآن",
+    "hours_1": "منذ ساعة",
+    "hours_2": "منذ ساعتين",
+    "hours_3": "منذ {{count}} ساعات",
+    "hours_4": "منذ {{count}} ساعة",
+    "hours_5": "منذ {{count}} ساعة",
+    "days_0": "اليوم",
+    "days_1": "منذ يوم",
+    "days_2": "منذ يومين",
+    "days_3": "منذ {{count}} أيام",
+    "days_4": "منذ {{count}} يومًا",
+    "days_5": "منذ {{count}} يوم"
+  }
 }

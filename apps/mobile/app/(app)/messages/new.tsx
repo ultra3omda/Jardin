@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -12,12 +13,14 @@ import {
   useContacts,
   type Contact,
 } from '@/lib/api/messaging';
+import { listOf } from '@/lib/i18n/punctuation';
 
 /**
  * Chooses whom to write to, then opens the conversation. The school says who may
  * be: a family writes to the direction and to the teachers of its children.
  */
 export default function NewConversationScreen() {
+  const { t } = useTranslation();
   const contacts = useContacts();
   const open = useMutation({
     mutationFn: ({ userId }: Contact) => openConversation(userId),
@@ -37,14 +40,14 @@ export default function NewConversationScreen() {
       ) : null}
       <SearchableList
         list={contacts}
-        counted={(count) => `${count} ${count > 1 ? 'personnes' : 'personne'}`}
-        searchLabel="Rechercher une personne ou un enfant"
+        counted={(count) => t('conversations.people', { count })}
+        searchLabel={t('conversations.searchPerson')}
         empty={{
           icon: 'people-outline',
-          title: 'Personne à qui écrire',
-          description: "Les membres de l'établissement apparaîtront ici.",
+          title: t('conversations.nobodyYet'),
+          description: t('conversations.nobodyYetText'),
         }}
-        loadError="Impossible de charger les personnes."
+        loadError={t('conversations.peopleNotLoaded')}
         renderItem={(contact) => (
           <ContactRow
             contact={contact}
@@ -68,13 +71,14 @@ function ContactRow({
   isOpening: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const name = fullNameOf(contact);
   const about = describeContact(contact);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Écrire à ${name}, ${about}`}
+      accessibilityLabel={listOf([t('conversations.writeTo', { name }), about])}
       aria-busy={isOpening}
       style={{
         flexDirection: 'row',

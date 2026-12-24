@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import { WrittenText } from '@/components/ui/written-text';
 import { slotTime, type Appointment } from '@/lib/api/appointments';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
+import { listOf } from '@/lib/i18n/punctuation';
 import { StatusBadge } from './status-badge';
 
 interface AppointmentCardProps {
@@ -19,9 +21,13 @@ interface AppointmentCardProps {
 
 /** An appointment: with whom, when, why and about whom. */
 export function AppointmentCard({ appointment, other, host, children }: AppointmentCardProps) {
+  const { t } = useTranslation();
   const { slot, status, typeName, studentName, note } = appointment;
   const { day, hours } = slotTime(slot, useSchoolTimeZone());
-  const about = [typeName, studentName && `pour ${studentName}`].filter(Boolean).join(', ');
+  const when = [t('appointments.when', { day, hours })];
+  if (host) when.push(t('appointments.with', { name: host }));
+  const about = typeName ? [typeName] : [];
+  if (studentName) about.push(t('appointments.about', { name: studentName }));
 
   return (
     <View
@@ -44,10 +50,10 @@ export function AppointmentCard({ appointment, other, host, children }: Appointm
         </Text>
         <StatusBadge status={status} />
       </View>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[900] }}>
-        {[`${day}, ${hours}`, host && `avec ${host}`].filter(Boolean).join(', ')}
-      </Text>
-      {about ? <Text style={{ fontSize: 13, color: colors.ink[500] }}>{about}</Text> : null}
+      <Text style={{ fontSize: 14, lineHeight: 20, color: colors.ink[900] }}>{listOf(when)}</Text>
+      {about.length > 0 ? (
+        <Text style={{ fontSize: 13, color: colors.ink[500] }}>{listOf(about)}</Text>
+      ) : null}
       {note ? (
         <WrittenText style={{ fontSize: 14, lineHeight: 20, color: colors.ink[700] }}>
           {note}

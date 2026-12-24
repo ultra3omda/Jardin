@@ -62,5 +62,16 @@
   "quoted": "« {{text}} »",
   "remove": "Retirer",
   "all": "Tout",
-  "none": "Aucun"
+  "none": "Aucun",
+  "today": "Aujourd'hui",
+  "yesterday": "Hier",
+  "ago": {
+    "now": "À l'instant",
+    "minutes": "Il y a {{count}} min",
+    "minutes_plural": "Il y a {{count}} min",
+    "hours": "Il y a {{count}} h",
+    "hours_plural": "Il y a {{count}} h",
+    "days": "Il y a {{count}} j",
+    "days_plural": "Il y a {{count}} j"
+  }
 }

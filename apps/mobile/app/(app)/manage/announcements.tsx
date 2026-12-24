@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Fab, colors } from '@klasso/ui-mobile';
@@ -21,6 +22,7 @@ type Task =
 
 /** Everything the school announces, for those who publish it. */
 export default function ManageAnnouncementsScreen() {
+  const { t } = useTranslation();
   const list = useAnnouncements();
   const [task, setTask] = useState<Task | null>(null);
   const close = () => setTask(null);
@@ -29,17 +31,17 @@ export default function ManageAnnouncementsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
       <SearchableList
         list={list}
-        counted={(count) => `${count} ${count > 1 ? 'annonces' : 'annonce'}`}
+        counted={(count) => t('announcements.count', { count })}
         empty={{
           icon: 'megaphone-outline',
-          title: 'Aucune annonce',
-          description: 'Publiez-en une avec le bouton +.',
+          title: t('announcements.none'),
+          description: t('announcements.publishFirst'),
         }}
-        loadError="Impossible de charger les annonces."
+        loadError={t('announcements.notLoaded')}
         renderItem={(announcement) => (
           <AnnouncementCard announcement={announcement} showAudience>
             <CardActions
-              of={`« ${announcement.title} »`}
+              of={t('common.quoted', { text: announcement.title })}
               onEdit={() => setTask({ kind: 'write', announcement })}
               onRemove={() => setTask({ kind: 'remove', announcement })}
             />
@@ -48,7 +50,7 @@ export default function ManageAnnouncementsScreen() {
       />
 
       <Fab
-        label="Nouvelle annonce"
+        label={t('announcements.new')}
         extended
         onPress={() => setTask({ kind: 'write', announcement: null })}
       />
@@ -58,8 +60,10 @@ export default function ManageAnnouncementsScreen() {
       ) : null}
       {task?.kind === 'remove' ? (
         <DeleteDialog
-          title={`Supprimer « ${task.announcement.title} » ?`}
-          consequence="Plus personne ne pourra la lire. La suppression est définitive."
+          title={t('common.deleteQuestion', {
+            name: t('common.quoted', { text: task.announcement.title }),
+          })}
+          consequence={t('announcements.removeText')}
           remove={() => deleteAnnouncement(task.announcement.id)}
           refresh={[ANNOUNCEMENTS_KEY]}
           onClose={close}

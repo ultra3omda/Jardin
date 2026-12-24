@@ -9,6 +9,7 @@ import type { ReactElement } from 'react';
 import ClassesLayout from '@/app/(app)/classes/_layout';
 import ManageLayout from '@/app/(app)/manage/_layout';
 import ManageHubScreen from '@/app/(app)/manage/index';
+import MessagesLayout from '@/app/(app)/messages/_layout';
 import ParentLayout from '@/app/(app)/parent/_layout';
 import PedagogyLayout from '@/app/(app)/pedagogy/_layout';
 import StudentsLayout from '@/app/(app)/students/_layout';
@@ -52,6 +53,7 @@ describe('the headers', () => {
     ['of the pages for parents', <ParentLayout key="parent" />],
     ['of the lessons', <PedagogyLayout key="pedagogy" />],
     ['of the pupils', <StudentsLayout key="students" />],
+    ['of the messages', <MessagesLayout key="messages" />],
   ])('%s are written in Arabic', async (_name, layout) => {
     const screen = await openIn('ar', layout);
 

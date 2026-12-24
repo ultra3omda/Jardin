@@ -175,11 +175,11 @@ it('gives access to the oldest notifications', async () => {
   const screen = await openInbox();
   expect(screen.shows('Notification 44')).toBe(false);
 
-  await screen.press('Voir les notifications précédentes');
+  await screen.press('Afficher les plus anciennes');
 
   expect(screen.shows('Notification 0')).toBe(true);
   expect(screen.shows('Notification 44')).toBe(true);
-  expect(screen.allByRole('button', 'Voir les notifications précédentes')).toHaveLength(0);
+  expect(screen.allByRole('button', 'Afficher les plus anciennes')).toHaveLength(0);
 });
 
 it('says that the oldest notifications did not come, and gives them on a second try', async () => {
@@ -190,12 +190,12 @@ it('says that the oldest notifications did not come, and gives them on a second 
   });
   const screen = await openInbox();
 
-  await screen.press('Voir les notifications précédentes');
-  expect(screen.shows("Les notifications précédentes n'ont pas pu être chargées.")).toBe(true);
+  await screen.press('Afficher les plus anciennes');
+  expect(screen.shows('Impossible de charger les plus anciennes.')).toBe(true);
   expect(screen.shows('Notification 0')).toBe(true);
 
   isDown = false;
-  await screen.press('Voir les notifications précédentes');
+  await screen.press('Afficher les plus anciennes');
   expect(screen.shows('Notification 44')).toBe(true);
   expect(screen.allByRole('alert')).toHaveLength(0);
 });

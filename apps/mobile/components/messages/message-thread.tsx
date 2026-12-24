@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next';
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { isoDateIn } from '@ecole-saas/shared';
 import { colors, useTheme } from '@klasso/ui-mobile';
@@ -6,9 +8,9 @@ import { WrittenText } from '@/components/ui/written-text';
 import type { Message } from '@/lib/api/messaging';
 import { clockTimeIn, dayAfter, formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 
-function dayLabel(day: string, today: string): string {
-  if (day === today) return "Aujourd'hui";
-  if (day === dayAfter(today, -1)) return 'Hier';
+function dayLabel(day: string, today: string, t: TFunction): string {
+  if (day === today) return t('common.today');
+  if (day === dayAfter(today, -1)) return t('common.yesterday');
   return formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
@@ -22,16 +24,17 @@ export function MessageThread({
   meId: string | undefined;
   otherName: string;
 }) {
+  const { t } = useTranslation();
   const timeZone = useSchoolTimeZone();
   const today = isoDateIn(timeZone);
   const days = messages.map(({ createdAt }) => isoDateIn(timeZone, new Date(createdAt)));
   return (
-    <View role="log" aria-label="Messages">
+    <View role="log" aria-label={t('conversations.title')}>
       {messages.map((message, index) => {
         const day = days[index]!;
         return (
           <Fragment key={message.id}>
-            {day === days[index - 1] ? null : <DaySeparator label={dayLabel(day, today)} />}
+            {day === days[index - 1] ? null : <DaySeparator label={dayLabel(day, today, t)} />}
             <MessageBubble
               message={message}
               time={clockTimeIn(timeZone, new Date(message.createdAt))}
@@ -62,6 +65,7 @@ function MessageBubble({
   time: string;
   author: string | null;
 }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const isMine = author === null;
   return (
@@ -69,7 +73,11 @@ function MessageBubble({
       accessible
       role="group"
       // Colour and side tell who speaks; a screen reader needs the name.
-      accessibilityLabel={`${author ?? 'Vous'}, ${time} : ${message.body}`}
+      accessibilityLabel={t('conversations.says', {
+        name: author ?? t('conversations.you'),
+        time,
+        text: message.body,
+      })}
       style={{
         alignSelf: isMine ? 'flex-end' : 'flex-start',
         maxWidth: '82%',

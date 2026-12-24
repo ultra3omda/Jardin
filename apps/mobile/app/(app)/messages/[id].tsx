@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { Button, ErrorState, Skeleton, colors } from '@klasso/ui-mobile';
@@ -23,6 +24,7 @@ const NO_MESSAGES: Message[] = [];
 
 /** Conversation thread with a compose box — available to every role. */
 export default function ConversationScreen() {
+  const { t } = useTranslation();
   const { id: conversationId, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const meId = useAuthStore((s) => s.user?.id);
   const isOpen = useScreenFocus();
@@ -31,7 +33,7 @@ export default function ConversationScreen() {
   const { ref, follow, scrollProps } = useThreadScroll(messages);
   const { data: conversation } = useConversation(conversationId);
   const other = conversation && otherParticipant(conversation, meId);
-  const otherName = other ? fullNameOf(other) : (name ?? 'Conversation');
+  const otherName = other ? fullNameOf(other) : (name ?? t('conversations.untitled'));
   useReadReceipt(conversationId, messages, meId, isOpen);
 
   return (
@@ -48,11 +50,11 @@ export default function ConversationScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: 12 }}
       >
         {thread.isFetchNextPageError ? (
-          <Notice tone="error" text="Les messages précédents n'ont pas pu être chargés." />
+          <Notice tone="error" text={t('conversations.olderNotLoaded')} />
         ) : null}
         {thread.hasNextPage ? (
           <Button
-            label="Voir les messages précédents"
+            label={t('conversations.older')}
             variant="ghost"
             onPress={() => void thread.fetchNextPage()}
             loading={thread.isFetchingNextPage}
@@ -62,14 +64,14 @@ export default function ConversationScreen() {
           <MessageThread messages={messages} meId={meId} otherName={otherName} />
         ) : thread.isError ? (
           <ErrorState
-            message="Impossible de charger les messages."
+            message={t('conversations.messagesNotLoaded')}
             onRetry={() => void thread.refetch()}
           />
         ) : thread.isPending ? (
           <ThreadSkeleton />
         ) : (
           <Text style={{ color: colors.ink[500], textAlign: 'center', marginTop: 32 }}>
-            Aucun message. Démarrez la conversation ci-dessous.
+            {t('conversations.noMessage')}
           </Text>
         )}
       </ScrollView>
@@ -97,11 +99,12 @@ function useReadReceipt(
 }
 
 function ThreadSkeleton() {
+  const { t } = useTranslation();
   return (
     <View
       style={{ gap: 8, marginTop: 8 }}
       accessibilityRole="progressbar"
-      accessibilityLabel="Chargement des messages"
+      accessibilityLabel={t('conversations.loadingMessages')}
     >
       <Skeleton width="66%" height={40} radius={16} />
       <Skeleton width="50%" height={40} radius={16} style={{ alignSelf: 'flex-end' }} />

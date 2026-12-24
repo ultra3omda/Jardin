@@ -17,7 +17,7 @@ const SLOTS = 'GET /api/appointments/slots';
 const TYPES = 'GET /api/appointments/types';
 const BOOK = 'POST /api/appointments';
 const CANCEL = 'POST /api/appointments/a1/cancel';
-const FIRST_TIME = 'Réserver 15:00 – 15:20, jeudi 24 décembre 2026';
+const FIRST_TIME = 'Réserver 15:00 – 15:20, jeudi 24 décembre 2026, avec Sami Gharbi';
 
 const REASONS = [
   { id: 'type-1', name: 'Suivi scolaire', durationMin: 20 },
@@ -86,9 +86,9 @@ it('books with a person, for a reason, about a child and with a word', async () 
   expect(screen.shows('Sami Gharbi, jeudi 24 décembre 2026, 15:00 – 15:20')).toBe(true);
   await screen.press('Motif. Suivi scolaire');
   await screen.press('Inscription');
-  await screen.press('Enfant concerné (optionnel). Aucun en particulier');
+  await screen.press('Enfant concerné. Aucun en particulier');
   await screen.press('Lina Ben Ali');
-  await screen.type('Message (optionnel)', ' Elle a peur des contrôles. ');
+  await screen.type('Message', ' Elle a peur des contrôles. ');
   await screen.press('Réserver');
 
   expect(api.callsTo(BOOK).map(({ body }) => body)).toEqual([
@@ -116,11 +116,11 @@ it('says that somebody was faster and keeps the message, even when it was the la
   const screen = await openScreen();
 
   await screen.press(FIRST_TIME);
-  await screen.type('Message (optionnel)', 'Bonjour');
+  await screen.type('Message', 'Bonjour');
   await screen.press('Réserver');
 
   expect(screen.byRole('alert').children.join('')).toContain(reason);
-  expect(screen.field('Message (optionnel)').props.value).toBe('Bonjour');
+  expect(screen.field('Message').props.value).toBe('Bonjour');
   expect(screen.shows('Aucun créneau libre pour le moment.')).toBe(true);
 });
 
@@ -161,9 +161,9 @@ it('shows whom they meet, about whom and why, and lets them cancel until the tim
   expect(screen.shows('pour Lina Ben Ali')).toBe(true);
   expect(screen.shows('jeudi 24 décembre 2026, 15:00 – 15:20')).toBe(true);
   expect(screen.shows('Elle a peur des contrôles.')).toBe(true);
-  expect(screen.allByRole('button', 'Annuler le rendez-vous avec Leila Mansour')).toHaveLength(0);
+  expect(screen.allByRole('button', 'Annuler : rendez-vous avec Leila Mansour')).toHaveLength(0);
 
-  await screen.press('Annuler le rendez-vous avec Sami Gharbi');
+  await screen.press('Annuler : rendez-vous avec Sami Gharbi');
   expect(api.callsTo(CANCEL)).toHaveLength(0);
   await screen.press('Oui, annuler');
 
