@@ -226,6 +226,8 @@ describe('What is checked before anything is written', () => {
     expect(screen.getByText(/^Total à encaisser : 20.000,000.TND$/)).toBeInTheDocument();
     expect(title.parentElement).toHaveTextContent(/Scolarité 2026-2027$/);
     expect(screen.getAllByRole('row')).toHaveLength(11);
+    expect(screen.getByRole('row', { name: /^Tranche 1 05\/01\/2026 80,000.TND$/ })).toBeVisible();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(2);
     expect(screen.getByText('Élève numéro 25')).toBeInTheDocument();
     expect(bodies(sent, ASSIGN)).toEqual([]);
 

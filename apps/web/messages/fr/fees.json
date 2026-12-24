@@ -16,7 +16,6 @@
   "everyLevel": "{schoolType, select, kindergarten {Toutes les tranches d'âge} other {Tous les niveaux}}",
   "levelHint": "{schoolType, select, kindergarten {Elle sera proposée au moment d'affecter le frais.} other {Il sera proposé au moment d'affecter le frais.}}",
   "amountFromNow": "{schoolType, select, kindergarten {Vaut pour les prochaines affectations. Ce que les enfants doivent déjà ne change pas.} other {Vaut pour les prochaines affectations. Ce que les élèves doivent déjà ne change pas.}}",
-  "active": "Actif",
   "inactive": "Désactivé",
   "enable": "Activer",
   "disable": "Désactiver",
@@ -86,7 +85,6 @@
   "instalments": {
     "title": "Échéances",
     "one": "Échéance",
-    "dueDate": "À payer le",
     "none": "Aucune échéance",
     "free": "Pas encore facturée",
     "invoiced": "Facturée",

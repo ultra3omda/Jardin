@@ -16,7 +16,6 @@
   "everyLevel": "{schoolType, select, kindergarten {Todas las franjas de edad} other {Todos los niveles}}",
   "levelHint": "{schoolType, select, kindergarten {Se propondrá al asignar la cuota.} other {Se propondrá al asignar la cuota.}}",
   "amountFromNow": "{schoolType, select, kindergarten {Se aplica a las próximas asignaciones. Lo que los niños ya deben no cambia.} other {Se aplica a las próximas asignaciones. Lo que los alumnos ya deben no cambia.}}",
-  "active": "Activa",
   "inactive": "Desactivada",
   "enable": "Activar",
   "disable": "Desactivar",
@@ -86,7 +85,6 @@
   "instalments": {
     "title": "Plazos",
     "one": "Plazo",
-    "dueDate": "Vence el",
     "none": "Sin plazos",
     "free": "Aún sin facturar",
     "invoiced": "Facturado",

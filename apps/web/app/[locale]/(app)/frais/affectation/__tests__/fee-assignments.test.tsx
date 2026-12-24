@@ -97,9 +97,25 @@ describe('What each pupil owes', () => {
     for (const text of ['Ancien élève', 'CP A', 'Scolarité', '2026-2027', 'Payé en partie']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
-    for (const amount of [/^300,000.TND$/, /^40,000.TND$/, /^260,000.TND$/]) {
+    for (const amount of [/^300,000.TND$/, /^260,000.TND$/, /^Déjà payé : 40,000.TND$/]) {
       expect(row.getByText(amount)).toBeInTheDocument();
     }
+  });
+
+  it('speaks of what is paid only when something is: the buttons keep their room', async () => {
+    open(() => [OWED]);
+
+    const row = await rowOf(/Lina/);
+
+    expect(row.queryByText(/Déjà payé/)).toBeNull();
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      'Élève',
+      'Frais',
+      'Total',
+      'Reste à payer',
+      'Statut',
+      'Actions',
+    ]);
   });
 
   it('explains what is left when an advance was once taken off', async () => {
@@ -199,11 +215,16 @@ describe('Another amount', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
       'Lina Ben Ali : Scolarité 2026-2027',
     );
-    const states = dialog
+    const [first, ...others] = dialog
       .getAllByRole('row')
       .slice(1)
-      .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent);
-    expect(states).toEqual(['Payée en partie', 'Pas encore facturée', 'Pas encore facturée']);
+      .map((row) => within(row).getAllByRole('cell'));
+    expect(first![0]).toHaveTextContent(/1 ?05\/01\/2026$/);
+    expect([first!, ...others].map((cells) => cells.at(-1)?.textContent)).toEqual([
+      'Payée en partie',
+      'Pas encore facturée',
+      'Pas encore facturée',
+    ]);
     expect(total).toHaveValue('300,000');
     expect(total).toHaveAccessibleDescription(/^Au moins 100,000.TND, déjà facturés\./);
 

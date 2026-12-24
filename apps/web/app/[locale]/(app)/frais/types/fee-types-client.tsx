@@ -15,8 +15,9 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
+import { NameCell, YearInText } from '../_components/fee-cells';
 import { FeePage } from '../_components/fee-page';
-import { FeeBadge, FeeCell, FeeTable } from '../_components/fee-table';
+import { FeeActions, FeeCell, FeeTable } from '../_components/fee-table';
 import { FeeTypeWindow } from './create-fee-type-modal';
 import { RemoveFeeWindow } from './remove-fee-window';
 
@@ -91,9 +92,7 @@ function FeeRows({ fees, ...actions }: { fees: FeeType[] } & RowActions) {
     { name: tField('category') },
     { name: t('amount') },
     { name: tField('level') },
-    { name: tField('schoolYear') },
     { name: tField('students'), isNumber: true },
-    { name: tField('status') },
     { name: tCommon('actions'), isUntitled: true },
   ];
   return (
@@ -117,21 +116,19 @@ function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
   ];
   return (
     <tr className="hover:bg-muted/30">
-      <FeeCell className="font-medium">{fee.name}</FeeCell>
+      <NameCell
+        name={fee.name}
+        detail={<YearInText year={fee.schoolYear} />}
+        state={!fee.active && t('inactive')}
+      />
       <FeeCell>{t(`categories.${fee.category}`)}</FeeCell>
-      <FeeCell className="whitespace-nowrap tabular-nums">
+      <FeeCell className="tabular-nums">
         {t(`amountPer.${fee.recurrence}`, { amount: money(fee.defaultAmount) })}
       </FeeCell>
       <FeeCell>{fee.level ?? t('everyLevel')}</FeeCell>
-      <FeeCell className="whitespace-nowrap">{fee.schoolYear}</FeeCell>
       <FeeCell isNumber>{number(fee.assignedCount)}</FeeCell>
       <FeeCell>
-        <FeeBadge tone={fee.active ? 'good' : 'over'}>
-          {t(fee.active ? 'active' : 'inactive')}
-        </FeeBadge>
-      </FeeCell>
-      <FeeCell>
-        <div className="flex justify-end gap-2">
+        <FeeActions>
           {actions.map(({ label, act, disabled }) => (
             <Button
               key={label}
@@ -144,7 +141,7 @@ function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
               {label}
             </Button>
           ))}
-        </div>
+        </FeeActions>
       </FeeCell>
     </tr>
   );

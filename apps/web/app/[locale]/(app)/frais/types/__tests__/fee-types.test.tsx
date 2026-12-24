@@ -62,9 +62,33 @@ describe('The catalogue of fees', () => {
     const row = within(await screen.findByRole('row', { name: /Scolarité/ }));
 
     expect(row.getByText(/^80,000.TND par mois$/)).toBeInTheDocument();
-    for (const text of ['CP', '2026-2027', '25', 'Actif']) {
+    for (const text of ['Standard', 'CP', '25']) {
       expect(row.getByText(text)).toBeInTheDocument();
     }
+    expect(row.getAllByRole('cell')[0]).toHaveTextContent(/^Scolarité ?2026-2027$/);
+  });
+
+  it('says which fees are no longer offered, and nothing of the others', async () => {
+    open([TUITION, { ...LAST_YEAR, active: false }]);
+
+    const row = within(await screen.findByRole('row', { name: /Inscription/ }));
+
+    expect(row.getByText('Désactivé')).toBeInTheDocument();
+    expect(screen.getAllByText(/^(Actif|Désactivé)$/)).toHaveLength(1);
+  });
+
+  it('leaves room for its buttons on the screen of a laptop', async () => {
+    open([TUITION]);
+    await screen.findByRole('row', { name: /Scolarité/ });
+
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      'Nom',
+      'Catégorie',
+      'Montant',
+      'Niveau',
+      'Élèves',
+      'Actions',
+    ]);
   });
 
   it('keeps the fees of one year', async () => {
@@ -224,7 +248,9 @@ describe('A fee being changed', () => {
     await user.click(await screen.findByRole('button', { name: 'Désactiver : Scolarité' }));
     await user.click(await screen.findByRole('button', { name: 'Activer : Scolarité' }));
 
-    expect(await screen.findByText('Actif')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Désactiver : Scolarité' }),
+    ).toBeInTheDocument();
     expect(said()).toEqual(["Frais désactivé : il n'est plus proposé.", 'Frais activé.']);
   });
 });

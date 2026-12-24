@@ -30,7 +30,6 @@ export function InstalmentTable({
   const isAssigned = (each: Instalment): each is FeeInstalment => each.id !== undefined;
   const columns = [
     { name: t('instalments.one') },
-    { name: t('instalments.dueDate') },
     { name: t('amount'), isNumber: true },
     ...(instalments.some(isAssigned) ? [{ name: tField('status') }] : []),
   ];
@@ -38,8 +37,10 @@ export function InstalmentTable({
     <FeeTable label={label} columns={columns}>
       {instalments.map((each) => (
         <tr key={`${each.label} ${each.dueDate}`}>
-          <FeeCell>{each.label}</FeeCell>
-          <FeeCell className="whitespace-nowrap tabular-nums">{day(each.dueDate)}</FeeCell>
+          <FeeCell>
+            <p>{each.label}</p>
+            <p className="text-xs tabular-nums text-muted-foreground">{day(each.dueDate)}</p>
+          </FeeCell>
           <FeeCell isNumber>{money(each.amount)}</FeeCell>
           {isAssigned(each) && <FeeCell>{t(`instalments.${stateOf(each)}`)}</FeeCell>}
         </tr>

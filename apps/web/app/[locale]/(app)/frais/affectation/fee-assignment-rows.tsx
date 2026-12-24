@@ -9,7 +9,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { OwedForCell, PupilCell } from '../_components/fee-cells';
-import { FeeBadge, FeeCell, FeeTable } from '../_components/fee-table';
+import { FeeActions, FeeBadge, FeeCell, FeeTable } from '../_components/fee-table';
 import { ChangeAmountWindow } from './change-amount-window';
 import { TakeBackDialog } from './take-back-dialog';
 
@@ -35,7 +35,6 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
     { name: tField('student') },
     { name: t('fee') },
     { name: t('owed.total'), isNumber: true },
-    { name: t('owed.paid'), isNumber: true },
     { name: t('owed.left'), isNumber: true },
     { name: tField('status') },
     { name: tCommon('actions'), isUntitled: true },
@@ -65,6 +64,29 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
   );
 }
 
+type LeftProps = Pick<FeeAssignment, 'balance' | 'paidAmount' | 'untrackedAdvance'>;
+
+/** What is left to pay and, when it is less than the total, why. */
+function LeftCell({ balance, paidAmount, untrackedAdvance }: LeftProps) {
+  const t = useSchoolTexts('fees');
+  const tCommon = useTranslations('common');
+  const { money } = useFormats();
+  const reasons = [
+    paidAmount > 0 && tCommon('labelled', { label: t('owed.paid'), value: money(paidAmount) }),
+    untrackedAdvance > 0 && t('owed.advanceOff', { amount: money(untrackedAdvance) }),
+  ].filter((reason) => reason !== false);
+  return (
+    <FeeCell isNumber>
+      <p className="font-medium">{money(balance)}</p>
+      {reasons.map((reason) => (
+        <p key={reason} className="whitespace-normal text-xs text-muted-foreground">
+          {reason}
+        </p>
+      ))}
+    </FeeCell>
+  );
+}
+
 interface RowProps {
   assignment: FeeAssignment;
   onAct: (action: Action) => void;
@@ -74,7 +96,7 @@ function Row({ assignment, onAct }: RowProps) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   const { list, money } = useFormats();
-  const { studentName, feeName, schoolYear, status, totalAmount, untrackedAdvance } = assignment;
+  const { studentName, feeName, schoolYear, status, totalAmount } = assignment;
   const isTakenBack = status === 'CANCELLED';
   const isFree = totalAmount === 0 && !isTakenBack;
   return (
@@ -82,15 +104,7 @@ function Row({ assignment, onAct }: RowProps) {
       <PupilCell {...assignment} />
       <OwedForCell what={feeName} schoolYear={schoolYear} />
       <FeeCell isNumber>{money(totalAmount)}</FeeCell>
-      <FeeCell isNumber>{money(assignment.paidAmount)}</FeeCell>
-      <FeeCell isNumber>
-        <p>{money(assignment.balance)}</p>
-        {untrackedAdvance > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t('owed.advanceOff', { amount: money(untrackedAdvance) })}
-          </p>
-        )}
-      </FeeCell>
+      <LeftCell {...assignment} />
       <FeeCell>
         <FeeBadge tone={TONES[status]}>
           {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
@@ -98,7 +112,7 @@ function Row({ assignment, onAct }: RowProps) {
       </FeeCell>
       <FeeCell>
         {!isTakenBack && (
-          <div className="flex justify-end gap-2">
+          <FeeActions areLong>
             {(['change', 'takeBack'] as const).map((action) => (
               <Button
                 key={action}
@@ -113,7 +127,7 @@ function Row({ assignment, onAct }: RowProps) {
                 {t(`${action}.action`)}
               </Button>
             ))}
-          </div>
+          </FeeActions>
         )}
       </FeeCell>
     </tr>

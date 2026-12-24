@@ -16,7 +16,6 @@
   "everyLevel": "{schoolType, select, kindergarten {كل الفئات العمرية} other {كل المستويات}}",
   "levelHint": "{schoolType, select, kindergarten {ستُقترح عند إسناد الرسم.} other {سيُقترح عند إسناد الرسم.}}",
   "amountFromNow": "{schoolType, select, kindergarten {يُعتمد عند الإسناد مستقبلًا. لا يتغيّر ما على الأطفال دفعه حاليًا.} other {يُعتمد عند الإسناد مستقبلًا. لا يتغيّر ما على التلاميذ دفعه حاليًا.}}",
-  "active": "نشط",
   "inactive": "معطّل",
   "enable": "تفعيل",
   "disable": "تعطيل",
@@ -86,7 +85,6 @@
   "instalments": {
     "title": "الأقساط",
     "one": "القسط",
-    "dueDate": "تاريخ الاستحقاق",
     "none": "لا توجد أقساط",
     "free": "لم يُفوتَر بعد",
     "invoiced": "مفوتر",

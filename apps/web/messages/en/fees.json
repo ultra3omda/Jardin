@@ -16,7 +16,6 @@
   "everyLevel": "{schoolType, select, kindergarten {All age groups} other {All levels}}",
   "levelHint": "{schoolType, select, kindergarten {It will be suggested when you assign the fee.} other {It will be suggested when you assign the fee.}}",
   "amountFromNow": "{schoolType, select, kindergarten {Applies the next time the fee is assigned. What children already owe does not change.} other {Applies the next time the fee is assigned. What students already owe does not change.}}",
-  "active": "Active",
   "inactive": "Deactivated",
   "enable": "Activate",
   "disable": "Deactivate",
@@ -86,7 +85,6 @@
   "instalments": {
     "title": "Instalments",
     "one": "Instalment",
-    "dueDate": "Due on",
     "none": "No instalments",
     "free": "Not invoiced yet",
     "invoiced": "Invoiced",

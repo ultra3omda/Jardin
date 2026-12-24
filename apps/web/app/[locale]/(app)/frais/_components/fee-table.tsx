@@ -20,14 +20,20 @@ interface Props {
   children: ReactNode;
 }
 
-/** The table of a page about fees. On a phone it scrolls in its frame, with the keyboard too. */
+/** Less space between the columns where a table may be wider than the screen. */
+const PADDING = 'px-2 py-3 xl:px-4';
+
+/**
+ * The table of a page about fees. On a phone it scrolls in its frame, with the keyboard too:
+ * `relative` holds there what is only heard, or the whole page would slide with it.
+ */
 export function FeeTable({ label, columns, children }: Props) {
   return (
     <div
       role="group"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative overflow-x-auto rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <table aria-label={label} className="min-w-full divide-y divide-border text-sm">
         <thead className="bg-muted/50">
@@ -37,7 +43,8 @@ export function FeeTable({ label, columns, children }: Props) {
                 key={name}
                 scope="col"
                 className={cn(
-                  'px-4 py-3 text-xs font-semibold text-muted-foreground',
+                  PADDING,
+                  'text-xs font-semibold text-muted-foreground',
                   isNumber ? 'text-end' : 'text-start',
                 )}
               >
@@ -60,7 +67,8 @@ export function FeeCell({
   return (
     <td
       className={cn(
-        'px-4 py-3 align-top',
+        PADDING,
+        'align-top',
         isNumber && 'whitespace-nowrap text-end tabular-nums',
         className,
       )}
@@ -68,6 +76,19 @@ export function FeeCell({
     />
   );
 }
+
+interface ActionsProps {
+  /** Long names go one under the other when the screen has no room for them side by side. */
+  areLong?: boolean;
+  children: ReactNode;
+}
+
+/** The buttons of a line. */
+export const FeeActions = ({ areLong, children }: ActionsProps) => (
+  <div className={cn('flex justify-end gap-2', areLong && 'flex-wrap xl:flex-nowrap')}>
+    {children}
+  </div>
+);
 
 const TONES = {
   good: 'bg-emerald-100 text-emerald-800',
