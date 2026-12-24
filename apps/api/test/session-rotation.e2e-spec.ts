@@ -7,10 +7,14 @@
  */
 import { UserRole, type User } from '@prisma/client';
 import { render } from '@react-email/render';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { hashRefreshToken } from '../src/auth/utils/token.utils';
 import { AccountsHarness, FIXTURE_PASSWORD, type TestSession } from './support/accounts-harness';
+import { heldOpen } from './support/held-open';
+
+// Several of them sign in and out many times, with hashes that cost what they cost for real.
+vi.setConfig({ testTimeout: 20_000 });
 
 const NEW_PASSWORD = 'Another-Secret-2026';
 /** Past the 30 s during which a late tab may still use the token it held. */
@@ -422,22 +426,18 @@ describe('Refresh-token rotation (e2e)', () => {
   describe('closing while a refresh is in flight', () => {
     it('makes the refresh wait for a closing already under way', async () => {
       const session = await harness.login(user);
-      let commit: () => void = () => undefined;
-      const untilReleased = new Promise<void>((resolve) => (commit = resolve));
-      const closing = harness.prisma.$transaction(async (tx) => {
+      const commit = await heldOpen(harness, async (tx) => {
         const now = new Date();
         await tx.user.update({ where: { id: user.id }, data: { passwordChangedAt: now } });
         await tx.refreshToken.updateMany({
           where: { userId: user.id, revokedAt: null },
           data: { revokedAt: now },
         });
-        await untilReleased;
       });
 
       const refresh = harness.refresh(session.refreshToken).then((res) => res);
       await new Promise((resolve) => setTimeout(resolve, TIME_TO_REACH_THE_LOCK_MS));
-      commit();
-      await closing;
+      await commit();
 
       expect((await refresh).status).toBe(401);
       expect(await liveSessions()).toBe(0);
