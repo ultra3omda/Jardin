@@ -24,6 +24,8 @@ interface PickerProps {
   options: PickerOption[];
   required?: boolean;
   error?: string;
+  /** Helper text shown below the field when there is no error. */
+  hint?: string;
   placeholder?: string;
   /** Text shown inside the sheet when no option matches the search. */
   emptyText?: string;
@@ -43,6 +45,7 @@ export function Picker({
   options,
   required,
   error,
+  hint,
   placeholder,
   emptyText,
   disabled,
@@ -107,6 +110,8 @@ export function Picker({
 
       {error ? (
         <Text style={{ fontSize: 12, color: colors.danger, marginTop: 4 }}>{error}</Text>
+      ) : hint ? (
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>{hint}</Text>
       ) : null}
 
       <Modal

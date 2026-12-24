@@ -17,6 +17,7 @@ import { useMoneyWrite } from '@/lib/api/money-write';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePaymentWords } from '@/lib/billing/use-payment-words';
 import { expenseSchema } from '@/lib/till/expense-schema';
+import { useOutOfTill } from '@/lib/till/use-out-of-till';
 import { useToast } from '@/lib/ui/use-toast';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
@@ -45,7 +46,8 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
       notes: '',
     },
   });
-  const method = useWatch({ control: form.control, name: 'method' });
+  const [method, day] = useWatch({ control: form.control, name: ['method', 'paidAt'] });
+  const { isClosed, openedOn } = useOutOfTill({ method, day });
   const create = useMoneyWrite(createExpense);
   const send = useSendOnce(async (values: Values) => {
     const { method: paidWith, isInTill } = await create.mutateAsync(values);
@@ -58,12 +60,15 @@ export function CreateExpenseModal({ onClose }: { onClose: () => void }) {
     <Modal open size="lg" title={t('new')} onClose={onClose} dismissible={false}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
-          <ExpenseDetailFields today={today}>
+          <ExpenseDetailFields
+            today={today}
+            dateHint={openedOn && t('openedLater', { day: openedOn })}
+          >
             <AmountField name="amount" label={tInvoices('amount')} required />
             <SelectField
               name="method"
               label={tInvoices('method')}
-              hint={method === 'cash' ? t('cashText') : undefined}
+              hint={method === 'cash' && !openedOn && t(isClosed ? 'noTill' : 'cashText')}
             >
               {PAYMENT_METHODS.map((one) => (
                 <option key={one} value={one}>

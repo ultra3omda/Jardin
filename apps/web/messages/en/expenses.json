@@ -18,6 +18,8 @@
   "noSupplier": "No supplier",
   "categoryExample": "Supplies, maintenance, electricity",
   "cashText": "Paid in cash, the expense comes out of the open cash desk.",
+  "noTill": "No cash desk is open: this cash will not come out of any cash desk.",
+  "openedLater": "The cash desk was opened on {day}: cash spent before that does not come out of it.",
   "record": "Record the expense",
   "recorded": "Expense recorded.",
   "notRecorded": "The expense was not recorded.",

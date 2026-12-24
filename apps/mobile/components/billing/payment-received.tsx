@@ -20,7 +20,7 @@ export function PaymentReceived({ invoice, payment }: Received) {
     balance > 0
       ? t('finance.stillLeft', { amount: formatAmount(balance, currency) })
       : t('finance.settled'),
-    payment?.method === 'cash' && payment.isInTill === false && t('finance.noTill'),
+    payment?.method === 'cash' && payment.isInTill === false && t('finance.outOfTill'),
   ].filter((text): text is string => Boolean(text));
   return (
     <View style={{ gap: 12, paddingBottom: 8 }}>

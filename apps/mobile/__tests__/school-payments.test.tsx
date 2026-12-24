@@ -83,7 +83,7 @@ describe('a payment', () => {
       'سُجّلت الدفعة',
       `استُلم ${inArabic(30.5)} عن الفاتورة ${NUMBER_IN_ARABIC}.`,
     );
-    expectArabic(screen, `بقي ${inArabic(69.5)} للدفع.`, 'لا يوجد صندوق مفتوح');
+    expectArabic(screen, `بقي ${inArabic(69.5)} للدفع.`, 'لم يدخل أي صندوق');
     await screen.pressInDialog('إغلاق');
     expect(screen.shows('سُجّلت الدفعة')).toBe(false);
   });

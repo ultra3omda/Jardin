@@ -18,6 +18,8 @@
   "noSupplier": "Aucun fournisseur",
   "categoryExample": "Fournitures, entretien, électricité",
   "cashText": "Payée en espèces, la dépense sort de la caisse ouverte.",
+  "noTill": "Aucune caisse n'est ouverte : ces espèces ne sortiront d'aucune caisse.",
+  "openedLater": "La caisse a été ouverte le {day} : les espèces dépensées avant n'en sortent pas.",
   "record": "Enregistrer la dépense",
   "recorded": "Dépense enregistrée.",
   "notRecorded": "La dépense n'est pas enregistrée.",

@@ -42,7 +42,7 @@ export function PaymentReceived({ before, after, onClose }: Props) {
           <p>{t('receivedAmount', { amount: money(payment.amount, currency), number })}</p>
         )}
         <p>{balance > 0 ? t('stillLeft', { amount: money(balance, currency) }) : t('settled')}</p>
-        {payment?.method === 'cash' && payment.isInTill === false && <p>{t('noTill')}</p>}
+        {payment?.method === 'cash' && payment.isInTill === false && <p>{t('outOfTill')}</p>}
       </div>
       <ModalActions>
         <Button type="button" variant="outline" onClick={onClose}>

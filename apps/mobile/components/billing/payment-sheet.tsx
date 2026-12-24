@@ -9,6 +9,7 @@ import { useInvoice, type Invoice } from '@/lib/api/billing';
 import { ApiError } from '@/lib/api/client';
 import { invoiceName, methodName } from '@/lib/billing/invoice-words';
 import { isDuplicate } from '@/lib/billing/receive-payment';
+import { useOutOfTill } from '@/lib/billing/use-out-of-till';
 import { atMostText, usePaymentForm, type PaymentForm } from '@/lib/billing/use-payment-form';
 import { formatAmount } from '@/lib/school/money';
 import { MoneyRefusal } from './money-refusal';
@@ -111,6 +112,7 @@ type PaymentFieldsProps = Pick<PaymentSheetProps, 'method' | 'onMethodChange'> &
 function PaymentFields({ form, method, onMethodChange }: PaymentFieldsProps) {
   const { t } = useTranslation();
   const { texts, errors, change, isLocked } = form;
+  const { isClosed, openedOn } = useOutOfTill({ method, day: texts.paidOn });
   return (
     <>
       <FormField
@@ -129,6 +131,7 @@ function PaymentFields({ form, method, onMethodChange }: PaymentFieldsProps) {
           if (isPaymentMethod(value)) onMethodChange(value);
         }}
         options={PAYMENT_METHODS.map((value) => ({ value, label: methodName(value) }))}
+        hint={isClosed ? t('finance.noTill') : undefined}
         disabled={isLocked}
       />
       {method === 'cash' ? null : (
@@ -149,6 +152,7 @@ function PaymentFields({ form, method, onMethodChange }: PaymentFieldsProps) {
         value={texts.paidOn}
         onChangeText={change('paidOn')}
         error={errors.paidOn}
+        hint={openedOn && t('finance.openedLater', { day: openedOn })}
         placeholder={t('fields.dateFormat')}
         autoCapitalize="none"
         keyboardType="numbers-and-punctuation"

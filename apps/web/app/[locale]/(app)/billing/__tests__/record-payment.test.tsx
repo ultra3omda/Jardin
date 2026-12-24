@@ -159,7 +159,9 @@ describe('recording a payment', () => {
     });
     await record();
 
-    expect(await screen.findByText(/^Aucune caisse n'est ouverte/)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Ces espèces ne sont entrées dans aucune caisse.'),
+    ).toBeInTheDocument();
   });
 });
 

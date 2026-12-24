@@ -13,12 +13,14 @@ interface Props {
   today: string;
   /** The expense that is changed: its supplier may have left the list since. */
   expense?: Expense;
+  /** Said under the day of a new expense: why its cash comes out of no till. */
+  dateHint?: string;
   /** What only a new expense asks: its amount, and how it was paid. */
   children?: ReactNode;
 }
 
 /** What a new expense and one that is changed have in common. */
-export function ExpenseDetailFields({ today, expense, children }: Props) {
+export function ExpenseDetailFields({ today, expense, dateHint, children }: Props) {
   const t = useTranslations('expenses');
   const tInvoices = useTranslations('invoices');
   const tFields = useTranslations('fields');
@@ -33,7 +35,14 @@ export function ExpenseDetailFields({ today, expense, children }: Props) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         {children}
-        <TextField name="paidAt" type="date" max={today} label={tFields('date')} required />
+        <TextField
+          name="paidAt"
+          type="date"
+          max={today}
+          label={tFields('date')}
+          hint={dateHint}
+          required
+        />
         <SupplierField expense={expense} />
       </div>
       <TextField name="reference" label={tInvoices('reference')} maxLength={LONGEST.reference} />

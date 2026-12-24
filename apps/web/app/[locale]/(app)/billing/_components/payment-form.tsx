@@ -20,6 +20,7 @@ import {
   type PaymentValues,
 } from '@/lib/billing/payment-schema';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { useOutOfTill } from '@/lib/till/use-out-of-till';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { PaymentNotRecorded } from './payment-not-recorded';
@@ -40,7 +41,8 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
   const today = useSchoolClock().today();
   const record = useMoneyWrite(recordPayment);
   const form = usePaymentForm(invoice, today, record.isPending);
-  const method = form.watch('method');
+  const [method, paidOn] = form.watch(['method', 'paidOn']);
+  const { isClosed, openedOn } = useOutOfTill({ method, day: paidOn });
   const send = useSendOnce(async ({ reference, notes, ...payment }: PaymentValues) =>
     onRecorded(
       await record.mutateAsync({
@@ -61,7 +63,7 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
           <Sum label={t('left')} value={money(balance, currency)} />
         </dl>
         <AmountField name="amount" label={t('amount')} required />
-        <SelectField name="method" label={t('method')}>
+        <SelectField name="method" label={t('method')} hint={isClosed && t('noTill')}>
           {PAYMENT_METHODS.map((way) => (
             <option key={way} value={way}>
               {t(`methods.${way}`)}
@@ -76,7 +78,14 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
             maxLength={LONGEST_REFERENCE}
           />
         )}
-        <TextField name="paidOn" type="date" label={t('paidOn')} max={today} required />
+        <TextField
+          name="paidOn"
+          type="date"
+          label={t('paidOn')}
+          hint={openedOn && t('openedLater', { day: openedOn })}
+          max={today}
+          required
+        />
         <LongTextField
           name="notes"
           label={t('notes')}

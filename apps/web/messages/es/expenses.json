@@ -18,6 +18,8 @@
   "noSupplier": "Sin proveedor",
   "categoryExample": "Material, mantenimiento, electricidad",
   "cashText": "Si se paga en efectivo, el gasto sale de la caja abierta.",
+  "noTill": "No hay ninguna caja abierta: este efectivo no saldrá de ninguna.",
+  "openedLater": "La caja se abrió el {day}: el efectivo gastado antes no sale de ella.",
   "record": "Registrar el gasto",
   "recorded": "Gasto registrado.",
   "notRecorded": "El gasto no se ha registrado.",
