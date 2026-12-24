@@ -13,7 +13,6 @@ import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs
 import type { ComponentType } from 'react';
 import { Platform, View } from 'react-native';
 
-import * as bulletin from '@/app/(app)/bulletin/_layout';
 import * as classes from '@/app/(app)/classes/_layout';
 import * as commercial from '@/app/(app)/commercial/_layout';
 import * as manage from '@/app/(app)/manage/_layout';
@@ -28,9 +27,8 @@ import { Stack, router, visit } from '@/lib/test-utils/expo-router-mock';
 import { render } from '@/lib/test-utils/render';
 import { SCHOOL, TEACHER } from '@/lib/test-utils/sessions';
 
-/** Those with a list that the others come over. */
-const WITH_A_LIST = { classes, commercial, manage, messages, pedagogy, students };
-const SECTIONS = { ...WITH_A_LIST, bulletin };
+/** Each has a list, which its other pages come over. */
+const SECTIONS = { classes, commercial, manage, messages, pedagogy, students };
 
 const pagesOf = (section: string) =>
   readdirSync(path.join(__dirname, '../app/(app)', section), { recursive: true })
@@ -60,7 +58,7 @@ afterEach(() => {
   useAuthStore.setState({ user: null, tenant: null });
 });
 
-describe.each(Object.entries(WITH_A_LIST))('A page of %s', (section, layout) => {
+describe.each(Object.entries(SECTIONS))('A page of %s', (section, layout) => {
   const pages = pagesOf(section).filter((page) => page !== 'index');
 
   it.each(pages)('opened by its address, as after a reload, has the list behind it: %s', (page) => {

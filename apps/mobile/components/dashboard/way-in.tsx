@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import { Chevron } from '@/components/ui/chevron';
-import { openScreen } from '@/lib/open-screen';
+import { useOpenScreen } from '@/lib/open-screen';
 
 interface WayInProps {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -16,6 +16,7 @@ interface WayInProps {
 
 /** The dark card of the first screen, which leads to a whole part of the app. */
 export function WayIn({ icon, title, detail, route }: WayInProps) {
+  const openScreen = useOpenScreen();
   return (
     <Pressable
       onPress={() => openScreen(route)}

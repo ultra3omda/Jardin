@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choice, colors, fonts, useTheme } from '@klasso/ui-mobile';
@@ -11,6 +12,7 @@ import { listOf } from '@/lib/i18n/punctuation';
 import { getTabsForRole } from '@/lib/tabs';
 
 type TabState = BottomTabBarProps['state'];
+type Sections = Pick<BottomTabBarProps, 'state' | 'navigation'>;
 
 const FIRST_SCREEN = 'dashboard';
 
@@ -21,6 +23,20 @@ function withNothingBehind(state: TabState, first: TabState['routes'][number]): 
     index: state.routes.indexOf(first),
     history: [{ type: 'route', key: first.key }],
   };
+}
+
+/**
+ * A page opened directly, as after signing in again, gets the first screen behind it: the button
+ * of the phone leads there. A browser keeps the pages that were displayed by itself.
+ */
+function useFirstScreenBehind({ state, navigation }: Sections): void {
+  const first = state.routes.find(({ name }) => name === FIRST_SCREEN);
+  const isAlone = state.history.length === 1 && state.history[0]?.key !== first?.key;
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !first || !isAlone) return;
+    navigation.reset({ ...state, history: [{ type: 'route', key: first.key }, ...state.history] });
+  }, [first, isAlone, navigation, state]);
 }
 
 /** Inactive "-outline" icon → its filled variant when the tab is active. */
@@ -43,6 +59,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
   const { data: unread } = useUnreadCount();
   const tabs = getTabsForRole(role ?? 'STAFF', school);
   const activeName = state.routes[state.index]?.name;
+  useFirstScreenBehind({ state, navigation });
 
   return (
     <View

@@ -153,7 +153,7 @@ describe('a school with nursery classes', () => {
     await openFor('TEACHER', DAY, NURSERY);
 
     expect(cards()).toEqual([
-      'Mes enfants : 60, 3 groupes',
+      'Enfants de mes groupes : 60, 3 groupes',
       'Enfants présents : 37, sur 60 enfants',
       'Journaux remplis : 14, sur 60 enfants',
     ]);

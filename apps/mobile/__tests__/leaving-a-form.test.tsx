@@ -9,6 +9,7 @@ import type { ReactElement } from 'react';
 
 import AttendanceScreen from '@/app/(app)/classes/attendance/[id]';
 import NewOrganizationScreen from '@/app/(app)/commercial/new';
+import ManageObservationsScreen from '@/app/(app)/manage/observations';
 import ManageSettingsScreen from '@/app/(app)/manage/settings';
 import GradeEntryScreen from '@/app/(app)/pedagogy/evaluations/[id]';
 import NewEvaluationScreen from '@/app/(app)/pedagogy/evaluations/new';
@@ -81,6 +82,14 @@ const PAGES: Record<string, FormPage> = {
   'a new homework': {
     page: <NewHomeworkScreen />,
     fillIn: (screen) => screen.type('Titre', 'Lecture'),
+  },
+  'an observation': {
+    page: <ManageObservationsScreen />,
+    routes: {
+      'GET /api/observations/feed': () => listOf(),
+      'GET /api/students/directory': () => listOf(),
+    },
+    fillIn: (screen) => screen.type('Titre', 'Compte jusqu’à dix'),
   },
   'a new pupil': {
     page: <NewStudentScreen />,

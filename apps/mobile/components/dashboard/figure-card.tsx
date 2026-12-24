@@ -6,7 +6,7 @@ import type { DashboardOverview } from '@/lib/api/dashboard';
 import type { FigureCard as Card } from '@/lib/dashboard/cards';
 import { FIGURES } from '@/lib/dashboard/figures';
 import { listOf } from '@/lib/i18n/punctuation';
-import { openScreen } from '@/lib/open-screen';
+import { useOpenScreen } from '@/lib/open-screen';
 
 /** Two cards side by side. */
 export const HALF_OF_LINE = { width: '47.5%', flexGrow: 1 } as const;
@@ -19,6 +19,7 @@ interface FigureCardProps {
 /** One figure, which opens the list that it counts. */
 export function FigureCard({ card, overview }: FigureCardProps) {
   const { t } = useTranslation();
+  const openScreen = useOpenScreen();
   const { figure, name = figure, variant, icon, route } = card;
   const label = t(`home.figures.${name}`);
   const { value, note } = FIGURES[figure](overview, t);

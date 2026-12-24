@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { colors, radius, tintOf } from '@klasso/ui-mobile';
 import type { TenantType } from '@/lib/auth/types';
 import { familyShortcuts, type FamilyShortcut } from '@/lib/family-shortcuts';
-import { openScreen } from '@/lib/open-screen';
+import { useOpenScreen } from '@/lib/open-screen';
 import { SectionTitle } from './section-title';
 
 /** Every screen that a parent may open, those of every day first. */
@@ -25,6 +25,7 @@ export function Shortcuts({ school }: { school: TenantType }) {
 
 function Shortcut({ route, label, icon, color }: FamilyShortcut) {
   const { t } = useTranslation();
+  const openScreen = useOpenScreen();
   const name = t(label);
   return (
     <Pressable
