@@ -1,9 +1,10 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
-import {
-  RESERVATION_STATUS_LABELS,
-  type Meal,
-  type ReservationStatus,
-} from '@/lib/api/canteen-reservation';
+import type { Meal, ReservationStatus } from '@/lib/api/canteen-reservation';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { PupilDiet } from './pupil-diet';
 
@@ -21,7 +22,6 @@ const STATUS_BADGE: Record<ReservationStatus, string> = {
   SERVED: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200',
 };
 
-const HEADERS = ['Élève', 'Régime et allergies', 'Repas'] as const;
 const CELL = 'px-3 py-3 sm:px-4';
 
 export interface MealsTableProps {
@@ -33,12 +33,17 @@ export interface MealsTableProps {
 }
 
 export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProps) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
+  const tStudents = useSchoolTexts('students');
+  const headers = [tField('student'), t('dietAndAllergies'), t('meal')];
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-muted/50">
           <tr>
-            {HEADERS.map((header) => (
+            {headers.map((header) => (
               <th
                 key={header}
                 scope="col"
@@ -54,7 +59,9 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
             <tr key={studentId} className="align-top hover:bg-muted/30">
               <td className={`${CELL} text-sm`}>
                 <p className="font-medium">{name}</p>
-                <p className="text-xs text-muted-foreground">{className ?? 'Sans classe'}</p>
+                <p className="text-xs text-muted-foreground">
+                  {className ?? tStudents('withoutClass')}
+                </p>
               </td>
               <td className={CELL}>
                 {meal ? (
@@ -70,30 +77,30 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
                     >
-                      {RESERVATION_STATUS_LABELS[meal.status]}
+                      {t(`status.${meal.status}`)}
                     </span>
                   ) : (
-                    <span className="text-sm text-muted-foreground">Non réservé</span>
+                    <span className="text-sm text-muted-foreground">{t('notBooked')}</span>
                   )}
                   {meal?.status === 'RESERVED' && (
                     <Button
                       variant="outline"
                       size="sm"
-                      aria-label={`Annuler pour ${name}`}
+                      aria-label={tCommon('labelled', { label: t('cancel'), value: name })}
                       disabled={isBusy}
                       onClick={() => onCancel(meal)}
                     >
-                      Annuler
+                      {t('cancel')}
                     </Button>
                   )}
                   {(!meal || meal.status === 'CANCELLED') && (
                     <Button
                       size="sm"
-                      aria-label={`Réserver pour ${name}`}
+                      aria-label={tCommon('labelled', { label: t('book'), value: name })}
                       disabled={isBusy}
                       onClick={() => onReserve(studentId)}
                     >
-                      Réserver
+                      {t('book')}
                     </Button>
                   )}
                 </div>

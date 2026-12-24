@@ -19,8 +19,8 @@
   },
   "severities": {
     "LOW": "Faible",
-    "MEDIUM": "Moyen",
-    "HIGH": "Élevé"
+    "MEDIUM": "Moyenne",
+    "HIGH": "Élevée"
   },
   "drillTypes": {
     "FIRE": "Incendie",

@@ -1,14 +1,23 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
 import { DishPicker } from '@/components/canteen/dish-picker';
 import type { MenuDish } from '@/lib/api/canteen';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { canteenMenuSchema, type CanteenMenuValues } from '@/lib/validation/canteen.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface CanteenMenuFormProps {
   defaultValues?: Partial<CanteenMenuValues>;
@@ -22,16 +31,9 @@ export interface CanteenMenuFormProps {
   onCancel: () => void;
 }
 
-type Course = 'starter' | 'main' | 'dessert' | 'vegetarian';
-
 const NO_DISH: MenuDish[] = [];
 
-const FIELDS: { name: Course; label: string; placeholder: string }[] = [
-  { name: 'starter', label: 'Entrée', placeholder: 'Salade de carottes' },
-  { name: 'main', label: 'Plat', placeholder: 'Poulet rôti, riz' },
-  { name: 'dessert', label: 'Dessert', placeholder: 'Yaourt nature' },
-  { name: 'vegetarian', label: 'Option végétarienne', placeholder: 'Gratin de légumes' },
-];
+const COURSES = ['starter', 'main', 'dessert', 'vegetarian'] as const;
 
 export function CanteenMenuForm({
   defaultValues,
@@ -42,8 +44,11 @@ export function CanteenMenuForm({
   onSubmit,
   onCancel,
 }: CanteenMenuFormProps) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<CanteenMenuValues>({
-    resolver: zodResolver(canteenMenuSchema),
+    resolver: useSchemaResolver(canteenMenuSchema),
     defaultValues: {
       date: '',
       starter: '',
@@ -64,7 +69,7 @@ export function CanteenMenuForm({
             name="date"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Date</FormLabel>
+                <FormLabel>{tField('date')}</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -73,16 +78,22 @@ export function CanteenMenuForm({
             )}
           />
         )}
-        {FIELDS.map((f) => (
+        {COURSES.map((course) => (
           <FormField
-            key={f.name}
+            key={course}
             control={form.control}
-            name={f.name}
+            name={course}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{f.label}</FormLabel>
+                <FormLabel>
+                  {course === 'vegetarian' ? t('vegetarianOption') : t(`courses.${course}`)}
+                </FormLabel>
                 <FormControl>
-                  <Input placeholder={f.placeholder} {...field} value={field.value ?? ''} />
+                  <Input
+                    placeholder={t(`examples.${course}`)}
+                    {...field}
+                    value={field.value ?? ''}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -103,10 +114,10 @@ export function CanteenMenuForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

@@ -1,17 +1,25 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
-import { busRouteSchema, ROUTE_STATUSES, type BusRouteValues } from '@/lib/validation/transport.schemas';
-
-const STATUS_LABELS: Record<(typeof ROUTE_STATUSES)[number], string> = {
-  ACTIVE: 'Active',
-  INACTIVE: 'Inactive',
-};
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import {
+  busRouteSchema,
+  ROUTE_STATUSES,
+  type BusRouteValues,
+} from '@/lib/validation/transport.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -31,8 +39,11 @@ export function BusRouteForm({
   onSubmit,
   onCancel,
 }: BusRouteFormProps) {
+  const t = useTranslations('transport');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<BusRouteValues>({
-    resolver: zodResolver(busRouteSchema),
+    resolver: useSchemaResolver(busRouteSchema),
     defaultValues: {
       name: '',
       driverName: '',
@@ -53,9 +64,9 @@ export function BusRouteForm({
           name="name"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Nom de la ligne</FormLabel>
+              <FormLabel>{t('lineName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Ligne A — Nord" {...field} />
+                <Input placeholder={t('lineNameExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -66,9 +77,9 @@ export function BusRouteForm({
           name="driverName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Chauffeur</FormLabel>
+              <FormLabel>{t('driver')}</FormLabel>
               <FormControl>
-                <Input placeholder="Rachid Hammouda" {...field} value={field.value ?? ''} />
+                <Input {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -79,9 +90,9 @@ export function BusRouteForm({
           name="driverPhone"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Téléphone chauffeur</FormLabel>
+              <FormLabel>{t('driverPhone')}</FormLabel>
               <FormControl>
-                <Input placeholder="+216 ..." {...field} value={field.value ?? ''} />
+                <Input type="tel" placeholder="+216 …" {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -92,9 +103,9 @@ export function BusRouteForm({
           name="vehiclePlate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Immatriculation</FormLabel>
+              <FormLabel>{t('plate')}</FormLabel>
               <FormControl>
-                <Input placeholder="TN-247-B" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('plateExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -106,7 +117,7 @@ export function BusRouteForm({
             name="departureTime"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Départ</FormLabel>
+                <FormLabel>{t('departure')}</FormLabel>
                 <FormControl>
                   <Input type="time" {...field} />
                 </FormControl>
@@ -119,7 +130,7 @@ export function BusRouteForm({
             name="returnTime"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Retour</FormLabel>
+                <FormLabel>{t('return')}</FormLabel>
                 <FormControl>
                   <Input type="time" {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -133,12 +144,12 @@ export function BusRouteForm({
           name="status"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Statut</FormLabel>
+              <FormLabel>{tField('status')}</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} {...field} value={field.value ?? 'ACTIVE'}>
-                  {ROUTE_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
+                  {ROUTE_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {t(`status.${status}`)}
                     </option>
                   ))}
                 </select>
@@ -152,7 +163,7 @@ export function BusRouteForm({
           name="capacity"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Capacité (places)</FormLabel>
+              <FormLabel>{t('capacity')}</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -173,10 +184,10 @@ export function BusRouteForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

@@ -268,7 +268,7 @@ describe('a diet in Arabic', () => {
     expectArabic(screen, 'خطأ: سبب الرفض.');
 
     await screen.press('حذف هذا النظام الغذائي');
-    expectArabic(screen, 'تبقى المدوَّنة في الملف الطبي ظاهرة.');
+    expectArabic(screen, 'تبقى المدوَّنة في الملف الصحي ظاهرة.');
   });
 });
 

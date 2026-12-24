@@ -188,6 +188,20 @@ describe('Importing the records of a school (e2e)', () => {
         { name: 'Mathématiques', coefficient: 4 },
       ]);
     });
+
+    it('tells the levels apart whatever the comma, French or Arabic', async () => {
+      await importFile(
+        'subjects',
+        HEADER,
+        'Dessin;;1;CP, CE1',
+        'رياضيات;;4;السنة الأولى، السنة الثانية',
+      );
+
+      expect(await subjects()).toMatchObject([
+        { name: 'Dessin', levels: ['CP', 'CE1'] },
+        { name: 'رياضيات', levels: ['السنة الأولى', 'السنة الثانية'] },
+      ]);
+    });
   });
 
   it('adds terms and bus lines once', async () => {

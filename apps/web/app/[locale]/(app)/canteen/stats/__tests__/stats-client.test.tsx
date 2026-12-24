@@ -44,8 +44,8 @@ describe('Statistiques de la cantine', () => {
     renderScreen(<StatsClient />);
 
     expect(await screen.findByRole('table', { name: 'Repas par régime' })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'Standard 2 67%' })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'Sans porc 1 33%' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Standard 2 67\s%$/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Sans porc 1 33\s%$/ })).toBeInTheDocument();
     expect(screen.getByText('Un enfant sans fiche régime compte en Standard.')).toBeVisible();
     expect(screen.getByRole('img', { name: '3 repas le 01/12/2026' })).toBeInTheDocument();
   });

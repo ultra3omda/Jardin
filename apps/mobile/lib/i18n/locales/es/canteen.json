@@ -45,8 +45,8 @@
   "restriction": "Restricción",
   "places": {
     "MEAL_PLAN": "ficha de dieta",
-    "HEALTH_RECORD": "historial médico",
-    "DIETARY_RESTRICTIONS": "historial médico"
+    "HEALTH_RECORD": "ficha de salud",
+    "DIETARY_RESTRICTIONS": "ficha de salud"
   },
   "toCheck": "Por comprobar: {{dishes}}",
   "tabs": {
@@ -95,5 +95,5 @@
   "notesExample": "Otros detalles",
   "removeDiet": "Eliminar esta dieta",
   "removeDietQuestion": "¿Eliminar la dieta de {{name}}?",
-  "dietLost": "El comedor dejará de ver esta dieta y las alergias anotadas aquí. Las del historial médico siguen visibles."
+  "dietLost": "El comedor dejará de ver esta dieta y las alergias anotadas aquí. Las de la ficha de salud siguen visibles."
 }

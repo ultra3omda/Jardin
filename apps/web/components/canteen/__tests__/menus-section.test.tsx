@@ -83,7 +83,7 @@ describe('Menus de la cantine', () => {
     expect(served()).toHaveTextContent('YaourtAllergènes non renseignés');
     await user.type(screen.getByLabelText('Date'), '2026-12-24');
     await user.click(tick(/Couscous royal/));
-    await user.click(screen.getByRole('button', { name: 'Créer' }));
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toMatchObject({ date: '2026-12-24', dishIds: ['d1'] });
@@ -91,7 +91,7 @@ describe('Menus de la cantine', () => {
 
   it('keeps a dish removed from the catalogue until somebody unticks it', async () => {
     const { user, writes } = openMenus({ menus: [menu([REMOVED])] });
-    await user.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
 
     await waitFor(() => expect(tick(/Couscous royal/)).not.toBeChecked());
     expect(tick(/Brik au thon/)).toBeChecked();
@@ -100,7 +100,7 @@ describe('Menus de la cantine', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toMatchObject({ dishIds: ['d9', 'd2'] });
 
-    await user.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
     await user.click(tick(/Brik au thon/));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(writes).toHaveLength(2));
@@ -122,11 +122,13 @@ describe('Menus de la cantine', () => {
   it('refuses a menu of more than twenty dishes before sending it', async () => {
     const many = Array.from({ length: 21 }, (_, i) => dish(`x${i}`, `Plat ${i + 1}`, []));
     const { user, writes } = openMenus({ menus: [menu(many)] });
-    await user.click(await screen.findByRole('button', { name: 'Modifier' }));
+    await user.click(await screen.findByRole('button', { name: /^Modifier/ }));
 
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(await within(served()).findByRole('alert')).toHaveTextContent('20 plats au maximum');
+    expect(await within(served()).findByRole('alert')).toHaveTextContent(
+      'Choisissez-en 20 au plus.',
+    );
     expect(writes).toEqual([]);
   });
 });

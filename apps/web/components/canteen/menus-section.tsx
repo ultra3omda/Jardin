@@ -23,12 +23,10 @@ import {
   type CanteenMenu,
 } from '@/lib/api/canteen';
 import { MEALS_KEY } from '@/lib/api/canteen-reservation';
-import { formatDay } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
 import type { CanteenMenuValues } from '@/lib/validation/canteen.schemas';
 
 const LIST_KEY = [...MENUS_KEY, 'list'] as const;
-
-const FULL_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
 
 function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
   return {
@@ -43,6 +41,8 @@ function toFormValues(menu: CanteenMenu): Partial<CanteenMenuValues> {
 
 export function MenusSection({ canManage }: { canManage: boolean }) {
   const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const { longDay } = useFormats();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -65,7 +65,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Menu ajouté.');
+      toast.success(t('menuAdded'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -82,7 +82,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Menu mis à jour.');
+      toast.success(t('menuSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -90,31 +90,51 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <SearchableList
-        title="Menus de la cantine"
-        description="Menus servis par date."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un menu</Button> : undefined}
+        title={t('menusTitle')}
+        description={t('menusIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('addMenu')}</Button>
+          ) : undefined
+        }
         list={list}
         counted={(count) => t('menuCount', { count })}
-        errorMessage="Impossible de charger les menus."
-        emptyTitle="Aucun menu"
-        emptyDescription="Les menus de la cantine apparaîtront ici."
-        emptyAction={canManage ? { label: 'Ajouter un menu', onClick: () => setCreateOpen(true) } : undefined}
+        errorMessage={t('menusNotLoaded')}
+        emptyTitle={t('noMenu')}
+        emptyDescription={t('menusToCome')}
+        emptyAction={
+          canManage ? { label: t('addMenu'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={4}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {menus.map((m) => (
             <article key={m.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-              <h3 className="border-b pb-2 font-semibold text-navy-900">
-                {formatDay(m.date, FULL_DAY)}
-              </h3>
+              <h3 className="border-b pb-2 font-semibold text-navy-900">{longDay(m.date)}</h3>
               <MenuContents menu={m} className="space-y-2" />
               {canManage && (
                 <div className="flex gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
-                    Modifier
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={tCommon('labelled', {
+                      label: tCommon('edit'),
+                      value: longDay(m.date),
+                    })}
+                    onClick={() => setEditing(m)}
+                  >
+                    {tCommon('edit')}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setDeleting(m)}>
-                    Supprimer
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={tCommon('labelled', {
+                      label: tCommon('delete'),
+                      value: longDay(m.date),
+                    })}
+                    onClick={() => setDeleting(m)}
+                  >
+                    {tCommon('delete')}
                   </Button>
                 </div>
               )}
@@ -123,9 +143,9 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau menu" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('addMenu')} onClose={() => setCreateOpen(false)}>
         <CanteenMenuForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
@@ -134,7 +154,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={`Modifier le menu du ${editing ? formatDay(editing.date, FULL_DAY) : ''}`}
+        title={editing && t('editMenu', { day: longDay(editing.date) })}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -143,7 +163,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
             defaultValues={toFormValues(editing)}
             servedDishes={editing.dishes}
             hideDate
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
             onCancel={() => setEditing(null)}
@@ -153,12 +173,10 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(m) => `Supprimer le menu du ${formatDay(m.date, FULL_DAY)} ?`}
-        consequence={() =>
-          'Les parents ne le verront plus. Les réservations de ce jour sont gardées.'
-        }
+        title={(m) => t('removeMenuQuestion', { day: longDay(m.date) })}
+        consequence={() => t('menuLost')}
         remove={(token, m) => deleteCanteenMenu(token, m.id)}
-        done="Menu supprimé."
+        done={t('menuRemoved')}
         refresh={[MENUS_KEY, MEALS_KEY]}
         onClose={() => setDeleting(null)}
       />

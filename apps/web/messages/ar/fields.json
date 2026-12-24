@@ -21,7 +21,8 @@
     "invalid": "تحقّق من هذه الخانة.",
     "oneEmoji": "رمز تعبيري واحد يكفي.",
     "commas": "افصل بينها بفواصل، {max} على الأكثر.",
-    "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك."
+    "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك.",
+    "chooseAtMost": "اختر {max} على الأكثر."
   },
   "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
   "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
@@ -69,5 +70,10 @@
   "teachers": "{schoolType, select, kindergarten {المنشّطون} other {المعلّمون}}",
   "level": "{schoolType, select, kindergarten {الفئة العمرية} other {المستوى}}",
   "day": "اليوم",
-  "room": "القاعة"
+  "room": "القاعة",
+  "reason": "السبب",
+  "notes": "ملاحظات",
+  "type": "النوع",
+  "fromDay": "من",
+  "toDay": "إلى"
 }

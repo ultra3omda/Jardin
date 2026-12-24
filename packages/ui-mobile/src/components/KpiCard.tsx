@@ -66,10 +66,8 @@ export function KpiCard({ label, value, variant, sub, icon = 'stats-chart' }: Kp
         <Text
           style={{
             color: colors.ink[500],
-            fontSize: 10,
-            fontFamily: fonts.bodyBold,
-            textTransform: 'uppercase',
-            letterSpacing: 0.8,
+            fontSize: 12,
+            fontFamily: fonts.bodySemibold,
             flex: 1,
             paddingEnd: 8,
           }}

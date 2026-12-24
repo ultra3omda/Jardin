@@ -2,6 +2,7 @@ import { schoolYearOf } from '@ecole-saas/shared';
 import { z } from 'zod';
 
 import { say } from './say';
+import { typedList } from './typed-list';
 
 /** The limits of the API, so that a refusal is known before sending. */
 const MAX_TITLE_LENGTH = 120;
@@ -37,14 +38,8 @@ const MAX_COEFFICIENT = 10;
 const MAX_LEVELS = 30;
 const MAX_LEVEL_LENGTH = 30;
 
-/** The levels typed one after the other: "CP, CE1", with a French or an Arabic comma. */
-export function levelsOf(typed: string): string[] {
-  const levels = typed.split(/[,،]/).map((level) => level.trim());
-  return [...new Set(levels.filter(Boolean))];
-}
-
 function areLevels(typed: string): boolean {
-  const levels = levelsOf(typed);
+  const levels = typedList(typed);
   return levels.length <= MAX_LEVELS && levels.every(({ length }) => length <= MAX_LEVEL_LENGTH);
 }
 

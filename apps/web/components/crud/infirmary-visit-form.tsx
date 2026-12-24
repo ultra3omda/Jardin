@@ -1,24 +1,26 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { ModalActions } from '@/components/ui/modal';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import {
   infirmaryVisitSchema,
   OUTCOMES,
   type InfirmaryVisitValues,
 } from '@/lib/validation/health.schemas';
-
-const OUTCOME_LABELS: Record<(typeof OUTCOMES)[number], string> = {
-  RETURNED_TO_CLASS: 'Retour en classe',
-  SENT_HOME: 'Renvoyé à la maison',
-  REFERRED: 'Orienté (médecin)',
-  EMERGENCY: 'Urgence',
-};
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -41,8 +43,11 @@ export function InfirmaryVisitForm({
   onSubmit,
   onCancel,
 }: InfirmaryVisitFormProps) {
+  const t = useSchoolTexts('health');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const form = useForm<InfirmaryVisitValues>({
-    resolver: zodResolver(infirmaryVisitSchema),
+    resolver: useSchemaResolver(infirmaryVisitSchema),
     defaultValues: {
       studentId: '',
       visitedAt: '',
@@ -62,7 +67,7 @@ export function InfirmaryVisitForm({
             name="studentId"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>Élève</FormLabel>
+                <FormLabel>{tField('student')}</FormLabel>
                 <FormControl>
                   <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
                 </FormControl>
@@ -76,7 +81,7 @@ export function InfirmaryVisitForm({
           name="visitedAt"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Date & heure</FormLabel>
+              <FormLabel>{tField('dateAndTime')}</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -89,9 +94,9 @@ export function InfirmaryVisitForm({
           name="reason"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Motif</FormLabel>
+              <FormLabel>{tField('reason')}</FormLabel>
               <FormControl>
-                <Input placeholder="Maux de tête" {...field} />
+                <Input placeholder={t('reasonExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -102,9 +107,9 @@ export function InfirmaryVisitForm({
           name="treatment"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Soin apporté</FormLabel>
+              <FormLabel>{t('treatment')}</FormLabel>
               <FormControl>
-                <Input placeholder="Repos 30 min" {...field} value={field.value ?? ''} />
+                <Input placeholder={t('treatmentExample')} {...field} value={field.value ?? ''} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -115,7 +120,7 @@ export function InfirmaryVisitForm({
           name="temperature"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Température (°C)</FormLabel>
+              <FormLabel>{t('temperature')}</FormLabel>
               <FormControl>
                 <Input
                   type="number"
@@ -141,16 +146,16 @@ export function InfirmaryVisitForm({
           name="outcome"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Issue</FormLabel>
+              <FormLabel>{t('outcome')}</FormLabel>
               <FormControl>
                 <select
                   className={SELECT_CLASS}
                   {...field}
                   value={field.value ?? 'RETURNED_TO_CLASS'}
                 >
-                  {OUTCOMES.map((o) => (
-                    <option key={o} value={o}>
-                      {OUTCOME_LABELS[o]}
+                  {OUTCOMES.map((outcome) => (
+                    <option key={outcome} value={outcome}>
+                      {t(`outcomes.${outcome}`)}
                     </option>
                   ))}
                 </select>
@@ -161,10 +166,10 @@ export function InfirmaryVisitForm({
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>

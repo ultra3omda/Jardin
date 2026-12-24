@@ -10,7 +10,8 @@ import { Modal, ModalActions } from '@/components/ui/modal';
 import { useCreateSubject, useUpdateSubject, type SchoolSubject } from '@/lib/api/subjects';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
-import { levelsOf, subjectSchema, type SubjectValues } from '@/lib/validation/gradebook.schemas';
+import { subjectSchema, type SubjectValues } from '@/lib/validation/gradebook.schemas';
+import { typedList } from '@/lib/validation/typed-list';
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface SubjectModalProps {
@@ -42,7 +43,7 @@ function useSubjectForm({ subject, onClose }: SubjectModalProps) {
     },
   });
   const save = form.handleSubmit((values) => {
-    const input = { ...values, levels: levelsOf(values.levels) };
+    const input = { ...values, levels: typedList(values.levels) };
     if (subject) update.mutate({ id: subject.id, ...input }, then(t('saved')));
     else create.mutate(input, then(t('created')));
   });

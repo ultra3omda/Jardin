@@ -1,7 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 import { busStopSchema, type BusStopValues } from '@/lib/validation/transport.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface AddStopDialogProps {
   /** The line that gets the stop; `null` while nothing is asked. */
@@ -30,21 +31,28 @@ export interface AddStopDialogProps {
 
 /** Adds a stop at the end of a bus line. */
 export function AddStopDialog({ route, onClose }: AddStopDialogProps) {
+  const t = useTranslations('transport');
   return (
-    <Modal open={route !== null} title={`Ajouter un arrêt à « ${route?.name} »`} onClose={onClose}>
+    <Modal
+      open={route !== null}
+      title={route && t('addStopTo', { line: route.name })}
+      onClose={onClose}
+    >
       {route && <AddStopForm route={route} onClose={onClose} />}
     </Modal>
   );
 }
 
 function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void }) {
+  const t = useTranslations('transport');
+  const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const errorMessage = useErrorMessage();
   const toast = useToast();
 
   const form = useForm<BusStopValues>({
-    resolver: zodResolver(busStopSchema),
+    resolver: useSchemaResolver(busStopSchema),
     defaultValues: { name: '', pickupTime: '' },
   });
   // Not the number of stops: one of them may have been removed.
@@ -58,7 +66,7 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
-      toast.success('Arrêt ajouté.');
+      toast.success(t('stopAdded'));
       onClose();
     },
   });
@@ -71,9 +79,9 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
           name="name"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Nom de l&apos;arrêt</FormLabel>
+              <FormLabel>{t('stopName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Ariana Centre" {...field} />
+                <Input placeholder={t('stopNameExample')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -84,7 +92,7 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
           name="pickupTime"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Heure de passage</FormLabel>
+              <FormLabel>{t('stopTime')}</FormLabel>
               <FormControl>
                 <Input type="time" {...field} />
               </FormControl>
@@ -99,10 +107,10 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={addition.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={addition.isPending}>
-            {addition.isPending ? 'En cours…' : 'Ajouter'}
+            {tCommon(addition.isPending ? 'adding' : 'add')}
           </Button>
         </ModalActions>
       </form>

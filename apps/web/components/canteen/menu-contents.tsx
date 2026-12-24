@@ -1,7 +1,14 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 import type { CanteenMenu } from '@/lib/api/canteen';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
-const TERM = 'text-xs font-medium uppercase text-muted-foreground';
+const TERM = 'text-xs font-medium text-muted-foreground';
+
+const COURSES = ['starter', 'main', 'dessert'] as const;
 
 /**
  * What a menu serves and contains. A course that nobody wrote is only shown when no
@@ -9,37 +16,35 @@ const TERM = 'text-xs font-medium uppercase text-muted-foreground';
  * missing: a blank would look like a menu without any.
  */
 export function MenuContents({ menu, className }: { menu: CanteenMenu; className?: string }) {
-  const { starter, main, dessert, vegetarian, dishes, allergens } = menu;
-  const courses = [
-    { name: 'Entrée', served: starter },
-    { name: 'Plat', served: main },
-    { name: 'Dessert', served: dessert },
-  ].filter(({ served }) => served || dishes.length === 0);
+  const t = useTranslations('canteen');
+  const { list } = useFormats();
+  const { vegetarian, dishes, allergens } = menu;
+  const courses = COURSES.filter((course) => menu[course] || dishes.length === 0);
 
   return (
     <dl className={cn('text-sm', className)}>
-      {courses.map(({ name, served }) => (
-        <div key={name}>
-          <dt className={TERM}>{name}</dt>
-          <dd>{served || '—'}</dd>
+      {courses.map((course) => (
+        <div key={course}>
+          <dt className={TERM}>{t(`courses.${course}`)}</dt>
+          <dd>{menu[course] || '—'}</dd>
         </div>
       ))}
       {vegetarian && (
         <div className="rounded-md bg-green-50 px-2 py-1">
-          <dt className="text-xs font-medium uppercase text-green-700">Végétarien</dt>
+          <dt className="text-xs font-medium text-green-700">{t('courses.vegetarian')}</dt>
           <dd className="text-xs text-green-800">{vegetarian}</dd>
         </div>
       )}
       {dishes.length > 0 && (
         <div>
-          <dt className={TERM}>Plats servis</dt>
-          <dd>{dishes.map((dish) => dish.name).join(', ')}</dd>
+          <dt className={TERM}>{t('courses.dishes')}</dt>
+          <dd>{list(dishes.map((dish) => dish.name))}</dd>
         </div>
       )}
       <div>
-        <dt className={TERM}>Allergènes</dt>
+        <dt className={TERM}>{t('courses.allergens')}</dt>
         <dd className={cn(allergens.length > 0 && 'font-medium')}>
-          {allergens.join(', ') || 'Non renseignés'}
+          {list(allergens) || t('allergensUnknown')}
         </dd>
       </div>
     </dl>

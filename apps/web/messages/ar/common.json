@@ -61,5 +61,11 @@
   "pdfNotDownloaded": "لم يُنزَّل ملف PDF.",
   "continue": "متابعة",
   "adding": "جارٍ الإضافة…",
-  "newTab": "(نافذة جديدة)"
+  "newTab": "(نافذة جديدة)",
+  "editNamed": "تعديل «{name}»",
+  "reservedTo": {
+    "staff": "هذه الصفحة مخصّصة للإدارة والموظفين.",
+    "staffAndParents": "هذه الصفحة مخصّصة للإدارة والموظفين والأولياء."
+  },
+  "quoted": "«{text}»"
 }

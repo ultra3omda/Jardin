@@ -18,10 +18,10 @@ import {
   createMealPlan,
   updateMealPlan,
   deleteMealPlan,
-  REGIME_LABELS,
   type MealPlan,
 } from '@/lib/api/canteen';
 import { MEALS_KEY } from '@/lib/api/canteen-reservation';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import type { MealPlanValues } from '@/lib/validation/canteen.schemas';
 
 const PLANS_KEY = ['meal-plans', 'list'] as const;
@@ -37,7 +37,9 @@ function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
 }
 
 export function MealPlansSection({ canManage }: { canManage: boolean }) {
-  const t = useTranslations('canteen');
+  const t = useSchoolTexts('canteen');
+  const tCommon = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -60,7 +62,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Régime ajouté.');
+      toast.success(t('dietAdded'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -76,7 +78,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Régime mis à jour.');
+      toast.success(t('dietSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -84,27 +86,33 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <SearchableList
-        title="Régimes alimentaires"
-        description="Un régime par élève (allergies, restrictions)."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
+        title={t('dietsTitle')}
+        description={t('dietsIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('addDiet')}</Button>
+          ) : undefined
+        }
         list={list}
         counted={(count) => t('dietCount', { count })}
-        searchLabel={canManage ? 'Rechercher un élève' : undefined}
-        errorMessage="Impossible de charger les régimes."
-        emptyTitle="Aucun régime"
-        emptyDescription="Les régimes alimentaires des élèves apparaîtront ici."
-        emptyAction={canManage ? { label: 'Ajouter un régime', onClick: () => setCreateOpen(true) } : undefined}
+        searchLabel={canManage ? tField('searchStudent') : undefined}
+        errorMessage={t('dietsNotLoaded')}
+        emptyTitle={t('noDiet')}
+        emptyDescription={t('noDietText')}
+        emptyAction={
+          canManage ? { label: t('addDiet'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={4}
       >
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">Élève</th>
-                <th className="px-4 py-3">Régime</th>
-                <th className="px-4 py-3">Allergies</th>
-                <th className="px-4 py-3">Statut</th>
-                {canManage && <th className="px-4 py-3">Actions</th>}
+                <th className="px-4 py-3">{tField('student')}</th>
+                <th className="px-4 py-3">{t('diet')}</th>
+                <th className="px-4 py-3">{t('allergies')}</th>
+                <th className="px-4 py-3">{tField('status')}</th>
+                {canManage && <th className="px-4 py-3">{tCommon('actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -113,7 +121,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                   <td className="px-4 py-3 font-medium">{p.studentName}</td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-                      {REGIME_LABELS[p.regime]}
+                      {t(`regimes.${p.regime}`)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{p.allergies ?? '—'}</td>
@@ -123,17 +131,33 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                         p.active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {p.active ? 'Actif' : 'Inactif'}
+                      {t(p.active ? 'active' : 'inactive')}
                     </span>
                   </td>
                   {canManage && (
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setEditing(p)}>
-                          Modifier
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('edit'),
+                            value: p.studentName,
+                          })}
+                          onClick={() => setEditing(p)}
+                        >
+                          {tCommon('edit')}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setDeleting(p)}>
-                          Supprimer
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={tCommon('labelled', {
+                            label: tCommon('delete'),
+                            value: p.studentName,
+                          })}
+                          onClick={() => setDeleting(p)}
+                        >
+                          {tCommon('delete')}
                         </Button>
                       </div>
                     </td>
@@ -145,9 +169,9 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title="Nouveau régime" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('addDiet')} onClose={() => setCreateOpen(false)}>
         <MealPlanForm
-          submitLabel="Créer"
+          submitLabel={tCommon('add')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
@@ -156,7 +180,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <CrudModal
         open={!!editing}
-        title={`Modifier le régime de ${editing?.studentName}`}
+        title={editing && t('editDiet', { name: editing.studentName })}
         onClose={() => setEditing(null)}
       >
         {editing && (
@@ -164,7 +188,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
             key={editing.id}
             defaultValues={toFormValues(editing)}
             hideStudentId
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
             onCancel={() => setEditing(null)}
@@ -174,12 +198,10 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(p) => `Supprimer le régime de ${p.studentName} ?`}
-        consequence={() =>
-          'La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées.'
-        }
+        title={(p) => t('removeDietQuestion', { name: p.studentName })}
+        consequence={() => t('dietLost')}
         remove={(token, p) => deleteMealPlan(token, p.id)}
-        done="Régime supprimé."
+        done={t('dietRemoved')}
         refresh={[PLANS_KEY, MEALS_KEY]}
         onClose={() => setDeleting(null)}
       />

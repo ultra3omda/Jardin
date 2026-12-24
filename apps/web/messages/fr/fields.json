@@ -21,7 +21,8 @@
     "invalid": "Vérifiez ce champ.",
     "oneEmoji": "Un seul emoji suffit.",
     "commas": "Séparez-les par des virgules, {max} au plus.",
-    "otherYear": "Cette date n'est pas dans l'année {year} : créez plutôt une nouvelle période."
+    "otherYear": "Cette date n'est pas dans l'année {year} : créez plutôt une nouvelle période.",
+    "chooseAtMost": "Choisissez-en {max} au plus."
   },
   "students": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
   "searchStudent": "{schoolType, select, kindergarten {Rechercher un enfant} other {Rechercher un élève}}",
@@ -69,5 +70,10 @@
   "teachers": "{schoolType, select, kindergarten {Animateurs} other {Enseignants}}",
   "level": "{schoolType, select, kindergarten {Tranche d'âge} other {Niveau}}",
   "day": "Jour",
-  "room": "Salle"
+  "room": "Salle",
+  "reason": "Motif",
+  "notes": "Notes",
+  "type": "Type",
+  "fromDay": "Du",
+  "toDay": "Au"
 }

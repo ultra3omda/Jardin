@@ -21,6 +21,7 @@ function tooSmall({ type, minimum, inclusive }: z.ZodTooSmallIssue, t: Texts): s
 function tooBig({ type, maximum, inclusive }: z.ZodTooBigIssue, t: Texts): string {
   const max = Number(maximum);
   if (type === 'string') return t('tooLong', { count: max });
+  if (type === 'array' || type === 'set') return t('chooseAtMost', { max });
   if (type !== 'number') return t('invalid');
   return inclusive ? t('atMost', { max }) : t('lessThan', { max });
 }

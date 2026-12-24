@@ -3,14 +3,6 @@ import { pagePath, type PageRequest } from '@/lib/api/list-page';
 
 export type MealRegime = 'STANDARD' | 'VEGETARIAN' | 'HALAL' | 'NO_PORK' | 'OTHER';
 
-export const REGIME_LABELS: Record<MealRegime, string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
-
 // ─── Canteen menus (school-level) ─────────────────────────────────────────────
 export interface MenuDish {
   id: string;

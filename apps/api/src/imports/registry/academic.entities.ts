@@ -72,7 +72,7 @@ const levels = z
   .string()
   .transform((text) =>
     text
-      .split(/[;,]/)
+      .split(/[;,،؛]/)
       .map((level) => level.trim())
       .filter(Boolean),
   )

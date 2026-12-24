@@ -1,22 +1,23 @@
-import { TriangleAlert } from 'lucide-react';
+'use client';
 
-import { REGIME_LABELS } from '@/lib/api/canteen';
+import { TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
 import type {
   AllergySource,
   AllergyWarning,
   DeclaredAllergy,
   Meal,
 } from '@/lib/api/canteen-reservation';
+import { useFormats } from '@/lib/i18n/use-formats';
 
-const WRITTEN_AS: Record<AllergySource, { label: string; place: string }> = {
-  MEAL_PLAN: { label: 'Allergie', place: 'fiche régime' },
-  HEALTH_RECORD: { label: 'Allergie', place: 'dossier médical' },
-  DIETARY_RESTRICTIONS: { label: 'Restriction', place: 'dossier médical' },
-};
+/** What was written there is an allergy, or something the child does not eat. */
+const kindOf = (source: AllergySource): 'restriction' | 'allergy' =>
+  source === 'DIETARY_RESTRICTIONS' ? 'restriction' : 'allergy';
 
 function saysTheSame(one: DeclaredAllergy, other: DeclaredAllergy): boolean {
   return (
-    WRITTEN_AS[one.source].label === WRITTEN_AS[other.source].label &&
+    kindOf(one.source) === kindOf(other.source) &&
     one.text.localeCompare(other.text, 'fr', { sensitivity: 'base' }) === 0
   );
 }
@@ -26,41 +27,42 @@ function gather(allergies: DeclaredAllergy[]) {
   return allergies
     .filter((allergy, i) => allergies.findIndex((other) => saysTheSame(other, allergy)) === i)
     .map((allergy) => ({
-      label: WRITTEN_AS[allergy.source].label,
+      kind: kindOf(allergy.source),
       text: allergy.text,
-      places: allergies
-        .filter((other) => saysTheSame(other, allergy))
-        .map(({ source }) => WRITTEN_AS[source].place)
-        .join(', '),
+      sources: allergies.filter((other) => saysTheSame(other, allergy)).map(({ source }) => source),
     }));
 }
 
-/** "Couscous royal (amandes), Gâteau aux noix": a dish, then what it contains when its name does not say it. */
-export function dishesToCheck(warnings: AllergyWarning[]): string {
-  return warnings
-    .map(({ dish, contains }) => (contains === dish ? dish : `${dish} (${contains})`))
-    .join(', ');
+/** "Couscous royal (amandes)", "Gâteau aux noix": a dish, then what it contains when its name does not say it. */
+export function dishesToCheck(warnings: AllergyWarning[]): string[] {
+  return warnings.map(({ dish, contains }) => (contains === dish ? dish : `${dish} (${contains})`));
 }
 
 /** What the kitchen must know of the child who eats this meal. */
 export function PupilDiet({ meal }: { meal: Meal }) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const { list } = useFormats();
+  const regime = t(`regimes.${meal.regime}`);
   const isServed = meal.status !== 'CANCELLED';
   return (
     <div className="space-y-1 text-sm">
       <p>
-        {REGIME_LABELS[meal.regime]}
-        {meal.dietNotes && <span className="text-muted-foreground"> : {meal.dietNotes}</span>}
+        {meal.dietNotes ? tCommon('label', { label: regime }) : regime}
+        {meal.dietNotes && <span className="text-muted-foreground"> {meal.dietNotes}</span>}
       </p>
-      {gather(meal.allergies).map(({ label, text, places }) => (
-        <p key={label + text}>
-          <strong className="font-semibold">{label} :</strong> {text}{' '}
-          <span className="text-xs text-muted-foreground">({places})</span>
+      {gather(meal.allergies).map(({ kind, text, sources }) => (
+        <p key={kind + text}>
+          <strong className="font-semibold">{tCommon('label', { label: t(kind) })}</strong> {text}{' '}
+          <span className="text-xs text-muted-foreground">
+            ({list(sources.map((source) => t(`places.${source}`)))})
+          </span>
         </p>
       ))}
       {isServed && meal.warnings.length > 0 && (
         <p className="flex items-start gap-1.5 font-medium text-destructive">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />À vérifier&nbsp;:{' '}
-          {dishesToCheck(meal.warnings)}
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {t('toCheck', { dishes: list(dishesToCheck(meal.warnings)) })}
         </p>
       )}
     </div>

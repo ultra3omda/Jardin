@@ -61,5 +61,11 @@
   "pdfNotDownloaded": "Le PDF n'est pas téléchargé.",
   "continue": "Continuer",
   "adding": "Ajout…",
-  "newTab": "(nouvel onglet)"
+  "newTab": "(nouvel onglet)",
+  "editNamed": "Modifier « {name} »",
+  "reservedTo": {
+    "staff": "Cette page est réservée à la direction et au personnel.",
+    "staffAndParents": "Cette page est réservée à la direction, au personnel et aux parents."
+  },
+  "quoted": "« {text} »"
 }

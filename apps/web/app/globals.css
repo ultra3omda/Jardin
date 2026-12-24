@@ -165,6 +165,10 @@
     @apply bg-background text-foreground antialiased;
     max-width: 100%;
   }
+  /* The letters of an Arabic word are joined: any space between them takes the word apart. */
+  :lang(ar) {
+    letter-spacing: 0 !important;
+  }
 
   /* Paper grain — subtle SVG noise overlay for landing sections on --paper bg */
   .paper-grain::before {

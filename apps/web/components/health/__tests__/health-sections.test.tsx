@@ -78,9 +78,9 @@ describe('Infirmerie', () => {
 
     await user.click(screen.getByRole('button', { name: 'Nouveau passage' }));
     await choosePupil(user);
-    await user.type(screen.getByLabelText('Date & heure'), '2026-12-24T10:15');
+    await user.type(screen.getByLabelText('Date et heure'), '2026-12-24T10:15');
     await user.type(screen.getByLabelText('Motif'), 'Chute');
-    await user.click(screen.getByRole('button', { name: 'Créer' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({
@@ -97,7 +97,7 @@ describe('Infirmerie', () => {
     ).toBeVisible();
     // A visit stays with its pupil: the API would ignore another one.
     expect(screen.queryByRole('combobox', { name: 'Élève' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Date & heure')).toHaveValue('2026-12-23T08:30');
+    expect(screen.getByLabelText('Date et heure')).toHaveValue('2026-12-23T08:30');
 
     await user.clear(screen.getByLabelText('Température (°C)'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -118,7 +118,7 @@ describe('Vaccinations', () => {
     await choosePupil(user);
     await user.type(screen.getByLabelText('Vaccin'), 'Hépatite B');
     await user.type(screen.getByLabelText("Date d'administration"), '2026-12-23');
-    await user.click(screen.getByRole('button', { name: 'Créer' }));
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     const body = writes[0]!.body as Record<string, unknown>;
@@ -143,7 +143,7 @@ describe('Vaccinations', () => {
   });
 });
 
-describe('Dossiers médicaux', () => {
+describe('Dossiers de santé', () => {
   it('tells who writes an allergy or a diet that the kitchen reads it', async () => {
     fakeSchoolApi(fakeRegister('/api/health-records', []).routes);
     renderScreen(<HealthRecordsSection canManage />);
@@ -170,5 +170,20 @@ describe('Dossiers médicaux', () => {
 
     const diet = await screen.findByText('Sans porc');
     expect(diet).toHaveTextContent('Régime alimentaire : Sans porc');
+  });
+
+  it('shows whom to call, ready to be called, even when only the number is known', async () => {
+    const record = {
+      id: 'h1',
+      studentId: 's1',
+      studentName: 'Lina Ben Ali',
+      emergencyContactName: null,
+      emergencyContactPhone: '+216 20 111 222',
+    };
+    fakeSchoolApi(fakeRegister('/api/health-records', [record]).routes);
+    renderScreen(<HealthRecordsSection canManage={false} />);
+
+    const number = await screen.findByRole('link', { name: '+216 20 111 222' });
+    expect(number).toHaveAttribute('href', 'tel:+21620111222');
   });
 });

@@ -70,7 +70,7 @@ describe('Lignes de bus', () => {
 
   it('adds a stop after the last one, from named fields and with the Enter key', async () => {
     const { user, stops } = openLines();
-    await user.click(await screen.findByRole('button', { name: 'Ajouter un arrêt' }));
+    await user.click(await screen.findByRole('button', { name: 'Ajouter un arrêt : Ligne Nord' }));
 
     fireEvent.change(screen.getByLabelText('Heure de passage'), { target: { value: '07:40' } });
     await user.type(screen.getByLabelText("Nom de l'arrêt"), ' Ariana Centre {Enter}');
@@ -81,10 +81,10 @@ describe('Lignes de bus', () => {
 
   it('asks for the name of a stop, and says in the window why it is refused', async () => {
     const { user, stops } = openLines(() => refuse(503));
-    await user.click(await screen.findByRole('button', { name: 'Ajouter un arrêt' }));
+    await user.click(await screen.findByRole('button', { name: 'Ajouter un arrêt : Ligne Nord' }));
 
     await user.click(screen.getByRole('button', { name: 'Ajouter' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Nom requis');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce champ est obligatoire.');
     expect(stops).toEqual([]);
 
     await user.type(screen.getByLabelText("Nom de l'arrêt"), 'Ariana Centre');

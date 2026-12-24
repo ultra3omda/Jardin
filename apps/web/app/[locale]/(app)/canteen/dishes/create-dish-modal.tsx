@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -17,8 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { useCreateDish, useUpdateDish, type Dish } from '@/lib/api/canteen-reservation';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useToast } from '@/lib/ui/use-toast';
 import { dishFormSchema, type DishFormValues } from '@/lib/validation/canteen-reservation.schemas';
+import { typedList } from '@/lib/validation/typed-list';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   open: boolean;
@@ -27,46 +30,26 @@ interface Props {
   onClose: () => void;
 }
 
-interface DishFieldProps {
-  name: keyof DishFormValues;
-  label: string;
-  placeholder: string;
-  hint?: string;
-  required?: boolean;
-}
-
-const FIELDS: DishFieldProps[] = [
-  { name: 'name', label: 'Nom du plat', placeholder: 'Couscous au poulet', required: true },
-  {
-    name: 'ingredients',
-    label: 'Ingrédients',
-    placeholder: 'semoule, poulet, carottes, pois chiches',
-    hint: 'Séparés par des virgules.',
-  },
+/** What each field says: its name, an example, and how to fill it. */
+const FIELDS = [
+  { name: 'name', label: 'dishName', example: 'dishNameExample', hint: null },
+  { name: 'ingredients', label: 'ingredients', example: 'ingredientsExample', hint: 'withCommas' },
   {
     name: 'allergens',
-    label: 'Allergènes',
-    placeholder: 'gluten, fruits à coque',
-    hint: 'Séparés par des virgules. Ils sont affichés sur les menus et comparés aux allergies des enfants.',
+    label: 'courses.allergens',
+    example: 'allergensExample',
+    hint: 'allergensHint',
   },
-];
-
-/** Parse a comma-separated string into a trimmed, de-duplicated list of tags. */
-function parseTags(raw: string): string[] {
-  const seen = new Set<string>();
-  for (const part of raw.split(',')) {
-    const v = part.trim();
-    if (v) seen.add(v);
-  }
-  return [...seen];
-}
+] as const;
 
 /** Creates a dish of the catalogue, or changes the one given. */
 export function DishModal({ open, dish = null, onClose }: Props) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
   return (
     <Modal
       open={open}
-      title={dish ? `Modifier « ${dish.name} »` : 'Nouveau plat'}
+      title={dish ? tCommon('editNamed', { name: dish.name }) : t('newDish')}
       onClose={onClose}
     >
       <DishForm dish={dish} onClose={onClose} />
@@ -75,6 +58,9 @@ export function DishModal({ open, dish = null, onClose }: Props) {
 }
 
 function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
+  const t = useTranslations('canteen');
+  const tCommon = useTranslations('common');
+  const { list } = useFormats();
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const createMutation = useCreateDish();
@@ -82,11 +68,11 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
   const { isPending, error } = dish ? updateMutation : createMutation;
 
   const form = useForm<DishFormValues>({
-    resolver: zodResolver(dishFormSchema),
+    resolver: useSchemaResolver(dishFormSchema),
     defaultValues: {
       name: dish?.name ?? '',
-      ingredients: dish?.ingredients.join(', ') ?? '',
-      allergens: dish?.allergens.join(', ') ?? '',
+      ingredients: list(dish?.ingredients ?? []),
+      allergens: list(dish?.allergens ?? []),
     },
   });
 
@@ -94,11 +80,11 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
     // The lists are sent even when empty: this is how an allergen typed by mistake goes away.
     const data = {
       name,
-      ingredients: parseTags(ingredients),
-      allergens: parseTags(allergens),
+      ingredients: typedList(ingredients),
+      allergens: typedList(allergens),
     };
     const onSuccess = () => {
-      toast.success(dish ? 'Plat mis à jour.' : 'Plat créé.');
+      toast.success(t(dish ? 'dishSaved' : 'dishCreated'));
       onClose();
     };
     if (dish) updateMutation.mutate({ id: dish.id, data }, { onSuccess });
@@ -108,18 +94,18 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(save)} className="space-y-4">
-        {FIELDS.map(({ name, label, placeholder, hint, required }) => (
+        {FIELDS.map(({ name, label, example, hint }) => (
           <FormField
             key={name}
             control={form.control}
             name={name}
             render={({ field }) => (
-              <FormItem required={required}>
-                <FormLabel>{label}</FormLabel>
+              <FormItem required={name === 'name'}>
+                <FormLabel>{t(label)}</FormLabel>
                 <FormControl>
-                  <Input placeholder={placeholder} {...field} />
+                  <Input placeholder={t(example)} {...field} />
                 </FormControl>
-                {hint && <FormDescription>{hint}</FormDescription>}
+                {hint && <FormDescription>{t(hint)}</FormDescription>}
                 <FormMessage />
               </FormItem>
             )}
@@ -132,10 +118,10 @@ function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void })
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isPending}>
-            {isPending ? 'Enregistrement…' : dish ? 'Enregistrer' : 'Créer le plat'}
+            {isPending ? tCommon('saving') : dish ? tCommon('save') : t('createDish')}
           </Button>
         </ModalActions>
       </form>

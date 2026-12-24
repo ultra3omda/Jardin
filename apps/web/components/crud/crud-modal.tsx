@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui/modal';
 
 export interface CrudModalProps {
   open: boolean;
-  title: string;
+  title: ReactNode;
   onClose: () => void;
   /** `false` for a long form: Escape and a press around the panel no longer lose the input. */
   dismissible?: boolean;

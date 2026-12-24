@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -7,6 +8,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
@@ -29,9 +31,9 @@ import type { BusRouteValues } from '@/lib/validation/transport.schemas';
 /** The pupils and their stops, on the other tab. */
 const ASSIGNMENTS_KEY = ['transport-assignments', 'list'] as const;
 
-const STATUS_CONFIG: Record<RouteStatus, { label: string; color: string }> = {
-  ACTIVE: { label: 'Active', color: 'bg-green-100 text-green-800' },
-  INACTIVE: { label: 'Inactive', color: 'bg-slate-100 text-slate-600' },
+const STATUS_COLOURS: Record<RouteStatus, string> = {
+  ACTIVE: 'bg-green-100 text-green-800',
+  INACTIVE: 'bg-slate-100 text-slate-600',
 };
 
 function toFormValues(route: BusRoute): Partial<BusRouteValues> {
@@ -47,15 +49,10 @@ function toFormValues(route: BusRoute): Partial<BusRouteValues> {
   };
 }
 
-function lostSeats(route: BusRoute): string {
-  const count = route.assignmentCount;
-  if (count === 0) return "Aucun élève n'y est affecté. Ses arrêts seront supprimés avec elle.";
-  return count === 1
-    ? "1 élève est affecté à cette ligne et n'y aura plus de place."
-    : `${count} élèves sont affectés à cette ligne et n'y auront plus de place.`;
-}
-
 export function RoutesSection({ canManage }: { canManage: boolean }) {
+  const t = useSchoolTexts('transport');
+  const tCommon = useTranslations('common');
+  const tStudents = useSchoolTexts('students');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -81,7 +78,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
-      toast.success('Ligne créée.');
+      toast.success(t('lineCreated'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -96,7 +93,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
     onSuccess: () => {
       invalidate();
       setEditing(null);
-      toast.success('Ligne mise à jour.');
+      toast.success(t('lineSaved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -104,69 +101,82 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
   return (
     <>
       <ResourceListPage
-        title="Lignes de bus"
-        description="Lignes, arrêts et chauffeurs."
-        action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter une ligne</Button> : undefined}
+        title={t('linesTitle')}
+        description={t('linesIntro')}
+        action={
+          canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>{t('newLine')}</Button>
+          ) : undefined
+        }
         isLoading={isLoading}
         isError={isError}
         isEmpty={routes.length === 0}
         onRetry={refetch}
-        errorMessage="Impossible de charger les lignes."
-        emptyTitle="Aucune ligne de transport"
-        emptyDescription="Les lignes de bus apparaîtront ici."
-        emptyAction={canManage ? { label: 'Ajouter une ligne', onClick: () => setCreateOpen(true) } : undefined}
+        errorMessage={t('linesNotLoaded')}
+        emptyTitle={t('noLine')}
+        emptyDescription={t('noLineText')}
+        emptyAction={
+          canManage ? { label: t('newLine'), onClick: () => setCreateOpen(true) } : undefined
+        }
         skeletonCols={3}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {routes.map((route) => {
-            const sc = STATUS_CONFIG[route.status];
+            const named = (label: string) => tCommon('labelled', { label, value: route.name });
             return (
               <div key={route.id} className="space-y-4 rounded-xl border bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-navy-900">{route.name}</h3>
+                  <div>
+                    <h3 className="font-semibold text-navy-900">{route.name}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {tStudents('count', { count: route.assignmentCount })}
+                    </p>
+                  </div>
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${sc.color}`}
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLOURS[route.status]}`}
                   >
-                    {sc.label}
+                    {t(`status.${route.status}`)}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                   <div>
-                    <p className="text-xs text-muted-foreground">Chauffeur</p>
+                    <p className="text-xs text-muted-foreground">{t('driver')}</p>
                     <p className="font-medium">{route.driverName ?? '—'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Immatriculation</p>
+                    <p className="text-xs text-muted-foreground">{t('plate')}</p>
                     <p className="font-mono">{route.vehiclePlate ?? '—'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Départ</p>
+                    <p className="text-xs text-muted-foreground">{t('departure')}</p>
                     <p>{route.departureTime}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Retour</p>
+                    <p className="text-xs text-muted-foreground">{t('return')}</p>
                     <p>{route.returnTime ?? '—'}</p>
                   </div>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs text-muted-foreground">
-                    Arrêts ({route.assignmentCount} élève{route.assignmentCount > 1 ? 's' : ''})
-                  </p>
+                  <p className="mb-1 text-xs text-muted-foreground">{t('stops')}</p>
                   <div className="flex flex-wrap gap-1">
                     {route.stops.length === 0 && (
-                      <span className="text-xs text-muted-foreground">Aucun arrêt</span>
+                      <span className="text-xs text-muted-foreground">{t('noStop')}</span>
                     )}
                     {route.stops.map((stop) => (
                       <span
                         key={stop.id}
                         className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
                       >
-                        {stop.name}
-                        {stop.pickupTime ? ` · ${stop.pickupTime}` : ''}
+                        {stop.pickupTime
+                          ? t('stopAt', { name: stop.name, time: stop.pickupTime })
+                          : stop.name}
                         {canManage && (
                           <button
                             type="button"
-                            aria-label={`Supprimer l'arrêt ${stop.name}`}
+                            aria-label={tCommon('labelled', {
+                              label: tCommon('delete'),
+                              value: stop.name,
+                            })}
                             className="ms-0.5 text-slate-400 hover:text-red-600"
                             onClick={() => setRemovingStop({ route, stop })}
                           >
@@ -179,14 +189,29 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
                 </div>
                 {canManage && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <Button variant="outline" size="sm" onClick={() => setAddStopFor(route)}>
-                      Ajouter un arrêt
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={named(t('addStop'))}
+                      onClick={() => setAddStopFor(route)}
+                    >
+                      {t('addStop')}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setEditing(route)}>
-                      Modifier
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={named(tCommon('edit'))}
+                      onClick={() => setEditing(route)}
+                    >
+                      {tCommon('edit')}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setDeleting(route)}>
-                      Supprimer
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={named(tCommon('delete'))}
+                      onClick={() => setDeleting(route)}
+                    >
+                      {tCommon('delete')}
                     </Button>
                   </div>
                 )}
@@ -196,21 +221,25 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         </div>
       </ResourceListPage>
 
-      <CrudModal open={createOpen} title="Nouvelle ligne" onClose={() => setCreateOpen(false)}>
+      <CrudModal open={createOpen} title={t('newLine')} onClose={() => setCreateOpen(false)}>
         <BusRouteForm
-          submitLabel="Créer"
+          submitLabel={tCommon('create')}
           pending={createMut.isPending}
           onSubmit={(values) => createMut.mutate(values)}
           onCancel={() => setCreateOpen(false)}
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier la ligne" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={editing && tCommon('editNamed', { name: editing.name })}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <BusRouteForm
             key={editing.id}
             defaultValues={toFormValues(editing)}
-            submitLabel="Enregistrer"
+            submitLabel={tCommon('save')}
             pending={editMut.isPending}
             onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
             onCancel={() => setEditing(null)}
@@ -220,22 +249,22 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
 
       <DeleteDialog
         item={deleting}
-        title={(route) => `Supprimer « ${route.name} » ?`}
-        consequence={lostSeats}
+        title={(route) => tCommon('deleteNamed', { name: route.name })}
+        consequence={({ assignmentCount: count }) =>
+          count === 0 ? t('emptyLineLost') : t('seatsLost', { count })
+        }
         remove={(token, route) => deleteBusRoute(token, route.id)}
-        done="Ligne supprimée."
+        done={t('lineRemoved')}
         refresh={[ROUTES_KEY, ASSIGNMENTS_KEY]}
         onClose={() => setDeleting(null)}
       />
 
       <DeleteDialog
         item={removingStop}
-        title={({ stop }) => `Supprimer l'arrêt ${stop.name} ?`}
-        consequence={({ route }) =>
-          `Les élèves de cet arrêt restent sur « ${route.name} », sans arrêt.`
-        }
+        title={({ stop }) => t('removeStopQuestion', { name: stop.name })}
+        consequence={({ route }) => t('stopLost', { line: route.name })}
         remove={(token, { route, stop }) => removeBusStop(token, route.id, stop.id)}
-        done="Arrêt supprimé."
+        done={t('stopRemoved')}
         refresh={[ROUTES_KEY, ASSIGNMENTS_KEY]}
         onClose={() => setRemovingStop(null)}
       />
