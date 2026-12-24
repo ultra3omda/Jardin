@@ -132,8 +132,10 @@ Le contenu est dans `apps/api/prisma/demo` : `primary` pour l'école primaire, `
 d'enfants, `shared` pour ce qu'elles ont en commun. Quand une page est ajoutée au menu :
 
 1. écrire ses lignes dans ce dossier, à partir du calendrier de `apps/api/prisma/demo/demo-clock.ts` ;
-2. ajouter la page à `apps/api/test/support/demo-pages.ts` : `apps/api/test/demo-pages.e2e-spec.ts` l'ouvre
-   avec les huit comptes, sur sept jours de l'année, et refuse une page vide ou périmée ;
+2. ajouter la page à `apps/api/test/support/demo-pages.ts`, ou à
+   `apps/api/test/support/demo-classroom-pages.ts` pour une page de classe :
+   `apps/api/test/demo-pages.e2e-spec.ts` l'ouvre avec les huit comptes, sur sept jours de l'année, et
+   refuse une page vide ou périmée ;
 3. si elle range des fichiers dans un nouveau dossier du stockage, le déclarer dans
    `apps/api/prisma/demo/school-files.ts`, sinon ceux des visiteurs resteraient.
 
