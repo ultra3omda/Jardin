@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next';
+
 import { colors, type PickerOption } from '@klasso/ui-mobile';
 import type {
   ContractType,
@@ -7,16 +9,31 @@ import type {
   PayslipStatus,
 } from '@/lib/api/hr';
 import { PROBLEM_TEXT, SUCCESS_TEXT } from '@/lib/grades/grade-tone';
+import i18n from '@/lib/i18n';
 import type { ContractStanding } from './texts';
 
-/** How the staff file is written on screen, for the direction and for the employees. */
+/** How the staff file names its codes, for the direction and for the employees. */
 
-export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
-  CDI: 'CDI',
-  CDD: 'CDD',
-  VACATAIRE: 'Vacataire',
-  TEMPS_PARTIEL: 'Temps partiel',
-};
+type Text = Extract<ParseKeys, `hr.${string}`>;
+
+/** What a code is called; the code itself, when it is newer than this version of the app. */
+export function nameOf<Code extends string>(names: Record<Code, Text>, code: Code): string {
+  const text: Text | undefined = names[code];
+  return text ? i18n.t(text) : code;
+}
+
+/** What each of them is called, for a list of choices. */
+export function namesOf<Code extends string>(names: Record<Code, Text>): Record<Code, string> {
+  const named = Object.entries<Text>(names).map(([code, text]) => [code, i18n.t(text)]);
+  return Object.fromEntries(named) as Record<Code, string>;
+}
+
+export const CONTRACT_TYPES = {
+  CDI: 'hr.contractTypes.CDI',
+  CDD: 'hr.contractTypes.CDD',
+  VACATAIRE: 'hr.contractTypes.VACATAIRE',
+  TEMPS_PARTIEL: 'hr.contractTypes.TEMPS_PARTIEL',
+} as const satisfies Record<ContractType, Text>;
 
 export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
   PAID: 'Congé payé',
@@ -30,6 +47,7 @@ export const LINE_KIND_LABELS: Record<PayslipLineKind, string> = {
   DEDUCTION: 'Retenue',
 };
 
+/** A status as a chip shows it. */
 export interface StatusLook {
   label: string;
   color: string;
@@ -38,10 +56,26 @@ export interface StatusLook {
 const WAITING = colors.ambre[700];
 const OVER = colors.ink[500];
 
-export const CONTRACT_STANDINGS: Record<ContractStanding, StatusLook> = {
-  COMING: { label: 'À venir', color: WAITING },
-  RUNNING: { label: 'En cours', color: SUCCESS_TEXT },
-  OVER: { label: 'Terminé', color: OVER },
+/** The word and the colour of a status; grey for one that is newer than this version of the app. */
+export function lookOf<Code extends string>(
+  names: Record<Code, Text>,
+  tints: Record<Code, string>,
+  code: Code,
+): StatusLook {
+  const tint: string | undefined = tints[code];
+  return { label: nameOf(names, code), color: tint ?? OVER };
+}
+
+export const CONTRACT_STANDINGS = {
+  COMING: 'hr.standings.COMING',
+  RUNNING: 'hr.standings.RUNNING',
+  OVER: 'hr.standings.OVER',
+} as const satisfies Record<ContractStanding, Text>;
+
+export const CONTRACT_COLORS: Record<ContractStanding, string> = {
+  COMING: WAITING,
+  RUNNING: SUCCESS_TEXT,
+  OVER,
 };
 
 export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {

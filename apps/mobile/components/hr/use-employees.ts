@@ -1,6 +1,7 @@
 import type { PickerOption } from '@klasso/ui-mobile';
 import { useAccounts } from '@/lib/api/accounts';
 import type { StaffUser } from '@/lib/api/staff';
+import { currentIntlLocale } from '@/lib/i18n';
 
 const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${lastName}`;
 
@@ -8,8 +9,9 @@ const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${l
 export function useEmployees() {
   const teachers = useAccounts('teachers');
   const staff = useAccounts('staff');
+  const readers = currentIntlLocale();
   const people = [...(teachers.data ?? []), ...(staff.data ?? [])].sort((a, b) =>
-    nameOf(a).localeCompare(nameOf(b), 'fr'),
+    nameOf(a).localeCompare(nameOf(b), readers),
   );
   return {
     /** Those who work at the school, by name. */

@@ -1,10 +1,20 @@
 import type { EmploymentContract, LeaveBalance, LeaveRequest, OfEmployee } from '@/lib/api/hr';
 import { formatDay } from '@/lib/api/school-day';
 import { countOf } from '@/lib/dashboard/figures';
+import i18n from '@/lib/i18n';
+import { formatAmount } from '@/lib/school/money';
 
 /** Who an entry is about, and whether they still work here. */
-export function whoseEntry({ employeeName, employeeActive }: Omit<OfEmployee, 'userId'>): string {
-  return employeeActive ? employeeName : `${employeeName} (parti)`;
+export function whoseEntry({
+  employeeName: name,
+  employeeActive,
+}: Omit<OfEmployee, 'userId'>): string {
+  return employeeActive ? name : i18n.t('hr.whoLeft', { name });
+}
+
+/** « Salaire de base : 1 450,500 TND », from the decimal text of the API. */
+export function labelledAmount(label: string, amount: string, currency: string): string {
+  return i18n.t('common.labelled', { label, value: formatAmount(Number(amount), currency) });
 }
 
 export function capitalized(text: string): string {
@@ -25,10 +35,12 @@ export function daysOffCounted(leave: LeaveRequest): string {
   return `${daysOff(leave)} (${countOf(leave.days, 'jour', 'jours')})`;
 }
 
-/** "à partir du 01/09/2026", or "du 01/09/2026 au 30/06/2027" when the contract has an end. */
+/** « à partir du 01/09/2026 », or « du 01/09/2026 au 30/06/2027 » when the contract has an end. */
 export function contractDays({ startDate, endDate }: EmploymentContract): string {
   const first = formatDay(startDate);
-  return endDate ? `du ${first} au ${formatDay(endDate)}` : `à partir du ${first}`;
+  return endDate
+    ? i18n.t('hr.days.between', { first, last: formatDay(endDate) })
+    : i18n.t('hr.days.since', { day: first });
 }
 
 export type ContractStanding = 'COMING' | 'RUNNING' | 'OVER';
@@ -40,10 +52,6 @@ export function standingOf(
 ): ContractStanding {
   if (status === 'ENDED' || (endDate && endDate.slice(0, 10) < today)) return 'OVER';
   return startDate.slice(0, 10) > today ? 'COMING' : 'RUNNING';
-}
-
-export function hoursText(weeklyHours: number): string {
-  return `${countOf(weeklyHours, 'heure', 'heures')} par semaine`;
 }
 
 export function balanceText({

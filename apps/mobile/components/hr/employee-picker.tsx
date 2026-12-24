@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { Picker, type PickerOption } from '@klasso/ui-mobile';
 import { ChoicesNotLoaded } from '@/components/school-life/choices-not-loaded';
 import type { Employees } from './use-employees';
@@ -13,19 +15,18 @@ interface EmployeePickerProps {
 
 /** Chooses somebody of the staff. When they could not be loaded it says so, and asks again. */
 export function EmployeePicker({
-  label = 'Employé',
+  label,
   employees: { isLoading, isError, refetch },
   ...choice
 }: EmployeePickerProps) {
-  if (isError) {
-    return <ChoicesNotLoaded message="Impossible de charger les employés." onRetry={refetch} />;
-  }
+  const { t } = useTranslation();
+  if (isError) return <ChoicesNotLoaded message={t('hr.employeesNotLoaded')} onRetry={refetch} />;
   return (
     <Picker
-      label={label}
+      label={label ?? t('hr.employee')}
       required
-      placeholder={isLoading ? 'Chargement…' : 'Choisir…'}
-      emptyText="Aucun employé ne correspond."
+      placeholder={t(isLoading ? 'fields.loading' : 'fields.choose')}
+      emptyText={t('hr.noEmployeeFound')}
       {...choice}
     />
   );

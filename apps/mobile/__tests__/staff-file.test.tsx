@@ -106,6 +106,14 @@ describe('the contracts', () => {
     ]);
   });
 
+  it('of a kind that is newer than the app show its code', async () => {
+    await openContracts([contractOf({ type: 'APPRENTI' as EmploymentContract['type'] })]);
+
+    expect(texts()).toContain('APPRENTI, à partir du 01/09/2026');
+    await press('Supprimer : Sonia Ayari');
+    expect(said()).toContain('Sonia Ayari, APPRENTI. À réserver à un contrat saisi par erreur.');
+  });
+
   it('are said not to be there when they cannot be read, and are asked for again', async () => {
     let isDown = true;
     await openWith({

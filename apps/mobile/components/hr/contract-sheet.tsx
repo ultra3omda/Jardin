@@ -1,26 +1,27 @@
 import { isoDateIn } from '@ecole-saas/shared';
+import { useTranslation } from 'react-i18next';
+
 import { FormField, FormSheet, Picker } from '@klasso/ui-mobile';
 import { SheetFooter } from '@/components/ui/sheet-footer';
 import type { ContractType, EmploymentContract } from '@/lib/api/hr';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
+import { typedAmount } from '@/lib/school/money';
 import { EmployeePicker } from './employee-picker';
 import { wholeNumber } from './form-checks';
-import { CONTRACT_TYPE_LABELS, optionsOf } from './labels';
+import { CONTRACT_TYPES, namesOf, optionsOf } from './labels';
 import { standingOf, whoseEntry } from './texts';
 import { useContractForm } from './use-contract-form';
 import { employeeOption, useEmployees } from './use-employees';
 
 const DAY = {
-  placeholder: 'AAAA-MM-JJ',
   autoCapitalize: 'none',
   keyboardType: 'numbers-and-punctuation',
 } as const;
 
 const MAX_NOTES = 2000;
 
-const NO_END = "Laissez vide si le contrat n'a pas de fin.";
-const RUN_AGAIN =
-  "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.";
+/** Shows how a salary is typed. */
+const A_SALARY = 1450.5;
 
 interface ContractSheetProps {
   /** The contract to correct; `null` to write a new one. */
@@ -29,16 +30,19 @@ interface ContractSheetProps {
 }
 
 export function ContractSheet({ contract, onClose }: ContractSheetProps) {
+  const { t } = useTranslation();
   const { texts, problems, saving, change, save } = useContractForm(contract, onClose);
   const today = isoDateIn(useSchoolTimeZone());
+  const isOver = contract !== null && standingOf(contract, today) === 'OVER';
+  const day = { ...DAY, placeholder: t('fields.dateFormat') };
   return (
     <FormSheet
       visible
-      title={contract ? 'Modifier le contrat' : 'Nouveau contrat'}
+      title={t(contract ? 'hr.contracts.edit' : 'hr.contracts.new')}
       onClose={onClose}
       footer={
         <SheetFooter
-          submitLabel={contract ? 'Enregistrer' : 'Créer le contrat'}
+          submitLabel={t(contract ? 'common.save' : 'hr.contracts.create')}
           onSubmit={save}
           onCancel={onClose}
           saving={saving}
@@ -47,7 +51,7 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
     >
       {contract ? (
         // Whose contract it is does not change: a new one is written for somebody else.
-        <FormField label="Employé" value={whoseEntry(contract)} editable={false} />
+        <FormField label={t('hr.employee')} value={whoseEntry(contract)} editable={false} />
       ) : (
         <NewEmployee
           value={texts.userId}
@@ -56,50 +60,50 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
         />
       )}
       <Picker
-        label="Type de contrat"
+        label={t('hr.contracts.type')}
         required
         value={texts.type}
         onChange={(type) => change({ type: type as ContractType })}
-        options={optionsOf(CONTRACT_TYPE_LABELS)}
+        options={optionsOf(namesOf(CONTRACT_TYPES))}
       />
       <FormField
-        label="Salaire de base (TND)"
+        label={t('hr.inDinars', { label: t('hr.contracts.baseSalary') })}
         required
         value={texts.baseSalary}
         onChangeText={(baseSalary) => change({ baseSalary })}
         error={problems.baseSalary}
         keyboardType="decimal-pad"
-        placeholder="1450.500"
+        placeholder={typedAmount(A_SALARY)}
       />
       <FormField
-        label="Début"
+        label={t('hr.start')}
         required
         value={texts.startDate}
         onChangeText={(startDate) => change({ startDate })}
         error={problems.startDate}
-        {...DAY}
+        {...day}
       />
       <FormField
-        label="Fin"
+        label={t('hr.end')}
         value={texts.endDate}
         onChangeText={(endDate) => change({ endDate })}
         error={problems.endDate}
-        hint={contract && standingOf(contract, today) === 'OVER' ? RUN_AGAIN : NO_END}
-        {...DAY}
+        hint={t(isOver ? 'hr.contracts.over' : 'hr.contracts.noEnd')}
+        {...day}
       />
       <FormField
-        label="Heures par semaine"
+        label={t('hr.contracts.weeklyHours')}
         value={texts.weeklyHours}
         onChangeText={(text) => change({ weeklyHours: wholeNumber(text) })}
         error={problems.weeklyHours}
         keyboardType="number-pad"
-        placeholder="Facultatif"
+        placeholder={t('fields.optional')}
       />
       <FormField
-        label="Notes"
+        label={t('fields.notes')}
         value={texts.notes}
         onChangeText={(notes) => change({ notes })}
-        hint="Vues par la direction seulement."
+        hint={t('hr.contracts.notesHint')}
         multiline
         maxLength={MAX_NOTES}
       />

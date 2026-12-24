@@ -1,0 +1,73 @@
+{
+  "contractTypes": {
+    "CDD": "Fixed-term contract",
+    "CDI": "Permanent contract",
+    "TEMPS_PARTIEL": "Part-time contract",
+    "VACATAIRE": "Hourly contract"
+  },
+  "contracts": {
+    "title": "Contracts",
+    "count": "{{count}} contract",
+    "count_plural": "{{count}} contracts",
+    "new": "New contract",
+    "notLoaded": "The contracts could not be loaded.",
+    "none": "No contracts",
+    "noneText": "A payslip starts from the employee's contract: create it first.",
+    "type": "Type of contract",
+    "baseSalary": "Basic salary",
+    "weeklyHours": "Hours per week",
+    "over": "This contract has ended. It resumes if you enter an end date to come, or clear it.",
+    "edit": "Edit the contract",
+    "create": "Create the contract",
+    "end": "End",
+    "endQuestion": "End this contract?",
+    "endText": "{{name}}: the contract ends today. The current month is still paid from this contract, the following months no longer are.",
+    "notEnded": "The contract has not been ended.",
+    "deleteQuestion": "Delete this contract?",
+    "deleteText": "{{name}}, {{type}}. Only for a contract entered by mistake. When somebody leaves, use “End” instead: the contract stays in the list.",
+    "noEnd": "Leave empty if the contract has no end.",
+    "notesHint": "Seen by the school management only.",
+    "hoursNotGiven": "Hours per week: not specified",
+    "hours": "{{count}} hour per week",
+    "hours_plural": "{{count}} hours per week"
+  },
+  "leave": {
+    "title": "Leave"
+  },
+  "payslips": {
+    "title": "Payslips"
+  },
+  "days": {
+    "between": "from {{first}} to {{last}}",
+    "since": "from {{day}}"
+  },
+  "employee": "Employee",
+  "searchEmployee": "Search for an employee",
+  "whoLeft": "{{name}} (left)",
+  "inDinars": "{{label}} (TND)",
+  "standings": {
+    "COMING": "Upcoming",
+    "RUNNING": "In force",
+    "OVER": "Ended"
+  },
+  "own": {
+    "contract": {
+      "intro": "As the school management recorded it. Report any mistake to them.",
+      "notLoaded": "Your contract could not be loaded.",
+      "noneText": "The school management has not recorded your contract yet.",
+      "tab": "Contract"
+    }
+  },
+  "noEmployeeFound": "No employee matches.",
+  "problems": {
+    "employee": "Choose an employee.",
+    "baseSalary": "Enter the basic salary.",
+    "hours": "Between {{min}} and {{max}} hours.",
+    "threeDecimals": "An amount has three decimals at most.",
+    "tooLarge": "This amount is too large.",
+    "endBeforeStart": "The end date cannot be before the start date."
+  },
+  "employeesNotLoaded": "The employees could not be loaded.",
+  "start": "Start",
+  "end": "End"
+}

@@ -1,0 +1,73 @@
+{
+  "contractTypes": {
+    "CDD": "Contrato temporal",
+    "CDI": "Contrato indefinido",
+    "TEMPS_PARTIEL": "Contrato a tiempo parcial",
+    "VACATAIRE": "Contrato por horas"
+  },
+  "contracts": {
+    "title": "Contratos",
+    "count": "{{count}} contrato",
+    "count_plural": "{{count}} contratos",
+    "new": "Nuevo contrato",
+    "notLoaded": "No se han podido cargar los contratos.",
+    "none": "No hay contratos",
+    "noneText": "Una nómina parte del contrato del empleado: empieza por crearlo.",
+    "type": "Tipo de contrato",
+    "baseSalary": "Salario base",
+    "weeklyHours": "Horas por semana",
+    "over": "Este contrato ha terminado. Se reanuda si pones una fecha de fin futura o si la borras.",
+    "edit": "Editar el contrato",
+    "create": "Crear el contrato",
+    "end": "Finalizar",
+    "endQuestion": "¿Finalizar este contrato?",
+    "endText": "{{name}}: el contrato termina hoy. El mes en curso se sigue pagando según este contrato; los meses siguientes, ya no.",
+    "notEnded": "El contrato no se ha finalizado.",
+    "deleteQuestion": "¿Eliminar este contrato?",
+    "deleteText": "{{name}}, {{type}}. Solo para un contrato introducido por error. Si alguien se va, usa mejor «Finalizar»: el contrato sigue en la lista.",
+    "noEnd": "Déjalo vacío si el contrato no tiene fin.",
+    "notesHint": "Solo las ve la dirección.",
+    "hoursNotGiven": "Horas por semana: sin especificar",
+    "hours": "{{count}} hora por semana",
+    "hours_plural": "{{count}} horas por semana"
+  },
+  "leave": {
+    "title": "Permisos"
+  },
+  "payslips": {
+    "title": "Nóminas"
+  },
+  "days": {
+    "between": "del {{first}} al {{last}}",
+    "since": "desde el {{day}}"
+  },
+  "employee": "Empleado",
+  "searchEmployee": "Buscar un empleado",
+  "whoLeft": "{{name}} (ya no trabaja aquí)",
+  "inDinars": "{{label}} (TND)",
+  "standings": {
+    "COMING": "Próximo",
+    "RUNNING": "En vigor",
+    "OVER": "Terminado"
+  },
+  "own": {
+    "contract": {
+      "intro": "Tal como lo registró la dirección. Avísala de cualquier error.",
+      "notLoaded": "No se ha podido cargar tu contrato.",
+      "noneText": "La dirección todavía no ha registrado tu contrato.",
+      "tab": "Contrato"
+    }
+  },
+  "noEmployeeFound": "Ningún empleado coincide.",
+  "problems": {
+    "employee": "Elige un empleado.",
+    "baseSalary": "Indica el salario base.",
+    "hours": "Entre {{min}} y {{max}} horas.",
+    "threeDecimals": "Un importe tiene tres decimales como máximo.",
+    "tooLarge": "Este importe es demasiado alto.",
+    "endBeforeStart": "La fecha de fin no puede ser anterior a la fecha de inicio."
+  },
+  "employeesNotLoaded": "No se ha podido cargar la lista de empleados.",
+  "start": "Inicio",
+  "end": "Fin"
+}

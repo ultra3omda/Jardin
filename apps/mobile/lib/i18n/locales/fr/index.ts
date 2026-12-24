@@ -17,6 +17,7 @@ import fields from './fields.json';
 import finance from './finance.json';
 import health from './health.json';
 import homework from './homework.json';
+import hr from './hr.json';
 import imports from './imports.json';
 import journal from './journal.json';
 import manage from './manage.json';
@@ -59,6 +60,7 @@ export default {
   finance,
   health,
   homework,
+  hr,
   imports,
   journal,
   manage,

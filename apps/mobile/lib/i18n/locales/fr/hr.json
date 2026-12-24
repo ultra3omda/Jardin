@@ -1,0 +1,73 @@
+{
+  "contractTypes": {
+    "CDD": "CDD",
+    "CDI": "CDI",
+    "TEMPS_PARTIEL": "Temps partiel",
+    "VACATAIRE": "Vacataire"
+  },
+  "contracts": {
+    "title": "Contrats",
+    "count": "{{count}} contrat",
+    "count_plural": "{{count}} contrats",
+    "new": "Nouveau contrat",
+    "notLoaded": "Impossible de charger les contrats.",
+    "none": "Aucun contrat",
+    "noneText": "Une fiche de paie part du contrat de l'employé : commencez par le créer.",
+    "type": "Type de contrat",
+    "baseSalary": "Salaire de base",
+    "weeklyHours": "Heures par semaine",
+    "over": "Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l'effacez.",
+    "edit": "Modifier le contrat",
+    "create": "Créer le contrat",
+    "end": "Clôturer",
+    "endQuestion": "Clôturer ce contrat ?",
+    "endText": "{{name}} : le contrat s'arrête aujourd'hui. Le mois en cours reste payé à partir de ce contrat, les mois suivants ne le seront plus.",
+    "notEnded": "Le contrat n'est pas clôturé.",
+    "deleteQuestion": "Supprimer ce contrat ?",
+    "deleteText": "{{name}}, {{type}}. À réserver à un contrat saisi par erreur. Pour un départ, utilisez plutôt « Clôturer » : le contrat reste dans la liste.",
+    "noEnd": "Laissez vide si le contrat n'a pas de fin.",
+    "notesHint": "Vues par la direction seulement.",
+    "hoursNotGiven": "Heures par semaine : non précisé",
+    "hours": "{{count}} heure par semaine",
+    "hours_plural": "{{count}} heures par semaine"
+  },
+  "leave": {
+    "title": "Congés"
+  },
+  "payslips": {
+    "title": "Fiches de paie"
+  },
+  "days": {
+    "between": "du {{first}} au {{last}}",
+    "since": "à partir du {{day}}"
+  },
+  "employee": "Employé",
+  "searchEmployee": "Rechercher un employé",
+  "whoLeft": "{{name}} (parti)",
+  "inDinars": "{{label}} (TND)",
+  "standings": {
+    "COMING": "À venir",
+    "RUNNING": "En cours",
+    "OVER": "Terminé"
+  },
+  "own": {
+    "contract": {
+      "intro": "Tel que la direction l'a enregistré. Signalez-lui toute erreur.",
+      "notLoaded": "Impossible de charger votre contrat.",
+      "noneText": "La direction n'a pas encore enregistré votre contrat.",
+      "tab": "Contrat"
+    }
+  },
+  "noEmployeeFound": "Aucun employé ne correspond.",
+  "problems": {
+    "employee": "Choisissez un employé.",
+    "baseSalary": "Indiquez le salaire de base.",
+    "hours": "Entre {{min}} et {{max}} heures.",
+    "threeDecimals": "Un montant a trois décimales au plus.",
+    "tooLarge": "Ce montant est trop grand.",
+    "endBeforeStart": "La date de fin ne peut pas être avant la date de début."
+  },
+  "employeesNotLoaded": "Impossible de charger les employés.",
+  "start": "Début",
+  "end": "Fin"
+}

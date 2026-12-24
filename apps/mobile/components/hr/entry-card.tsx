@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
@@ -21,7 +22,7 @@ interface EntryCardProps {
   /** What the entry is, for a screen reader: said after the name of each action. */
   name: string;
   actions?: EntryAction[];
-  /** What to know before acting. */
+  /** What people wrote about it, and what to know before acting. */
   children?: ReactNode;
 }
 
@@ -65,11 +66,12 @@ export function EntryCard({ title, status, lines, name, actions = [], children }
 }
 
 function CardAction({ label, isDestructive, name, onPress }: EntryAction & { name: string }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label} : ${name}`}
+      accessibilityLabel={t('common.labelled', { label, value: name })}
       hitSlop={8}
     >
       <Text
