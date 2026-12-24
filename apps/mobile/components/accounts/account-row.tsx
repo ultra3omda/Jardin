@@ -72,8 +72,9 @@ function useAccountChange(kind: DirectoryKind, id: string) {
     mutationFn: (isActive: boolean) => setAccountActive(kind, id, isActive),
     onSuccess: () =>
       Promise.all(
-        // The timetables say whose account is closed, the staff file whose contracts stopped.
-        [DIRECTORY_KEY(kind), ['classes'], HR_KEY].map((queryKey) =>
+        // The timetables and the file of a child say whose account is closed, the staff file
+        // whose contracts stopped.
+        [DIRECTORY_KEY(kind), ['classes'], ['parent-relations'], HR_KEY].map((queryKey) =>
           qc.invalidateQueries({ queryKey }),
         ),
       ),
