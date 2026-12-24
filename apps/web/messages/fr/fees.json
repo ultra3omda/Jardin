@@ -106,7 +106,7 @@
     "action": "Retirer le frais",
     "question": "Retirer « {fee} » à {name} ?",
     "text": "Les échéances sont annulées : la famille ne doit plus rien pour ce frais.",
-    "invoicedText": "La famille a une facture pour ce frais : elle est annulée aussi, et les parents en sont informés. Si elle contient d'autres frais, il faudra les facturer de nouveau.",
+    "invoicedText": "La famille a une facture pour ce frais : elle est annulée aussi, et les parents sont prévenus. Si elle contient d'autres frais, il faudra les facturer de nouveau.",
     "withInvoice": "Annuler la facture et retirer le frais",
     "paidText": "La famille a déjà payé {amount} : ce frais ne peut plus être retiré. Modifiez plutôt son montant.",
     "done": "Frais retiré.",

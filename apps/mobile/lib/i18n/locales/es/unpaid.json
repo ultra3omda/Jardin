@@ -1,8 +1,8 @@
 {
   "onlySchool": "Solo la dirección puede ver los impagos.",
   "notLoaded": "No se han podido cargar los impagos.",
-  "none": "No hay impagos",
-  "noneText": "Ningún plazo está vencido.",
+  "none": "Ningún plazo vencido",
+  "noneText": "Todos los plazos de cuotas vencidos hasta hoy están pagados. Las demás facturas están en «Finanzas».",
   "summary": "{{count}} plazo, {{amount}} por cobrar",
   "summary_plural": "{{count}} plazos, {{amount}} por cobrar",
   "invoice": "Facturar",

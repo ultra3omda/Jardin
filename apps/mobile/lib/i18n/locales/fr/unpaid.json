@@ -1,8 +1,8 @@
 {
   "onlySchool": "Seule la direction peut voir les impayés.",
   "notLoaded": "Impossible de charger les impayés.",
-  "none": "Aucun impayé",
-  "noneText": "Aucune échéance n'est en retard.",
+  "none": "Aucune échéance en retard",
+  "noneText": "Toutes les échéances de frais dues à ce jour sont réglées. Les autres factures se suivent dans « Finances ».",
   "summary": "{{count}} échéance, {{amount}} à encaisser",
   "summary_plural": "{{count}} échéances, {{amount}} à encaisser",
   "invoice": "Facturer",

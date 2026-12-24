@@ -55,7 +55,7 @@ it('adds what is left to pay for all the children, a part-paid invoice for its r
   });
 
   expect(screen.texts()).toEqual(
-    expect.arrayContaining(['Solde à régler', inFrench(300.1), `En retard : ${inFrench(0.2)}`]),
+    expect.arrayContaining(['Reste à payer', inFrench(300.1), `En retard : ${inFrench(0.2)}`]),
   );
   expect(screen.shows(`Reste à payer : ${inFrench(299.9)}`)).toBe(true);
   expect(screen.shows(`${inFrench(600.1)} payés sur ${inFrench(900)}`)).toBe(true);
@@ -86,7 +86,7 @@ it('asks for nothing once everything is paid', async () => {
     [MINE]: () => listOf(invoiceOf('i1', { status: 'PAID', paidAmount: 150, balance: 0 })),
   });
 
-  expect(screen.shows('Solde à régler')).toBe(false);
+  expect(screen.shows('Reste à payer')).toBe(false);
   expect(screen.shows("réglez auprès de l'établissement")).toBe(false);
   expect(screen.shows('Payée')).toBe(true);
 });

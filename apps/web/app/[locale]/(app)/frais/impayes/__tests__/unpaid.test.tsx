@@ -6,6 +6,7 @@ import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { MOST_UNPAID, type Reminders, type UnpaidInstalment } from '@/lib/api/fees';
+import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import UnpaidPage from '../page';
@@ -122,14 +123,14 @@ describe('What families still owe', () => {
 
   it('shows everything again when nothing matches', async () => {
     const { sent, user } = open(() => []);
-    await screen.findByText('Aucun impayé');
+    await screen.findByText('Aucune échéance en retard');
 
     await user.selectOptions(await screen.findByLabelText('Classe'), 'c1');
     expect(await screen.findByText('Rien ne correspond à ce choix.')).toBeInTheDocument();
     expect(asked(sent)).toEqual({ when: 'late', classId: 'c1' });
     await user.click(screen.getByRole('button', { name: 'Tout afficher' }));
 
-    expect(await screen.findByText('Aucun impayé')).toBeInTheDocument();
+    expect(await screen.findByText('Aucune échéance en retard')).toBeInTheDocument();
     expect(screen.getByLabelText('Classe')).toHaveValue('');
     expect(asked(sent)).toEqual({ when: 'late' });
   });
@@ -137,8 +138,16 @@ describe('What families still owe', () => {
   it('says that nobody is late', async () => {
     open(() => []);
 
-    expect(await screen.findByText('Aucun impayé')).toBeInTheDocument();
-    expect(screen.getByText("Aucune échéance n'est en retard.")).toBeInTheDocument();
+    expect(await screen.findByText('Aucune échéance en retard')).toBeInTheDocument();
+    expect(
+      screen.getByText('Toutes les échéances de frais dues à ce jour sont réglées.'),
+    ).toBeInTheDocument();
+  });
+
+  // An invoice made by hand is late too, and is not in this list.
+  it.each(LOCALES)('says where the other invoices are, by the name of the menu: %s', (locale) => {
+    const { shell, unpaid } = MESSAGES[locale];
+    expect(unpaid.intro).toContain(shell.pages.billing);
   });
 
   it('says that there are more than it can show', async () => {
@@ -291,7 +300,7 @@ describe('Parents to remind', () => {
       "Aucun rappel n'est parti.",
       "1 élève : plus rien n'est en retard.",
     ]);
-    expect(screen.getByText('Aucun impayé')).toBeInTheDocument();
+    expect(screen.getByText('Aucune échéance en retard')).toBeInTheDocument();
   });
 
   it('are not reminded when the API does not answer: the question stays', async () => {

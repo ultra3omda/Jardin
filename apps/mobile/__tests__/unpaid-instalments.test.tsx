@@ -151,7 +151,9 @@ describe('what families owe and is late', () => {
   it('is not said of a school where nothing is late', async () => {
     const screen = await open({ [UNPAID]: () => json(200, []) });
 
-    expect(screen.shows("Aucune échéance n'est en retard.")).toBe(true);
+    expect(screen.shows('Aucune échéance en retard')).toBe(true);
+    // An invoice made by hand is late too, and is not in this list.
+    expect(screen.shows('Les autres factures se suivent dans « Finances ».')).toBe(true);
     expect(boxes(screen)).toEqual([]);
   });
 
@@ -340,7 +342,7 @@ describe('the page of what is late, in Arabic', () => {
   });
 
   it('says that nothing is late', async () => {
-    expectArabic(await openInArabic(withNothing(ARABIC_ROUTES)), 'لا يوجد أي قسط متأخر.');
+    expectArabic(await openInArabic(withNothing(ARABIC_ROUTES)), 'لا يوجد قسط متأخر', '«المالية»');
   });
 
   it('says that it did not load, and offers to try again', async () => {

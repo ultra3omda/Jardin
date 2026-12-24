@@ -1,8 +1,8 @@
 {
   "onlySchool": "Only the school management can see the unpaid instalments.",
   "notLoaded": "The unpaid instalments could not be loaded.",
-  "none": "Nothing unpaid",
-  "noneText": "No instalment is overdue.",
+  "none": "No overdue instalment",
+  "noneText": "Every fee instalment due so far is paid. The other invoices are in “Finance”.",
   "summary": "{{count}} instalment, {{amount}} to collect",
   "summary_plural": "{{count}} instalments, {{amount}} to collect",
   "invoice": "Invoice",

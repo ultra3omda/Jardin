@@ -59,7 +59,7 @@
   },
   "toPay": {
     "title": "Pendiente",
-    "left": "Pendiente de pago",
+    "left": "Por pagar",
     "invoices": "{{count}} factura por pagar",
     "invoices_plural": "{{count}} facturas por pagar",
     "late": "{{count}} factura vencida",
