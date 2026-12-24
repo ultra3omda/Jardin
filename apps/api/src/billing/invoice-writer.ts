@@ -35,7 +35,10 @@ export async function createInvoice(
   invoice: NewInvoice,
 ): Promise<InvoiceWithDetail> {
   if (invoice.lines.length === 0) {
-    throw new BadRequestException({ code: 'INVOICE_ITEMS_REQUIRED' });
+    throw new BadRequestException({
+      code: 'INVOICE_ITEMS_REQUIRED',
+      message: 'Ajoutez au moins une ligne à la facture.',
+    });
   }
   const items = invoice.lines.map((line) => {
     const unitPrice = new Prisma.Decimal(line.unitPrice).toDecimalPlaces(MILLIMES);

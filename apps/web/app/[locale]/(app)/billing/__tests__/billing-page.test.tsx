@@ -88,7 +88,7 @@ describe('the invoices of a school', () => {
         from: '2026-10-01',
         to: '2026-10-31',
         page: '1',
-        limit: '25',
+        pageSize: '25',
       }),
     );
   });
@@ -105,7 +105,7 @@ describe('the invoices of a school', () => {
     const requested = open({}, { status: 'LATE' });
     await rows();
 
-    expect(lastSearch(requested)).toEqual({ page: '1', limit: '25' });
+    expect(lastSearch(requested)).toEqual({ page: '1', pageSize: '25' });
   });
 
   it('are all counted, and the ones of the next page are one press away', async () => {
@@ -151,7 +151,7 @@ describe('the invoices of a school', () => {
     expect(await screen.findByText('Rien ne correspond à ce choix.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
 
-    await waitFor(() => expect(lastSearch(requested)).toEqual({ page: '1', limit: '25' }));
+    await waitFor(() => expect(lastSearch(requested)).toEqual({ page: '1', pageSize: '25' }));
     expect(await screen.findByText('Aucune facture')).toBeInTheDocument();
   });
 

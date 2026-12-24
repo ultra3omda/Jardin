@@ -112,7 +112,7 @@ describe('BillingService', () => {
       prisma.invoice.findMany.mockResolvedValueOnce([inv]);
       prisma.invoice.count.mockResolvedValueOnce(1);
 
-      const result = await service.findAll(TENANT_A, { page: 1, limit: 20 });
+      const result = await service.findAll(TENANT_A, { page: 1, pageSize: 20 });
 
       expect(result.total).toBe(1);
       expect(result.items[0].tenantId).toBe(TENANT_A);
@@ -143,10 +143,10 @@ describe('BillingService', () => {
       prisma.invoice.findMany.mockResolvedValueOnce([]);
       prisma.invoice.count.mockResolvedValueOnce(50);
 
-      const result = await service.findAll(TENANT_A, { page: 3, limit: 10 });
+      const result = await service.findAll(TENANT_A, { page: 3, pageSize: 10 });
 
       expect(result.page).toBe(3);
-      expect(result.limit).toBe(10);
+      expect(result.pageSize).toBe(10);
       expect(result.total).toBe(50);
     });
   });

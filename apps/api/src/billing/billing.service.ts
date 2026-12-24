@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 import { todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { childrenOf } from '../students/student-visibility';
 import { schoolFigures } from './invoice-figures';
+import { invoiceNotFound } from './invoice-lock';
 import { invoicesMatching } from './invoice-queries';
 import { INVOICE_DETAIL, toInvoiceDetail, toInvoiceResponse } from './invoice-response';
 
@@ -25,7 +26,7 @@ export class BillingService {
 
   /** The invoices of the children of a parent. */
   async myInvoices(user: AuthenticatedUser): Promise<ListInvoicesResponseDto> {
-    if (!user.tenantId) return { items: [], total: 0, page: 1, limit: 0 };
+    if (!user.tenantId) return { items: [], total: 0, page: 1, pageSize: 0 };
     const invoices = await this.prisma.invoice.findMany({
       where: { tenantId: user.tenantId, student: childrenOf(user.id) },
       include: INVOICE_DETAIL,
@@ -36,12 +37,12 @@ export class BillingService {
       items: invoices.map((invoice) => toInvoiceResponse(invoice, today)),
       total: invoices.length,
       page: 1,
-      limit: invoices.length,
+      pageSize: invoices.length,
     };
   }
 
   async findAll(tenantId: string, query: InvoiceQueryDto): Promise<ListInvoicesResponseDto> {
-    const { page = 1, limit = DEFAULT_PAGE_SIZE } = query;
+    const { page = 1, pageSize = DEFAULT_PAGE_SIZE } = query;
     const today = await todayAt(this.prisma, tenantId);
     const where = invoicesMatching(tenantId, query, today);
     const [invoices, total] = await Promise.all([
@@ -49,8 +50,8 @@ export class BillingService {
         where,
         include: INVOICE_DETAIL,
         orderBy: [{ createdAt: 'desc' }, { number: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
       this.prisma.invoice.count({ where }),
     ]);
@@ -58,7 +59,7 @@ export class BillingService {
       items: invoices.map((invoice) => toInvoiceResponse(invoice, today)),
       total,
       page,
-      limit,
+      pageSize,
     };
   }
 
@@ -67,7 +68,7 @@ export class BillingService {
       where: { id, tenantId },
       include: INVOICE_DETAIL,
     });
-    if (!invoice) throw new NotFoundException({ code: 'INVOICE_NOT_FOUND' });
+    if (!invoice) throw invoiceNotFound();
     return toInvoiceDetail(this.prisma, invoice, await todayAt(this.prisma, tenantId));
   }
 

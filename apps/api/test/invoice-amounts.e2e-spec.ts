@@ -189,10 +189,10 @@ describe('What is owed on invoices (e2e)', () => {
         await addInvoice(harness, school, { title: day, createdAt: new Date(day), dueOn });
       }
 
-      const first = await read('invoices?page=1&limit=2');
-      const second = await read('invoices?page=2&limit=2');
+      const first = await read('invoices?page=1&pageSize=2');
+      const second = await read('invoices?page=2&pageSize=2');
 
-      expect(first).toMatchObject({ total: 3, page: 1, limit: 2 });
+      expect(first).toMatchObject({ total: 3, page: 1, pageSize: 2 });
       expect(first.items.map(({ title }: Row) => title)).toEqual(['2026-10-03', '2026-10-02']);
       expect(second.items.map(({ title }: Row) => title)).toEqual(['2026-10-01']);
     });

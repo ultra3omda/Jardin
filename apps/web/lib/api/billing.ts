@@ -117,7 +117,7 @@ export const listInvoices = (
   token: string,
   { page, pageSize, search, ...filters }: InvoiceFilters & PageRequest,
 ): Promise<Page<Invoice>> =>
-  apiGet(withQuery(INVOICES, { ...filters, search, page, limit: pageSize }), token);
+  apiGet(withQuery(INVOICES, { ...filters, search, page, pageSize }), token);
 
 /** The invoices of the children of a parent. */
 export const useMyInvoices = () =>

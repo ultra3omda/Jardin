@@ -188,7 +188,12 @@ export class PaymentsService {
       });
     }
     const amount = plan.price.mul(studentCount);
-    if (amount.lte(0)) throw new BadRequestException({ code: 'INVALID_AMOUNT' });
+    if (amount.lte(0)) {
+      throw new BadRequestException({
+        code: 'INVALID_AMOUNT',
+        message: "Cette formule n'a pas de prix : elle ne peut pas être payée.",
+      });
+    }
     return { plan, studentCount, amount };
   }
 

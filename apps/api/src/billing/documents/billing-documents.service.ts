@@ -6,6 +6,7 @@ import type { AuthenticatedUser } from '../../auth/decorators/current-user.decor
 import { loadReactPdf } from '../../common/pdf/react-pdf';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { childrenOf } from '../../students/student-visibility';
+import { invoiceNotFound } from '../invoice-lock';
 import { INVOICE_DETAIL } from '../invoice-response';
 import { buildInvoiceDocument } from '../templates/invoice-document';
 import { buildReceiptDocument } from '../templates/receipt-document';
@@ -81,12 +82,7 @@ export class BillingDocumentsService {
       where: { id, tenantId },
       include: ON_PAPER,
     });
-    if (!invoice) {
-      throw new NotFoundException({
-        code: 'INVOICE_NOT_FOUND',
-        message: 'Cette facture est introuvable.',
-      });
-    }
+    if (!invoice) throw invoiceNotFound();
     if (user.role === UserRole.PARENT && !(await this.isForChildOf(user.id, tenantId, id))) {
       throw new ForbiddenException({
         code: 'NOT_YOUR_INVOICE',

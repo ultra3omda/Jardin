@@ -90,7 +90,7 @@ describe('the payments a direction waits for', () => {
 
     expect(await screen.findByRole('button', { name: /^Encaisser/ })).toBeInTheDocument();
     expect(screen.getByLabelText('Statut')).toHaveValue('UNPAID');
-    expect(requested).toContain('/api/billing/invoices?status=UNPAID&page=1&limit=25');
+    expect(requested).toContain('/api/billing/invoices?status=UNPAID&page=1&pageSize=25');
     expect(requested).not.toContain(MINE);
   });
 

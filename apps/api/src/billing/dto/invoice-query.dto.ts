@@ -74,5 +74,5 @@ export class InvoiceQueryDto {
   @Min(1)
   @Max(100)
   @Type(() => Number)
-  limit?: number;
+  pageSize?: number;
 }

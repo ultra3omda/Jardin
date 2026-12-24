@@ -75,7 +75,7 @@ export const pageOf = (items: unknown[], total = items.length) => ({
   items,
   total,
   page: 1,
-  limit: 25,
+  pageSize: 25,
 });
 
 export const totals = (overrides: object = {}) => ({

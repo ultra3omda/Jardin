@@ -62,7 +62,7 @@ export class ListInvoicesResponseDto {
   @ApiProperty()
   page!: number;
   @ApiProperty()
-  limit!: number;
+  pageSize!: number;
 }
 
 export class BillingDashboardStatsDto {
