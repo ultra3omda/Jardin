@@ -1,3 +1,4 @@
+import { matchesSearch } from '@ecole-saas/shared';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { UserRole, type Prisma, type Student } from '@prisma/client';
@@ -56,7 +57,7 @@ export class ActivitiesService {
     const where: Prisma.ActivityWhereInput = {
       tenantId,
       deletedAt: null,
-      ...(search ? { name: { contains: search.trim(), mode: 'insensitive' } } : {}),
+      ...(search?.trim() ? { id: { in: await this.called(tenantId, search) } } : {}),
       ...(children ? { OR: concerning(children) } : {}),
     };
     const [rows, total] = await Promise.all([
@@ -81,6 +82,15 @@ export class ActivitiesService {
       ),
       total,
     };
+  }
+
+  /** Matched here rather than in SQL, which does not see through accents: « eveil » finds « Éveil ». */
+  private async called(tenantId: string, search: string): Promise<string[]> {
+    const activities = await this.prisma.activity.findMany({
+      where: { tenantId, deletedAt: null },
+      select: { id: true, name: true },
+    });
+    return activities.filter(({ name }) => matchesSearch(name, search.trim())).map(({ id }) => id);
   }
 
   async create(dto: CreateActivityDto, user: AuthenticatedUser): Promise<ActivityResponseDto> {
