@@ -23,7 +23,9 @@
     "commas": "افصل بينها بفواصل، {max} على الأكثر.",
     "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك.",
     "chooseAtMost": "اختر {max} على الأكثر.",
-    "attach": "أرفق وثيقة."
+    "attach": "أرفق وثيقة.",
+    "schoolCode": "اكتب حروفًا لاتينية صغيرة وأرقامًا وشُرطًا فقط.",
+    "otherPassword": "كلمتا المرور مختلفتان."
   },
   "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
   "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
@@ -86,5 +88,14 @@
     "TEACHER": "{schoolType, select, kindergarten {منشّط} other {معلّم}}",
     "STAFF": "موظّف",
     "SCHOOL_ADMIN": "الإدارة"
+  },
+  "schoolName": "اسم المؤسسة",
+  "schoolCode": "رمز المؤسسة",
+  "schoolCodeHint": "يظهر في عنوان تسجيل الدخول ويُكتب في تطبيق الهاتف. حروف لاتينية صغيرة وأرقام وشُرط فقط.",
+  "schoolType": "نوع المؤسسة",
+  "schoolTypes": {
+    "KINDERGARTEN": "روضة أطفال",
+    "PRIMARY_SCHOOL": "مدرسة ابتدائية",
+    "MIXED": "روضة أطفال ومدرسة ابتدائية"
   }
 }

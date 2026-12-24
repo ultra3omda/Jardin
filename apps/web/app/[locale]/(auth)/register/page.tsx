@@ -1,15 +1,15 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ApiError } from '@/lib/api/client';
 import { apiFailure } from '@/lib/api/error-message';
 import { lookupInvite, type InviteLookup } from '@/lib/api/invites';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 
+import { WaitingCard } from '../_components/waiting-card';
 import {
   NoInviteCard,
   UncheckedInviteCard,
@@ -50,11 +50,11 @@ function InvitedRegistration({ inviteToken }: { inviteToken: string }) {
   if (error) {
     return <UncheckedInviteCard reason={errorMessage(error)} onRetry={() => void lookUp()} />;
   }
-  if (!invitation) return <CheckingInviteCard />;
+  if (!invitation) return <CheckingInvite />;
   return <RegisterForm inviteToken={inviteToken} invitation={invitation} />;
 }
 
-function RegisterPageContent() {
+function Registration() {
   const inviteToken = useSearchParams().get('token') ?? '';
   if (inviteToken.length < TOKEN_LENGTH.min || inviteToken.length > TOKEN_LENGTH.max) {
     return <NoInviteCard />;
@@ -62,29 +62,17 @@ function RegisterPageContent() {
   return <InvitedRegistration inviteToken={inviteToken} />;
 }
 
-function CheckingInviteCard() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">Chargement…</CardTitle>
-        <CardDescription>Vérification de votre invitation.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Patientez un instant…
-        </div>
-      </CardContent>
-    </Card>
-  );
+function CheckingInvite() {
+  const t = useTranslations('auth');
+  return <WaitingCard>{t('invited.checking')}</WaitingCard>;
 }
 
 export default function RegisterPage() {
-  // useSearchParams requires a Suspense boundary in Next.js 14 App Router
-  // so the page can render statically at build time.
+  const t = useTranslations('common');
+
   return (
-    <Suspense fallback={<CheckingInviteCard />}>
-      <RegisterPageContent />
+    <Suspense fallback={<WaitingCard>{t('loading')}</WaitingCard>}>
+      <Registration />
     </Suspense>
   );
 }

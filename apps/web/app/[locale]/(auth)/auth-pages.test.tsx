@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -13,7 +13,7 @@ import LoginPage from './login/page';
 import RegisterPage from './register/page';
 import ResetPasswordPage from './reset-password/page';
 import TenantLoginPage from './t/[slug]/login/page';
-import TenantNotFound from './t/[slug]/not-found';
+import UnknownSchool from './t/not-found';
 import VerifyEmailPage from './verify-email/page';
 
 const push = vi.fn();
@@ -26,6 +26,12 @@ vi.mock('@/i18n/routing', () => ({
 vi.mock('next/navigation', async (original) => ({
   ...(await original<typeof import('next/navigation')>()),
   useSearchParams: () => new URLSearchParams(query),
+}));
+
+// What the server does for the pages of the site: the texts are already around each test.
+vi.mock('next-intl/server', () => ({ setRequestLocale: () => {} }));
+vi.mock('@/components/i18n/page-texts', () => ({
+  PageTexts: ({ children }: { children: ReactNode }) => children,
 }));
 
 const TOKEN = 'token=0123456789abcdefghij';
@@ -50,7 +56,7 @@ const fill = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 async function signIn(): Promise<void> {
-  fill('Email', 'direction@ecole.example');
+  fill('E-mail', 'direction@ecole.example');
   fill('Mot de passe', 'Secret-123');
   await click('Se connecter');
 }
@@ -71,7 +77,7 @@ describe('every page around the sign-in', () => {
   const inFrame = (Page: ComponentType) =>
     function FramedPage() {
       return (
-        <AuthLayout>
+        <AuthLayout params={{ locale: 'fr' }}>
           <Page />
         </AuthLayout>
       );
@@ -81,9 +87,9 @@ describe('every page around the sign-in', () => {
     [LoginPage, '', 'Bienvenue'],
     [ForgotPasswordPage, '', 'Mot de passe oublié'],
     [RegisterPage, '', 'Inscription sur invitation'],
-    [ResetPasswordPage, '', 'Lien invalide'],
+    [ResetPasswordPage, '', 'Lien incomplet'],
     [ResetPasswordPage, TOKEN, 'Nouveau mot de passe'],
-    [TenantNotFound, '', 'École introuvable'],
+    [UnknownSchool, '', 'Établissement introuvable'],
   ])('has the title of its form as only main title: %o %s', (Page, search, title) => {
     show(inFrame(Page), search);
     const titles = screen.getAllByRole('heading', { level: 1 });
@@ -150,12 +156,12 @@ describe('the login page', () => {
 
     await click('Se connecter');
 
-    const email = screen.getByLabelText('Email');
+    const email = screen.getByLabelText('E-mail');
     expect(email).toBeInvalid();
-    expect(email).toHaveAccessibleDescription('Adresse email invalide');
+    expect(email).toHaveAccessibleDescription('Ce champ est obligatoire.');
     expect(email).toHaveFocus();
     expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
-      'Mot de passe requis',
+      'Ce champ est obligatoire.',
     );
   });
 
@@ -178,25 +184,34 @@ describe('the login page', () => {
     await signIn();
 
     const alert = within(screen.getByRole('alert'));
-    expect(alert.getByRole('link', { name: 'Choisir un nouveau mot de passe' })).toHaveAttribute(
+    expect(alert.getByRole('link', { name: 'Choisissez un nouveau mot de passe' })).toHaveAttribute(
       'href',
       '/forgot-password',
     );
   });
 
   it('keeps asking for the school once it is needed', async () => {
-    const body = { code: 'TENANT_SLUG_REQUIRED', availableTenantSlugs: ['jasmin', 'olivier'] };
+    const availableTenants = [
+      { slug: 'jasmin', name: 'École Les Jasmins' },
+      { slug: 'olivier', name: 'Jardin des Oliviers' },
+    ];
+    const body = { code: 'TENANT_SLUG_REQUIRED', availableTenants };
     server.mockResolvedValueOnce(answer(400, body));
     server.mockResolvedValueOnce(answer(401, { message: 'Invalid credentials' }));
     show(LoginPage);
 
     await signIn();
-    expect(screen.getByRole('alert')).toHaveTextContent('jasmin');
-    fill(/établissement/, 'jasmin');
+    const choices = within(screen.getByLabelText('Établissement')).getAllByRole('option');
+    expect(choices.map(({ textContent }) => textContent)).toEqual([
+      'Sélectionner…',
+      'École Les Jasmins',
+      'Jardin des Oliviers',
+    ]);
+    fill('Établissement', 'jasmin');
     await signIn();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
-    expect(screen.getByLabelText(/établissement/)).toHaveValue('jasmin');
+    expect(screen.getByLabelText('Établissement')).toHaveValue('jasmin');
   });
 });
 
@@ -204,11 +219,11 @@ describe('the page for a forgotten password', () => {
   it('moves to the result once the link is sent, and does not guess how long it lasts', async () => {
     server.mockResolvedValue(answer(204));
     show(ForgotPasswordPage);
-    fill('Email', 'direction@ecole.example');
+    fill('E-mail', 'direction@ecole.example');
 
     await click('Envoyer le lien');
 
-    expect(await screen.findByRole('heading', { name: 'Email envoyé' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'E-mail envoyé' })).toHaveFocus();
     expect(document.body).not.toHaveTextContent('24 heures');
   });
 });
@@ -216,8 +231,8 @@ describe('the page for a forgotten password', () => {
 describe('the page to choose a new password', () => {
   async function choose(): Promise<void> {
     fill('Nouveau mot de passe', 'Un-mot-de-passe-1');
-    fill('Confirmer le mot de passe', 'Un-mot-de-passe-1');
-    await click('Définir le nouveau mot de passe');
+    fill('Confirmez le mot de passe', 'Un-mot-de-passe-1');
+    await click('Enregistrer le mot de passe');
   }
 
   it('leads to the login page, which confirms the change', async () => {
@@ -249,7 +264,7 @@ describe('the page that confirms an address', () => {
     server.mockResolvedValue(answer(204));
     show(VerifyEmailPage, TOKEN);
 
-    expect(await screen.findByRole('heading', { name: 'Email confirmé' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Adresse confirmée' })).toHaveFocus();
     expect(server).toHaveBeenCalledTimes(1);
   });
 
@@ -257,9 +272,9 @@ describe('the page that confirms an address', () => {
     server.mockResolvedValue(answer(400, { code: 'EMAIL_VERIFICATION_TOKEN_EXPIRED' }));
     show(VerifyEmailPage, TOKEN);
 
-    expect(await screen.findByRole('heading', { name: 'Vérification impossible' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Adresse non confirmée' })).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('Ce lien de confirmation a expiré.');
-    expect(link('Choisir un nouveau mot de passe')).toHaveAttribute('href', '/forgot-password');
+    expect(link('Choisissez un nouveau mot de passe')).toHaveAttribute('href', '/forgot-password');
     expect(document.body).not.toHaveTextContent('profil');
   });
 
@@ -270,6 +285,6 @@ describe('the page that confirms an address', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('heading', { name: 'Email confirmé' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Adresse confirmée' })).toBeInTheDocument();
   });
 });

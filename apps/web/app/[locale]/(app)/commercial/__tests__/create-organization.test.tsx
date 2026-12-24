@@ -116,7 +116,7 @@ describe('Registering a school that has signed', () => {
     await user.click(submit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Cet identifiant est déjà utilisé. Choisissez-en un autre.',
+      'Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.',
     );
     expect(sent).toHaveLength(1);
   });

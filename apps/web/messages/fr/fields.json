@@ -23,7 +23,9 @@
     "commas": "Séparez-les par des virgules, {max} au plus.",
     "otherYear": "Cette date n'est pas dans l'année {year} : créez plutôt une nouvelle période.",
     "chooseAtMost": "Choisissez-en {max} au plus.",
-    "attach": "Joignez un document."
+    "attach": "Joignez un document.",
+    "schoolCode": "Écrivez des lettres minuscules sans accent, des chiffres et des tirets.",
+    "otherPassword": "Les deux mots de passe sont différents."
   },
   "students": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
   "searchStudent": "{schoolType, select, kindergarten {Rechercher un enfant} other {Rechercher un élève}}",
@@ -86,5 +88,14 @@
     "TEACHER": "{schoolType, select, kindergarten {Animateur} other {Enseignant}}",
     "STAFF": "Personnel",
     "SCHOOL_ADMIN": "Direction"
+  },
+  "schoolName": "Nom de l'établissement",
+  "schoolCode": "Code de l'établissement",
+  "schoolCodeHint": "Il figure dans l'adresse de connexion et se tape dans l'application mobile. Des lettres minuscules sans accent, des chiffres et des tirets.",
+  "schoolType": "Type d'établissement",
+  "schoolTypes": {
+    "KINDERGARTEN": "Jardin d'enfants",
+    "PRIMARY_SCHOOL": "École primaire",
+    "MIXED": "Jardin d'enfants et école primaire"
   }
 }

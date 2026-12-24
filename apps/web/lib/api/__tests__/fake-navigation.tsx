@@ -18,8 +18,7 @@ export function Link({
   );
 }
 
-const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
-
 /** Always the same router, so that a test can read where a screen went. */
+export const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 export const useRouter = () => router;
 export const usePathname = () => '/';

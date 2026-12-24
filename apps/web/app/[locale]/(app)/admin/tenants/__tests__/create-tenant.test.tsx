@@ -115,7 +115,7 @@ describe('Creating a school', () => {
     await createSchool(() => refuseWith(409, 'SLUG_TAKEN', 'Le slug "oliviers" est déjà utilisé.'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Cet identifiant est déjà utilisé. Choisissez-en un autre.',
+      'Ce code est déjà utilisé par un autre établissement. Choisissez-en un autre.',
     );
     expect(screen.getByLabelText(/Nom de l'école/)).toHaveValue('École des Oliviers');
   });

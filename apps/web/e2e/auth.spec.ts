@@ -19,17 +19,13 @@ import { expect, test } from '@playwright/test';
  */
 
 test.describe('Auth UI smoke', () => {
-  test('GET /register without a token shows the invite-only landing card', async ({
-    page,
-  }) => {
+  test('GET /register without a token shows the invite-only landing card', async ({ page }) => {
     // V1.5 (Q4=B): /register is invite-only. Without ?token=… the page
     // renders the NoInviteCard instead of the form.
     await page.goto('/register');
 
-    await expect(
-      page.getByRole('heading', { name: 'Inscription sur invitation' }),
-    ).toBeVisible();
-    await expect(page.getByText(/uniquement sur invitation/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Inscription sur invitation' })).toBeVisible();
+    await expect(page.getByText('Un établissement rejoint Klasso sur invitation.')).toBeVisible();
     // The card leads prospects to the demo form, or to the support address.
     await expect(page.getByRole('link', { name: 'Demander une démo' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'support@klasso.tn' })).toBeVisible();
@@ -37,15 +33,13 @@ test.describe('Auth UI smoke', () => {
     await expect(page.getByRole('link', { name: /Retour à la connexion/i })).toBeVisible();
 
     // The actual create-account form must NOT be reachable from this state.
-    await expect(
-      page.getByRole('heading', { name: 'Créer un établissement' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Créer un établissement' })).toHaveCount(0);
   });
 
   test('shows an error on bad credentials', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(`unknown-${Date.now()}@test.example`);
-    await page.getByLabel('Mot de passe').fill('something-wrong');
+    await page.getByLabel('E-mail').fill(`unknown-${Date.now()}@test.example`);
+    await page.getByLabel('Mot de passe', { exact: true }).fill('something-wrong');
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
     // The error message text may evolve; we just assert SOMETHING resembling
@@ -63,7 +57,7 @@ test.describe('Auth UI smoke', () => {
     // V1.5 — make sure the new entry point is reachable + has a working email field.
     await page.goto('/forgot-password');
     await expect(page.getByRole('heading', { name: /Mot de passe oublié/i })).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByLabel('E-mail')).toBeVisible();
     await expect(page.getByRole('button', { name: /Envoyer le lien/i })).toBeVisible();
   });
 });

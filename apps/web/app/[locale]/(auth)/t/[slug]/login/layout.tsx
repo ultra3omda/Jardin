@@ -1,3 +1,2 @@
-/** The login of a school is the same page, see `page.tsx`: it needs the same texts. */
-import LoginLayout from '@/app/[locale]/(auth)/login/layout';
-export default LoginLayout;
+/** The sign-in of a school needs the same texts as the one that every school shares. */
+export { default } from '@/app/[locale]/(auth)/login/layout';

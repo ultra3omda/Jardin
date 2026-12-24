@@ -158,6 +158,13 @@ describe('Signing in (e2e)', () => {
       expect(asked.status).toBe(400);
       expect(asked.body.code).toBe('TENANT_SLUG_REQUIRED');
       expect([...asked.body.availableTenantSlugs].sort()).toEqual([slugs[0], slugs[2]].sort());
+      // Their names too: nobody recognises their school by its code.
+      const schools = await harness.prisma.tenant.findMany({
+        where: { slug: { in: [slugs[0]!, slugs[2]!] } },
+        select: { slug: true, name: true },
+      });
+      expect(asked.body.availableTenants).toHaveLength(2);
+      expect(asked.body.availableTenants).toEqual(expect.arrayContaining(schools));
 
       const answered = await signIn(email, { tenantSlug: slugs[2] });
       expect(answered.status).toBe(200);

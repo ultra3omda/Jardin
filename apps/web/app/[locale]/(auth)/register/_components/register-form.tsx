@@ -1,14 +1,9 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2 } from 'lucide-react';
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import { Link, useRouter } from '@/i18n/routing';
 import { ApiError, register } from '@/lib/api/client';
@@ -16,19 +11,53 @@ import type { InviteLookup } from '@/lib/api/invites';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { registerSchema, type RegisterFormValues } from '@/lib/validation/auth.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
-import { ResultTitle } from '../../_components/result-title';
+import { AuthCard } from '../../_components/auth-card';
+import { Refusal } from '../../_components/refusal';
+import { useAuthPath } from '../../_components/school-of-address';
+import { SubmitButton } from '../../_components/submit-button';
 import { AccountFields } from './account-fields';
 import { SchoolFields } from './school-fields';
 
-/** Refusals about the address of the school, shown under its field. */
-const SLUG_REFUSALS = new Set(['TENANT_SLUG_TAKEN', 'SLUG_RESERVED']);
-
-const NEW_SCHOOL: RegisterFormValues['tenant'] = { name: '', slug: '', type: 'KINDERGARTEN' };
+/** Refusals about the code of the school, shown under its field. */
+const CODE_REFUSALS = new Set(['TENANT_SLUG_TAKEN', 'SLUG_RESERVED']);
 
 interface RegisterFormProps {
   inviteToken: string;
   invitation: InviteLookup;
+}
+
+function useRegistration({ inviteToken, invitation }: RegisterFormProps) {
+  const router = useRouter();
+  const setSession = useAuthStore((s) => s.setSession);
+  const errorMessage = useErrorMessage();
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const form = useForm<RegisterFormValues>({
+    resolver: useSchemaResolver(registerSchema),
+    defaultValues: {
+      inviteToken,
+      // The kind of school stays to be chosen: it decides on what Klasso will show.
+      tenant: invitation.bound ? undefined : { name: '', slug: '' },
+      admin: { email: invitation.invitedEmail ?? '', firstName: '', lastName: '', password: '' },
+    },
+  });
+
+  async function send(values: RegisterFormValues) {
+    setRefusal(null);
+    try {
+      setSession(await register(values));
+      router.push('/dashboard');
+    } catch (err) {
+      if (err instanceof ApiError && CODE_REFUSALS.has(err.code ?? '')) {
+        form.setError('tenant.slug', { type: 'manual', message: errorMessage(err) });
+        return;
+      }
+      setRefusal(errorMessage(err));
+    }
+  }
+
+  return { form, refusal, send };
 }
 
 /**
@@ -37,99 +66,62 @@ interface RegisterFormProps {
  * because their school already has that name.
  */
 export function RegisterForm({ inviteToken, invitation }: RegisterFormProps) {
-  const router = useRouter();
-  const setSession = useAuthStore((s) => s.setSession);
-  const errorMessage = useErrorMessage();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const t = useTranslations('auth');
+  const { form, refusal, send } = useRegistration({ inviteToken, invitation });
   const { bound: isJoining, organizationName, invitedEmail } = invitation;
-
-  const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-      inviteToken,
-      tenant: isJoining ? undefined : NEW_SCHOOL,
-      admin: { email: invitedEmail ?? '', firstName: '', lastName: '', password: '' },
-    },
-  });
-
-  async function onSubmit(values: RegisterFormValues) {
-    setServerError(null);
-    try {
-      setSession(await register(values));
-      router.push('/dashboard' as Route);
-    } catch (err) {
-      if (err instanceof ApiError && SLUG_REFUSALS.has(err.code ?? '')) {
-        form.setError('tenant.slug', { type: 'manual', message: errorMessage(err) });
-        return;
-      }
-      setServerError(errorMessage(err));
-    }
-  }
-
   const account = <AccountFields control={form.control} isEmailLocked={invitedEmail !== null} />;
 
   return (
-    <Card>
-      <CardHeader>
-        <ResultTitle>
-          <span className="min-w-0 break-words leading-tight">
-            {isJoining ? `Rejoindre ${organizationName}` : 'Créer un établissement'}
-          </span>
-        </ResultTitle>
-        <CardDescription>
-          {isJoining
-            ? "Votre établissement est déjà prêt sur Klasso. Il ne reste qu'à créer votre compte de direction."
-            : 'Créez le compte de votre école et son premier administrateur.'}
-        </CardDescription>
-      </CardHeader>
+    <AuthCard
+      title={isJoining ? t('join.title', { name: organizationName ?? '' }) : t('create.title')}
+      isResult
+      description={t(isJoining ? 'join.text' : 'create.text')}
+    >
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-6">
-            {serverError && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription>{serverError}</AlertDescription>
-              </Alert>
-            )}
-            {isJoining ? (
-              <div className="space-y-4">{account}</div>
-            ) : (
-              <>
-                <FieldGroup legend="Établissement">
-                  <SchoolFields control={form.control} />
-                </FieldGroup>
-                <FieldGroup legend="Administrateur initial">{account}</FieldGroup>
-              </>
-            )}
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              )}
-              {isJoining ? "Rejoindre l'établissement" : "Créer l'établissement"}
-            </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              Déjà un compte ?{' '}
-              <Link href="/login" className="font-medium text-primary hover:underline">
-                Se connecter
-              </Link>
-            </p>
-          </CardFooter>
+        <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-6">
+          {refusal && <Refusal>{refusal}</Refusal>}
+          {isJoining ? (
+            <div className="space-y-4">{account}</div>
+          ) : (
+            <>
+              <FieldGroup legend={t('create.school')}>
+                <SchoolFields />
+              </FieldGroup>
+              <FieldGroup legend={t('create.account')}>{account}</FieldGroup>
+            </>
+          )}
+          <SubmitButton isSending={form.formState.isSubmitting}>
+            {t(isJoining ? 'join.submit' : 'create.submit')}
+          </SubmitButton>
         </form>
       </Form>
-    </Card>
+      <SignInInstead />
+    </AuthCard>
   );
 }
 
 function FieldGroup({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-4">
-      <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        {legend}
-      </legend>
+      <legend className="font-semibold text-navy-900">{legend}</legend>
       {children}
     </fieldset>
+  );
+}
+
+function SignInInstead() {
+  const t = useTranslations('auth');
+  const authPath = useAuthPath();
+
+  return (
+    <p className="text-center text-sm text-muted-foreground">
+      {t.rich('haveAccount', {
+        link: (chunks) => (
+          <Link href={authPath('login')} className="font-medium text-primary hover:underline">
+            {chunks}
+          </Link>
+        ),
+      })}
+    </p>
   );
 }

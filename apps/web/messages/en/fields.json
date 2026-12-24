@@ -23,7 +23,9 @@
     "commas": "Separate them with commas, {max} at most.",
     "otherYear": "This date is not in the school year {year}: create a new term instead.",
     "chooseAtMost": "Choose {max} at most.",
-    "attach": "Attach a document."
+    "attach": "Attach a document.",
+    "schoolCode": "Use lower-case letters without accents, digits and hyphens.",
+    "otherPassword": "The two passwords are different."
   },
   "students": "{schoolType, select, kindergarten {Children} other {Students}}",
   "searchStudent": "{schoolType, select, kindergarten {Search for a child} other {Search for a student}}",
@@ -86,5 +88,14 @@
     "TEACHER": "{schoolType, select, kindergarten {Educator} other {Teacher}}",
     "STAFF": "Staff",
     "SCHOOL_ADMIN": "School management"
+  },
+  "schoolName": "Name of the school",
+  "schoolCode": "School code",
+  "schoolCodeHint": "It appears in the sign-in address and is typed in the mobile app. Lower-case letters without accents, digits and hyphens.",
+  "schoolType": "Type of school",
+  "schoolTypes": {
+    "KINDERGARTEN": "Kindergarten",
+    "PRIMARY_SCHOOL": "Primary school",
+    "MIXED": "Kindergarten and primary school"
   }
 }

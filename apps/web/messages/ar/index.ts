@@ -4,6 +4,7 @@ import activities from './activities.json';
 import activityJournal from './activityJournal.json';
 import announcements from './announcements.json';
 import appointments from './appointments.json';
+import auth from './auth.json';
 import calendar from './calendar.json';
 import canteen from './canteen.json';
 import children from './children.json';
@@ -42,6 +43,7 @@ const messages = {
   activityJournal,
   announcements,
   appointments,
+  auth,
   calendar,
   canteen,
   children,

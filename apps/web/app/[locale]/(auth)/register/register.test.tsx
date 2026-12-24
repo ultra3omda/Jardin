@@ -95,7 +95,7 @@ describe('the registration page, with an invitation to a school that exists', ()
     expect(await title('Rejoindre École des Oliviers')).toHaveFocus();
     expect(lastRequest()).toEqual({ url: '/api/auth/invites/lookup', body: { token: TOKEN } });
     expect(screen.queryByLabelText(/Nom de l.établissement/)).toBeNull();
-    expect(screen.queryByLabelText('Slug')).toBeNull();
+    expect(screen.queryByLabelText("Code de l'établissement")).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
 
     fill('Prénom', 'Lina');
@@ -124,7 +124,7 @@ describe('the registration page, with an invitation to a school that exists', ()
 
     await title('Rejoindre École des Oliviers');
 
-    const email = screen.getByLabelText('Email');
+    const email = screen.getByLabelText('E-mail');
     expect(email).toHaveValue('lina@ecole.example');
     expect(email).toHaveAttribute('readonly');
     expect(email).toHaveAccessibleDescription(/invitation/);
@@ -150,10 +150,13 @@ describe('the registration page, with an invitation to a school that exists', ()
 });
 
 describe('the registration page, with an invitation to create a school', () => {
+  const CODE = "Code de l'établissement";
+
   async function fillSchool(): Promise<void> {
     await title('Créer un établissement');
     fill(/Nom de l/, 'École des Oliviers');
-    fill('Slug', 'oliviers');
+    fill(CODE, 'oliviers');
+    fill("Type d'établissement", 'PRIMARY_SCHOOL');
     fill('Prénom', 'Lina');
     fill('Nom', 'Ben Ali');
     fill('Mot de passe', PASSWORD);
@@ -164,16 +167,46 @@ describe('the registration page, with an invitation to create a school', () => {
     server.mockResolvedValueOnce(answer(201, SESSION));
     show();
     await fillSchool();
-    expect(screen.getByLabelText('Email')).not.toHaveAttribute('readonly');
-    fill('Email', 'lina@ecole.example');
+    expect(screen.getByLabelText('E-mail')).not.toHaveAttribute('readonly');
+    fill('E-mail', 'lina@ecole.example');
 
     await click("Créer l'établissement");
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
     expect(lastRequest().body).toMatchObject({
-      tenant: { name: 'École des Oliviers', slug: 'oliviers', type: 'KINDERGARTEN' },
+      tenant: { name: 'École des Oliviers', slug: 'oliviers', type: 'PRIMARY_SCHOOL' },
       admin: { email: 'lina@ecole.example' },
     });
+  });
+
+  it('proposes a code made from the name, until somebody writes their own', async () => {
+    server.mockResolvedValueOnce(answer(200, UNBOUND));
+    show();
+    await title('Créer un établissement');
+
+    fill(/Nom de l/, 'École du Sacré-Cœur');
+    expect(screen.getByLabelText(CODE)).toHaveValue('ecole-du-sacre-coeur');
+
+    fill(CODE, 'sacre-coeur');
+    fill(/Nom de l/, 'École privée du Sacré-Cœur');
+    expect(screen.getByLabelText(CODE)).toHaveValue('sacre-coeur');
+  });
+
+  it('lets the direction say which kind of school it is, instead of guessing', async () => {
+    server.mockResolvedValueOnce(answer(200, UNBOUND));
+    show();
+    await fillSchool();
+    fill('E-mail', 'lina@ecole.example');
+    fill("Type d'établissement", '');
+
+    await click("Créer l'établissement");
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText("Type d'établissement")).toHaveAccessibleDescription(
+        'Faites un choix dans la liste.',
+      ),
+    );
+    expect(server).toHaveBeenCalledTimes(1);
   });
 
   it('locks the address of an invitation sent to somebody', async () => {
@@ -182,8 +215,8 @@ describe('the registration page, with an invitation to create a school', () => {
 
     await title('Créer un établissement');
 
-    expect(screen.getByLabelText('Email')).toHaveValue('lina@ecole.example');
-    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('lina@ecole.example');
+    expect(screen.getByLabelText('E-mail')).toHaveAttribute('readonly');
   });
 
   it('says why it is refused, and shows a taken identifier under its field', async () => {
@@ -192,7 +225,7 @@ describe('the registration page, with an invitation to create a school', () => {
     server.mockResolvedValueOnce(answer(409, { code: 'TENANT_SLUG_TAKEN' }));
     show();
     await fillSchool();
-    fill('Email', 'lina@ecole.example');
+    fill('E-mail', 'lina@ecole.example');
 
     await click("Créer l'établissement");
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -201,14 +234,14 @@ describe('the registration page, with an invitation to create a school', () => {
 
     await click("Créer l'établissement");
     await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/déjà utilisé/),
+      expect(screen.getByLabelText(CODE)).toHaveAccessibleDescription(/déjà utilisé/),
     );
 
     server.mockResolvedValueOnce(answer(400, { code: 'SLUG_RESERVED' }));
-    fill('Slug', 'preprod');
+    fill(CODE, 'preprod');
     await click("Créer l'établissement");
     await vi.waitFor(() =>
-      expect(screen.getByLabelText('Slug')).toHaveAccessibleDescription(/réservé/),
+      expect(screen.getByLabelText(CODE)).toHaveAccessibleDescription(/réservé/),
     );
   });
 });
@@ -242,7 +275,7 @@ describe('the registration page, with an invitation that opens nothing', () => {
     server.mockResolvedValueOnce(answer(200, BOUND));
     show();
 
-    await title('Vérification impossible');
+    await title('Invitation non vérifiée');
     expect(screen.getByRole('alert')).toHaveTextContent(fr.errors.network);
     await click('Réessayer');
 
