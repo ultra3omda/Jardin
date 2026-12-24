@@ -19,6 +19,7 @@ import {
 } from '@/lib/api/cash-register';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { cn } from '@/lib/utils';
 
 import { CreateExpenseModal } from './create-expense-modal';
 import { EditExpenseModal } from './edit-expense-modal';
@@ -113,7 +114,7 @@ function ExpenseFilterBar({ filters, onChange, onClear }: FilterBarProps) {
         aria-label={t('supplier')}
         value={filters.supplierId ?? ''}
         onChange={(event) => onChange({ supplierId: event.target.value })}
-        className={`${SELECT_CLASS} w-auto`}
+        className={cn(SELECT_CLASS, 'w-auto')}
       >
         <option value="">{t('allSuppliers')}</option>
         {suppliers.map(({ id, name }) => (

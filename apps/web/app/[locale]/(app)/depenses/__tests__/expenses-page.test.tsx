@@ -105,6 +105,12 @@ describe('the expenses', () => {
     );
   });
 
+  it('leave the choice of a supplier beside the period, not on a line of its own', async () => {
+    open();
+
+    expect(await screen.findByLabelText('Fournisseur')).not.toHaveClass('w-full');
+  });
+
   it('are not said to be missing when they could not be loaded', async () => {
     open(refuse(503));
 

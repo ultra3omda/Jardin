@@ -12,6 +12,7 @@ import type { InvoiceFilters } from '@/lib/api/billing';
 import { useClasses } from '@/lib/api/classes';
 import { INVOICE_FILTERS, type InvoiceFilter } from '@/lib/billing/invoice-filters';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { cn } from '@/lib/utils';
 
 /** The longest text the API searches for. */
 const LONGEST_SEARCH = 100;
@@ -82,7 +83,7 @@ function ClassFilter({ value = '', onChange }: FilterProps) {
       aria-label={tFields('class')}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`${SELECT_CLASS} w-auto`}
+      className={cn(SELECT_CLASS, 'w-auto')}
     >
       <option value="">{t('allClasses')}</option>
       <ClassOptions classes={classes} />

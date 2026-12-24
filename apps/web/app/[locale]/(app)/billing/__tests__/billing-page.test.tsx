@@ -93,6 +93,12 @@ describe('the invoices of a school', () => {
     );
   });
 
+  it('leave the choice of a class beside the others, not on a line of its own', async () => {
+    open();
+
+    expect(await screen.findByLabelText('Classe')).not.toHaveClass('w-full');
+  });
+
   it('open on the late ones when the address asks for them', async () => {
     const requested = open({}, { status: 'OVERDUE' });
     await rows();
