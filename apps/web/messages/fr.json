@@ -532,5 +532,22 @@
     "languageSwitcher": {
       "label": "Langue du site"
     }
+  },
+  "demo": {
+    "notice": "Données partagées, effacées chaque nuit : n'entrez aucune donnée réelle.",
+    "title": "Comptes de démonstration",
+    "intro": "Choisissez une école, puis un rôle : la démonstration s'ouvre sans mot de passe.",
+    "schoolLabel": "École de démonstration",
+    "schools": {
+      "primary": "École primaire",
+      "kindergarten": "Jardin d'enfants"
+    },
+    "roles": {
+      "management": "Direction",
+      "teacher": "Enseignant",
+      "educator": "Animatrice",
+      "parent": "Parent",
+      "staff": "Personnel"
+    }
   }
 }
