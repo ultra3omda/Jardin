@@ -7,6 +7,7 @@ import { BackLink } from '@/components/ui/back-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
+import { WideTable } from '@/components/ui/wide-table';
 import { WrittenText } from '@/components/ui/written-text';
 import { useHomeworkDetail, type Homework } from '@/lib/api/homework';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -40,32 +41,30 @@ export function HomeworkDetailClient({ id }: { id: string }) {
           <h2 className="text-lg font-semibold">
             {t('followTitle', { number: handedIn, total: submissions.length })}
           </h2>
-          <div className="overflow-x-auto rounded-xl border bg-card">
-            <table className="min-w-full divide-y divide-border">
-              <thead className="bg-muted/50">
-                <tr>
-                  {[tField('student'), tField('status'), tField('comment')].map((column) => (
-                    <th
-                      key={column}
-                      scope="col"
-                      className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                    >
-                      {column}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {submissions.map((submission) => (
-                  <SubmissionRow
-                    key={submission.studentId}
-                    homeworkId={homework.id}
-                    submission={submission}
-                  />
+          <WideTable label={t('follow')} className="divide-y divide-border">
+            <thead className="bg-muted/50">
+              <tr>
+                {[tField('student'), tField('status'), tField('comment')].map((column) => (
+                  <th
+                    key={column}
+                    scope="col"
+                    className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  >
+                    {column}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {submissions.map((submission) => (
+                <SubmissionRow
+                  key={submission.studentId}
+                  homeworkId={homework.id}
+                  submission={submission}
+                />
+              ))}
+            </tbody>
+          </WideTable>
         </section>
       )}
     </div>

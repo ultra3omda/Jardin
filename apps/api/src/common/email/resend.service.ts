@@ -1,3 +1,4 @@
+import { isUndeliverableEmail } from '@ecole-saas/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { render } from '@react-email/render';
@@ -7,7 +8,6 @@ import type { ReactElement } from 'react';
 import { DEMO_SCHOOL_SKIP, DemoSchoolsService } from '../demo/demo-schools.service';
 import { outsideServiceLimit } from '../http/time-limit';
 import { errorKind } from '../logger/error-kind';
-import { isUndeliverableEmail } from './undeliverable-address';
 
 export interface SendEmailOptions {
   /** The school the mail is sent for; `null` when Klasso itself writes. */

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import type { Meal, ReservationStatus } from '@/lib/api/canteen-reservation';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -39,76 +40,74 @@ export function MealsTable({ rows, isBusy, onReserve, onCancel }: MealsTableProp
   const tStudents = useSchoolTexts('students');
   const headers = [tField('student'), t('dietAndAllergies'), t('meal')];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="min-w-full divide-y divide-border">
-        <thead className="bg-muted/50">
-          <tr>
-            {headers.map((header) => (
-              <th
-                key={header}
-                scope="col"
-                className={`${CELL} text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
-              >
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map(({ studentId, name, className, meal }) => (
-            <tr key={studentId} className="align-top hover:bg-muted/30">
-              <td className={`${CELL} text-sm`}>
-                <p className="font-medium">{name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {className ?? tStudents('withoutClass')}
-                </p>
-              </td>
-              <td className={CELL}>
-                {meal ? (
-                  <PupilDiet meal={meal} />
-                ) : (
-                  <span className="text-sm text-muted-foreground">—</span>
-                )}
-              </td>
-              <td className={CELL}>
-                {/* The button goes under the status on a phone, where a fourth column would not fit. */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {meal ? (
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
-                    >
-                      {t(`status.${meal.status}`)}
-                    </span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">{t('notBooked')}</span>
-                  )}
-                  {meal?.status === 'RESERVED' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={tCommon('labelled', { label: t('cancel'), value: name })}
-                      disabled={isBusy}
-                      onClick={() => onCancel(meal)}
-                    >
-                      {t('cancel')}
-                    </Button>
-                  )}
-                  {(!meal || meal.status === 'CANCELLED') && (
-                    <Button
-                      size="sm"
-                      aria-label={tCommon('labelled', { label: t('book'), value: name })}
-                      disabled={isBusy}
-                      onClick={() => onReserve(studentId)}
-                    >
-                      {t('book')}
-                    </Button>
-                  )}
-                </div>
-              </td>
-            </tr>
+    <WideTable label={t('mealsTitle')} className="divide-y divide-border">
+      <thead className="bg-muted/50">
+        <tr>
+          {headers.map((header) => (
+            <th
+              key={header}
+              scope="col"
+              className={`${CELL} text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground`}
+            >
+              {header}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {rows.map(({ studentId, name, className, meal }) => (
+          <tr key={studentId} className="align-top hover:bg-muted/30">
+            <td className={`${CELL} text-sm`}>
+              <p className="font-medium">{name}</p>
+              <p className="text-xs text-muted-foreground">
+                {className ?? tStudents('withoutClass')}
+              </p>
+            </td>
+            <td className={CELL}>
+              {meal ? (
+                <PupilDiet meal={meal} />
+              ) : (
+                <span className="text-sm text-muted-foreground">—</span>
+              )}
+            </td>
+            <td className={CELL}>
+              {/* The button goes under the status on a phone, where a fourth column would not fit. */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {meal ? (
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[meal.status]}`}
+                  >
+                    {t(`status.${meal.status}`)}
+                  </span>
+                ) : (
+                  <span className="text-sm text-muted-foreground">{t('notBooked')}</span>
+                )}
+                {meal?.status === 'RESERVED' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={tCommon('labelled', { label: t('cancel'), value: name })}
+                    disabled={isBusy}
+                    onClick={() => onCancel(meal)}
+                  >
+                    {t('cancel')}
+                  </Button>
+                )}
+                {(!meal || meal.status === 'CANCELLED') && (
+                  <Button
+                    size="sm"
+                    aria-label={tCommon('labelled', { label: t('book'), value: name })}
+                    disabled={isBusy}
+                    onClick={() => onReserve(studentId)}
+                  >
+                    {t('book')}
+                  </Button>
+                )}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }

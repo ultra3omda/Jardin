@@ -99,7 +99,7 @@ export class InviteRegistrationService {
     if (isReservedForKlasso(slug)) {
       throw new BadRequestException({
         code: 'SLUG_RESERVED',
-        message: `Le slug "${slug}" est réservé.`,
+        message: `Le code "${slug}" est réservé.`,
       });
     }
     if (await this.prisma.tenant.findUnique({ where: { slug } })) {

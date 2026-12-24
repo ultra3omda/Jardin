@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { WriteButton } from '@/components/messages/write-button';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -17,7 +18,6 @@ import type { StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
@@ -100,7 +100,8 @@ export function StudentParents({ student, links, canWrite }: Props) {
 
 function LinkedParent({ link }: { link: ParentRelation }) {
   const t = useTranslations('students');
-  const { list } = useFormats();
+  const emailText = useEmailText();
+  const address = link.parent?.email;
   return (
     <div className="flex items-center gap-3">
       <span
@@ -119,8 +120,11 @@ function LinkedParent({ link }: { link: ParentRelation }) {
           )}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {list([t(`relations.${link.relationType}`), link.parent?.email ?? ''].filter(Boolean))}
+          {t(`relations.${link.relationType}`)}
         </p>
+        {address && (
+          <p className="mt-0.5 break-all text-xs text-muted-foreground">{emailText(address)}</p>
+        )}
       </div>
     </div>
   );

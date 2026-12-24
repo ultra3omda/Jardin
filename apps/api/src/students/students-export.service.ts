@@ -6,6 +6,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import type { ExportedStudentsDto } from './dto/student-export.dto';
+import { contactAddress } from './student-file';
 
 const EXPORTED_COLUMNS = {
   lastName: true,
@@ -57,8 +58,9 @@ export class StudentsExportService {
       meta,
     );
     return {
-      items: pupils.map(({ id: _id, dateOfBirth, ...pupil }) => ({
+      items: pupils.map(({ id: _id, dateOfBirth, parentEmail, ...pupil }) => ({
         ...pupil,
+        parentEmail: contactAddress(parentEmail),
         dateOfBirth: dateOfBirth.toISOString().slice(0, 10),
       })),
     };

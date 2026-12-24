@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import type { Homework } from '@/lib/api/homework';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -28,28 +29,26 @@ export function HomeworkTable({ items, onOpen }: HomeworkTableProps) {
     tCommon('actions'),
   ];
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="min-w-full divide-y divide-border">
-        <thead className="bg-muted/50">
-          <tr>
-            {columns.map((column) => (
-              <th
-                key={column}
-                scope="col"
-                className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {items.map((homework) => (
-            <HomeworkRow key={homework.id} homework={homework} onOpen={onOpen} />
+    <WideTable label={t('title')} className="divide-y divide-border">
+      <thead className="bg-muted/50">
+        <tr>
+          {columns.map((column) => (
+            <th
+              key={column}
+              scope="col"
+              className="px-4 py-3 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              {column}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {items.map((homework) => (
+          <HomeworkRow key={homework.id} homework={homework} onOpen={onOpen} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

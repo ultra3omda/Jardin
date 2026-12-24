@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   DEMO_STATUSES,
   listDemoRequests,
@@ -56,40 +57,38 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
   const tFields = useTranslations('fields');
   const { dayOf, number } = useFormats();
   return (
-    <div className="relative overflow-x-auto rounded-xl border bg-white shadow-sm">
-      <table className="w-full text-sm" aria-label={t('title')}>
-        <thead>
-          <tr className="border-b bg-slate-50 text-xs font-semibold text-navy-700">
-            <Th>{tSchools('school')}</Th>
-            <Th>{t('contact')}</Th>
-            <Th>{t('size')}</Th>
-            <Th>{t('receivedOn')}</Th>
-            <Th>{tFields('status')}</Th>
+    <WideTable label={t('title')}>
+      <thead>
+        <tr className="border-b bg-slate-50 text-xs font-semibold text-navy-700">
+          <Th>{tSchools('school')}</Th>
+          <Th>{t('contact')}</Th>
+          <Th>{t('size')}</Th>
+          <Th>{t('receivedOn')}</Th>
+          <Th>{tFields('status')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {requests.map((request) => (
+          <tr key={request.requestId} className="border-b last:border-0">
+            <td className="min-w-48 px-4 py-3 font-medium text-navy-900">
+              <bdi>{request.schoolName}</bdi>
+            </td>
+            <td className="px-4 py-3 text-muted-foreground">
+              <bdi>{request.email}</bdi>
+            </td>
+            <td className="px-4 py-3 text-muted-foreground">
+              {request.studentsCount === null ? '—' : number(request.studentsCount)}
+            </td>
+            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+              {dayOf(request.receivedAt)}
+            </td>
+            <td className="px-4 py-3">
+              <StatusField request={request} />
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {requests.map((request) => (
-            <tr key={request.requestId} className="border-b last:border-0">
-              <td className="min-w-48 px-4 py-3 font-medium text-navy-900">
-                <bdi>{request.schoolName}</bdi>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">
-                <bdi>{request.email}</bdi>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {request.studentsCount === null ? '—' : number(request.studentsCount)}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                {dayOf(request.receivedAt)}
-              </td>
-              <td className="px-4 py-3">
-                <StatusField request={request} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

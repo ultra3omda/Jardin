@@ -14,6 +14,7 @@ import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
+import { WideTable } from '@/components/ui/wide-table';
 import {
   listSecurityIncidents,
   createSecurityIncident,
@@ -131,87 +132,85 @@ export function IncidentsSection() {
         emptyAction={{ label: t('reportIncident'), onClick: () => setCreateOpen(true) }}
         skeletonCols={6}
       >
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
-                <th className="px-4 py-3">{tField('date')}</th>
-                <th className="px-4 py-3">{tField('type')}</th>
-                <th className="px-4 py-3">{t('severity')}</th>
-                <th className="px-4 py-3">{tField('place')}</th>
-                <th className="px-4 py-3">{tField('status')}</th>
-                <th className="px-4 py-3">{tCommon('actions')}</th>
+        <WideTable label={t('incidentsTitle')}>
+          <thead>
+            <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <th className="px-4 py-3">{tField('date')}</th>
+              <th className="px-4 py-3">{tField('type')}</th>
+              <th className="px-4 py-3">{t('severity')}</th>
+              <th className="px-4 py-3">{tField('place')}</th>
+              <th className="px-4 py-3">{tField('status')}</th>
+              <th className="px-4 py-3">{tCommon('actions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {incidents.map((inc) => (
+              <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
+                <td className="px-4 py-3 text-muted-foreground">{moment(inc.occurredAt)}</td>
+                <td className="px-4 py-3 font-medium">{t(`types.${inc.type}`)}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${SEVERITY_COLOURS[inc.severity]}`}
+                  >
+                    {t(`severities.${inc.severity}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">{inc.location ?? '—'}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      inc.status === 'RESOLVED'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {t(`status.${inc.status}`)}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('edit'),
+                        value: about(inc),
+                      })}
+                      onClick={() => setEditing(inc)}
+                    >
+                      {tCommon('edit')}
+                    </Button>
+                    {inc.status === 'OPEN' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={tCommon('labelled', {
+                          label: t('resolve'),
+                          value: about(inc),
+                        })}
+                        onClick={() => resolveMut.mutate(inc.id)}
+                        disabled={resolveMut.isPending}
+                      >
+                        {t('resolve')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={tCommon('labelled', {
+                        label: tCommon('delete'),
+                        value: about(inc),
+                      })}
+                      onClick={() => setDeleting(inc)}
+                    >
+                      {tCommon('delete')}
+                    </Button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {incidents.map((inc) => (
-                <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 text-muted-foreground">{moment(inc.occurredAt)}</td>
-                  <td className="px-4 py-3 font-medium">{t(`types.${inc.type}`)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${SEVERITY_COLOURS[inc.severity]}`}
-                    >
-                      {t(`severities.${inc.severity}`)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{inc.location ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                        inc.status === 'RESOLVED'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {t(`status.${inc.status}`)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('edit'),
-                          value: about(inc),
-                        })}
-                        onClick={() => setEditing(inc)}
-                      >
-                        {tCommon('edit')}
-                      </Button>
-                      {inc.status === 'OPEN' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={tCommon('labelled', {
-                            label: t('resolve'),
-                            value: about(inc),
-                          })}
-                          onClick={() => resolveMut.mutate(inc.id)}
-                          disabled={resolveMut.isPending}
-                        >
-                          {t('resolve')}
-                        </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={tCommon('labelled', {
-                          label: tCommon('delete'),
-                          value: about(inc),
-                        })}
-                        onClick={() => setDeleting(inc)}
-                      >
-                        {tCommon('delete')}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </WideTable>
       </SearchableList>
 
       <CrudModal open={createOpen} title={t('reportIncident')} onClose={() => setCreateOpen(false)}>

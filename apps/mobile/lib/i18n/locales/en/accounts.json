@@ -26,5 +26,6 @@
   "canSignIn": "{{name}} ({{email}}) can now sign in.",
   "password": "Temporary password",
   "passwordOnce": "Pass it on in person: it will not be shown again.",
-  "passwordNoted": "I have noted the password"
+  "passwordNoted": "I have noted the password",
+  "noEmail": "No email address"
 }

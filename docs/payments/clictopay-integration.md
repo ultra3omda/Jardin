@@ -48,6 +48,6 @@ ClicToPay héberge des pages HTML par marchand (ZIP via portail). Fichiers `paym
 Credentials test → pages perso → config marchand banque → upload pages test → **recette** (OK/KO/annulation/remboursement) → formation portail → bascule prod (carte réelle + go-live banque).
 
 ## 10. Support Monétique Tunisie
-- Wissem BAGHDADI — 71 155 836 — wissem.baghdadi@monetiquetunisie.com
-- Ahmed AMRI — 71 155 851 — ahmed.amri@monetiquetunisie.com
-- Mohamed Amine BENNIA — 71 155 853 — mohamedamine.bennia@monetiquetunisie.com
+
+Les noms, téléphones et adresses donnés par la banque ne sont pas écrits ici : ce dépôt est public. Le
+propriétaire du projet les garde avec le contrat du marchand.

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
+import { WideTable } from '@/components/ui/wide-table';
 import { Link } from '@/i18n/routing';
 import {
   listInviteTokens,
@@ -93,27 +94,25 @@ function InvitesTable({ invites, onRevoke }: InvitesTableProps) {
   const tSchools = useTranslations('schools');
   const tCommon = useTranslations('common');
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
-      <table className="min-w-full divide-y divide-border">
-        <thead className="bg-muted/50">
-          <tr>
-            <Th>{t('address')}</Th>
-            <Th>{tSchools('school')}</Th>
-            <Th>{t('createdOn')}</Th>
-            <Th>{t('expiresOn')}</Th>
-            <Th>{t('state')}</Th>
-            <Th>
-              <span className="sr-only">{tCommon('actions')}</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border text-sm">
-          {invites.map((invite) => (
-            <InviteRow key={invite.id} invite={invite} onRevoke={() => onRevoke(invite)} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <WideTable label={t('title')} className="divide-y divide-border">
+      <thead className="bg-muted/50">
+        <tr>
+          <Th>{t('address')}</Th>
+          <Th>{tSchools('school')}</Th>
+          <Th>{t('createdOn')}</Th>
+          <Th>{t('expiresOn')}</Th>
+          <Th>{t('state')}</Th>
+          <Th>
+            <span className="sr-only">{tCommon('actions')}</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border text-sm">
+        {invites.map((invite) => (
+          <InviteRow key={invite.id} invite={invite} onRevoke={() => onRevoke(invite)} />
+        ))}
+      </tbody>
+    </WideTable>
   );
 }
 

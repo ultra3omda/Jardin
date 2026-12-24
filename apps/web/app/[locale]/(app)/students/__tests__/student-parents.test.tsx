@@ -103,6 +103,26 @@ describe('The parents of a pupil', () => {
     expect(screen.getAllByText('Salma Ben Ali')).toHaveLength(1);
   });
 
+  it('say that they have no address, rather than the one an import invented', async () => {
+    const invented = 'parent-7f3a@import.invalid';
+    school([link('mere', 'Salma', { parent: { ...MOTHER.parent!, email: invented } })], {
+      'GET /api/parents': () => ({
+        items: [{ ...account('oncle', 'Hédi'), email: invented }],
+        total: 1,
+      }),
+    });
+    const { user, section } = await openParents();
+    expect(section.getByRole('listitem')).toHaveTextContent(/MèrePas d'adresse e-mail/);
+
+    await user.click(section.getByRole('button', { name: 'Lier un parent' }));
+    await user.click(within(screen.getByRole('dialog')).getByLabelText(/Compte parent/));
+
+    expect(await screen.findByRole('option', { name: /Hédi Ben Ali/ })).toHaveTextContent(
+      /Pas d'adresse e-mail/,
+    );
+    expect(screen.queryByText(new RegExp(invented))).not.toBeInTheDocument();
+  });
+
   it('are linked by choosing an account of the school', async () => {
     const sent = school([MOTHER]);
     const { user, section } = await openParents();

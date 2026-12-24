@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts, useTheme } from '@klasso/ui-mobile';
+import { Choice, colors, fonts, useTheme } from '@klasso/ui-mobile';
 import { useUnreadCount } from '@/lib/api/notifications';
 import { useAuthStore } from '@/lib/auth/store';
+import { listOf } from '@/lib/i18n/punctuation';
 import { getTabsForRole } from '@/lib/tabs';
 
 /** Inactive "-outline" icon → its filled variant when the tab is active. */
@@ -32,6 +33,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
 
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
         backgroundColor: colors.surface,
@@ -48,6 +50,7 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
 
         const isActive = activeName === tab.name;
         const count = tab.name === 'notifications' ? unread?.count ?? 0 : 0;
+        const name = t(tab.label);
         const tint = isActive ? theme.primaryText : colors.ink[500];
 
         function onPress() {
@@ -62,12 +65,12 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
         }
 
         return (
-          <Pressable
+          <Choice
             key={tab.name}
+            role="tab"
+            isChosen={isActive}
             onPress={onPress}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={t(tab.label)}
+            accessibilityLabel={count > 0 ? listOf([name, t('notifications.unread', { count })]) : name}
             android_ripple={{ color: 'rgba(242,104,63,0.12)', borderless: true }}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 2 }}
           >
@@ -109,9 +112,9 @@ export function MobileTabBar({ state, navigation }: BottomTabBarProps) {
               style={{ fontSize: 10, fontFamily: fonts.bodySemibold, color: tint }}
               numberOfLines={1}
             >
-              {t(tab.label)}
+              {name}
             </Text>
-          </Pressable>
+          </Choice>
         );
       })}
     </View>
