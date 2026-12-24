@@ -9,7 +9,6 @@ import { fetchApi, fetchApiBlob } from './client';
  * Lists sent as files. Everything the API says of a file, from the names of the lists to what is
  * wrong with a line, is in the language it is asked for.
  */
-const BASE = '/api/imports';
 
 /** A file of several hundred pupils takes longer than an ordinary call. */
 const IMPORT_TIMEOUT_MS = 120_000;
@@ -68,22 +67,25 @@ export function useImportLists() {
   const language = currentLanguage();
   return useQuery({
     queryKey: ['imports', 'lists', language],
-    queryFn: () => fetchApi<ImportList[]>(`${BASE}/entities?locale=${language}`),
+    queryFn: () => fetchApi<ImportList[]>(`/api/imports/entities?locale=${language}`),
     enabled: canSendFiles(),
   });
 }
 
 /** An empty file with the columns of a list and an example, to fill in. */
 export const fetchImportModel = (listId: string, format: ModelFormat): Promise<Blob> =>
-  fetchApiBlob(`${BASE}/${listId}/template?format=${format}&locale=${currentLanguage()}`);
+  fetchApiBlob(`/api/imports/${listId}/template?format=${format}&locale=${currentLanguage()}`);
 
 /** Says what would become of a file (`dryRun`), or imports it. */
 export function runImport(listId: string, file: File, dryRun: boolean): Promise<ImportResult> {
   const form = new FormData();
   form.append('file', file);
-  return fetchApi<ImportResult>(`${BASE}/${listId}?dryRun=${dryRun}&locale=${currentLanguage()}`, {
-    method: 'POST',
-    body: form,
-    timeoutMs: IMPORT_TIMEOUT_MS,
-  });
+  return fetchApi<ImportResult>(
+    `/api/imports/${listId}?dryRun=${dryRun}&locale=${currentLanguage()}`,
+    {
+      method: 'POST',
+      body: form,
+      timeoutMs: IMPORT_TIMEOUT_MS,
+    },
+  );
 }

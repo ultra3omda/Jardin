@@ -201,7 +201,7 @@
     "faviconUrl": "Icône de l'onglet du navigateur",
     "tenantId": "École",
     "schoolName": "École",
-    "slug": "Code école",
+    "slug": "Code de l'établissement",
     "fqdn": "Adresse propre à l'école",
     "adminEmail": "Adresse du directeur",
     "invitedEmail": "Adresse invitée",

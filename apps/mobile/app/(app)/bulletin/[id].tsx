@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
-import { ScreenHeader, colors } from '@klasso/ui-mobile';
+import { colors } from '@klasso/ui-mobile';
 import { BulletinDownloads } from '@/components/bulletins/bulletin-downloads';
 import { ChildrenMarks } from '@/components/grades/children-marks';
 import { useAuthStore } from '@/lib/auth/store';
@@ -49,7 +49,6 @@ export default function BulletinScreen() {
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
     >
-      <ScreenHeader title={t('marks.title')} subtitle={t('marks.subtitle')} />
       <ChildrenMarks studentId={id} />
       <BulletinDownloads studentId={id} />
     </ScrollView>

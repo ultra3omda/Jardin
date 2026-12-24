@@ -96,5 +96,6 @@
   },
   "noBrowser": "لا يوجد متصفّح على هذا الجهاز لفتح المستند.",
   "callNumber": "الاتصال بالرقم {{number}}",
-  "photoUnreadable": "لا يمكن قراءة هذه الصورة. اختر صورة JPEG أو PNG أو WebP."
+  "photoUnreadable": "لا يمكن قراءة هذه الصورة. اختر صورة JPEG أو PNG أو WebP.",
+  "back": "رجوع"
 }

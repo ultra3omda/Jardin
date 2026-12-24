@@ -132,6 +132,6 @@ export function Stack({ children }: { children?: ReactNode }) {
 }
 
 /** Inside a page, it sets the header of this page: shown here as its title. */
-Stack.Screen = function StackScreen({ options }: { options?: { title?: string } }) {
+Stack.Screen = function StackScreen({ options }: { name?: string; options?: { title?: string } }) {
   return options?.title ? <Text accessibilityRole="header">{options.title}</Text> : null;
 };
