@@ -6,7 +6,7 @@ import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { cancelPayslip, deletePayslip, HR_KEY, issuePayslip, type Payslip } from '@/lib/api/hr';
 import { useFormats } from '@/lib/i18n/use-formats';
 
-import { useMonths } from './payslip-text';
+import { useWhose } from './payslip-text';
 import { ReasonDialog } from './reason-dialog';
 
 /** What the direction is about to do with a payslip. */
@@ -24,9 +24,8 @@ export function PayslipQuestions({ question, payslip, onDeleted, onClose }: Prop
   const t = useTranslations('hr.payslips');
   const tCommon = useTranslations('common');
   const { money } = useFormats();
-  const { monthText } = useMonths();
-  const { id, employeeName: name, period, netSalary, currency } = payslip;
-  const whose = { name, month: monthText(period) };
+  const whose = useWhose(payslip);
+  const { id, netSalary, currency } = payslip;
   if (question === 'issue') {
     return (
       <ConfirmedAction

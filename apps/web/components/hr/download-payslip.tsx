@@ -8,20 +8,19 @@ import { Button } from '@/components/ui/button';
 import { useDownloadPdf } from '@/lib/api/bulletins';
 import { payslipPdfPath, type Payslip } from '@/lib/api/hr';
 
-import { useMonths } from './payslip-text';
+import { useWhose } from './payslip-text';
 
 /** The API prints a payslip in this language, whoever reads it. */
 const PDF_LANGUAGE = 'fr';
 
 /** The button that saves a payslip as a PDF to print, and what to say when it does not come. */
-export function useDownloadPayslip({ id, period, employeeName }: Payslip) {
+export function useDownloadPayslip(payslip: Payslip) {
   const t = useTranslations('hr.payslips');
   const tCommon = useTranslations('common');
-  const { monthText } = useMonths();
+  const name = t('fileName', useWhose(payslip));
   const download = useDownloadPdf();
   const noteId = useId();
   const isInOtherLanguage = useLocale() !== PDF_LANGUAGE;
-  const name = t('fileName', { month: monthText(period), name: employeeName });
   return {
     button: (
       <>
@@ -35,7 +34,7 @@ export function useDownloadPayslip({ id, period, employeeName }: Payslip) {
           variant="outline"
           aria-describedby={isInOtherLanguage ? noteId : undefined}
           disabled={download.isPending}
-          onClick={() => download.mutate({ path: payslipPdfPath(id), name })}
+          onClick={() => download.mutate({ path: payslipPdfPath(payslip.id), name })}
         >
           {tCommon(download.isPending ? 'preparing' : 'downloadPdf')}
         </Button>

@@ -20,20 +20,11 @@ import { StatusPill } from './status-pill';
 /** The payslips of all the staff, made by the direction. */
 export function PayrollSection() {
   const t = useTranslations('hr');
-  const tFields = useTranslations('fields');
-  const tCommon = useTranslations('common');
+  const columns = useColumns();
   const list = usePagedList([...HR_KEY, 'payslips', 'list'], listPayslips);
   const [openId, setOpenId] = useState<string | null>(null);
   const [isGenerating, setGenerating] = useState(false);
   const generate = { label: t('payslips.generateOne'), onClick: () => setGenerating(true) };
-  const columns = [
-    t('employee'),
-    t('payslips.month'),
-    t('payslips.gross'),
-    t('payslips.net'),
-    tFields('status'),
-    tCommon('actions'),
-  ];
 
   return (
     <>
@@ -68,6 +59,20 @@ export function PayrollSection() {
       {openId && <PayslipWindow id={openId} onClose={() => setOpenId(null)} />}
     </>
   );
+}
+
+function useColumns(): string[] {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  return [
+    t('employee'),
+    t('payslips.month'),
+    t('payslips.gross'),
+    t('payslips.net'),
+    tFields('status'),
+    tCommon('actions'),
+  ];
 }
 
 function PayslipRow({ payslip, onOpen }: { payslip: Payslip; onOpen: (id: string) => void }) {

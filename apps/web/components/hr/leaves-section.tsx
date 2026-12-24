@@ -23,8 +23,7 @@ import { StatusPill } from './status-pill';
 /** The leave of all the staff, answered by the direction. */
 export function LeavesSection() {
   const t = useTranslations('hr');
-  const tFields = useTranslations('fields');
-  const tCommon = useTranslations('common');
+  const columns = useColumns();
   const [status, setStatus] = useState<LeaveStatus | ''>('');
   const list = usePagedList([...HR_KEY, 'leaves', status], (token, request) =>
     listLeaves(token, { ...request, status: status || undefined }),
@@ -32,15 +31,7 @@ export function LeavesSection() {
   const [question, setQuestion] = useState<LeaveQuestion | null>(null);
   const [isRequesting, setRequesting] = useState(false);
   const request = { label: t('leave.ask'), onClick: () => setRequesting(true) };
-  const statuses = namesOf(LEAVE_STATUSES, t);
-  const columns = [
-    t('employee'),
-    tFields('type'),
-    t('leave.dates'),
-    t('leave.days'),
-    tFields('status'),
-    tCommon('actions'),
-  ];
+  const statusName = status && nameOf(LEAVE_STATUSES, status, t);
 
   return (
     <>
@@ -49,11 +40,8 @@ export function LeavesSection() {
         description={t('leave.intro')}
         action={
           <>
-            <FilterSelect
-              label={tFields('status')}
+            <StatusFilter
               value={status}
-              all={tFields('allStatuses')}
-              options={statuses}
               onChange={(wanted) => {
                 setStatus(wanted);
                 list.onPage(1);
@@ -66,7 +54,7 @@ export function LeavesSection() {
         counted={(count) => t('leave.count', { count })}
         searchLabel={t('searchEmployee')}
         errorMessage={t('leave.notLoaded')}
-        emptyTitle={status ? t('leave.noneWith', { status: statuses[status] }) : t('leave.none')}
+        emptyTitle={status ? t('leave.noneWith', { status: statusName }) : t('leave.none')}
         emptyDescription={t(status ? 'leave.noneWithText' : 'leave.noneText')}
         emptyAction={status ? undefined : request}
         skeletonCols={columns.length}
@@ -80,6 +68,38 @@ export function LeavesSection() {
       {isRequesting && <RequestLeaveForStaff onClose={() => setRequesting(false)} />}
       {question && <LeaveQuestions question={question} onClose={() => setQuestion(null)} />}
     </>
+  );
+}
+
+function useColumns(): string[] {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
+  return [
+    t('employee'),
+    tFields('type'),
+    t('leave.dates'),
+    t('leave.days'),
+    tFields('status'),
+    tCommon('actions'),
+  ];
+}
+
+interface StatusFilterProps {
+  value: LeaveStatus | '';
+  onChange: (status: LeaveStatus | '') => void;
+}
+
+function StatusFilter(props: StatusFilterProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  return (
+    <FilterSelect
+      label={tFields('status')}
+      all={tFields('allStatuses')}
+      options={namesOf(LEAVE_STATUSES, t)}
+      {...props}
+    />
   );
 }
 
