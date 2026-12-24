@@ -99,7 +99,7 @@ function DirectorFields({ form }: { form: NewOrganization }) {
         <Switch
           value={form.isEmailed}
           onValueChange={form.setIsEmailed}
-          trackColor={{ true: colors.ambre[500], false: colors.outline }}
+          trackColor={{ true: colors.action, false: colors.outline }}
           {...WHITE_KNOB}
           accessibilityLabel={byEmail}
         />
