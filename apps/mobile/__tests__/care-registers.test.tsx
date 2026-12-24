@@ -1,6 +1,7 @@
 /** Health records, menus, visitors, incidents and drills: long lists read on a phone. */
 import type { JSX } from 'react';
 
+import { ofName } from '@ecole-saas/shared';
 import ManageCanteenScreen from '@/app/(app)/manage/canteen';
 import ManageHealthScreen from '@/app/(app)/manage/health';
 import { DrillsTab } from '@/components/security/drills-tab';
@@ -38,7 +39,7 @@ const REGISTERS: Register[] = [
     row: (id, studentName) => ({ id, studentId: `s-${id}`, studentName, allergies: 'Lait' }),
     counted: ['dossier', 'dossiers'],
     search: 'Rechercher un élève',
-    remove: (who) => `Supprimer le dossier de ${who}`,
+    remove: (who) => `Supprimer le dossier ${ofName(who)}`,
     lost: "Ses allergies, ses traitements et ses contacts d'urgence ne seront plus visibles",
   },
   {

@@ -214,7 +214,8 @@ export class ActivitiesService {
     if (chosen === current) return null;
     throw new BadRequestException({
       code: 'RESPONSIBLE_NOT_FOUND',
-      message: "Le responsable choisi ne travaille pas dans l'école. Choisissez quelqu'un d'autre.",
+      message:
+        "Le responsable choisi ne travaille pas dans votre établissement. Choisissez quelqu'un d'autre.",
     });
   }
 

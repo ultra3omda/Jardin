@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { Button, FormField, Picker, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
+import { LeaveQuestion } from '@/components/ui/leave-question';
 import { observationCategories } from '@/lib/api/observations';
 import { CheckField } from './check-field';
 import { useObservationForm } from './use-observation-form';
@@ -76,6 +77,7 @@ export function ObservationForm() {
         </Text>
       ) : null}
       <Button label={t('common.create')} onPress={form.save} loading={form.isSaving} />
+      <LeaveQuestion isUnsaved={form.isUnsaved} isSaving={form.isSaving} />
     </View>
   );
 }

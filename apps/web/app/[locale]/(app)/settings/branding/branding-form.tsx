@@ -25,6 +25,8 @@ const COLOURS = [
 
 /** The colours and the pictures of the school. What is saved applies at once. */
 export function BrandingForm({ stored }: { stored: TenantBrand }) {
+  // What is kept is read again while the page is open, and a colleague may have changed it.
+  const [opened, setOpened] = useState(stored);
   const [brand, setBrand] = useState(stored);
   const [isChecked, setIsChecked] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
@@ -33,18 +35,23 @@ export function BrandingForm({ stored }: { stored: TenantBrand }) {
   const tCommon = useTranslations('common');
 
   const set = (part: Partial<TenantBrand>) => setBrand((before) => ({ ...before, ...part }));
-  const changed = changedFields(stored, brand);
+  const changed = changedFields(opened, brand);
   useUnsavedChanges(changed.length > 0, change.isPending);
+
+  function show(saved: TenantBrand) {
+    setOpened(saved);
+    setBrand(saved);
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setIsChecked(true);
     if (!COLOURS.every(([field]) => isHexColor(brand[field]))) return;
-    change.mutate(onlyChanged(brand, changed), { onSuccess: setBrand });
+    change.mutate(onlyChanged(brand, changed), { onSuccess: show });
   }
 
   const backToKlasso = () =>
-    change.mutate(null, { onSuccess: setBrand, onSettled: () => setIsAsking(false) });
+    change.mutate(null, { onSuccess: show, onSettled: () => setIsAsking(false) });
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">

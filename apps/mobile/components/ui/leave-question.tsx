@@ -29,6 +29,9 @@ export function LeaveQuestion({ isUnsaved, isSaving = false }: LeaveQuestionProp
     if (navigation.isFocused()) setExit(data.action);
   });
 
+  // Somebody who opened another page in the meantime no longer waits to leave this one.
+  useEffect(() => navigation.addListener('blur', () => setExit(null)), [navigation]);
+
   useEffect(() => {
     if (exit && !isUnsaved) navigation.dispatch(exit);
   }, [exit, isUnsaved, navigation]);

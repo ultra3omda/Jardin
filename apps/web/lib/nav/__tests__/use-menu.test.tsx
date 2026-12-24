@@ -39,12 +39,12 @@ describe('the names of the menu', () => {
       'Commerciaux',
       "Journal d'audit",
       'Analytique',
-      'Profil',
+      'Mon profil',
     ]);
     expect(pageNames(menuOf('COMMERCIAL'))).toEqual([
       'Organisations',
       'Nouvelle organisation',
-      'Profil',
+      'Mon profil',
     ]);
   });
 
@@ -57,7 +57,7 @@ describe('the names of the menu', () => {
 
   it('say what a page is for whoever opens it', () => {
     expect(pageNames(menuOf('TEACHER', 'PRIMARY_SCHOOL'))).toEqual(
-      expect.arrayContaining(['Saisir les notes', 'Mon emploi du temps']),
+      expect.arrayContaining(['Saisie des notes', 'Mon emploi du temps']),
     );
     expect(pageNames(menuOf('PARENT', 'PRIMARY_SCHOOL'))).toEqual(
       expect.arrayContaining(['Mes enfants', 'Notes', 'Mes factures']),

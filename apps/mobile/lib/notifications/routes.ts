@@ -1,6 +1,7 @@
 import type { Href, Router } from 'expo-router';
 
-const MESSAGES_SECTION = '/(app)/messages/';
+/** Sections whose first screen is the list that the others belong to. */
+const WITH_A_LIST = ['/(app)/messages/', '/(app)/manage/'];
 /** A conversation, or the announcements. */
 const IN_MESSAGES_SECTION = /^\/\(app\)\/messages\/[\w-]+$/;
 
@@ -33,8 +34,9 @@ export function knownScreen(screen: unknown): Href | null {
   return SCREENS.find((known) => known === screen) ?? null;
 }
 
-/** Puts the conversations behind a conversation, so that "back" leads to them. */
+/** Puts the conversations behind a conversation, and the tools behind a tool: "back" leads there. */
 export function openNotificationRoute(router: Router, route: Href): void {
   const pathname = typeof route === 'string' ? route : route.pathname;
-  router.navigate(route, { withAnchor: pathname.startsWith(MESSAGES_SECTION) });
+  const withAnchor = WITH_A_LIST.some((section) => pathname.startsWith(section));
+  router.navigate(route, { withAnchor });
 }

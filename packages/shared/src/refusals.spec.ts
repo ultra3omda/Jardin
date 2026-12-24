@@ -12,7 +12,13 @@ import nurseryFr from './refusals/nursery/fr.json';
 
 const french = Object.entries(fr);
 
-const OF_A_SCHOOL = /(?<!\p{L})(élèves?|classes?|enseignante?s?)(?!\p{L})/iu;
+/** What a school calls its pupils, its classes and its teachers. */
+const OF_A_SCHOOL = {
+  fr: /(?<!\p{L})(élèves?|classes?|enseignante?s?)(?!\p{L})/iu,
+  en: /\b(students?|pupils?|class(es)?|(?<!head )teachers?)\b/i,
+  es: /(?<!\p{L})(alumn[oa]s?|clases?|profesor(es|as?)?)(?!\p{L})/iu,
+  ar: /تلميذ|تلاميذ|قسم|أقسام|معلّم/u,
+};
 /** Refusals of the marks and of the homework, which a nursery does not have. */
 const FOR_SCHOOLS_ONLY = [
   'HOMEWORK_ALREADY_TRACKED',
@@ -39,13 +45,16 @@ describe('the sentences of the refusals', () => {
 });
 
 describe('the sentences of a nursery', () => {
-  it('are there for every refusal that speaks of pupils, classes or teachers', () => {
-    const forgotten = french
-      .filter(([code, sentence]) => OF_A_SCHOOL.test(sentence) && !(code in nurseryFr))
-      .map(([code]) => code);
+  it.each([
+    ['fr', nurseryFr, fr],
+    ['en', nurseryEn, en],
+    ['es', nurseryEs, es],
+    ['ar', nurseryAr, ar],
+  ] as const)('never speak in %s of pupils, classes or teachers', (locale, nursery, school) => {
+    const read: Record<string, string> = { ...school, ...nursery };
+    const ofASchool = Object.keys(read).filter((code) => OF_A_SCHOOL[locale].test(read[code]!));
 
-    expect(forgotten.sort()).toEqual(FOR_SCHOOLS_ONLY);
-    expect(Object.values(nurseryFr).filter((sentence) => OF_A_SCHOOL.test(sentence))).toEqual([]);
+    expect(ofASchool.sort()).toEqual(FOR_SCHOOLS_ONLY);
   });
 
   it.each([

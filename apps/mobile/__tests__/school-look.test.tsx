@@ -21,6 +21,7 @@ import {
   open,
   pictures,
   press,
+  readAgain,
   RENDER_TIMEOUT_MS,
   texts,
   type,
@@ -90,6 +91,18 @@ describe('the colours of the school', () => {
     expect(texts()).not.toContain(SAVED);
     expect(valueOf('Couleur principale')).toBe('#123456');
     expect(painted().primaryColor).toBe('#0b7a75');
+  });
+
+  it('leave in place the logo that a colleague changed meanwhile', async () => {
+    let stored = STORED;
+    const changes = await openSettings({ [`GET ${LOOK}`]: () => stored });
+    stored = { ...STORED, logoUrl: NEW_LOGO };
+    await readAgain();
+
+    await type('Couleur principale', '#123456');
+    await press('Enregistrer');
+
+    expect(changes()).toEqual([{ primaryColor: '#123456' }]);
   });
 
   it('are not sent when one of them is not a colour', async () => {

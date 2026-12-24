@@ -125,6 +125,15 @@ describe('the language, in the profile', () => {
     expect(useAuthStore.getState().user?.firstName).toBe('Amira');
   });
 
+  it('is all that is sent when nothing else changed: the school may have corrected the name', async () => {
+    const written = openProfile({ [PROFILE]: saved });
+
+    await userEvent.selectOptions(language(), 'English');
+    await press('Enregistrer');
+
+    await waitFor(() => expect(written()[0]?.body).toEqual({ locale: 'en' }));
+  });
+
   it('stays as it was, with the reason, when the server refuses', async () => {
     openProfile({ [PROFILE]: () => refuseWith(503, 'UNAVAILABLE') });
 
