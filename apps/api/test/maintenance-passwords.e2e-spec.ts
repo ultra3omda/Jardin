@@ -97,14 +97,14 @@ describe('Giving an access back from the server (e2e)', () => {
       const session = await harness.login(director);
       const link = await harness.moduleRef
         .get(PasswordLinksService)
-        .mint({ id: director.id, tenantSlug: school.slug }, HOUR_MS);
+        .mintFor({ ...director, tenantSlug: school.slug }, HOUR_MS);
 
       await give(director.email);
 
       expect((await harness.refresh(session.refreshToken)).status).toBe(401);
       const reset = await harness.http
         .post('/api/auth/password/reset')
-        .send({ token: new URL(link).searchParams.get('token'), newPassword: randomUUID() });
+        .send({ token: new URL(link!).searchParams.get('token'), newPassword: randomUUID() });
       expect(reset.body.code).toBe('PASSWORD_RESET_TOKEN_CONSUMED');
       const after = await harness.prisma.user.findUniqueOrThrow({ where: { id: director.id } });
       expect(after.expoPushToken).toBeNull();

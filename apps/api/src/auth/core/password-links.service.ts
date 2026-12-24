@@ -64,10 +64,24 @@ export class PasswordLinksService {
     });
   }
 
-  /** @returns the address of the page where the password is chosen. */
-  async mint(owner: PasswordLinkOwner, ttlMs: number): Promise<string> {
-    const { url } = await this.create(this.prisma, owner, ttlMs, {});
-    return url;
+  /**
+   * A link for somebody who did not ask for one, written to them at this address.
+   *
+   * @returns the address of the page where the password is chosen. Null once the account is
+   * closed, or has another address.
+   */
+  async mintFor(
+    { email, ...owner }: PasswordLinkOwner & { email: string },
+    ttlMs: number,
+  ): Promise<string | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // Held until the link is stored: a change that comes after will end it.
+      const [holder] = await tx.$queryRaw<unknown[]>`
+        SELECT 1 FROM "users"
+        WHERE "id" = ${owner.id} AND "email" = ${email} AND "deletedAt" IS NULL
+        FOR SHARE`;
+      return holder ? (await this.create(tx, owner, ttlMs, {})).url : null;
+    });
   }
 
   /** Forgets a link that did not leave, so that it does not count as one sent. */

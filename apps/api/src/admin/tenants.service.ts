@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import { DomainStatus, Locale, Prisma, UserRole, type Tenant } from '@prisma/client';
-import { DEFAULT_TIME_ZONE, RESERVED_SLUGS, type TenantBrand } from '@ecole-saas/shared';
+import { DEFAULT_TIME_ZONE, isReservedForKlasso, type TenantBrand } from '@ecole-saas/shared';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 
@@ -55,7 +55,7 @@ export class TenantsService {
     const slug = dto.slug.toLowerCase().trim();
     const adminEmail = normalizeEmail(dto.adminEmail);
 
-    if (RESERVED_SLUGS.has(slug)) {
+    if (isReservedForKlasso(slug)) {
       throw new BadRequestException({
         code: 'SLUG_RESERVED',
         message: `Le slug "${slug}" est réservé.`,

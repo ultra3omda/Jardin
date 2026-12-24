@@ -17,3 +17,16 @@ export function requestLog<T extends SerializedRequest>(
     query: Object.keys(request.query ?? {}),
   };
 }
+
+interface SerializedResponse {
+  statusCode?: number | null;
+  headers?: Record<string, unknown>;
+}
+
+/**
+ * How an answer is written: how it ended and its size. Its other headers are left out, as the
+ * name of a file to save can be the name of a pupil.
+ */
+export function responseLog({ statusCode, headers }: SerializedResponse): SerializedResponse {
+  return { statusCode, headers: { 'content-length': headers?.['content-length'] } };
+}

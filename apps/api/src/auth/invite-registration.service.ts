@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_ZONE, RESERVED_SLUGS } from '@ecole-saas/shared';
+import { DEFAULT_TIME_ZONE, isReservedForKlasso } from '@ecole-saas/shared';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
@@ -27,7 +27,7 @@ const UNIQUE_VIOLATION = 'P2002';
 /** The director who answers an invitation, ready to be stored. */
 type NewDirector = Pick<
   Prisma.UserUncheckedCreateInput,
-  'email' | 'passwordHash' | 'firstName' | 'lastName' | 'locale' | 'emailVerifiedAt'
+  'email' | 'passwordHash' | 'firstName' | 'lastName' | 'locale' | 'emailVerifiedAt' | 'lastLoginAt'
 >;
 
 export interface Registration {
@@ -62,11 +62,14 @@ export class InviteRegistrationService {
     const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
     // An invitation sent to an address vouches for it. An open one does not.
     const isAddressUnverified = invite.invitedEmail === null;
+    const now = new Date();
     const director: NewDirector = {
       ...describe(dto.admin),
       email,
       passwordHash: await bcrypt.hash(dto.admin.password, rounds),
-      emailVerifiedAt: isAddressUnverified ? null : new Date(),
+      emailVerifiedAt: isAddressUnverified ? null : now,
+      // Registering signs them in: from now on, the account is somebody's.
+      lastLoginAt: now,
     };
 
     return this.prisma.$transaction(async (tx) => {
@@ -93,7 +96,7 @@ export class InviteRegistrationService {
       });
     }
     const slug = school.slug.toLowerCase();
-    if (RESERVED_SLUGS.has(slug)) {
+    if (isReservedForKlasso(slug)) {
       throw new BadRequestException({
         code: 'SLUG_RESERVED',
         message: `Le slug "${slug}" est réservé.`,
@@ -173,7 +176,13 @@ export class InviteRegistrationService {
       data: director,
     });
     if (count === 0) throw alreadyHasAccount();
-    await this.passwordLinks.endAll(tx, accountId, new Date());
+    const now = new Date();
+    await this.passwordLinks.endAll(tx, accountId, now);
+    // Accounts once registered without a trace of it may still have an open session.
+    await tx.refreshToken.updateMany({
+      where: { userId: accountId, revokedAt: null },
+      data: { revokedAt: now },
+    });
     return tx.user.findUniqueOrThrow({ where: { id: accountId } });
   }
 

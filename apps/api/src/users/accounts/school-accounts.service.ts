@@ -6,12 +6,8 @@ import type { Actor } from '../../appointments/appointment-changes.service';
 import type { AppointmentRow } from '../../appointments/appointment-views.service';
 import { LeaverAppointments } from '../../appointments/leaver-appointments.service';
 import { AccountSessionsService } from '../../auth/core/account-sessions.service';
-import { PasswordLinksService } from '../../auth/core/password-links.service';
-import { EmailVerificationService } from '../../auth/email-verification.service';
 import { AuditTrailService, describeChanges } from '../../common/audit/audit-trail.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { sameText } from '../../common/prisma/same-text';
-import { TenantContextService } from '../../common/tenant/tenant-context.service';
 import { closeStaffFile } from '../../hr/departure';
 import { type LinkAuthor, ParentLinksService } from '../../parent-relations/parent-links.service';
 import { assertEmailAvailable, refusingATakenAddress } from './address-conflict';
@@ -21,6 +17,7 @@ import {
   prepareAccount,
   type NewSchoolAccount,
 } from './new-account';
+import { NewAddressService } from './new-address.service';
 import type { SchoolAccountRole } from './school-account.roles';
 import { WelcomeMailService } from './welcome-mail.service';
 
@@ -62,6 +59,8 @@ export interface AccountAuthor extends LinkAuthor {
 interface Saved {
   account: SchoolAccount;
   cancelled: AppointmentRow[];
+  /** Whether they can sign in with a password they already have. */
+  hasPassword: boolean;
 }
 
 /** What a change comes down to, for an account in a given state. */
@@ -71,6 +70,11 @@ interface Outcome {
   isReopening: boolean;
   /** Signs in with another address. */
   isMoving: boolean;
+}
+
+interface Replacement {
+  /** What takes the place of a password chosen from the former address, when it changes. */
+  unknownPassword: string | null;
 }
 
 /** `tempPassword` leaves the server here and nowhere else. */
@@ -88,11 +92,9 @@ export class SchoolAccountsService {
     private readonly config: ConfigService,
     private readonly welcomeMail: WelcomeMailService,
     private readonly accountSessions: AccountSessionsService,
-    private readonly passwordLinks: PasswordLinksService,
-    private readonly emailVerification: EmailVerificationService,
+    private readonly newAddress: NewAddressService,
     private readonly parentLinks: ParentLinksService,
     private readonly audit: AuditTrailService,
-    private readonly tenantContext: TenantContextService,
     private readonly appointments: LeaverAppointments,
   ) {}
 
@@ -152,15 +154,23 @@ export class SchoolAccountsService {
     if (outcome.isMoving) {
       await assertEmailAvailable(this.prisma, tenantId, String(outcome.details.email));
     }
-    const save = (tx: Tx, at: Date) => this.save(tx, tenantId, account, outcome, author, at);
+    const unknownPassword = outcome.isMoving ? await this.newAddress.unknownPassword() : null;
+    const save = (tx: Tx, at: Date) =>
+      this.save(tx, tenantId, account, { ...outcome, unknownPassword }, author, at);
     const endsAccess = outcome.isClosing || outcome.isMoving;
-    const { account: saved, cancelled } = await refusingATakenAddress(
+    const {
+      account: saved,
+      cancelled,
+      hasPassword,
+    } = await refusingATakenAddress(
       endsAccess
         ? this.accountSessions.closeAllWith(id, save)
         : this.prisma.$transaction((tx) => save(tx, new Date())),
     );
     await this.appointments.tell(cancelled, author.actor);
-    if (outcome.isMoving && !saved.deletedAt) this.sendWayIn(tenantId, account, saved, author);
+    if (outcome.isMoving && !saved.deletedAt) {
+      this.newAddress.sendWayIn(tenantId, saved, hasPassword, author.meta);
+    }
     return saved;
   }
 
@@ -177,13 +187,13 @@ export class SchoolAccountsService {
     tx: Tx,
     tenantId: string,
     before: StoredAccount,
-    { details, isClosing, isReopening, isMoving }: Outcome,
+    { details, isClosing, isReopening, isMoving, unknownPassword }: Outcome & Replacement,
     author: AccountAuthor,
     at: Date,
   ): Promise<Saved> {
     const cancelled = isClosing ? await this.close(tx, tenantId, before, author) : [];
     if (isReopening) await this.trace(tx, 'users.account_reopened', before, author);
-    if (isClosing || isMoving) await this.endLinks(tx, before.id, at);
+    if (isClosing || isMoving) await this.newAddress.endLinks(tx, before.id, at);
 
     const saved = await tx.user.update({
       where: { id: before.id, tenantId },
@@ -195,7 +205,10 @@ export class SchoolAccountsService {
       },
       select: ACCOUNT_SELECT,
     });
-    if (isMoving) await this.followOnFiles(tx, tenantId, before, saved.email);
+    if (isMoving) await this.newAddress.followOnFiles(tx, tenantId, before, saved.email);
+    const isForgotten =
+      unknownPassword !== null &&
+      (await this.newAddress.forgetChosenPassword(tx, before.id, unknownPassword));
     if (isMoving || isReopening) await this.linkChildren(tx, tenantId, saved, author);
 
     const changes = describeChanges<SchoolAccount>(before, saved, {
@@ -205,7 +218,7 @@ export class SchoolAccountsService {
     if (changes.fields.length > 0) {
       await this.trace(tx, 'users.account_updated', before, author, changes);
     }
-    return { account: saved, cancelled };
+    return { account: saved, cancelled, hasPassword: Boolean(before.lastLoginAt) && !isForgotten };
   }
 
   /**
@@ -228,36 +241,6 @@ export class SchoolAccountsService {
     return this.appointments.cancelAll(tx, leaver, author.actor);
   }
 
-  /** The links already sent would open the account to whoever kept them. */
-  private async endLinks(tx: Tx, userId: string, at: Date): Promise<void> {
-    await this.passwordLinks.endAll(tx, userId, at);
-    await tx.emailVerificationToken.updateMany({
-      where: { userId, consumedAt: null },
-      data: { consumedAt: at },
-    });
-  }
-
-  /**
-   * The files of their children that name the former address: left there, it would link the
-   * children to whoever is given an account with it one day.
-   */
-  private async followOnFiles(
-    tx: Tx,
-    tenantId: string,
-    { id, role, email }: StoredAccount,
-    newEmail: string,
-  ): Promise<void> {
-    if (role !== UserRole.PARENT) return;
-    await tx.student.updateMany({
-      where: {
-        tenantId,
-        parentEmail: sameText(email),
-        parentRelations: { some: { parentUserId: id } },
-      },
-      data: { parentEmail: newEmail },
-    });
-  }
-
   private async linkChildren(
     tx: Tx,
     tenantId: string,
@@ -266,20 +249,6 @@ export class SchoolAccountsService {
   ): Promise<void> {
     if (role !== UserRole.PARENT || deletedAt) return;
     await this.parentLinks.openForAddress(tx, { id, email, tenantId }, author);
-  }
-
-  /** Somebody who never came in needs a password; the others only confirm their new address. */
-  private sendWayIn(
-    tenantId: string,
-    { lastLoginAt }: StoredAccount,
-    saved: SchoolAccount,
-    { meta }: LinkAuthor,
-  ): void {
-    if (lastLoginAt) {
-      this.tenantContext.runDetached(() => this.emailVerification.mintAndSend(saved, meta));
-    } else {
-      this.welcomeMail.schedule(tenantId, [saved]);
-    }
   }
 
   private trace(

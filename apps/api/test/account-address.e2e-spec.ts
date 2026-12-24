@@ -5,7 +5,10 @@
 import { UserRole, type Tenant } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { AccountSessionsService } from '../src/auth/core/account-sessions.service';
+import { PasswordLinksService } from '../src/auth/core/password-links.service';
 import { ParentLinksService } from '../src/parent-relations/parent-links.service';
+import { WelcomeMailService } from '../src/users/accounts/welcome-mail.service';
 import { FIXTURE_PASSWORD } from './support/accounts-harness';
 import { type Account, SchoolHarness } from './support/school-harness';
 
@@ -31,8 +34,20 @@ describe('The address of an account (e2e)', () => {
   const address = (name = 'person') => harness.accounts.email(name);
   const change = ({ user }: Account, data: object, path = 'parents') =>
     harness.as(direction).patch(`/api/users/${path}/${user.id}`).send(data);
-  const signIn = (email: string) =>
-    harness.accounts.http.post('/api/auth/login').send({ email, password: FIXTURE_PASSWORD });
+  const signIn = (email: string, password = FIXTURE_PASSWORD) =>
+    harness.accounts.http.post('/api/auth/login').send({ email, password });
+  const choose = (token: string, newPassword = `${FIXTURE_PASSWORD}-new`) =>
+    harness.accounts.http.post('/api/auth/password/reset').send({ token, newPassword });
+  const openTeacher = async (email: string) => {
+    const { body } = await harness
+      .as(direction)
+      .post('/api/users/teachers')
+      .send({ email, firstName: 'Rym', lastName: 'Jaziri' })
+      .expect(201);
+    return body as { id: string; email: string; tempPassword: string };
+  };
+  const correct = (id: string, email: string) =>
+    harness.as(direction).patch(`/api/users/teachers/${id}`).send({ email }).expect(200);
   const childrenOf = async (parent: Account) => {
     const { body } = await harness.as(parent).get('/api/students').expect(200);
     return (body.items as { id: string }[]).map(({ id }) => id);
@@ -75,27 +90,74 @@ describe('The address of an account (e2e)', () => {
   });
 
   it('takes away the links that were sent to the former one', async () => {
-    const created = await harness
-      .as(direction)
-      .post('/api/users/teachers')
-      .send({ email: address('typo'), firstName: 'Rym', lastName: 'Jaziri' })
-      .expect(201);
-    const lost = await harness.accounts.tokenMailedTo(created.body.email);
+    const created = await openTeacher(address('typo'));
+    const lost = await harness.accounts.tokenMailedTo(created.email);
     const email = address('right');
 
-    await harness
-      .as(direction)
-      .patch(`/api/users/teachers/${created.body.id}`)
-      .send({ email })
-      .expect(200);
+    await correct(created.id, email);
 
-    const choose = (token: string) =>
-      harness.accounts.http
-        .post('/api/auth/password/reset')
-        .send({ token, newPassword: `${FIXTURE_PASSWORD}-new` });
     await choose(lost).expect(400);
     // Nobody has used the account yet: the welcome is sent again, with a link that works.
     await choose(await harness.accounts.tokenMailedTo(email)).expect(200);
+  });
+
+  it('shuts out the stranger who chose a password from the former one', async () => {
+    const theirs = `${FIXTURE_PASSWORD}-stranger`;
+    const created = await openTeacher(address('typo'));
+    await choose(await harness.accounts.tokenMailedTo(created.email), theirs).expect(200);
+    await signIn(created.email, theirs).expect(200);
+    const email = address('right');
+
+    await correct(created.id, email);
+
+    await signIn(email, theirs).expect(401);
+    // Whoever the account is for is welcomed, as if nobody had ever come in.
+    const mine = `${FIXTURE_PASSWORD}-mine`;
+    await choose(await harness.accounts.tokenMailedTo(email), mine).expect(200);
+    await signIn(email, mine).expect(200);
+  });
+
+  it('leaves the password that the school gave, which no mail has ever told', async () => {
+    const { id, email: former, tempPassword } = await openTeacher(address('former'));
+    await signIn(former, tempPassword).expect(200);
+    const email = address('new');
+
+    await correct(id, email);
+
+    await signIn(email, tempPassword).expect(200);
+  });
+
+  it('is written to in place of the former one, even by a mail that waits for its turn', async () => {
+    const [first, moved, last] = [
+      await harness.account(school, UserRole.TEACHER),
+      await harness.account(school, UserRole.TEACHER),
+      await harness.account(school, UserRole.TEACHER),
+    ];
+    // Five mails leave each second: the address changes before its turn comes.
+    const list = [...Array.from({ length: 9 }, () => first.user), moved.user, last.user];
+    harness.accounts.moduleRef.get(WelcomeMailService).schedule(school.id, list);
+    const email = address('new');
+
+    await correct(moved.user.id, email);
+
+    await harness.accounts.tokenMailedTo(last.user.email);
+    expect(harness.accounts.mailsTo(moved.user.email)).toEqual([]);
+    expect(harness.accounts.mailsTo(email)).toHaveLength(1);
+  });
+
+  it('gets no link when it changes at the very moment one is made', async () => {
+    const { user } = await harness.account(school, UserRole.TEACHER);
+    const service = <T>(type: new (...args: never[]) => T) => harness.accounts.moduleRef.get(type);
+    let link: Promise<string | null> | undefined;
+
+    await service(AccountSessionsService).closeAllWith(user.id, async (tx) => {
+      const owner = { id: user.id, email: user.email, tenantSlug: school.slug };
+      link = service(PasswordLinksService).mintFor(owner, 60_000);
+      await tx.user.update({ where: { id: user.id }, data: { email: address('new') } });
+    });
+
+    expect(await link).toBeNull();
+    expect(await harness.prisma.passwordResetToken.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it('cannot be the one of somebody else in the school', async () => {

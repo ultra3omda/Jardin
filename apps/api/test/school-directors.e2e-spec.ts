@@ -9,6 +9,7 @@ import type request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InviteTokensService } from '../src/admin/invite-tokens.service';
+import { AccountSessionsService } from '../src/auth/core/account-sessions.service';
 import { ResendService } from '../src/common/email/resend.service';
 import { AccountsHarness, FIXTURE_PASSWORD } from './support/accounts-harness';
 
@@ -173,6 +174,37 @@ describe('The direction of a school, seen from the platform (e2e)', () => {
       const { body } = await send(`${school.id}/resend-invite`).expect(400);
 
       expect(body.code).toBe('TENANT_ALREADY_ONBOARDED');
+    });
+
+    it('refuses while the director works in the session of their registration', async () => {
+      // An open link vouches for no address: this one still has to be confirmed.
+      const { token } = await api.moduleRef.get(InviteTokensService).create(platform.id, {});
+      sequence += 1;
+      const slug = `${api.scope}-open-${sequence}`;
+      const person = { firstName: 'Lina', lastName: 'Ben Ali', password: FIXTURE_PASSWORD };
+      const { body } = await api.http
+        .post('/api/auth/register')
+        .send({
+          inviteToken: token,
+          tenant: { name: 'École ouverte', slug, type: TenantType.PRIMARY_SCHOOL },
+          admin: { ...person, email: api.email('directrice') },
+        })
+        .expect(201);
+
+      const refusal = await send(`${body.tenant.id}/resend-invite`, { email: api.email('autre') });
+
+      expect(refusal).toMatchObject({ status: 400, body: { code: 'TENANT_ALREADY_ONBOARDED' } });
+      expect(await summaryOf(body.tenant.id)).toMatchObject({ adminOnboarded: true });
+    });
+
+    it('leaves nobody else in the account it gives', async () => {
+      const [waiting] = await usersOf(school.id);
+      const sessions = api.moduleRef.get(AccountSessionsService);
+      const { refreshToken } = await sessions.open(api.prisma, waiting!, {});
+
+      await register(school.token, school.directorEmail);
+
+      await api.refresh(refreshToken).expect(401);
     });
 
     it('does not take the closed account of a former director for the one to invite', async () => {

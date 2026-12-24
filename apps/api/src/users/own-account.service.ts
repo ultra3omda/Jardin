@@ -18,6 +18,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { SUPPORT_EMAIL } from '../common/contact';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { closeStaffFile } from '../hr/departure';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 
 const RESOURCE = 'user';
@@ -102,10 +103,24 @@ export class OwnAccountService {
         meta,
         tx,
       );
+      await this.leaveWork(tx, user, meta);
       return this.appointments.cancelAll(tx, user, user);
     });
     await this.appointments.tell(cancelled, user);
     this.logger.log(`User soft-deleted: userId=${userId}`);
+  }
+
+  /** The contracts of an employee end with their account, as when the school closes it. */
+  private async leaveWork(
+    tx: Prisma.TransactionClient,
+    user: User,
+    meta: RequestMeta,
+  ): Promise<void> {
+    const { id, tenantId, role } = user;
+    if (!tenantId || role === UserRole.PARENT) return;
+    await closeStaffFile(tx, { id, tenantId }, (event) =>
+      this.auditTrail.record(event, user, meta, tx),
+    );
   }
 
   /** The account, once the person has proved to know its password. */

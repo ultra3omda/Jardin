@@ -97,7 +97,7 @@ describe('the accounts of the staff', () => {
     const user = await openStaff();
 
     await user.click(inRow('Amine', 'Modifier'));
-    expect(inWindow().getByText(/devra se reconnecter avec la nouvelle/)).toBeInTheDocument();
+    expect(inWindow().getByText(/elle en choisit un autre/)).toBeInTheDocument();
     await user.clear(inWindow().getByLabelText('E-mail'));
     await user.type(inWindow().getByLabelText('E-mail'), 'a.gharbi@ecole.test');
     await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));

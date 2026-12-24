@@ -37,3 +37,14 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'ns1',
   'ns2',
 ]);
+
+/**
+ * How the address of a public demo school starts. Anybody signs in there with one click, so
+ * nothing ever leaves it: no e-mail, no SMS, no notification.
+ */
+export const DEMO_SLUG_PREFIX = 'demo-';
+
+/** Whether a new school has to take another address. */
+export function isReservedForKlasso(slug: string): boolean {
+  return RESERVED_SLUGS.has(slug) || slug.startsWith(DEMO_SLUG_PREFIX);
+}

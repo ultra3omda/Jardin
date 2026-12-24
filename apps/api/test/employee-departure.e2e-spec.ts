@@ -1,9 +1,10 @@
-/** What an employee leaves behind when the school closes their account. */
+/** What an employee leaves behind when their account is closed, by the school or by themselves. */
 import { isoDateIn } from '@ecole-saas/shared';
 import type { Tenant } from '@prisma/client';
 import { UserRole } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { FIXTURE_PASSWORD } from './support/accounts-harness';
 import { Payroll } from './support/payroll';
 import { type Account, SchoolHarness } from './support/school-harness';
 
@@ -102,6 +103,32 @@ describe('The departure of an employee (e2e)', () => {
       },
     ]);
   });
+
+  it.each(KINDS)(
+    'of a $role who closes their own account ends it all the same',
+    async ({ role }) => {
+      const { school: own, payroll: owner } = await Payroll.open(harness);
+      const employee = await harness.account(own, role);
+      const contract = await owner.hire(employee, 1200);
+      const leave = await askLeave(employee, '2035-01-10');
+
+      await harness
+        .as(employee)
+        .post('/api/users/me/delete')
+        .send({ currentPassword: FIXTURE_PASSWORD })
+        .expect(204);
+
+      const themselves = { userId: employee.user.id };
+      expect(await harness.traces(own, 'contract.ended')).toMatchObject([
+        { ...themselves, metadata: { contractId: contract.id, because: 'account_closed' } },
+      ]);
+      expect(await harness.traces(own, 'leave.cancelled')).toMatchObject([
+        { ...themselves, metadata: { leaveId: leave.id, because: 'account_closed' } },
+      ]);
+      await owner.generate(employee, isoDateIn(TUNIS).slice(0, 7)).expect(201);
+      await owner.generate(employee, '2035-08').expect(400);
+    },
+  );
 
   it('leaves the direction free to pay a notice period, which is recorded', async () => {
     const { school: own, payroll: owner } = await Payroll.open(harness);

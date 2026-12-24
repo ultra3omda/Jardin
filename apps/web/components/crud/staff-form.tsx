@@ -152,7 +152,8 @@ export function StaffEditForm({
                   <Input type="email" {...field} />
                 </FormControl>
                 <FormDescription>
-                  Si vous changez l’adresse, cette personne devra se reconnecter avec la nouvelle.
+                  Si vous changez l’adresse, cette personne est déconnectée, et la nouvelle reçoit un
+                  e-mail. Le mot de passe qu’elle avait choisi ne marche plus : elle en choisit un autre.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

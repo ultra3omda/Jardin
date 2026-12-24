@@ -78,11 +78,6 @@ export class WelcomeMailService implements OnModuleDestroy {
     }
   }
 
-  /** The last of a long list waits for minutes: the account may be gone by then. */
-  private async isStillOpen(userId: string): Promise<boolean> {
-    return (await this.prisma.user.count({ where: { id: userId, deletedAt: null } })) > 0;
-  }
-
   /** One pace for the whole service: two imports at once must not add up. */
   private async waitForTurn(): Promise<void> {
     const now = Date.now();
@@ -93,11 +88,13 @@ export class WelcomeMailService implements OnModuleDestroy {
 
   private async sendOne(school: School, recipient: WelcomeMailRecipient): Promise<void> {
     try {
-      if (!(await this.isStillOpen(recipient.id))) return;
-      const passwordUrl = await this.passwordLinks.mint(
-        { id: recipient.id, tenantSlug: school.slug },
+      const { id, email } = recipient;
+      const passwordUrl = await this.passwordLinks.mintFor(
+        { id, email, tenantSlug: school.slug },
         LINK_TTL_MS,
       );
+      // The last of a long list waits for minutes: closed or corrected since, it is not for them.
+      if (!passwordUrl) return;
       const result = await this.resend.send({
         tenantId: school.id,
         kind: 'welcome',
