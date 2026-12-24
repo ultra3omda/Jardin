@@ -12,6 +12,7 @@ import { listTeachers } from '@/lib/api/staff';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   activityInput,
@@ -53,6 +54,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
   const toast = useToast();
   const responsibleOptions = useResponsibleOptions(activity);
   const { groups } = useClassChoices();
+  const tClasses = useSchoolTexts('classes');
 
   const saving = useMutation({
     mutationFn: (values: ActivityValues) => {
@@ -82,7 +84,7 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
         pending={saving.isPending}
         notSaved={<NotSaved what="L'activité n'est pas enregistrée." error={saving.error} />}
         responsibleOptions={responsibleOptions}
-        classGroups={withClass(groups, activity?.classId, activity?.className)}
+        classGroups={withClass(groups, tClasses('current'), activity?.classId, activity?.className)}
         onSubmit={save}
         onCancel={onClose}
       />

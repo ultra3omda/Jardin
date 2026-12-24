@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { ClassGroup } from '@/lib/api/classroom';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 /** While its year is being typed, a date field gives days such as 0202-10-15. */
 const COMPLETE_DAY = /^2\d{3}-\d{2}-\d{2}$/;
@@ -22,16 +24,10 @@ export interface ClassDayFilterProps extends ClassDay {
   disabled?: boolean;
   /** How many changes going elsewhere would lose: when there are some, it asks first. */
   unsavedCount: number;
-  /** What it asks then: "Changer sans enregistrer l'appel ?" */
+  /** What it asks then: « Changer sans enregistrer l'appel ? » */
   question: string;
   /** Receives only what changes. */
   onMove: (change: Partial<ClassDay>) => void;
-}
-
-export function unsavedText(count: number): string {
-  return count > 1
-    ? `${count} modifications ne sont pas enregistrées`
-    : "1 modification n'est pas enregistrée";
 }
 
 /** The class and the day a screen is about. Asks before it takes unsaved input away. */
@@ -45,6 +41,8 @@ export function ClassDayFilter({
   question,
   onMove,
 }: ClassDayFilterProps) {
+  const t = useTranslations('common');
+  const tField = useSchoolTexts('fields');
   const id = useId();
   const [typedDate, setTypedDate] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<Partial<ClassDay> | null>(null);
@@ -72,7 +70,7 @@ export function ClassDayFilter({
   return (
     <div className="flex flex-wrap gap-3">
       <label htmlFor={`${id}-class`} className="sr-only">
-        Classe
+        {tField('class')}
       </label>
       <ClassSelect
         id={`${id}-class`}
@@ -83,7 +81,7 @@ export function ClassDayFilter({
         onChange={(next) => askToMove({ classId: next })}
       />
       <label htmlFor={`${id}-date`} className="sr-only">
-        Date
+        {tField('date')}
       </label>
       <input
         id={`${id}-date`}
@@ -97,9 +95,9 @@ export function ClassDayFilter({
       <ConfirmDialog
         open={pendingMove !== null}
         title={question}
-        description={`${unsavedText(unsavedCount)} : elles seront perdues.`}
-        confirmLabel="Changer sans enregistrer"
-        cancelLabel="Rester"
+        description={t('unsavedLost', { count: unsavedCount })}
+        confirmLabel={t('changeWithoutSaving')}
+        cancelLabel={t('stay')}
         destructive
         onConfirm={() => pendingMove && move(pendingMove)}
         onCancel={stay}

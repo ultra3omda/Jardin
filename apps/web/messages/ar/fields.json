@@ -34,5 +34,10 @@
     "removeFilm": "إزالة الفيديو {number}",
     "tooMany": "{label}: {max} على الأكثر. اختر {room} على الأكثر.",
     "notSent": "لم يُرسَل أحد الملفات."
-  }
+  },
+  "class": "{schoolType, select, kindergarten {المجموعة} other {القسم}}",
+  "student": "{schoolType, select, kindergarten {الطفل} other {التلميذ}}",
+  "child": "الطفل",
+  "date": "التاريخ",
+  "status": "الحالة"
 }

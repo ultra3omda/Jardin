@@ -1,0 +1,10 @@
+{
+  "mine": "{schoolType, select, kindergarten {مجموعاتي} other {أقسامي}}",
+  "ofYear": "السنة الدراسية {year}",
+  "current": "{schoolType, select, kindergarten {المجموعة الحالية} other {القسم الحالي}}",
+  "notLoaded": "{schoolType, select, kindergarten {تعذّر تحميل المجموعات.} other {تعذّر تحميل الأقسام.}}",
+  "none": "{schoolType, select, kindergarten {لا توجد مجموعات} other {لا توجد أقسام}}",
+  "noStudent": "{schoolType, select, kindergarten {لا يوجد أطفال في هذه المجموعة} other {لا يوجد تلاميذ في هذا القسم}}",
+  "choose": "{schoolType, select, kindergarten {اختر مجموعة} other {اختر قسمًا}}",
+  "oneNotLoaded": "{schoolType, select, kindergarten {تعذّر تحميل هذه المجموعة. {reason}} other {تعذّر تحميل هذا القسم. {reason}}}"
+}

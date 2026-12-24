@@ -207,7 +207,7 @@ describe('Journal of the day, for the staff', () => {
     expect(field('Sieste')).toHaveValue('1 h');
     await user.clear(field('Repas'));
     await user.type(field('Repas'), 'Tout mangé');
-    await user.clear(field('Note générale'));
+    await user.clear(field('Mot du jour'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() =>

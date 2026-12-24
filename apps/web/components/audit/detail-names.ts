@@ -1,4 +1,3 @@
-import { ATTENDANCE_STATUS_LABELS } from '@/components/attendance/attendance-status-badge';
 import { REGIME_LABELS } from '@/lib/api/canteen';
 import { ROLE_NAMES } from '@/lib/school/role-names';
 import type { SchoolTerms } from '@/lib/school/use-school-terms';
@@ -173,7 +172,10 @@ const DETAIL_NAMES: Record<string, string> = {
 export const CODES: Record<string, string> = {
   ...ROLE_NAMES,
   ...REGIME_LABELS,
-  ...ATTENDANCE_STATUS_LABELS,
+  PRESENT: 'Présent',
+  ABSENT: 'Absent',
+  LATE: 'Retard',
+  EXCUSED: 'Excusé',
   MOTHER: 'Mère',
   FATHER: 'Père',
   LEGAL_GUARDIAN: 'Tuteur légal',

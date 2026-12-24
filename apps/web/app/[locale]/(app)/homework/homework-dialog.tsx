@@ -12,6 +12,7 @@ import { listSubjects } from '@/lib/api/subjects';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   homeworkChanges,
@@ -52,6 +53,7 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const classes = useTaughtClasses();
+  const tClasses = useSchoolTexts('classes');
   const subjects = useSubjectChoices(homework);
 
   const saving = useMutation({
@@ -85,7 +87,12 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
         notSaved={<NotSaved what="Le devoir n'est pas enregistré." error={saving.error} />}
         classes={{
           ...classes,
-          groups: withClass(classes.groups, homework?.classId, homework?.className),
+          groups: withClass(
+            classes.groups,
+            tClasses('current'),
+            homework?.classId,
+            homework?.className,
+          ),
         }}
         subjects={subjects}
         isFollowed={(homework?.submissionCount ?? 0) > 0}

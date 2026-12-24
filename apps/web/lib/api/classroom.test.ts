@@ -1,4 +1,7 @@
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import type { SchoolClass } from './classes';
 import { formatDay, groupClasses } from './classroom';
@@ -7,8 +10,10 @@ function schoolClass(id: string, schoolYear: string): SchoolClass {
   return { id, name: id, level: 'CP', schoolYear, createdAt: '', updatedAt: '' };
 }
 
+const texts = () => renderHook(() => useSchoolTexts('classes')).result.current;
+
 const shown = (classes: SchoolClass[], mine: string[] = []) =>
-  groupClasses(classes, new Set(mine), '2026-2027').map((group) => [
+  groupClasses(classes, new Set(mine), '2026-2027', texts()).map((group) => [
     group.label,
     group.classes.map((c) => c.id),
   ]);
@@ -43,8 +48,8 @@ describe('the name of a class in a list', () => {
     const thisYear = { ...schoolClass('c1', '2026-2027'), name: 'CP-A' };
     const lastYear = { ...schoolClass('c0', '2025-2026'), name: 'CP-A' };
 
-    const names = groupClasses([lastYear, thisYear], new Set(), '2026-2027').flatMap((group) =>
-      group.classes.map((c) => c.name),
+    const names = groupClasses([lastYear, thisYear], new Set(), '2026-2027', texts()).flatMap(
+      (group) => group.classes.map((c) => c.name),
     );
 
     expect(names).toEqual(['CP-A', 'CP-A (2025-2026)']);

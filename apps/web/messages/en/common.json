@@ -47,5 +47,7 @@
   "unsavedLost": "{count, plural, one {{count} change is not saved: it will be lost.} other {{count} changes are not saved: they will be lost.}}",
   "changeWithoutSaving": "Change without saving",
   "stay": "Stay",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "labelled": "{label}: {value}",
+  "label": "{label}:"
 }

@@ -34,5 +34,10 @@
     "removeFilm": "Quitar el vídeo {number}",
     "tooMany": "{label}: {max} como máximo. Elige {room} como máximo.",
     "notSent": "No se ha enviado un archivo."
-  }
+  },
+  "class": "{schoolType, select, kindergarten {Grupo} other {Clase}}",
+  "student": "{schoolType, select, kindergarten {Niño} other {Alumno}}",
+  "child": "Hijo o hija",
+  "date": "Fecha",
+  "status": "Estado"
 }

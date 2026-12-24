@@ -34,5 +34,10 @@
     "removeFilm": "Remove video {number}",
     "tooMany": "{label}: no more than {max}. Choose at most {room}.",
     "notSent": "A file was not sent."
-  }
+  },
+  "class": "{schoolType, select, kindergarten {Group} other {Class}}",
+  "student": "{schoolType, select, kindergarten {Child} other {Student}}",
+  "child": "Child",
+  "date": "Date",
+  "status": "Status"
 }

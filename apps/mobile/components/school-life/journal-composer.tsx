@@ -18,7 +18,7 @@ import {
 import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import { listOf } from '@/lib/i18n/punctuation';
-import { UsualAnswers } from './journal-answers';
+import { UsualAnswers, storedOf, wordsOf } from './journal-answers';
 
 interface JournalComposerProps {
   visible: boolean;
@@ -171,8 +171,8 @@ function JournalFields({
       <UsualAnswers field="mood" value={texts.mood} onChange={onChange('mood')} />
       <FormField
         label={t('journal.fields.meals')}
-        value={texts.meals}
-        onChangeText={onChange('meals')}
+        value={wordsOf('meals', texts.meals)}
+        onChangeText={(typed) => onChange('meals')(storedOf('meals', typed))}
       />
       <UsualAnswers
         field="meals"
@@ -180,7 +180,11 @@ function JournalFields({
         value={texts.meals}
         onChange={onChange('meals')}
       />
-      <FormField label={t('journal.fields.nap')} value={texts.nap} onChangeText={onChange('nap')} />
+      <FormField
+        label={t('journal.fields.nap')}
+        value={wordsOf('nap', texts.nap)}
+        onChangeText={(typed) => onChange('nap')(storedOf('nap', typed))}
+      />
       <UsualAnswers field="nap" hasTitle={false} value={texts.nap} onChange={onChange('nap')} />
       <FormField
         label={t('journal.fields.bathroom')}

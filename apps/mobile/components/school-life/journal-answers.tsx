@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
-import type { UsualMeal, UsualNap } from '@ecole-saas/shared';
+import { MEAL_TEXTS, NAP_TEXTS, type UsualMeal, type UsualNap } from '@ecole-saas/shared';
 import { colors, radius } from '@klasso/ui-mobile';
 import type { ChildMood } from '@/lib/api/journal';
 import i18n from '@/lib/i18n';
-import type journalTexts from '@/lib/i18n/locales/fr/journal.json';
 
 export const MOOD_EMOJIS: Record<ChildMood, string> = {
   HAPPY: '😊',
@@ -17,26 +16,9 @@ export const MOOD_EMOJIS: Record<ChildMood, string> = {
 
 export type AnswerField = 'meals' | 'nap' | 'mood';
 
-type UsualWords = keyof (typeof journalTexts)['usual'];
-
-/** A meal and a nap are free texts: the usual ones are stored in French, and read in any language. */
-const USUAL_MEALS: Record<UsualMeal, UsualWords> = {
-  'Tout mangé': 'ateAll',
-  'La moitié': 'ateHalf',
-  'Un peu': 'ateLittle',
-  "N'a pas mangé": 'ateNothing',
-};
-const USUAL_NAPS: Record<UsualNap, UsualWords> = {
-  "N'a pas dormi": 'noNap',
-  '30 min': 'halfHour',
-  '1 h': 'oneHour',
-  '1 h 30': 'oneHourHalf',
-  '2 h': 'twoHours',
-  'Plus de 2 h': 'longer',
-};
 const USUAL: Record<AnswerField, Record<string, unknown>> = {
-  meals: USUAL_MEALS,
-  nap: USUAL_NAPS,
+  meals: MEAL_TEXTS,
+  nap: NAP_TEXTS,
   mood: MOOD_EMOJIS,
 };
 
@@ -47,8 +29,13 @@ export function wordsOf(field: AnswerField, value: string): string {
     const mood = value as ChildMood;
     return `${MOOD_EMOJIS[mood]} ${i18n.t(`journal.moods.${mood}`)}`;
   }
-  const words = field === 'meals' ? USUAL_MEALS[value as UsualMeal] : USUAL_NAPS[value as UsualNap];
+  const words = field === 'meals' ? MEAL_TEXTS[value as UsualMeal] : NAP_TEXTS[value as UsualNap];
   return i18n.t(`journal.usual.${words}`);
+}
+
+/** What to store for what was typed in the words of the reader. */
+export function storedOf(field: 'meals' | 'nap', typed: string): string {
+  return Object.keys(USUAL[field]).find((usual) => wordsOf(field, usual) === typed.trim()) ?? typed;
 }
 
 interface AnswersProps {

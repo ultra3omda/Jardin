@@ -9,6 +9,8 @@ import {
 import { useMemo } from 'react';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useResource } from '@/lib/hooks/use-resource';
 import { listClasses, type ListClassesResponse, type SchoolClass } from './classes';
 import { apiGet } from './http';
@@ -62,6 +64,7 @@ export function groupClasses(
   classes: SchoolClass[],
   mine: ReadonlySet<string>,
   thisYear: string,
+  t: TextsOf<'classes'>,
 ): ClassGroup[] {
   const ofYear = (year: string) => classes.filter((c) => c.schoolYear === year);
   const otherYears = [...new Set(classes.map((c) => c.schoolYear))]
@@ -71,19 +74,26 @@ export function groupClasses(
   const toCome = otherYears.filter((year) => year > thisYear);
 
   return [
-    { label: 'Mes classes', classes: ofYear(thisYear).filter((c) => mine.has(c.id)) },
-    { label: `Année ${thisYear}`, classes: ofYear(thisYear).filter((c) => !mine.has(c.id)) },
+    { label: t('mine'), classes: ofYear(thisYear).filter((c) => mine.has(c.id)) },
+    {
+      label: t('ofYear', { year: thisYear }),
+      classes: ofYear(thisYear).filter((c) => !mine.has(c.id)),
+    },
     ...[...past, ...toCome].map((year) => ({
-      label: `Année ${year}`,
+      label: t('ofYear', { year }),
       // A closed list shows the name alone, which is the same from one year to the next.
       classes: ofYear(year).map(({ id, name }) => ({ id, name: `${name} (${year})` })),
     })),
   ].filter((group) => group.classes.length > 0);
 }
 
-/** The groups, with the class something already belongs to even when it is not one of them. */
+/**
+ * The groups, with the class something already belongs to even when it is not one of them: it
+ * then stands first, under a `label` such as « Classe actuelle ».
+ */
 export function withClass(
   groups: ClassGroup[],
+  label: string,
   id: string | null | undefined,
   name: string | null | undefined,
 ): ClassGroup[] {
@@ -91,7 +101,7 @@ export function withClass(
   if (groups.some(({ classes }) => classes.some((schoolClass) => schoolClass.id === id))) {
     return groups;
   }
-  return [{ label: 'Classe actuelle', classes: [{ id, name }] }, ...groups];
+  return [{ label, classes: [{ id, name }] }, ...groups];
 }
 
 export interface ClassChoices {
@@ -108,6 +118,7 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** The classes someone gives homework to: their own for a teacher, all for the direction. */
 export function useTaughtClasses(): ClassChoices {
+  const t = useSchoolTexts('classes');
   const userId = useAuthStore((s) => s.user?.id);
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   const thisYear = currentSchoolYear(useSchoolTimeZone());
@@ -115,7 +126,10 @@ export function useTaughtClasses(): ClassChoices {
   const mine = useOwnClasses(userId, isTeacher);
 
   const { data, isLoading, isError, error, refetch } = isTeacher ? mine : all;
-  const groups = useMemo(() => groupClasses(data?.items ?? [], NONE, thisYear), [data, thisYear]);
+  const groups = useMemo(
+    () => groupClasses(data?.items ?? [], NONE, thisYear, t),
+    [data, thisYear, t],
+  );
   return {
     groups,
     defaultClassId: groups[0]?.classes[0]?.id,
@@ -140,6 +154,7 @@ function useOwnClasses(userId: string | undefined, enabled: boolean) {
 
 /** The classes to choose from in a classroom screen. */
 export function useClassChoices(): ClassChoices {
+  const t = useSchoolTexts('classes');
   const userId = useAuthStore((s) => s.user?.id);
   const isTeacher = useAuthStore((s) => s.user?.role) === 'TEACHER';
   const timeZone = useSchoolTimeZone();
@@ -154,8 +169,9 @@ export function useClassChoices(): ClassChoices {
         data?.items ?? [],
         new Set(mine.data?.items.map((schoolClass) => schoolClass.id)),
         thisYear,
+        t,
       ),
-    [data, mine.data, thisYear],
+    [data, mine.data, thisYear, t],
   );
 
   return {

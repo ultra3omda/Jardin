@@ -1,0 +1,10 @@
+{
+  "mine": "{schoolType, select, kindergarten {My groups} other {My classes}}",
+  "ofYear": "School year {year}",
+  "current": "{schoolType, select, kindergarten {Current group} other {Current class}}",
+  "notLoaded": "{schoolType, select, kindergarten {The groups could not be loaded.} other {The classes could not be loaded.}}",
+  "none": "{schoolType, select, kindergarten {No groups} other {No classes}}",
+  "noStudent": "{schoolType, select, kindergarten {No children in this group} other {No students in this class}}",
+  "choose": "{schoolType, select, kindergarten {Choose a group} other {Choose a class}}",
+  "oneNotLoaded": "{schoolType, select, kindergarten {This group could not be loaded. {reason}} other {This class could not be loaded. {reason}}}"
+}

@@ -47,5 +47,7 @@
   "unsavedLost": "{count, plural, one {{count} modification n'est pas enregistrée : elle sera perdue.} other {{count} modifications ne sont pas enregistrées : elles seront perdues.}}",
   "changeWithoutSaving": "Changer sans enregistrer",
   "stay": "Rester",
-  "saving": "Enregistrement…"
+  "saving": "Enregistrement…",
+  "labelled": "{label} : {value}",
+  "label": "{label} :"
 }

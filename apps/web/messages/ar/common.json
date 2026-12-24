@@ -47,5 +47,7 @@
   "unsavedLost": "{count, plural, zero {لا توجد تغييرات غير محفوظة.} one {تغيير واحد غير محفوظ، سيضيع.} two {تغييران غير محفوظين، سيضيعان.} few {{count} تغييرات غير محفوظة، ستضيع.} many {{count} تغييرًا غير محفوظ، ستضيع.} other {{count} تغيير غير محفوظ، ستضيع.}}",
   "changeWithoutSaving": "تغيير دون حفظ",
   "stay": "البقاء",
-  "saving": "جارٍ الحفظ…"
+  "saving": "جارٍ الحفظ…",
+  "labelled": "{label}: {value}",
+  "label": "{label}:"
 }

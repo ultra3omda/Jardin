@@ -1,3 +1,30 @@
 {
-  "count": "{count, plural, one {{count} registro} other {{count} registros}}"
+  "count": "{count, plural, one {{count} registro} other {{count} registros}}",
+  "status": {
+    "PRESENT": "Presente",
+    "ABSENT": "Ausente",
+    "LATE": "Retraso",
+    "EXCUSED": "Justificado"
+  },
+  "title": "Asistencia",
+  "intro": "{schoolType, select, kindergarten {Marca las ausencias y los retrasos y guarda: los demás niños están presentes.} other {Marca las ausencias y los retrasos y guarda: los demás alumnos están presentes.}}",
+  "introRead": "{schoolType, select, kindergarten {Consulta la lista de cada grupo.} other {Consulta la lista de cada clase.}}",
+  "noClassHint": "{schoolType, select, kindergarten {La lista se pasa por grupo: la dirección debe crear antes los grupos.} other {La lista se pasa por clase: la dirección debe crear antes las clases.}}",
+  "noStudentHint": "{schoolType, select, kindergarten {Elige otro grupo o añade niños a este desde su ficha.} other {Elige otra clase o añade alumnos a esta desde su ficha.}}",
+  "leaveQuestion": "¿Cambiar sin guardar la lista?",
+  "notLoaded": "{schoolType, select, kindergarten {No se ha podido cargar la lista de este grupo. {reason}} other {No se ha podido cargar la lista de esta clase. {reason}}}",
+  "neverSaved": "Aún no se ha guardado la lista.",
+  "notMarked": "{schoolType, select, kindergarten {Niños aún sin marcar: {number}.} other {Alumnos aún sin marcar: {number}.}}",
+  "lastSaved": "Último guardado: {at}, por {by}.",
+  "notSaved": "La lista no se ha guardado.",
+  "save": "Guardar la lista",
+  "notMarkedYet": "Aún sin marcar",
+  "markedIn": "Marcado en {name} ({year})",
+  "family": {
+    "title": "Asistencia de mis hijos",
+    "intro": "Consulta la asistencia y las ausencias de tus hijos.",
+    "notLoaded": "No se ha podido cargar la asistencia.",
+    "empty": "No hay registros de asistencia",
+    "emptyHint": "La asistencia de tus hijos aparecerá aquí."
+  }
 }

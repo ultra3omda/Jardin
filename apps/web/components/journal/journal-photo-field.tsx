@@ -1,12 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FormControl, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { errorMessage } from '@/lib/api/error-message';
 import { uploadJournalPhoto } from '@/lib/api/journal';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
 export interface JournalPhotoFieldProps {
@@ -18,6 +19,8 @@ export interface JournalPhotoFieldProps {
 }
 
 export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFieldProps) {
+  const t = useTranslations('journal');
+  const errorMessage = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const [isSending, setSending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -41,17 +44,17 @@ export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFi
 
   return (
     <FormItem>
-      <FormLabel>Photo du jour</FormLabel>
+      <FormLabel>{t('photo')}</FormLabel>
       {value ? (
         <div className="space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- the size of the picture is not known */}
           <img
             src={value}
-            alt="Photo du jour"
+            alt={t('photo')}
             className="h-40 w-full rounded-md border object-cover text-sm"
           />
           <Button type="button" variant="outline" size="sm" onClick={() => onChange('')}>
-            Retirer la photo
+            {t('removePhoto')}
           </Button>
         </div>
       ) : (
@@ -66,7 +69,7 @@ export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFi
       )}
       {isSending && (
         <p role="status" className="text-xs text-muted-foreground">
-          Envoi de la photo…
+          {t('sendingPhoto')}
         </p>
       )}
       {error !== null && (

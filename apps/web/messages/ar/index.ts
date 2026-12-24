@@ -2,6 +2,7 @@ import old from '../ar.json';
 import activities from './activities.json';
 import activityJournal from './activityJournal.json';
 import canteen from './canteen.json';
+import classes from './classes.json';
 import common from './common.json';
 import cookies from './cookies.json';
 import discipline from './discipline.json';
@@ -22,6 +23,7 @@ const messages = {
   activities,
   activityJournal,
   canteen,
+  classes,
   common,
   cookies,
   discipline,

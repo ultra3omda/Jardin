@@ -6,10 +6,10 @@ import { useState } from 'react';
 
 import { ListPagination } from '@/components/crud/list-pagination';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
-import { formatDay } from '@/lib/api/classroom';
 import { listJournal, type DailyLog } from '@/lib/api/journal';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { JournalCard } from './journal-card';
 
 /** About a month of days at the nursery for one child. */
@@ -24,6 +24,7 @@ function byDay(entries: DailyLog[]): [day: string, entries: DailyLog[]][] {
 /** Read-only view for parents: the last days of their children. */
 export function FamilyJournal() {
   const t = useTranslations('journal');
+  const { longDay } = useFormats();
   const userId = useAuthStore((s) => s.user?.id);
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useResource(
@@ -34,22 +35,22 @@ export function FamilyJournal() {
 
   return (
     <ResourceListPage
-      title="Journal quotidien"
-      description="Repas, sieste, activités et photos : les journées de vos enfants."
+      title={t('title')}
+      description={t('familyIntro')}
       isLoading={isLoading}
       isError={isError && !data}
       isEmpty={entries.length === 0}
       onRetry={refetch}
-      errorMessage="Impossible de charger le journal."
+      errorMessage={t('notLoaded')}
       emptyIcon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
-      emptyTitle="Le journal est encore vide"
-      emptyDescription="Ce que l'équipe note sur les journées de vos enfants apparaîtra ici."
+      emptyTitle={t('none')}
+      emptyDescription={t('noneForParents')}
       skeletonCols={3}
     >
       <div className="space-y-8">
         {byDay(entries).map(([day, ofDay]) => (
           <section key={day}>
-            <h2 className="mb-3 text-base font-semibold text-navy-900">{formatDay(day, 'full')}</h2>
+            <h2 className="mb-3 text-base font-semibold text-navy-900">{longDay(day)}</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {ofDay.map((entry) => (
                 <JournalCard key={entry.id} entry={entry} />
