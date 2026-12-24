@@ -252,6 +252,25 @@ describe('Changes made to an invoice (e2e)', () => {
       ]);
     });
 
+    it('is not told to a parent whose account is closed, nor was the invoice', async () => {
+      const father = await harness.account(school, UserRole.PARENT);
+      await harness.linkParent(father, lina);
+      await harness.prisma.user.update({
+        where: { id: father.user.id },
+        data: { deletedAt: new Date() },
+      });
+
+      const { body: invoice } = await create({ studentId: lina.id }).expect(201);
+      await harness.accounts.eventually(
+        () => noticesOf(mother),
+        (notices) => notices.length > 0,
+      );
+      await cancel(invoice).expect(204);
+
+      expect(await noticesOf(mother)).toHaveLength(2);
+      expect(await noticesOf(father)).toEqual([]);
+    });
+
     it('waits for the payment that is being recorded, and lets only one of the two through', async () => {
       const invoice = await addInvoice(harness, school);
 

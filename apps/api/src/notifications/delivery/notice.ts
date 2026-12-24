@@ -12,7 +12,7 @@ interface NoticeFacts {
     was: 'away' | 'late';
     is: 'present' | 'late';
   };
-  invoice: { student: string; amount: number; currency: string; invoiceId?: string };
+  invoice: { student: string; amount: number; currency: string; invoiceId: string };
   /** All that is past due for one pupil, in one message: `total` is what `dues` add up to. */
   'payment-reminder': {
     student: string;

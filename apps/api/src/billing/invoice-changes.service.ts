@@ -141,14 +141,12 @@ export class InvoiceChangesService {
   private tellParents({ id, tenantId, studentId, amount, currency }: InvoiceWithDetail): void {
     if (!studentId) return;
     this.families.schedule(tenantId, [studentId], ({ parentUserId, studentName }) =>
-      this.fanout.fanoutInvoice(
-        tenantId,
-        parentUserId,
-        studentName,
-        amount.toNumber(),
+      this.fanout.fanoutInvoice(tenantId, parentUserId, {
+        student: studentName,
+        amount: amount.toNumber(),
         currency,
-        id,
-      ),
+        invoiceId: id,
+      }),
     );
   }
 

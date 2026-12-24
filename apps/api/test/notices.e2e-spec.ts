@@ -202,7 +202,12 @@ describe('What people are told (e2e)', () => {
     it('gives the amount of an invoice to the millime, with the currency', async () => {
       const parent = await parentOf();
 
-      await fanout.fanoutInvoice(school.id, parent.user.id, CHILD, 125.755);
+      await fanout.fanoutInvoice(school.id, parent.user.id, {
+        student: CHILD,
+        amount: 125.755,
+        currency: 'TND',
+        invoiceId: 'invoice-1',
+      });
 
       expect((await listOf(parent))[0].body).toMatch(/125,755\sTND/);
     });

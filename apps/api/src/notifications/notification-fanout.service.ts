@@ -5,9 +5,6 @@ import { AttendanceStatus } from '@prisma/client';
 import type { NoticeOf } from './delivery/notice';
 import { NoticeDeliveryService } from './delivery/notice-delivery.service';
 
-/** Fees have no currency of their own, and an invoice is in dinars unless it says otherwise. */
-const SCHOOL_CURRENCY = 'TND';
-
 /**
  * One method per thing that happens at school, for the services it happens in.
  *
@@ -100,18 +97,9 @@ export class NotificationFanoutService {
   fanoutInvoice(
     tenantId: string,
     parentUserId: string,
-    studentName: string,
-    amount: number,
-    currency: string = SCHOOL_CURRENCY,
-    invoiceId?: string,
+    invoice: Omit<NoticeOf<'invoice'>, 'subject'>,
   ): Promise<void> {
-    return this.delivery.tell(tenantId, parentUserId, {
-      subject: 'invoice',
-      student: studentName,
-      amount,
-      currency,
-      invoiceId,
-    });
+    return this.delivery.tell(tenantId, parentUserId, { subject: 'invoice', ...invoice });
   }
 
   /** Fees of a pupil are past due: one message with the total and what it is made of. */

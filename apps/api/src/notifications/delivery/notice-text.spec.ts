@@ -27,7 +27,7 @@ const NOTICES: Notice[] = [
   { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'away', is: 'present' },
   { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'away', is: 'late' },
   { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'late', is: 'present' },
-  { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND' },
+  { subject: 'invoice', student: 'Lina Ayari', amount: 125.755, currency: 'TND', invoiceId: 'f1' },
   {
     subject: 'payment-reminder',
     student: 'Lina Ayari',

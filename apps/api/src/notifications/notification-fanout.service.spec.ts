@@ -83,7 +83,13 @@ describe('NotificationFanoutService', () => {
     ],
     [
       'an invoice',
-      (to: NotificationFanoutService) => to.fanoutInvoice('t1', 'u1', 'Lina', 40, 'EUR', 'f1'),
+      (to: NotificationFanoutService) =>
+        to.fanoutInvoice('t1', 'u1', {
+          student: 'Lina',
+          amount: 40,
+          currency: 'EUR',
+          invoiceId: 'f1',
+        }),
       { type: 'INVOICE', body: expect.stringMatching(/40,00\s€/), data: { invoiceId: 'f1' } },
     ],
     [

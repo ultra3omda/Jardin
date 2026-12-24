@@ -100,14 +100,12 @@ export class InstalmentInvoicesService {
       [...byPupil.keys()],
       ({ parentUserId, studentId, studentName }) => {
         const { amount, invoiceId } = byPupil.get(studentId)!;
-        return this.fanout.fanoutInvoice(
-          tenantId,
-          parentUserId,
-          studentName,
-          amount.toNumber(),
-          FEE_CURRENCY,
+        return this.fanout.fanoutInvoice(tenantId, parentUserId, {
+          student: studentName,
+          amount: amount.toNumber(),
+          currency: FEE_CURRENCY,
           invoiceId,
-        );
+        });
       },
     );
   }
