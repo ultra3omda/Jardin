@@ -4,6 +4,7 @@ import type { Observation } from '@/lib/api/observations';
 
 import { ActivityDialog } from '../activities/activity-dialog';
 import { ActivityReportModal } from '../activities/activity-report-modal';
+import { ManageParticipantsModal } from '../activities/manage-participants-modal';
 import { IncidentDialog } from '../discipline/incident-dialog';
 import { EditEvaluationDialog } from '../evaluations/edit-evaluation-dialog';
 import { NewEvaluationDialog } from '../evaluations/new-evaluation-dialog';
@@ -31,6 +32,12 @@ const CHOIR: Activity = {
   report: null,
   createdAt: '2026-12-01T08:00:00.000Z',
   updatedAt: '2026-12-01T08:00:00.000Z',
+};
+/** Sami sings already. */
+const SINGERS = {
+  'GET /api/activities/a1/participations': () => [
+    { id: 'p2', activityId: 'a1', studentId: 's2', studentName: 'Sami Gharbi' },
+  ],
 };
 
 const DICTATION: Evaluation = {
@@ -82,6 +89,29 @@ export const CLASSROOM_WINDOWS: SendingWindow[] = [
     send: 'Enregistrer',
     sent: 'POST /api/activities/a1/report',
     reads: { 'GET /api/activities/a1/report': () => null },
+  },
+  {
+    file: 'activities/manage-participants-modal.tsx',
+    window: (onClose) => <ManageParticipantsModal activity={CHOIR} onClose={onClose} />,
+    typed: { 'Ajouter un élève': LINA },
+    send: 'Inscrire',
+    sent: 'POST /api/activities/a1/participations',
+    reads: SINGERS,
+  },
+  {
+    file: 'activities/manage-participants-modal.tsx',
+    window: (onClose) => <ManageParticipantsModal activity={CHOIR} onClose={onClose} />,
+    typed: { "Jour de l'appel": '2026-12-21' },
+    send: 'Inscrire les présents',
+    sent: 'POST /api/activities/a1/participations/fill-from-attendance',
+    reads: SINGERS,
+  },
+  {
+    file: 'activities/manage-participants-modal.tsx',
+    window: (onClose) => <ManageParticipantsModal activity={CHOIR} onClose={onClose} />,
+    send: 'Retirer : Sami Gharbi',
+    sent: 'DELETE /api/activities/a1/participations/s2',
+    reads: SINGERS,
   },
   {
     file: 'discipline/incident-dialog.tsx',

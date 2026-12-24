@@ -106,7 +106,6 @@ const NOTHING_TO_HOLD = [
   // It only reads.
   'activities/report-reader.tsx',
   // Each press in it is sent on its own.
-  'activities/manage-participants-modal.tsx',
   'components/hr/payslip-frame.tsx',
   // Closed before the answer, it leaves the person on the page: its own test says so.
   'messages/new-message-modal.tsx',
