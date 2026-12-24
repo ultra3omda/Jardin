@@ -23,11 +23,20 @@ const SAME_EVERYWHERE = new Set([
   'Authorization',
   'Bearer',
   'Content-Type',
+  'Secure',
 ]);
+/** Around a name: « — Klasso ». */
+const PUNCTUATION_AROUND = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
 
 /** What these are given is shown, or read aloud, even when it is a single word. */
 const SHOWN =
   /^(label|title|subtitle|message|description|placeholder|hint|alt|failure|text|caption|aria-label|aria-description|accessibilityLabel|accessibilityHint)$|(Label|Title|Text|Message|Placeholder|Hint|Description)$/;
+
+/** What these are given is for the browser. */
+const FOR_THE_STYLE = /^(className|fontFamily)$/;
+
+/** The first thing these are given is the name of a text. */
+const TRANSLATES = /^(i18n\.)?t([A-Z]\w*)?(\.(rich|raw|has|markup))?$/;
 
 /** What these are given is for developers. */
 const FOR_DEVELOPERS =
@@ -69,7 +78,35 @@ function isNameOfProperty(node: ts.Node): boolean {
   return ts.isPropertyAssignment(parent) && parent.name === node;
 }
 
+const EQUALITIES = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+]);
+
+/** A key that is pressed, a role: `event.key === 'Enter'`, `case 'PARENT':`. */
+function isCompared({ parent }: ts.Node): boolean {
+  if (ts.isCaseClause(parent)) return true;
+  return ts.isBinaryExpression(parent) && EQUALITIES.has(parent.operatorToken.kind);
+}
+
+/** The name of a text, even put together: t(`${action}Done`). */
+function isNameOfText(node: ts.Node): boolean {
+  for (let current = node; !ts.isStatement(current); current = current.parent) {
+    const { parent } = current;
+    if (ts.isCallExpression(parent)) {
+      return parent.arguments[0] === current && TRANSLATES.test(parent.expression.getText());
+    }
+  }
+  return false;
+}
+
+/** `Button.displayName = 'Button'` */
+function isNameOfComponent({ parent }: ts.Node): boolean {
+  return ts.isBinaryExpression(parent) && parent.left.getText().endsWith('.displayName');
+}
+
 function isForDevelopers(node: ts.Node): boolean {
+  if (isCompared(node) || isNameOfText(node) || isNameOfComponent(node)) return true;
   for (let current = node.parent; current; current = current.parent) {
     if (ts.isImportDeclaration(current) || ts.isExportDeclaration(current)) return true;
     if (ts.isTypeNode(current)) return true;
@@ -86,10 +123,13 @@ function isForDevelopers(node: ts.Node): boolean {
 
 function isRead(node: ts.Node, text: string): boolean {
   const words = text.trim();
-  if (!LETTERS.test(words) || SAME_EVERYWHERE.has(words)) return false;
+  if (!LETTERS.test(words)) return false;
+  if (SAME_EVERYWHERE.has(words.replace(PUNCTUATION_AROUND, ''))) return false;
   if (ts.isJsxText(node)) return true;
   if (isForDevelopers(node) || isNameOfProperty(node)) return false;
-  if (SHOWN.test(receiverOf(node))) return !/^[a-z][\w.-]*$/.test(words);
+  const receiver = receiverOf(node);
+  if (FOR_THE_STYLE.test(receiver)) return false;
+  if (SHOWN.test(receiver)) return !/^[a-z][\w.-]*$/.test(words);
   return (
     ACCENTED.test(words) ||
     CAPITALISED_WORD.test(words) ||
@@ -125,7 +165,10 @@ export function fixedTextsOf(fileName: string, source: string): FixedText[] {
 const SOURCE = /\.tsx?$/;
 const NEVER_SHOWN = /__tests__|test-utils|[\\/]locales[\\/]|\.(d|test|spec)\.tsx?$/;
 
-/** The files of an application that still hold such texts, named from its folder. */
+/**
+ * The files of an application that still hold such texts, named from its folder.
+ * `allowed` names the files, or the folders, whose texts are right as they are.
+ */
 export function filesWithFixedTexts(
   app: string,
   folders: string[],
@@ -137,7 +180,7 @@ export function filesWithFixedTexts(
         .filter((file) => SOURCE.test(file) && !NEVER_SHOWN.test(file))
         .map((file) => path.join(folder, file).split(path.sep).join('/')),
     )
-    .filter((file) => !allowed.includes(file))
+    .filter((file) => !allowed.some((name) => file === name || file.startsWith(`${name}/`)))
     .map((file) => ({
       file,
       texts: fixedTextsOf(file, readFileSync(path.join(app, file), 'utf8')),

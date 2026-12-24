@@ -2,7 +2,6 @@
 
 import { matchesSearch } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import type { UseResourceResult } from '@/lib/hooks/use-resource';
@@ -61,20 +60,6 @@ export function useStudentDirectory({
     isError: query.isError,
     error: query.error,
     refetch: () => void query.refetch(),
-  };
-}
-
-/** Turns a pupil id into a name to display, for tables whose rows only carry the id. */
-export function useStudentNames(): (studentId: string) => string {
-  const { data, isError } = useStudentDirectory();
-  const names = useMemo(
-    () => data && new Map(data.map((s) => [s.id, `${s.firstName} ${s.lastName}`])),
-    [data],
-  );
-
-  return (studentId) => {
-    if (names) return names.get(studentId) ?? 'Ancien élève';
-    return isError ? 'Nom indisponible' : '…';
   };
 }
 

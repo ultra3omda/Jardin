@@ -4,7 +4,6 @@
   "app/(app)/commercial/index.tsx",
   "app/(app)/commercial/new.tsx",
   "app/(app)/dashboard.tsx",
-  "app/(app)/life.tsx",
   "app/(app)/manage/hr.tsx",
   "app/(app)/manage/settings.tsx",
   "components/dashboard/commercial-dashboard.tsx",

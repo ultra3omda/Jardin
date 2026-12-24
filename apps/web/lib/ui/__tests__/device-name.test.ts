@@ -1,6 +1,13 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
+import type { Locale } from '@/i18n';
+import { MESSAGES } from '@/lib/test-utils/in-locale';
+
 import { deviceName } from '../device-name';
+
+const textsIn = (locale: Locale) =>
+  createTranslator({ locale, messages: MESSAGES[locale], namespace: 'profile' });
 
 const WEBKIT = 'AppleWebKit/537.36 (KHTML, like Gecko)';
 
@@ -43,6 +50,15 @@ describe('deviceName', () => {
     ['node', 'Appareil inconnu'],
     [null, 'Appareil inconnu'],
   ])('%s → %s', (userAgent, expected) => {
-    expect(deviceName(userAgent)).toBe(expected);
+    expect(deviceName(userAgent, textsIn('fr'))).toBe(expected);
+  });
+
+  it.each([
+    ['en', 'Klasso app on iPhone or iPad', 'Unknown device'],
+    ['es', 'Aplicación Klasso en iPhone o iPad', 'Dispositivo desconocido'],
+    ['ar', 'تطبيق كلاسو على iPhone أو iPad', 'جهاز غير معروف'],
+  ] as const)('is said in the language of the reader (%s)', (locale, app, unknown) => {
+    expect(deviceName('Klasso/12 CFNetwork/3826.600.41', textsIn(locale))).toBe(app);
+    expect(deviceName('node', textsIn(locale))).toBe(unknown);
   });
 });

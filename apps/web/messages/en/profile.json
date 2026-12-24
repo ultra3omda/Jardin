@@ -1,0 +1,22 @@
+{
+  "devices": {
+    "title": "Signed-in devices",
+    "intro": "The phones and computers where your account is open. Sign out the ones you do not recognise, then change your password.",
+    "loading": "Loading the devices…",
+    "lastUse": "Last used: {moment}",
+    "lastUseFrom": "Last used: {moment}, from the address <address>{ip}</address>",
+    "signOut": "Sign out",
+    "signOutOf": "Sign out of {device}",
+    "on": "{program} on {system}",
+    "app": "Klasso app",
+    "iphoneOrIpad": "iPhone or iPad",
+    "unknown": "Unknown device"
+  },
+  "closing": {
+    "question": "Delete your account?",
+    "text": "Your devices will be signed out and you will no longer be able to enter Klasso. Your school keeps the school records and the invoices that bear your name.",
+    "password": "Your current password",
+    "confirm": "Delete my account",
+    "running": "Deleting…"
+  }
+}

@@ -11,7 +11,16 @@ const withFixedTexts = filesWithFixedTexts(
   ['app', 'components', 'lib'],
   [
     // The French version is the one that binds.
+    'app/[locale]/(legal)/legal',
+    'components/legal',
     'lib/legal/content.ts',
+    // For developers: a page says a refusal in its own words.
+    'app/api',
+    'lib/api/upstream.ts',
+    // What the picture holds, the same in every language.
+    'lib/seo/public-metadata.ts',
+    // The names of the browsers and of the systems.
+    'lib/ui/device-name.ts',
     // The names of the languages, each in its own.
     'lib/i18n/languages.ts',
     'components/landing/language-switcher.tsx',
