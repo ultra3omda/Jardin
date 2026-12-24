@@ -7,5 +7,7 @@
   "noneText": "What the school lets you know will appear here.",
   "older": "Show the older ones",
   "olderNotLoaded": "The older ones could not be loaded.",
-  "isUnread": "Unread."
+  "isUnread": "Unread.",
+  "unread": "{{count}} unread",
+  "unread_plural": "{{count}} unread"
 }

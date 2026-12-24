@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { fonts } from '../tokens/fonts';
+import { spacingFor } from '../tokens/typography';
 import { useTheme } from '../theme';
 
 interface ScreenHeaderProps {
@@ -40,7 +41,7 @@ export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
             color: colors.ink[900],
             fontSize: 27,
             fontFamily: fonts.displayBold,
-            letterSpacing: -0.4,
+            letterSpacing: spacingFor(title, -0.4),
           }}
         >
           {title}

@@ -7,5 +7,7 @@
   "noneText": "Ce que l'établissement vous signale apparaîtra ici.",
   "older": "Afficher les plus anciennes",
   "olderNotLoaded": "Impossible de charger les plus anciennes.",
-  "isUnread": "Non lue."
+  "isUnread": "Non lue.",
+  "unread": "{{count}} non lue",
+  "unread_plural": "{{count}} non lues"
 }

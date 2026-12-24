@@ -60,11 +60,11 @@ export class CommercialService {
     const adminEmail = normalizeEmail(dto.adminEmail);
 
     if (isReservedForKlasso(slug)) {
-      throw new BadRequestException({ code: 'SLUG_RESERVED', message: `Le slug "${slug}" est réservé.` });
+      throw new BadRequestException({ code: 'SLUG_RESERVED', message: `Le code "${slug}" est réservé.` });
     }
     const existing = await this.prisma.tenant.findUnique({ where: { slug } });
     if (existing) {
-      throw new ConflictException({ code: 'SLUG_TAKEN', message: `Le slug "${slug}" est déjà utilisé.` });
+      throw new ConflictException({ code: 'SLUG_TAKEN', message: `Le code "${slug}" est déjà utilisé.` });
     }
 
     const { tenant, contract, invite } = await this.prisma.$transaction(async (tx) => {
