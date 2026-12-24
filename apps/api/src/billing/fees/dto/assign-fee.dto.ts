@@ -3,8 +3,8 @@ import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validato
 
 import { IsCalendarDay } from '../../../attendance/classroom/calendar-day';
 import { IsSchoolYear, Trimmed } from '../../../classes/dto/class-fields';
+import { IsAmount } from '../../../common/validation/is-amount';
 import { IsJsonBoolean } from '../../../common/validation/is-json-boolean';
-import { FeePupilDto, IsFeeAmount } from './fee-fields';
 
 const LEVEL_LENGTH = 40;
 const MOST_INSTALMENTS = 12;
@@ -38,14 +38,14 @@ export class AssignFeeDto {
       'Per month or per quarter when the fee comes back that often. The price of the catalogue when absent; zero is a scholarship.',
   })
   @IsOptional()
-  @IsFeeAmount()
+  @IsAmount({ orZero: true })
   amount?: number;
 
   @ApiPropertyOptional({
     description: 'To collect at registration: the first instalment, due the same day',
   })
   @IsOptional()
-  @IsFeeAmount()
+  @IsAmount({ orZero: true })
   advanceAmount?: number;
 
   @ApiProperty({
@@ -72,6 +72,13 @@ export class AssignFeeDto {
   @IsOptional()
   @IsJsonBoolean()
   reassignCancelled?: boolean;
+}
+
+/** A pupil, as a list of names shows them. */
+export class FeePupilDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: String, nullable: true }) className!: string | null;
 }
 
 export class PlannedInstallmentDto {

@@ -4,8 +4,8 @@ import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 import { IsSchoolYear } from '../../../classes/dto/class-fields';
+import { IsAmount } from '../../../common/validation/is-amount';
 import { PageDto, SearchPageQueryDto } from '../../../student-health/shared/list-page';
-import { IsFeeAmount } from './fee-fields';
 
 export class ListFeeAssignmentsQueryDto extends SearchPageQueryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() classId?: string;
@@ -28,7 +28,7 @@ export class ListFeeAssignmentsQueryDto extends SearchPageQueryDto {
 
 export class ChangeFeeAssignmentDto {
   @ApiProperty({ description: 'What the pupil owes for the whole fee; zero for a scholarship' })
-  @IsFeeAmount()
+  @IsAmount({ orZero: true })
   totalAmount!: number;
 }
 

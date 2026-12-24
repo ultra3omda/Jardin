@@ -3,9 +3,9 @@ import { FeeCategory, FeeRecurrence } from '@prisma/client';
 import { IsEnum, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 import { IsSchoolYear, Trimmed } from '../../../classes/dto/class-fields';
+import { IsAmount } from '../../../common/validation/is-amount';
 import { IsJsonBoolean } from '../../../common/validation/is-json-boolean';
 import { MayBeLeftOut } from '../../../student-health/shared/request-fields';
-import { IsFeeAmount } from './fee-fields';
 
 const NAME_LENGTH = 120;
 const LEVEL_LENGTH = 40;
@@ -24,7 +24,7 @@ export class CreateFeeTypeDto {
     description:
       'Per month or per quarter for a fee that comes back that often, else the whole fee',
   })
-  @IsFeeAmount()
+  @IsAmount({ orZero: true })
   defaultAmount!: number;
 
   @ApiProperty({ enum: FeeRecurrence }) @IsEnum(FeeRecurrence) recurrence!: FeeRecurrence;
@@ -49,7 +49,7 @@ export class UpdateFeeTypeDto {
   @MaxLength(NAME_LENGTH)
   name?: string;
 
-  @ApiPropertyOptional() @MayBeLeftOut() @IsFeeAmount() defaultAmount?: number;
+  @ApiPropertyOptional() @MayBeLeftOut() @IsAmount({ orZero: true }) defaultAmount?: number;
 
   @ApiPropertyOptional({ description: 'An inactive fee is no longer given to anybody' })
   @MayBeLeftOut()

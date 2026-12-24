@@ -84,10 +84,9 @@ describe('Till (e2e)', () => {
       expect(await openTills()).toBe(1);
     });
 
-    it.each([-1, 1.2345, 1e10, '100'])('refuses to start from %s', async (openingFloat) => {
-      const answer = await open(openingFloat);
-      // The global pipe reads a number written as a text, as a form sends it.
-      expect(answer.status).toBe(openingFloat === '100' ? 201 : 400);
+    it.each([-1, 1.2345, 1e10, '100', '', true])('refuses to start from %j', async (amount) => {
+      await open(amount).expect(400);
+      expect(await openTills()).toBe(0);
     });
   });
 

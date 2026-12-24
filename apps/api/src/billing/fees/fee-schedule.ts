@@ -2,6 +2,7 @@ import type { Locale } from '@ecole-saas/shared';
 import { BadRequestException } from '@nestjs/common';
 import { FeeRecurrence } from '@prisma/client';
 
+import { HIGHEST_AMOUNT } from '../../common/validation/is-amount';
 import { fromMillimes, splitAmount, toMillimes } from './fee-installment.util';
 
 export interface ScheduleTerms {
@@ -31,8 +32,6 @@ export interface FeeSchedule {
   installments: PlannedInstallment[];
 }
 
-/** What a column of amounts can hold: ten figures, three of them after the point. */
-const HIGHEST_AMOUNT = 9_999_999.999;
 const MONTHS_IN_A_YEAR = 12;
 const DUE_DAY = 5;
 

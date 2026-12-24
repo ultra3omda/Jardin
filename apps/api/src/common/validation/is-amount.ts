@@ -1,3 +1,5 @@
+import { applyDecorators } from '@nestjs/common';
+import { Transform, type TransformFnParams } from 'class-transformer';
 import { ValidateBy } from 'class-validator';
 
 /** Dinars are counted in thousandths. */
@@ -13,16 +15,23 @@ function isAmount(value: unknown, lowest: number): boolean {
 
 /**
  * Money, to the millime: a fourth decimal is refused rather than rounded in
- * silence. A till may be empty; nobody pays or bills nothing.
+ * silence. A till may be empty and a scholarship owes nothing; nobody pays or
+ * bills nothing.
+ *
+ * The value is read as it was sent: the validation pipe converts values to the
+ * declared type, and an empty text would be a till counted at zero.
  */
 export function IsAmount({ orZero = false } = {}): PropertyDecorator {
   const lowest = orZero ? 0 : 10 ** -MILLIMES;
-  return ValidateBy({
-    name: 'isAmount',
-    validator: {
-      validate: (value: unknown) => isAmount(value, lowest),
-      defaultMessage: () =>
-        `$property must be an amount between ${lowest} and ${HIGHEST_AMOUNT}, with ${MILLIMES} decimals at most`,
-    },
-  });
+  return applyDecorators(
+    Transform(({ obj, key }: TransformFnParams): unknown => (obj as Record<string, unknown>)[key]),
+    ValidateBy({
+      name: 'isAmount',
+      validator: {
+        validate: (value: unknown) => isAmount(value, lowest),
+        defaultMessage: () =>
+          `$property must be an amount between ${lowest} and ${HIGHEST_AMOUNT}, with ${MILLIMES} decimals at most`,
+      },
+    }),
+  );
 }
