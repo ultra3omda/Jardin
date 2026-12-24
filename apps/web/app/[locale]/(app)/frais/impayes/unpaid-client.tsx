@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 
-import { useUnpaid, useRemindUnpaid, formatTnd, formatDate } from '@/lib/api/fees';
+import { useUnpaid, useRemindUnpaid, formatTnd, formatDate } from '@/lib/api/fees-old';
 import { useToast } from '@/lib/ui/use-toast';
 
 const TABLE_COLUMNS = ['Élève', 'Frais', 'Échéance', 'Date', 'Montant', 'État'];

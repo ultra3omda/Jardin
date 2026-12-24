@@ -54,9 +54,10 @@
     "takeBackText": "Los plazos sin pagar se anulan: las familias ya no deben nada por esta cuota.",
     "keep": "Solo desactivarla",
     "keepText": "Ya no se ofrece. Las familias que ya la tienen la siguen pagando.",
-    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} niño de {total} ya tiene una factura de esta cuota: ya no se puede eliminar. Desactívala para dejar de ofrecerla.} other {{count} niños de {total} ya tienen una factura de esta cuota: ya no se puede eliminar. Desactívala para dejar de ofrecerla.}}} other {{count, plural, one {{count} alumno de {total} ya tiene una factura de esta cuota: ya no se puede eliminar. Desactívala para dejar de ofrecerla.} other {{count} alumnos de {total} ya tienen una factura de esta cuota: ya no se puede eliminar. Desactívala para dejar de ofrecerla.}}}}",
+    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} niño de {total} ya tiene una factura de esta cuota: ya no se puede eliminar.} other {{count} niños de {total} ya tienen una factura de esta cuota: ya no se puede eliminar.}}} other {{count, plural, one {{count} alumno de {total} ya tiene una factura de esta cuota: ya no se puede eliminar.} other {{count} alumnos de {total} ya tienen una factura de esta cuota: ya no se puede eliminar.}}}}",
     "done": "Cuota eliminada.",
-    "notDone": "La cuota no se ha eliminado."
+    "notDone": "La cuota no se ha eliminado.",
+    "deactivate": "Desactívala para dejar de ofrecerla."
   },
   "owed": {
     "title": "Cuotas asignadas",
@@ -160,5 +161,6 @@
     "keepText": "Siguen por pagar y aparecen en «Impagos» cuando vencen.",
     "stays": "Lo ya vencido sigue en «Impagos».",
     "archive": "Archivar"
-  }
+  },
+  "notSaved": "La cuota no se ha guardado."
 }

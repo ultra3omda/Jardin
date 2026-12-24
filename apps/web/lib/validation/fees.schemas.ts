@@ -1,24 +1,25 @@
 import { z } from 'zod';
 
-export const FEE_CATEGORIES = ['STANDARD', 'DIVERS', 'OPTIONNEL'] as const;
-export const FEE_RECURRENCES = ['ONCE', 'MONTHLY', 'TERM', 'YEARLY'] as const;
+import { FEE_CATEGORIES, FEE_RECURRENCES } from '@/lib/api/fees';
+
+import { feeAmount } from './fees-amount';
+
+export const MAX_FEE_NAME_LENGTH = 120;
+
+/** A fee of the catalogue. The fields hold texts; the amount is a number once read. */
+export const feeTypeSchema = z.object({
+  name: z.string().trim().min(1).max(MAX_FEE_NAME_LENGTH),
+  recurrence: z.enum(FEE_RECURRENCES),
+  defaultAmount: feeAmount,
+  schoolYear: z.string(),
+  /** Empty for everybody. */
+  level: z.string(),
+  category: z.enum(FEE_CATEGORIES),
+});
+export type TypedFeeType = z.input<typeof feeTypeSchema>;
+export type FeeTypeValues = z.output<typeof feeTypeSchema>;
 
 const SCHOOL_YEAR_PATTERN = /^\d{4}-\d{4}$/;
-
-export const createFeeTypeSchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis').max(120),
-  category: z.enum(FEE_CATEGORIES),
-  defaultAmount: z.coerce
-    .number({ invalid_type_error: 'Montant invalide' })
-    .min(0, 'Le montant doit être positif'),
-  recurrence: z.enum(FEE_RECURRENCES),
-  level: z.string().trim().max(60).optional(),
-  schoolYear: z
-    .string()
-    .trim()
-    .regex(SCHOOL_YEAR_PATTERN, 'Format attendu : AAAA-AAAA (ex. 2025-2026)'),
-});
-export type CreateFeeTypeValues = z.infer<typeof createFeeTypeSchema>;
 
 export const bulkAssignSchema = z
   .object({

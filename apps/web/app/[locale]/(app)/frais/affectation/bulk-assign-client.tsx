@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { useBulkAssignFees, useFeeTypes, FeesApiError, formatTnd } from '@/lib/api/fees';
+import { useBulkAssignFees, useFeeTypes, FeesApiError, formatTnd } from '@/lib/api/fees-old';
 import { listClasses, type SchoolClass } from '@/lib/api/classes';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';

@@ -54,9 +54,10 @@
     "takeBackText": "Les échéances non réglées sont annulées : les familles ne doivent plus rien pour ce frais.",
     "keep": "Le désactiver seulement",
     "keepText": "Il n'est plus proposé. Les familles qui l'ont déjà continuent de le payer.",
-    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant sur {total} a déjà une facture pour ce frais : il ne peut plus être supprimé. Désactivez-le pour ne plus le proposer.} other {{count} enfants sur {total} ont déjà une facture pour ce frais : il ne peut plus être supprimé. Désactivez-le pour ne plus le proposer.}}} other {{count, plural, one {{count} élève sur {total} a déjà une facture pour ce frais : il ne peut plus être supprimé. Désactivez-le pour ne plus le proposer.} other {{count} élèves sur {total} ont déjà une facture pour ce frais : il ne peut plus être supprimé. Désactivez-le pour ne plus le proposer.}}}}",
+    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} enfant sur {total} a déjà une facture pour ce frais : il ne peut plus être supprimé.} other {{count} enfants sur {total} ont déjà une facture pour ce frais : il ne peut plus être supprimé.}}} other {{count, plural, one {{count} élève sur {total} a déjà une facture pour ce frais : il ne peut plus être supprimé.} other {{count} élèves sur {total} ont déjà une facture pour ce frais : il ne peut plus être supprimé.}}}}",
     "done": "Frais supprimé.",
-    "notDone": "Le frais n'est pas supprimé."
+    "notDone": "Le frais n'est pas supprimé.",
+    "deactivate": "Désactivez-le pour ne plus le proposer."
   },
   "owed": {
     "title": "Affectations de frais",
@@ -160,5 +161,6 @@
     "keepText": "Elles restent à payer, et apparaissent dans « Impayés » à leur date.",
     "stays": "Ce qui est déjà dû reste dans « Impayés ».",
     "archive": "Archiver"
-  }
+  },
+  "notSaved": "Le frais n'est pas enregistré."
 }

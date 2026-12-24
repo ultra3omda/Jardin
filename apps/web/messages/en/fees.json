@@ -54,9 +54,10 @@
     "takeBackText": "The unpaid instalments are cancelled: families no longer owe anything for this fee.",
     "keep": "Only deactivate it",
     "keepText": "It is no longer offered. Families who already have it go on paying it.",
-    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} child of {total} already has an invoice for this fee: it can no longer be deleted. Deactivate it to stop offering it.} other {{count} children of {total} already have an invoice for this fee: it can no longer be deleted. Deactivate it to stop offering it.}}} other {{count, plural, one {{count} student of {total} already has an invoice for this fee: it can no longer be deleted. Deactivate it to stop offering it.} other {{count} students of {total} already have an invoice for this fee: it can no longer be deleted. Deactivate it to stop offering it.}}}}",
+    "invoiced": "{schoolType, select, kindergarten {{count, plural, one {{count} child of {total} already has an invoice for this fee: it can no longer be deleted.} other {{count} children of {total} already have an invoice for this fee: it can no longer be deleted.}}} other {{count, plural, one {{count} student of {total} already has an invoice for this fee: it can no longer be deleted.} other {{count} students of {total} already have an invoice for this fee: it can no longer be deleted.}}}}",
     "done": "Fee deleted.",
-    "notDone": "The fee has not been deleted."
+    "notDone": "The fee has not been deleted.",
+    "deactivate": "Deactivate it to stop offering it."
   },
   "owed": {
     "title": "Assigned fees",
@@ -160,5 +161,6 @@
     "keepText": "They are still to be paid, and appear in “Unpaid” when they fall due.",
     "stays": "What is already due stays in “Unpaid”.",
     "archive": "Archive"
-  }
+  },
+  "notSaved": "The fee has not been saved."
 }
