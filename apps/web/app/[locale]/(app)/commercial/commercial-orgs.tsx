@@ -121,8 +121,9 @@ function OrganizationRow({
 }) {
   const t = useTranslations('sales');
   const tSchools = useTranslations('schools');
-  const { name, slug, status, inviteStatus, contractsCount } = organization;
-  const isDirected = inviteStatus === 'consumed';
+  const { name, slug, status, inviteStatus, onboardingCompleted, contractsCount } = organization;
+  // Set up by other means than an invitation, a school has a director as well.
+  const isDirected = inviteStatus === 'consumed' || onboardingCompleted;
   return (
     <tr className="hover:bg-muted/30">
       <td className="px-4 py-3 text-sm">

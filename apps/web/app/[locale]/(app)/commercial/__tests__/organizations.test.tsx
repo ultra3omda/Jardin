@@ -68,6 +68,18 @@ describe('The schools of an agent', () => {
     await waitFor(() => expect(sent.filter(({ path }) => path === LIST)).toHaveLength(2));
   });
 
+  it('needs no invitation once it is set up, whatever became of the last one', async () => {
+    await openPage([
+      anOrganization({ status: 'ACTIVE', onboardingCompleted: true }),
+      anOrganization({ id: 'b', name: 'Beta', onboardingCompleted: true, inviteStatus: null }),
+    ]);
+
+    for (const name of ['Jasmins', 'Beta']) {
+      expect(rowOf(name)).toHaveTextContent('Direction active');
+      expect(inRow(name).queryByRole('button', { name: /invitation/ })).not.toBeInTheDocument();
+    }
+  });
+
   it('keeps the hidden words of its buttons inside the frame that scrolls', async () => {
     await openPage([anOrganization()]);
 
