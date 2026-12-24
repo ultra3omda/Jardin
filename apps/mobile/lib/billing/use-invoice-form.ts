@@ -6,7 +6,7 @@ import { useMoneyWrite } from '@/lib/api/money-write';
 import { dayAfter, useSchoolTimeZone } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import i18n from '@/lib/i18n';
-import { typedAmount } from '@/lib/school/money';
+import { amountProblem } from './amount-problem';
 import { dayProblem } from './day-problem';
 import { MOST_OF_A_THING, readAmount, readCount, timesOf } from './millimes';
 
@@ -34,9 +34,7 @@ function findErrors({ title, label, quantity, unitPrice, dueDate }: InvoiceTexts
     quantity: readCount(quantity)
       ? undefined
       : i18n.t('finance.writeQuantity', { max: MOST_OF_A_THING }),
-    unitPrice: readAmount(unitPrice)
-      ? undefined
-      : i18n.t('finance.writeAmount', { example: typedAmount(120.5) }),
+    unitPrice: amountProblem(unitPrice),
     dueDate: dayProblem(dueDate),
   };
 }

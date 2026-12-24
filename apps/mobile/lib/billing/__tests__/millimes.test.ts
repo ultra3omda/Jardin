@@ -1,4 +1,9 @@
-import { gapOf, readAmount, readCount, sumOf, timesOf } from '../millimes';
+jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
+
+import i18n from '@/lib/i18n';
+import { gapOf, isTooPrecise, readAmount, readCount, sumOf, timesOf } from '../millimes';
+
+afterEach(() => i18n.changeLanguage('fr'));
 
 it.each([
   ['120,500', 120.5],
@@ -11,6 +16,28 @@ it.each([
   ['1,2345', null],
 ])('reads « %s » as %s', (typed, amount) => {
   expect(readAmount(typed)).toBe(amount);
+});
+
+it.each([
+  ['en', '1,450', 1450],
+  ['en', '1,450.500', 1450.5],
+  ['es', '1.450', 1450],
+  ['ar', '1.450,500', 1450.5],
+  ['fr', '1.450', 1.45],
+])('reads in %s « %s » the way the app writes it: %d', async (language, typed, amount) => {
+  await i18n.changeLanguage(language);
+
+  expect(readAmount(typed)).toBe(amount);
+});
+
+it.each([
+  ['1,2345', true],
+  ['1,234', false],
+  ['1,2340', false],
+  ['douze', false],
+  ['', false],
+])('« %s » goes below the millime: %s', (typed, isIt) => {
+  expect(isTooPrecise(typed)).toBe(isIt);
 });
 
 it('counts in millimes, where a sum is exact', () => {

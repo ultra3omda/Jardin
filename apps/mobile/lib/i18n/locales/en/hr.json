@@ -164,7 +164,6 @@
     "employee": "Choose an employee.",
     "baseSalary": "Enter the basic salary.",
     "hours": "Between {{min}} and {{max}} hours.",
-    "threeDecimals": "An amount has three decimals at most.",
     "tooLarge": "This amount is too large.",
     "endBeforeStart": "The end date cannot be before the start date.",
     "reason": "Give the reason.",

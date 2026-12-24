@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button, FormField, FormSheet, Picker, colors } from '@klasso/ui-mobile';
+import { AmountField } from '@/components/ui/amount-field';
 import { Notice } from '@/components/ui/notice';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import { useInvoice, type Invoice } from '@/lib/api/billing';
@@ -75,7 +76,12 @@ export function PaymentSheet({
       }
     >
       <WhatIsPaid invoice={invoice} />
-      <PaymentFields form={form} method={method} onMethodChange={onMethodChange} />
+      <PaymentFields
+        form={form}
+        currency={invoice.currency}
+        method={method}
+        onMethodChange={onMethodChange}
+      />
     </FormSheet>
   );
 }
@@ -106,20 +112,21 @@ function WhatIsPaid({ invoice }: { invoice: Invoice }) {
 
 type PaymentFieldsProps = Pick<PaymentSheetProps, 'method' | 'onMethodChange'> & {
   form: PaymentForm;
+  currency: string;
 };
 
-function PaymentFields({ form, method, onMethodChange }: PaymentFieldsProps) {
+function PaymentFields({ form, currency, method, onMethodChange }: PaymentFieldsProps) {
   const { t } = useTranslation();
   const { texts, errors, change, isLocked } = form;
   return (
     <>
-      <FormField
+      <AmountField
         label={t('finance.amount')}
         required
         value={texts.amount}
         onChangeText={change('amount')}
+        currency={currency}
         error={errors.amount}
-        keyboardType="decimal-pad"
         editable={!isLocked}
       />
       <Picker

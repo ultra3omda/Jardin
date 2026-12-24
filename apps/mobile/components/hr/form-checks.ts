@@ -15,7 +15,7 @@ export function amountProblem(text: string, missing: string): Problem {
   const amount = parseDecimal(text);
   if (amount === null) return missing;
   const [, decimals = ''] = text.split('.');
-  if (decimals.length > DECIMALS_OF_THE_DINAR) return i18n.t('hr.problems.threeDecimals');
+  if (decimals.length > DECIMALS_OF_THE_DINAR) return i18n.t('fields.threeDecimals');
   return amount > LARGEST_AMOUNT ? i18n.t('hr.problems.tooLarge') : undefined;
 }
 

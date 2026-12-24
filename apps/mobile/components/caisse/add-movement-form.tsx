@@ -5,12 +5,13 @@ import { View } from 'react-native';
 import { Button, FormField } from '@klasso/ui-mobile';
 import { MoneyRefusal } from '@/components/billing/money-refusal';
 import { SegmentedTabs } from '@/components/lists/segmented-tabs';
+import { AmountField } from '@/components/ui/amount-field';
 import { Notice } from '@/components/ui/notice';
 import { addMovement, type MovementKind, type NewMovement } from '@/lib/api/cash-register';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { amountProblem } from '@/lib/billing/amount-problem';
 import { readAmount } from '@/lib/billing/millimes';
-import { typedAmount } from '@/lib/school/money';
 import { FormCard } from './form-card';
 import { useUnsavedInTill } from './unsaved-till';
 
@@ -37,7 +38,7 @@ export function AddMovementForm({ sessionId }: { sessionId: string }) {
     const amount = readAmount(typed);
     const name = label.trim();
     setErrors({
-      amount: amount ? undefined : t('finance.writeAmount', { example: typedAmount(120.5) }),
+      amount: amountProblem(typed),
       label: name ? undefined : t('finance.lineNeeded'),
     });
     if (amount && name) add({ sessionId, kind, amount, label: name });
@@ -52,13 +53,11 @@ export function AddMovementForm({ sessionId }: { sessionId: string }) {
           onChange={setKind}
         />
       </View>
-      <FormField
+      <AmountField
         label={t('caisse.inDinars', { label: t('finance.amount') })}
         required
         value={typed}
         onChangeText={setTyped}
-        keyboardType="decimal-pad"
-        placeholder={typedAmount(0)}
         error={errors.amount}
       />
       <FormField

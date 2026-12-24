@@ -3,10 +3,11 @@ import { Text, View } from 'react-native';
 
 import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
+import { AmountField } from '@/components/ui/amount-field';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import type { Invoice } from '@/lib/api/billing';
 import { useInvoiceForm } from '@/lib/billing/use-invoice-form';
-import { formatAmount, typedAmount } from '@/lib/school/money';
+import { formatAmount } from '@/lib/school/money';
 import { MoneyRefusal } from './money-refusal';
 
 /** As long as the API accepts. */
@@ -88,14 +89,12 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
         error={errors.quantity}
         keyboardType="number-pad"
       />
-      <FormField
+      <AmountField
         label={t('finance.unitPrice')}
         required
         value={texts.unitPrice}
         onChangeText={change('unitPrice')}
         error={errors.unitPrice}
-        keyboardType="decimal-pad"
-        placeholder={typedAmount(0)}
       />
       <FormField
         label={t('finance.dueDate')}

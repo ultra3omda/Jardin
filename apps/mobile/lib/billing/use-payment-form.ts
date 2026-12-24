@@ -8,6 +8,7 @@ import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import i18n from '@/lib/i18n';
 import { formatAmount, typedAmount } from '@/lib/school/money';
+import { amountProblem } from './amount-problem';
 import { dayProblem } from './day-problem';
 import { readAmount } from './millimes';
 import { receivePayment, type Attempt, type Received } from './receive-payment';
@@ -28,10 +29,9 @@ export const atMostText = (balance: number, currency: string): string =>
 /** What the API would answer, said before anything is sent. */
 const refusal = (code: string): string => refusalText(400, code, {});
 
-function amountProblem(typed: string, { balance, currency }: Invoice): string | undefined {
+function aboveBalance(typed: string, { balance, currency }: Invoice): string | undefined {
   const amount = readAmount(typed);
-  if (!amount) return i18n.t('finance.writeAmount', { example: typedAmount(120.5) });
-  return amount > balance ? atMostText(balance, currency) : undefined;
+  return amount !== null && amount > balance ? atMostText(balance, currency) : undefined;
 }
 
 function findErrors(
@@ -41,7 +41,7 @@ function findErrors(
   today: string,
 ): PaymentErrors {
   return {
-    amount: amountProblem(amount, invoice),
+    amount: amountProblem(amount) ?? aboveBalance(amount, invoice),
     reference:
       method === 'cheque' && !reference.trim() ? refusal('CHEQUE_REFERENCE_REQUIRED') : undefined,
     paidOn: dayProblem(paidOn) ?? (paidOn > today ? refusal('PAYMENT_DATE_IN_FUTURE') : undefined),
