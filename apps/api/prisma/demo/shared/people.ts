@@ -8,6 +8,7 @@ import {
   AGE_OF_LEVEL,
   DEMO_PARENT,
   fatherKey,
+  motherAddress,
   motherKey,
   type DemoPupil,
   type DemoSchool,
@@ -76,8 +77,13 @@ function accountRows(school: DemoSchool, passwordHash: string): AccountRow[] {
     const { lastName, mother, father } = family;
     const parent = (firstName: string) => ({ firstName, lastName, role: UserRole.PARENT });
     const key = motherKey(family, i);
+    const ofMother = {
+      ...account(key, parent(mother), FIRST_MOTHER_LINE + i),
+      email: motherAddress(school, i),
+      ...(family.hasNoEmail && { emailVerifiedAt: null }),
+    };
     return [
-      ...(key === DEMO_PARENT ? [] : [account(key, parent(mother), FIRST_MOTHER_LINE + i)]),
+      ...(key === DEMO_PARENT ? [] : [ofMother]),
       ...(father ? [account(fatherKey(family), parent(father), FIRST_FATHER_LINE + i)] : []),
     ];
   });
@@ -95,7 +101,7 @@ function birthDay({ level }: DemoPupil, position: number, schoolYear: string): s
 const TOWNS = ['Tunis', 'Ariana', 'La Marsa', 'Ben Arous', 'Le Bardo'];
 
 function studentRow(school: DemoSchool, pupil: DemoPupil, position: number): RowOf<'Student'> {
-  const { clock, plan, slug } = school;
+  const { clock, plan } = school;
   const position0 = plan.families.findIndex(({ lastName }) => lastName === pupil.lastName);
   const family = plan.families[position0];
   const firstYear = AGE_OF_LEVEL[school.classes[0].level];
@@ -110,7 +116,7 @@ function studentRow(school: DemoSchool, pupil: DemoPupil, position: number): Row
     classroom: pupil.className,
     classId: pupil.classId,
     enrollmentDate: toDateColumn(addMonths(clock.terms[0].startDate, -12 * yearsHere)),
-    parentEmail: addressOf(slug, motherKey(family, position0)),
+    parentEmail: motherAddress(school, position0),
     siblingsCount: family.children.length - 1,
     city: TOWNS[position0 % TOWNS.length],
     country: 'TN',
