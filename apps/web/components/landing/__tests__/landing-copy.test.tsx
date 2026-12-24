@@ -50,6 +50,10 @@ const UNTRUE: [reason: string, words: RegExp][] = [
   ['an answer delay or a trial that nobody guarantees', /\b(24|30)\b/],
   ['a certificate that nobody has issued', /100 ?%|conform|compliant|certifi|RGPD|GDPR/i],
   ['words of developers', /multi-?tenant|SaaS|CRUD|onboarding/i],
+  [
+    'pages in French only, which are translated',
+    /encore en français|still in French|siguen en francés|ما زالت?/i,
+  ],
 ];
 
 describe('texts of the public site', () => {
