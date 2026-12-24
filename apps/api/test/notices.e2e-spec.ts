@@ -119,7 +119,8 @@ describe('What people are told (e2e)', () => {
   });
 
   describe('about health and discipline', () => {
-    const DETAIL = /infirmerie|urgence infirmerie|EMERGENCY|disciplin|suspension/i;
+    // In the words of the page it leads to as well: a push travels through other companies.
+    const DETAIL = /infirmerie|infirmary|health|EMERGENCY|disciplin|suspension/i;
 
     it('keeps the detail for those who open the mail or the app', async () => {
       const parent = await parentOf();

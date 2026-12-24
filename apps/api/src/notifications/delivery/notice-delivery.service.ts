@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import type { Prisma } from '@prisma/client';
 import { createElement } from 'react';
-import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { brandOf } from '@ecole-saas/shared';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { ResendService, type SendResult } from '../../common/email/resend.service';
@@ -24,6 +24,12 @@ const PUSHES_AT_ONCE = 5;
 
 /** What comes back every day: by mail, it would soon be read as noise. */
 const NEVER_MAILED: readonly NoticeSubject[] = ['journal'];
+
+/**
+ * The name of their page already tells something about the child. Their push opens the list of
+ * notifications instead, where the parent reads the rest.
+ */
+const LEADS_TO_THE_LIST: readonly NoticeSubject[] = ['discipline', 'infirmary'];
 
 const READER = {
   id: true,
@@ -183,7 +189,9 @@ export class NoticeDeliveryService {
     if (!reader.pushEnabled || !reader.expoPushToken) return;
     const { type, data } = recordOf(notice);
     const { discreet } = textFor(reader, notice);
-    const screen = destinationOf(type, data, reader.role)?.mobile;
+    const screen = LEADS_TO_THE_LIST.includes(notice.subject)
+      ? null
+      : destinationOf(type, data, reader.role)?.mobile;
     await this.push.send({
       tenantId: reader.school.id,
       to: reader.expoPushToken,
@@ -221,7 +229,7 @@ export class NoticeDeliveryService {
     return {
       locale,
       schoolName: school.name,
-      brand: { ...DEFAULT_BRAND, ...((school.brand ?? {}) as Partial<TenantBrand>) },
+      brand: brandOf(school.brand),
       preview: text.discreet.title,
       title: text.title,
       greeting: words.greeting(firstName),
