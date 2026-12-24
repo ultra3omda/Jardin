@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { Sum } from '@/components/billing/sum';
 import { TillGap } from '@/components/till/till-gap';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -37,14 +38,5 @@ export function TillClosed({ closure, onClose }: { closure: Closure; onClose: ()
         </Button>
       </ModalActions>
     </Modal>
-  );
-}
-
-function Sum({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums text-navy-900">{value}</dd>
-    </div>
   );
 }
