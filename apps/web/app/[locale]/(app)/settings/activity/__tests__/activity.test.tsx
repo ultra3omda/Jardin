@@ -15,8 +15,6 @@ import type { SchoolActivity, SchoolActivityPage } from '@/lib/api/school-activi
 
 import ActivityPage from '../page';
 
-vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
-
 const PUPIL = 'a'.repeat(24);
 const CLASS_A = 'b'.repeat(24);
 const CLASS_B = 'c'.repeat(24);
@@ -216,6 +214,20 @@ describe('Looking for something in the journal', () => {
     await user.selectOptions(actions, 'Élèves : tout');
 
     await waitFor(() => expect(asked(sent)).toMatchObject({ action: 'student.' }));
+    // A subject with a single action has nothing to put together.
+    expect(screen.queryByRole('option', { name: 'Imports : tout' })).not.toBeInTheDocument();
+  });
+
+  it('offers the actions by what they are about', async () => {
+    openPage();
+
+    const pupils = within(await screen.findByRole('group', { name: 'Élèves' }));
+    const signIns = within(screen.getByRole('group', { name: 'Connexions' }));
+
+    expect(pupils.getByRole('option', { name: 'Élève archivé' })).toHaveValue('student.deleted');
+    expect(
+      signIns.getByRole('option', { name: 'Connexion refusée : adresse non confirmée' }),
+    ).toHaveValue('auth.login.blocked.email_unverified');
   });
 
   it('goes back to the first page when the question changes', async () => {

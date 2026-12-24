@@ -1,7 +1,6 @@
 'use client';
 
 import { History } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { SchoolOnly } from '@/components/admin/school-only';
@@ -12,24 +11,25 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { listActivity, type ActivityFilters } from '@/lib/api/school-activity';
 import { useFilteredList } from '@/lib/hooks/use-filtered-list';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { ActivityFilterBar } from './activity-filter-bar';
 import { ActivityTable } from './activity-table';
 
-const TITLE = "Journal d'activité";
 const EVERYTHING: ActivityFilters = { personId: '', action: '', from: '', to: '' };
 
 /** Settings › Journal d'activité: who did what at the school, for its director. */
 export default function ActivityPage() {
+  const t = useSchoolTexts('activityJournal');
   return (
-    <SchoolOnly title={TITLE}>
+    <SchoolOnly title={t('title')}>
       <Activity />
     </SchoolOnly>
   );
 }
 
 function Activity() {
-  const t = useTranslations('activityJournal');
+  const t = useSchoolTexts('activityJournal');
   const [filters, setFilters] = useState(EVERYTHING);
   const { data, asked, page, onPage, isStale, isError, refetch } = useFilteredList(
     ['school-activity'],
@@ -40,18 +40,13 @@ function Activity() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={TITLE}
-        description="Qui a fait quoi dans votre école : ajouts, corrections, suppressions et connexions."
-      />
+      <PageHeader title={t('title')} description={t('intro')} />
       <ActivityFilterBar
         filters={filters}
         onChange={(changed) => setFilters({ ...filters, ...changed })}
         onClear={hasFilter(filters) ? clear : undefined}
       />
-      {!data && isError && (
-        <ErrorRetry message="Impossible de charger le journal d'activité." onRetry={refetch} />
-      )}
+      {!data && isError && <ErrorRetry message={t('notLoaded')} onRetry={refetch} />}
       {!data && !isError && <TableSkeleton rows={8} cols={5} />}
       {data && data.items.length === 0 && <NothingToShow isFiltered={hasFilter(asked)} />}
       {data && data.items.length > 0 && (
@@ -72,15 +67,12 @@ function Activity() {
 const hasFilter = (filters: ActivityFilters) => Object.values(filters).some(Boolean);
 
 function NothingToShow({ isFiltered }: { isFiltered: boolean }) {
+  const t = useSchoolTexts('activityJournal');
   return (
     <EmptyState
       icon={<History className="h-8 w-8" aria-hidden="true" />}
-      title={isFiltered ? 'Aucun résultat' : 'Aucune activité'}
-      description={
-        isFiltered
-          ? "Rien ne correspond à ces filtres. Changez de personne, d'action ou de dates."
-          : 'Ce que votre équipe et les parents font dans Klasso apparaîtra ici.'
-      }
+      title={isFiltered ? t('noResult') : t('none')}
+      description={isFiltered ? t('nothingMatches') : t('noneHow')}
     />
   );
 }

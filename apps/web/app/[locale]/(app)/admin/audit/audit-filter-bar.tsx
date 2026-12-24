@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FormField } from '@/components/crud/form-page';
 import { SelectBox } from '@/components/grades/select-box';
 import { Input } from '@/components/ui/input';
@@ -13,6 +15,8 @@ interface AuditFilterBarProps {
 }
 
 export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
+  const t = useTranslations('activityJournal');
+  const tFields = useTranslations('fields');
   const schools = useResource(['admin', 'tenants', 'options'], listTenants);
   /** The attributes of the field that holds a filter. */
   const field = (name: keyof AuditFilters) => ({
@@ -21,23 +25,23 @@ export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
   });
   return (
     <form
-      aria-label="Filtres du journal d'audit"
+      aria-label={t('platform.filters')}
       className="space-y-3"
       onSubmit={(event) => event.preventDefault()}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <FormField label="Action">
-          <Input {...field('action')} placeholder="admin.tenant" dir="ltr" />
+        <FormField label={t('action')}>
+          <Input {...field('action')} placeholder="admin.tenant" dir="ltr" lang="en" />
         </FormField>
-        <FormField label="Personne">
-          <Input {...field('actor')} placeholder="Nom ou adresse" />
+        <FormField label={t('person')}>
+          <Input {...field('actor')} placeholder={t('platform.nameOrAddress')} />
         </FormField>
         <FormField
-          label="École"
-          hint={schools.isError ? "La liste des écoles n'a pas pu être chargée." : undefined}
+          label={t('platform.school')}
+          hint={schools.isError ? t('platform.schoolsNotLoaded') : undefined}
         >
           <SelectBox {...field('tenantId')}>
-            <option value="">Toutes</option>
+            <option value="">{t('platform.allSchools')}</option>
             {schools.data?.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -45,10 +49,10 @@ export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
             ))}
           </SelectBox>
         </FormField>
-        <FormField label="Du">
+        <FormField label={tFields('fromDay')}>
           <Input type="date" {...field('from')} />
         </FormField>
-        <FormField label="Au">
+        <FormField label={tFields('toDay')}>
           <Input type="date" {...field('to')} />
         </FormField>
       </div>
@@ -59,7 +63,7 @@ export function AuditFilterBar({ filters, onChange }: AuditFilterBarProps) {
           checked={filters.includeDemo === 'true'}
           onChange={({ target }) => onChange({ includeDemo: target.checked ? 'true' : '' })}
         />
-        Montrer aussi les écoles de démonstration
+        {t('platform.withDemo')}
       </label>
     </form>
   );

@@ -1,29 +1,39 @@
-import { describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { createElement, Fragment } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { schoolClock } from '@/lib/api/school-clock';
-import { schoolTermsOf } from '@/lib/school/use-school-terms';
+import type { Locale } from '@/i18n';
+import { closeSchool } from '@/lib/api/__tests__/fake-school-api';
+import { inSchoolOf } from '@/lib/api/__tests__/fake-school-routes';
+import { inLocale } from '@/lib/test-utils/in-locale';
 
 import { describeTrace, type Trace, type Words } from '../describe-trace';
 import { subjectOf } from '../trace-subject';
+import { useWords } from '../use-words';
 
 const PUPIL = 'a'.repeat(24);
 const CLASS_A = 'b'.repeat(24);
 const CLASS_B = 'c'.repeat(24);
 const UNKNOWN = 'z'.repeat(24);
 
-const forDirector: Words = {
-  names: { [PUPIL]: 'Lina Haddad', [CLASS_A]: 'CP A', [CLASS_B]: 'CE1 B' },
-  terms: schoolTermsOf('PRIMARY_SCHOOL'),
-  clock: schoolClock('Africa/Tunis'),
-};
-const forPlatform: Words = { ...forDirector, names: {}, isTechnical: true };
+const NAMES = { [PUPIL]: 'Lina Haddad', [CLASS_A]: 'CP A', [CLASS_B]: 'CE1 B' };
+
+/** The words of a reader of this language. */
+const inWords = (locale: Locale): Words =>
+  renderHook(() => useWords(), {
+    wrapper: ({ children }) => inLocale(createElement(Fragment, null, children), locale),
+  }).result.current;
+const forDirector = (locale: Locale = 'fr'): Words => ({ ...inWords(locale), names: NAMES });
+const forPlatform = (): Words => ({ ...inWords('fr'), isTechnical: true });
 
 const trace = (details: Trace['details'], listLengths: Trace['listLengths'] = {}): Trace => ({
   details,
   listLengths,
 });
-const lines = (details: Trace['details'], words = forDirector, lengths = {}) =>
+const lines = (details: Trace['details'], words = forDirector(), lengths = {}) =>
   describeTrace(trace(details, lengths), words).lines.map(({ label, texts }) => [label, ...texts]);
+
+afterEach(closeSchool);
 
 describe('The details of a trace', () => {
   it('are read in the same order whatever the one of the database', () => {
@@ -54,13 +64,66 @@ describe('The details of a trace', () => {
     ]);
   });
 
+  it('name the languages, the countries and what was chosen in a list', () => {
+    expect(
+      lines({
+        sex: 'F',
+        nationality: 'TN',
+        motherTongue: 'ar',
+        category: 'MOTRICITE',
+        audience: 'TEACHERS',
+        visibleToParent: true,
+      }),
+    ).toEqual([
+      ['Sexe', 'Féminin'],
+      ['Nationalité', 'Tunisie'],
+      ['Langue maternelle', 'arabe'],
+      ['Destinataires', 'Enseignants'],
+      ['Catégorie', 'Motricité'],
+      ['Montré aux parents', 'Oui'],
+    ]);
+  });
+
+  it('are given as they were typed when they only look like a code', () => {
+    expect(lines({ title: 'constructor', location: 'toString', note: 'LATE.' })).toEqual([
+      ['Titre', 'constructor'],
+      ['Lieu', 'toString'],
+      ['Note interne', 'LATE.'],
+    ]);
+  });
+
+  it('are said with the words of a kindergarten in a kindergarten', () => {
+    inSchoolOf('KINDERGARTEN');
+
+    expect(lines({ studentId: PUPIL, classId: CLASS_A, role: 'TEACHER' })).toEqual([
+      ['Enfant', 'Lina Haddad'],
+      ['Groupe', 'CP A'],
+      ['Rôle', 'Animateur'],
+    ]);
+  });
+
+  it('are said in the language of the reader', () => {
+    const changes = [
+      { studentId: PUPIL, fields: ['status'], values: { status: { from: 'ABSENT', to: 'LATE' } } },
+    ];
+
+    expect(lines({ overallAverage: 12.5, changes }, forDirector('en'))).toEqual([
+      ['Corrections', 'Student: Lina Haddad; Status: Absent → Late'],
+      ['Overall average', '12.5'],
+    ]);
+    expect(lines({ studentIds: [PUPIL], changes }, forDirector('ar'), { studentIds: 4 })).toEqual([
+      ['التلاميذ', 'Lina Haddad و3 آخرون'],
+      ['التصحيحات', 'التلميذ: Lina Haddad؛ الحالة: من غائب إلى متأخر'],
+    ]);
+  });
+
   it('give one line for each thing of a list, and how many are left out', () => {
     const moves = [
       { fromClassId: CLASS_A, to: CLASS_B, studentIds: [PUPIL] },
       { fromClassId: CLASS_B, to: 'GRADUATED', studentIds: [PUPIL] },
     ];
 
-    expect(lines({ moves }, forDirector, { 'moves.0.studentIds': 12, moves: 3 })).toEqual([
+    expect(lines({ moves }, forDirector(), { 'moves.0.studentIds': 12, moves: 3 })).toEqual([
       [
         'Passages',
         'Élèves : Lina Haddad et 11 autres ; De : CP A ; Vers : CE1 B',
@@ -83,7 +146,7 @@ describe('The details of a trace', () => {
   it('name the fields whose content is not kept, once each', () => {
     const { changes } = describeTrace(
       trace({ fields: ['notes', 'type'], values: { type: { from: 'FIRE', to: 'OTHER' } } }),
-      forDirector,
+      forDirector(),
     );
 
     expect(changes).toEqual([
@@ -96,7 +159,8 @@ describe('The details of a trace', () => {
     const details = { objectKey: 'exports/1.zip', sessionId: UNKNOWN, warpFactor: 9 };
 
     expect(lines(details)).toEqual([['warpFactor', '9']]);
-    expect(lines(details, forPlatform)).toEqual([
+    expect(lines({ delivered: true, providerId: 're_1', error: 'smtp' })).toEqual([]);
+    expect(lines(details, forPlatform())).toEqual([
       ['objectKey', 'exports/1.zip'],
       ['sessionId', UNKNOWN],
       ['warpFactor', '9'],
@@ -117,6 +181,6 @@ describe('What an action was about', () => {
     [{ entity: 'bus-routes', imported: 4 }, { text: 'Lignes de bus' }],
     [{ sessionId: UNKNOWN }, null],
   ])('%j', (details, expected) => {
-    expect(subjectOf(trace(details), forDirector)).toEqual(expected);
+    expect(subjectOf(trace(details), forDirector())).toEqual(expected);
   });
 });

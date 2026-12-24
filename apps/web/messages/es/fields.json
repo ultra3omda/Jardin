@@ -24,7 +24,11 @@
     "invalid": "Revisa este campo.",
     "oneEmoji": "Basta con un solo emoji.",
     "commas": "Sepáralos con comas, {max} como máximo.",
-    "otherYear": "Esta fecha no pertenece al curso {year}: crea mejor un nuevo periodo."
+    "otherYear": "Esta fecha no pertenece al curso {year}: crea mejor un nuevo periodo.",
+    "chooseAtMost": "Elige {max} como máximo.",
+    "attach": "Adjunta un documento.",
+    "schoolCode": "Escribe letras minúsculas sin tildes, cifras y guiones.",
+    "otherPassword": "Las dos contraseñas son distintas."
   },
   "students": "{schoolType, select, kindergarten {Niños} other {Alumnos}}",
   "searchStudent": "{schoolType, select, kindergarten {Buscar un niño} other {Buscar un alumno}}",
@@ -72,5 +76,29 @@
   "teachers": "{schoolType, select, kindergarten {Educadores} other {Profesores}}",
   "level": "{schoolType, select, kindergarten {Franja de edad} other {Nivel}}",
   "day": "Día",
-  "room": "Aula"
+  "room": "Aula",
+  "reason": "Motivo",
+  "notes": "Notas",
+  "type": "Tipo",
+  "fromDay": "Del",
+  "toDay": "Al",
+  "firstName": "Nombre",
+  "lastName": "Apellidos",
+  "email": "Correo electrónico",
+  "phone": "Teléfono",
+  "roles": {
+    "PARENT": "Familiar",
+    "TEACHER": "{schoolType, select, kindergarten {Educador} other {Profesor}}",
+    "STAFF": "Personal",
+    "SCHOOL_ADMIN": "Dirección"
+  },
+  "schoolName": "Nombre del centro",
+  "schoolCode": "Código del centro",
+  "schoolCodeHint": "Aparece en la dirección de inicio de sesión y se escribe en la aplicación móvil. Letras minúsculas sin tildes, cifras y guiones.",
+  "schoolType": "Tipo de centro",
+  "schoolTypes": {
+    "KINDERGARTEN": "Jardín de infancia",
+    "PRIMARY_SCHOOL": "Escuela primaria",
+    "MIXED": "Jardín de infancia y escuela primaria"
+  }
 }

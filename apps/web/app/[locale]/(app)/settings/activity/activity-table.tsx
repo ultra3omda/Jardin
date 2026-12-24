@@ -1,39 +1,34 @@
 'use client';
 
 import type { Route } from 'next';
-import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { actionNames } from '@/components/audit/action-names';
+import { actionName } from '@/components/audit/action-names';
 import type { Words } from '@/components/audit/describe-trace';
 import { JournalDate, JournalRow, JournalTable } from '@/components/audit/journal-table';
+import type { JournalTexts } from '@/components/audit/journal-texts';
 import { TraceDetails } from '@/components/audit/trace-details';
 import { subjectOf } from '@/components/audit/trace-subject';
+import { useWords } from '@/components/audit/use-words';
 import { Link } from '@/i18n/routing';
 import type { SchoolActivity, SchoolActivityPage } from '@/lib/api/school-activity';
-import { useSchoolClock } from '@/lib/api/school-clock';
-import { ROLE_NAMES } from '@/lib/school/role-names';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
-const COLUMNS = ['Date', 'Personne', 'Action', 'Concerne'];
-
-export function ActivityTable({ activity }: { activity: SchoolActivityPage }) {
-  const { items, names } = activity;
-  const terms = useSchoolTerms();
-  const clock = useSchoolClock();
-  const words = useMemo(() => ({ names, terms, clock }), [names, terms, clock]);
-  const actions = actionNames(terms);
+export function ActivityTable({ activity: { items, names } }: { activity: SchoolActivityPage }) {
+  const words = { ...useWords(), names };
+  const { t, formats } = words;
   return (
-    <JournalTable label="Journal d'activité" columns={COLUMNS}>
+    <JournalTable label={t('title')} columns={[t('date'), t('person'), t('action'), t('about')]}>
       {items.map((entry) => {
-        const name = actions[entry.action] ?? entry.action;
-        const date = clock.show(entry.createdAt);
+        const name = actionName(entry.action, t);
+        const date = formats.moment(entry.createdAt);
         return (
           <JournalRow
             key={entry.id}
-            title={`${name}, ${date}`}
+            action={name}
+            date={date}
             cells={[
               <JournalDate key="date">{date}</JournalDate>,
-              <Person key="person" actor={entry.actor} />,
+              <Person key="person" actor={entry.actor} t={t} />,
               name,
               <Subject key="subject" entry={entry} words={words} />,
             ]}
@@ -45,12 +40,13 @@ export function ActivityTable({ activity }: { activity: SchoolActivityPage }) {
   );
 }
 
-function Person({ actor }: Pick<SchoolActivity, 'actor'>) {
-  if (!actor) return <p className="font-medium">Klasso</p>;
+function Person({ actor, t }: Pick<SchoolActivity, 'actor'> & { t: JournalTexts }) {
+  const tCommon = useTranslations('common');
+  if (!actor) return <p className="font-medium">{tCommon('appName')}</p>;
   return (
     <>
       <p className="font-medium">{actor.name}</p>
-      <p className="text-muted-foreground">{ROLE_NAMES[actor.role]}</p>
+      <p className="text-muted-foreground">{t(`words.${actor.role}`)}</p>
     </>
   );
 }

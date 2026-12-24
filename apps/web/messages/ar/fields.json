@@ -24,7 +24,11 @@
     "invalid": "تحقّق من هذه الخانة.",
     "oneEmoji": "رمز تعبيري واحد يكفي.",
     "commas": "افصل بينها بفواصل، {max} على الأكثر.",
-    "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك."
+    "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك.",
+    "chooseAtMost": "اختر {max} على الأكثر.",
+    "attach": "أرفق وثيقة.",
+    "schoolCode": "اكتب حروفًا لاتينية صغيرة وأرقامًا وشُرطًا فقط.",
+    "otherPassword": "كلمتا المرور مختلفتان."
   },
   "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
   "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
@@ -72,5 +76,29 @@
   "teachers": "{schoolType, select, kindergarten {المنشّطون} other {المعلّمون}}",
   "level": "{schoolType, select, kindergarten {الفئة العمرية} other {المستوى}}",
   "day": "اليوم",
-  "room": "القاعة"
+  "room": "القاعة",
+  "reason": "السبب",
+  "notes": "ملاحظات",
+  "type": "النوع",
+  "fromDay": "من",
+  "toDay": "إلى",
+  "firstName": "الاسم",
+  "lastName": "اللقب",
+  "email": "البريد الإلكتروني",
+  "phone": "الهاتف",
+  "roles": {
+    "PARENT": "وليّ",
+    "TEACHER": "{schoolType, select, kindergarten {منشّط} other {معلّم}}",
+    "STAFF": "موظّف",
+    "SCHOOL_ADMIN": "الإدارة"
+  },
+  "schoolName": "اسم المؤسسة",
+  "schoolCode": "رمز المؤسسة",
+  "schoolCodeHint": "يظهر في عنوان تسجيل الدخول ويُكتب في تطبيق الهاتف. حروف لاتينية صغيرة وأرقام وشُرط فقط.",
+  "schoolType": "نوع المؤسسة",
+  "schoolTypes": {
+    "KINDERGARTEN": "روضة أطفال",
+    "PRIMARY_SCHOOL": "مدرسة ابتدائية",
+    "MIXED": "روضة أطفال ومدرسة ابتدائية"
+  }
 }
