@@ -55,5 +55,8 @@ test('A parent writes to the direction, which answers without reloading the page
   await write(director, `Merci ${stamp}`);
 
   await expect(inConversation(parent, `Merci ${stamp}`)).toBeVisible();
+  // The phone is turned: there is less room for the messages, and the latest one is still there.
+  await parent.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(inConversation(parent, `Merci ${stamp}`)).toBeInViewport({ ratio: 1 });
   await parent.context().close();
 });

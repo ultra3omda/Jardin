@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
@@ -12,6 +12,9 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 import type { Thread } from '@/lib/messaging/use-thread';
 import { cn } from '@/lib/utils';
+
+/** A browser rounds the place of what it scrolls: the end is reached a little before. */
+const END_PX = 4;
 
 interface Props {
   thread: Thread;
@@ -46,7 +49,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
       tabIndex={0}
       onScroll={onScroll}
       // Positioned: the `sr-only` names of the authors would otherwise lengthen the page.
-      className="relative min-h-32 flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="relative min-h-24 flex-1 overflow-y-auto bg-muted/20 px-4 py-6 [overflow-anchor:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {isWaiting ? (
         <ThreadSkeleton />
@@ -95,6 +98,7 @@ function useReadingPosition(messages: Message[]): {
 } {
   const ref = useRef<HTMLDivElement>(null);
   const distanceToEnd = useRef(0);
+  const isAtEnd = useRef(true);
   const firstId = messages[0]?.id;
   const lastId = messages.at(-1)?.id;
 
@@ -106,12 +110,24 @@ function useReadingPosition(messages: Message[]): {
     const log = ref.current;
     if (log) log.scrollTop = log.scrollHeight;
   }, [lastId]);
+  // A banner above, a refusal above the field, a phone that is turned: there is less room.
+  useEffect(() => {
+    const log = ref.current;
+    if (!log || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (isAtEnd.current) log.scrollTop = log.scrollHeight;
+    });
+    observer.observe(log);
+    return () => observer.disconnect();
+  }, []);
 
   return {
     ref,
     onScroll: () => {
       const log = ref.current;
-      if (log) distanceToEnd.current = log.scrollHeight - log.scrollTop;
+      if (!log) return;
+      distanceToEnd.current = log.scrollHeight - log.scrollTop;
+      isAtEnd.current = distanceToEnd.current - log.clientHeight <= END_PX;
     },
   };
 }

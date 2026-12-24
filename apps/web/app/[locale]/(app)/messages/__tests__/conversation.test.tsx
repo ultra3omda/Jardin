@@ -203,6 +203,45 @@ describe('A conversation', () => {
   });
 });
 
+describe('When the frame of the messages gets shorter', () => {
+  const HEIGHT = 200;
+  let shorter: () => void;
+
+  beforeEach(async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: () => void) {
+          shorter = tell;
+        }
+        observe = () => {};
+        disconnect = () => {};
+      },
+    );
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(HEIGHT);
+    schoolWith([ASKED, ANSWERED]);
+    renderScreen(<Conversation />);
+    await within(log()).findByText(ANSWERED.body);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves the latest one in view', () => {
+    // A banner comes above: the browser does not move them, and says nothing.
+    log().scrollTop = HEIGHT / 2;
+    shorter();
+
+    expect(log().scrollTop).toBe(HEIGHT);
+  });
+
+  it('does not move somebody who reads further up', () => {
+    log().scrollTop = 0;
+    fireEvent.scroll(log());
+    shorter();
+
+    expect(log().scrollTop).toBe(0);
+  });
+});
+
 describe('Older messages', () => {
   const ROW_HEIGHT = 100;
 
