@@ -1,0 +1,13 @@
+{
+  "title": "Datos de contacto en facturas y recibos",
+  "text": "Se imprimen en la parte superior de cada documento entregado a las familias. Deja vacío lo que no quieras mostrar.",
+  "notLoaded": "No se han podido cargar los datos de contacto.",
+  "address": "Dirección",
+  "addressExample": "Calle de los Jazmines 12, 3000 Sfax",
+  "phone": "Teléfono",
+  "contactEmail": "Correo electrónico",
+  "taxId": "Identificación fiscal",
+  "save": "Guardar los datos de contacto",
+  "saved": "Datos de contacto guardados.",
+  "notSaved": "Los datos de contacto no se han guardado."
+}

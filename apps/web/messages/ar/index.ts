@@ -16,8 +16,10 @@ import landing from './landing.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import rollCall from './rollCall.json';
+import schoolContact from './schoolContact.json';
 import security from './security.json';
 import students from './students.json';
+import subscription from './subscription.json';
 import suppliers from './suppliers.json';
 import transport from './transport.json';
 
@@ -40,8 +42,10 @@ const messages = {
   observations,
   onboarding,
   rollCall,
+  schoolContact,
   security,
   students,
+  subscription,
   suppliers,
   transport,
 };

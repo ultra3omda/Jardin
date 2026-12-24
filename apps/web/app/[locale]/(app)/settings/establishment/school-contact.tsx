@@ -1,0 +1,119 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ReceiptText } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+
+import { TextField } from '@/components/crud/form-fields';
+import { NotSaved } from '@/components/crud/not-saved';
+import { useSendOnce } from '@/components/crud/use-send-once';
+import { Button } from '@/components/ui/button';
+import { ErrorRetry } from '@/components/ui/error-retry';
+import { Form } from '@/components/ui/form';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  changeSchoolContact,
+  SCHOOL_CONTACT_KEY,
+  useSchoolContact,
+  type SchoolContactDetails,
+} from '@/lib/api/school-contact';
+import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useToast } from '@/lib/ui/use-toast';
+import { changedFields } from '@/lib/validation/changed-fields';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
+
+/** As long as the API accepts. */
+const LONGEST = { address: 200, phone: 40, contactEmail: 254, taxId: 40 } as const;
+
+const contactSchema = z.object({
+  address: z.string().trim().max(LONGEST.address),
+  phone: z.string().trim().max(LONGEST.phone),
+  contactEmail: z.string().trim().email().max(LONGEST.contactEmail).or(z.literal('')),
+  taxId: z.string().trim().max(LONGEST.taxId),
+});
+type Typed = z.infer<typeof contactSchema>;
+
+const typedFrom = (contact: SchoolContactDetails): Typed => ({
+  address: contact.address ?? '',
+  phone: contact.phone ?? '',
+  contactEmail: contact.contactEmail ?? '',
+  taxId: contact.taxId ?? '',
+});
+
+/** What the invoices and the receipts say of the school, for the direction to fill in. */
+export function SchoolContact() {
+  const t = useTranslations('schoolContact');
+  const { data: contact, isLoading, refetch } = useSchoolContact();
+  return (
+    <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b px-6 py-4">
+        <ReceiptText className="h-5 w-5 text-ambre-500" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-navy-900">{t('title')}</h2>
+      </div>
+      <div className="space-y-4 p-6">
+        <p className="text-sm text-muted-foreground">{t('text')}</p>
+        {contact ? (
+          <ContactForm contact={contact} />
+        ) : isLoading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ContactForm({ contact }: { contact: SchoolContactDetails }) {
+  const t = useTranslations('schoolContact');
+  const tCommon = useTranslations('common');
+  const toast = useToast();
+  const token = useAuthStore((s) => s.accessToken);
+  const client = useQueryClient();
+  const stored = typedFrom(contact);
+  const form = useForm<Typed>({
+    resolver: useSchemaResolver(contactSchema),
+    defaultValues: stored,
+  });
+  const change = useMutation({
+    mutationFn: (values: Typed) => {
+      const changes = changedFields(stored, values).map((field) => [field, values[field]]);
+      return changeSchoolContact(requireToken(token), Object.fromEntries(changes));
+    },
+    onSuccess: (saved) => client.setQueryData(SCHOOL_CONTACT_KEY, saved),
+  });
+  const send = useSendOnce(async (values: Typed) => {
+    form.reset(typedFrom(await change.mutateAsync(values)));
+    toast.success(t('saved'));
+  });
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
+        <TextField
+          name="address"
+          label={t('address')}
+          placeholder={t('addressExample')}
+          maxLength={LONGEST.address}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField name="phone" type="tel" label={t('phone')} maxLength={LONGEST.phone} />
+          <TextField
+            name="contactEmail"
+            type="email"
+            label={t('contactEmail')}
+            maxLength={LONGEST.contactEmail}
+          />
+          <TextField name="taxId" label={t('taxId')} maxLength={LONGEST.taxId} />
+        </div>
+        <NotSaved what={t('notSaved')} error={change.error} />
+        <Button type="submit" disabled={change.isPending}>
+          {change.isPending ? tCommon('pleaseWait') : t('save')}
+        </Button>
+      </form>
+    </Form>
+  );
+}

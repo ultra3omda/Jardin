@@ -1,0 +1,109 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { Toaster } from '@/components/ui/toaster';
+import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { readsInArabic } from '@/lib/test-utils/in-arabic';
+import { useToastStore } from '@/lib/ui/use-toast';
+
+import { SchoolContact } from '../school-contact';
+
+const CONTACT = '/api/admin/tenant/contact';
+const known = {
+  address: '12 rue des Jasmins',
+  phone: '74 000 000',
+  contactEmail: null,
+  taxId: null,
+};
+
+function open(then: (sent: object) => unknown = (sent) => ({ ...known, ...sent })) {
+  const sent: object[] = [];
+  fakeSchoolApi({
+    [CONTACT]: (_url, init) => {
+      if (init?.method !== 'PATCH') return known;
+      const changes = JSON.parse(String(init.body)) as object;
+      sent.push(changes);
+      return then(changes);
+    },
+  });
+  renderScreen(
+    <>
+      <SchoolContact />
+      <Toaster />
+    </>,
+  );
+  return sent;
+}
+
+const save = async () =>
+  userEvent.click(screen.getByRole('button', { name: 'Enregistrer les coordonnées' }));
+
+beforeEach(() => {
+  signIn('SCHOOL_ADMIN');
+  useToastStore.getState().clear();
+});
+afterEach(closeSchool);
+
+describe('how to reach the school, as its invoices say it', () => {
+  it('is filled with what is known, and only sends what changed', async () => {
+    const sent = open();
+    expect(await screen.findByLabelText('Adresse')).toHaveValue('12 rue des Jasmins');
+
+    await userEvent.clear(screen.getByLabelText('Téléphone'));
+    await userEvent.type(screen.getByLabelText('Matricule fiscal'), '1234567A/M/000');
+    await save();
+
+    expect(await screen.findByText('Coordonnées enregistrées.')).toBeInTheDocument();
+    expect(sent).toEqual([{ phone: '', taxId: '1234567A/M/000' }]);
+  });
+
+  it('compares with what was saved last, not with what was loaded first', async () => {
+    const sent = open();
+    await userEvent.type(await screen.findByLabelText('Matricule fiscal'), '12');
+    await save();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await screen.findByText('Coordonnées enregistrées.');
+
+    await userEvent.clear(screen.getByLabelText('Matricule fiscal'));
+    await save();
+    await waitFor(() => expect(sent).toEqual([{ taxId: '12' }, { taxId: '' }]));
+  });
+
+  it('is not sent with an address that is not one', async () => {
+    const sent = open();
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'contact');
+    await save();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true'),
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('says beside the button that it is not saved, and keeps what was typed', async () => {
+    open(() => refuse(503));
+    await userEvent.type(await screen.findByLabelText('Matricule fiscal'), '12');
+    await save();
+
+    expect(
+      await screen.findByText('Les coordonnées ne sont pas enregistrées.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Matricule fiscal')).toHaveValue('12');
+  });
+
+  it('does not show empty fields when it could not be loaded', async () => {
+    fakeSchoolApi({ [CONTACT]: () => refuse(503) });
+    renderScreen(<SchoolContact />);
+
+    expect(await screen.findByText('Impossible de charger les coordonnées.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Adresse')).toBeNull();
+  });
+});
+
+readsInArabic('how to reach the school', {
+  role: 'SCHOOL_ADMIN',
+  page: () => <SchoolContact />,
+  routes: { [CONTACT]: () => ({ address: 'صفاقس', phone: '', contactEmail: '', taxId: '' }) },
+});

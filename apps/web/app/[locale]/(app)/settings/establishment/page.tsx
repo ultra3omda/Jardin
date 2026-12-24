@@ -4,6 +4,7 @@ import type * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { Building2, Palette, User, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { SchoolContact } from './school-contact';
 
 interface TenantInfo {
   id: string;
@@ -261,6 +262,8 @@ export default function EstablishmentPage() {
           </p>
         </div>
       </section>
+
+      <SchoolContact />
 
       {/* Personnalisation des couleurs */}
       <section className="rounded-xl border bg-white shadow-sm overflow-hidden">
