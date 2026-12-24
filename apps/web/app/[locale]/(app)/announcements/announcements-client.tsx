@@ -45,7 +45,7 @@ export function AnnouncementsClient(): JSX.Element {
         description={t(canWrite ? 'intro' : 'familyIntro')}
         actions={
           canWrite && (
-            <Button type="button" variant="accent" onClick={() => setEdited(NEW)}>
+            <Button type="button" onClick={() => setEdited(NEW)}>
               {t('new')}
             </Button>
           )

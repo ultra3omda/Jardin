@@ -36,13 +36,7 @@ export default function EvaluationsPage() {
       <PageHeader
         title={t('title')}
         description={t('intro')}
-        actions={
-          canWrite && (
-            <Button variant="accent" onClick={() => setDialog({ kind: 'new' })}>
-              {t('new')}
-            </Button>
-          )
-        }
+        actions={canWrite && <Button onClick={() => setDialog({ kind: 'new' })}>{t('new')}</Button>}
       />
       <EvaluationFilterBar filters={filters} onChange={setFilters} />
       <EvaluationList

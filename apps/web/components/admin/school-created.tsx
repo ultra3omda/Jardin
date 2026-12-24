@@ -52,7 +52,7 @@ export function SchoolCreated({ school, invite, news, next, onCreateAnother }: S
         <Button type="button" variant="outline" onClick={onCreateAnother}>
           {t('created.another')}
         </Button>
-        <Button asChild variant="accent">
+        <Button asChild>
           <Link href={next.href}>{next.label}</Link>
         </Button>
       </div>

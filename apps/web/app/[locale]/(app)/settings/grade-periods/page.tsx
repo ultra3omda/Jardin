@@ -42,11 +42,7 @@ function TermsSettings() {
       <PageHeader
         title={t('title')}
         description={t('intro')}
-        actions={
-          <Button variant="accent" onClick={() => open({ kind: 'edit' })}>
-            {t('new')}
-          </Button>
-        }
+        actions={<Button onClick={() => open({ kind: 'edit' })}>{t('new')}</Button>}
       />
       <Refusal error={refusal} />
       {data && data.items.length > 0 && (

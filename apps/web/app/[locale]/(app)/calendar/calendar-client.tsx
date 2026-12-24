@@ -43,7 +43,7 @@ export function CalendarClient(): JSX.Element {
               onChange={setChosenYear}
             />
             {canManage && (
-              <Button type="button" variant="accent" onClick={() => setAdding(true)}>
+              <Button type="button" onClick={() => setAdding(true)}>
                 {t('new')}
               </Button>
             )}
