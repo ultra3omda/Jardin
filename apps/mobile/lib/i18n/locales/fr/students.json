@@ -58,6 +58,18 @@
   "archive": "Archiver l'élève",
   "archiveQuestion": "Archiver {{name}} ?",
   "archiveText": "La fiche quitte toutes les listes. Rien n'est effacé : vous pourrez la restaurer à tout moment avec le filtre « {{filter}} » de la liste des élèves.",
+  "leaving": {
+    "question": "Il reste des frais à payer",
+    "owes": "{{name}} : {{due}} à régler, {{upcoming}} à venir",
+    "owesDue": "{{name}} : {{due}} à régler",
+    "owesUpcoming": "{{name}} : {{upcoming}} à venir",
+    "whatOfIt": "Que deviennent les échéances à venir ?",
+    "cancel": "Les annuler",
+    "cancelText": "La famille ne paie que ce qui est déjà dû ou facturé.",
+    "keep": "Les garder",
+    "keepText": "Elles restent à payer, et apparaissent dans « Impayés » à leur date.",
+    "stays": "Ce qui est déjà dû reste à payer."
+  },
   "archivedNotice": "Cette fiche est archivée : elle ne figure plus dans les listes.",
   "restore": "Restaurer"
 }

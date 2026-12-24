@@ -102,7 +102,7 @@ async function takeBack(
   }
 }
 
-/** The apps that do not know this refusal show its text. */
+/** The site and the app ask in their own words: only an app that was not updated shows this text. */
 function stillOwes({ due, upcoming }: OpenBalance): ConflictException {
   const amounts = [
     due > 0 && `${formatMoney(due)} à régler`,
@@ -110,7 +110,7 @@ function stillOwes({ due, upcoming }: OpenBalance): ConflictException {
   ].filter(Boolean);
   return new ConflictException({
     code: 'STUDENT_HAS_OPEN_BALANCE',
-    message: `Il reste ${amounts.join(' et ')}. Archivez depuis le site pour choisir ce que devient cette somme.`,
+    message: `Il reste ${amounts.join(' et ')}. Pour choisir ce que devient cette somme, archivez depuis le site ou mettez l'application à jour.`,
     due,
     upcoming,
   });

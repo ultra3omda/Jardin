@@ -11,6 +11,10 @@ interface SheetFooterProps {
   saving: { isPending: boolean; error: Error | null };
   /** It cannot be undone: the button is red. */
   destructive?: boolean;
+  /** An answer is missing: there is nothing to send yet. */
+  disabled?: boolean;
+  /** The answer may be a question: nobody leaves before it. */
+  mustWait?: boolean;
 }
 
 /**
@@ -23,6 +27,8 @@ export function SheetFooter({
   onCancel,
   saving,
   destructive = false,
+  disabled = false,
+  mustWait = false,
 }: SheetFooterProps) {
   const { t } = useTranslation();
   return (
@@ -34,7 +40,12 @@ export function SheetFooter({
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Button label={t('common.cancel')} variant="secondary" onPress={onCancel} />
+          <Button
+            label={t('common.cancel')}
+            variant="secondary"
+            onPress={onCancel}
+            disabled={mustWait && saving.isPending}
+          />
         </View>
         <View style={{ flex: 1 }}>
           <Button
@@ -42,6 +53,7 @@ export function SheetFooter({
             variant={destructive ? 'danger' : 'primary'}
             onPress={onSubmit}
             loading={saving.isPending}
+            disabled={disabled}
           />
         </View>
       </View>

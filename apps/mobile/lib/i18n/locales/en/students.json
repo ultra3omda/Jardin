@@ -58,6 +58,18 @@
   "archive": "Archive the student",
   "archiveQuestion": "Archive {{name}}?",
   "archiveText": "The file leaves every list. Nothing is erased: you can restore it at any time with the “{{filter}}” filter of the student list.",
+  "leaving": {
+    "question": "There are still fees to pay",
+    "owes": "{{name}}: {{due}} due now, {{upcoming}} to come",
+    "owesDue": "{{name}}: {{due}} due now",
+    "owesUpcoming": "{{name}}: {{upcoming}} to come",
+    "whatOfIt": "What becomes of the instalments to come?",
+    "cancel": "Cancel them",
+    "cancelText": "The family only pays what is already due or invoiced.",
+    "keep": "Keep them",
+    "keepText": "They are still to be paid, and appear in “Unpaid” when they fall due.",
+    "stays": "What is already owed still has to be paid."
+  },
   "archivedNotice": "This file is archived: it is no longer in the lists.",
   "restore": "Restore"
 }

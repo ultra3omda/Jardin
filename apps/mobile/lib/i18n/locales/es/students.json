@@ -58,6 +58,18 @@
   "archive": "Archivar el alumno",
   "archiveQuestion": "¿Archivar a {{name}}?",
   "archiveText": "La ficha sale de todas las listas. No se borra nada: podrás restaurarla en cualquier momento con el filtro «{{filter}}» de la lista de alumnos.",
+  "leaving": {
+    "question": "Quedan cuotas por pagar",
+    "owes": "{{name}}: {{due}} por pagar, {{upcoming}} por vencer",
+    "owesDue": "{{name}}: {{due}} por pagar",
+    "owesUpcoming": "{{name}}: {{upcoming}} por vencer",
+    "whatOfIt": "¿Qué pasa con los plazos por vencer?",
+    "cancel": "Anularlos",
+    "cancelText": "La familia solo paga lo ya vencido o facturado.",
+    "keep": "Mantenerlos",
+    "keepText": "Siguen por pagar y aparecen en «Impagos» cuando vencen.",
+    "stays": "Lo que ya se debe sigue por pagar."
+  },
   "archivedNotice": "Esta ficha está archivada: ya no figura en las listas.",
   "restore": "Restaurar"
 }
