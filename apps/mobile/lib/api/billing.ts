@@ -105,7 +105,7 @@ export function useInvoice(id: string) {
 export const invoicePdfPath = (id: string): string => `${INVOICES}/${id}/pdf`;
 
 export const receiptPath = (invoiceId: string, paymentId: string): string =>
-  `${INVOICES}/${invoiceId}/payments/${paymentId}/receipt`;
+  `${INVOICES}/${invoiceId}/payments/${paymentId}/receipt/pdf`;
 
 /** Only the web build can keep a document: the phone app has nowhere to put one yet. */
 export const canSaveDocuments = (): boolean => Platform.OS === 'web';

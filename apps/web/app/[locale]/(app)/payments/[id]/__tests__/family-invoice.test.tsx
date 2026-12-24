@@ -48,7 +48,7 @@ describe('an invoice, for the family', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Télécharger le reçu/ }));
 
     await waitFor(() =>
-      expect(requested).toContain('/api/billing/invoices/inv-1/payments/pay-1/receipt'),
+      expect(requested).toContain('/api/billing/invoices/inv-1/payments/pay-1/receipt/pdf'),
     );
   });
 

@@ -93,7 +93,7 @@ describe('The papers of an invoice (e2e)', () => {
   const receiptPath = (
     paymentId = invoice.payments[0]!.id,
     { id }: Pick<Invoice, 'id'> = invoice,
-  ) => `/api/billing/invoices/${id}/payments/${paymentId}/receipt`;
+  ) => `/api/billing/invoices/${id}/payments/${paymentId}/receipt/pdf`;
 
   describe('the invoice', () => {
     it('shows the school, the pupil, what was paid and what is left', async () => {
@@ -149,6 +149,7 @@ describe('The papers of an invoice (e2e)', () => {
       for (const reader of [director, mother]) {
         const res = await harness.as(reader).get(receiptPath()).expect(200);
         expect(res.headers['content-type']).toContain('application/pdf');
+        expect(res.headers['content-disposition']).toContain('recu-2026-000042.pdf');
         const text = textOf(res.body);
         expect(text).toContain('Reçu de paiement');
         expect(text).toContain('200,000 TND');

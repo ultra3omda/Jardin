@@ -10,16 +10,17 @@ import {
   Post,
   Query,
   Req,
-  Res,
+  type StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { pdfFile } from '../common/http/pdf-file';
 import {
   BillingDashboardStatsDto,
   InvoiceResponseDto,
@@ -29,7 +30,7 @@ import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
 import { InvoiceQueryDto } from './dto/invoice-query.dto';
 import { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { BillingService } from './billing.service';
-import { BillingDocumentsService, type PrintedPaper } from './documents/billing-documents.service';
+import { BillingDocumentsService } from './documents/billing-documents.service';
 import { InvoiceChangesService } from './invoice-changes.service';
 import { InvoicePaymentsService } from './invoice-payments.service';
 
@@ -110,12 +111,12 @@ export class BillingController {
   async pdf(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Res() res: Response,
-  ): Promise<void> {
-    sendPdf(res, await this.documents.invoice(user, id));
+  ): Promise<StreamableFile> {
+    const { pdf, name } = await this.documents.invoice(user, id);
+    return pdfFile(pdf, name);
   }
 
-  @Get('invoices/:id/payments/:paymentId/receipt')
+  @Get('invoices/:id/payments/:paymentId/receipt/pdf')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
   @ApiOperation({ summary: 'Download the receipt of a payment (parents → own children only)' })
   @ApiResponse({ status: 200, description: 'application/pdf' })
@@ -123,9 +124,9 @@ export class BillingController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Param('paymentId') paymentId: string,
-    @Res() res: Response,
-  ): Promise<void> {
-    sendPdf(res, await this.documents.receipt(user, id, paymentId));
+  ): Promise<StreamableFile> {
+    const { pdf, name } = await this.documents.receipt(user, id, paymentId);
+    return pdfFile(pdf, name);
   }
 
   @Patch('invoices/:id')
@@ -196,11 +197,4 @@ export class BillingController {
   ): Promise<InvoiceResponseDto> {
     return this.payments.reverse(user, invoiceId, paymentId, dto, getRequestMeta(req));
   }
-}
-
-/** The name is made of a number or an id: nothing in it can end the header. */
-function sendPdf(res: Response, { fileName, file }: PrintedPaper): void {
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
-  res.send(file);
 }

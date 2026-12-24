@@ -162,4 +162,4 @@ export const undoPayment = (
 export const invoicePdfPath = (id: string): string => `${INVOICES}/${id}/pdf`;
 
 export const receiptPath = (id: string, paymentId: string): string =>
-  `${INVOICES}/${id}/payments/${paymentId}/receipt`;
+  `${INVOICES}/${id}/payments/${paymentId}/receipt/pdf`;

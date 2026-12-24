@@ -35,9 +35,10 @@ const ON_PAPER = {
 
 export type InvoiceOnPaper = Prisma.InvoiceGetPayload<{ include: typeof ON_PAPER }>;
 
-export interface PrintedPaper {
-  fileName: string;
-  file: Buffer;
+interface PrintedPaper {
+  /** What its file is called, without the extension. */
+  name: string;
+  pdf: Buffer;
 }
 
 /** The papers of an invoice: for the direction, and for the family it is addressed to. */
@@ -51,10 +52,10 @@ export class BillingDocumentsService {
   async invoice(user: AuthenticatedUser, id: string): Promise<PrintedPaper> {
     const invoice = await this.openedBy(user, id);
     const page = toInvoicePage(invoice, await this.printingFor(invoice.tenantId));
-    const pdf = await loadReactPdf();
+    const printer = await loadReactPdf();
     return {
-      fileName: `facture-${invoice.number ?? invoice.id}.pdf`,
-      file: await pdf.renderToBuffer(buildInvoiceDocument(pdf, page)),
+      name: `facture-${invoice.number ?? invoice.id}`,
+      pdf: await printer.renderToBuffer(buildInvoiceDocument(printer, page)),
     };
   }
 
@@ -68,10 +69,10 @@ export class BillingDocumentsService {
       });
     }
     const page = toReceiptPage(invoice, payment, await this.printingFor(invoice.tenantId));
-    const pdf = await loadReactPdf();
+    const printer = await loadReactPdf();
     return {
-      fileName: `recu-${invoice.number ?? invoice.id}.pdf`,
-      file: await pdf.renderToBuffer(buildReceiptDocument(pdf, page)),
+      name: `recu-${invoice.number ?? invoice.id}`,
+      pdf: await printer.renderToBuffer(buildReceiptDocument(printer, page)),
     };
   }
 

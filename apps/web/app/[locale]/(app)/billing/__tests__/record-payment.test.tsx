@@ -143,7 +143,7 @@ describe('recording a payment', () => {
 
     const downloaded = fakeSchoolApi({});
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger le reçu' }));
-    await waitFor(() => expect(downloaded).toEqual([`${ONE}/payments/pay-2/receipt`]));
+    await waitFor(() => expect(downloaded).toEqual([`${ONE}/payments/pay-2/receipt/pdf`]));
   });
 
   it('says when nothing is left', async () => {

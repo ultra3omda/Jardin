@@ -102,7 +102,7 @@ it('gives the invoice and the receipts in the browser', async () => {
   const screen = await openIn('fr', {
     [MINE]: () => listOf(partPaid('i1')),
     'GET /api/billing/invoices/i1/pdf': pdf,
-    'GET /api/billing/invoices/i1/payments/p1/receipt': pdf,
+    'GET /api/billing/invoices/i1/payments/p1/receipt/pdf': pdf,
   });
   expect(screen.shows('app.klasso.tn')).toBe(false);
 
