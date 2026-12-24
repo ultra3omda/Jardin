@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -30,6 +30,7 @@ interface RegisterFormProps {
 
 function useRegistration({ inviteToken, invitation }: RegisterFormProps) {
   const router = useRouter();
+  const locale = useLocale();
   const setSession = useAuthStore((s) => s.setSession);
   const errorMessage = useErrorMessage();
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -46,7 +47,7 @@ function useRegistration({ inviteToken, invitation }: RegisterFormProps) {
   async function send(values: RegisterFormValues) {
     setRefusal(null);
     try {
-      setSession(await register(values));
+      setSession(await register(values, locale));
       router.push('/dashboard');
     } catch (err) {
       if (err instanceof ApiError && CODE_REFUSALS.has(err.code ?? '')) {

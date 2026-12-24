@@ -1,6 +1,6 @@
 'use client';
 
-import type { TenantBrand } from '@ecole-saas/shared';
+import type { Locale, TenantBrand } from '@ecole-saas/shared';
 
 import type { AuthSessionResponse, MeResponse } from '@/lib/auth/types';
 import type {
@@ -43,8 +43,16 @@ export async function demoLogin(persona: DemoPersona): Promise<AuthSessionRespon
   return apiPostPublic(`${PROXY_BASE}/demo-login`, { persona });
 }
 
-export async function register(values: RegisterFormValues): Promise<AuthSessionResponse> {
-  return apiPostPublic(`${PROXY_BASE}/register`, values);
+/** The account opens in the language of the page, and so does a school that is created with it. */
+export async function register(
+  { tenant, admin, ...invitation }: RegisterFormValues,
+  locale: Locale,
+): Promise<AuthSessionResponse> {
+  return apiPostPublic(`${PROXY_BASE}/register`, {
+    ...invitation,
+    ...(tenant && { tenant: { ...tenant, locale } }),
+    admin: { ...admin, locale },
+  });
 }
 
 export async function refresh(): Promise<AuthSessionResponse> {

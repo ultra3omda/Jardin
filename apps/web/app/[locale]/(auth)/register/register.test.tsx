@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { Locale } from '@/i18n';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { LOCALES, MESSAGES, renderInLocale } from '@/lib/test-utils/render-in-locale';
 import fr from '@/messages/fr/index';
 
 import RegisterPage from './page';
@@ -42,13 +43,9 @@ function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-function show(search = `token=${TOKEN}`): void {
+function show(search = `token=${TOKEN}`, locale: Locale = 'fr'): void {
   query = search;
-  render(
-    <NextIntlClientProvider locale="fr" messages={fr}>
-      <RegisterPage />
-    </NextIntlClientProvider>,
-  );
+  renderInLocale(<RegisterPage />, locale);
 }
 
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -113,9 +110,24 @@ describe('the registration page, with an invitation to a school that exists', ()
           firstName: 'Lina',
           lastName: 'Ben Ali',
           password: PASSWORD,
+          locale: 'fr',
         },
       },
     });
+  });
+
+  it.each(LOCALES)('opens the account in the language of the page (%s)', async (locale) => {
+    server.mockResolvedValueOnce(answer(200, BOUND));
+    server.mockResolvedValueOnce(answer(201, SESSION));
+    show(undefined, locale);
+    const { auth, fields } = MESSAGES[locale];
+
+    fireEvent.change(await screen.findByLabelText(fields.firstName), { target: { value: 'Lina' } });
+    fill(fields.lastName, 'Ben Ali');
+    fill(auth.password, PASSWORD);
+    await click(auth.join.submit);
+
+    await vi.waitFor(() => expect(lastRequest().body).toMatchObject({ admin: { locale } }));
   });
 
   it('shows the address that was invited, which cannot be changed', async () => {
@@ -174,8 +186,13 @@ describe('the registration page, with an invitation to create a school', () => {
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
     expect(lastRequest().body).toMatchObject({
-      tenant: { name: 'École des Oliviers', slug: 'oliviers', type: 'PRIMARY_SCHOOL' },
-      admin: { email: 'lina@ecole.example' },
+      tenant: {
+        name: 'École des Oliviers',
+        slug: 'oliviers',
+        type: 'PRIMARY_SCHOOL',
+        locale: 'fr',
+      },
+      admin: { email: 'lina@ecole.example', locale: 'fr' },
     });
   });
 
