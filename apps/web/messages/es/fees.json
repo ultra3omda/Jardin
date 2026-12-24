@@ -161,5 +161,6 @@
     "archive": "Archivar"
   },
   "notSaved": "La cuota no se ha guardado.",
+  "maybeSaved": "No sabemos si la cuota se ha guardado. Antes de volver a intentarlo, mira la lista de cuotas.",
   "seeAll": "Mostrar todo"
 }

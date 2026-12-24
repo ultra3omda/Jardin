@@ -161,5 +161,6 @@
     "archive": "Archiver"
   },
   "notSaved": "Le frais n'est pas enregistré.",
+  "maybeSaved": "Nous ne savons pas si le frais est enregistré. Avant de recommencer, regardez la liste des frais.",
   "seeAll": "Tout afficher"
 }

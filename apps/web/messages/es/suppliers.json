@@ -17,6 +17,7 @@
   "editTitle": "Modificar «{name}»",
   "saved": "Proveedor guardado.",
   "notSaved": "El proveedor no se ha guardado.",
+  "maybeSaved": "No sabemos si el proveedor se ha guardado. Antes de volver a intentarlo, mira la lista de proveedores.",
   "delete": "Eliminar el proveedor",
   "deleteText": "Sale de la lista. Ningún gasto lleva su nombre.",
   "deleteKept": "{count, plural, one {Sale de la lista. El gasto que le corresponde conserva su nombre.} other {Sale de la lista. Los {count} gastos que le corresponden conservan su nombre.}}",

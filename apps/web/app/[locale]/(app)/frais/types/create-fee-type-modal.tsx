@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
-import { NotSaved } from '@/components/crud/not-saved';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
@@ -83,7 +83,7 @@ export function FeeTypeWindow({ fee, onClose }: Props) {
       <form noValidate onSubmit={save} className="space-y-4">
         <NameAndAmount form={form} isKnown={fee !== undefined} />
         {!fee && <YearLevelAndCategory form={form} />}
-        <NotSaved what={t('notSaved')} error={error} />
+        <WriteFailed what={t('notSaved')} maybe={t('maybeSaved')} error={error} />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
             {tCommon('cancel')}

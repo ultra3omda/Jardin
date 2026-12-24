@@ -161,5 +161,6 @@
     "archive": "Archive"
   },
   "notSaved": "The fee has not been saved.",
+  "maybeSaved": "We do not know whether the fee was saved. Before trying again, look at the list of fees.",
   "seeAll": "Show everything"
 }
