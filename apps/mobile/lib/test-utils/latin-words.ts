@@ -1,7 +1,7 @@
 import type { Screen } from './render';
 
 /** Same in every language. */
-const KEPT = new Set(['PDF', 'Klasso', 'app', 'klasso', 'tn']);
+const KEPT = new Set(['PDF', 'CSV', 'Excel', 'Klasso', 'app', 'klasso', 'tn']);
 
 /** Written in Latin letters whatever the language. */
 const EMAIL_ADDRESS = /\S+@\S+/g;

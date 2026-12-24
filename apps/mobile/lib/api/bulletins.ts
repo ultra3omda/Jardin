@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
+import { saveFile } from '@/lib/save-file';
 import { fetchApi, fetchApiBlob } from './client';
 
 /**
@@ -35,11 +36,7 @@ export function useMyChildrenBulletins() {
   });
 }
 
-/**
- * Web-only : récupère le PDF (authentifié) et déclenche le téléchargement.
- * L'adresse du fichier reste valable jusqu'à la fermeture de la page : Safari
- * ne lit le fichier qu'après le clic, et un bulletin ne pèse que quelques dizaines de Ko.
- */
+/** Web-only : récupère le PDF (authentifié) et déclenche le téléchargement. */
 export async function downloadBulletinPdf(
   studentId: string,
   gradePeriodId: string,
@@ -49,8 +46,5 @@ export async function downloadBulletinPdf(
   const blob = await fetchApiBlob(
     `/api/bulletins/${encodeURIComponent(studentId)}/${encodeURIComponent(gradePeriodId)}/pdf`,
   );
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = fileName;
-  link.click();
+  saveFile(blob, fileName);
 }

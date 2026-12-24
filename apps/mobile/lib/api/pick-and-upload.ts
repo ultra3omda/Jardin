@@ -54,7 +54,8 @@ export async function pickAndUpload({
   return signed.finalUrl;
 }
 
-function chooseFile(accept: string): Promise<File | null> {
+/** Opens the file chooser of the browser. `null` when nothing was chosen. */
+export function chooseFile(accept: string): Promise<File | null> {
   const { document } = globalThis as unknown as {
     document: { createElement: (tag: 'input') => FileInput };
   };

@@ -21,6 +21,7 @@ import { NewAccounts } from './new-accounts';
 
 /** The lists this person may import. */
 export function ImportsClient() {
+  const t = useTranslations('imports');
   const locale = useLocale();
   const errorText = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -33,7 +34,8 @@ export function ImportsClient() {
   if (error) return <ErrorRetry message={errorText(error)} onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="h-52 w-full rounded-lg" />;
   const [first] = data;
-  return first ? <ImportForm lists={data} first={first} /> : null;
+  if (!first) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
+  return <ImportForm lists={data} first={first} />;
 }
 
 function ImportForm({ lists, first }: { lists: ImportEntity[]; first: ImportEntity }) {

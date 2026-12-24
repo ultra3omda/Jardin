@@ -36,5 +36,6 @@
     "how": "They will not be shown again. Each person also receives an email to choose their own: keep this list for those who cannot find it.",
     "save": "Download these passwords",
     "file": "Accounts - {list}"
-  }
+  },
+  "none": "Your account cannot import any list."
 }

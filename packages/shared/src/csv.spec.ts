@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { toCsv } from '@/lib/ui/export-csv';
+import { describe, expect, it } from 'vitest';
+
+import { toCsv } from './csv';
 
 interface Row {
   a: string;

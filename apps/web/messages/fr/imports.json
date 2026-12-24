@@ -36,5 +36,6 @@
     "how": "Ils ne seront plus affichés. Chaque personne reçoit aussi un e-mail pour choisir le sien : gardez cette liste pour celles qui ne le trouvent pas.",
     "save": "Télécharger ces mots de passe",
     "file": "Comptes - {list}"
-  }
+  },
+  "none": "Votre compte ne peut importer aucune liste."
 }

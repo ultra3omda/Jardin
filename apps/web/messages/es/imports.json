@@ -36,5 +36,6 @@
     "how": "No volverán a mostrarse. Cada persona recibe también un correo para elegir la suya: guarda esta lista para quienes no lo encuentren.",
     "save": "Descargar estas contraseñas",
     "file": "Cuentas - {list}"
-  }
+  },
+  "none": "Tu cuenta no puede importar ninguna lista."
 }
