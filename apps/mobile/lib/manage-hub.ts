@@ -46,6 +46,7 @@ export type ManagePage = (typeof MANAGE_PAGES)[number];
 /** Screens of other folders, which are tools for those who have no tab for them. */
 const OTHER_SCREENS = {
   students: '/(app)/students',
+  rollCall: '/(app)/classes',
   marks: '/(app)/pedagogy',
   journal: '/(app)/life',
   calendar: '/(app)/parent/calendar',
@@ -96,6 +97,8 @@ export const MANAGE_ENTRIES: Record<Tool, ToolEntry> = {
   // The teachers have a tab for it.
   journal: { icon: 'reader-outline', color: '#f59e0b', domain: 'pedagogie', roles: DIRECTION },
   observations: { icon: 'eye-outline', color: '#671bf0', domain: 'pedagogie', roles: CLASSROOM },
+  // The direction and the teachers have a tab for it.
+  rollCall: { icon: 'checkbox-outline', color: '#22c55e', domain: 'vieEcole', roles: ['STAFF'] },
   canteen: { icon: 'restaurant-outline', color: '#f59e0b', domain: 'vieEcole', roles: OFFICE },
   activities: {
     icon: 'color-palette-outline',

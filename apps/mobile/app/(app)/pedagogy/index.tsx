@@ -24,7 +24,6 @@ export default function PedagogyScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
-  const isKindergarten = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const isStaffOfClasses = role === 'TEACHER' || role === 'SCHOOL_ADMIN';
 
   return (
@@ -41,7 +40,7 @@ export default function PedagogyScreen() {
         }}
         accessibilityRole="header"
       >
-        {isKindergarten ? t('shell.tabs.life') : t('shell.tabs.pedagogy')}
+        {t('shell.tabs.pedagogy')}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
         {t(`pedagogy.overview.${overviewOf(role)}`)}

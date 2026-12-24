@@ -41,6 +41,7 @@ export default function SchoolLifeScreen() {
           color: colors.ink[900],
           marginBottom: 12,
         }}
+        accessibilityRole="header"
       >
         {title}
       </Text>

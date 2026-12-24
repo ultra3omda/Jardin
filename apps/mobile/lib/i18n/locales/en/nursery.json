@@ -54,6 +54,9 @@
       "observations": {
         "title": "Observations",
         "text": "Note a child's progress"
+      },
+      "rollCall": {
+        "text": "Today's attendance, group by group"
       }
     }
   },
@@ -61,6 +64,12 @@
     "tabs": {
       "students": "Children",
       "classes": "Groups"
+    },
+    "closed": {
+      "team": "This page is for the kindergarten team only.",
+      "classroom": "This page is for the school management and the educators only.",
+      "teachers": "This page is for the educators only.",
+      "classroomAndParents": "This page is for the school management, the educators and the parents only."
     }
   },
   "children": {
@@ -90,7 +99,6 @@
     "title": "My groups",
     "mine": "Your groups",
     "all": "All groups",
-    "ofChildren": "Your children's groups",
     "noneInSchool": "There are no groups in this school.",
     "noneMine": "No group has been given to you.",
     "yours": "Your group, {{year}}",

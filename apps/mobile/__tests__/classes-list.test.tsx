@@ -31,31 +31,46 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-describe('Classes of the children of a parent', () => {
-  it('say which term the average is from, in French numbers', async () => {
-    signIn('PARENT');
-    const child = (studentId: string, average: number | null) => ({
-      studentId,
-      childName: 'Lina Gharbi',
-      className: 'CP-A',
-      period: { id: 't1', name: 'Trimestre 1', schoolYear: '2026-2027' },
-      subjects: [],
-      average,
+describe('The classes', () => {
+  it.each([
+    ['TEACHER', 'Mes classes', 'Vos classes assignées', 'true'],
+    ['SCHOOL_ADMIN', 'Classes', 'Toutes les classes', null],
+    ['STAFF', 'Classes', 'Toutes les classes', null],
+  ] as const)('are for %s « %s »', async (role, title, which, mine) => {
+    signIn(role);
+    const asked: (string | null)[] = [];
+    fakeSchoolApi({
+      'GET /api/classes': ({ searchParams }) => {
+        asked.push(searchParams.get('mine'));
+        return { items: [schoolClass('now', 'CP-A', '2026-2027')], total: 1 };
+      },
     });
-    fakeSchoolApi({ 'GET /api/evaluations/my-grades': () => [child('a', 14.5), child('b', null)] });
     await open(
       <SafeAreaProvider initialMetrics={PHONE}>
         <ClassesScreen />
       </SafeAreaProvider>,
     );
 
-    expect(texts().filter((text) => text === 'Lina Gharbi')).toHaveLength(2);
-    expect(texts()).toContain('Moyenne Trimestre 1 : 14,50/20');
-    expect(texts().join(' ')).not.toMatch(/14\.5|null/);
+    expect(texts()).toEqual(expect.arrayContaining([title, which]));
+    expect(asked).toEqual([mine]);
+  });
+
+  it('offer the staff the roll call, and nothing of the marks', async () => {
+    signIn('STAFF');
+    fakeSchoolApi({
+      'GET /api/classes': () => ({ items: [schoolClass('now', 'CP-A', '2026-2027')], total: 1 }),
+    });
+    await open(
+      <SafeAreaProvider initialMetrics={PHONE}>
+        <ClassesScreen />
+      </SafeAreaProvider>,
+    );
+
+    expect(buttonNames()).toEqual(["Faire l'appel de CP-A"]);
   });
 });
 
-describe.each(['TEACHER', 'SCHOOL_ADMIN'] as const)('Classes of a %s', (role) => {
+describe.each(['TEACHER', 'SCHOOL_ADMIN', 'STAFF'] as const)('Classes of a %s', (role) => {
   it('are those of the school year in progress, and of another one on demand', async () => {
     signIn(role);
     const classes = [

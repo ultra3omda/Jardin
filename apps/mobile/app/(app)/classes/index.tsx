@@ -9,9 +9,7 @@ import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mob
 import { YearPicker } from '@/components/classes/year-picker';
 import { StatusChip } from '@/components/school-life/status-chip';
 import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
-import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/store';
-import { averageText } from '@/lib/grades/marks';
 import { useClassesOfYear } from '@/lib/school/class-years';
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -32,15 +30,14 @@ function levelColor(level: string): string {
   return known?.[1] ?? colors.navy[700];
 }
 
-/** The classes: those of the school or of the teacher, or those of the children of a parent. */
+/** The classes: a teacher has their own, the rest of the team all those of the school. */
 export default function ClassesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
   const isNursery = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
-  const isDirection = role === 'SCHOOL_ADMIN';
   const isTeacher = role === 'TEACHER';
-  const whose = isTeacher ? 'mine' : isDirection ? 'all' : 'ofChildren';
+  const givesMarks = !isNursery && (isTeacher || role === 'SCHOOL_ADMIN');
 
   return (
     <ScrollView
@@ -51,13 +48,13 @@ export default function ClassesScreen() {
         style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900], marginBottom: 4 }}
         accessibilityRole="header"
       >
-        {t('classes.title')}
+        {isTeacher ? t('classes.title') : t('shell.tabs.classes')}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
-        {t(`classes.${whose}`)}
+        {isTeacher ? t('classes.mine') : t('classes.all')}
       </Text>
 
-      {(isTeacher || isDirection) && !isNursery ? (
+      {givesMarks ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
           <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
           <Shortcut
@@ -74,8 +71,7 @@ export default function ClassesScreen() {
         </View>
       ) : null}
 
-      {isTeacher || isDirection ? <SchoolClasses isDirection={isDirection} /> : null}
-      {!role || role === 'PARENT' ? <ChildrenClasses /> : null}
+      <SchoolClasses isMine={isTeacher} />
     </ScrollView>
   );
 }
@@ -114,15 +110,15 @@ function Shortcut({ icon, label, to, isMain }: ShortcutProps) {
   );
 }
 
-function SchoolClasses({ isDirection }: { isDirection: boolean }) {
+function SchoolClasses({ isMine }: { isMine: boolean }) {
   const { t } = useTranslation();
-  const { data, refetch, isLoading } = useMyClasses(!isDirection);
+  const { data, refetch, isLoading } = useMyClasses(isMine);
   const { classes, year, years, showYear } = useClassesOfYear(data ?? []);
 
   if (isLoading) return <CardPlaceholders />;
   if (!data) return <NotLoaded onRetry={refetch} />;
   if (data.length === 0) {
-    const message = isDirection ? t('classes.noneInSchool') : t('classes.noneMine');
+    const message = isMine ? t('classes.noneMine') : t('classes.noneInSchool');
     return <EmptyState icon="school-outline" title={message} />;
   }
   return (
@@ -130,30 +126,6 @@ function SchoolClasses({ isDirection }: { isDirection: boolean }) {
       <YearPicker years={years} value={year} onChange={showYear} />
       {classes.map((schoolClass) => (
         <ClassCard key={schoolClass.id} schoolClass={schoolClass} />
-      ))}
-    </View>
-  );
-}
-
-function ChildrenClasses() {
-  const { t } = useTranslation();
-  const { data, refetch, isLoading } = useMyGrades();
-
-  if (isLoading) return <CardPlaceholders />;
-  if (!data) return <NotLoaded onRetry={refetch} />;
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        icon="people-outline"
-        title={t('children.none')}
-        description={t('children.noneText')}
-      />
-    );
-  }
-  return (
-    <View>
-      {data.map((child) => (
-        <ChildCard key={child.studentId} child={child} />
       ))}
     </View>
   );
@@ -230,24 +202,6 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
           {t('rollCall.title')}
         </Text>
       </Pressable>
-    </Card>
-  );
-}
-
-function ChildCard({ child }: { child: ChildGrades }) {
-  const { t } = useTranslation();
-  const { childName, className, period, average } = child;
-  return (
-    <Card>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{childName}</Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{className}</Text>
-      {average === null ? null : (
-        <Text style={{ fontSize: 12, color: colors.ambre[700], marginTop: 4, fontWeight: '600' }}>
-          {period
-            ? t('classes.averageIn', { term: period.name, value: averageText(average) })
-            : t('classes.average', { value: averageText(average) })}
-        </Text>
-      )}
     </Card>
   );
 }

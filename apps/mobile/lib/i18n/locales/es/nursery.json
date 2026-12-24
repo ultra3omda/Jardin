@@ -54,6 +54,9 @@
       "observations": {
         "title": "Observaciones",
         "text": "Anotar los progresos de un niño"
+      },
+      "rollCall": {
+        "text": "Asistencia del día, grupo por grupo"
       }
     }
   },
@@ -61,6 +64,12 @@
     "tabs": {
       "students": "Niños",
       "classes": "Grupos"
+    },
+    "closed": {
+      "team": "Esta página está reservada al equipo del jardín de infancia.",
+      "classroom": "Esta página está reservada a la dirección y a los educadores.",
+      "teachers": "Esta página está reservada a los educadores.",
+      "classroomAndParents": "Esta página está reservada a la dirección, a los educadores y a las familias."
     }
   },
   "children": {
@@ -90,7 +99,6 @@
     "title": "Mis grupos",
     "mine": "Tus grupos",
     "all": "Todos los grupos",
-    "ofChildren": "Los grupos de tus hijos",
     "noneInSchool": "No hay grupos en este centro.",
     "noneMine": "No tienes ningún grupo asignado.",
     "yours": "Tu grupo, {{year}}",

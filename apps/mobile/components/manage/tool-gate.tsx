@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
-import { EmptyState, colors } from '@klasso/ui-mobile';
+import { ClosedScreen } from '@/components/ui/closed-screen';
 import { useAuthStore } from '@/lib/auth/store';
 import { toolsFor, whyClosed } from '@/lib/manage-tools';
 
@@ -23,12 +22,8 @@ export function ToolGate({ screen, children }: { screen: string; children: React
 function Closed({ reason }: { reason: 'role' | 'school' }) {
   const { t } = useTranslation();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <EmptyState
-        icon="lock-closed-outline"
-        title={t('manage.closed.title')}
-        description={t(`manage.closed.${reason}`)}
-      />
-    </View>
+    <ClosedScreen
+      text={reason === 'school' ? t('shell.closed.nursery') : t('manage.closed.role')}
+    />
   );
 }

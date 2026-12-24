@@ -6,6 +6,7 @@ import { FAMILY_PAGES } from '@/lib/family-pages';
 import { ALL_TAB_NAMES } from '@/lib/tabs';
 import { usePushNotifications } from '@/lib/notifications/use-push-notifications';
 import { refetchStaleQueries } from '@/lib/query-client';
+import { ScreenGate } from '@/components/auth/screen-gate';
 import { SessionGate } from '@/components/auth/session-gate';
 import { MobileTabBar } from '@/components/tab-bar';
 import { OutOfDateNotice } from '@/components/ui/out-of-date-notice';
@@ -54,7 +55,11 @@ function AppTabs() {
         </>
       )}
       screenListeners={RELOAD_ON_DISPLAY}
-      screenLayout={({ children }) => <ScreenBoundary>{children}</ScreenBoundary>}
+      screenLayout={({ route, children }) => (
+        <ScreenBoundary>
+          <ScreenGate path={route.name}>{children}</ScreenGate>
+        </ScreenBoundary>
+      )}
       screenOptions={({ navigation }) => ({
         headerShown: false,
         animation: 'shift',

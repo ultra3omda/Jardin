@@ -79,17 +79,6 @@ const ROUTES: Routes = {
   'GET /api/users/teachers': () =>
     listOf({ ...AMAL, email: '', role: 'TEACHER', createdAt: '', deletedAt: null }),
   'GET /api/subjects': () => listOf({ id: 's1', name: 'حساب', emoji: null, coefficient: 1 }),
-  'GET /api/evaluations/my-grades': () =>
-    json(200, [
-      {
-        studentId: 'lina',
-        childName: 'لينا الطرابلسي',
-        className: CLASS.name,
-        period: { id: 't1', name: 'الثلاثي الأول', schoolYear: '2026-2027' },
-        average: 14.25,
-        subjects: [],
-      },
-    ]),
   'GET /api/attendance/sheet': () =>
     json(200, {
       classId: 'c1',
@@ -120,7 +109,6 @@ afterEach(backToFrench);
 const SCREENS: [name: string, user: AuthUser, page: ReactElement][] = [
   ['the classes of a teacher', TEACHER, <ClassesScreen key="teacher" />],
   ['the classes of a school', DIRECTION, <ClassesScreen key="school" />],
-  ['the classes of a parent', PARENT, <ClassesScreen key="parent" />],
   ['the classes to manage', DIRECTION, <ManageClassesScreen key="manage" />],
   ['the timetable of a teacher', TEACHER, <TeacherScheduleScreen key="timetable" />],
   ['a roll call', TEACHER, <AttendanceScreen key="roll-call" />],

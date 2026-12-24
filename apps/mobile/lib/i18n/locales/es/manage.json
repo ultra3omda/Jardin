@@ -5,9 +5,7 @@
   "myToolsIntro": "Todo lo que puedes hacer desde tu móvil.",
   "run": "Gestionar el centro",
   "closed": {
-    "title": "Acceso reservado",
-    "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas.",
-    "school": "Un jardín de infancia no utiliza esta página."
+    "role": "Esta página no está abierta a tu cuenta. Pídela a la dirección si la necesitas."
   },
   "domains": {
     "scolarite": "Escolaridad",
@@ -110,6 +108,10 @@
     "calendar": {
       "title": "Calendario",
       "text": "Vacaciones, festivos, eventos"
+    },
+    "rollCall": {
+      "title": "Pasar lista",
+      "text": "Asistencia del día, clase por clase"
     }
   }
 }
