@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ClicToPayGateway } from './clictopay.gateway';
 
-const SETTINGS = { baseUrl: 'https://bank.test/rest', userName: 'school', password: 'made-up' };
+const SETTINGS = { baseUrl: 'https://bank.test/rest', userName: 'school', password: randomUUID() };
 const ORDER = {
   orderNumber: 'SUB1',
   amountMillimes: 1_500_250,

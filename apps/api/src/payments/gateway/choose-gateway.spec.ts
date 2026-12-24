@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { ServiceUnavailableException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
@@ -5,7 +7,7 @@ import { chooseGateway } from './choose-gateway';
 import { ClicToPayGateway } from './clictopay.gateway';
 import { MockGateway } from './mock.gateway';
 
-const BANK = { baseUrl: 'https://bank.test/rest', userName: 'school', password: 'made-up' };
+const BANK = { baseUrl: 'https://bank.test/rest', userName: 'school', password: randomUUID() };
 const NO_BANK = { baseUrl: undefined, userName: undefined, password: undefined };
 
 describe('The gateway that takes the payments of the subscription', () => {
