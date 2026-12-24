@@ -25,7 +25,11 @@ interface PaymentSheetProps {
   onClose: () => void;
 }
 
-/** Records what a family has just paid of an invoice, then says what is left to pay. */
+/**
+ * Records what a family has just paid of an invoice, then says what is left to pay. Both share one
+ * sheet: an iPhone does not open a second one while the first is closing. Once a payment is sent,
+ * leaving loses nothing: the sheet no longer says that it would.
+ */
 export function PaymentSheet({
   invoice: listed,
   method,
@@ -43,6 +47,7 @@ export function PaymentSheet({
         visible
         title={t('finance.receivedTitle')}
         onClose={onClose}
+        hasOwnQuestion
         footer={<Button label={t('common.close')} onPress={onClose} />}
       >
         <PaymentReceived {...form.received} />
@@ -54,6 +59,8 @@ export function PaymentSheet({
       visible
       title={t('finance.receive')}
       onClose={onClose}
+      isBusy={form.isSending}
+      hasOwnQuestion={form.isLocked}
       footer={
         <View style={{ gap: 12 }}>
           <NotReceived error={form.error} currency={invoice.currency} />
@@ -62,6 +69,7 @@ export function PaymentSheet({
             onSubmit={form.submit}
             isSubmitting={form.isSending}
             onClose={onClose}
+            mustWait
           />
         </View>
       }

@@ -1,3 +1,4 @@
+import { brandOf } from '@ecole-saas/shared';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
@@ -45,11 +46,10 @@ export class LetterheadService {
 
   /** Null when there is none, or when it cannot be printed: the paper is given without it. */
   private async logoOf(brand: Prisma.JsonValue): Promise<Buffer | null> {
-    const address =
-      typeof brand === 'object' && brand && 'logoUrl' in brand ? brand.logoUrl : undefined;
+    const { logoUrl: address } = brandOf(brand);
     const storage = this.config.get<string>('r2.publicUrl');
     // The server only fetches what it stored itself, whatever is written in the brand.
-    if (typeof address !== 'string' || !storage || !address.startsWith(`${storage}/`)) return null;
+    if (!address || !storage || !address.startsWith(`${storage}/`)) return null;
     const [logo] = await this.pictures.read([address], LOGO_LIMITS);
     return logo ?? null;
   }

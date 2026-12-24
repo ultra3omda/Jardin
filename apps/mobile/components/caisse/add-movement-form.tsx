@@ -12,6 +12,7 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 import { readAmount } from '@/lib/billing/millimes';
 import { typedAmount } from '@/lib/school/money';
 import { FormCard } from './form-card';
+import { useUnsavedInTill } from './unsaved-till';
 
 const KINDS: readonly MovementKind[] = ['INCOME', 'EXPENSE'];
 /** As long as the API accepts. */
@@ -30,6 +31,7 @@ export function AddMovementForm({ sessionId }: { sessionId: string }) {
   const [typed, setTyped] = useState('');
   const [label, setLabel] = useState('');
   const [errors, setErrors] = useState<{ amount?: string; label?: string }>({});
+  useUnsavedInTill(typed !== '' || label !== '', adding);
 
   function submit() {
     const amount = readAmount(typed);

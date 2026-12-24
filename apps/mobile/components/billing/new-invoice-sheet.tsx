@@ -18,7 +18,10 @@ interface NewInvoiceSheetProps {
   onClose: () => void;
 }
 
-/** An invoice of one line. What was typed is kept when the sheet is closed without creating. */
+/**
+ * An invoice of one line. What was typed is kept when the sheet is closed without creating: it asks
+ * nothing before it closes.
+ */
 export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheetProps) {
   const { t } = useTranslation();
   const { texts, errors, total, change, submit, error, isSending } = useInvoiceForm(onCreated);
@@ -27,6 +30,7 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
       visible={visible}
       title={t('finance.new')}
       onClose={onClose}
+      hasOwnQuestion
       footer={
         <View style={{ gap: 12 }}>
           {total === null ? null : (

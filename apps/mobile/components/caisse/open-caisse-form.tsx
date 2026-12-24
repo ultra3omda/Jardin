@@ -10,6 +10,7 @@ import { useSendOnce } from '@/lib/api/use-send-once';
 import { readAmount } from '@/lib/billing/millimes';
 import { typedAmount } from '@/lib/school/money';
 import { FormCard } from './form-card';
+import { useUnsavedInTill } from './unsaved-till';
 
 /** Opens the cash desk of the day, with what it holds in the morning. */
 export function OpenCaisseForm() {
@@ -18,6 +19,7 @@ export function OpenCaisseForm() {
   const open = useSendOnce(opening.mutateAsync);
   const [float, setFloat] = useState('');
   const [error, setError] = useState<string>();
+  useUnsavedInTill(float !== '', opening);
 
   function submit() {
     const openingFloat = readAmount(float);

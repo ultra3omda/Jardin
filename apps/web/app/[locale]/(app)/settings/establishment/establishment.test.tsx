@@ -26,7 +26,7 @@ describe('the page of the establishment', () => {
     expect(screen.queryByText(type)).not.toBeInTheDocument();
   });
 
-  it('opens with what the session knows, and says who is signed in', () => {
+  it('opens with what the session knows, asks only for the details of the papers', () => {
     const asked = fakeSchoolRoutes({});
     inSchoolOf('PRIMARY_SCHOOL');
     openPage();
@@ -34,7 +34,9 @@ describe('the page of the establishment', () => {
     expect(screen.getByText('École du test')).toBeVisible();
     expect(screen.getByText('user-SCHOOL_ADMIN@school.test')).toBeVisible();
     expect(screen.getByText('Direction')).toBeVisible();
-    expect(asked).toEqual([]);
+    expect(asked.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'GET /api/admin/tenant/contact',
+    ]);
   });
 
   it('gives what the families and the team need to sign in', () => {

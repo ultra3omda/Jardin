@@ -99,7 +99,7 @@ describe('a payment', () => {
     const screen = await openPayment({ [PAY]: route });
 
     await screen.press('Moyen de paiement. Espèces');
-    await screen.press('Chèque');
+    await screen.press('Chèque', 'radio');
     await screen.type('Payé le', '2027-01-16');
     await screen.press('Encaisser');
     expect(screen.shows('Indiquez le numéro du chèque.')).toBe(true);

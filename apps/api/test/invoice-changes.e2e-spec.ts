@@ -112,12 +112,13 @@ describe('Changes made to an invoice (e2e)', () => {
       await harness.linkParent(father, gone);
 
       await create({ studentId: gone.id }).expect(201);
-      await create({ studentId: lina.id }).expect(201);
+      const { body: invoice } = await create({ studentId: lina.id }).expect(201);
 
       await harness.accounts.eventually(
         () => noticesOf(mother),
         (notices) => notices.length > 0,
       );
+      expect(await noticesOf(mother)).toMatchObject([{ data: { invoiceId: invoice.id } }]);
       expect(await noticesOf(father)).toEqual([]);
     });
   });

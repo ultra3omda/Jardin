@@ -13,6 +13,7 @@ import { gapOf, readAmount } from '@/lib/billing/millimes';
 import { formatAmount, typedAmount } from '@/lib/school/money';
 import { CountVerdict } from './count-verdict';
 import { FormCard } from './form-card';
+import { useUnsavedInTill } from './unsaved-till';
 
 /** As long as the API accepts. */
 const LONGEST_NOTE = 500;
@@ -30,6 +31,7 @@ export function CloseCaisseForm({ session, onClosed }: CloseCaisseFormProps) {
   const [typed, setTyped] = useState('');
   const [note, setNote] = useState('');
   const [isChecked, setChecked] = useState(false);
+  useUnsavedInTill(typed !== '' || note !== '', closing);
 
   const countedAmount = readAmount(typed);
   const variance = countedAmount === null ? null : gapOf(session.liveExpected, countedAmount);
