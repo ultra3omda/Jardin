@@ -1,18 +1,55 @@
 'use client';
 
-import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 
-import { useCreateDish, CanteenApiError } from '@/lib/api/canteen-reservation';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalActions } from '@/components/ui/modal';
+import { useCreateDish, useUpdateDish, type Dish } from '@/lib/api/canteen-reservation';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
-import { createDishSchema } from '@/lib/validation/canteen-reservation.schemas';
+import { dishFormSchema, type DishFormValues } from '@/lib/validation/canteen-reservation.schemas';
 
 interface Props {
   open: boolean;
+  /** The dish to change; none to create one. */
+  dish?: Dish | null;
   onClose: () => void;
 }
 
-const INPUT =
-  'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
+interface DishFieldProps {
+  name: keyof DishFormValues;
+  label: string;
+  placeholder: string;
+  hint?: string;
+  required?: boolean;
+}
+
+const FIELDS: DishFieldProps[] = [
+  { name: 'name', label: 'Nom du plat', placeholder: 'Couscous au poulet', required: true },
+  {
+    name: 'ingredients',
+    label: 'Ingrédients',
+    placeholder: 'semoule, poulet, carottes, pois chiches',
+    hint: 'Séparés par des virgules.',
+  },
+  {
+    name: 'allergens',
+    label: 'Allergènes',
+    placeholder: 'gluten, fruits à coque',
+    hint: 'Séparés par des virgules. Ils sont affichés sur les menus et comparés aux allergies des enfants.',
+  },
+];
 
 /** Parse a comma-separated string into a trimmed, de-duplicated list of tags. */
 function parseTags(raw: string): string[] {
@@ -24,153 +61,84 @@ function parseTags(raw: string): string[] {
   return [...seen];
 }
 
-export function CreateDishModal({ open, onClose }: Props) {
+/** Creates a dish of the catalogue, or changes the one given. */
+export function DishModal({ open, dish = null, onClose }: Props) {
+  return (
+    <Modal
+      open={open}
+      title={dish ? `Modifier « ${dish.name} »` : 'Nouveau plat'}
+      onClose={onClose}
+    >
+      <DishForm dish={dish} onClose={onClose} />
+    </Modal>
+  );
+}
+
+function DishForm({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
   const toast = useToast();
+  const errorMessage = useErrorMessage();
   const createMutation = useCreateDish();
+  const updateMutation = useUpdateDish();
+  const { isPending, error } = dish ? updateMutation : createMutation;
 
-  const [name, setName] = useState('');
-  const [ingredients, setIngredients] = useState('');
-  const [allergens, setAllergens] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm<DishFormValues>({
+    resolver: zodResolver(dishFormSchema),
+    defaultValues: {
+      name: dish?.name ?? '',
+      ingredients: dish?.ingredients.join(', ') ?? '',
+      allergens: dish?.allergens.join(', ') ?? '',
+    },
+  });
 
-  function resetState() {
-    setName('');
-    setIngredients('');
-    setAllergens('');
-    setError(null);
-  }
-
-  function handleClose() {
-    resetState();
-    onClose();
-  }
-
-  function handleSubmit() {
-    const ingredientList = parseTags(ingredients);
-    const allergenList = parseTags(allergens);
-    const parsed = createDishSchema.safeParse({
+  function save({ name, ingredients, allergens }: DishFormValues) {
+    // The lists are sent even when empty: this is how an allergen typed by mistake goes away.
+    const data = {
       name,
-      ingredients: ingredientList,
-      allergens: allergenList,
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Formulaire invalide');
-      return;
-    }
-    setError(null);
-
-    createMutation.mutate(
-      {
-        name: parsed.data.name,
-        ingredients: ingredientList.length > 0 ? ingredientList : undefined,
-        allergens: allergenList.length > 0 ? allergenList : undefined,
-      },
-      {
-        onSuccess: () => {
-          toast.success('Plat créé.');
-          handleClose();
-        },
-        onError: (err) =>
-          toast.error(err instanceof CanteenApiError ? err.message : 'Création impossible.'),
-      },
-    );
+      ingredients: parseTags(ingredients),
+      allergens: parseTags(allergens),
+    };
+    const onSuccess = () => {
+      toast.success(dish ? 'Plat mis à jour.' : 'Plat créé.');
+      onClose();
+    };
+    if (dish) updateMutation.mutate({ id: dish.id, data }, { onSuccess });
+    else createMutation.mutate(data, { onSuccess });
   }
-
-  if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-dish-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-navy-800">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-white/10">
-          <h2 id="create-dish-title" className="text-lg font-semibold">
-            Nouveau plat
-          </h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Fermer la modale"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="space-y-4 p-6">
-          <div>
-            <label htmlFor="dish-name" className="mb-1 block text-sm font-medium">
-              Nom du plat <span aria-hidden="true">*</span>
-            </label>
-            <input
-              id="dish-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="ex. Couscous au poulet"
-              className={INPUT}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="dish-ingredients" className="mb-1 block text-sm font-medium">
-              Ingrédients{' '}
-              <span className="text-xs font-normal text-muted-foreground">
-                (séparés par des virgules)
-              </span>
-            </label>
-            <input
-              id="dish-ingredients"
-              value={ingredients}
-              onChange={(e) => setIngredients(e.target.value)}
-              placeholder="semoule, poulet, carottes, pois chiches"
-              className={INPUT}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="dish-allergens" className="mb-1 block text-sm font-medium">
-              Allergènes{' '}
-              <span className="text-xs font-normal text-muted-foreground">
-                (séparés par des virgules)
-              </span>
-            </label>
-            <input
-              id="dish-allergens"
-              value={allergens}
-              onChange={(e) => setAllergens(e.target.value)}
-              placeholder="gluten, fruits à coque"
-              className={INPUT}
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="text-sm text-rose-600">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-            >
-              Annuler
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={createMutation.isPending}
-              className="h-10 rounded-md bg-navy-700 px-4 text-sm font-semibold text-white hover:bg-navy-600 disabled:opacity-50"
-            >
-              {createMutation.isPending ? 'Enregistrement…' : 'Créer le plat'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(save)} className="space-y-4">
+        {FIELDS.map(({ name, label, placeholder, hint, required }) => (
+          <FormField
+            key={name}
+            control={form.control}
+            name={name}
+            render={({ field }) => (
+              <FormItem required={required}>
+                <FormLabel>{label}</FormLabel>
+                <FormControl>
+                  <Input placeholder={placeholder} {...field} />
+                </FormControl>
+                {hint && <FormDescription>{hint}</FormDescription>}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ))}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(error)}
+          </p>
+        )}
+        <ModalActions>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+            Annuler
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? 'Enregistrement…' : dish ? 'Enregistrer' : 'Créer le plat'}
+          </Button>
+        </ModalActions>
+      </form>
+    </Form>
   );
 }

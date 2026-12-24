@@ -1,192 +1,171 @@
 {
-  "common": {
-    "appName": "Klasso",
-    "tagline": "School in the digital age",
-    "loading": "Loading…",
-    "save": "Save",
-    "cancel": "Cancel",
-    "retry": "Retry",
-    "back": "Back",
-    "next": "Next",
-    "error": "Error",
-    "success": "Success"
-  },
-  "landing": {
-    "hero": {
-      "title": "School in the digital age",
-      "subtitle": "— without the complexity",
-      "description": "The SaaS platform that manages your school's students, parents, teachers and finances, all in one place.",
-      "descriptionUpgraded": "The SaaS platform built for Tunisian schools — students, parents, teachers, finances. In a single dashboard.",
-      "ctaPrimary": "Request a free demo",
-      "ctaSecondary": "Sign in",
-      "subtitleAr": "المدرسة في عصر رقمي",
-      "trustStrip": "EU + TN hosting · GDPR-ready · FR/AR support · No commitment",
-      "photoAlt": "Classroom of a Tunisian primary school, golden light"
+  "errors": {
+    "generic": "Something went wrong. Try again in a moment.",
+    "network": "Unable to reach the server. Check your internet connection, then try again.",
+    "status": {
+      "400": "Some information is not valid. Check what you entered, then try again.",
+      "401": "Your session has expired, sign in again.",
+      "403": "You do not have permission to do this.",
+      "404": "This item cannot be found. It may have been deleted.",
+      "409": "This action conflicts with existing data. Refresh the page, then try again.",
+      "413": "This file is too large.",
+      "429": "Too many attempts. Wait a minute, then try again.",
+      "unavailable": "The service is temporarily unavailable. Try again in a few moments."
     },
-    "stats": {
-      "items": {
-        "rgpd": { "value": "100", "suffix": "%", "label": "GDPR compliance", "sublabel": "and multi-tenant isolation" },
-        "modules": { "value": "4", "suffix": "", "label": "Modules on the roadmap", "sublabel": "delivered in 2026" },
-        "languages": { "value": "2", "suffix": "×2", "label": "Bilingual FR · العربية", "sublabel": "Web · Mobile" }
-      }
+    "codes": {
+      "INVALID_CREDENTIALS": "Incorrect email or password.",
+      "EMAIL_NOT_VERIFIED": "Your email address is not confirmed yet. Open the confirmation link you received by email.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Too many sign-in attempts. Try again in a few minutes or reset your password.",
+      "ACCOUNT_DEACTIVATED": "A deactivated account already uses this email address. Reactivate it instead of creating another one.",
+      "TENANT_SLUG_REQUIRED": "Several accounts match this email address. Tell us which school is yours.",
+      "EMAIL_ALREADY_USED": "This email address is already in use.",
+      "LAST_ADMIN": "A school must keep at least one administrator. Write to support@klasso.tn to appoint another one before deleting this account.",
+      "CURRENT_PASSWORD_INVALID": "The current password is incorrect.",
+      "NEW_PASSWORD_SAME_AS_CURRENT": "The new password must be different from the current one.",
+      "DEMO_ACCOUNTS_DISABLED": "The demo accounts are not available.",
+      "DEMO_ACCOUNT_SHARED": "This demo account is shared by its visitors: its data cannot be exported.",
+      "DEMO_SCHOOL_LIMIT": "The demo school only takes small files. Keep about ten people, then try again.",
+      "INVITE_TOKEN_UNKNOWN": "This invitation link is not recognised. Ask for a new one.",
+      "INVITE_TOKEN_EXPIRED": "This invitation link has expired. Ask for a new one.",
+      "INVITE_TOKEN_CONSUMED": "This invitation link has already been used. Sign in with the account that was created.",
+      "INVITE_TOKEN_ALREADY_CONSUMED": "This invitation has already been used: it can no longer be revoked.",
+      "INVITE_EMAIL_MISMATCH": "This invitation is for another email address. Use the address that received it.",
+      "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "This invitation cannot be used to create a school. Contact the person who sent it.",
+      "TENANT_DETAILS_REQUIRED": "Fill in the school's details to accept this invitation.",
+      "SLUG_RESERVED": "This address is reserved for Klasso. Choose another one.",
+      "TENANT_SLUG_TAKEN": "This identifier is already taken. Choose another one.",
+      "PASSWORD_RESET_TOKEN_UNKNOWN": "This reset link is not recognised. Ask for a new one.",
+      "PASSWORD_RESET_TOKEN_EXPIRED": "This reset link has expired. Ask for a new one.",
+      "PASSWORD_RESET_TOKEN_CONSUMED": "This reset link has already been used. Ask for a new one.",
+      "EMAIL_VERIFICATION_TOKEN_UNKNOWN": "This confirmation link is not recognised.",
+      "EMAIL_VERIFICATION_TOKEN_EXPIRED": "This confirmation link has expired.",
+      "EMAIL_VERIFICATION_TOKEN_CONSUMED": "This confirmation link has already been used. Your address is probably confirmed: sign in.",
+      "EMAIL_ALREADY_VERIFIED": "Your email address is already confirmed.",
+      "ONBOARDING_REQUIRED": "Finish setting up your school before continuing.",
+      "TENANT_REQUIRED": "This account is not linked to any school.",
+      "R2_NOT_CONFIGURED": "File uploads are not available at the moment.",
+      "UPLOAD_FAILED": "The file could not be sent. Check your connection, then try again.",
+      "FILE_TYPE_FORBIDDEN": "This type of file is not accepted.",
+      "ATTACHMENT_MUST_BE_PDF": "Only PDF files are accepted.",
+      "ALREADY_EXISTS": "This item already exists. Edit it instead of creating another one.",
+      "END_BEFORE_START": "The end date cannot be before the start date.",
+      "INVALID_DATE_RANGE": "The end date must be after the start date.",
+      "INVALID_TIME_RANGE": "The end time must be after the start time.",
+      "CLASS_ALREADY_EXISTS": "A class already has this name for this school year.",
+      "SUBJECT_ALREADY_EXISTS": "A subject already has this name.",
+      "PERIOD_ALREADY_EXISTS": "A term already has this name for this school year.",
+      "PERIOD_CLOSED": "This term is closed: its assessments and marks can no longer be changed.",
+      "PERIOD_IN_USE": "This term contains assessments or report cards: it cannot be deleted.",
+      "INVALID_SCHOOL_YEAR": "The school year must be written as 2026-2027.",
+      "INVALID_MAX_SCORE": "The maximum mark must be greater than 0.",
+      "SCORE_OUT_OF_RANGE": "The mark must be between 0 and the maximum mark.",
+      "TEACHER_ALREADY_ASSIGNED": "This teacher is already assigned to this class for this subject.",
+      "NOT_ASSIGNED_TO_CLASS": "You are not assigned to this class.",
+      "PARENT_STUDENT_LINK_ALREADY_EXISTS": "This parent is already linked to this student.",
+      "USER_NOT_PARENT_ROLE": "This is not a parent account.",
+      "USER_NOT_TEACHER_ROLE": "This is not a teacher account.",
+      "STUDENT_NOT_IN_CLASS": "This student is not enrolled in this class.",
+      "CLASS_OR_CLASSROOM_REQUIRED": "Choose the student's class.",
+      "ACTIVITY_HAS_NO_CLASS": "This activity is not linked to any class.",
+      "CANTEEN_MENU_ALREADY_EXISTS": "A menu already exists for this day. Edit it instead of creating another one.",
+      "NO_ACTIVE_CONTRACT": "This person has no active contract. Create the contract, then start again.",
+      "PAYSLIP_PERIOD_EXISTS": "A payslip already exists for this period. Open it from the list.",
+      "PAYSLIP_NOT_EDITABLE": "This payslip has been issued: it can no longer be changed.",
+      "ALREADY_ISSUED": "This payslip has already been issued.",
+      "CANNOT_REVIEW_OWN_LEAVE": "You cannot process your own leave request.",
+      "ONLY_PENDING_CANCELLABLE": "Only a pending request can be cancelled.",
+      "INVOICE_CANCELLED": "This invoice is cancelled: no payment can be recorded on it.",
+      "INVOICE_ITEMS_REQUIRED": "Add at least one line to the invoice.",
+      "CASH_SESSION_ALREADY_OPEN": "A cash register is already open. Close it before opening another one.",
+      "ALREADY_INVOICED": "This instalment has already been invoiced.",
+      "NO_STUDENTS_TO_BILL": "Add at least one student before subscribing.",
+      "SLOT_IN_PAST": "This time slot has already passed. Choose another one.",
+      "SLOT_NOT_AVAILABLE": "This time slot is no longer free. Choose another one.",
+      "CANNOT_MESSAGE_SELF": "You cannot write to yourself.",
+      "MESSAGE_TOO_LONG": "This message is too long.",
+      "HEALTH_RECORD_ALREADY_EXISTS": "This student already has a health record. Complete it instead of creating another one.",
+      "ASSIGNMENT_ALREADY_EXISTS": "This student already has a seat on this line for this trip.",
+      "BUS_ROUTE_NOT_FOUND": "This bus line does not exist or has been deleted.",
+      "BUS_STOP_NOT_FOUND": "This stop is not on this line or has been deleted.",
+      "STUDENT_NOT_FOUND": "This student does not exist or has left the school.",
+      "DISH_NOT_FOUND": "This dish does not exist or has been removed from the catalogue.",
+      "RESERVATION_NOT_FOUND": "This booking does not exist.",
+      "PARENT_CANCEL_ONLY": "From a parent account, a booked meal can only be cancelled.",
+      "CLASS_YEAR_LOCKED": "The year of this class can no longer change: it already has assessments or attendance records.",
+      "STUDENT_ARCHIVE_FORBIDDEN": "Only the school management can see archived students.",
+      "FILE_REQUIRED": "Choose a file to import.",
+      "EMPTY_FILE": "This file has no line to import below the column titles.",
+      "IMPORT_FILE_UNREADABLE": "This file cannot be read. Open it in your spreadsheet and save it again, as Excel (.xlsx) or CSV.",
+      "CSV_TOO_LARGE": "This file is too large. Split the students into several files.",
+      "NOTHING_TO_PROMOTE": "There is no student to move in the classes you chose. Go back and choose others.",
+      "SAME_SCHOOL_YEAR": "The year the students leave and the year they go to must be different.",
+      "TARGET_CLASS_NOT_FOUND": "One of the target classes no longer exists. No student has moved: go back and choose another one.",
+      "PROMOTION_NOT_FOUND": "This class promotion cannot be found. Refresh the page.",
+      "PROMOTION_ALREADY_UNDONE": "This class promotion has already been undone.",
+      "PROMOTION_NOT_TRACED": "This class promotion is too old to be undone: put the students back in their class from their file.",
+      "SLOT_NOT_FOUND": "This time slot no longer exists.",
+      "ASSIGNMENT_NOT_FOUND": "This assignment no longer exists.",
+      "TEACHER_NOT_FOUND": "This teacher does not exist or their account is closed.",
+      "STUDENT_NOT_OWNED_BY_PARENT": "This student is not linked to your account.",
+      "PARENT_USER_NOT_FOUND": "This parent account does not exist or has been deactivated.",
+      "PARENT_RELATION_NOT_FOUND": "This link between the parent and the student no longer exists.",
+      "EVALUATION_HAS_GRADES": "Marks have already been entered: the maximum mark can no longer change. Delete these marks first, or create another assessment with the right maximum mark.",
+      "PERIOD_YEAR_MISMATCH": "The class and the term are not from the same school year. Choose a term from the year of the class.",
+      "SUBJECT_IN_USE": "This subject is already used by assessments or homework: you can archive it, but not delete it.",
+      "NO_GRADES_IN_PERIOD": "This student has no mark in this term: there is no report card to generate.",
+      "BULLETIN_NOT_ISSUED": "This report card is not available yet: the school has not issued it.",
+      "BULLETIN_UNREADABLE": "This report card can no longer be displayed. The school must issue it again.",
+      "NOT_YOUR_CHILD": "This student is not linked to your account.",
+      "CLASS_NOT_FOUND": "This class does not exist or has been deleted.",
+      "MEAL_PLAN_ALREADY_EXISTS": "This student already has a diet. Edit it instead of creating another one.",
+      "PHOTO_URL_FORBIDDEN": "This photo was not sent from Klasso. Add it again.",
+      "ATTACHMENT_URL_FORBIDDEN": "This attachment was not sent from Klasso. Add it again.",
+      "JOURNAL_ENTRY_EMPTY": "Write down at least one thing about the child's day.",
+      "ACTIVITY_NOT_FOUND": "This activity cannot be found. It may have been deleted.",
+      "RESPONSIBLE_NOT_FOUND": "The person in charge does not work at this school. Choose someone else.",
+      "PARTICIPATION_ALREADY_EXISTS": "This student is already taking part in this activity.",
+      "REPORT_NOT_FOUND": "This activity has no report yet.",
+      "REPORT_NOT_VISIBLE": "This report has not been shared with parents yet.",
+      "CHILD_NOT_PARTICIPANT": "Your child did not take part in this activity.",
+      "HOMEWORK_NOT_FOUND": "This homework cannot be found. It may have been deleted.",
+      "HOMEWORK_ALREADY_TRACKED": "Work has already been recorded for this homework. Create another one for the other class.",
+      "OBSERVATION_NOT_FOUND": "This observation cannot be found. It may have been deleted.",
+      "NOT_OBSERVATION_AUTHOR": "Only the person who wrote this observation and the school administrators can change it.",
+      "INCIDENT_NOT_FOUND": "This incident cannot be found. It may have been deleted.",
+      "INVITE_NOT_USABLE": "This invitation link no longer works. If it has already been used, sign in; otherwise, ask for a new one.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "This address already has an account in this school. Sign in, or use “Forgot password”. If that account was closed, ask for an invitation to another address.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "This address already has an account in this school. Invite another one.",
+      "TENANT_ALREADY_ONBOARDED": "Someone already runs this school: there is no invitation left to send again.",
+      "TENANT_HAS_NO_ADMIN": "No address is known for this school. Enter the head teacher's.",
+      "TENANT_NOT_FOUND": "This school does not exist, or no longer does.",
+      "DOMAIN_AUTOMATION_DISABLED": "Creating school addresses automatically is not turned on.",
+      "ORGANIZATION_NOT_FOUND": "This school does not exist, or no longer does.",
+      "ORGANIZATION_NOT_OWNED": "Someone else looks after this school.",
+      "CONTRACT_FILE_UNKNOWN": "The contract file did not arrive. Choose it and send it again.",
+      "CONTRACT_NOT_FOUND": "This contract cannot be found.",
+      "IMPORT_BUSY": "Another file is being read. Try again in a minute."
     },
-    "schoolSegments": {
-      "title": "For every type of school",
-      "subtitle": "Klasso adapts to your educational structure.",
-      "items": {
-        "kindergarten": { "name": "Kindergartens", "ageRange": "Preschool · ages 3 to 5", "description": "Flexible enrolment, suited to short schedules. Photos, parents, attendance." },
-        "primary": { "name": "Primary schools", "ageRange": "Grade 1 → 5 · ages 6 to 11", "description": "Academic tracking, term report cards, communication books." },
-        "mixed": { "name": "Mixed schools", "ageRange": "Preschool + Primary", "description": "Consolidated overview for multi-level school groups." }
-      }
+    "notice": {
+      "session-expired": "Your session has expired, sign in again.",
+      "password-changed": "Your new password is saved. Use it to sign in.",
+      "account-deleted": "Your account has been deleted."
     },
-    "benefits": {
-      "title": "Why Klasso",
-      "intro": "No more scraps of paper, no more Excel files forgotten on a USB stick. Klasso makes visible what was scattered, automatic what was repetitive, and collaborative what was silent.",
-      "items": {
-        "time": { "title": "Time savings", "description": "Repetitive tasks (roll calls, attendance, report cards) in a few clicks." },
-        "paperless": { "title": "Zero paper", "description": "All student records and report cards online. Real savings, a real green gesture." },
-        "mobileParents": { "title": "Mobile-first for parents", "description": "Parents see information on their phone — available from summer 2026." },
-        "rgpd": { "title": "European GDPR", "description": "Tested multi-tenant isolation, audit logs, export and right to be forgotten." },
-        "support": { "title": "Support in French and Arabic", "description": "Our team replies within 24 business hours, in your language." },
-        "migration": { "title": "Migration from Excel", "description": "Bulk CSV import. Your existing data, intact, in 1 click." }
-      }
+    "session": {
+      "title": "Klasso cannot be reached",
+      "stillSignedIn": "You are still signed in on this device",
+      "kept": "Your session is kept.",
+      "signOut": "Sign out"
     },
-    "dashboardMockup": {
-      "title": "Your whole school, at a glance",
-      "subtitle": "Sample preview — Sidi Bou Saïd Primary School",
-      "greeting": "Hello Ms. Hadia 👋",
-      "kpis": {
-        "students": "Enrolled students",
-        "classes": "Active classes",
-        "attendance": "Average attendance",
-        "alerts": "Alerts"
-      },
-      "activity": {
-        "title": "Recent activity",
-        "items": [
-          "5 new students enrolled this week",
-          "Second-term report card available on March 15",
-          "2 unexcused absences to resolve"
-        ]
-      },
-      "cta": "View all students →"
-    },
-    "modules": {
-      "title": "Available modules and roadmap",
-      "subtitle": "Klasso grows every quarter. Here is what you get today and what is coming soon.",
-      "items": {
-        "students": { "name": "Students", "status": "Available" },
-        "parents": { "name": "Parents", "status": "Summer 2026" },
-        "teachers": { "name": "Teachers", "status": "Summer 2026" },
-        "billing": { "name": "Billing", "status": "Autumn 2026" },
-        "cantine": { "name": "Canteen & Transport", "status": "2027" },
-        "health": { "name": "Health & Wellbeing", "status": "2027" }
-      }
-    },
-    "trust": {
-      "title": "A platform you can trust",
-      "items": {
-        "rgpd": { "title": "GDPR-ready", "description": "Tested multi-tenant isolation, audit logs, export and deletion of user data.", "proof": "GDPR compliant · 2026" },
-        "hosting": { "title": "Secure hosting", "description": "European servers (Neon, Vercel) + local CDN. Daily backups.", "proof": "EU + TN edge · Daily backups" },
-        "support": { "title": "Bilingual support", "description": "FR/AR team, response within 24 business hours.", "proof": "Mon-Fri · 9am–5pm GMT+1" },
-        "updates": { "title": "Continuous updates", "description": "New features every month, with no action required from you.", "proof": "Last update: 3 days ago" }
-      }
-    },
-    "pricing": {
-      "title": "Simple, per-student pricing",
-      "subtitle": "Prices excl. tax in TND, per student. Billed monthly or annually (up to 2 months free). 30-day trial, no credit card.",
-      "popular": "Most popular",
-      "tiers": {
-        "starter": { "name": "Starter", "price": "7", "unit": "TND / student / month", "annualNote": "or 59 TND / student / year", "limit": "Up to 50 students", "features": ["Full student CRUD", "Basic communication", "Email support"] },
-        "standard": { "name": "Standard", "price": "6", "unit": "TND / student / month", "annualNote": "or 49 TND / student / year", "limit": "Up to 200 students", "features": ["Everything in Starter", "Bulk CSV import", "Student photos", "Multi-role (teachers, staff, parents)", "Priority support"] },
-        "pro": { "name": "Pro", "price": "5", "unit": "TND / student / month", "annualNote": "or 39 TND / student / year", "limit": "Unlimited students", "features": ["Everything in Standard", "Personalised onboarding", "99.9% SLA", "API access"] }
-      },
-      "cta": "Request a demo"
-    },
-    "demoForm": {
-      "title": "Request a demo",
-      "subtitle": "A member of our team will contact you within 24 business hours.",
-      "fields": {
-        "firstName": "First name",
-        "lastName": "Last name",
-        "email": "Work email",
-        "phone": "Phone (optional)",
-        "schoolName": "School name",
-        "studentsCount": "Approximate number of students",
-        "message": "Message (optional)"
-      },
-      "studentsCountOptions": {
-        "lt50": "Fewer than 50",
-        "50to200": "Between 50 and 200",
-        "200to500": "Between 200 and 500",
-        "gt500": "More than 500"
-      },
-      "submit": "Send request",
-      "submitting": "Sending…",
-      "success": {
-        "title": "Request received ✓",
-        "description": "You will receive a confirmation email. A member of our team will contact you within 24 business hours."
-      },
-      "errors": {
-        "validation": "Please check the fields in red.",
-        "turnstile": "Anti-spam verification failed. Please try again.",
-        "rateLimit": "Too many requests. Try again in an hour.",
-        "network": "Network error. Check your connection.",
-        "generic": "An error occurred. Please try again."
-      }
-    },
-    "faq": {
-      "title": "Frequently asked questions",
-      "subtitle": "Everything principals ask us during demos.",
-      "items": [
-        { "q": "How much does Klasso cost for my school?", "a": "Pricing is per student (7/6/5 TND excl. tax / month by tier, or 59/49/39 TND / year on annual billing). Billed monthly or annually, 30-day free trial with no card." },
-        { "q": "How do I migrate from my current Excel files?", "a": "Klasso includes bulk CSV import (V2 — already delivered). You download a template, fill it in, and upload it: all your students are created in seconds." },
-        { "q": "Can parents access Klasso?", "a": "A dedicated parent app is coming in summer 2026 (roadmap V3). In the meantime, you can export per-student PDF records." },
-        { "q": "Does my data stay in Tunisia?", "a": "Primary hosting in the EU (Neon Postgres + Vercel) + edge CDN with a local TN point of presence. Encrypted daily backups." },
-        { "q": "How does Klasso protect minors' data?", "a": "Strict GDPR, multi-tenant isolation verified by automated tests, audit logs, and right to be forgotten implemented on the API side." },
-        { "q": "Is there an annual commitment?", "a": "The displayed prices assume an annual commitment (quarterly payment available on the Pro plan). 30-day free trial before any billing." },
-        { "q": "Does Klasso work in Arabic?", "a": "Yes — full FR + AR interface with native RTL support. You switch languages at any time via the footer selector." },
-        { "q": "How do you train my teaching team?", "a": "Personalised onboarding included in the Pro plan (video call + documentation). Starter/Standard plans: email support + tutorial videos." }
-      ]
-    },
-    "ctaFinal": {
-      "title": "Ready to try Klasso in your school?",
-      "subtitle": "Free 30-minute demo. No commitment.",
-      "ctaPrimary": "Request a demo →",
-      "ctaSecondary": "Sign in"
-    },
-    "footer": {
-      "tagline": "School in the digital age",
-      "chapters": {
-        "title": "Chapters",
-        "items": [
-          { "label": "Chapter I — Students", "status": "Available" },
-          { "label": "Chapter II — Parents", "status": "Summer 2026" },
-          { "label": "Chapter III — Teachers", "status": "Summer 2026" },
-          { "label": "Chapter IV — Finance", "status": "Autumn 2026" }
-        ]
-      },
-      "legalLinks": {
-        "title": "Legal",
-        "privacy": "Privacy",
-        "terms": "Terms",
-        "legalNotice": "Legal notice",
-        "cookies": "Cookies"
-      },
-      "links": {
-        "product": "Product",
-        "pricing": "Pricing",
-        "modules": "Modules",
-        "faq": "FAQ",
-        "contact": "Contact",
-        "legal": "Legal",
-        "terms": "Legal notice",
-        "privacy": "GDPR policy"
-      },
-      "language": "Language",
-      "address": "ESS Klasso, Tunis · contact@klasso.tn",
-      "edition": "Edition v0.5.0",
-      "copyright": "© {year} Klasso — All rights reserved"
+    "page": {
+      "notFoundTitle": "Page not found",
+      "notFoundText": "This address does not exist, or no longer does. Check the link, or start again from the home page.",
+      "crashTitle": "This page could not be displayed",
+      "crashText": "Try again. If the problem continues, write to support@klasso.tn and say what you were doing.",
+      "partMissingTitle": "Part of the page could not be loaded",
+      "partMissingText": "Klasso may just have been updated, or the connection was lost. Reload the page to continue.",
+      "reload": "Reload the page",
+      "home": "Back to the home page",
+      "dashboard": "Go to the dashboard"
     }
   }
 }

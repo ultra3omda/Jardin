@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '@klasso/ui-mobile';
 
@@ -7,6 +8,7 @@ import { colors, fonts } from '@klasso/ui-mobile';
  * roll-call (attendance/[id]) pushes on top. Keeps a single "Classes" tab.
  */
 export default function ClassesLayout() {
+  const { t } = useTranslation();
   return (
     <Stack
       screenOptions={{
@@ -20,7 +22,7 @@ export default function ClassesLayout() {
         name="schedule"
         options={{
           headerShown: true,
-          title: 'Mon emploi du temps',
+          title: t('schedule.mine'),
           headerTintColor: colors.ink[900],
           headerStyle: { backgroundColor: colors.surface },
         }}
@@ -29,7 +31,7 @@ export default function ClassesLayout() {
         name="attendance/[id]"
         options={{
           headerShown: true,
-          title: "Faire l'appel",
+          title: t('rollCall.title'),
           headerTintColor: colors.ink[900],
           headerStyle: { backgroundColor: colors.surface },
         }}

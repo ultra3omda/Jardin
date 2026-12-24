@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import { RemotePicker } from './remote-picker';
@@ -12,7 +13,8 @@ interface StudentPickerProps {
 }
 
 /** Chooses one pupil among all those the account may see. Asks for them once on screen. */
-export function StudentPicker({ placeholder = 'Choisir un élève…', ...field }: StudentPickerProps) {
+export function StudentPicker({ placeholder, ...field }: StudentPickerProps) {
+  const { t } = useTranslation();
   const directory = useStudentDirectory();
   const options = useMemo(
     () =>
@@ -27,13 +29,13 @@ export function StudentPicker({ placeholder = 'Choisir un élève…', ...field 
   return (
     <RemotePicker
       {...field}
-      label="Élève"
+      label={t('fields.student')}
       source={directory}
       options={options}
-      placeholder={placeholder}
-      emptyPlaceholder="Aucun élève"
-      emptyText="Aucun élève ne correspond."
-      loadError="Impossible de charger les élèves."
+      placeholder={placeholder ?? t('fields.chooseStudent')}
+      emptyPlaceholder={t('students.none')}
+      emptyText={t('fields.noStudentFound')}
+      loadError={t('fields.studentsNotLoaded')}
     />
   );
 }

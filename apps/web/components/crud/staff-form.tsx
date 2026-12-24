@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import {
   createStaffSchema,
   editStaffSchema,
@@ -32,7 +33,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Prénom</FormLabel>
               <FormControl>
                 <Input placeholder="Amine" {...field} />
@@ -45,7 +46,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom</FormLabel>
               <FormControl>
                 <Input placeholder="Ben Salah" {...field} />
@@ -58,7 +59,7 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>E-mail</FormLabel>
               <FormControl>
                 <Input type="email" placeholder="amine@ecole.tn" {...field} />
@@ -67,14 +68,14 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );
@@ -100,7 +101,7 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Prénom</FormLabel>
               <FormControl>
                 <Input {...field} />
@@ -113,7 +114,7 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Nom</FormLabel>
               <FormControl>
                 <Input {...field} />
@@ -122,14 +123,14 @@ export function StaffEditForm({ defaultValues, pending, onSubmit, onCancel }: St
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : 'Enregistrer'}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

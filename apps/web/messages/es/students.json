@@ -1,0 +1,12 @@
+{
+  "relations": {
+    "MOTHER": "Madre",
+    "FATHER": "Padre",
+    "LEGAL_GUARDIAN": "Tutor legal",
+    "OTHER": "Otro"
+  },
+  "searchByName": "Buscar por nombre o apellidos…",
+  "filterByClass": "{schoolType, select, kindergarten {Filtrar por grupo} other {Filtrar por clase}}",
+  "allClasses": "{schoolType, select, kindergarten {Todos los grupos} other {Todas las clases}}",
+  "withoutClass": "{schoolType, select, kindergarten {Sin grupo} other {Sin clase}}"
+}

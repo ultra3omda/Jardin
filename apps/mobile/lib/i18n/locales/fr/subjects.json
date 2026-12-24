@@ -1,0 +1,14 @@
+{
+  "new": "Nouvelle matière",
+  "edit": "Modifier la matière",
+  "addFirst": "Ajoutez-en une avec « Nouvelle matière ».",
+  "coefficient": "Coefficient",
+  "range": "De {{min}} à {{max}}",
+  "writeNumber": "Tapez un nombre de {{min}} à {{max}}, par exemple {{example}}.",
+  "nameNeeded": "Donnez un nom à la matière.",
+  "nameExample": "Mathématiques",
+  "emoji": "Emoji",
+  "archiveQuestion": "Archiver {{name}} ?",
+  "archiveText": "Elle ne sera plus proposée pour les évaluations et les devoirs, ni rattachée à des enseignants. Ses notes sont gardées et comptent toujours dans les moyennes.",
+  "removeText": "Aucune évaluation ni aucun devoir ne s'en sert. La suppression est définitive."
+}

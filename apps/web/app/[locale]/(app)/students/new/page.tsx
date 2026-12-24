@@ -1,3 +1,5 @@
+import { DirectionOnly } from '@/components/students/direction-only';
+
 import { CreateStudentForm } from './create-student-form';
 
 /**
@@ -15,7 +17,9 @@ export default function NewStudentPage() {
           Création d&apos;une fiche élève complète (15 champs).
         </p>
       </header>
-      <CreateStudentForm />
+      <DirectionOnly refusal="L’inscription des élèves est réservée à la direction de l’établissement.">
+        <CreateStudentForm />
+      </DirectionOnly>
     </div>
   );
 }

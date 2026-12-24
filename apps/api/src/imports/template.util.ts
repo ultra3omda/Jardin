@@ -47,10 +47,19 @@ export async function buildXlsxTemplate(
   return Buffer.from(arr);
 }
 
+/** Without it, Excel takes the file for Windows text and shows « PrÃ©nom ». */
+const BYTE_ORDER_MARK = '\uFEFF';
+/** What a French Excel separates its columns with. Any other spreadsheet asks, or finds out. */
+const SEPARATOR = ';';
+
 /** Build a downloadable .csv template: header + one example row. */
 export function buildCsvTemplate(columns: ImportColumn[]): string {
-  const esc = (v: string): string => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const header = columns.map((c) => esc(c.label)).join(',');
-  const example = columns.map((c) => esc(c.example)).join(',');
-  return `${header}\n${example}\n`;
+  const cell = (text: string): string =>
+    /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const line = (cells: string[]): string => `${cells.map(cell).join(SEPARATOR)}\r\n`;
+  return (
+    BYTE_ORDER_MARK +
+    line(columns.map(({ label }) => label)) +
+    line(columns.map(({ example }) => example))
+  );
 }

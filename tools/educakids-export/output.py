@@ -2,14 +2,34 @@
 import csv
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 import config
+
+# What the export holds, for the import to compare with what it finds.
+MANIFEST = "manifest.json"
 
 
 def write_json(module: str, records: list[dict]) -> None:
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     path = config.DATA_DIR / f"{module}.json"
     path.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def write_manifest(groups: list[dict], rows: dict[str, int]) -> None:
+    """Written last: an export without a manifest was interrupted.
+
+    groups: the pupils of each class, [{'id': '710', 'pupils': 23}].
+    rows: the records of each file, {'students.json': 214}.
+    """
+    extracted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    manifest = {"extractedAt": extracted_at, "groups": groups, "rows": rows}
+    path = config.DATA_DIR / MANIFEST
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def forget_manifest() -> None:
+    (config.DATA_DIR / MANIFEST).unlink(missing_ok=True)
 
 
 def write_csv(module: str, records: list[dict]) -> None:

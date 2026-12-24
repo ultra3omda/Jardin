@@ -1,5 +1,7 @@
 'use client';
 
+import { apiDelete, apiGet, apiPatch, apiPost } from './http';
+
 /**
  * V3-A — Lien parent ↔ élève : API client web.
  * Miroir de NestJS apps/api/src/parent-relations/parent-relations.controller.ts.
@@ -11,9 +13,12 @@ export type RelationType = 'FATHER' | 'MOTHER' | 'LEGAL_GUARDIAN' | 'OTHER';
 
 export interface ParentSummary {
   id: string;
-  email: string;
   firstName: string;
   lastName: string;
+  /** `false` once the account is closed: the parent reads nothing any more. */
+  isActive: boolean;
+  /** Left out for a teacher. */
+  email?: string;
 }
 
 export interface StudentSummary {
@@ -40,9 +45,7 @@ export interface ListParentRelationsResponse {
 }
 
 export interface CreateParentRelationPayload {
-  /** Provide parentUserId (cuid2) OR parentEmail — backend resolves the email lookup. */
-  parentUserId?: string;
-  parentEmail?: string;
+  parentUserId: string;
   studentId: string;
   relationType: RelationType;
   isPrimaryContact?: boolean;
@@ -53,21 +56,6 @@ export interface UpdateParentRelationPayload {
   isPrimaryContact?: boolean;
 }
 
-function authHeaders(token: string): HeadersInit {
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
-}
-
-async function ok<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw new Error(body?.code ?? body?.message ?? `HTTP ${res.status}`);
-  }
-  return (await res.json()) as T;
-}
-
 export async function listParentRelations(
   token: string,
   query: { studentId?: string; parentUserId?: string },
@@ -75,20 +63,14 @@ export async function listParentRelations(
   const sp = new URLSearchParams();
   if (query.studentId) sp.set('studentId', query.studentId);
   if (query.parentUserId) sp.set('parentUserId', query.parentUserId);
-  const res = await fetch(`${BASE}?${sp.toString()}`, { headers: authHeaders(token) });
-  return ok(res);
+  return apiGet(`${BASE}?${sp.toString()}`, token);
 }
 
 export async function createParentRelation(
   token: string,
   payload: CreateParentRelationPayload,
 ): Promise<ParentRelation> {
-  const res = await fetch(BASE, {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
-  });
-  return ok(res);
+  return apiPost(BASE, token, payload);
 }
 
 export async function updateParentRelation(
@@ -96,20 +78,9 @@ export async function updateParentRelation(
   id: string,
   payload: UpdateParentRelationPayload,
 ): Promise<ParentRelation> {
-  const res = await fetch(`${BASE}/${id}`, {
-    method: 'PATCH',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
-  });
-  return ok(res);
+  return apiPatch(`${BASE}/${id}`, token, payload);
 }
 
 export async function deleteParentRelation(token: string, id: string): Promise<void> {
-  const res = await fetch(`${BASE}/${id}`, {
-    method: 'DELETE',
-    headers: authHeaders(token),
-  });
-  if (!res.ok && res.status !== 204) {
-    throw new Error(`HTTP ${res.status}`);
-  }
+  return apiDelete(`${BASE}/${id}`, token);
 }

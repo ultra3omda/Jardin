@@ -1,0 +1,39 @@
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { fakeSchoolRoutes, frenchTab } from '@/lib/api/__tests__/fake-school-routes';
+
+import AdminTenantsPage from '../page';
+import { aSchool } from './a-school';
+
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+beforeEach(() => signIn('SUPER_ADMIN'));
+afterEach(closeSchool);
+
+const rowOf = (name: string) => screen.getByRole('row', { name: new RegExp(name) });
+
+it('says who directs each school, whatever became of the last invitation', async () => {
+  fakeSchoolRoutes({
+    'GET /api/admin/tenants': () => [
+      aSchool({ id: 'a', name: 'Alpha', adminOnboarded: true, inviteStatus: 'expired' }),
+      aSchool({ id: 'b', name: 'Beta' }),
+      aSchool({ id: 'c', name: 'Gamma', inviteStatus: 'expired' }),
+      aSchool({ id: 'd', name: 'Delta', inviteStatus: 'consumed', type: 'MIXED' }),
+    ],
+  });
+  render(<AdminTenantsPage />, { wrapper: frenchTab() });
+  await screen.findByRole('table');
+
+  expect(rowOf('Alpha')).toHaveTextContent('Direction active');
+  expect(rowOf('Beta')).toHaveTextContent('Invitation en attente');
+  expect(rowOf('Gamma')).toHaveTextContent('Invitation expirée');
+  // The person who had answered has left since.
+  expect(rowOf('Delta')).toHaveTextContent('Pas de directeur');
+  expect(rowOf('Delta')).toHaveTextContent("Jardin d'enfants et école primaire");
+  expect(within(rowOf('Beta')).getByRole('link', { name: 'Beta' })).toHaveAttribute(
+    'href',
+    '/admin/tenants/b',
+  );
+});

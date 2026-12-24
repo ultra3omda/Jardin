@@ -9,7 +9,21 @@
 
 # A container of Klasso, on a port of this machine. While a deployment replaces
 # it, visitors wait a few seconds for the new one instead of getting an error.
+#
+# A form sent during those seconds is refused, and has to be sent again. Never add
+# `buffer_requests` to make it wait: with this version of Caddy (2.6.2), a body
+# that is sent a second time may be the one of another visitor.
+#
+# The largest thing sent through here is a file to import (8 MB); photos and
+# documents go straight to the storage. The site keeps what it receives in memory:
+# without a limit, one visitor could use up all it has. When the size is not
+# announced, the request is cut at the limit.
 (klasso_app) {
+	@too_large header_regexp Content-Length ^[1-9][0-9]{7,}$
+	respond @too_large 413
+	request_body {
+		max_size 10MB
+	}
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:{args.0} {
 		lb_try_duration 30s
@@ -31,10 +45,22 @@
 	}
 
 	# Named after their content: once downloaded, they never change.
-	@hashed path /_expo/static/* /assets/*
+	@hashed {
+		path /_expo/static/* /assets/*
+		file
+	}
 	handle @hashed {
 		header Cache-Control "public, max-age=31536000, immutable"
 		file_server
+	}
+
+	# A missing one is an error, not the app, and nobody should remember it. Said
+	# here and not with handle_errors: a single site that has it makes this version
+	# of Caddy stop logging the errors of every site of the server.
+	@missing path /_expo/static/* /assets/*
+	handle @missing {
+		header Cache-Control "no-store"
+		respond "404 Not Found" 404
 	}
 
 	# Client-side routes: anything else that is not a file is the app itself.
@@ -43,12 +69,6 @@
 		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
-	}
-
-	# A missing asset is an error, not the app, and nobody should remember it.
-	handle_errors {
-		header Cache-Control "no-store"
-		respond "{err.status_code} {err.status_text}"
 	}
 }
 

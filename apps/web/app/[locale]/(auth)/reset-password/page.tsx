@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import type { Route } from 'next';
 import { Link, useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
@@ -29,24 +29,17 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ApiError, resetPassword } from '@/lib/api/client';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
 } from '@/lib/validation/auth.schemas';
 
-const RESET_ERROR_COPY: Record<string, string> = {
-  PASSWORD_RESET_TOKEN_UNKNOWN:
-    "Ce lien de réinitialisation n'est pas reconnu. Demandez-en un nouveau.",
-  PASSWORD_RESET_TOKEN_EXPIRED:
-    'Ce lien de réinitialisation a expiré (validité : 24h). Demandez-en un nouveau.',
-  PASSWORD_RESET_TOKEN_CONSUMED: 'Ce lien de réinitialisation a déjà été utilisé.',
-};
-
 function MissingTokenCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Lien invalide</CardTitle>
+        <CardTitle as="h1">Lien invalide</CardTitle>
         <CardDescription>
           Ce lien de réinitialisation est incomplet ou tronqué.
         </CardDescription>
@@ -74,8 +67,8 @@ function MissingTokenCard() {
 
 function ResetPasswordFormCard({ token }: { token: string }) {
   const router = useRouter();
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const errorMessage = useErrorMessage();
+  const [serverError, setServerError] = useState<unknown>(null);
 
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -86,50 +79,19 @@ function ResetPasswordFormCard({ token }: { token: string }) {
     setServerError(null);
     try {
       await resetPassword({ token: values.token, newPassword: values.newPassword });
-      setSuccess(true);
-      setTimeout(() => router.push('/login' as Route), 1800);
+      router.push('/login?message=password-changed' as Route);
     } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code && RESET_ERROR_COPY[err.code]) {
-          setServerError(RESET_ERROR_COPY[err.code] ?? err.message);
-          return;
-        }
-        setServerError(err.message);
-        return;
-      }
-      setServerError('Erreur réseau. Réessayez dans un instant.');
+      setServerError(err);
     }
   }
 
-  if (success) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            Mot de passe mis à jour
-          </CardTitle>
-          <CardDescription>
-            Toutes vos sessions ont été déconnectées. Connectez-vous avec votre
-            nouveau mot de passe.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter>
-          <Button asChild className="w-full">
-            <Link href="/login">
-              Se connecter
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </CardFooter>
-      </Card>
-    );
-  }
+  const isLinkRefused =
+    serverError instanceof ApiError && serverError.code?.startsWith('PASSWORD_RESET_TOKEN_');
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Nouveau mot de passe</CardTitle>
+        <CardTitle as="h1">Nouveau mot de passe</CardTitle>
         <CardDescription>
           Choisissez un nouveau mot de passe. Toutes vos sessions actives seront
           déconnectées.
@@ -138,11 +100,18 @@ function ResetPasswordFormCard({ token }: { token: string }) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <CardContent className="space-y-4">
-            {serverError && (
+            {Boolean(serverError) && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" aria-hidden="true" />
                 <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription>{serverError}</AlertDescription>
+                <AlertDescription className="space-y-2">
+                  <p>{errorMessage(serverError)}</p>
+                  {isLinkRefused && (
+                    <Link href="/forgot-password" className="font-medium underline">
+                      Demander un nouveau lien
+                    </Link>
+                  )}
+                </AlertDescription>
               </Alert>
             )}
 
@@ -180,7 +149,7 @@ function ResetPasswordFormCard({ token }: { token: string }) {
           <CardFooter className="flex flex-col gap-3">
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
               )}
               Définir le nouveau mot de passe
             </Button>
@@ -211,7 +180,7 @@ function ResetPasswordFallback() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Chargement…</CardTitle>
+        <CardTitle as="h1">Chargement…</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

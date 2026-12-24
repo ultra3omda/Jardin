@@ -1,25 +1,27 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MealRegime } from '@prisma/client';
-import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
+import { PageDto, PupilListQueryDto } from '../../student-health/shared/list-page';
+import { MayBeLeftOut } from '../../student-health/shared/request-fields';
 
 export class CreateMealPlanDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
   @ApiPropertyOptional({ enum: MealRegime }) @IsOptional() @IsEnum(MealRegime) regime?: MealRegime;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) allergies?: string;
-  @ApiPropertyOptional() @IsOptional() @IsBoolean() active?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsJsonBoolean() active?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) notes?: string;
 }
 
 export class UpdateMealPlanDto {
   @ApiPropertyOptional({ enum: MealRegime }) @IsOptional() @IsEnum(MealRegime) regime?: MealRegime;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) allergies?: string;
-  @ApiPropertyOptional() @IsOptional() @IsBoolean() active?: boolean;
+  @ApiPropertyOptional() @MayBeLeftOut() @IsJsonBoolean() active?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(500) notes?: string;
 }
 
-export class ListMealPlansQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
-}
+export class ListMealPlansQueryDto extends PupilListQueryDto {}
 
 export class MealPlanResponseDto {
   @ApiProperty() id!: string;
@@ -33,7 +35,6 @@ export class MealPlanResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListMealPlansResponseDto {
+export class ListMealPlansResponseDto extends PageDto {
   @ApiProperty({ type: [MealPlanResponseDto] }) items!: MealPlanResponseDto[];
-  @ApiProperty() total!: number;
 }

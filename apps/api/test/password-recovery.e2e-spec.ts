@@ -174,8 +174,12 @@ describe('Password recovery flow (e2e)', () => {
         .send({ email: adminPayload.email })
         .expect(204);
 
-      const resetEmails = captured.filter((c) => c.resetUrl);
-      expect(resetEmails).toHaveLength(1);
+      // The mail leaves after the answer.
+      const resetEmails = await vi.waitFor(() => {
+        const sent = captured.filter((c) => c.resetUrl);
+        expect(sent).toHaveLength(1);
+        return sent;
+      });
       expect(resetEmails[0]!.to).toBe(adminPayload.email.toLowerCase());
       // V1.6 — URL pattern is /t/<slug>/reset-password?token=... for tenant
       // users (path-based pre-auth) or /reset-password?token=... for legacy.
@@ -198,9 +202,12 @@ describe('Password recovery flow (e2e)', () => {
         .post('/api/auth/password/forgot')
         .send({ email: adminPayload.email })
         .expect(204);
-      const url = captured.find((c) => c.resetUrl)?.resetUrl;
-      expect(url).toBeTruthy();
-      const token = new URL(url!).searchParams.get('token')!;
+      const url = await vi.waitFor(() => {
+        const sent = captured.find((c) => c.resetUrl)?.resetUrl;
+        expect(sent).toBeTruthy();
+        return sent!;
+      });
+      const token = new URL(url).searchParams.get('token')!;
 
       const resetRes = await request(app.getHttpServer())
         .post('/api/auth/password/reset')

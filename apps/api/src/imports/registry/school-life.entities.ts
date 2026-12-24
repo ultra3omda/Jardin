@@ -1,168 +1,183 @@
 import { createId } from '@paralleldrive/cuid2';
-import { MealRegime, RouteStatus, TransportDirection, UserRole } from '@prisma/client';
+import { TransportDirection, UserRole } from '@prisma/client';
 import { z } from 'zod';
 
-import type { ImportEntityDef } from '../import-types';
+import { foldName } from '../../classes/class-lookup';
+import { changedFields } from '../../student-health/shared/entry-trace';
+import type { ImportContext, WrittenRecord } from '../import-types';
+import { clock, oneOf, wholeNumber, words } from '../read-cells';
+import { pupilsByName } from './pupil-names';
+import { earlierLines, recordsEntity, repeats } from './records-entity';
 
 const ADMIN_STAFF = [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF];
-
-/** Resolve a student by "Prénom Nom" within the tenant. Throws if not unique. */
-async function resolveStudentByName(
-  tx: { student: { findMany: (args: unknown) => Promise<{ id: string }[]> } },
-  tenantId: string,
-  fullName: string,
-): Promise<string> {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length < 2) throw new Error(`Nom d'élève invalide : "${fullName}" (Prénom Nom attendu).`);
-  const firstName = parts[0];
-  const lastName = parts.slice(1).join(' ');
-  const matches = await tx.student.findMany({
-    where: { tenantId, firstName, lastName, deletedAt: null },
-    select: { id: true },
-  } as never);
-  if (matches.length === 0) throw new Error(`Élève introuvable : "${fullName}".`);
-  if (matches.length > 1) throw new Error(`Plusieurs élèves nommés "${fullName}" — import ambigu.`);
-  return matches[0].id;
-}
-
-// ── Meal plans (cantine: régime + allergies par élève) ───────────────────────
-const mealRow = z.object({
-  student: z.string().min(1).max(160),
-  regime: z.enum([
-    MealRegime.STANDARD,
-    MealRegime.VEGETARIAN,
-    MealRegime.HALAL,
-    MealRegime.NO_PORK,
-    MealRegime.OTHER,
-  ]),
-  allergies: z.string().max(500).optional().or(z.literal('')),
-  active: z.string().optional().or(z.literal('')),
-});
-type MealRow = z.infer<typeof mealRow>;
-
-export const MEAL_PLANS_ENTITY: ImportEntityDef<MealRow> = {
-  id: 'meal-plans',
-  label: 'Cantine (régimes & allergies)',
-  roles: ADMIN_STAFF,
-  columns: [
-    { key: 'student', label: 'Élève', required: true, example: 'Lina Ben Ali', hint: 'Prénom Nom (élève existant)' },
-    { key: 'regime', label: 'Régime', required: true, example: 'STANDARD', hint: 'STANDARD, VEGETARIAN, HALAL, NO_PORK, OTHER' },
-    { key: 'allergies', label: 'Allergies', required: false, example: 'Arachides, lactose' },
-    { key: 'active', label: 'Actif', required: false, example: 'oui', hint: 'oui/non (défaut oui)' },
-  ],
-  rowSchema: mealRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const studentId = await resolveStudentByName(tx as never, tenantId, r.student);
-      const active = !/^(non|no|false|0)$/i.test((r.active ?? '').trim());
-      const existing = await tx.mealPlan.findFirst({ where: { tenantId, studentId } });
-      if (existing) {
-        await tx.mealPlan.update({
-          where: { id: existing.id },
-          data: { regime: r.regime, allergies: r.allergies || null, active },
-        });
-      } else {
-        await tx.mealPlan.create({
-          data: { id: createId(), tenantId, studentId, regime: r.regime, allergies: r.allergies || null, active },
-        });
-      }
-      imported += 1;
-    }
-    return imported;
-  },
-};
+const MAX_LINE_NAME = 120;
+const MAX_SEATS = 200;
 
 // ── Bus routes ───────────────────────────────────────────────────────────────
-const routeRow = z.object({
-  name: z.string().min(1).max(120),
-  departureTime: z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM'),
-  returnTime: z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM').optional().or(z.literal('')),
-  driverName: z.string().max(160).optional().or(z.literal('')),
-  driverPhone: z.string().max(40).optional().or(z.literal('')),
-  vehiclePlate: z.string().max(20).optional().or(z.literal('')),
-  capacity: z.coerce.number().int().min(1).max(200).optional(),
-});
-type RouteRow = z.infer<typeof routeRow>;
 
-export const BUS_ROUTES_ENTITY: ImportEntityDef<RouteRow> = {
+export const BUS_ROUTES_ENTITY = recordsEntity({
   id: 'bus-routes',
   label: 'Lignes de bus',
   roles: ADMIN_STAFF,
   columns: [
     { key: 'name', label: 'Nom', required: true, example: 'Ligne A - Nord' },
-    { key: 'departureTime', label: 'Départ', required: true, example: '07:30', hint: 'HH:MM' },
-    { key: 'returnTime', label: 'Retour', required: false, example: '16:30', hint: 'HH:MM' },
+    { key: 'departureTime', label: 'Départ', required: true, example: '07:30' },
+    { key: 'returnTime', label: 'Retour', required: false, example: '16:30' },
     { key: 'driverName', label: 'Chauffeur', required: false, example: 'M. Gharbi' },
-    { key: 'driverPhone', label: 'Téléphone', required: false, example: '+216 20 123 456' },
+    { key: 'driverPhone', label: 'Téléphone', required: false, example: '20 123 456' },
     { key: 'vehiclePlate', label: 'Plaque', required: false, example: '123 TN 4567' },
-    { key: 'capacity', label: 'Capacité', required: false, example: '30' },
+    {
+      key: 'capacity',
+      label: 'Capacité',
+      required: false,
+      example: '30',
+      hint: 'Nombre de places',
+    },
   ],
-  rowSchema: routeRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const exists = await tx.busRoute.findFirst({ where: { tenantId, name: r.name.trim(), deletedAt: null } });
-      if (exists) continue;
-      await tx.busRoute.create({
-        data: {
-          id: createId(),
-          tenantId,
-          name: r.name.trim(),
-          departureTime: r.departureTime,
-          returnTime: r.returnTime || null,
-          driverName: r.driverName || null,
-          driverPhone: r.driverPhone || null,
-          vehiclePlate: r.vehiclePlate || null,
-          capacity: r.capacity ?? null,
-          status: RouteStatus.ACTIVE,
-        },
-      });
-      imported += 1;
-    }
-    return imported;
+  rowSchema: z.object({
+    name: words(MAX_LINE_NAME),
+    departureTime: clock,
+    returnTime: clock.optional(),
+    driverName: words(160).optional(),
+    driverPhone: words(40).optional(),
+    vehiclePlate: words(20).optional(),
+    capacity: wholeNumber(1, MAX_SEATS).optional(),
+  }),
+  async judge(_rows, { tenantId, db }) {
+    const lines = await db.busRoute.findMany({ where: { tenantId, deletedAt: null } });
+    const known = new Map(lines.map((line) => [foldName(line.name), line]));
+    const earlierLine = earlierLines();
+
+    return ({ row, data }) => {
+      const earlier = earlierLine(foldName(data.name), row);
+      if (earlier) return { notice: repeats(earlier) };
+      const existing = known.get(foldName(data.name));
+      if (!existing) {
+        return {
+          write: () =>
+            db.busRoute.create({
+              data: { id: createId(), tenantId, ...data },
+              select: { id: true },
+            }),
+        };
+      }
+      const { name: _name, ...settings } = data;
+      if (changedFields(existing, settings).length === 0) return {};
+      return {
+        notice: `« ${existing.name} » existe déjà avec d'autres réglages. L'import ne les change pas.`,
+      };
+    };
   },
-};
+});
 
 // ── Transport assignments (élève → ligne) ────────────────────────────────────
-const transportRow = z.object({
-  student: z.string().min(1).max(160),
-  route: z.string().min(1).max(120),
-  direction: z
-    .enum([TransportDirection.MORNING, TransportDirection.EVENING, TransportDirection.BOTH])
-    .optional(),
-});
-type TransportRow = z.infer<typeof transportRow>;
 
-export const TRANSPORT_ASSIGNMENTS_ENTITY: ImportEntityDef<TransportRow> = {
+export const TRANSPORT_ASSIGNMENTS_ENTITY = recordsEntity({
   id: 'transport-assignments',
   label: 'Affectations transport',
   roles: ADMIN_STAFF,
   columns: [
-    { key: 'student', label: 'Élève', required: true, example: 'Lina Ben Ali', hint: 'Prénom Nom' },
-    { key: 'route', label: 'Ligne', required: true, example: 'Ligne A - Nord', hint: 'Nom exact d’une ligne existante' },
-    { key: 'direction', label: 'Sens', required: false, example: 'BOTH', hint: 'MORNING, EVENING, BOTH (défaut BOTH)' },
+    {
+      key: 'student',
+      label: 'Élève',
+      required: true,
+      example: 'Lina Ben Ali',
+      hint: 'Prénom puis nom d’un élève déjà inscrit',
+    },
+    {
+      key: 'route',
+      label: 'Ligne',
+      required: true,
+      example: 'Ligne A - Nord',
+      hint: 'Nom d’une ligne de bus déjà créée',
+    },
+    {
+      key: 'direction',
+      label: 'Sens',
+      required: false,
+      example: 'Aller-retour',
+      hint: 'Matin, Soir ou Aller-retour. Vide : aller-retour.',
+    },
   ],
-  rowSchema: transportRow,
-  async insert(rows, { tenantId, tx }) {
-    let imported = 0;
-    for (const r of rows) {
-      const studentId = await resolveStudentByName(tx as never, tenantId, r.student);
-      const route = await tx.busRoute.findFirst({
-        where: { tenantId, name: r.route.trim(), deletedAt: null },
+  rowSchema: z.object({
+    student: words(160),
+    route: words(MAX_LINE_NAME),
+    direction: oneOf(
+      {
+        [TransportDirection.MORNING]: ['matin', 'aller'],
+        [TransportDirection.EVENING]: ['soir', 'retour'],
+        [TransportDirection.BOTH]: ['aller-retour', 'aller et retour', 'matin et soir', 'A/R'],
+      },
+      'Matin, Soir ou Aller-retour',
+    ).optional(),
+  }),
+  async judge(_rows, context) {
+    const { tenantId, db } = context;
+    const findPupil = await pupilsByName(context);
+    const findLine = await linesByName(context);
+    const seats = await db.transportAssignment.findMany({
+      where: { tenantId },
+      select: { id: true, studentId: true, routeId: true, direction: true, deletedAt: true },
+    });
+    const earlierLine = earlierLines();
+
+    return ({ row, data }) => {
+      const pupil = findPupil(data.student);
+      if ('error' in pupil) return pupil;
+      const line = findLine(data.route);
+      if ('error' in line) return line;
+
+      const direction = data.direction ?? TransportDirection.BOTH;
+      const seat = { studentId: pupil.id, routeId: line.id, direction };
+      const earlier = earlierLine(Object.values(seat).join(' '), row);
+      if (earlier) return { notice: repeats(earlier) };
+
+      const onThisLine = seats.filter(
+        ({ studentId, routeId }) => studentId === pupil.id && routeId === line.id,
+      );
+      const isSeated = onThisLine.some(
+        (taken) => !taken.deletedAt && (!data.direction || taken.direction === direction),
+      );
+      if (isSeated) return {};
+      const removed = onThisLine.find((taken) => taken.direction === direction);
+      return { write: () => giveSeat(context, seat, removed?.id) };
+    };
+  },
+});
+
+async function linesByName({
+  db,
+  tenantId,
+}: ImportContext): Promise<(typed: string) => { id: string } | { error: string }> {
+  const lines = await db.busRoute.findMany({
+    where: { tenantId, deletedAt: null },
+    select: { id: true, name: true },
+  });
+  return (typed) => {
+    const [line, ...others] = lines.filter(({ name }) => foldName(name) === foldName(typed));
+    if (!line) return { error: `Ligne : « ${typed} » n'existe pas. Créez-la d'abord.` };
+    if (others.length > 0) {
+      return { error: `Ligne : plusieurs lignes s'appellent « ${typed} ». Renommez-les d'abord.` };
+    }
+    return { id: line.id };
+  };
+}
+
+/** A place that was removed still holds its unique key: it comes back, as new. */
+async function giveSeat(
+  { db, tenantId }: ImportContext,
+  seat: { studentId: string; routeId: string; direction: TransportDirection },
+  removedId: string | undefined,
+): Promise<WrittenRecord> {
+  const { id } = removedId
+    ? await db.transportAssignment.update({
+        where: { id: removedId },
+        data: { stopId: null, createdAt: new Date(), deletedAt: null },
+        select: { id: true },
+      })
+    : await db.transportAssignment.create({
+        data: { id: createId(), tenantId, ...seat },
         select: { id: true },
       });
-      if (!route) throw new Error(`Ligne introuvable : "${r.route}".`);
-      const direction = r.direction ?? TransportDirection.BOTH;
-      const existing = await tx.transportAssignment.findFirst({
-        where: { tenantId, studentId, routeId: route.id, direction },
-      });
-      if (existing) continue;
-      await tx.transportAssignment.create({
-        data: { id: createId(), tenantId, studentId, routeId: route.id, direction },
-      });
-      imported += 1;
-    }
-    return imported;
-  },
-};
+  return { id, studentId: seat.studentId };
+}

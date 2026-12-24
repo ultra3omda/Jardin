@@ -1,0 +1,13 @@
+{
+  "title": "Your school's code",
+  "subtitle": "Your school gave it to you. The sign-in page then shows its name and colours.",
+  "code": "School code",
+  "placeholder": "e.g. my-school",
+  "continue": "Continue",
+  "withoutCode": "Sign in without a code",
+  "demo": "Demonstration schools",
+  "demo-ecole": "Primary school",
+  "demo-maternelle": "Kindergarten",
+  "errorNotFound": "No school has this code. Check it, or sign in without a code.",
+  "errorNetwork": "Klasso cannot be reached. Check your internet connection, then try again."
+}

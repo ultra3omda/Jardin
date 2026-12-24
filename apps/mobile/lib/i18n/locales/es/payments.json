@@ -1,0 +1,16 @@
+{
+  "title": "Pagos",
+  "notLoaded": "No se han podido cargar las facturas.",
+  "none": "No hay facturas",
+  "nothingDue": "No tienes nada pendiente de pago.",
+  "balance": "Saldo pendiente",
+  "due": "Vencimiento: {{day}}",
+  "payAtSchool": "El pago en línea aún no está disponible: paga en el centro.",
+  "status": {
+    "PENDING": "Pendiente",
+    "PARTIAL": "Pagada en parte",
+    "PAID": "Pagada",
+    "OVERDUE": "Vencida",
+    "CANCELLED": "Anulada"
+  }
+}

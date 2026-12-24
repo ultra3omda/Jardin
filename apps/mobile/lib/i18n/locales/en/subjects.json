@@ -1,0 +1,14 @@
+{
+  "new": "New subject",
+  "edit": "Edit subject",
+  "addFirst": "Add one with “New subject”.",
+  "coefficient": "Coefficient",
+  "range": "From {{min}} to {{max}}",
+  "writeNumber": "Enter a number from {{min}} to {{max}}, for example {{example}}.",
+  "nameNeeded": "Give the subject a name.",
+  "nameExample": "Maths",
+  "emoji": "Emoji",
+  "archiveQuestion": "Archive {{name}}?",
+  "archiveText": "It will no longer be offered for assessments and homework, nor linked to teachers. Its marks are kept and still count in the averages.",
+  "removeText": "No assessment or homework uses it. Deleting it is final."
+}

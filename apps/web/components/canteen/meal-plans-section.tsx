@@ -1,34 +1,30 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { MealPlanForm } from '@/components/crud/meal-plan-form';
 import {
   listMealPlans,
   createMealPlan,
   updateMealPlan,
   deleteMealPlan,
+  REGIME_LABELS,
   type MealPlan,
-  type MealRegime,
 } from '@/lib/api/canteen';
+import { MEALS_KEY } from '@/lib/api/canteen-reservation';
 import type { MealPlanValues } from '@/lib/validation/canteen.schemas';
 
 const PLANS_KEY = ['meal-plans', 'list'] as const;
-
-const REGIME_LABELS: Record<MealRegime, string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
 
 function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
   return {
@@ -41,19 +37,23 @@ function toFormValues(plan: MealPlan): Partial<MealPlanValues> {
 }
 
 export function MealPlansSection({ canManage }: { canManage: boolean }) {
+  const t = useTranslations('canteen');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  const { data, isLoading, isError, refetch } = useResource(PLANS_KEY, listMealPlans);
-  const plans = data?.items ?? [];
+  const list = usePagedList(PLANS_KEY, listMealPlans);
+  const plans = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<MealPlan | null>(null);
+  const [deleting, setDeleting] = useState<MealPlan | null>(null);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEALS_KEY });
+  };
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: MealPlanValues) => createMealPlan(requireToken(accessToken), values),
@@ -62,7 +62,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Régime ajouté.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
@@ -78,28 +78,18 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
       setEditing(null);
       toast.success('Régime mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteMealPlan(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Régime supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Régimes alimentaires"
         description="Un régime par élève (allergies, restrictions)."
         action={canManage ? <Button onClick={() => setCreateOpen(true)}>Ajouter un régime</Button> : undefined}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={plans.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={(count) => t('dietCount', { count })}
+        searchLabel={canManage ? 'Rechercher un élève' : undefined}
         errorMessage="Impossible de charger les régimes."
         emptyTitle="Aucun régime"
         emptyDescription="Les régimes alimentaires des élèves apparaîtront ici."
@@ -109,7 +99,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Élève</th>
                 <th className="px-4 py-3">Régime</th>
                 <th className="px-4 py-3">Allergies</th>
@@ -142,12 +132,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
                         <Button variant="outline" size="sm" onClick={() => setEditing(p)}>
                           Modifier
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(p.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(p)}>
                           Supprimer
                         </Button>
                       </div>
@@ -158,7 +143,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Nouveau régime" onClose={() => setCreateOpen(false)}>
         <MealPlanForm
@@ -169,7 +154,11 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title="Modifier le régime" onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={`Modifier le régime de ${editing?.studentName}`}
+        onClose={() => setEditing(null)}
+      >
         {editing && (
           <MealPlanForm
             key={editing.id}
@@ -182,6 +171,18 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(p) => `Supprimer le régime de ${p.studentName} ?`}
+        consequence={() =>
+          'La cantine ne verra plus ce régime ni les allergies notées ici. Celles du dossier médical restent affichées.'
+        }
+        remove={(token, p) => deleteMealPlan(token, p.id)}
+        done="Régime supprimé."
+        refresh={[PLANS_KEY, MEALS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

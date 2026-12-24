@@ -5,6 +5,8 @@
  * All requests go through the Next.js proxy `/api/billing/*` → NestJS.
  */
 
+import { apiBlob, apiFetch } from './http';
+
 const BASE = '/api/billing';
 
 // ─── Status ─────────────────────────────────────────────────────────────────
@@ -107,42 +109,8 @@ export interface RecordPaymentInput {
 
 // ─── Error ───────────────────────────────────────────────────────────────────
 
-export class BillingApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'BillingApiError';
-  }
-}
-
-// ─── Internal fetch helper ───────────────────────────────────────────────────
-
-async function apiFetch<T>(
-  path: string,
-  token: string,
-  init: RequestInit = {},
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new BillingApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as BillingApiError } from './http';
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -206,13 +174,7 @@ export async function recordPayment(
  * children only). Throws on a non-OK response so callers can surface an error.
  */
 export async function downloadInvoicePdf(token: string, invoiceId: string): Promise<void> {
-  const res = await fetch(`${BASE}/invoices/${invoiceId}/pdf`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    throw new Error(`PDF download failed (${res.status})`);
-  }
-  const blob = await res.blob();
+  const blob = await apiBlob(`${BASE}/invoices/${invoiceId}/pdf`, token);
   const url = URL.createObjectURL(blob);
   window.open(url, '_blank');
   // Revoke after a tick so the new tab has time to read the blob.

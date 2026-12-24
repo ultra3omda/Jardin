@@ -1,3 +1,5 @@
+import { matchesSearch } from '@ecole-saas/shared';
+
 import type { NavSection } from '@/lib/nav/menu';
 
 export type Command =
@@ -17,14 +19,7 @@ export function navToCommands(sections: NavSection[]): Command[] {
   );
 }
 
-/** Normalise : minuscules + suppression des diacritiques (accents). */
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
-/** Filtre par sous-chaîne normalisée sur le label. Requête vide = tout. */
+/** Les commandes dont le nom contient chaque mot tapé. Requête vide = tout. */
 export function filterCommands(commands: Command[], query: string): Command[] {
-  const q = normalize(query.trim());
-  if (!q) return commands;
-  return commands.filter((c) => normalize(c.label).includes(q));
+  return commands.filter(({ label }) => matchesSearch(label, query));
 }

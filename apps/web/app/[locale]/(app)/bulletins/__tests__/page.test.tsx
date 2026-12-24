@@ -1,142 +1,328 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  browserTab,
-  closeSchool,
-  fakeSchoolApi,
-  paginatedStudents,
-  pupil,
-  refuse,
-  signIn,
-} from '@/lib/api/__tests__/fake-school-api';
+import { closeSchool, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
+import type { ClassCards, PupilCard } from '@/lib/api/bulletins';
 import type { UserRole } from '@/lib/auth/types';
+import {
+  accepts,
+  fakeGradebook,
+  gradebookTab,
+  refuses,
+  TERMS,
+  todayIs,
+} from '@/lib/grades/__tests__/fake-gradebook';
 import BulletinsPage from '../page';
 
-const LINA = pupil('s1', 'Lina', 'Ben Ali', 'c1');
-const ADAM = pupil('s2', 'Adam', 'Mansour', 'c1');
-const ELYES = pupil('s3', 'Élyes', 'Zouari', 'c2');
-const wholeSchool = () => ({ items: [LINA, ADAM, ELYES], total: 3 });
-const ISSUED = { id: 'b1', pdfUrl: null, generatedAt: '2026-12-15T10:00:00.000Z' };
+vi.mock('@/i18n/routing', () => ({
+  Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
+}));
 
-const statusPath = (studentId: string) => `/api/bulletins/${studentId}/p1/latest`;
+const CLASSES = [
+  { id: 'c1', name: 'CP-A', level: 'CP', schoolYear: '2026-2027' },
+  { id: 'c2', name: 'CP-B', level: 'CP', schoolYear: '2026-2027' },
+  { id: 'c-old', name: 'CP-A', level: 'CP', schoolYear: '2025-2026' },
+];
+const ISSUE = 'POST /api/bulletins/generate-class';
 
-function schoolWith(overrides: Record<string, () => unknown> = {}) {
+function card(studentId: string, lastName: string, given: Partial<PupilCard>): PupilCard {
   return {
-    '/api/students/directory': wholeSchool,
-    '/api/students': paginatedStudents([LINA, ADAM, ELYES]),
-    '/api/classes': () => ({
-      items: [
-        { id: 'c1', name: 'CP-A', schoolYear: '2026-2027' },
-        { id: 'c2', name: 'CP-B', schoolYear: '2026-2027' },
-      ],
-      total: 2,
-    }),
-    '/api/grade-periods': () => ({
-      items: [{ id: 'p1', name: 'Trimestre 1', schoolYear: '2026-2027', isClosed: false }],
-      total: 1,
-    }),
-    [statusPath('s1')]: () => ISSUED,
-    [statusPath('s2')]: () => null,
-    [statusPath('s3')]: () => ISSUED,
-    ...overrides,
+    studentId,
+    firstName: 'Lina',
+    lastName,
+    leftClass: false,
+    status: 'READY',
+    average: 13.2,
+    issuedAverage: null,
+    generatedAt: null,
+    ...given,
+  };
+}
+const GENERATED = { issuedAverage: 13.2, generatedAt: '2027-03-19T23:30:00.000Z' };
+const PUPILS = [
+  card('s1', 'Ben Ali', { status: 'ISSUED', ...GENERATED }),
+  card('s2', 'Mansour', {}),
+  card('s3', 'Trabelsi', { status: 'OUTDATED', ...GENERATED, issuedAverage: 12.5 }),
+  card('s4', 'Zouari', { status: 'NO_GRADES', average: null }),
+];
+
+function cards(classId: string, pupils: PupilCard[], canIssue: boolean): ClassCards {
+  const { name, schoolYear } = CLASSES.find(({ id }) => id === classId)!;
+  const periods = TERMS.filter((term) => term.schoolYear === schoolYear);
+  return { classId, className: name, schoolYear, periods, period: periods[1], canIssue, pupils };
+}
+
+function school(canIssue = true, pupils = PUPILS) {
+  return {
+    '/api/classes': () => ({ items: CLASSES, total: CLASSES.length }),
+    '/api/grade-periods': () => ({ items: TERMS, total: TERMS.length }),
+    '/api/bulletins': ({ searchParams }: URL): unknown =>
+      cards(searchParams.get('classId')!, pupils, canIssue),
   };
 }
 
-async function openClass(name: RegExp) {
+async function openClass(id = 'c1') {
   const user = userEvent.setup();
-  render(<BulletinsPage />, { wrapper: browserTab() });
-  await screen.findByRole('option', { name });
-  await user.selectOptions(screen.getByLabelText('Classe'), screen.getByRole('option', { name }));
+  render(<BulletinsPage />, { wrapper: gradebookTab() });
+  await waitFor(() => expect(screen.getAllByRole('option', { name: 'CP-A' })).toHaveLength(2));
+  await user.selectOptions(screen.getByLabelText('Classe'), id);
   return user;
 }
 
-/** Waits for a row to be there: the page shows a skeleton again while it reads the statuses. */
-async function seesRow(name: RegExp) {
-  await waitFor(() => expect(screen.getByRole('row', { name })).toBeInTheDocument());
-}
+const rowOf = async (name: string) =>
+  within(await screen.findByRole('row', { name: new RegExp(name) }));
+const buttonsOf = async (name: string) =>
+  (await rowOf(name)).queryAllByRole('button').map((button) => button.textContent);
+const statuses = (requested: string[]) =>
+  requested.filter((path) => path.startsWith('/api/bulletins'));
 
-beforeEach(() => signIn('SCHOOL_ADMIN'));
-afterEach(closeSchool);
+const saved: string[] = [];
+beforeEach(() => {
+  signIn('SCHOOL_ADMIN');
+  saved.length = 0;
+  URL.createObjectURL = () => 'blob:pdf';
+  URL.revokeObjectURL = () => undefined;
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
+    this: HTMLAnchorElement,
+  ) {
+    saved.push(this.download);
+  });
+});
+afterEach(() => {
+  closeSchool();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
-describe('Bulletins', () => {
-  it.each<UserRole>(['SCHOOL_ADMIN', 'TEACHER', 'STAFF'])(
-    'shows %s the pupils of the chosen class and which report cards exist',
-    async (role) => {
-      signIn(role);
-      fakeSchoolApi(schoolWith());
+describe('the report cards of a class', () => {
+  it('are asked in one request, for the term that runs', async () => {
+    const { requested } = fakeGradebook(school());
+    const user = await openClass();
+    await rowOf('BEN ALI');
+    expect(statuses(requested)).toEqual(['/api/bulletins?classId=c1']);
+    expect(screen.getByLabelText('Période')).toHaveValue('t2');
 
-      await openClass(/CP-A/);
-
-      await seesRow(/Ben Ali Lina Classe c1 Généré ✓/);
-      await seesRow(/Mansour Adam .* Non généré/);
-      expect(screen.queryByText(/Zouari/)).not.toBeInTheDocument();
-    },
-  );
-
-  it('asks for the report cards of the chosen class only, never of the whole school', async () => {
-    const requested = fakeSchoolApi(schoolWith());
-    const statuses = () => requested.filter((path) => path.startsWith('/api/bulletins/'));
-
-    const user = await openClass(/CP-A/);
-    await seesRow(/Ben Ali Lina .* Généré ✓/);
-    expect(statuses()).toEqual([statusPath('s1'), statusPath('s2')]);
-
+    await user.selectOptions(screen.getByLabelText('Période'), 't3');
     await user.selectOptions(screen.getByLabelText('Classe'), 'c2');
-    await seesRow(/Zouari Élyes .* Généré ✓/);
-    expect(statuses().slice(2)).toEqual([statusPath('s3')]);
+
+    // The next class is shown for the same term.
+    await waitFor(() =>
+      expect(statuses(requested).at(-1)).toBe('/api/bulletins?classId=c2&gradePeriodId=t3'),
+    );
+    await user.selectOptions(screen.getByLabelText('Classe'), 'c-old');
+    await waitFor(() => expect(statuses(requested).at(-1)).toBe('/api/bulletins?classId=c-old'));
   });
 
-  it('invites to choose a class first', async () => {
-    const requested = fakeSchoolApi(schoolWith());
-    render(<BulletinsPage />, { wrapper: browserTab() });
+  it('tell where each of them stands', async () => {
+    fakeGradebook(school());
+    await openClass();
+
+    const row = async (name: string) => screen.findByRole('row', { name: new RegExp(name) });
+    // 23:30 in London, already the next day in Tunis.
+    expect(await row('BEN ALI')).toHaveTextContent('13,20Généré le 20/03/2027');
+    expect(await row('MANSOUR')).toHaveTextContent('13,20À générer');
+    expect(await row('TRABELSI')).toHaveTextContent(
+      'Généré le 20/03/2027Notes modifiées depuis : ce bulletin indique 12,50',
+    );
+    expect(await row('ZOUARI')).toHaveTextContent('—Aucune note');
+  });
+
+  it.each<[UserRole, string[][]]>([
+    [
+      'SCHOOL_ADMIN',
+      [['Télécharger'], ['Aperçu', 'Générer'], ['Télécharger', 'Générer à nouveau']],
+    ],
+    ['TEACHER', [['Télécharger'], ['Aperçu'], ['Télécharger']]],
+    ['STAFF', [['Télécharger'], [], ['Télécharger']]],
+  ])('offer to %s what the API lets them do', async (role, [issued, ready, outdated]) => {
+    signIn(role);
+    fakeGradebook(school(role === 'SCHOOL_ADMIN'));
+    await openClass();
+
+    expect(await buttonsOf('BEN ALI')).toEqual(issued);
+    expect(await buttonsOf('MANSOUR')).toEqual(ready);
+    expect(await buttonsOf('TRABELSI')).toEqual(outdated);
+    expect(await buttonsOf('ZOUARI')).toEqual([]);
+    expect(screen.queryAllByRole('button', { name: 'Générer tous' })).toHaveLength(
+      role === 'SCHOOL_ADMIN' ? 1 : 0,
+    );
+    expect(screen.getByRole('button', { name: 'Tout télécharger' })).toBeInTheDocument();
+  });
+
+  it('wait for a class to be chosen', async () => {
+    const { requested } = fakeGradebook(school());
+    render(<BulletinsPage />, { wrapper: gradebookTab() });
 
     expect(await screen.findByText('Choisissez une classe')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Générer tous' })).toBeDisabled();
-    expect(requested.filter((path) => path.startsWith('/api/students'))).toEqual([]);
+    expect(statuses(requested)).toEqual([]);
   });
 
-  it('ignores a late answer about the class that was left', async () => {
+  it('are those of the only class a teacher has this year at once', async () => {
+    todayIs('2027-02-10');
+    signIn('TEACHER');
+    fakeGradebook({
+      ...school(false),
+      '/api/classes': () => ({ items: [CLASSES[0], CLASSES[2]], total: 2 }),
+    });
+    render(<BulletinsPage />, { wrapper: gradebookTab() });
+
+    await rowOf('BEN ALI');
+    expect(screen.getByLabelText('Classe')).toHaveValue('c1');
+  });
+
+  it('do not mix with a late answer about the class that was left', async () => {
     let answerForCpA: (value: unknown) => void = () => undefined;
     const slow = new Promise((resolve) => (answerForCpA = resolve));
-    fakeSchoolApi(schoolWith({ [statusPath('s1')]: () => slow }));
-
-    const user = await openClass(/CP-A/);
+    const reads = school();
+    fakeGradebook({
+      ...reads,
+      '/api/bulletins': (url: URL) =>
+        url.searchParams.get('classId') === 'c1'
+          ? slow
+          : cards('c2', [card('s9', 'Karoui', {})], true),
+    });
+    const user = await openClass();
     await user.selectOptions(screen.getByLabelText('Classe'), 'c2');
-    await seesRow(/Zouari Élyes .* Généré ✓/);
-    await act(async () => answerForCpA(ISSUED));
+    await rowOf('KAROUI');
 
-    await seesRow(/Zouari Élyes .* Généré ✓/);
+    await act(async () => answerForCpA(cards('c1', PUPILS, true)));
+
+    await rowOf('KAROUI');
+    expect(screen.queryByText(/BEN ALI/)).not.toBeInTheDocument();
   });
 
-  it('says so when the pupils cannot be loaded, and recovers on retry', async () => {
+  it('say so when they cannot be loaded, and recover on retry', async () => {
     let isDown = true;
-    fakeSchoolApi(
-      schoolWith({ '/api/students/directory': () => (isDown ? refuse(503) : wholeSchool()) }),
-    );
-    const user = await openClass(/CP-A/);
+    const reads = school();
+    fakeGradebook({
+      ...reads,
+      '/api/bulletins': (url: URL) => (isDown ? refuse(503) : reads['/api/bulletins'](url)),
+    });
+    const user = await openClass();
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger');
 
     isDown = false;
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    await seesRow(/Ben Ali Lina/);
+    await rowOf('BEN ALI');
+  });
+});
+
+describe('issuing report cards', () => {
+  it('issues all those that are missing in one request, and opens nothing', async () => {
+    const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { requested, sent } = fakeGradebook(school(), {
+      [ISSUE]: accepts({ issued: 1, reissued: 0, unchanged: 0, skipped: [] }),
+    });
+    const user = await openClass();
+
+    await user.click(await screen.findByRole('button', { name: 'Générer tous' }));
+    const question = within(screen.getByRole('dialog'));
+    expect(question.getByText(/visible par sa famille/)).toBeInTheDocument();
+    await user.click(question.getByRole('button', { name: 'Générer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sent.map(({ body }) => body)).toEqual([{ classId: 'c1', gradePeriodId: 't2' }]);
+    expect(statuses(requested)).toHaveLength(2);
+    expect(openTab).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
   });
 
-  it('keeps showing a parent their own children, without a class to choose', async () => {
-    signIn('PARENT');
-    const requested = fakeSchoolApi(
-      schoolWith({
-        '/api/students/my-children': () => [{ ...LINA, className: 'CP-A', classLevel: 'CP' }],
-      }),
+  it('replaces a card only for the pupil it is asked for, once confirmed', async () => {
+    const { sent } = fakeGradebook(school(), {
+      [ISSUE]: accepts({ issued: 0, reissued: 1, unchanged: 0, skipped: [] }),
+    });
+    const user = await openClass();
+
+    await user.click((await rowOf('TRABELSI')).getByRole('button', { name: /à nouveau/ }));
+    const question = within(screen.getByRole('dialog'));
+    expect(question.getByText(/12,50.*13,20/)).toBeInTheDocument();
+    expect(sent).toEqual([]);
+    await user.click(question.getByRole('button', { name: 'Remplacer le bulletin' }));
+
+    await waitFor(() =>
+      expect(sent.map(({ body }) => body)).toEqual([
+        { classId: 'c1', gradePeriodId: 't2', studentIds: ['s3'] },
+      ]),
     );
+  });
 
-    render(<BulletinsPage />, { wrapper: browserTab() });
+  it('says why it failed', async () => {
+    fakeGradebook(school(), { [ISSUE]: refuses(400, 'NO_GRADES_IN_PERIOD') });
+    const user = await openClass();
 
-    await seesRow(/Ben Ali Lina CP-A/);
-    expect(screen.queryByLabelText('Classe')).not.toBeInTheDocument();
-    expect(requested).not.toContain('/api/students/directory');
-    expect(requested).not.toContain('/api/classes');
+    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /^Générer/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Générer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Cet élève n'a aucune note dans cette période",
+    );
+  });
+});
+
+describe('reading a report card', () => {
+  it('saves it as a file named after the pupil and the term', async () => {
+    const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { requested } = fakeGradebook({
+      ...school(),
+      '/api/bulletins/s1/t2/pdf': () => 'pdf',
+      '/api/bulletins/s2/t2/pdf': () => 'pdf',
+      '/api/bulletins/class-pdf': () => 'pdf',
+    });
+    const user = await openClass();
+
+    await user.click((await rowOf('BEN ALI')).getByRole('button', { name: /Télécharger/ }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    await user.click((await rowOf('MANSOUR')).getByRole('button', { name: /Aperçu/ }));
+    await waitFor(() => expect(saved).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Tout télécharger' }));
+    await waitFor(() => expect(saved).toHaveLength(3));
+
+    expect(saved).toEqual([
+      'Bulletin BEN ALI Lina - Trimestre 2 2026-2027.pdf',
+      'Aperçu MANSOUR Lina - Trimestre 2 2026-2027.pdf',
+      'Bulletins CP-A - Trimestre 2 2026-2027.pdf',
+    ]);
+    expect(requested.at(-1)).toBe('/api/bulletins/class-pdf?classId=c1&gradePeriodId=t2');
+    expect(openTab).not.toHaveBeenCalled();
+  });
+});
+
+describe('for a parent', () => {
+  const LINA = { studentId: 's1', studentName: 'Lina Ben Ali', className: 'CP-A' };
+  const issued = {
+    gradePeriodId: 't1',
+    gradePeriodName: 'Trimestre 1',
+    schoolYear: '2026-2027',
+    generatedAt: '2026-12-19T10:00:00.000Z',
+  };
+
+  it('lists the cards the school has issued, and nothing about classes', async () => {
+    signIn('PARENT');
+    const { requested } = fakeGradebook({
+      '/api/bulletins/my-children': () => [{ ...LINA, bulletins: [issued] }],
+      '/api/bulletins/s1/t1/pdf': () => 'pdf',
+    });
+    const user = userEvent.setup();
+    render(<BulletinsPage />, { wrapper: gradebookTab() });
+
+    expect(await screen.findByRole('heading', { name: 'Lina Ben Ali' })).toBeInTheDocument();
+    expect(screen.getByText('Trimestre 1 2026-2027')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Télécharger/ }));
+
+    await waitFor(() =>
+      expect(saved).toEqual(['Bulletin Lina Ben Ali - Trimestre 1 2026-2027.pdf']),
+    );
+    expect(requested).toEqual(['/api/bulletins/my-children', '/api/bulletins/s1/t1/pdf']);
+  });
+
+  it('says that a card is not available yet, without offering it', async () => {
+    signIn('PARENT');
+    fakeGradebook({ '/api/bulletins/my-children': () => [{ ...LINA, bulletins: [] }] });
+    render(<BulletinsPage />, { wrapper: gradebookTab() });
+
+    expect(await screen.findByText(/Pas encore disponible/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

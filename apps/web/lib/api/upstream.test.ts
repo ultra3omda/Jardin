@@ -64,6 +64,22 @@ describe('upstreamFetch', () => {
     expect(sentHeaders(fetchMock).get('x-forwarded-for')).toBe(VISITOR);
   });
 
+  it('passes on the browser of the visitor, which names the session in their profile', async () => {
+    incoming = new Headers({ 'user-agent': 'Mozilla/5.0 Firefox/130.0' });
+
+    await upstreamFetch(TARGET);
+
+    expect(sentHeaders(fetchMock).get('user-agent')).toBe('Mozilla/5.0 Firefox/130.0');
+  });
+
+  it('shortens an endless user agent', async () => {
+    incoming = new Headers({ 'user-agent': 'x'.repeat(10_000) });
+
+    await upstreamFetch(TARGET);
+
+    expect(sentHeaders(fetchMock).get('user-agent')).toHaveLength(512);
+  });
+
   it('ignores x-real-ip, which the reverse proxy does not control', async () => {
     incoming = new Headers({ 'x-real-ip': VISITOR });
 

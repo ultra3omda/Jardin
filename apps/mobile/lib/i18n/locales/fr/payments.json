@@ -1,0 +1,16 @@
+{
+  "title": "Paiements",
+  "notLoaded": "Impossible de charger les factures.",
+  "none": "Aucune facture",
+  "nothingDue": "Rien à régler pour le moment.",
+  "balance": "Solde à régler",
+  "due": "Échéance : {{day}}",
+  "payAtSchool": "Le paiement en ligne n'est pas encore ouvert : réglez auprès de l'établissement.",
+  "status": {
+    "PENDING": "En attente",
+    "PARTIAL": "Payée en partie",
+    "PAID": "Payée",
+    "OVERDUE": "En retard",
+    "CANCELLED": "Annulée"
+  }
+}

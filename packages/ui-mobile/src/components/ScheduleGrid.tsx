@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import { colors } from '../tokens/colors';
 import { radius } from '../tokens/spacing';
+import { useUiTexts } from '../texts';
 
 export interface ScheduleSlot {
   id: string;
@@ -19,7 +20,6 @@ interface ScheduleGridProps {
   secondary?: 'class' | 'room';
 }
 
-const DAY_LABELS = ['', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const BASE_DAYS = [1, 2, 3, 4, 5];
 
 // Subtle per-subject tint, mirrors the web grid palette (bg / text).
@@ -53,6 +53,7 @@ const ROW_MIN_H = 56;
  * web `/schedule` grid so parents and teachers see one consistent format.
  */
 export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
+  const { hour, shortDays } = useUiTexts();
   const times = [...new Set(slots.map((s) => s.periodStart))].sort();
   const extraDays = [...new Set(slots.map((s) => s.dayOfWeek))]
     .filter((d) => d > 5)
@@ -69,7 +70,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
       <View
         style={{
           borderWidth: 1,
-          borderColor: colors.paper[100],
+          borderColor: colors.line,
           borderRadius: radius.lg,
           backgroundColor: colors.white,
           overflow: 'hidden',
@@ -78,7 +79,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
         {/* Header row */}
         <View style={{ flexDirection: 'row', backgroundColor: colors.paper[50] }}>
           <View style={{ width: TIME_COL, padding: 8, justifyContent: 'center' }}>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.ink[500] }}>Heure</Text>
+            <Text style={{ fontSize: 10, fontWeight: '700', color: colors.ink[500] }}>{hour}</Text>
           </View>
           {days.map((d) => (
             <View
@@ -88,11 +89,11 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                 padding: 8,
                 alignItems: 'center',
                 borderStartWidth: 1,
-                borderStartColor: colors.paper[100],
+                borderStartColor: colors.line,
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.ink[700] }}>
-                {DAY_LABELS[d] ?? '—'}
+                {shortDays[d - 1] ?? '—'}
               </Text>
             </View>
           ))}
@@ -105,7 +106,7 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
             style={{
               flexDirection: 'row',
               borderTopWidth: 1,
-              borderTopColor: colors.paper[100],
+              borderTopColor: colors.line,
               minHeight: ROW_MIN_H,
             }}
           >
@@ -123,8 +124,8 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                   style={{
                     width: DAY_COL,
                     padding: 4,
-                    borderLeftWidth: 1,
-                    borderLeftColor: colors.paper[100],
+                    borderStartWidth: 1,
+                    borderStartColor: colors.line,
                     justifyContent: 'center',
                   }}
                 >
@@ -141,18 +142,18 @@ export function ScheduleGrid({ slots, secondary = 'room' }: ScheduleGridProps) {
                         {slot.subject}
                       </Text>
                       {secondary === 'class' && slot.className ? (
-                        <Text style={{ fontSize: 10, color: tint.fg, opacity: 0.8, marginTop: 1 }}>
+                        <Text style={{ fontSize: 10, color: tint.fg, marginTop: 1 }}>
                           {slot.className}
                         </Text>
                       ) : null}
                       {slot.room ? (
-                        <Text style={{ fontSize: 10, color: tint.fg, opacity: 0.65, marginTop: 1 }}>
+                        <Text style={{ fontSize: 10, color: tint.fg, marginTop: 1 }}>
                           {slot.room}
                         </Text>
                       ) : null}
                     </View>
                   ) : (
-                    <Text style={{ fontSize: 11, color: colors.ink[300], textAlign: 'center' }}>—</Text>
+                    <Text style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>—</Text>
                   )}
                 </View>
               );

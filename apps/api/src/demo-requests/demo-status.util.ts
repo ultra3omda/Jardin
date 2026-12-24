@@ -11,9 +11,15 @@ export const MAX_DEMO_AUDIT_ROWS = 5000;
 
 export interface DemoRequestRecord {
   requestId: string;
+  firstName: string | null;
+  lastName: string | null;
   email: string;
+  phone: string | null;
   schoolName: string;
-  studentsCount: number | null;
+  /** Size range picked in the form (`50-200`); a plain number on older rows. */
+  studentsCount: string | null;
+  message: string | null;
+  /** Language of the page the request was sent from. */
   locale: string | null;
   receivedAt: string;
   status: DemoStatus;
@@ -43,8 +49,8 @@ function readString(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function readNumber(value: unknown): number | null {
-  return typeof value === 'number' ? value : null;
+function readStudentsCount(value: unknown): string | null {
+  return typeof value === 'number' ? String(value) : readString(value);
 }
 
 /**
@@ -70,9 +76,13 @@ export function deriveDemoRequests(requestedRows: AuditLike[], statusRows: Audit
       const current = latestStatus.get(requestId);
       return {
         requestId,
+        firstName: readString(meta.firstName),
+        lastName: readString(meta.lastName),
         email: readString(meta.email) ?? '',
+        phone: readString(meta.phone),
         schoolName: readString(meta.schoolName) ?? '',
-        studentsCount: readNumber(meta.studentsCount),
+        studentsCount: readStudentsCount(meta.studentsCount),
+        message: readString(meta.message),
         locale: readString(meta.locale),
         receivedAt: row.createdAt.toISOString(),
         status: current?.status ?? 'NEW',

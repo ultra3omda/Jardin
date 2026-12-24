@@ -1,19 +1,17 @@
 'use client';
 
-/**
- * Devoirs (TAF) — client web + hooks TanStack Query.
- *
- * Le module existait sur mobile mais pas sur web. Mirroir de
- * apps/api/src/homework/homework.controller.ts (routes /api/homework/*),
- * en suivant les conventions web (useResource + useMutation + useAuthStore).
- */
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
-
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, uploadToStorage } from './http';
+import type { Page } from './page';
 
+/**
+ * Homework: given and followed by the teachers and the direction, read by the
+ * parents. Mirrors apps/api/src/homework/homework.controller.ts.
+ */
 const BASE = '/api/homework';
 
 export type SubmissionStatus = 'PENDING' | 'SUBMITTED' | 'LATE';
@@ -41,6 +39,7 @@ export interface Homework {
   attachmentUrl?: string | null;
   dueDate: string;
   createdById: string;
+  /** How many pupils something was recorded for; 0 means that it is not followed yet. */
   submissionCount: number;
   submittedCount: number;
   createdAt: string;
@@ -48,9 +47,12 @@ export interface Homework {
 }
 
 export interface HomeworkSubmission {
+  /** Empty when nothing was recorded for this pupil. */
   id: string;
   studentId: string;
   studentName: string;
+  /** False for a pupil who handed something in, then left the class. */
+  inClass: boolean;
   status: SubmissionStatus;
   submittedAt?: string | null;
   feedback?: string | null;
@@ -61,167 +63,160 @@ export interface HomeworkWithSubmissions {
   submissions: HomeworkSubmission[];
 }
 
-export interface CreateHomeworkInput {
-  classId: string;
-  subjectId?: string;
+export interface ChildHomework {
+  id: string;
+  studentId: string;
+  studentName: string;
+  className: string;
+  subjectName?: string | null;
   title: string;
   instructions: string;
-  attachmentUrl?: string;
+  attachmentUrl?: string | null;
+  dueDate: string;
+  status: SubmissionStatus;
+  /** Whether the teacher recorded this status; when not, it only means "not known". */
+  recorded: boolean;
+}
+
+export interface HomeworkInput {
+  classId: string;
+  subjectId?: string | null;
+  title: string;
+  instructions: string;
+  attachmentUrl?: string | null;
+  /** A day, `YYYY-MM-DD`. */
   dueDate: string;
 }
 
-export type UpdateHomeworkInput = Partial<Omit<CreateHomeworkInput, 'classId'>>;
-
-export class HomeworkApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'HomeworkApiError';
-  }
-}
-
-async function apiFetch<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${token}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const res = await fetch(path, { ...init, headers });
-  if (!res.ok) {
-    let msg = `Request failed with status ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new HomeworkApiError(res.status, msg);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+export interface HomeworkFilters {
+  classId?: string;
+  page: number;
+  pageSize: number;
 }
 
 // ─── Data layer ────────────────────────────────────────────────────────────
 
-export async function listHomework(
+/** This year's classes first, then the last due first. */
+export function listHomework(
   token: string,
-  classId?: string,
-): Promise<{ items: Homework[]; total: number }> {
-  const q = classId ? `?classId=${encodeURIComponent(classId)}` : '';
-  return apiFetch(`${BASE}${q}`, token, { method: 'GET' });
+  { classId, page, pageSize }: HomeworkFilters,
+): Promise<Page<Homework>> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (classId) query.set('classId', classId);
+  return apiGet(`${BASE}?${query}`, token);
 }
 
-export async function getHomework(token: string, id: string): Promise<HomeworkWithSubmissions> {
-  return apiFetch(`${BASE}/${id}`, token, { method: 'GET' });
+export const createHomework = (token: string, input: HomeworkInput) =>
+  apiPost<Homework>(BASE, token, input);
+
+/** Only the fields given change; `null` removes the subject or the file. */
+export const updateHomework = (token: string, id: string, changes: Partial<HomeworkInput>) =>
+  apiPatch<Homework>(`${BASE}/${id}`, token, changes);
+
+export const deleteHomework = (token: string, id: string) => apiDelete(`${BASE}/${id}`, token);
+
+/** Sends the file that goes with a homework, and gives its address. */
+export async function uploadHomeworkAttachment(token: string, file: File): Promise<string> {
+  const { uploadUrl, finalUrl } = await apiPost<{ uploadUrl: string; finalUrl: string }>(
+    `${BASE}/attachment-upload-url`,
+    token,
+    { contentType: file.type },
+  );
+  await uploadToStorage(uploadUrl, file);
+  return finalUrl;
 }
 
-export async function createHomework(
-  token: string,
-  data: CreateHomeworkInput,
-): Promise<Homework> {
-  return apiFetch(`${BASE}`, token, { method: 'POST', body: JSON.stringify(data) });
-}
+// ─── What each pupil handed in ───────────────────────────────────────────────
 
-export async function updateHomework(
-  token: string,
-  id: string,
-  data: UpdateHomeworkInput,
-): Promise<Homework> {
-  return apiFetch(`${BASE}/${id}`, token, { method: 'PATCH', body: JSON.stringify(data) });
-}
-
-export async function deleteHomework(token: string, id: string): Promise<void> {
-  return apiFetch(`${BASE}/${id}`, token, { method: 'DELETE' });
-}
-
-export async function upsertSubmission(
-  token: string,
-  homeworkId: string,
-  data: { studentId: string; status: SubmissionStatus; feedback?: string },
-): Promise<HomeworkWithSubmissions> {
-  return apiFetch(`${BASE}/${homeworkId}/submissions`, token, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  });
-}
-
-// ─── Query keys ──────────────────────────────────────────────────────────────
-
-export const homeworkListKey = (classId?: string): QueryKey => [
-  'homework',
-  'list',
-  classId ?? 'all',
-];
-export const homeworkDetailKey = (id: string): QueryKey => ['homework', 'detail', id];
-
-// ─── Read hooks ──────────────────────────────────────────────────────────────
-
-export function useHomeworkList(classId?: string): UseResourceResult<{
-  items: Homework[];
-  total: number;
-}> {
-  return useResource(homeworkListKey(classId), (token) => listHomework(token, classId));
-}
+/** Everything about homework is stored in the cache under this key. */
+export const HOMEWORK_KEY = ['homework'] as const;
+export const HOMEWORK_LIST_KEY = [...HOMEWORK_KEY, 'list'] as const;
+const detailKey = (id: string) => [...HOMEWORK_KEY, 'detail', id] as const;
 
 export function useHomeworkDetail(id: string): UseResourceResult<HomeworkWithSubmissions> {
-  return useResource(homeworkDetailKey(id), (token) => getHomework(token, id));
+  return useResource(detailKey(id), (token) =>
+    apiGet<HomeworkWithSubmissions>(`${BASE}/${id}`, token),
+  );
 }
 
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function useCreateHomework() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateHomeworkInput) => createHomework(requireToken(token), data),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['homework', 'list'] }),
-  });
+export interface Recording {
+  status: SubmissionStatus;
+  /** Left out, the comment stays as it is; `null` removes it. */
+  feedback?: string | null;
 }
 
-export function useUpdateHomework() {
+/**
+ * Records where one pupil stands. Each pupil has their own: the teacher goes down
+ * the class without waiting. For a same pupil, the last choice is the one that stays.
+ */
+export function useRecordSubmission(homeworkId: string, studentId: string) {
   const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateHomeworkInput }) =>
-      updateHomework(requireToken(token), id, data),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['homework'] }),
-  });
-}
-
-export function useDeleteHomework() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteHomework(requireToken(token), id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['homework', 'list'] }),
-  });
-}
-
-export function useUpsertSubmission(homeworkId: string) {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { studentId: string; status: SubmissionStatus; feedback?: string }) =>
-      upsertSubmission(requireToken(token), homeworkId, v),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: homeworkDetailKey(homeworkId) });
-      void qc.invalidateQueries({ queryKey: ['homework', 'list'] });
+    scope: { id: `homework-${homeworkId}-${studentId}` },
+    mutationFn: (recording: Recording) =>
+      apiPut<HomeworkWithSubmissions>(`${BASE}/${homeworkId}/submissions`, requireToken(token), {
+        studentId,
+        ...recording,
+      }),
+    onSuccess: ({ submissions }) => {
+      const recorded = submissions.find((line) => line.studentId === studentId);
+      // Only this line: the answer may be older than what was recorded for another pupil.
+      queryClient.setQueryData<HomeworkWithSubmissions>(
+        detailKey(homeworkId),
+        (known) =>
+          known &&
+          recorded && {
+            ...known,
+            submissions: known.submissions.map((line) =>
+              line.studentId === studentId ? recorded : line,
+            ),
+          },
+      );
+      void queryClient.invalidateQueries({ queryKey: HOMEWORK_LIST_KEY });
     },
   });
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── What the parents read ───────────────────────────────────────────────────
 
-export function formatDueDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
+const FAMILY_PAGE_SIZE = 20;
+
+export function lineOfChild({ id, studentId }: ChildHomework): string {
+  return `${id}-${studentId}`;
+}
+
+/**
+ * The homework of the children of a parent, the last due first; `fetchNextPage`
+ * adds the ones before. There are no page numbers: a homework given to two
+ * children of the family makes two lines, so the total does not tell how many
+ * pages there are.
+ */
+export function useFamilyHomework() {
+  const token = useAuthStore((s) => s.accessToken);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  const userId = useAuthStore((s) => s.user?.id);
+  return useInfiniteQuery({
+    queryKey: [...HOMEWORK_KEY, 'my-children', userId],
+    queryFn: ({ pageParam }) =>
+      apiGet<Page<ChildHomework>>(
+        `${BASE}/my-children?page=${pageParam}&pageSize=${FAMILY_PAGE_SIZE}`,
+        requireToken(token),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: ({ items, total }, pages) => {
+      const received = pages.reduce((count, page) => count + page.items.length, 0);
+      return items.length > 0 && received < total ? pages.length + 1 : null;
+    },
+    select: ({ pages }) => ({
+      // A homework added between two pages pushes the last one of a page onto the next.
+      items: [
+        ...new Map(
+          pages.flatMap(({ items }) => items).map((item) => [lineOfChild(item), item]),
+        ).values(),
+      ],
+      total: pages.at(-1)?.total ?? 0,
+    }),
+    enabled: isHydrated && !!token,
+  });
 }

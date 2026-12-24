@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
@@ -33,48 +34,35 @@ export function StudentMultiSelect({
   students,
   value,
   onChange,
-  emptyHint = 'Aucun élève.',
+  emptyHint,
 }: StudentMultiSelectProps) {
+  const { t } = useTranslation();
   const allIds = students.map((s) => s.id);
   const selected = new Set(value);
   const allChecked = isAllSelected(selected, allIds);
 
   if (students.length === 0) {
-    return <Text style={{ fontSize: 13, color: colors.ink[500] }}>{emptyHint}</Text>;
+    return (
+      <Text style={{ fontSize: 13, color: colors.ink[500] }}>
+        {emptyHint ?? t('students.none')}
+      </Text>
+    );
   }
 
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <Pressable
-          onPress={() => onChange(selectionToArray(selectAllStudents(allIds)))}
+        <Shortcut
+          label={t('common.all')}
           disabled={allChecked}
-          style={{
-            borderWidth: 1,
-            borderColor: colors.paper[100],
-            borderRadius: 8,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            opacity: allChecked ? 0.4 : 1,
-          }}
-        >
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[900] }}>Tout</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => onChange(selectionToArray(clearSelection()))}
+          onPress={() => onChange(selectionToArray(selectAllStudents(allIds)))}
+        />
+        <Shortcut
+          label={t('common.none')}
           disabled={value.length === 0}
-          style={{
-            borderWidth: 1,
-            borderColor: colors.paper[100],
-            borderRadius: 8,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            opacity: value.length === 0 ? 0.4 : 1,
-          }}
-        >
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[900] }}>Aucun</Text>
-        </Pressable>
-        <Text style={{ marginLeft: 'auto', fontSize: 12, color: colors.ink[500] }}>
+          onPress={() => onChange(selectionToArray(clearSelection()))}
+        />
+        <Text style={{ marginStart: 'auto', fontSize: 12, color: colors.ink[500] }}>
           {value.length}/{students.length}
         </Text>
       </View>
@@ -97,8 +85,8 @@ export function StudentMultiSelect({
                   height: 22,
                   borderRadius: 6,
                   borderWidth: 2,
-                  borderColor: checked ? colors.ambre[500] : colors.paper[100],
-                  backgroundColor: checked ? colors.ambre[500] : colors.white,
+                  borderColor: checked ? colors.action : colors.line,
+                  backgroundColor: checked ? colors.action : colors.white,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -115,5 +103,32 @@ export function StudentMultiSelect({
         })}
       </ScrollView>
     </View>
+  );
+}
+
+interface ShortcutProps {
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}
+
+/** Ticks or clears the whole list. */
+function Shortcut({ label, disabled, onPress }: ShortcutProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={{
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      <Text style={{ fontSize: 12, fontWeight: '600', color: colors.ink[900] }}>{label}</Text>
+    </Pressable>
   );
 }

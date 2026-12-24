@@ -1,0 +1,5 @@
+{
+  "recordCount": "{count, plural, one {{count} ficha} other {{count} fichas}}",
+  "visitCount": "{count, plural, one {{count} visita} other {{count} visitas}}",
+  "vaccinationCount": "{count, plural, one {{count} vacuna} other {{count} vacunas}}"
+}

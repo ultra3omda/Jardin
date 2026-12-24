@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 import type { Invoice } from './billing';
 
 /**
@@ -33,5 +34,6 @@ export function useMyInvoices() {
   return useQuery({
     queryKey: PARENT_KEYS.invoices,
     queryFn: () => fetchApi<{ items: Invoice[]; total: number }>('/api/billing/my-invoices'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }

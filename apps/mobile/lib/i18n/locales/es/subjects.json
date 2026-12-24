@@ -1,0 +1,14 @@
+{
+  "new": "Nueva asignatura",
+  "edit": "Editar asignatura",
+  "addFirst": "Añade una con «Nueva asignatura».",
+  "coefficient": "Coeficiente",
+  "range": "De {{min}} a {{max}}",
+  "writeNumber": "Escribe un número de {{min}} a {{max}}, por ejemplo {{example}}.",
+  "nameNeeded": "Ponle un nombre a la asignatura.",
+  "nameExample": "Matemáticas",
+  "emoji": "Emoji",
+  "archiveQuestion": "¿Archivar {{name}}?",
+  "archiveText": "Ya no se propondrá para las evaluaciones y los deberes, ni estará vinculada a profesores. Sus notas se conservan y siguen contando en las medias.",
+  "removeText": "Ninguna evaluación ni ningún deber la utiliza. La eliminación es definitiva."
+}

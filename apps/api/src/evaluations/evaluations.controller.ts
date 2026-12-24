@@ -10,45 +10,75 @@ import {
   Post,
   Put,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import {
   AdminClassPerfDto,
   ChildGradesDto,
   ClassEvalStatsDto,
   CreateEvaluationDto,
   EvaluationResponseDto,
-  EvaluationWithGradesResponseDto,
   GradeResponseDto,
-  ListEvaluationsResponseDto,
+  MyGradesQueryDto,
   UpdateEvaluationDto,
   UpsertGradeDto,
 } from './dto/evaluation.dto';
+import {
+  EvaluationWithGradesResponseDto,
+  GradeSheetDto,
+  GradeSheetQueryDto,
+  ListEvaluationsQueryDto,
+  ListEvaluationsResponseDto,
+} from './dto/gradebook.dto';
 import { EvaluationsService } from './evaluations.service';
+import { GradeStatisticsService } from './grade-statistics.service';
+import { GradebookReaderService } from './gradebook-reader.service';
+import { GradesService } from './grades.service';
 
 /** V6 — Evaluations + Grades (TEACHER & SCHOOL_ADMIN). */
 @ApiTags('evaluations')
 @ApiBearerAuth()
 @Controller('evaluations')
 export class EvaluationsController {
-  constructor(private readonly service: EvaluationsService) {}
+  constructor(
+    private readonly service: EvaluationsService,
+    private readonly reader: GradebookReaderService,
+    private readonly grades: GradesService,
+    private readonly statistics: GradeStatisticsService,
+  ) {}
 
   @Get()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
-  @ApiOperation({ summary: 'List evaluations (filters: classId, gradePeriodId, subjectId)' })
+  @ApiOperation({
+    summary: 'List evaluations page by page: the current school year by default',
+    description: 'A TEACHER gets those of the classes in their charge.',
+  })
   @ApiResponse({ status: 200, type: ListEvaluationsResponseDto })
   list(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('classId') classId?: string,
-    @Query('gradePeriodId') gradePeriodId?: string,
-    @Query('subjectId') subjectId?: string,
+    @Query() query: ListEvaluationsQueryDto,
   ): Promise<ListEvaluationsResponseDto> {
-    return this.service.listEvaluations(user, { classId, gradePeriodId, subjectId });
+    return this.reader.list(user, query);
+  }
+
+  // Before `:id`, which would take "grid" for the id of a test.
+  @Get('grid')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
+  @ApiOperation({ summary: 'Grade sheet of a class for one term: pupils, tests and grades' })
+  @ApiResponse({ status: 200, type: GradeSheetDto })
+  grid(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: GradeSheetQueryDto,
+  ): Promise<GradeSheetDto> {
+    return this.reader.sheet(user, query.classId, query.gradePeriodId);
   }
 
   @Post()
@@ -67,10 +97,15 @@ export class EvaluationsController {
 
   @Get('my-grades')
   @Roles(UserRole.PARENT)
-  @ApiOperation({ summary: 'PARENT — grades for all linked children (current period)' })
+  @ApiOperation({
+    summary: 'PARENT — averages of each child in a term (the current one by default)',
+  })
   @ApiResponse({ status: 200, type: [ChildGradesDto] })
-  myGrades(@CurrentUser() user: AuthenticatedUser): Promise<ChildGradesDto[]> {
-    return this.service.getMyGrades(user.tenantId!, user.id);
+  myGrades(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: MyGradesQueryDto,
+  ): Promise<ChildGradesDto[]> {
+    return this.statistics.forParent(user, query.gradePeriodId);
   }
 
   @Get('my-classes')
@@ -78,7 +113,7 @@ export class EvaluationsController {
   @ApiOperation({ summary: 'TEACHER — evaluation progress per assigned class/subject' })
   @ApiResponse({ status: 200, type: [ClassEvalStatsDto] })
   myClasses(@CurrentUser() user: AuthenticatedUser): Promise<ClassEvalStatsDto[]> {
-    return this.service.getMyClassesStats(user.tenantId!, user.id);
+    return this.statistics.forTeacher(user);
   }
 
   @Get('admin-perf')
@@ -86,20 +121,20 @@ export class EvaluationsController {
   @ApiOperation({ summary: 'SCHOOL_ADMIN — class performance overview for current period' })
   @ApiResponse({ status: 200, type: [AdminClassPerfDto] })
   adminPerf(@CurrentUser() user: AuthenticatedUser): Promise<AdminClassPerfDto[]> {
-    return this.service.getAdminPerf(user.tenantId!);
+    return this.statistics.forDirection(user);
   }
 
   // ─── Standard CRUD routes ─────────────────────────────────────────────────
 
   @Get(':id')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STAFF)
-  @ApiOperation({ summary: 'Get evaluation with all grades' })
+  @ApiOperation({ summary: 'Get evaluation with its pupils and all grades' })
   @ApiResponse({ status: 200, type: EvaluationWithGradesResponseDto })
   detail(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<EvaluationWithGradesResponseDto> {
-    return this.service.getEvaluationWithGrades(id, user);
+    return this.reader.detail(user, id);
   }
 
   @Patch(':id')
@@ -109,16 +144,21 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateEvaluationDto,
+    @Req() req: Request,
   ): Promise<EvaluationResponseDto> {
-    return this.service.updateEvaluation(id, dto, user);
+    return this.service.updateEvaluation(id, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Delete an evaluation (SCHOOL_ADMIN, TEACHER on assigned class)' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.deleteEvaluation(id, user);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.deleteEvaluation(id, user, getRequestMeta(req));
   }
 
   @Put(':id/grades')
@@ -129,8 +169,9 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') evaluationId: string,
     @Body() dto: UpsertGradeDto,
+    @Req() req: Request,
   ): Promise<GradeResponseDto> {
-    return this.service.upsertGrade(evaluationId, dto, user);
+    return this.grades.save(evaluationId, dto, user, getRequestMeta(req));
   }
 
   @Delete(':id/grades/:studentId')
@@ -141,7 +182,8 @@ export class EvaluationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') evaluationId: string,
     @Param('studentId') studentId: string,
+    @Req() req: Request,
   ): Promise<void> {
-    return this.service.deleteGrade(evaluationId, studentId, user);
+    return this.grades.remove(evaluationId, studentId, user, getRequestMeta(req));
   }
 }

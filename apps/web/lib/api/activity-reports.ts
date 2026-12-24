@@ -3,10 +3,9 @@
 /**
  * G5 — Rapports d'activité PDF : API client + TanStack Query hooks.
  *
- * Mirrors `lib/api/activities.ts` (http helpers) for reads/writes and
- * `lib/api/billing.ts#downloadInvoicePdf` for the auth-gated binary PDF
- * (fetch as blob → open in a new tab). The signed photo-upload flow mirrors
- * `lib/api/observations.ts` (request upload URL → PUT raw file → store finalUrl).
+ * Mirrors `lib/api/activities.ts` (http helpers) for reads/writes. The signed
+ * photo-upload flow mirrors `lib/api/observations.ts` (request upload URL → PUT
+ * raw file → store finalUrl).
  *
  * All requests go through the existing Next.js proxy `/api/activities/*`
  * → NestJS `/api/activities/*`.
@@ -14,23 +13,19 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { apiGet, apiPost } from '@/lib/api/http';
+import { apiBlob, apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import type { WrittenReport } from './activities';
 
 const BASE = '/api/activities';
 
 // ─── Domain types ────────────────────────────────────────────────────────────
 
-export interface ActivityReport {
+export interface ActivityReport extends WrittenReport {
   id: string;
   activityId: string;
-  title: string;
-  summary: string;
-  photoUrls: string[];
-  visibleToParent: boolean;
-  generatedAt: string;
 }
 
 export interface UpsertActivityReportInput {
@@ -93,17 +88,11 @@ export function useUpsertActivityReport(activityId: string) {
   return useMutation({
     mutationFn: (input: UpsertActivityReportInput) =>
       upsertActivityReport(requireToken(token), activityId, input),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: activityReportKey(activityId) });
+    onSuccess: (report) => {
+      qc.setQueryData(activityReportKey(activityId), report);
+      // The list says which activities have a report.
+      return qc.invalidateQueries({ queryKey: ['activities'] });
     },
-  });
-}
-
-export function useReportPhotoUploadUrl(activityId: string) {
-  const token = useAuthStore((s) => s.accessToken);
-  return useMutation({
-    mutationFn: (contentType: string) =>
-      requestReportPhotoUploadUrl(requireToken(token), activityId, contentType),
   });
 }
 
@@ -123,37 +112,25 @@ export async function uploadReportPhoto(
     activityId,
     file.type || 'application/octet-stream',
   );
-  const put = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    body: file,
-  });
-  if (!put.ok) {
-    throw new Error(`Échec de l'envoi de la photo (${put.status})`);
-  }
+  await uploadToStorage(uploadUrl, file);
   return finalUrl;
 }
 
 // ─── PDF download ────────────────────────────────────────────────────────────
 
-/**
- * Fetch the activity report PDF (auth-gated, binary) and open it in a new tab.
- * Mirrors `billing.ts#downloadInvoicePdf`: the proxy passes the binary stream
- * through, we read it as a blob and open it. Throws on a non-OK response.
- */
+/** How long the browser has to read the file before it is released. */
+const DOWNLOAD_MS = 60_000;
+
+/** Saves the PDF of the report. A parent receives one that names their own children only. */
 export async function downloadActivityReportPdf(
   token: string,
-  activityId: string,
+  activity: { id: string; name: string },
 ): Promise<void> {
-  const res = await fetch(`${BASE}/${activityId}/report/pdf`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    throw new Error(`Échec du téléchargement du PDF (${res.status})`);
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
-  // Revoke after a tick so the new tab has time to read the blob.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const blob = await apiBlob(`${BASE}/${activity.id}/report/pdf`, token);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `Rapport - ${activity.name}.pdf`;
+  // A new tab would be blocked: the request came between the press and its opening.
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), DOWNLOAD_MS);
 }

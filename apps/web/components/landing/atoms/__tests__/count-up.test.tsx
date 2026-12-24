@@ -1,41 +1,73 @@
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CountUp } from '../count-up';
 
-beforeAll(() => {
-  // jsdom doesn't ship IntersectionObserver — provide a no-op stub.
-  class IO {
-    observe = vi.fn();
+/** jsdom has no IntersectionObserver: the test says when the figure enters the screen. */
+let report: (isIntersecting: boolean) => void;
+const observe = vi.fn();
+
+beforeEach(() => {
+  observe.mockClear();
+  class ObserverStub {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      report = (isIntersecting) => act(() => callback([{ isIntersecting }]));
+    }
+    observe = observe;
     disconnect = vi.fn();
-    unobserve = vi.fn();
-    takeRecords = vi.fn(() => []);
-    root = null;
-    rootMargin = '';
-    thresholds = [];
   }
-  vi.stubGlobal('IntersectionObserver', IO);
+  vi.stubGlobal('IntersectionObserver', ObserverStub);
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
 describe('CountUp', () => {
-  it('renders initial value of 0 before entering viewport', () => {
-    render(<CountUp to={247} />);
-    expect(screen.getByText('0')).toBeInTheDocument();
+  it('sends the real figure in the page, before any script runs', () => {
+    expect(renderToString(<CountUp to={186} suffix="%" />).replace(/<[^>]*>/g, '')).toBe('186%');
   });
 
-  it('renders suffix alongside value', () => {
-    render(<CountUp to={100} suffix="%" />);
-    expect(screen.getByText('0%')).toBeInTheDocument();
+  it('keeps the real figure as long as it is off screen', () => {
+    render(<CountUp to={186} prefix="~" className="font-mono" />);
+    report(false);
+    expect(screen.getByText('~186')).toHaveClass('font-mono');
   });
 
-  it('renders prefix alongside value', () => {
-    render(<CountUp to={42} prefix="~" />);
-    expect(screen.getByText('~0')).toBeInTheDocument();
+  it('counts up to the figure when it scrolls into view', () => {
+    render(<CountUp to={186} duration={600} />);
+    report(false);
+    report(true);
+    wait(100);
+    const halfway = Number(document.body.textContent);
+    expect(halfway).toBeGreaterThan(0);
+    expect(halfway).toBeLessThan(186);
+    wait(600);
+    expect(screen.getByText('186')).toBeInTheDocument();
   });
 
-  it('forwards className to the rendered span', () => {
-    render(<CountUp to={1} className="font-mono" />);
-    const span = screen.getByText('0');
-    expect(span.className).toContain('font-mono');
+  it('does not move a figure that is already on screen when the page opens', () => {
+    render(<CountUp to={186} />);
+    report(true);
+    wait(100);
+    expect(screen.getByText('186')).toBeInTheDocument();
+  });
+
+  it('does not move for someone who asked for less motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
+    render(<CountUp to={186} />);
+    expect(observe).not.toHaveBeenCalled();
+    expect(screen.getByText('186')).toBeInTheDocument();
+  });
+
+  it('shows the figure in a browser without IntersectionObserver', () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    render(<CountUp to={186} />);
+    expect(screen.getByText('186')).toBeInTheDocument();
   });
 });

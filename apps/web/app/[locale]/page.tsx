@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 
+import { CookieConsent } from '@/components/CookieConsent';
+import { PageTexts } from '@/components/i18n/page-texts';
 import { Benefits } from '@/components/landing/benefits';
 import { CtaFinal } from '@/components/landing/cta-final';
 import { DashboardMockup } from '@/components/landing/dashboard-mockup';
@@ -14,18 +15,14 @@ import { SchoolSegments } from '@/components/landing/school-segments';
 import { Stats } from '@/components/landing/stats';
 import { TopNav } from '@/components/landing/top-nav';
 import { Trust } from '@/components/landing/trust';
-
-export const dynamic = 'force-dynamic';
-
-export const metadata: Metadata = {
-  title: "Klasso — L'école à l'ère numérique",
-  description:
-    "Plateforme SaaS pensée pour les écoles tunisiennes — élèves, parents, enseignants, finances. En un seul tableau de bord.",
-};
+import type { Locale } from '@/i18n';
+import { landingMetadata } from '@/lib/seo/public-metadata';
 
 interface Props {
-  params: { locale: string };
+  params: { locale: Locale };
 }
+
+export const generateMetadata = ({ params: { locale } }: Props) => landingMetadata(locale);
 
 /**
  * V0.5 Landing — Tunisian Editorial composition (12 sections).
@@ -35,20 +32,23 @@ export default function LandingPage({ params: { locale } }: Props) {
   setRequestLocale(locale);
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <TopNav />
-      <Hero />
-      <Stats />
-      <SchoolSegments />
-      <Benefits />
-      <DashboardMockup />
-      <ModulesGrid />
-      <Trust />
-      <Pricing />
-      <Faq />
-      <CtaFinal />
-      <DemoForm />
-      <Footer />
-    </main>
+    <PageTexts locale={locale} domains={['landing']}>
+      <main className="min-h-screen bg-paper text-ink">
+        <TopNav />
+        <Hero />
+        <Stats />
+        <SchoolSegments />
+        <Benefits />
+        <DashboardMockup />
+        <ModulesGrid />
+        <Trust />
+        <Pricing />
+        <Faq />
+        <CtaFinal />
+        <DemoForm />
+        <Footer />
+      </main>
+      <CookieConsent />
+    </PageTexts>
   );
 }

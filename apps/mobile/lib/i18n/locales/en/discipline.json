@@ -1,0 +1,28 @@
+{
+  "severity": {
+    "MINOR": "Minor",
+    "MAJOR": "Serious",
+    "SUSPENSION": "Suspension"
+  },
+  "status": {
+    "OPEN": "Open",
+    "RESOLVED": "Resolved"
+  },
+  "notLoaded": "The incidents could not be loaded.",
+  "none": "No incidents",
+  "noneText": "Nothing has been reported.",
+  "earlier": "Show earlier incidents",
+  "sanction": "Sanction",
+  "resolve": "Resolve",
+  "resolveQuestion": "Mark this incident as resolved?",
+  "resolveText": "{{about}}. A resolved incident cannot be reopened.",
+  "stillOpen": "The incident is still open.",
+  "removeQuestion": "Delete this incident?",
+  "removeText": "{{about}}: it also disappears for the parents.",
+  "notRemoved": "The incident has not been deleted.",
+  "report": "Report an incident",
+  "send": "Report",
+  "notSaved": "The incident has not been saved. {{reason}}",
+  "severityOf": "Severity",
+  "whatHappened": "What happened…"
+}

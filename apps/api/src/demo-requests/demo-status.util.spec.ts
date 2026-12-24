@@ -30,7 +30,34 @@ describe('demo-status.util', () => {
   it('defaults status to NEW when no status row exists', () => {
     const result = deriveDemoRequests([requestedRow('r1', '2026-05-01T10:00:00Z')], []);
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ requestId: 'r1', status: 'NEW', schoolName: 'X', studentsCount: 10 });
+    expect(result[0]).toMatchObject({ requestId: 'r1', status: 'NEW', schoolName: 'X' });
+  });
+
+  it('gives back the contact details, the message and the size range', () => {
+    const typed = {
+      firstName: 'Karim',
+      lastName: 'Ben Salem',
+      phone: '+216 71 123 456',
+      message: 'Appelez-moi après 16 h',
+      studentsCount: '50-200',
+      locale: 'ar',
+    };
+    const [record] = deriveDemoRequests([requestedRow('r1', '2026-05-01T10:00:00Z', typed)], []);
+    expect(record).toMatchObject(typed);
+  });
+
+  it('reads the older rows, which had a number of pupils and no contact name', () => {
+    const [record] = deriveDemoRequests(
+      [requestedRow('r1', '2026-05-01T10:00:00Z', { studentsCount: 240 })],
+      [],
+    );
+    expect(record).toMatchObject({
+      studentsCount: '240',
+      firstName: null,
+      lastName: null,
+      phone: null,
+      message: null,
+    });
   });
 
   it('applies the latest status row (rows passed DESC)', () => {

@@ -1,13 +1,15 @@
 import { useTranslations } from 'next-intl';
 import { Clock, Leaf, Smartphone, Shield, MessageSquare, Upload } from 'lucide-react';
 
+import { SUPPORT_EMAIL } from '@/lib/config/contact';
+
 import { Eyebrow } from './atoms/eyebrow';
 
 const ITEMS = [
   { key: 'time', icon: Clock },
   { key: 'paperless', icon: Leaf },
   { key: 'mobileParents', icon: Smartphone },
-  { key: 'rgpd', icon: Shield },
+  { key: 'dataControl', icon: Shield },
   { key: 'support', icon: MessageSquare },
   { key: 'migration', icon: Upload },
 ] as const;
@@ -23,12 +25,12 @@ export function Benefits() {
       {/* Soft teal glow top-left for depth */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full blur-3xl"
+        className="pointer-events-none absolute -start-40 -top-40 h-[420px] w-[420px] rounded-full blur-3xl"
         style={{ background: 'radial-gradient(circle, oklch(0.60 0.105 192 / 0.18), transparent 70%)' }}
       />
       <div className="container relative z-10 mx-auto px-4">
         <div className="mx-auto max-w-3xl">
-          <Eyebrow className="mb-4 [&>span]:bg-terracotta/60">Pourquoi Klasso</Eyebrow>
+          <Eyebrow className="mb-4 [&>span]:bg-terracotta/60">{t('eyebrow')}</Eyebrow>
           <h2 className="font-display text-3xl font-medium tracking-tight text-white sm:text-4xl">
             {t('title')}
           </h2>
@@ -46,7 +48,9 @@ export function Benefits() {
               <h3 className="mt-6 font-display text-xl font-semibold text-white">
                 {t(`items.${key}.title`)}
               </h3>
-              <p className="mt-3 leading-relaxed text-white/55">{t(`items.${key}.description`)}</p>
+              <p className="mt-3 leading-relaxed text-white/60">
+                {t(`items.${key}.description`, { email: SUPPORT_EMAIL })}
+              </p>
             </div>
           ))}
         </div>

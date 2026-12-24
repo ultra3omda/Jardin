@@ -1,185 +1,145 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  FormField,
-  FormSheet,
-  colors,
-  radius,
-} from '@klasso/ui-mobile';
-import { useStudentDirectory } from '@/lib/api/student-directory';
+import { EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
+import { SearchField } from '@/components/ui/search-field';
+import { LIVE_DATA_STALE_MS } from '@/lib/api/live-data';
 import {
   MEAL_PLANS_KEY,
-  MEAL_REGIMES,
-  MEAL_REGIME_LABELS,
-  createMealPlan,
-  deleteMealPlan,
   joinStudentsWithPlans,
   listMealPlans,
-  updateMealPlan,
   type MealPlan,
-  type MealRegime,
 } from '@/lib/api/meal-plans';
-
-interface StudentLite {
-  id: string;
-  firstName: string;
-  lastName: string;
-}
+import {
+  searchStudents,
+  useStudentDirectory,
+  type StudentDirectoryEntry,
+} from '@/lib/api/student-directory';
+import i18n from '@/lib/i18n';
+import { MealPlanSheet } from './meal-plan-sheet';
 
 /** Régimes alimentaires (1/élève) — gestion admin/personnel sur mobile. */
 export function MealPlansSection() {
-  const qc = useQueryClient();
+  const { t } = useTranslation();
   const studentsQuery = useStudentDirectory();
-  const plansQuery = useQuery({ queryKey: MEAL_PLANS_KEY, queryFn: listMealPlans });
+  const plansQuery = useQuery({
+    queryKey: MEAL_PLANS_KEY,
+    queryFn: listMealPlans,
+    staleTime: LIVE_DATA_STALE_MS,
+  });
 
   // Both or nothing: without the diets, every pupil would read "Régime non défini".
-  const rows =
-    studentsQuery.data && plansQuery.data
-      ? joinStudentsWithPlans(studentsQuery.data, plansQuery.data.items)
-      : null;
+  if (studentsQuery.data && plansQuery.data) {
+    return <Diets students={studentsQuery.data} plans={plansQuery.data} />;
+  }
+  if (studentsQuery.isFetching || plansQuery.isFetching) {
+    return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
+  }
+  return (
+    <ErrorState
+      message={t('canteen.dietsNotLoaded')}
+      onRetry={() => {
+        void studentsQuery.refetch();
+        void plansQuery.refetch();
+      }}
+    />
+  );
+}
 
-  const [editing, setEditing] = useState<{ student: StudentLite; plan: MealPlan | null } | null>(null);
-  const [regime, setRegime] = useState<MealRegime>('STANDARD');
-  const [allergies, setAllergies] = useState('');
-  const [notes, setNotes] = useState('');
+function countLabel(found: number, total: number): string {
+  const shown = i18n.t('students.count', { count: found });
+  return found === total ? shown : i18n.t('common.shownOf', { shown, total });
+}
 
-  useEffect(() => {
-    if (!editing) return;
-    setRegime(editing.plan?.regime ?? 'STANDARD');
-    setAllergies(editing.plan?.allergies ?? '');
-    setNotes(editing.plan?.notes ?? '');
-  }, [editing]);
+function Diets({ students, plans }: { students: StudentDirectoryEntry[]; plans: MealPlan[] }) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState('');
+  const [editing, setEditing] = useState<{
+    student: StudentDirectoryEntry;
+    plan: MealPlan | null;
+  } | null>(null);
+  const rows = useMemo(
+    () => joinStudentsWithPlans(searchStudents(students, typed), plans),
+    [students, plans, typed],
+  );
 
-  const settle = () => {
-    void qc.invalidateQueries({ queryKey: MEAL_PLANS_KEY });
-    setEditing(null);
-  };
-
-  const saveM = useMutation({
-    mutationFn: () => {
-      if (!editing) throw new Error('Aucun élève');
-      const payload = { regime, allergies: allergies.trim(), notes: notes.trim() };
-      return editing.plan
-        ? updateMealPlan(editing.plan.id, payload)
-        : createMealPlan({ studentId: editing.student.id, ...payload });
-    },
-    onSuccess: settle,
-  });
-
-  const removeM = useMutation({
-    mutationFn: () => {
-      if (!editing?.plan) throw new Error('Aucun régime');
-      return deleteMealPlan(editing.plan.id);
-    },
-    onSuccess: settle,
-  });
-
-  const isLoading = !rows && (studentsQuery.isFetching || plansQuery.isFetching);
-
+  if (students.length === 0) {
+    return (
+      <EmptyState
+        icon="people-outline"
+        title={t('students.none')}
+        description={t('students.addFirst')}
+      />
+    );
+  }
   return (
     <View style={{ flex: 1 }}>
-      {isLoading ? (
-        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-      ) : !rows ? (
-        <ErrorState
-          message="Impossible de charger les régimes."
-          onRetry={() => {
-            void studentsQuery.refetch();
-            void plansQuery.refetch();
-          }}
-        />
-      ) : rows.length === 0 ? (
-        <EmptyState icon="people-outline" title="Aucun élève" description="Ajoutez des élèves d'abord." />
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={({ student }) => student.id}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item: { student, plan } }) => (
-            <Pressable
-              onPress={() => setEditing({ student, plan })}
-              style={{
-                backgroundColor: colors.white,
-                borderRadius: radius.lg,
-                borderWidth: 1,
-                borderColor: colors.paper[100],
-                padding: 14,
-                marginBottom: 10,
-              }}
-            >
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-                {student.firstName} {student.lastName}
+      <FlatList
+        data={rows}
+        keyExtractor={({ student }) => student.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 24 }}
+        ListHeaderComponent={
+          <View style={{ gap: 8, marginBottom: 12 }}>
+            <SearchField label={t('students.search')} value={typed} onChange={setTyped} />
+            {rows.length > 0 ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ fontSize: 12, color: colors.ink[500] }}
+              >
+                {countLabel(rows.length, students.length)}
               </Text>
-              <Text style={{ fontSize: 13, color: plan ? colors.ink[700] : colors.ink[300], marginTop: 4 }}>
-                {plan ? MEAL_REGIME_LABELS[plan.regime] : 'Régime non défini'}
-                {plan?.allergies ? ` · allergies : ${plan.allergies}` : ''}
-              </Text>
-            </Pressable>
-          )}
-        />
-      )}
-
-      <FormSheet
-        visible={editing !== null}
-        title={editing ? `Régime — ${editing.student.firstName}` : ''}
-        onClose={() => setEditing(null)}
-        footer={
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Button label="Annuler" variant="secondary" onPress={() => setEditing(null)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label="Enregistrer" onPress={() => saveM.mutate()} loading={saveM.isPending} />
-            </View>
+            ) : null}
           </View>
         }
-      >
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[900], marginBottom: 8 }}>
-          Régime
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-          {MEAL_REGIMES.map((r) => {
-            const active = regime === r;
-            return (
-              <Pressable
-                key={r}
-                onPress={() => setRegime(r)}
-                style={{
-                  borderWidth: 1,
-                  borderColor: active ? colors.ambre[500] : colors.paper[100],
-                  backgroundColor: active ? colors.ambre[500] : colors.white,
-                  borderRadius: 999,
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                }}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '600', color: active ? colors.white : colors.ink[900] }}>
-                  {MEAL_REGIME_LABELS[r]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <FormField label="Allergies" value={allergies} onChangeText={setAllergies} placeholder="Arachides, lactose…" />
-        <FormField label="Notes" value={notes} onChangeText={setNotes} placeholder="Précisions éventuelles" />
-        {editing?.plan ? (
-          <Pressable onPress={() => removeM.mutate()} style={{ marginTop: 12, alignItems: 'center' }}>
-            <Text style={{ fontSize: 13, color: colors.status.danger500, fontWeight: '600' }}>
-              {removeM.isPending ? 'Suppression…' : 'Réinitialiser le régime'}
-            </Text>
-          </Pressable>
-        ) : null}
-        {saveM.error ? (
-          <Text style={{ fontSize: 13, color: colors.status.danger500, marginTop: 8 }}>
-            Erreur : {(saveM.error as Error).message}
-          </Text>
-        ) : null}
-      </FormSheet>
+        ListEmptyComponent={
+          <EmptyState
+            icon="search-outline"
+            title={t('common.noResultFor', { text: typed.trim() })}
+            description={t('common.checkSpelling')}
+          />
+        }
+        renderItem={({ item }) => <DietRow {...item} onPress={() => setEditing(item)} />}
+      />
+      {editing ? <MealPlanSheet {...editing} onClose={() => setEditing(null)} /> : null}
     </View>
+  );
+}
+
+function DietRow({
+  student,
+  plan,
+  onPress,
+}: {
+  student: StudentDirectoryEntry;
+  plan: MealPlan | null;
+  onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const diet = plan ? t(`canteen.regimes.${plan.regime}`) : t('canteen.dietUnknown');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.line,
+        padding: 14,
+        marginBottom: 10,
+      }}
+    >
+      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
+        {student.firstName} {student.lastName}
+      </Text>
+      <Text style={{ fontSize: 13, color: plan ? colors.ink[700] : colors.ink[500], marginTop: 4 }}>
+        {plan?.allergies
+          ? t('canteen.dietAndAllergies', { diet, allergies: plan.allergies })
+          : diet}
+      </Text>
+    </Pressable>
   );
 }

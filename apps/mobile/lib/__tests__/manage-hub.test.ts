@@ -1,22 +1,30 @@
-import { MANAGE_ENTRIES, DOMAIN_ORDER, groupByDomain } from '@/lib/manage-hub';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
-describe('manage-hub grouping', () => {
-  it('contient les 18 entrées avec un domaine valide chacune', () => {
-    expect(MANAGE_ENTRIES).toHaveLength(18);
-    for (const e of MANAGE_ENTRIES) {
-      expect(DOMAIN_ORDER).toContain(e.domain);
-    }
+import { DOMAIN_ORDER, MANAGE_GROUPS, MANAGE_PAGES, hrefOf } from '@/lib/manage-hub';
+
+const SCREENS = readdirSync(join(__dirname, '../../app/(app)/manage'))
+  .map((file) => file.replace(/\.tsx$/, ''))
+  .filter((screen) => screen !== 'index' && screen !== '_layout');
+
+describe('the management hub', () => {
+  it('leads to every management screen, and to nothing else', () => {
+    expect([...MANAGE_PAGES].sort()).toEqual(SCREENS.sort());
   });
-  it("groupByDomain rend des sections dans l'ordre des domaines, sans groupe vide", () => {
-    const groups = groupByDomain(MANAGE_ENTRIES);
-    const ids = groups.map((g) => g.domain);
-    expect(ids).toEqual(DOMAIN_ORDER.filter((d) => MANAGE_ENTRIES.some((e) => e.domain === d)));
-    for (const g of groups) expect(g.entries.length).toBeGreaterThan(0);
+
+  it('shows each page once, under a domain, in the order of the domains', () => {
+    expect(MANAGE_GROUPS.map(({ domain }) => domain)).toEqual([...DOMAIN_ORDER]);
+    expect(MANAGE_GROUPS.every(({ pages }) => pages.length > 0)).toBe(true);
+    expect(MANAGE_GROUPS.flatMap(({ pages }) => pages).sort()).toEqual([...MANAGE_PAGES].sort());
   });
-  it("place Finances/Caisse/Impayés dans le domaine finance", () => {
-    const fin = groupByDomain(MANAGE_ENTRIES).find((g) => g.domain === 'finance')!;
-    expect(fin.entries.map((e) => e.route)).toEqual(
-      expect.arrayContaining(['/(app)/manage/finance', '/(app)/manage/caisse', '/(app)/manage/unpaid']),
-    );
+
+  it('keeps the money together', () => {
+    const money = MANAGE_GROUPS.find(({ domain }) => domain === 'finance');
+
+    expect(money?.pages.map(hrefOf)).toEqual([
+      '/(app)/manage/finance',
+      '/(app)/manage/caisse',
+      '/(app)/manage/unpaid',
+    ]);
   });
 });

@@ -6,10 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StudentPicker } from '@/components/pickers/student-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { vaccinationSchema, type VaccinationValues } from '@/lib/validation/health.schemas';
 
 export interface VaccinationFormProps {
   defaultValues?: Partial<VaccinationValues>;
+  /** When true the pupil cannot be changed (vaccination already recorded for a pupil). */
+  hideStudentId?: boolean;
   submitLabel: string;
   pending: boolean;
   onSubmit: (values: VaccinationValues) => void;
@@ -18,6 +21,7 @@ export interface VaccinationFormProps {
 
 export function VaccinationForm({
   defaultValues,
+  hideStudentId,
   submitLabel,
   pending,
   onSubmit,
@@ -38,24 +42,26 @@ export function VaccinationForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="studentId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Élève</FormLabel>
-              <FormControl>
-                <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {!hideStudentId && (
+          <FormField
+            control={form.control}
+            name="studentId"
+            render={({ field }) => (
+              <FormItem required>
+                <FormLabel>Élève</FormLabel>
+                <FormControl>
+                  <StudentPicker value={field.value ?? ''} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="vaccineName"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Vaccin</FormLabel>
               <FormControl>
                 <Input placeholder="DTP" {...field} />
@@ -68,7 +74,7 @@ export function VaccinationForm({
           control={form.control}
           name="administeredAt"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required>
               <FormLabel>Date d&apos;administration</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
@@ -103,14 +109,14 @@ export function VaccinationForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

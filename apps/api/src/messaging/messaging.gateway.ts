@@ -1,147 +1,127 @@
-import { Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
-  ConnectedSocket,
-  MessageBody,
   OnGatewayConnection,
-  OnGatewayDisconnect,
-  SubscribeMessage,
+  OnGatewayInit,
   WebSocketGateway,
   WebSocketServer,
-  WsException,
 } from '@nestjs/websockets';
-import type { Server, Socket } from 'socket.io';
+import type { Namespace, Socket } from 'socket.io';
 
-import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { LiveConnectionsService } from '../auth/core/live-connections.service';
 import type { JwtPayload } from '../auth/strategies/jwt.strategy';
-import { MessagingService } from './messaging.service';
+import { errorKind } from '../common/logger/error-kind';
+import { PrismaService } from '../common/prisma/prisma.service';
+import type { MessageResponseDto } from './dto/messaging.dto';
 
-interface AuthedSocket extends Socket {
-  data: { user: AuthenticatedUser };
+/** A page only ever sends its token, when it connects. */
+const MAX_FRAME_BYTES = 10_000;
+const MS_PER_SECOND = 1000;
+
+export interface LiveEvents {
+  'message:new': { conversationId: string; message: MessageResponseDto };
+  'message:read': { conversationId: string; readerId: string; readAt: Date };
+}
+
+interface LiveSocket extends Socket {
+  /** When its token ends (ms). Zero as soon as it has been hung up on. */
+  data: { endsAt: number };
 }
 
 /**
- * V3-B — Socket.IO gateway for real-time messaging.
+ * What happens in the conversations of a person, told at once to the pages they
+ * have open. One way only: pages write through the REST routes, which already
+ * deal with expired sessions, rights, validation and limits.
  *
- * Protocol :
- *  - Client connects with `auth: { token: '<access-jwt>' }`
- *  - Each connected user joins a personal room `user:<userId>`
- *  - Outbound events :
- *      • `message:new` payload { conversationId, message } pushed to recipients
- *      • `message:read` payload { conversationId, readerId, readAt }
- *  - Inbound events :
- *      • `message:send` { conversationId, body } → ack with the created MessageResponseDto
- *      • `conversation:read` { conversationId }  → ack { ok: true }
+ * A page connects with `auth: { token }`, its access token, and the connection
+ * ends with that token; the page then connects again with its next one. A
+ * refusal carries the status a request would have got (`error.data.status`).
  *
- * CORS is permissive in dev — production should pin `CORS_ORIGIN` via env.
+ * Any site may connect (`origin: '*'`): it takes the token, which no browser
+ * sends by itself.
  */
 @WebSocketGateway({
-  cors: { origin: '*', credentials: false },
   namespace: '/messaging',
+  cors: { origin: '*' },
+  maxHttpBufferSize: MAX_FRAME_BYTES,
 })
-export class MessagingGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class MessagingGateway implements OnGatewayInit<Namespace>, OnGatewayConnection {
   private readonly logger = new Logger(MessagingGateway.name);
 
   @WebSocketServer()
-  server!: Server;
+  private readonly namespace!: Namespace;
 
   constructor(
     private readonly jwt: JwtService,
-    private readonly config: ConfigService,
-    private readonly messaging: MessagingService,
+    private readonly prisma: PrismaService,
+    private readonly liveConnections: LiveConnectionsService,
   ) {}
 
-  async handleConnection(client: Socket): Promise<void> {
+  afterInit(namespace: Namespace): void {
+    namespace.use((socket, next) => {
+      this.admit(socket as LiveSocket).then(
+        () => next(),
+        (error: unknown) => next(this.refusal(error)),
+      );
+    });
+  }
+
+  handleConnection(socket: LiveSocket): void {
+    const { endsAt } = socket.data;
+    const timer = setTimeout(() => socket.disconnect(true), endsAt - Date.now());
+    socket.once('disconnect', () => clearTimeout(timer));
+  }
+
+  /** Tells the open pages of these people, if they have any. */
+  tell<E extends keyof LiveEvents>(userIds: string[], event: E, payload: LiveEvents[E]): void {
+    // For Socket.IO, no room at all means everybody.
+    if (userIds.length === 0) return;
+    this.namespace.to(userIds.map(roomOf)).emit(event, payload);
+  }
+
+  private async admit(socket: LiveSocket): Promise<void> {
+    const { sub: userId, tenantId, exp = 0 } = await this.readToken(socket);
+    if (!tenantId) throw new ForbiddenException();
+
+    // Known before the account is read: closed in between, it is hung up on.
+    socket.data.endsAt = exp * MS_PER_SECOND;
+    const forget = this.liveConnections.add(userId, () => {
+      socket.data.endsAt = 0;
+      socket.disconnect(true);
+    });
+    socket.conn.once('close', forget);
+
+    const account = await this.prisma.user.findFirst({
+      where: { id: userId, tenantId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!account || socket.data.endsAt === 0) throw new UnauthorizedException();
+    await socket.join(roomOf(userId));
+  }
+
+  private async readToken(socket: Socket): Promise<JwtPayload> {
+    const { token } = socket.handshake.auth as { token?: unknown };
     try {
-      const authHeader = client.handshake.headers['authorization']?.toString();
-      const token =
-        (client.handshake.auth?.token as string | undefined) ??
-        authHeader?.replace(/^Bearer\s+/i, '');
-      if (!token) {
-        throw new Error('NO_TOKEN');
-      }
-      const secret = this.config.get<string>('jwt.accessSecret');
-      if (!secret) {
-        throw new Error('JWT_SECRET_UNAVAILABLE');
-      }
-      const payload = await this.jwt.verifyAsync<JwtPayload>(token, { secret });
-      if (!payload?.sub) {
-        throw new Error('INVALID_PAYLOAD');
-      }
-      const user: AuthenticatedUser = {
-        id: payload.sub,
-        email: payload.email,
-        tenantId: payload.tenantId,
-        role: payload.role,
-      };
-      (client as AuthedSocket).data.user = user;
-      await client.join(this.userRoom(user.id));
-      this.logger.log(`Socket connected: user=${user.id} tenant=${user.tenantId} sid=${client.id}`);
-    } catch (err) {
-      const reason =
-        err instanceof Error ? err.message : typeof err === 'string' ? err : 'UNKNOWN_ERROR';
-      this.logger.warn(`Socket auth failed sid=${client.id} reason=${reason}`);
-      client.emit('auth:error', { code: 'AUTH_FAILED', reason });
-      client.disconnect(true);
+      return await this.jwt.verifyAsync<JwtPayload>(String(token));
+    } catch {
+      throw new UnauthorizedException();
     }
   }
 
-  handleDisconnect(client: Socket): void {
-    const user = (client as AuthedSocket).data?.user;
-    this.logger.log(`Socket disconnected: sid=${client.id} user=${user?.id ?? 'anonymous'}`);
+  private refusal(error: unknown): Error {
+    const isExpected = error instanceof HttpException;
+    if (!isExpected) this.logger.error(`Live connection failed: ${errorKind(error)}`);
+    const status = isExpected ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    return Object.assign(new Error('CONNECTION_REFUSED'), { data: { status } });
   }
+}
 
-  // ───── Inbound ─────
-
-  @SubscribeMessage('message:send')
-  async onSendMessage(
-    @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() data: { conversationId?: string; body?: string },
-  ) {
-    const user = client.data.user;
-    if (!user) throw new WsException({ code: 'NOT_AUTHENTICATED' });
-    if (!data?.conversationId || !data?.body) {
-      throw new WsException({ code: 'INVALID_PAYLOAD' });
-    }
-    if (data.body.length > 2000) {
-      throw new WsException({ code: 'MESSAGE_TOO_LONG' });
-    }
-    const message = await this.messaging.sendMessage(
-      { conversationId: data.conversationId, body: data.body },
-      user,
-    );
-    const recipientIds = await this.messaging.getOtherParticipantIds(
-      data.conversationId,
-      user.id,
-    );
-    for (const rid of recipientIds) {
-      this.server.to(this.userRoom(rid)).emit('message:new', {
-        conversationId: data.conversationId,
-        message,
-      });
-    }
-    return message;
-  }
-
-  @SubscribeMessage('conversation:read')
-  async onConversationRead(
-    @ConnectedSocket() client: AuthedSocket,
-    @MessageBody() data: { conversationId?: string },
-  ) {
-    const user = client.data.user;
-    if (!user) throw new WsException({ code: 'NOT_AUTHENTICATED' });
-    if (!data?.conversationId) throw new WsException({ code: 'INVALID_PAYLOAD' });
-    await this.messaging.markRead(data.conversationId, user);
-    const others = await this.messaging.getOtherParticipantIds(data.conversationId, user.id);
-    const payload = { conversationId: data.conversationId, readerId: user.id, readAt: new Date() };
-    for (const rid of others) {
-      this.server.to(this.userRoom(rid)).emit('message:read', payload);
-    }
-    return { ok: true };
-  }
-
-  private userRoom(userId: string): string {
-    return `user:${userId}`;
-  }
+function roomOf(userId: string): string {
+  return `user:${userId}`;
 }

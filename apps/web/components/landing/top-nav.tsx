@@ -1,19 +1,17 @@
 'use client';
 
 import { BookOpenText, Menu, X } from 'lucide-react';
-import { Link } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { LanguageSwitcher } from '@/components/landing/language-switcher';
+import { PAGE_SECTIONS } from '@/components/landing/page-sections';
+import { Link } from '@/i18n/routing';
 
-const ANCHOR_LINKS = [
-  { href: '#features', label: 'Fonctionnalités' },
-  { href: '#segments', label: 'Pour qui ?' },
-  { href: '#pricing',  label: 'Tarifs' },
-  { href: '#faq',      label: 'FAQ' },
-];
+const MENU_ID = 'landing-menu';
 
 export function TopNav() {
+  const t = useTranslations('landing.nav');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -39,46 +37,47 @@ export function TopNav() {
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-ambre-500 to-ambre-600 text-white">
             <BookOpenText className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="font-serif text-xl font-bold">Klasso</span>
+          <span className="font-display text-xl font-bold">Klasso</span>
         </Link>
 
-        <nav className="ml-auto hidden md:flex items-center gap-6 text-sm">
-          {ANCHOR_LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="opacity-90 hover:opacity-100">
-              {l.label}
+        <nav aria-label={t('label')} className="ms-auto hidden items-center gap-5 text-sm lg:flex">
+          {PAGE_SECTIONS.map((section) => (
+            <a key={section} href={`#${section}`} className="whitespace-nowrap opacity-90 hover:opacity-100">
+              {t(section)}
             </a>
           ))}
         </nav>
 
-        {/* Desktop actions — hidden on mobile (moved into the drawer below). */}
-        <div className="ml-auto md:ml-0 hidden md:flex items-center gap-3">
+        {/* Wide screens only: below, these are in the drawer. */}
+        <div className="hidden items-center gap-3 lg:flex">
           <LanguageSwitcher />
-          <Link href="/login" className="text-sm opacity-90 hover:opacity-100">
-            Connexion
+          <Link href="/login" className="whitespace-nowrap text-sm opacity-90 hover:opacity-100">
+            {t('login')}
           </Link>
           <a
             href="#demo-form"
             className="whitespace-nowrap rounded-full bg-ambre-500 px-4 py-1.5 text-sm font-semibold text-white shadow-md hover:bg-ambre-600"
           >
-            Démo gratuite →
+            {t('demo')}
           </a>
         </div>
 
         {/* Mobile: a single compact CTA + the hamburger. Keeps the bar within
             the viewport width (no horizontal overflow). */}
-        <div className="ml-auto flex items-center gap-2 md:hidden">
+        <div className="ms-auto flex items-center gap-1 lg:hidden">
           <a
             href="#demo-form"
             className="whitespace-nowrap rounded-full bg-ambre-500 px-3 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-ambre-600"
           >
-            Démo
+            {t('demoShort')}
           </a>
           <button
             type="button"
-            aria-label="Ouvrir le menu"
+            aria-label={t('label')}
             aria-expanded={mobileOpen}
+            aria-controls={MENU_ID}
             onClick={() => setMobileOpen((v) => !v)}
-            className="p-2"
+            className="p-3"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -86,19 +85,23 @@ export function TopNav() {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-navy-900 text-white px-4 pb-4 pt-2 space-y-3">
-          {ANCHOR_LINKS.map((l) => (
-            <a key={l.href} href={l.href} onClick={() => setMobileOpen(false)} className="block py-2">
-              {l.label}
+        <nav
+          id={MENU_ID}
+          aria-label={t('label')}
+          className="space-y-3 bg-navy-900 px-4 pb-4 pt-2 text-white lg:hidden"
+        >
+          {PAGE_SECTIONS.map((section) => (
+            <a key={section} href={`#${section}`} onClick={() => setMobileOpen(false)} className="block py-2">
+              {t(section)}
             </a>
           ))}
           <Link href="/login" onClick={() => setMobileOpen(false)} className="block py-2">
-            Connexion
+            {t('login')}
           </Link>
           <div className="pt-2">
             <LanguageSwitcher />
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

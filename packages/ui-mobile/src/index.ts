@@ -1,16 +1,11 @@
 export { colors, type ColorTokens } from './tokens/colors';
-export {
-  ThemeProvider,
-  useTheme,
-  buildTheme,
-  DEFAULT_THEME,
-  darken,
-  lighten,
-  type Theme,
-} from './theme';
+export { contrastRatio, readable, readableOn, tintOf } from './tokens/contrast';
+export { ThemeProvider, useTheme, buildTheme, DEFAULT_THEME, type Theme } from './theme';
+export { UiTextsProvider, useUiTexts, type UiTexts } from './texts';
 export { typography, type TypographyTokens } from './tokens/typography';
 export { fonts, type FontTokens } from './tokens/fonts';
 export { spacing, radius, type SpacingTokens, type RadiusTokens } from './tokens/spacing';
+export { parseDecimal, sanitizeDecimal } from './decimal';
 
 export { Button } from './components/Button';
 export { KpiCard, type KpiVariant } from './components/KpiCard';

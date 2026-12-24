@@ -1,179 +1,292 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 
-import { Button, FormField, FormSheet, Picker, colors, radius, type PickerOption } from '@klasso/ui-mobile';
+import { Button, FormField, FormSheet, colors, radius } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
 import {
-  createDailyLog,
+  JOURNAL_KEY,
+  changesTo,
   pickAndUploadJournalPhoto,
-  SCHOOL_LIFE_KEYS,
-  type ChildMood,
-  type CreateDailyLogInput,
-} from '@/lib/api/school-life';
+  textsOf,
+  useJournalEntry,
+  writeDailyLog,
+  type DailyLogEntry,
+  type JournalTexts,
+} from '@/lib/api/journal';
+import { formatLongDay, isCalendarDay } from '@/lib/api/school-day';
+import { useSendOnce } from '@/lib/api/use-send-once';
+import { listOf } from '@/lib/i18n/punctuation';
+import { UsualAnswers } from './journal-answers';
 
-const MOOD_OPTIONS: PickerOption[] = [
-  { value: 'HAPPY', label: '😊 Joyeux' },
-  { value: 'CALM', label: '😌 Calme' },
-  { value: 'TIRED', label: '😴 Fatigué' },
-  { value: 'UPSET', label: '😟 Contrarié' },
-  { value: 'SICK', label: '🤒 Malade' },
-];
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
+interface JournalComposerProps {
+  visible: boolean;
+  /** The entry to correct. Left out, the form writes about the child and the day chosen in it. */
+  entry?: DailyLogEntry;
+  /** The day proposed for a new entry. */
+  day?: string;
+  /** Receives the day of the entry: the screen goes there, else it would seem not to be saved. */
+  onSaved?: (day: string) => void;
+  onClose: () => void;
 }
 
-/** Bottom sheet to add a daily-log entry (cahier de liaison). Teacher/admin. */
-export function JournalComposer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const qc = useQueryClient();
-  const [studentId, setStudentId] = useState('');
-  const [date, setDate] = useState(today());
-  const [mood, setMood] = useState('');
-  const [meals, setMeals] = useState('');
-  const [nap, setNap] = useState('');
-  const [generalNote, setGeneralNote] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [uploadErr, setUploadErr] = useState<string | undefined>();
-  const [errors, setErrors] = useState<Record<string, string>>({});
+/** One entry of the journal, to add or to correct. */
+export function JournalComposer({
+  visible,
+  entry,
+  day = '',
+  onSaved,
+  onClose,
+}: JournalComposerProps) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [studentId, setStudentId] = useState(entry?.studentId ?? '');
+  const [date, setDate] = useState(entry?.date ?? day);
+  // Only what is typed here, so that it stays when the entry of the child arrives.
+  const [typed, setTyped] = useState<Partial<JournalTexts>>({});
+  const [isSendingPhoto, setSendingPhoto] = useState(false);
+  const [errors, setErrors] = useState<{ studentId?: string; date?: string; content?: string }>({});
 
-  const mutation = useMutation({
-    mutationFn: (input: CreateDailyLogInput) => createDailyLog(input),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SCHOOL_LIFE_KEYS.journal });
-      reset();
+  // There is one entry a day: the one the child already has is completed.
+  const existing = useJournalEntry(
+    { studentId, date },
+    { enabled: !entry && !!studentId && isCalendarDay(date) },
+  );
+  const stored = entry ?? existing.data;
+  const texts = { ...textsOf(stored), ...typed };
+  const change = (field: keyof JournalTexts) => (text: string) =>
+    setTyped((known) => ({ ...known, [field]: text }));
+
+  const saving = useMutation({
+    mutationFn: writeDailyLog,
+    onSuccess: async (_saved, writing) => {
+      await queryClient.invalidateQueries({ queryKey: JOURNAL_KEY });
+      onSaved?.(writing.date);
       onClose();
     },
   });
-
-  function reset() {
-    setStudentId('');
-    setMood('');
-    setMeals('');
-    setNap('');
-    setGeneralNote('');
-    setPhotoUrl('');
-    setUploadErr(undefined);
-    setErrors({});
-  }
-
-  async function attachPhoto() {
-    setUploadErr(undefined);
-    setUploading(true);
-    try {
-      const url = await pickAndUploadJournalPhoto();
-      if (url) setPhotoUrl(url);
-    } catch (e) {
-      setUploadErr((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  }
+  const send = useSendOnce(saving.mutateAsync);
 
   function submit() {
-    const e: Record<string, string> = {};
-    if (!studentId) e.studentId = 'Élève requis';
-    if (!DATE_RE.test(date)) e.date = 'Format AAAA-MM-JJ';
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    mutation.mutate({
-      studentId,
-      date,
-      mood: (mood || undefined) as ChildMood | undefined,
-      meals: meals || undefined,
-      nap: nap || undefined,
-      generalNote: generalNote || undefined,
-      photoUrl: photoUrl || undefined,
-    });
+    const changes = changesTo(stored, typed);
+    const isEmpty = !stored && Object.keys(changes).length === 0;
+    const found = {
+      studentId: studentId ? undefined : t('fields.needed.student'),
+      date: isCalendarDay(date) ? undefined : t('fields.writeDate'),
+      content: isEmpty ? t('journal.somethingNeeded') : undefined,
+    };
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    send({ entryId: stored?.id, studentId, date, changes });
   }
 
+  const failure = saving.error && t('journal.notSaved', { reason: saving.error.message });
   return (
     <FormSheet
       visible={visible}
-      title="Nouvelle entrée"
+      title={entry ? t('journal.editEntry') : t('journal.addEntry')}
       onClose={onClose}
       footer={
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Annuler" variant="secondary" onPress={onClose} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Publier" onPress={submit} loading={mutation.isPending} />
+        <View style={{ gap: 10 }}>
+          <ErrorText text={errors.content ?? failure} />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label={t('common.save')}
+                onPress={submit}
+                loading={saving.isPending}
+                disabled={isSendingPhoto}
+              />
+            </View>
           </View>
         </View>
       }
     >
-      <StudentPicker required value={studentId} onChange={setStudentId} error={errors.studentId} />
-      <FormField
-        label="Date"
-        required
-        value={date}
-        onChangeText={setDate}
-        error={errors.date}
-        placeholder="AAAA-MM-JJ"
-        autoCapitalize="none"
-        keyboardType="numbers-and-punctuation"
+      {entry ? (
+        <Text style={{ fontSize: 14, color: colors.ink[700], marginBottom: 14 }}>
+          {listOf([entry.studentName, formatLongDay(entry.date)])}
+        </Text>
+      ) : (
+        <>
+          <StudentPicker
+            required
+            value={studentId}
+            onChange={setStudentId}
+            error={errors.studentId}
+          />
+          <FormField
+            label={t('fields.date')}
+            required
+            value={date}
+            onChangeText={setDate}
+            error={errors.date}
+            placeholder={t('fields.dateFormat')}
+            autoCapitalize="none"
+            keyboardType="numbers-and-punctuation"
+          />
+          {stored ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ fontSize: 13, color: colors.ink[500], marginBottom: 14 }}
+            >
+              {t('journal.completing', { name: stored.studentName })}
+            </Text>
+          ) : null}
+        </>
+      )}
+      <JournalFields texts={texts} onChange={change} />
+      <PhotoField
+        address={texts.photoUrl}
+        onChange={change('photoUrl')}
+        isSending={isSendingPhoto}
+        onSending={setSendingPhoto}
       />
-      <Picker label="Humeur" value={mood} onChange={setMood} options={MOOD_OPTIONS} placeholder="—" />
-      <FormField label="Repas" value={meals} onChangeText={setMeals} placeholder="A bien mangé…" />
-      <FormField label="Sieste" value={nap} onChangeText={setNap} placeholder="1h de sieste…" />
-      <FormField
-        label="Mot du jour"
-        value={generalNote}
-        onChangeText={setGeneralNote}
-        multiline
-        placeholder="Message pour les parents…"
-      />
+    </FormSheet>
+  );
+}
 
-      {/* Photo du jour */}
+function ErrorText({ text }: { text?: string | null }) {
+  if (!text) return null;
+  return (
+    <Text accessibilityRole="alert" style={{ fontSize: 13, color: colors.danger }}>
+      {text}
+    </Text>
+  );
+}
+
+function JournalFields({
+  texts,
+  onChange,
+}: {
+  texts: JournalTexts;
+  onChange: (field: keyof JournalTexts) => (text: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <UsualAnswers field="mood" value={texts.mood} onChange={onChange('mood')} />
+      <FormField
+        label={t('journal.fields.meals')}
+        value={texts.meals}
+        onChangeText={onChange('meals')}
+      />
+      <UsualAnswers
+        field="meals"
+        hasTitle={false}
+        value={texts.meals}
+        onChange={onChange('meals')}
+      />
+      <FormField label={t('journal.fields.nap')} value={texts.nap} onChangeText={onChange('nap')} />
+      <UsualAnswers field="nap" hasTitle={false} value={texts.nap} onChange={onChange('nap')} />
+      <FormField
+        label={t('journal.fields.bathroom')}
+        value={texts.bathroom}
+        onChangeText={onChange('bathroom')}
+      />
+      <FormField
+        label={t('journal.fields.activities')}
+        value={texts.activitiesNote}
+        onChangeText={onChange('activitiesNote')}
+        multiline
+      />
+      <FormField
+        label={t('journal.fields.note')}
+        value={texts.generalNote}
+        onChangeText={onChange('generalNote')}
+        multiline
+        placeholder={t('journal.messageExample')}
+      />
+    </>
+  );
+}
+
+function PhotoField({
+  address,
+  onChange,
+  isSending,
+  onSending,
+}: {
+  address: string;
+  onChange: (address: string) => void;
+  isSending: boolean;
+  onSending: (isSending: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const [failure, setFailure] = useState<string | null>(null);
+  const isPhoneApp = Platform.OS !== 'web';
+
+  async function attach() {
+    setFailure(null);
+    onSending(true);
+    try {
+      const sent = await pickAndUploadJournalPhoto();
+      if (sent) onChange(sent);
+    } catch (error) {
+      setFailure((error as Error).message);
+    } finally {
+      onSending(false);
+    }
+  }
+
+  return (
+    <View style={{ marginBottom: 14 }}>
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink[700], marginBottom: 6 }}>
-        Photo du jour
+        {t('journal.photo')}
       </Text>
-      {photoUrl ? (
-        <View style={{ marginBottom: 14 }}>
+      {address ? (
+        <>
           <Image
-            source={{ uri: photoUrl }}
-            style={{ width: '100%', height: 160, borderRadius: radius.md, backgroundColor: colors.paper[100] }}
+            source={{ uri: address }}
+            style={{
+              width: '100%',
+              height: 160,
+              borderRadius: radius.md,
+              backgroundColor: colors.paper[100],
+            }}
             resizeMode="cover"
           />
-          <Pressable onPress={() => setPhotoUrl('')} accessibilityRole="button" accessibilityLabel="Retirer la photo" style={{ marginTop: 6 }}>
-            <Text style={{ color: colors.status.danger500, fontWeight: '600', fontSize: 13 }}>Retirer la photo</Text>
+          <Pressable
+            onPress={() => onChange('')}
+            accessibilityRole="button"
+            accessibilityLabel={t('journal.removePhoto')}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={{ color: colors.danger, fontWeight: '600', fontSize: 13 }}>
+              {t('journal.removePhoto')}
+            </Text>
           </Pressable>
-        </View>
+        </>
       ) : (
         <Pressable
-          onPress={attachPhoto}
-          disabled={uploading || Platform.OS !== 'web'}
+          onPress={() => void attach()}
+          disabled={isSending || isPhoneApp}
           accessibilityRole="button"
-          accessibilityLabel="Ajouter une photo"
+          accessibilityLabel={t('journal.addPhoto')}
           style={{
-            paddingVertical: 12,
+            minHeight: 44,
+            justifyContent: 'center',
             borderRadius: radius.md,
             borderWidth: 1,
             borderStyle: 'dashed',
-            borderColor: colors.ink[300],
+            borderColor: colors.outline,
             alignItems: 'center',
-            marginBottom: 6,
-            opacity: Platform.OS !== 'web' ? 0.5 : 1,
+            opacity: isPhoneApp ? 0.5 : 1,
           }}
         >
           <Text style={{ fontSize: 13, color: colors.ink[500], fontWeight: '600' }}>
-            {uploading ? 'Envoi…' : Platform.OS === 'web' ? '📷 Prendre / choisir une photo' : 'Disponible sur le web'}
+            {isSending
+              ? t('common.sending')
+              : isPhoneApp
+                ? t('common.onWebsite')
+                : `📷 ${t('journal.choosePhoto')}`}
           </Text>
         </Pressable>
       )}
-      {uploadErr ? (
-        <Text style={{ fontSize: 12, color: colors.status.danger500, marginBottom: 8 }}>{uploadErr}</Text>
-      ) : null}
-
-      {mutation.error ? (
-        <Text style={{ fontSize: 13, color: colors.status.danger500 }}>
-          Erreur : {(mutation.error as Error).message}
-        </Text>
-      ) : null}
-    </FormSheet>
+      <ErrorText text={failure} />
+    </View>
   );
 }

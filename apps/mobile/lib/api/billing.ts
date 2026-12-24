@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import i18n from '@/lib/i18n';
 import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
 
 /**
  * Lot 6 — Finances (admin). Factures & paiements.
@@ -76,6 +78,7 @@ export function useBillingStats() {
   return useQuery({
     queryKey: BILLING_KEYS.stats,
     queryFn: () => fetchApi<BillingStats>('/api/billing/stats'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
@@ -83,6 +86,7 @@ export function useInvoices() {
   return useQuery({
     queryKey: BILLING_KEYS.invoices,
     queryFn: () => fetchApi<ListInvoicesResponse>('/api/billing/invoices'),
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
@@ -100,18 +104,6 @@ export function recordPayment(invoiceId: string, input: RecordPaymentInput): Pro
   });
 }
 
-const STATUS_LABEL: Record<InvoiceStatus, string> = {
-  PENDING: 'En attente',
-  PARTIAL: 'Partiel',
-  PAID: 'Payée',
-  OVERDUE: 'En retard',
-  CANCELLED: 'Annulée',
-};
-
-export function statusLabel(s: InvoiceStatus): string {
-  return STATUS_LABEL[s] ?? s;
-}
-
-export function formatAmount(amount: number, currency = 'TND'): string {
-  return `${amount.toFixed(3)} ${currency}`;
+export function statusLabel(status: InvoiceStatus): string {
+  return i18n.t(`payments.status.${status}`);
 }

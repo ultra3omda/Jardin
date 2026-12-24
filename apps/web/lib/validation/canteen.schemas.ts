@@ -2,12 +2,16 @@ import { z } from 'zod';
 
 export const REGIMES = ['STANDARD', 'VEGETARIAN', 'HALAL', 'NO_PORK', 'OTHER'] as const;
 
+/** The most dishes the API accepts on one menu. */
+const MAX_DISHES = 20;
+
 export const canteenMenuSchema = z.object({
   date: z.string().min(1, 'Date requise'),
   starter: z.string().max(200).optional(),
   main: z.string().max(200).optional(),
   dessert: z.string().max(200).optional(),
   vegetarian: z.string().max(200).optional(),
+  dishIds: z.array(z.string()).max(MAX_DISHES, `${MAX_DISHES} plats au maximum`),
 });
 export type CanteenMenuValues = z.infer<typeof canteenMenuSchema>;
 

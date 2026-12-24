@@ -1,10 +1,13 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { AttendanceStatus, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { ActivitiesService } from './activities.service';
+import type { ActivityReportNoticesService } from './activity-report-notices.service';
+import { ParticipationsService } from './participations.service';
 
 const admin: AuthenticatedUser = {
   id: 'u1',
@@ -13,62 +16,95 @@ const admin: AuthenticatedUser = {
   role: UserRole.SCHOOL_ADMIN,
 };
 
+const PAINTING = { id: 'a1', tenantId: 't1', name: 'Peinture', classId: 'c1', class: null };
+
 function makePrisma() {
   return {
-    activity: {
-      create: vi.fn(),
-      findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(0),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-    },
+    activity: { findFirst: vi.fn().mockResolvedValue({ ...PAINTING, report: null }) },
     activityParticipation: {
-      create: vi.fn(),
-      upsert: vi.fn().mockResolvedValue({}),
+      createMany: vi.fn(({ data }: { data: object[] }) => Promise.resolve({ count: data.length })),
       findMany: vi.fn().mockResolvedValue([]),
-      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
-    student: { findFirst: vi.fn().mockResolvedValue({ id: 's1', firstName: 'A', lastName: 'B' }) },
-    class: { findFirst: vi.fn().mockResolvedValue({ id: 'c1' }) },
-    attendance: { findMany: vi.fn().mockResolvedValue([{ studentId: 's1' }, { studentId: 's2' }]) },
-    parentStudent: { findMany: vi.fn().mockResolvedValue([]) },
+    student: { findFirst: vi.fn().mockResolvedValue({ firstName: 'Lina', lastName: 'Ayari' }) },
+    attendance: { findMany: vi.fn().mockResolvedValue([]) },
+    auditLog: { create: vi.fn() },
   };
 }
 
-describe('ActivitiesService', () => {
+const onRollCall = (studentId: string, status: AttendanceStatus) => ({
+  studentId,
+  status,
+  student: { deletedAt: null },
+});
+
+describe('Activities', () => {
   let prisma: ReturnType<typeof makePrisma>;
-  let service: ActivitiesService;
+  let notices: { schedule: ReturnType<typeof vi.fn> };
+  let activities: ActivitiesService;
+  let participations: ParticipationsService;
+
   beforeEach(() => {
     prisma = makePrisma();
-    service = new ActivitiesService(prisma as unknown as PrismaService);
+    notices = { schedule: vi.fn() };
+    const db = prisma as unknown as PrismaService;
+    const audit = new AuditTrailService(db);
+    activities = new ActivitiesService(db, audit);
+    participations = new ParticipationsService(
+      db,
+      audit,
+      notices as unknown as ActivityReportNoticesService,
+    );
   });
 
-  it('create throws TENANT_REQUIRED without a tenant', async () => {
-    await expect(service.create({ name: 'Chorale' }, { ...admin, tenantId: null }))
-      .rejects.toBeInstanceOf(ForbiddenException);
+  it('belong to a school', async () => {
+    await expect(
+      activities.create({ name: 'Chorale' }, { ...admin, tenantId: null }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('addParticipation throws NotFound when the student is not in the tenant', async () => {
-    prisma.activity.findFirst.mockResolvedValueOnce({ id: 'a1', tenantId: 't1' });
+  it('take no pupil from outside the school', async () => {
     prisma.student.findFirst.mockResolvedValueOnce(null);
-    await expect(service.addParticipation('a1', { studentId: 'x' }, admin))
-      .rejects.toBeInstanceOf(NotFoundException);
+
+    await expect(
+      participations.add('a1', { studentId: 'stranger' }, admin, {}),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('fillFromAttendance upserts a participation for each present student of the class', async () => {
-    prisma.activity.findFirst.mockResolvedValue({ id: 'a1', classId: 'c1' });
-    await service.fillFromAttendance('a1', '2026-06-02', admin);
-    // 2 présents → 2 upserts
-    expect(prisma.activityParticipation.upsert).toHaveBeenCalledTimes(2);
-    const attWhere = prisma.attendance.findMany.mock.calls[0][0].where;
-    expect(attWhere.classId).toBe('c1');
-    expect(attWhere.status).toBe('PRESENT');
+  it('take those who came to class, late or not, and nobody else', async () => {
+    prisma.attendance.findMany.mockResolvedValueOnce([
+      onRollCall('here', AttendanceStatus.PRESENT),
+      onRollCall('late', AttendanceStatus.LATE),
+      onRollCall('sick', AttendanceStatus.ABSENT),
+      onRollCall('excused', AttendanceStatus.EXCUSED),
+    ]);
+
+    const filled = await participations.fillFromAttendance('a1', { date: '2026-10-14' }, admin, {});
+
+    expect(filled).toMatchObject({ present: 1, late: 1, added: 2 });
+    const [{ data }] = prisma.activityParticipation.createMany.mock.calls[0]!;
+    expect(data).toEqual([
+      expect.objectContaining({ studentId: 'here', tenantId: 't1', activityId: 'a1' }),
+      expect.objectContaining({ studentId: 'late', tenantId: 't1', activityId: 'a1' }),
+    ]);
   });
 
-  it('fillFromAttendance rejects an activity without a class', async () => {
-    prisma.activity.findFirst.mockResolvedValueOnce({ id: 'a1', classId: null });
-    await expect(service.fillFromAttendance('a1', undefined, admin)).rejects.toMatchObject({
+  it('cannot be filled without a class', async () => {
+    prisma.activity.findFirst.mockResolvedValueOnce({ ...PAINTING, classId: null, report: null });
+
+    await expect(participations.fillFromAttendance('a1', {}, admin, {})).rejects.toMatchObject({
       response: { code: 'ACTIVITY_HAS_NO_CLASS' },
     });
+  });
+
+  it.each([
+    ['shown', true, 1],
+    ['still hidden', false, 0],
+  ])('announce a report that is %s to those who join', async (_what, visibleToParent, times) => {
+    const report = { title: 'Belle matinée', visibleToParent };
+    prisma.activity.findFirst.mockResolvedValueOnce({ ...PAINTING, report });
+
+    await participations.add('a1', { studentId: 's1' }, admin, {});
+
+    expect(notices.schedule).toHaveBeenCalledTimes(times);
   });
 });

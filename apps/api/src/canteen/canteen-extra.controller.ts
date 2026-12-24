@@ -7,12 +7,16 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import { Roles } from '../auth/decorators/roles.decorator';
 import { DishesService } from './dishes.service';
 import {
+  CanteenStatsQueryDto,
   CreateDishDto,
+  ListReservationsQueryDto,
   ReserveClassDto,
+  ReserveClassResponseDto,
   ReserveDto,
   UpdateDishDto,
   UpdateReservationDto,
 } from './dto/canteen-extra.dto';
+import { CanteenStatsResponseDto, ReservationResponseDto } from './dto/reservation.dto';
 import { ReservationsService } from './reservations.service';
 
 /** G4 — Catalogue de plats + réservation de repas. */
@@ -60,13 +64,12 @@ export class CanteenExtraController {
 
   @Get('reservations')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.PARENT)
+  @ApiOperation({ summary: 'Repas avec régime, allergies et plats du jour à vérifier' })
   listReservations(
     @CurrentUser() u: AuthenticatedUser,
-    @Query('date') date?: string,
-    @Query('classId') classId?: string,
-    @Query('studentId') studentId?: string,
-  ) {
-    return this.reservations.list(u, { date, classId, studentId });
+    @Query() query: ListReservationsQueryDto,
+  ): Promise<ReservationResponseDto[]> {
+    return this.reservations.list(u, query);
   }
 
   @Get('reservations/stats')
@@ -74,22 +77,24 @@ export class CanteenExtraController {
   @ApiOperation({ summary: 'Stats : repas/jour + répartition régimes' })
   stats(
     @CurrentUser() u: AuthenticatedUser,
-    @Query('from') from: string,
-    @Query('to') to: string,
-  ) {
-    return this.reservations.stats(u.tenantId!, from, to);
+    @Query() query: CanteenStatsQueryDto,
+  ): Promise<CanteenStatsResponseDto> {
+    return this.reservations.stats(u.tenantId!, query.from, query.to);
   }
 
   @Post('reservations')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.PARENT)
   reserve(@CurrentUser() u: AuthenticatedUser, @Body() dto: ReserveDto) {
-    return this.reservations.reserve(u, dto.studentId, dto.date);
+    return this.reservations.reserve(u, dto);
   }
 
   @Post('reservations/class')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF)
-  reserveClass(@CurrentUser() u: AuthenticatedUser, @Body() dto: ReserveClassDto) {
-    return this.reservations.reserveClass(u.tenantId!, u.id, dto.classId, dto.date);
+  reserveClass(
+    @CurrentUser() u: AuthenticatedUser,
+    @Body() dto: ReserveClassDto,
+  ): Promise<ReserveClassResponseDto> {
+    return this.reservations.reserveClass(u, dto);
   }
 
   @Patch('reservations/:id')

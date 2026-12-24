@@ -9,6 +9,10 @@ import type {
   RegisterFormValues,
 } from '@/lib/validation/auth.schemas';
 
+import { apiDelete, apiGet, apiPatch, apiPost, apiPostPublic } from './http';
+
+export { ApiError } from './http';
+
 /**
  * The web calls its OWN Next.js Route Handlers (NOT the NestJS API directly),
  * because the Route Handlers proxy auth + manage the httpOnly refresh cookie.
@@ -16,66 +20,10 @@ import type {
 const PROXY_BASE = '/api/auth';
 const USERS_PROXY_BASE = '/api/users';
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code?: string;
-  readonly details?: unknown;
-
-  constructor(status: number, message: string, code?: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
-
-async function parseError(response: Response): Promise<ApiError> {
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    /* response had no JSON body */
-  }
-  const obj = (body ?? {}) as { message?: string; code?: string };
-  return new ApiError(
-    response.status,
-    obj.message ?? `Request failed with status ${response.status}`,
-    obj.code,
-    body,
-  );
-}
-
-async function jsonRequest<T>(
-  path: string,
-  init: RequestInit & { auth?: string },
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Content-Type', 'application/json');
-  if (init.auth) {
-    headers.set('Authorization', `Bearer ${init.auth}`);
-  }
-  const response = await fetch(path, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
-  if (!response.ok) {
-    throw await parseError(response);
-  }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
-}
-
 export async function login(values: LoginFormValues): Promise<AuthSessionResponse> {
   const body: Record<string, unknown> = { ...values };
   if (!body.tenantSlug) delete body.tenantSlug;
-  return jsonRequest<AuthSessionResponse>(`${PROXY_BASE}/login`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return apiPostPublic(`${PROXY_BASE}/login`, body);
 }
 
 // V7 — Demo login (1-click auto-login for showcased personas).
@@ -92,50 +40,33 @@ export type DemoPersona =
   | 'super-admin';
 
 export async function demoLogin(persona: DemoPersona): Promise<AuthSessionResponse> {
-  return jsonRequest<AuthSessionResponse>(`${PROXY_BASE}/demo-login`, {
-    method: 'POST',
-    body: JSON.stringify({ persona }),
-  });
+  return apiPostPublic(`${PROXY_BASE}/demo-login`, { persona });
 }
 
 export async function register(values: RegisterFormValues): Promise<AuthSessionResponse> {
-  return jsonRequest<AuthSessionResponse>(`${PROXY_BASE}/register`, {
-    method: 'POST',
-    body: JSON.stringify(values),
-  });
+  return apiPostPublic(`${PROXY_BASE}/register`, values);
 }
 
 export async function refresh(): Promise<AuthSessionResponse> {
-  return jsonRequest<AuthSessionResponse>(`${PROXY_BASE}/refresh`, {
-    method: 'POST',
-  });
+  // The server has used up the previous cookie by the time it answers: the
+  // browser must receive the next one even if the page is closed meanwhile.
+  return apiPostPublic(`${PROXY_BASE}/refresh`, undefined, { keepalive: true });
 }
 
 export async function logout(): Promise<void> {
-  return jsonRequest<void>(`${PROXY_BASE}/logout`, {
-    method: 'POST',
-  });
+  return apiPostPublic(`${PROXY_BASE}/logout`);
 }
 
 export async function me(accessToken: string): Promise<MeResponse> {
-  return jsonRequest<MeResponse>(`${PROXY_BASE}/me`, {
-    method: 'GET',
-    auth: accessToken,
-  });
+  return apiGet(`${PROXY_BASE}/me`, accessToken);
 }
 
 export async function verifyEmail(token: string): Promise<{ verified: true; userId: string }> {
-  return jsonRequest<{ verified: true; userId: string }>(`${PROXY_BASE}/email/verify`, {
-    method: 'POST',
-    body: JSON.stringify({ token }),
-  });
+  return apiPostPublic(`${PROXY_BASE}/email/verify`, { token });
 }
 
 export async function resendVerificationEmail(accessToken: string): Promise<void> {
-  return jsonRequest<void>(`${PROXY_BASE}/email/resend`, {
-    method: 'POST',
-    auth: accessToken,
-  });
+  return apiPost(`${PROXY_BASE}/email/resend`, accessToken);
 }
 
 export async function forgotPassword(values: ForgotPasswordFormValues): Promise<void> {
@@ -144,52 +75,35 @@ export async function forgotPassword(values: ForgotPasswordFormValues): Promise<
     email: values.email,
     ...(values.tenantSlug && values.tenantSlug.length > 0 ? { tenantSlug: values.tenantSlug } : {}),
   };
-  return jsonRequest<void>(`${PROXY_BASE}/password/forgot`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return apiPostPublic(`${PROXY_BASE}/password/forgot`, payload);
 }
 
 export async function resetPassword(args: {
   token: string;
   newPassword: string;
 }): Promise<{ success: true; userId: string }> {
-  return jsonRequest<{ success: true; userId: string }>(`${PROXY_BASE}/password/reset`, {
-    method: 'POST',
-    body: JSON.stringify(args),
-  });
+  return apiPostPublic(`${PROXY_BASE}/password/reset`, args);
 }
 
 // V1.5 — /api/users/me* endpoints
 // =============================================================================
 
 export async function getProfile(accessToken: string): Promise<MeResponse> {
-  return jsonRequest<MeResponse>(`${USERS_PROXY_BASE}/me`, {
-    method: 'GET',
-    auth: accessToken,
-  });
+  return apiGet(`${USERS_PROXY_BASE}/me`, accessToken);
 }
 
 export async function updateProfile(
   accessToken: string,
   values: { firstName?: string; lastName?: string; locale?: string },
 ): Promise<MeResponse> {
-  return jsonRequest<MeResponse>(`${USERS_PROXY_BASE}/me`, {
-    method: 'PATCH',
-    auth: accessToken,
-    body: JSON.stringify(values),
-  });
+  return apiPatch(`${USERS_PROXY_BASE}/me`, accessToken, values);
 }
 
 export async function changeMyPassword(
   accessToken: string,
   values: { currentPassword: string; newPassword: string },
 ): Promise<void> {
-  return jsonRequest<void>(`${USERS_PROXY_BASE}/me/password`, {
-    method: 'POST',
-    auth: accessToken,
-    body: JSON.stringify(values),
-  });
+  return apiPost(`${USERS_PROXY_BASE}/me/password`, accessToken, values);
 }
 
 export interface SessionListItem {
@@ -201,17 +115,11 @@ export interface SessionListItem {
 }
 
 export async function listSessions(accessToken: string): Promise<SessionListItem[]> {
-  return jsonRequest<SessionListItem[]>(`${USERS_PROXY_BASE}/me/sessions`, {
-    method: 'GET',
-    auth: accessToken,
-  });
+  return apiGet(`${USERS_PROXY_BASE}/me/sessions`, accessToken);
 }
 
 export async function revokeSession(accessToken: string, sessionId: string): Promise<void> {
-  return jsonRequest<void>(`${USERS_PROXY_BASE}/me/sessions/${sessionId}`, {
-    method: 'DELETE',
-    auth: accessToken,
-  });
+  return apiDelete(`${USERS_PROXY_BASE}/me/sessions/${sessionId}`, accessToken);
 }
 
 export interface ExportResultResponse {
@@ -221,17 +129,11 @@ export interface ExportResultResponse {
 }
 
 export async function requestDataExport(accessToken: string): Promise<ExportResultResponse> {
-  return jsonRequest<ExportResultResponse>(`${USERS_PROXY_BASE}/me/export`, {
-    method: 'POST',
-    auth: accessToken,
-  });
+  return apiPost(`${USERS_PROXY_BASE}/me/export`, accessToken);
 }
 
-export async function deleteAccount(accessToken: string): Promise<void> {
-  return jsonRequest<void>(`${USERS_PROXY_BASE}/me`, {
-    method: 'DELETE',
-    auth: accessToken,
-  });
+export async function deleteAccount(accessToken: string, currentPassword: string): Promise<void> {
+  return apiPost(`${USERS_PROXY_BASE}/me/delete`, accessToken, { currentPassword });
 }
 
 // ============================================================================
@@ -248,27 +150,14 @@ export interface NotificationPreferences {
 export async function getNotificationPreferences(
   accessToken: string,
 ): Promise<NotificationPreferences> {
-  return jsonRequest<NotificationPreferences>(
-    `${USERS_PROXY_BASE}/me/notification-preferences`,
-    {
-      method: 'GET',
-      auth: accessToken,
-    },
-  );
+  return apiGet(`${USERS_PROXY_BASE}/me/notification-preferences`, accessToken);
 }
 
 export async function updateNotificationPreferences(
   accessToken: string,
   values: { pushEnabled?: boolean; emailNotificationsEnabled?: boolean },
 ): Promise<NotificationPreferences> {
-  return jsonRequest<NotificationPreferences>(
-    `${USERS_PROXY_BASE}/me/notification-preferences`,
-    {
-      method: 'PATCH',
-      auth: accessToken,
-      body: JSON.stringify(values),
-    },
-  );
+  return apiPatch(`${USERS_PROXY_BASE}/me/notification-preferences`, accessToken, values);
 }
 
 // ============================================================================
@@ -278,28 +167,18 @@ export async function updateNotificationPreferences(
 const ADMIN_PROXY_BASE = '/api/admin';
 
 export async function getBranding(accessToken: string): Promise<TenantBrand> {
-  return jsonRequest<TenantBrand>(`${ADMIN_PROXY_BASE}/tenant/branding`, {
-    method: 'GET',
-    auth: accessToken,
-  });
+  return apiGet(`${ADMIN_PROXY_BASE}/tenant/branding`, accessToken);
 }
 
 export async function updateBranding(
   accessToken: string,
   patch: Partial<TenantBrand>,
 ): Promise<TenantBrand> {
-  return jsonRequest<TenantBrand>(`${ADMIN_PROXY_BASE}/tenant/branding`, {
-    method: 'PATCH',
-    auth: accessToken,
-    body: JSON.stringify(patch),
-  });
+  return apiPatch(`${ADMIN_PROXY_BASE}/tenant/branding`, accessToken, patch);
 }
 
 export async function resetBranding(accessToken: string): Promise<TenantBrand> {
-  return jsonRequest<TenantBrand>(`${ADMIN_PROXY_BASE}/tenant/branding`, {
-    method: 'DELETE',
-    auth: accessToken,
-  });
+  return apiDelete(`${ADMIN_PROXY_BASE}/tenant/branding`, accessToken);
 }
 
 export async function getBrandingUploadUrl(
@@ -307,12 +186,5 @@ export async function getBrandingUploadUrl(
   kind: 'logo' | 'favicon',
   contentType: string,
 ): Promise<{ uploadUrl: string; finalUrl: string }> {
-  return jsonRequest<{ uploadUrl: string; finalUrl: string }>(
-    `${ADMIN_PROXY_BASE}/tenant/branding/upload-url`,
-    {
-      method: 'POST',
-      auth: accessToken,
-      body: JSON.stringify({ kind, contentType }),
-    },
-  );
+  return apiPost(`${ADMIN_PROXY_BASE}/tenant/branding/upload-url`, accessToken, { kind, contentType });
 }

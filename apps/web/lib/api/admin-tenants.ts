@@ -4,9 +4,14 @@ import type { TenantBrand } from '@ecole-saas/shared';
 
 import type { CreateTenantFormValues } from '@/lib/validation/tenant.schemas';
 
+import { apiGet, apiPost } from './http';
+
 const ADMIN_BASE = '/api/admin';
 
 export type DomainProvisioningStatus = 'PROVISIONING' | 'ACTIVE' | 'FAILED' | 'NONE';
+
+/** What became of the last invitation to direct a school; null when there is none. */
+export type InviteStatus = 'pending' | 'consumed' | 'expired' | null;
 
 export interface TenantSummary {
   id: string;
@@ -17,8 +22,13 @@ export interface TenantSummary {
   brand: TenantBrand | null;
   createdAt: string;
   usersCount: number;
+  /** Somebody already uses Klasso at the head of the school. */
   adminOnboarded: boolean;
-  inviteStatus: 'pending' | 'consumed' | 'expired' | null;
+  inviteStatus: InviteStatus;
+  /** The address of the last invitation, or of the account prepared for the director. */
+  invitedEmail: string | null;
+  /** Whether the platform can create an address of its own for a school. */
+  isDomainAutomated: boolean;
   /** Custom domain assigned to this tenant, if any. */
   customDomain: string | null;
   /** Current provisioning status of the custom domain. Defaults to 'NONE'. */
@@ -35,6 +45,13 @@ export interface InviteSummary {
   expiresAt: string;
 }
 
+/** An invitation that was sent again, or to another director. */
+export interface SentInvite extends InviteSummary {
+  invitedEmail: string;
+  /** False when the e-mail did not leave: the link is to be passed on by hand. */
+  emailSent: boolean;
+}
+
 export interface CreateTenantResponse {
   tenant: TenantSummary;
   /**
@@ -48,45 +65,15 @@ export interface CreateTenantResponse {
   domainStatus: DomainProvisioningStatus;
 }
 
-export class AdminApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-    public readonly code?: string,
-  ) {
-    super(message);
-  }
-}
-
-async function jsonRequest<T>(
-  path: string,
-  init: RequestInit & { auth: string },
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${init.auth}`);
-  if (init.method && !['GET', 'DELETE'].includes(init.method)) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const response = await fetch(path, { ...init, headers });
-  if (!response.ok) {
-    let body: { message?: string; code?: string } = {};
-    try { body = await response.json(); } catch { /* noop */ }
-    throw new AdminApiError(
-      response.status,
-      body.message ?? `Request failed with ${response.status}`,
-      body.code,
-    );
-  }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
-}
+/** The shared error, under the name the screens of this module know. */
+export { ApiError as AdminApiError } from './http';
 
 export async function listTenants(token: string): Promise<TenantSummary[]> {
-  return jsonRequest(`${ADMIN_BASE}/tenants`, { method: 'GET', auth: token });
+  return apiGet(`${ADMIN_BASE}/tenants`, token);
 }
 
 export async function getTenant(token: string, id: string): Promise<TenantSummary> {
-  return jsonRequest(`${ADMIN_BASE}/tenants/${id}`, { method: 'GET', auth: token });
+  return apiGet(`${ADMIN_BASE}/tenants/${id}`, token);
 }
 
 export async function createTenant(
@@ -95,26 +82,26 @@ export async function createTenant(
 ): Promise<CreateTenantResponse> {
   const payload: Record<string, unknown> = { ...values };
   if (!payload.primaryColor) delete payload.primaryColor;
-  return jsonRequest(`${ADMIN_BASE}/tenants`, {
-    method: 'POST',
-    auth: token,
-    body: JSON.stringify(payload),
-  });
+  return apiPost(`${ADMIN_BASE}/tenants`, token, payload);
 }
 
-export async function resendInvite(token: string, id: string): Promise<InviteSummary> {
-  return jsonRequest(`${ADMIN_BASE}/tenants/${id}/resend-invite`, {
-    method: 'POST',
-    auth: token,
-  });
+/** Replaces the invitation of a school nobody directs yet. A corrected address is remembered. */
+export async function resendInvite(token: string, id: string, email: string): Promise<SentInvite> {
+  return apiPost(`${ADMIN_BASE}/tenants/${id}/resend-invite`, token, { email });
+}
+
+/** Invites one more director to a school that is in use. */
+export async function inviteDirector(
+  token: string,
+  id: string,
+  email: string,
+): Promise<SentInvite> {
+  return apiPost(`${ADMIN_BASE}/tenants/${id}/director-invitations`, token, { email });
 }
 
 /** Retry domain provisioning for a tenant. Returns the updated domain status. */
 export async function retryTenantDomain(token: string, id: string): Promise<RetryDomainResponse> {
-  return jsonRequest(`${ADMIN_BASE}/tenants/${id}/domain/retry`, {
-    method: 'POST',
-    auth: token,
-  });
+  return apiPost(`${ADMIN_BASE}/tenants/${id}/domain/retry`, token);
 }
 
 export type PersonaRole = 'TEACHER' | 'PARENT' | 'STAFF';
@@ -129,8 +116,6 @@ export interface PersonaInput {
 export interface SeededPersona {
   email: string;
   role: PersonaRole;
-  inviteUrl: string;
-  inviteExpiresAt: string;
 }
 
 export interface SeedPersonasResponse {
@@ -138,15 +123,11 @@ export interface SeedPersonasResponse {
   skipped: string[];
 }
 
-/** Seed initial teacher/parent/staff accounts (+ invites) for a freshly created tenant. */
+/** Opens the first accounts of a school. Each person receives a link to choose a password. */
 export async function seedTenantPersonas(
   token: string,
   tenantId: string,
   personas: PersonaInput[],
 ): Promise<SeedPersonasResponse> {
-  return jsonRequest(`${ADMIN_BASE}/tenants/${tenantId}/personas`, {
-    method: 'POST',
-    auth: token,
-    body: JSON.stringify({ personas }),
-  });
+  return apiPost(`${ADMIN_BASE}/tenants/${tenantId}/personas`, token, { personas });
 }

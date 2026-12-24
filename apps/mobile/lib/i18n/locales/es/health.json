@@ -1,0 +1,28 @@
+{
+  "recordCount": "{{count}} ficha",
+  "recordCount_plural": "{{count}} fichas",
+  "record": "Ficha de salud",
+  "recordOf": "Ficha de salud de {{name}}",
+  "theRecordOf": "la ficha de {{name}}",
+  "new": "Nueva ficha",
+  "none": "No hay fichas",
+  "addFirst": "Añade una ficha de salud con «Nueva ficha».",
+  "notLoaded": "No se han podido cargar las fichas de salud.",
+  "sensitive": "Datos sensibles: cada alta, cambio o eliminación queda registrado.",
+  "removeQuestion": "¿Eliminar la ficha de {{name}}?",
+  "removeText": "Sus alergias, tratamientos y contactos de emergencia dejarán de ser visibles para la enfermería y para el comedor. Habrá que volver a escribirlos.",
+  "readByKitchen": "El comedor lo ve con cada comida de este alumno.",
+  "fields": {
+    "bloodType": "Grupo sanguíneo",
+    "allergies": "Alergias",
+    "dietaryRestrictions": "Restricciones alimentarias",
+    "chronicConditions": "Enfermedades crónicas",
+    "medications": "Tratamientos",
+    "emergencyContactName": "Contacto de emergencia",
+    "emergencyContactPhone": "Teléfono de emergencia",
+    "doctorName": "Médico de cabecera",
+    "doctorPhone": "Teléfono del médico",
+    "notes": "Notas"
+  },
+  "emergency": "Emergencia"
+}

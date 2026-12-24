@@ -12,13 +12,16 @@ export interface TimeSlot {
   periodEnd: string;
   subject: string;
   room?: string | null;
+  /** Nobody yet: `null`. The direction also sees those whose account is closed. */
+  teacher?: { id: string; firstName: string; lastName: string; isActive: boolean } | null;
 }
 
 export interface ClassSummary {
   id: string;
   name: string;
   level: string;
-  schoolYear?: string;
+  /** `2026-2027`: the same class names come back every year. */
+  schoolYear: string;
   studentCount?: number;
   subject?: string;
 }
@@ -126,15 +129,14 @@ export function deleteClass(id: string): Promise<void> {
   return fetchApi<void>(`/api/classes/${id}`, { method: 'DELETE' });
 }
 
+/** Without a subject, the teacher has the whole class. */
 export function assignClassTeacher(
   classId: string,
-  teacherUserId: string,
-  subject: string,
-  isMainTeacher = false,
+  assignment: { teacherUserId: string; subject?: string },
 ): Promise<unknown> {
   return fetchApi<unknown>(`/api/classes/${classId}/teachers`, {
     method: 'POST',
-    body: JSON.stringify({ teacherUserId, subject, isMainTeacher }),
+    body: JSON.stringify({ ...assignment, isMainTeacher: false }),
   });
 }
 
@@ -146,7 +148,10 @@ export interface CreateTimeSlotInput {
   periodStart: string;
   periodEnd: string;
   subject: string;
+  teacherUserId?: string;
   room?: string;
+  /** The room is taken at that hour, and the direction wants it shared. */
+  allowRoomConflict?: boolean;
 }
 
 export function createTimeSlot(classId: string, input: CreateTimeSlotInput): Promise<TimeSlot> {

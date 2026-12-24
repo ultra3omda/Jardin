@@ -1,0 +1,4 @@
+{
+  "actionCount": "{count, plural, one {{count} action} other {{count} actions}}",
+  "eventCount": "{count, plural, one {{count} événement} other {{count} événements}}"
+}

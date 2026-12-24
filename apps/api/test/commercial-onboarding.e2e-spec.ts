@@ -24,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { ResendService } from '../src/common/email/resend.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
+import { R2Service } from '../src/common/r2/r2.service';
 
 const SUPER_EMAIL = 'gtm-super@gtm-test.fr';
 const SUPER_PASSWORD = 'SuperGtmPassword1234!';
@@ -113,7 +114,13 @@ describe('Commercial pipeline + onboarding (e2e)', () => {
   });
 
   it('a SCHOOL_ADMIN-bound register attaches to the existing org and stays PENDING', async () => {
-    // Commercial creates the signed organization (fake contract fileKey).
+    // Commercial sends the signed contract, then creates the organization.
+    vi.spyOn(app.get(R2Service), 'signedPutUrl').mockResolvedValueOnce('https://storage.test/put');
+    const upload = await request(app.getHttpServer())
+      .post('/api/commercial/contracts/upload-url')
+      .set('Authorization', `Bearer ${commercialToken}`)
+      .send({ fileName: 'contrat.pdf', contentType: 'application/pdf' })
+      .expect(201);
     const orgRes = await request(app.getHttpServer())
       .post('/api/commercial/organizations')
       .set('Authorization', `Bearer ${commercialToken}`)
@@ -126,7 +133,7 @@ describe('Commercial pipeline + onboarding (e2e)', () => {
         adminLastName: 'Directrice',
         contract: {
           reference: 'KL-GTM-1',
-          fileKey: 'contracts/gtm-test.pdf',
+          fileKey: upload.body.fileKey,
           fileName: 'contrat.pdf',
           signedAt: '2026-05-20',
           startDate: '2026-06-01',

@@ -1,0 +1,9 @@
+{
+  "title": "Boletines oficiales (PDF)",
+  "none": "Aún no hay ninguno. Cada boletín aparece aquí en cuanto el centro lo emite.",
+  "notLoaded": "No se han podido cargar los boletines.",
+  "loading": "Cargando los boletines",
+  "downloadOf": "Descargar el boletín {{term}} de {{name}}",
+  "onTheSite": "{{card}}: para descargar en app.klasso.tn",
+  "forStaff": "El boletín oficial se genera en el sitio web, en el espacio de la dirección. Las notas de cada evaluación están en la pestaña Pedagogía."
+}

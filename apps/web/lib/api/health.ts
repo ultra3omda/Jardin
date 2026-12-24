@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api/http';
+import { pagePath, type PageRequest } from '@/lib/api/list-page';
 
 export type InfirmaryOutcome = 'RETURNED_TO_CLASS' | 'SENT_HOME' | 'REFERRED' | 'EMERGENCY';
 
@@ -41,8 +42,8 @@ export interface CreateHealthRecordInput {
 export type UpdateHealthRecordInput = Omit<Partial<CreateHealthRecordInput>, 'studentId'>;
 
 const RECORDS = '/api/health-records';
-export const listHealthRecords = (token: string) =>
-  apiGet<ListHealthRecordsResponse>(RECORDS, token);
+export const listHealthRecords = (token: string, request: PageRequest) =>
+  apiGet<ListHealthRecordsResponse>(pagePath(RECORDS, request), token);
 export const createHealthRecord = (token: string, input: CreateHealthRecordInput) =>
   apiPost<HealthRecord>(RECORDS, token, input);
 export const updateHealthRecord = (token: string, id: string, input: UpdateHealthRecordInput) =>
@@ -73,14 +74,15 @@ export interface CreateInfirmaryVisitInput {
   visitedAt: string;
   reason: string;
   treatment?: string;
-  temperature?: number;
+  /** `null` removes it. */
+  temperature?: number | null;
   outcome?: InfirmaryOutcome;
 }
 export type UpdateInfirmaryVisitInput = Omit<Partial<CreateInfirmaryVisitInput>, 'studentId'>;
 
 const VISITS = '/api/infirmary-visits';
-export const listInfirmaryVisits = (token: string) =>
-  apiGet<ListInfirmaryVisitsResponse>(VISITS, token);
+export const listInfirmaryVisits = (token: string, request: PageRequest) =>
+  apiGet<ListInfirmaryVisitsResponse>(pagePath(VISITS, request), token);
 export const createInfirmaryVisit = (token: string, input: CreateInfirmaryVisitInput) =>
   apiPost<InfirmaryVisit>(VISITS, token, input);
 export const updateInfirmaryVisit = (token: string, id: string, input: UpdateInfirmaryVisitInput) =>
@@ -109,14 +111,15 @@ export interface CreateVaccinationInput {
   studentId: string;
   vaccineName: string;
   administeredAt: string;
-  nextDueAt?: string;
+  /** `null` removes it. */
+  nextDueAt?: string | null;
   notes?: string;
 }
 export type UpdateVaccinationInput = Omit<Partial<CreateVaccinationInput>, 'studentId'>;
 
 const VACCINATIONS = '/api/vaccinations';
-export const listVaccinations = (token: string) =>
-  apiGet<ListVaccinationsResponse>(VACCINATIONS, token);
+export const listVaccinations = (token: string, request: PageRequest) =>
+  apiGet<ListVaccinationsResponse>(pagePath(VACCINATIONS, request), token);
 export const createVaccination = (token: string, input: CreateVaccinationInput) =>
   apiPost<Vaccination>(VACCINATIONS, token, input);
 export const updateVaccination = (token: string, id: string, input: UpdateVaccinationInput) =>

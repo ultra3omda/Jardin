@@ -1,5 +1,7 @@
-import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
+
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 interface TableSkeletonProps {
   /** Number of placeholder rows (default: 5) */
@@ -19,10 +21,11 @@ const BAR_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-1/3'];
  * {isLoading && <TableSkeleton rows={8} cols={5} />}
  */
 export function TableSkeleton({ rows = 5, cols = 4, className }: TableSkeletonProps) {
+  const t = useTranslations('common');
   return (
     <div
       className={cn('w-full space-y-2', className)}
-      aria-label="Chargement des données"
+      aria-label={t('loadingData')}
       aria-busy="true"
       role="status"
     >

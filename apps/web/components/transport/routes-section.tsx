@@ -6,24 +6,28 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { CrudModal } from '@/components/crud/crud-modal';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { BusRouteForm } from '@/components/crud/bus-route-form';
+import { AddStopDialog } from '@/components/transport/add-stop-dialog';
 import {
   listBusRoutes,
   createBusRoute,
   updateBusRoute,
   deleteBusRoute,
-  addBusStop,
   removeBusStop,
+  ROUTES_KEY,
   type BusRoute,
+  type BusStop,
   type RouteStatus,
 } from '@/lib/api/transport';
 import type { BusRouteValues } from '@/lib/validation/transport.schemas';
 
-const ROUTES_KEY = ['bus-routes', 'list'] as const;
+/** The pupils and their stops, on the other tab. */
+const ASSIGNMENTS_KEY = ['transport-assignments', 'list'] as const;
 
 const STATUS_CONFIG: Record<RouteStatus, { label: string; color: string }> = {
   ACTIVE: { label: 'Active', color: 'bg-green-100 text-green-800' },
@@ -43,6 +47,14 @@ function toFormValues(route: BusRoute): Partial<BusRouteValues> {
   };
 }
 
+function lostSeats(route: BusRoute): string {
+  const count = route.assignmentCount;
+  if (count === 0) return "Aucun élève n'y est affecté. Ses arrêts seront supprimés avec elle.";
+  return count === 1
+    ? "1 élève est affecté à cette ligne et n'y aura plus de place."
+    : `${count} élèves sont affectés à cette ligne et n'y auront plus de place.`;
+}
+
 export function RoutesSection({ canManage }: { canManage: boolean }) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
@@ -53,13 +65,12 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<BusRoute | null>(null);
+  const [deleting, setDeleting] = useState<BusRoute | null>(null);
+  const [removingStop, setRemovingStop] = useState<{ route: BusRoute; stop: BusStop } | null>(null);
   const [addStopFor, setAddStopFor] = useState<BusRoute | null>(null);
-  const [stopName, setStopName] = useState('');
-  const [stopTime, setStopTime] = useState('');
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: BusRouteValues) =>
@@ -72,57 +83,22 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
       setCreateOpen(false);
       toast.success('Ligne créée.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
     mutationFn: (vars: { id: string; values: BusRouteValues }) =>
       updateBusRoute(requireToken(accessToken), vars.id, {
         ...vars.values,
-        returnTime: vars.values.returnTime || undefined,
+        returnTime: vars.values.returnTime || null,
+        capacity: vars.values.capacity ?? null,
       }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
       toast.success('Ligne mise à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteBusRoute(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Ligne supprimée.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
-  });
-
-  const addStopMut = useMutation({
-    mutationFn: (vars: { routeId: string; name: string; order: number; pickupTime?: string }) =>
-      addBusStop(requireToken(accessToken), vars.routeId, {
-        name: vars.name,
-        order: vars.order,
-        pickupTime: vars.pickupTime || undefined,
-      }),
-    onSuccess: () => {
-      invalidate();
-      setAddStopFor(null);
-      setStopName('');
-      setStopTime('');
-      toast.success('Arrêt ajouté.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Ajout impossible.')),
-  });
-
-  const removeStopMut = useMutation({
-    mutationFn: (vars: { routeId: string; stopId: string }) =>
-      removeBusStop(requireToken(accessToken), vars.routeId, vars.stopId),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Arrêt supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
@@ -191,8 +167,8 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
                           <button
                             type="button"
                             aria-label={`Supprimer l'arrêt ${stop.name}`}
-                            className="ml-0.5 text-slate-400 hover:text-red-600"
-                            onClick={() => removeStopMut.mutate({ routeId: route.id, stopId: stop.id })}
+                            className="ms-0.5 text-slate-400 hover:text-red-600"
+                            onClick={() => setRemovingStop({ route, stop })}
                           >
                             ×
                           </button>
@@ -209,12 +185,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
                     <Button variant="outline" size="sm" onClick={() => setEditing(route)}>
                       Modifier
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => deleteMut.mutate(route.id)}
-                      disabled={deleteMut.isPending}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setDeleting(route)}>
                       Supprimer
                     </Button>
                   </div>
@@ -247,38 +218,29 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         )}
       </CrudModal>
 
-      <CrudModal open={!!addStopFor} title="Ajouter un arrêt" onClose={() => setAddStopFor(null)}>
-        {addStopFor && (
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium">Nom de l&apos;arrêt</label>
-              <Input value={stopName} onChange={(e) => setStopName(e.target.value)} placeholder="Ariana Centre" />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">Heure de passage (optionnel)</label>
-              <Input type="time" value={stopTime} onChange={(e) => setStopTime(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setAddStopFor(null)} disabled={addStopMut.isPending}>
-                Annuler
-              </Button>
-              <Button
-                disabled={addStopMut.isPending || stopName.trim() === ''}
-                onClick={() =>
-                  addStopMut.mutate({
-                    routeId: addStopFor.id,
-                    name: stopName.trim(),
-                    order: addStopFor.stops.length,
-                    pickupTime: stopTime || undefined,
-                  })
-                }
-              >
-                {addStopMut.isPending ? 'En cours…' : 'Ajouter'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </CrudModal>
+      <DeleteDialog
+        item={deleting}
+        title={(route) => `Supprimer « ${route.name} » ?`}
+        consequence={lostSeats}
+        remove={(token, route) => deleteBusRoute(token, route.id)}
+        done="Ligne supprimée."
+        refresh={[ROUTES_KEY, ASSIGNMENTS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
+
+      <DeleteDialog
+        item={removingStop}
+        title={({ stop }) => `Supprimer l'arrêt ${stop.name} ?`}
+        consequence={({ route }) =>
+          `Les élèves de cet arrêt restent sur « ${route.name} », sans arrêt.`
+        }
+        remove={(token, { route, stop }) => removeBusStop(token, route.id, stop.id)}
+        done="Arrêt supprimé."
+        refresh={[ROUTES_KEY, ASSIGNMENTS_KEY]}
+        onClose={() => setRemovingStop(null)}
+      />
+
+      <AddStopDialog route={addStopFor} onClose={() => setAddStopFor(null)} />
     </>
   );
 }

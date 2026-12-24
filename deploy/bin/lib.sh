@@ -25,6 +25,9 @@ readonly EXIT_BUSY=75
 # A dump takes seconds, a deployment a minute or two.
 readonly LOCK_WAIT_SECONDS="${KLASSO_LOCK_WAIT:-300}"
 
+readonly LOGS_TO_KEEP=20
+readonly LOG_POLL_SECONDS=0.2
+
 # Created once when the data disk is mounted. Its absence means the mount point
 # is an empty directory on the system disk: nothing may be written there.
 readonly DISK_SENTINEL='.klasso-disk'
@@ -53,7 +56,7 @@ require_sha() {
 
 require_task() {
   case "${1:-}" in
-    seed-demo | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids) ;;
+    seed-demo | reset-and-seed-demo | reset-super-admin | purge-demo-fixtures | set-tenant-admin | import-educakids | backfill-student-links) ;;
     *) die "$EXIT_USAGE" 'unknown maintenance task' ;;
   esac
 }
@@ -122,6 +125,39 @@ extract_untrusted_archive() { # archive destination
 
   tar -xzf "$archive" -C "$destination" --no-same-owner --no-same-permissions \
     || die "$EXIT_FORBIDDEN" 'archive could not be extracted'
+}
+
+# Creates a log of one environment, prints its path, and removes the oldest ones
+# of the same kind. Only the deployment account can read it: what a command says
+# may quote people's data.
+new_log() { # env kind [label]
+  local dir name stale
+  dir="$(env_dir "$1")/logs"
+  name="$2-$(date -u +%Y%m%dT%H%M%SZ)${3:+-$3}.log"
+  mkdir -p "$dir"
+  (umask 077 && : > "$dir/$name")
+  while IFS= read -r stale; do
+    rm -f "$dir/$stale"
+  done < <(find "$dir" -maxdepth 1 -type f -name "$2-*.log" -printf '%f\n' | sort -r | tail -n "+$((LOGS_TO_KEEP + 1))")
+  printf '%s\n' "$dir/$name"
+}
+
+# Whether this process was started by run_detached.
+is_detached() {
+  [[ "${KLASSO_DETACHED:-}" == '1' ]] || ! command -v setsid > /dev/null 2>&1
+}
+
+# Runs a script again in a session of its own, writing to a log, and follows that
+# log. An operation that must reach its end, or its rollback, does so even if the
+# connection that started it drops half-way: only the process that follows dies.
+run_detached() { # log script args...
+  local log_file="$1" worker code=0
+  shift
+  KLASSO_DETACHED=1 setsid bash "$@" > "$log_file" 2>&1 < /dev/null &
+  worker=$!
+  tail --pid="$worker" --sleep-interval="$LOG_POLL_SECONDS" -n +1 -f "$log_file" || true
+  wait "$worker" || code=$?
+  exit "$code"
 }
 
 # Takes an exclusive lock for one environment, held until the script exits or

@@ -3,7 +3,7 @@
 # changes: an address that no longer answers, a disk filling up, a missing
 # backup, a certificate that is not being renewed. Run by klasso-watch.timer.
 #
-#   watch.sh
+#   watch.sh          by hand: sudo systemctl start klasso-watch.service
 #
 # It runs on the server it watches, so it cannot report the server itself being
 # down: that takes an outside service, see docs/deploy/vps.md, "Surveillance".
@@ -22,7 +22,7 @@ readonly ADDRESSES=(
 readonly HOSTS=(klasso.tn www.klasso.tn api.klasso.tn app.klasso.tn)
 readonly ATTEMPTS="${KLASSO_WATCH_ATTEMPTS:-3}"
 readonly DELAY_SECONDS="${KLASSO_WATCH_DELAY:-10}"
-readonly ANSWER_TIMEOUT_SECONDS=10
+readonly ANSWER_TIMEOUT_SECONDS="${KLASSO_WATCH_TIMEOUT:-10}"
 readonly MIN_FREE_GB="${KLASSO_WATCH_MIN_FREE_GB:-5}"
 # One missed daily run, plus its random delay.
 readonly MAX_BACKUP_AGE_MINUTES=$((30 * 60))
@@ -39,7 +39,8 @@ answers() { # url
 }
 
 is_certificate_lasting() { # host
-  openssl s_client -connect "$1:443" -servername "$1" < /dev/null 2> /dev/null \
+  # openssl waits for ever for a server that accepts and says nothing.
+  timeout "$ANSWER_TIMEOUT_SECONDS" openssl s_client -connect "$1:443" -servername "$1" < /dev/null 2> /dev/null \
     | openssl x509 -noout -checkend "$MIN_CERTIFICATE_SECONDS" > /dev/null 2>&1
 }
 
@@ -70,8 +71,9 @@ list_problems() {
 }
 
 require_disk
-state_file="$KLASSO_ROOT/monitoring/problems"
-mkdir -p "$KLASSO_ROOT/monitoring"
+# Made by systemd for the account of the watch (StateDirectory= of
+# klasso-watch.service). The data disk belongs to root.
+state_file="${STATE_DIRECTORY:-/var/lib/klasso-watch}/problems"
 previous="$(cat "$state_file" 2> /dev/null || true)"
 current="$(list_problems)"
 [[ "$current" != "$previous" ]] || exit 0

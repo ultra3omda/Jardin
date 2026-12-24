@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import {
   employmentContractSchema,
   CONTRACT_TYPES,
@@ -66,7 +67,7 @@ export function EmploymentContractForm({
           control={form.control}
           name="userId"
           render={({ field }) => (
-            <FormItem>
+            <FormItem required={!employeeLocked}>
               <FormLabel>Employé</FormLabel>
               <FormControl>
                 <select className={SELECT_CLASS} disabled={employeeLocked} {...field}>
@@ -135,7 +136,7 @@ export function EmploymentContractForm({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Début</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />
@@ -183,14 +184,14 @@ export function EmploymentContractForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

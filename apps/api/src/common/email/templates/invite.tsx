@@ -14,7 +14,7 @@ export interface InviteEmailProps {
    *  NOTE: invites are minted BEFORE the tenant exists, so this is typically
    *  the DEFAULT_BRAND. Kept for API consistency with other templates. */
   brand?: TenantBrand;
-  /** V1.6 — tenant display name (defaults to "École SaaS"). */
+  /** V1.6 — tenant display name (defaults to "Klasso"). */
   tenantName?: string;
 }
 
@@ -26,7 +26,7 @@ export function InviteEmail({
   tenantName,
 }: InviteEmailProps) {
   const b = brand ?? DEFAULT_BRAND;
-  const name = tenantName ?? 'École SaaS';
+  const name = tenantName ?? 'Klasso';
   return (
     <EmailLayout
       preview={`Vous êtes invité(e) à créer un compte ${name}`}

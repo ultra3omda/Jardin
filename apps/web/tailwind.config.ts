@@ -1,5 +1,22 @@
 import type { Config } from 'tailwindcss';
 
+/** `bg-olive`, `bg-olive/15`: a colour whose variable holds the three numbers of `oklch()`. */
+const oklchVar = (name: string) => `oklch(var(--${name}) / <alpha-value>)`;
+
+/**
+ * `bg-navy-900`, `bg-navy-900/60`: a colour whose variable holds a hex value. Tailwind cannot
+ * make such a value translucent and drops the class without a word, so it is mixed here.
+ */
+function hexVar(name: string): string {
+  const color = ({ opacityValue }: { opacityValue?: string }) => {
+    const opacity = Number(opacityValue);
+    if (Number.isNaN(opacity)) return `var(--${name})`;
+    return `color-mix(in srgb, var(--${name}) ${Math.round(opacity * 100)}%, transparent)`;
+  };
+  // Tailwind accepts functions here; only its type definitions do not know it.
+  return color as unknown as string;
+}
+
 const config: Config = {
   darkMode: ['class'],
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
@@ -56,45 +73,67 @@ const config: Config = {
         },
         // Tunisian Editorial palette (V0.5) — references CSS vars set in globals.css
         paper: {
-          DEFAULT: 'oklch(var(--paper))',
-          alt: 'oklch(var(--paper-2))',
-          edge: 'oklch(var(--paper-edge))',
-          50: 'var(--paper-50)',
-          100: 'var(--paper-100)',
+          DEFAULT: oklchVar('paper'),
+          alt: oklchVar('paper-2'),
+          edge: oklchVar('paper-edge'),
+          50: hexVar('paper-50'),
+          100: hexVar('paper-100'),
         },
         ink: {
-          DEFAULT: 'oklch(var(--ink))',
-          muted: 'oklch(var(--ink-2))',
-          faded: 'oklch(var(--ink-mute))',
-          300: 'var(--ink-300)',
-          500: 'var(--ink-500)',
-          700: 'var(--ink-700)',
-          900: 'var(--ink-900)',
+          DEFAULT: oklchVar('ink'),
+          muted: oklchVar('ink-2'),
+          faded: oklchVar('ink-mute'),
+          // Hints and dates: `--ink-300` itself is too pale to be read (2.6:1).
+          300: 'hsl(var(--muted-foreground))',
+          400: 'hsl(var(--muted-foreground))',
+          500: hexVar('ink-500'),
+          700: hexVar('ink-700'),
+          900: hexVar('ink-900'),
         },
         terracotta: {
-          DEFAULT: 'oklch(var(--terracotta))',
-          dark: 'oklch(var(--terracotta-2))',
+          DEFAULT: oklchVar('terracotta'),
+          dark: oklchVar('terracotta-2'),
         },
-        ochre: 'oklch(var(--ochre))',
-        'teal-deep': 'oklch(var(--teal-deep))',
-        olive: 'oklch(var(--olive))',
-        'rose-dust': 'oklch(var(--rose-dust))',
+        ochre: oklchVar('ochre'),
+        'teal-deep': oklchVar('teal-deep'),
+        olive: oklchVar('olive'),
+        'rose-dust': oklchVar('rose-dust'),
         // V7 design tokens (Klasio-inspired) — references CSS vars set in globals.css
         navy: {
-          500: 'var(--navy-500)',
-          600: 'var(--navy-600)',
-          700: 'var(--navy-700)',
-          800: 'var(--navy-800)',
-          900: 'var(--navy-900)',
+          50: hexVar('navy-50'),
+          300: hexVar('navy-300'),
+          400: hexVar('navy-400'),
+          500: hexVar('navy-500'),
+          600: hexVar('navy-600'),
+          700: hexVar('navy-700'),
+          800: hexVar('navy-800'),
+          900: hexVar('navy-900'),
         },
         ambre: {
-          50: 'var(--ambre-50)',
-          100: 'var(--ambre-100)',
-          500: 'var(--ambre-500)',
-          600: 'var(--ambre-600)',
-          700: 'var(--ambre-700)',
+          50: hexVar('ambre-50'),
+          100: hexVar('ambre-100'),
+          200: hexVar('ambre-200'),
+          300: hexVar('ambre-300'),
+          400: hexVar('ambre-400'),
+          500: hexVar('ambre-500'),
+          600: hexVar('ambre-600'),
+          700: hexVar('ambre-700'),
+          action: hexVar('ambre-action'),
         },
-        surface: 'var(--surface)',
+        surface: hexVar('surface'),
+      },
+      // The bright coral is for decoration (icons, gradients, borders). Behind white text, as a
+      // link or as a focus ring, the same class names give the darker shades that can be read.
+      backgroundColor: {
+        ambre: { 500: hexVar('ambre-action'), 600: hexVar('ambre-700') },
+      },
+      textColor: {
+        primary: { DEFAULT: 'hsl(var(--primary-text))' },
+        ambre: { 600: hexVar('ambre-action') },
+      },
+      ringColor: {
+        ambre: { 400: hexVar('ambre-action') },
+        navy: { 500: 'hsl(var(--ring))' },
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -104,6 +143,8 @@ const config: Config = {
       fontFamily: {
         sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'Georgia', 'serif'],
+        // Without this, `font-serif` is the serif of the visitor's computer.
+        serif: ['var(--font-display)', 'Georgia', 'serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
         'sans-ar': ['var(--font-body-ar)', 'system-ui', 'sans-serif'],
         'display-ar': ['var(--font-display-ar)', 'Amiri', 'serif'],

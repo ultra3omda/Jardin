@@ -1,0 +1,20 @@
+{
+  "title": "Personaliza tu centro",
+  "intro": "Te damos la bienvenida a Klasso. Comprueba el nombre de tu centro: aparece en los boletines, las facturas y los mensajes enviados a las familias.",
+  "name": "Nombre del centro",
+  "nameTooShort": "Indica el nombre del centro, con dos caracteres como mínimo.",
+  "look": "Colores y logotipo",
+  "lookHint": "Opcional: podrás cambiarlos más adelante en los ajustes.",
+  "primaryColor": "Color principal",
+  "secondaryColor": "Color secundario",
+  "colorPicker": "{color}, elegido en una paleta",
+  "invalidColor": "Escribe el color con la forma #1A2B3C, o elígelo en la paleta.",
+  "logo": "Logotipo",
+  "logoHint": "Imagen PNG, JPEG o SVG.",
+  "logoSending": "Enviando el logotipo…",
+  "logoReady": "Logotipo añadido.",
+  "logoLater": "Puedes continuar sin logotipo y añadirlo más adelante.",
+  "submit": "Abrir mi aplicación",
+  "saving": "Guardando…",
+  "loadFailed": "No se ha podido abrir la configuración"
+}

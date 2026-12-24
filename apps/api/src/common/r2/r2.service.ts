@@ -9,6 +9,12 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const SIGNED_URL_DEFAULT_TTL_S = 24 * 60 * 60;
 
+/** The phone app shows these words as they are. */
+const NO_STORAGE = {
+  code: 'R2_NOT_CONFIGURED',
+  message: "L'envoi de fichiers n'est pas disponible pour le moment.",
+};
+
 /**
  * Thin wrapper around the S3-compatible Cloudflare R2 API.
  *
@@ -43,6 +49,9 @@ export class R2Service {
       region: 'auto',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId, secretAccessKey },
+      // By default the SDK puts a checksum in the links given to browsers: the one
+      // of an empty file, since it does not have the real one.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     });
     this.enabled = true;
     this.logger.log(`R2Service: configured for bucket "${this.bucketName}"`);
@@ -58,10 +67,7 @@ export class R2Service {
    */
   async putBuffer(key: string, body: Buffer, contentType: string): Promise<void> {
     if (!this.enabled || !this.client) {
-      throw new ServiceUnavailableException({
-        code: 'R2_NOT_CONFIGURED',
-        message: 'Object storage is not configured.',
-      });
+      throw new ServiceUnavailableException(NO_STORAGE);
     }
     await this.client.send(
       new PutObjectCommand({
@@ -83,10 +89,7 @@ export class R2Service {
     expiresInSeconds: number = SIGNED_URL_DEFAULT_TTL_S,
   ): Promise<string> {
     if (!this.enabled || !this.client) {
-      throw new ServiceUnavailableException({
-        code: 'R2_NOT_CONFIGURED',
-        message: 'Object storage is not configured.',
-      });
+      throw new ServiceUnavailableException(NO_STORAGE);
     }
     return getSignedUrl(
       this.client,
@@ -110,10 +113,7 @@ export class R2Service {
     bucket?: string,
   ): Promise<string> {
     if (!this.enabled || !this.client) {
-      throw new ServiceUnavailableException({
-        code: 'R2_NOT_CONFIGURED',
-        message: 'Object storage is not configured.',
-      });
+      throw new ServiceUnavailableException(NO_STORAGE);
     }
     return getSignedUrl(
       this.client,

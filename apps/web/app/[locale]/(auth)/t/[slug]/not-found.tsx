@@ -11,7 +11,7 @@ export default function TenantAuthNotFound() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>École introuvable</CardTitle>
+        <CardTitle as="h1">École introuvable</CardTitle>
         <CardDescription>
           Le code école de cette URL ne correspond à aucun établissement actif.
         </CardDescription>

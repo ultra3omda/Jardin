@@ -1,133 +1,69 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
-import { Button, ConfirmDialog, EmptyState, ErrorState, Fab, FormField, FormSheet, Picker, Skeleton, colors, radius } from '@klasso/ui-mobile';
+import { Fab } from '@klasso/ui-mobile';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { SearchableList } from '@/components/ui/searchable-list';
 import {
-  DRILL_TYPE_LABELS,
-  DRILL_TYPE_OPTIONS,
   SAFETY_DRILLS_KEY,
-  createSafetyDrill,
   deleteSafetyDrill,
-  listSafetyDrills,
-  type DrillType,
+  useSafetyDrills,
   type SafetyDrill,
 } from '@/lib/api/security';
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const today = () => new Date().toISOString().slice(0, 10);
-const fmt = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('fr-FR');
-};
+import { listOf } from '@/lib/i18n/punctuation';
+import { DrillSheet } from './drill-sheet';
+import { useShownMoment } from './moment-fields';
+import { RegisterCard } from './register-card';
 
 export function DrillsTab() {
-  const qc = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: SAFETY_DRILLS_KEY, queryFn: listSafetyDrills });
-  const [open, setOpen] = useState(false);
-  const [toDelete, setToDelete] = useState<SafetyDrill | null>(null);
-
-  const [type, setType] = useState<DrillType>('FIRE');
-  const [conductedAt, setConductedAt] = useState(today());
-  const [durationMin, setDurationMin] = useState('');
-  const [notes, setNotes] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const items = data?.items ?? [];
-
-  const createM = useMutation({
-    mutationFn: () =>
-      createSafetyDrill({
-        type,
-        conductedAt: new Date(conductedAt).toISOString(),
-        durationMin: durationMin ? parseInt(durationMin, 10) : undefined,
-        notes: notes.trim() || undefined,
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SAFETY_DRILLS_KEY });
-      setOpen(false);
-      setConductedAt(today());
-      setDurationMin('');
-      setNotes('');
-      setErrors({});
-    },
-  });
-  const deleteM = useMutation({
-    mutationFn: (id: string) => deleteSafetyDrill(id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SAFETY_DRILLS_KEY });
-      setToDelete(null);
-    },
-  });
-
-  function submit() {
-    const e: Record<string, string> = {};
-    if (!DATE_RE.test(conductedAt)) e.conductedAt = 'Format AAAA-MM-JJ';
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    createM.mutate();
-  }
+  const { t } = useTranslation();
+  const list = useSafetyDrills();
+  const shown = useShownMoment();
+  const [isAdding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<SafetyDrill | null>(null);
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96 }}>
-        {isLoading ? (
-          <View style={{ gap: 10 }} accessibilityRole="progressbar">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} height={72} radius={radius.lg} />
-            ))}
-          </View>
-        ) : isError ? (
-          <ErrorState
-            message="Impossible de charger les exercices."
-            onRetry={() => {
-              void refetch();
-            }}
-          />
-        ) : items.length === 0 ? (
-          <EmptyState icon="alarm-outline" title="Aucun exercice" description="Enregistrez un exercice avec +." />
-        ) : (
-          items.map((d) => (
-            <View key={d.id} style={{ backgroundColor: colors.white, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.paper[100], padding: 14, marginBottom: 10 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>
-                  {DRILL_TYPE_LABELS[d.type]}
-                </Text>
-                <Pressable onPress={() => setToDelete(d)} hitSlop={6}>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: colors.status.danger500 }}>Suppr.</Text>
-                </Pressable>
-              </View>
-              <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 4 }}>
-                {fmt(d.conductedAt)}
-                {d.durationMin ? ` · ${d.durationMin} min` : ''}
-              </Text>
-              {d.notes ? <Text style={{ fontSize: 13, color: colors.ink[700], marginTop: 4 }}>{d.notes}</Text> : null}
-            </View>
-          ))
-        )}
-      </ScrollView>
-
-      <Fab label="Nouvel exercice" extended onPress={() => setOpen(true)} />
-
-      <FormSheet
-        visible={open}
-        title="Nouvel exercice"
-        onClose={() => setOpen(false)}
-        footer={
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Button label="Annuler" variant="secondary" onPress={() => setOpen(false)} /></View>
-            <View style={{ flex: 1 }}><Button label="Enregistrer" onPress={submit} loading={createM.isPending} /></View>
-          </View>
-        }
-      >
-        <Picker label="Type" required value={type} onChange={(v) => setType(v as DrillType)} options={DRILL_TYPE_OPTIONS} />
-        <FormField label="Date" required value={conductedAt} onChangeText={setConductedAt} error={errors.conductedAt} placeholder="AAAA-MM-JJ" autoCapitalize="none" keyboardType="numbers-and-punctuation" />
-        <FormField label="Durée (min)" value={durationMin} onChangeText={(v) => setDurationMin(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder="Optionnel" />
-        <FormField label="Notes" value={notes} onChangeText={setNotes} placeholder="Optionnel" />
-        {createM.error ? <Text style={{ fontSize: 13, color: colors.status.danger500 }}>Erreur : {(createM.error as Error).message}</Text> : null}
-      </FormSheet>
-
-      <ConfirmDialog visible={!!toDelete} title="Supprimer cet exercice ?" message={toDelete ? DRILL_TYPE_LABELS[toDelete.type] : ''} confirmLabel="Supprimer" destructive loading={deleteM.isPending} onConfirm={() => toDelete && deleteM.mutate(toDelete.id)} onCancel={() => setToDelete(null)} />
+      <SearchableList
+        list={list}
+        counted={(count) => t('security.drillCount', { count })}
+        empty={{
+          icon: 'alarm-outline',
+          title: t('security.noDrill'),
+          description: t('security.addDrill'),
+        }}
+        loadError={t('security.drillsNotLoaded')}
+        renderItem={(drill) => <DrillCard drill={drill} onRemove={() => setRemoving(drill)} />}
+      />
+      <Fab label={t('security.newDrill')} extended onPress={() => setAdding(true)} />
+      {isAdding ? <DrillSheet onClose={() => setAdding(false)} /> : null}
+      {removing ? (
+        <DeleteDialog
+          title={t('security.removeDrill', { type: t(`security.drillTypes.${removing.type}`) })}
+          consequence={t('security.drillLost', { moment: shown(removing.conductedAt) })}
+          remove={() => deleteSafetyDrill(removing.id)}
+          refresh={[SAFETY_DRILLS_KEY]}
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
     </View>
+  );
+}
+
+function DrillCard({ drill, onRemove }: { drill: SafetyDrill; onRemove: () => void }) {
+  const { t } = useTranslation();
+  const shown = useShownMoment();
+  const type = t(`security.drillTypes.${drill.type}`);
+  const moment = shown(drill.conductedAt);
+  const lasted = drill.durationMin && t('security.minutes', { minutes: drill.durationMin });
+  return (
+    <RegisterCard
+      title={type}
+      details={[moment, lasted].filter(Boolean).join(' · ')}
+      text={drill.notes}
+      about={listOf([type, moment])}
+      onRemove={onRemove}
+    />
   );
 }

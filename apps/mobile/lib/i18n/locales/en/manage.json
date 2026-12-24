@@ -1,0 +1,87 @@
+{
+  "title": "Management",
+  "intro": "Run your school from your phone.",
+  "domains": {
+    "scolarite": "Schooling",
+    "pedagogie": "Teaching",
+    "vieEcole": "School life",
+    "finance": "Finance",
+    "rh": "Staff",
+    "communication": "Communication",
+    "parametres": "Settings"
+  },
+  "entries": {
+    "directory": {
+      "title": "Directory",
+      "text": "Teachers, parents, staff"
+    },
+    "classes": {
+      "title": "Classes",
+      "text": "Create a class, assign a teacher"
+    },
+    "subjects": {
+      "title": "Subjects",
+      "text": "The subjects taught"
+    },
+    "observations": {
+      "title": "Observations",
+      "text": "Note a student's progress"
+    },
+    "canteen": {
+      "title": "Canteen",
+      "text": "Today's meals, menus and diets"
+    },
+    "activities": {
+      "title": "Activities",
+      "text": "Workshops, outings, early learning"
+    },
+    "discipline": {
+      "title": "Discipline",
+      "text": "Incidents and sanctions"
+    },
+    "transport": {
+      "title": "Transport",
+      "text": "Bus lines and drivers"
+    },
+    "health": {
+      "title": "Health",
+      "text": "Allergies, medication, emergencies"
+    },
+    "security": {
+      "title": "Safety",
+      "text": "Incidents, visitors, drills"
+    },
+    "finance": {
+      "title": "Finance",
+      "text": "Invoices and payments"
+    },
+    "caisse": {
+      "title": "Cash desk",
+      "text": "Today's cash and closing"
+    },
+    "unpaid": {
+      "title": "Unpaid",
+      "text": "Instalments due and reminders"
+    },
+    "hr": {
+      "title": "Contracts",
+      "text": "Staff contracts"
+    },
+    "appointments": {
+      "title": "Appointments",
+      "text": "Requests from parents, confirmation"
+    },
+    "announcements": {
+      "title": "Announcements",
+      "text": "Write to parents and staff"
+    },
+    "settings": {
+      "title": "Settings",
+      "text": "School and colours"
+    },
+    "imports": {
+      "title": "Imports",
+      "text": "Import data (CSV or Excel)"
+    }
+  }
+}

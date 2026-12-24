@@ -2,29 +2,31 @@ import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 
 import type { UserRole } from '@/lib/auth/types';
+import type fr from '@/lib/i18n/locales/fr';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export interface MobileTab {
   /** Route name relative to `app/(app)/` — must match a .tsx file. */
   name: string;
-  label: string;
+  /** Where its name is, among the texts of the app. */
+  label: `shell.tabs.${keyof (typeof fr)['shell']['tabs']}`;
   /** Ionicons base name (the "-outline" inactive variant). */
   icon: IoniconName;
 }
 
 const T = {
-  dashboard: { name: 'dashboard', label: 'Accueil', icon: 'home-outline' as IoniconName },
-  students: { name: 'students', label: 'Élèves', icon: 'people-outline' as IoniconName },
-  child: { name: 'students', label: 'Mon enfant', icon: 'happy-outline' as IoniconName },
-  classes: { name: 'classes', label: 'Classes', icon: 'school-outline' as IoniconName },
-  pedagogy: { name: 'pedagogy', label: 'Pédagogie', icon: 'book-outline' as IoniconName },
-  life: { name: 'life', label: 'Vie scolaire', icon: 'color-palette-outline' as IoniconName },
-  messages: { name: 'messages', label: 'Messages', icon: 'chatbubbles-outline' as IoniconName },
+  dashboard: { name: 'dashboard', label: 'shell.tabs.dashboard', icon: 'home-outline' as IoniconName },
+  students: { name: 'students', label: 'shell.tabs.students', icon: 'people-outline' as IoniconName },
+  child: { name: 'students', label: 'shell.tabs.child', icon: 'happy-outline' as IoniconName },
+  classes: { name: 'classes', label: 'shell.tabs.classes', icon: 'school-outline' as IoniconName },
+  pedagogy: { name: 'pedagogy', label: 'shell.tabs.pedagogy', icon: 'book-outline' as IoniconName },
+  life: { name: 'life', label: 'shell.tabs.life', icon: 'color-palette-outline' as IoniconName },
+  messages: { name: 'messages', label: 'shell.tabs.messages', icon: 'chatbubbles-outline' as IoniconName },
   // COMMERCIAL — pipeline des établissements signés (rôle plateforme, sans tenant).
-  commercial: { name: 'commercial', label: 'Organisations', icon: 'business-outline' as IoniconName },
-  notifications: { name: 'notifications', label: 'Notifs', icon: 'notifications-outline' as IoniconName },
-  profile: { name: 'profile', label: 'Profil', icon: 'person-outline' as IoniconName },
+  commercial: { name: 'commercial', label: 'shell.tabs.commercial', icon: 'business-outline' as IoniconName },
+  notifications: { name: 'notifications', label: 'shell.tabs.notifications', icon: 'notifications-outline' as IoniconName },
+  profile: { name: 'profile', label: 'shell.tabs.profile', icon: 'person-outline' as IoniconName },
 } satisfies Record<string, MobileTab>;
 
 // SCHOOL_ADMIN needs messaging too (talk to teachers / parents).

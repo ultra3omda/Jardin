@@ -1,53 +1,71 @@
 'use client';
 
+import { Link } from '@/i18n/routing';
+import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { cn } from '@/lib/utils';
 
-const ROLE_LABEL: Record<string, string> = {
-  SUPER_ADMIN:  'Super-admin',
+const ROLE_LABELS: Record<UserRole, string> = {
+  SUPER_ADMIN: 'Super-admin',
+  COMMERCIAL: 'Commercial',
   SCHOOL_ADMIN: 'Admin',
-  TEACHER:      'Enseignant',
-  PARENT:       'Parent',
-  STAFF:        'Personnel',
+  TEACHER: 'Enseignant',
+  PARENT: 'Parent',
+  STAFF: 'Personnel',
 };
 
 interface Props {
   variant: 'sidebar' | 'topbar';
 }
 
+/** Who is signed in. In the top bar, it leads to their profile. */
 export function UserPill({ variant }: Props) {
-  const user = useAuthStore((s) => s.user);
-  if (!user) return null;
-
-  const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
-  const roleLabel = ROLE_LABEL[user.role] ?? user.role;
-
   if (variant === 'sidebar') {
     return (
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-500 to-ambre-600 text-xs font-bold text-white">
-          {initials}
-        </span>
-        <span className="leading-tight">
-          <span className="block text-[13px] font-semibold text-white">
-            {user.firstName} {user.lastName}
-          </span>
-          <span className="block text-[11px] text-navy-600">{roleLabel}</span>
-        </span>
+        <Identity nameClassName="text-white" roleClassName="text-navy-500" />
       </div>
     );
   }
-
   return (
-    <div className="flex items-center gap-2.5 rounded-full bg-surface px-3 py-1.5 shadow-sm">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ambre-500 to-ambre-600 text-xs font-bold text-white">
+    <Link
+      href="/profile"
+      className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface p-1 shadow-sm transition-shadow hover:shadow-md sm:py-1.5 sm:pe-4 sm:ps-3"
+    >
+      <span className="sr-only">Mon profil : </span>
+      <Identity
+        className="sr-only max-w-[180px] sm:not-sr-only"
+        nameClassName="text-ink-900"
+        roleClassName="text-ink-500"
+      />
+    </Link>
+  );
+}
+
+interface IdentityProps {
+  className?: string;
+  nameClassName: string;
+  roleClassName: string;
+}
+
+function Identity({ className, nameClassName, roleClassName }: IdentityProps) {
+  const user = useAuthStore((s) => s.user);
+  if (!user) return null;
+  const initials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ambre-action to-ambre-700 text-xs font-bold text-white"
+      >
         {initials}
       </span>
-      <span className="leading-tight">
-        <span className="block text-[13px] font-semibold text-ink-900">
+      <span className={cn('min-w-0 leading-tight', className)}>
+        <span className={cn('block truncate text-[13px] font-semibold', nameClassName)}>
           {user.firstName} {user.lastName}
-        </span>
-        <span className="block text-[11px] text-ink-500">{roleLabel}</span>
+        </span>{' '}
+        <span className={cn('block text-[11px]', roleClassName)}>{ROLE_LABELS[user.role]}</span>
       </span>
-    </div>
+    </>
   );
 }

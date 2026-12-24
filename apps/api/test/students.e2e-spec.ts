@@ -4,17 +4,18 @@
  * Couvre :
  *  - SCHOOL_ADMIN : create / list / get / update / delete (200/201/204)
  *  - TEACHER      : list / get OK ; create / update / delete → 403
- *  - PARENT       : list scopé par parentEmail ; get propre OK / get autre tenant → 403
+ *  - PARENT       : list scopé par lien ParentStudent ; get propre OK / get autre tenant → 403
  *  - STAFF        : list / get OK ; create / update / delete → 403
  *  - Anonyme      : 401
  *  - Cross-tenant : un user du tenant A ne voit jamais un Student du tenant B
  *
  * Requires same env as autres e2e (DATABASE_URL, JWT_*_SECRET, migrations).
  */
+import { currentSchoolYear } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
-import { Locale, Sex, TenantType, UserRole } from '@prisma/client';
+import { Locale, RelationType, Sex, TenantType, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -114,6 +115,16 @@ describe('Students (e2e)', () => {
     staffA = await seedUser(prisma, app, tenantAId, UserRole.STAFF, 'staff-a', pwHash);
     schoolAdminB = await seedUser(prisma, app, tenantBId, UserRole.SCHOOL_ADMIN, 'admin-b', pwHash);
 
+    await prisma.class.createMany({
+      data: ['CP-A', 'CE1-A'].map((name) => ({
+        id: createId(),
+        tenantId: tenantAId,
+        name,
+        level: 'CP',
+        schoolYear: currentSchoolYear(),
+      })),
+    });
+
     // — Pre-seeded Students for read tests —
     const sA1 = await prisma.student.create({
       data: {
@@ -154,6 +165,18 @@ describe('Students (e2e)', () => {
     studentInA_ofParent = sA1.id;
     studentInA_other = sA2.id;
     studentInB = sB.id;
+    const { id: parentUserId } = await prisma.user.findFirstOrThrow({
+      where: { tenantId: tenantAId, email: parentA.email },
+    });
+    await prisma.parentStudent.create({
+      data: {
+        id: createId(),
+        tenantId: tenantAId,
+        parentUserId,
+        studentId: studentInA_ofParent,
+        relationType: RelationType.MOTHER,
+      },
+    });
   });
 
   afterAll(async () => {
@@ -323,17 +346,14 @@ describe('Students (e2e)', () => {
     },
   );
 
-  it('PARENT only sees students with their parentEmail', async () => {
+  it('PARENT only sees the children they are linked to', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/students')
       .set('Authorization', `Bearer ${parentA.accessToken}`)
       .expect(200);
-    const items = res.body.items as Array<{ id: string; parentEmail: string }>;
+    const items = res.body.items as Array<{ id: string }>;
     expect(items.map((s) => s.id)).toContain(studentInA_ofParent);
     expect(items.map((s) => s.id)).not.toContain(studentInA_other);
-    for (const s of items) {
-      expect(s.parentEmail.toLowerCase()).toBe(parentA.email.toLowerCase());
-    }
   });
 
   it('PARENT is forbidden from reading a student they do not own (403)', async () => {
@@ -398,8 +418,8 @@ describe('Students (e2e)', () => {
   it('Bulk import dry-run returns counts without inserting', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkA,One,2017-01-01,M,CM1,bulk1@${EMAIL_DOMAIN}`,
-      `BulkA,Two,2018-05-05,F,CM1,bulk2@${EMAIL_DOMAIN}`,
+      `BulkA,One,2017-01-01,M,CP-A,bulk1@${EMAIL_DOMAIN}`,
+      `BulkA,Two,2018-05-05,F,CP-A,bulk2@${EMAIL_DOMAIN}`,
     ].join('\n');
     const beforeCount = await prisma.student.count({
       where: { tenantId: tenantAId, firstName: 'BulkA' },
@@ -422,7 +442,7 @@ describe('Students (e2e)', () => {
   it('Bulk import commits when dryRun=false and all rows valid', async () => {
     const csv = [
       'firstName,lastName,dateOfBirth,sex,classroom,parentEmail',
-      `BulkB,Three,2017-01-01,M,CM2,bulk3@${EMAIL_DOMAIN}`,
+      `BulkB,Three,2017-01-01,M,CP-A,bulk3@${EMAIL_DOMAIN}`,
     ].join('\n');
     const res = await request(app.getHttpServer())
       .post('/api/students/bulk-import?dryRun=false')
@@ -471,7 +491,7 @@ describe('Students (e2e)', () => {
       .expect(200);
     expect(res.body.uploadUrl).toMatch(/^https?:\/\//);
     expect(res.body.finalUrl).toContain(
-      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/photo-`,
+      `${R2_PUBLIC_URL}/students/${tenantAId}/${studentInA_ofParent}/`,
     );
     expect(res.body.finalUrl).toMatch(/\.jpg$/);
     expect(res.body.expiresIn).toBe(300);

@@ -1,62 +1,65 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
-import { useRouter } from '@/i18n/routing';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_BRAND, type TenantBrand } from '@ecole-saas/shared';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
+import { PageLoader, SessionGate } from '@/components/auth/session-gate';
+import { AppTexts, useAppTextsEarly } from '@/components/i18n/app-texts';
 import { Toaster } from '@/components/ui/toaster';
-import { logout, refresh } from '@/lib/api/client';
+import { useRouter } from '@/i18n/routing';
+import { coverDirectRequests } from '@/lib/api/http';
+import { queryClient } from '@/lib/api/query-client';
+import { endSession, signOutTo } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { pageTitle } from '@/lib/nav/current-page';
+import { getNavForUser } from '@/lib/nav/menu';
 import { buildBrandStyleTag } from '@/lib/tenant/brand-style-tag';
 import { buildTenantUrl } from '@/lib/tenant/build-tenant-url';
 import { shouldRedirectForSlugMismatch } from '@/lib/tenant/subdomain-consistency';
+import { usePageTitle } from '@/lib/ui/use-page-title';
+import { useTabIcon } from '@/lib/ui/use-tab-icon';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-});
+const CONTENT_ID = 'contenu';
+
+/** The back-office: its pages, once the session is open, inside their frame. */
+export function AppShellClient({ children }: { children: ReactNode }) {
+  // A layout effect runs before the effects of the pages, which send requests.
+  useLayoutEffect(coverDirectRequests, []);
+  useAppTextsEarly();
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionGate>
+        <AppTexts loader={<PageLoader />}>
+          <AppShell>{children}</AppShell>
+        </AppTexts>
+      </SessionGate>
+    </QueryClientProvider>
+  );
+}
 
 /**
  * V7 — AppShell with navy sidebar + paper main area. Sidebar nav derived from
  * `getNavForUser(user, tenant)` so the menu adapts per role × tenant.type.
  * Backwards compatible with V1.6 brand white-label runtime (CSS var injection).
  */
-export function AppShellClient({ children }: { children: ReactNode }) {
+function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const accessToken = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
   const tenant = useAuthStore((s) => s.tenant);
-  const isHydrated = useAuthStore((s) => s.isHydrated);
-  const setSession = useAuthStore((s) => s.setSession);
-  const setHydrated = useAuthStore((s) => s.setHydrated);
-  const clear = useAuthStore((s) => s.clear);
-  const refreshedRef = useRef(false);
+  const pathname = usePathname() ?? '';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-
-  useEffect(() => {
-    setHydrated(true);
-  }, [setHydrated]);
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    if (accessToken || refreshedRef.current) return;
-    refreshedRef.current = true;
-    refresh()
-      .then((session) => setSession(session))
-      .catch(() => {
-        clear();
-        router.replace('/login' as never);
-      });
-  }, [isHydrated, accessToken, setSession, clear, router]);
+  usePageTitle(user ? pageTitle(getNavForUser(user, tenant), pathname) : undefined);
 
   // V1.7-A — Subdomain<->JWT slug consistency (UX guard; isolation stays on the
   // JWT, D3). If the branded host disagrees with the session tenant, log out and
   // bounce to the correct host. No-op in path mode / on the apex / when disabled.
   useEffect(() => {
-    if (!isHydrated || !tenant?.slug) return;
+    if (!tenant?.slug) return;
     const jwtSlug = tenant.slug;
     const mismatch = shouldRedirectForSlugMismatch({
       host: window.location.host,
@@ -64,14 +67,8 @@ export function AppShellClient({ children }: { children: ReactNode }) {
       enabled: process.env.NEXT_PUBLIC_ENABLE_SUBDOMAIN === 'true',
       baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'klasso.tn',
     });
-    if (!mismatch) return;
-    logout()
-      .catch(() => undefined)
-      .finally(() => {
-        clear();
-        window.location.assign(buildTenantUrl(jwtSlug, '/dashboard'));
-      });
-  }, [isHydrated, tenant?.slug, clear]);
+    if (mismatch) void signOutTo(buildTenantUrl(jwtSlug, '/dashboard'));
+  }, [tenant?.slug]);
 
   // GTM — Blocking onboarding gate. A SCHOOL_ADMIN whose organization hasn't
   // completed the personalization wizard is force-redirected to /onboarding and
@@ -79,9 +76,8 @@ export function AppShellClient({ children }: { children: ReactNode }) {
   const needsOnboarding =
     user?.role === 'SCHOOL_ADMIN' && tenant != null && tenant.onboardingCompleted === false;
   useEffect(() => {
-    if (!isHydrated || !accessToken || !needsOnboarding) return;
-    router.replace('/onboarding' as never);
-  }, [isHydrated, accessToken, needsOnboarding, router]);
+    if (needsOnboarding) router.replace('/onboarding' as never);
+  }, [needsOnboarding, router]);
 
   const brand: TenantBrand = useMemo(() => {
     const stored = (tenant?.brand ?? {}) as Partial<TenantBrand>;
@@ -97,52 +93,33 @@ export function AppShellClient({ children }: { children: ReactNode }) {
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = buildBrandStyleTag(brand);
-
-    if (brand.faviconUrl) {
-      let iconEl = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!iconEl) {
-        iconEl = document.createElement('link');
-        iconEl.rel = 'icon';
-        document.head.appendChild(iconEl);
-      }
-      iconEl.href = brand.faviconUrl;
-    }
   }, [brand, user]);
+  useTabIcon(brand.faviconUrl);
 
-  if (!isHydrated || !accessToken || !user || needsOnboarding) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper-50">
-        <Loader2 className="h-8 w-8 animate-spin text-ambre-500" aria-label="Chargement" />
-      </div>
-    );
-  }
-
-  async function handleLogout() {
-    await logout().catch(() => undefined);
-    clear();
-    // Hard navigation (not the SPA router): once the auth state is cleared this
-    // shell immediately renders the loader, and a client-side router.replace can
-    // be swallowed before it commits — leaving the user stuck on the spinner.
-    // A full document navigation guarantees we land on /login. The locale prefix
-    // is preserved from the current path so we stay in the right language.
-    const locale = window.location.pathname.split('/')[1] || 'fr';
-    window.location.assign(`/${locale}/login`);
-  }
+  if (needsOnboarding) return <PageLoader />;
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
+      <a
+        href={`#${CONTENT_ID}`}
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-navy-900 focus:shadow-lg"
+      >
+        Aller au contenu
+      </a>
       <div className="flex min-h-screen bg-paper-50">
         <Sidebar
-          onLogout={handleLogout}
+          onLogout={() => void endSession()}
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onMenuClick={() => setMobileNavOpen(true)} />
-          <main className="flex-1 px-4 pb-6 sm:px-6">{children}</main>
+          <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
+          <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
+            {children}
+          </main>
         </div>
       </div>
       <Toaster />
-    </QueryClientProvider>
+    </>
   );
 }

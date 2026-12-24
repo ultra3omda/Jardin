@@ -52,14 +52,14 @@ export class NotificationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: NotificationQueryDto,
   ): Promise<ListNotificationsResponseDto> {
-    return this.service.findAll(user.tenantId ?? '', user.id, query);
+    return this.service.findAll(user.tenantId, user.id, query);
   }
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Get unread notification count for the current user' })
   @ApiResponse({ status: 200, type: UnreadCountResponseDto })
   unreadCount(@CurrentUser() user: AuthenticatedUser): Promise<UnreadCountResponseDto> {
-    return this.service.getUnreadCount(user.tenantId ?? '', user.id);
+    return this.service.getUnreadCount(user.tenantId, user.id);
   }
 
   @Post('read-all')
@@ -67,7 +67,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Mark all notifications as read for the current user' })
   @ApiResponse({ status: 204 })
   markAllRead(@CurrentUser() user: AuthenticatedUser): Promise<void> {
-    return this.service.markAllRead(user.tenantId ?? '', user.id);
+    return this.service.markAllRead(user.tenantId, user.id);
   }
 
   @Post(':id/read')
@@ -80,6 +80,6 @@ export class NotificationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ): Promise<void> {
-    return this.service.markOneRead(user.tenantId ?? '', user.id, id);
+    return this.service.markOneRead(user.tenantId, user.id, id);
   }
 }

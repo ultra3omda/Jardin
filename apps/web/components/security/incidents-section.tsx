@@ -1,14 +1,17 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
-import { useResource } from '@/lib/hooks/use-resource';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
+import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
 import { CrudModal } from '@/components/crud/crud-modal';
-import { ResourceListPage } from '@/components/crud/resource-list-page';
+import { DeleteDialog } from '@/components/crud/delete-dialog';
+import { SearchableList } from '@/components/crud/searchable-list';
 import { SecurityIncidentForm } from '@/components/crud/security-incident-form';
 import {
   listSecurityIncidents,
@@ -20,6 +23,7 @@ import {
   type SecurityIncidentType,
   type SecuritySeverity,
 } from '@/lib/api/security';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import type { SecurityIncidentValues } from '@/lib/validation/security.schemas';
 
 const INCIDENTS_KEY = ['security-incidents', 'list'] as const;
@@ -37,51 +41,59 @@ const SEVERITY_CONFIG: Record<SecuritySeverity, { label: string; color: string }
   HIGH: { label: 'Élevée', color: 'bg-red-100 text-red-800' },
 };
 
-function toFormValues(i: SecurityIncident): Partial<SecurityIncidentValues> {
+function toFormValues(i: SecurityIncident, clock: SchoolClock): Partial<SecurityIncidentValues> {
   return {
     type: i.type,
     severity: i.severity,
     location: i.location ?? '',
-    occurredAt: i.occurredAt.slice(0, 16),
+    occurredAt: clock.toField(i.occurredAt),
     description: i.description,
   };
 }
 
 export function IncidentsSection() {
+  const t = useTranslations('security');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
+  const clock = useSchoolClock();
 
-  const { data, isLoading, isError, refetch } = useResource(INCIDENTS_KEY, listSecurityIncidents);
-  const incidents = data?.items ?? [];
+  const list = usePagedList(INCIDENTS_KEY, listSecurityIncidents);
+  const incidents = list.items;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<SecurityIncident | null>(null);
+  const [deleting, setDeleting] = useState<SecurityIncident | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
-  const errMsg = (err: unknown, fallback: string) =>
-    err instanceof Error ? err.message : fallback;
+  const errorMessage = useErrorMessage();
 
   const createMut = useMutation({
     mutationFn: (values: SecurityIncidentValues) =>
-      createSecurityIncident(requireToken(accessToken), values),
+      createSecurityIncident(requireToken(accessToken), {
+        ...values,
+        occurredAt: clock.toInstant(values.occurredAt),
+      }),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
       toast.success('Incident enregistré.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Création impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const editMut = useMutation({
-    mutationFn: (vars: { id: string; values: SecurityIncidentValues }) =>
-      updateSecurityIncident(requireToken(accessToken), vars.id, vars.values),
+    mutationFn: (vars: { incident: SecurityIncident; values: SecurityIncidentValues }) =>
+      updateSecurityIncident(requireToken(accessToken), vars.incident.id, {
+        ...vars.values,
+        occurredAt: clock.toInstant(vars.values.occurredAt, vars.incident.occurredAt),
+      }),
     onSuccess: () => {
       invalidate();
       setEditing(null);
       toast.success('Incident mis à jour.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Mise à jour impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   const resolveMut = useMutation({
@@ -90,28 +102,18 @@ export function IncidentsSection() {
       invalidate();
       toast.success('Incident résolu.');
     },
-    onError: (err) => toast.error(errMsg(err, 'Résolution impossible.')),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteSecurityIncident(requireToken(accessToken), id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Incident supprimé.');
-    },
-    onError: (err) => toast.error(errMsg(err, 'Suppression impossible.')),
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   return (
     <>
-      <ResourceListPage
+      <SearchableList
         title="Incidents de sécurité"
         description="Intrusions, vols, blessures et autres incidents."
         action={<Button onClick={() => setCreateOpen(true)}>Signaler un incident</Button>}
-        isLoading={isLoading}
-        isError={isError}
-        isEmpty={incidents.length === 0}
-        onRetry={refetch}
+        list={list}
+        counted={(count) => t('incidentCount', { count })}
+        searchLabel="Rechercher un incident"
         errorMessage="Impossible de charger les incidents."
         emptyTitle="Aucun incident"
         emptyDescription="Les incidents de sécurité apparaîtront ici."
@@ -121,7 +123,7 @@ export function IncidentsSection() {
         <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-navy-700">
+              <tr className="border-b bg-slate-50 text-start text-xs font-semibold uppercase tracking-wide text-navy-700">
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3">Gravité</th>
@@ -136,12 +138,7 @@ export function IncidentsSection() {
                 return (
                   <tr key={inc.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(inc.occurredAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {clock.show(inc.occurredAt)}
                     </td>
                     <td className="px-4 py-3 font-medium">{TYPE_LABELS[inc.type]}</td>
                     <td className="px-4 py-3">
@@ -178,12 +175,7 @@ export function IncidentsSection() {
                             Résoudre
                           </Button>
                         )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => deleteMut.mutate(inc.id)}
-                          disabled={deleteMut.isPending}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => setDeleting(inc)}>
                           Supprimer
                         </Button>
                       </div>
@@ -194,7 +186,7 @@ export function IncidentsSection() {
             </tbody>
           </table>
         </div>
-      </ResourceListPage>
+      </SearchableList>
 
       <CrudModal open={createOpen} title="Signaler un incident" onClose={() => setCreateOpen(false)}>
         <SecurityIncidentForm
@@ -209,14 +201,28 @@ export function IncidentsSection() {
         {editing && (
           <SecurityIncidentForm
             key={editing.id}
-            defaultValues={toFormValues(editing)}
+            defaultValues={toFormValues(editing, clock)}
             submitLabel="Enregistrer"
             pending={editMut.isPending}
-            onSubmit={(values) => editMut.mutate({ id: editing.id, values })}
+            onSubmit={(values) => editMut.mutate({ incident: editing, values })}
             onCancel={() => setEditing(null)}
           />
         )}
       </CrudModal>
+
+      <DeleteDialog
+        item={deleting}
+        title={(inc) => `Supprimer l'incident « ${TYPE_LABELS[inc.type]} » ?`}
+        consequence={(inc) =>
+          `L'incident du ${clock.show(inc.occurredAt)} disparaîtra du registre de sécurité.${
+            inc.status === 'OPEN' ? " S'il est traité, utilisez plutôt « Résoudre »." : ''
+          }`
+        }
+        remove={(token, inc) => deleteSecurityIncident(token, inc.id)}
+        done="Incident supprimé."
+        refresh={[INCIDENTS_KEY]}
+        onClose={() => setDeleting(null)}
+      />
     </>
   );
 }

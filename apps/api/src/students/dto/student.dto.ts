@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/mapped-types';
-import { RelationType, Sex } from '@prisma/client';
+import { RelationType, Sex, StudentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
@@ -9,13 +9,19 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   Length,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
+
+/** `strict` refuses the days that do not exist, which `new Date` moves to the next month. */
+const REAL_DAY = { strict: true };
+
+/** Unlike `IsOptional`, lets a field be left out but not emptied. */
+const IsNotEmptied = (): PropertyDecorator => ValidateIf((_, value) => value !== undefined);
 
 /**
  * V2 — Module Élèves : DTOs.
@@ -37,25 +43,30 @@ export class CreateStudentDto {
   lastName!: string;
 
   @ApiProperty({ example: '2018-09-15', description: 'ISO 8601 date (YYYY-MM-DD)' })
-  @IsDateString()
+  @IsDateString(REAL_DAY)
   dateOfBirth!: string;
 
   @ApiProperty({ enum: Sex, example: Sex.F })
   @IsEnum(Sex)
   sex!: Sex;
 
-  @ApiPropertyOptional({ example: 'TN', description: 'ISO 3166-1 alpha-2 (TN, FR, DZ, MA...)' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'TN',
+    description: 'ISO 3166-1 alpha-2 (TN, FR, DZ, MA...)',
+  })
   @IsOptional()
   @IsString()
   @Length(2, 2)
-  nationality?: string;
+  nationality?: string | null;
 
   // — Scolarité —
   @ApiPropertyOptional({
     example: 'CP-A',
     maxLength: 50,
     description:
-      "Nom de classe (texte). Optionnel si `classId` est fourni — alors dérivé du nom de la classe. Au moins l'un des deux (classId/classroom) est requis à la création.",
+      "Nom d'une classe de l'année scolaire en cours, quand on ne connaît pas son id. Ignoré si `classId` est fourni. Au moins l'un des deux (classId/classroom) est requis à la création.",
   })
   @IsOptional()
   @IsString()
@@ -64,31 +75,34 @@ export class CreateStudentDto {
   classroom?: string;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     example: 'cl_abc123',
-    description: 'Lot 3 — id (cuid2) de la classe rattachée. Source de vérité ; synchronise `classroom`.',
+    description:
+      'Lot 3 — id (cuid2) de la classe rattachée. Source de vérité ; synchronise `classroom`. `null` retire l’élève de sa classe (mise à jour).',
   })
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  classId?: string;
+  classId?: string | null;
 
   @ApiPropertyOptional({ example: '2024-09-01', description: 'ISO 8601 date; défaut = today' })
   @IsOptional()
-  @IsDateString()
+  @IsDateString(REAL_DAY)
   enrollmentDate?: string;
 
-  @ApiPropertyOptional({ maxLength: 1000 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 1000 })
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  previousSchooling?: string;
+  previousSchooling?: string | null;
 
   // — Famille —
   @ApiProperty({
     example: 'parent@example.tn',
     maxLength: 254,
     description:
-      "Email du parent/tuteur. Si un compte parent existe pour cet email, un lien parent↔élève est créé automatiquement à la création.",
+      "Adresse de contact du parent/tuteur. Le compte parent qui l'utilise est lié à l'élève, seul lien qui donne accès à la fiche.",
   })
   @IsEmail()
   @MaxLength(254)
@@ -97,7 +111,7 @@ export class CreateStudentDto {
   @ApiPropertyOptional({
     enum: RelationType,
     default: RelationType.MOTHER,
-    description: "Nature du lien du parent rattaché (défaut : MÈRE).",
+    description: 'Nature du lien du parent rattaché (défaut : MÈRE).',
   })
   @IsOptional()
   @IsEnum(RelationType)
@@ -111,90 +125,127 @@ export class CreateStudentDto {
   siblingsCount?: number;
 
   // — Contact —
-  @ApiPropertyOptional({ maxLength: 200 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 200 })
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  addressLine?: string;
+  addressLine?: string | null;
 
-  @ApiPropertyOptional({ maxLength: 100 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 100 })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  city?: string;
+  city?: string | null;
 
-  @ApiPropertyOptional({ maxLength: 20 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 20 })
   @IsOptional()
   @IsString()
   @MaxLength(20)
-  postalCode?: string;
+  postalCode?: string | null;
 
-  @ApiPropertyOptional({ example: 'TN', default: 'TN', description: 'ISO 3166-1 alpha-2' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'TN',
+    default: 'TN',
+    description: 'ISO 3166-1 alpha-2',
+  })
   @IsOptional()
   @IsString()
   @Length(2, 2)
-  country?: string;
+  country?: string | null;
 
   // — Langue —
-  @ApiPropertyOptional({ example: 'ar', description: 'ISO 639-1 alpha-2 (ar, fr, en...)' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'ar',
+    description: 'ISO 639-1 alpha-2 (ar, fr, en...)',
+  })
   @IsOptional()
   @IsString()
   @Length(2, 2)
-  motherTongue?: string;
+  motherTongue?: string | null;
 
   // — Santé (light V2, médical strict V8) —
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     maxLength: 2000,
     description: 'WARNING RGPD — light V2, médical strict en V8',
   })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
-  medicalNotes?: string;
+  medicalNotes?: string | null;
+}
 
-  // — Photo —
-  @ApiPropertyOptional({ format: 'url', description: 'R2 public URL' })
+/**
+ * Only what changes is sent. `null` empties a field that can be empty; the
+ * others — name, birth date, contact address… — are left out or given a value.
+ */
+export class UpdateStudentDto extends PartialType(CreateStudentDto, { skipNullProperties: false }) {
+  @ApiPropertyOptional({
+    maxLength: 50,
+    description:
+      "Nom d'une classe de l'année scolaire en cours. Sans effet s'il est celui déjà affiché sur la fiche.",
+  })
+  @IsNotEmptied()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(50)
+  classroom?: string;
+
+  @ApiPropertyOptional({ example: '2024-09-01' })
+  @IsNotEmptied()
+  @IsDateString(REAL_DAY)
+  enrollmentDate?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'The finalUrl given by POST /students/:id/photo-upload-url. `null` removes the photo.',
+  })
   @IsOptional()
-  @IsUrl()
+  @IsString()
   @MaxLength(500)
-  photoUrl?: string;
+  photoUrl?: string | null;
+
+  @ApiPropertyOptional({ enum: RelationType })
+  @IsNotEmptied()
+  @IsEnum(RelationType)
+  parentRelationType?: RelationType;
+
+  @ApiPropertyOptional({ maximum: 20 })
+  @IsNotEmptied()
+  @IsInt()
+  @Min(0)
+  @Max(20)
+  siblingsCount?: number;
+
+  @ApiPropertyOptional({
+    enum: StudentStatus,
+    description:
+      'ALUMNI: the pupil graduated or left, and no longer has a class. Giving a class makes them ACTIVE again.',
+  })
+  @IsNotEmptied()
+  @IsEnum(StudentStatus)
+  status?: StudentStatus;
 }
 
-export class UpdateStudentDto extends PartialType(CreateStudentDto) {}
-
-export class ClassSummaryDto {
-  @ApiProperty() id!: string;
-  @ApiProperty() name!: string;
-  @ApiProperty() level!: string;
+/** Whom a list shows. */
+export enum StudentListStatus {
+  /** In the school today. */
+  ACTIVE = 'ACTIVE',
+  /** Graduated or left. */
+  ALUMNI = 'ALUMNI',
+  /** Removed from the lists by the direction, who can bring them back. */
+  ARCHIVED = 'ARCHIVED',
 }
 
-export class StudentResponseDto {
-  @ApiProperty() id!: string;
-  @ApiProperty() tenantId!: string;
-  @ApiProperty() firstName!: string;
-  @ApiProperty() lastName!: string;
-  @ApiProperty({ format: 'date' }) dateOfBirth!: string;
-  @ApiProperty({ enum: Sex }) sex!: Sex;
-  @ApiProperty({ nullable: true }) nationality!: string | null;
-  @ApiProperty() classroom!: string;
-  @ApiProperty({ nullable: true, description: 'Lot 3 — FK classe (null si non rattaché)' })
-  classId!: string | null;
-  @ApiPropertyOptional({ type: ClassSummaryDto, nullable: true })
-  class!: ClassSummaryDto | null;
-  @ApiProperty({ format: 'date' }) enrollmentDate!: string;
-  @ApiProperty({ nullable: true }) previousSchooling!: string | null;
-  @ApiProperty() parentEmail!: string;
-  @ApiProperty() siblingsCount!: number;
-  @ApiProperty({ nullable: true }) addressLine!: string | null;
-  @ApiProperty({ nullable: true }) city!: string | null;
-  @ApiProperty({ nullable: true }) postalCode!: string | null;
-  @ApiProperty({ nullable: true }) country!: string | null;
-  @ApiProperty({ nullable: true }) motherTongue!: string | null;
-  @ApiProperty({ nullable: true }) medicalNotes!: string | null;
-  @ApiProperty({ nullable: true }) photoUrl!: string | null;
-  @ApiProperty({ format: 'date-time' }) createdAt!: string;
-  @ApiProperty({ format: 'date-time' }) updatedAt!: string;
-}
+/** Value of `classId` that asks for the pupils without a class. */
+export const WITHOUT_CLASS = 'none';
 
 export class ListStudentsQueryDto {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -221,33 +272,32 @@ export class ListStudentsQueryDto {
   @MaxLength(100)
   search?: string;
 
-  @ApiPropertyOptional({ maxLength: 100, description: 'Filtre exact sur le champ classroom' })
+  @ApiPropertyOptional({
+    maxLength: 100,
+    deprecated: true,
+    description:
+      "Nom d'une classe de l'année en cours : renvoie les élèves de cette classe. Préférer `classId`.",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   classroom?: string;
 
-  @ApiPropertyOptional({ maxLength: 40, description: 'Lot 3 — filtre exact sur la classe rattachée (classId)' })
+  @ApiPropertyOptional({
+    maxLength: 40,
+    description: `Lot 3 — élèves de cette classe ; \`${WITHOUT_CLASS}\` pour ceux qui n'en ont pas`,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(40)
   classId?: string;
-}
 
-export class ListStudentsResponseDto {
-  @ApiProperty({ type: [StudentResponseDto] }) items!: StudentResponseDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() pageSize!: number;
-}
-
-/** Lot démo parent — un enfant rattaché au parent connecté (avec sa classe). */
-export class MyChildDto {
-  @ApiProperty() id!: string;
-  @ApiProperty() firstName!: string;
-  @ApiProperty() lastName!: string;
-  @ApiPropertyOptional() classId!: string | null;
-  @ApiPropertyOptional() className!: string | null;
-  @ApiPropertyOptional() classLevel!: string | null;
-  @ApiPropertyOptional() photoUrl!: string | null;
+  @ApiPropertyOptional({
+    enum: StudentListStatus,
+    description:
+      'Par défaut les élèves présents (un parent voit aussi ses enfants partis). ARCHIVED : direction seulement.',
+  })
+  @IsOptional()
+  @IsEnum(StudentListStatus)
+  status?: StudentListStatus;
 }

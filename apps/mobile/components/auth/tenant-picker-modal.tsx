@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Button, colors, fonts, radius } from '@klasso/ui-mobile';
 import { getTenantBrand } from '@/lib/api/tenant';
@@ -37,6 +38,7 @@ export function TenantPickerModal({
   onClose,
   loading = false,
 }: TenantPickerModalProps) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<TenantOption[]>([]);
   const [namesLoading, setNamesLoading] = useState(false);
 
@@ -90,10 +92,10 @@ export function TenantPickerModal({
             <Text
               style={{ fontSize: 19, fontFamily: fonts.displayBold, color: colors.ink[900] }}
             >
-              Choisissez votre établissement
+              {t('auth.schools.title')}
             </Text>
             <Text style={{ fontSize: 13, color: colors.ink[500], textAlign: 'center' }}>
-              Cet email est utilisé dans plusieurs établissements.
+              {t('auth.schools.subtitle')}
             </Text>
           </View>
 
@@ -122,11 +124,12 @@ export function TenantPickerModal({
           )}
 
           <Pressable
+            accessibilityRole="button"
             onPress={onClose}
             disabled={loading}
             style={{ paddingVertical: 10, alignItems: 'center', borderRadius: radius.md }}
           >
-            <Text style={{ fontSize: 13, color: colors.ink[300] }}>Annuler</Text>
+            <Text style={{ fontSize: 13, color: colors.ink[500] }}>{t('auth.schools.cancel')}</Text>
           </Pressable>
         </Pressable>
       </Pressable>

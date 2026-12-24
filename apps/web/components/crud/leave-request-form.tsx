@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { ModalActions } from '@/components/ui/modal';
 import { leaveRequestSchema, LEAVE_TYPES, type LeaveRequestValues } from '@/lib/validation/hr.schemas';
 
 const TYPE_LABELS: Record<(typeof LEAVE_TYPES)[number], string> = {
@@ -64,7 +65,7 @@ export function LeaveRequestForm({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Début</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />
@@ -77,7 +78,7 @@ export function LeaveRequestForm({
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <FormItem>
+              <FormItem required>
                 <FormLabel>Fin</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} value={field.value ?? ''} />
@@ -100,14 +101,14 @@ export function LeaveRequestForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
             Annuler
           </Button>
           <Button type="submit" disabled={pending}>
             {pending ? 'En cours…' : submitLabel}
           </Button>
-        </div>
+        </ModalActions>
       </form>
     </Form>
   );

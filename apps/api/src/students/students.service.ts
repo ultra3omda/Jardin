@@ -2,66 +2,78 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, RelationType, UserRole } from '@prisma/client';
+import { Prisma, RelationType, type Student, UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
+import { schoolYearToday } from '../classes/class-lookup';
+import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { type LinkAuthor, ParentLinksService } from '../parent-relations/parent-links.service';
+import {
+  type CreateStudentDto,
+  type ListStudentsQueryDto,
+  type UpdateStudentDto,
+  WITHOUT_CLASS,
+} from './dto/student.dto';
 import type {
-  CreateStudentDto,
-  ListStudentsQueryDto,
   ListStudentsResponseDto,
   MyChildDto,
   StudentResponseDto,
-  UpdateStudentDto,
-} from './dto/student.dto';
-import { visibleStudentsWhere } from './student-visibility';
-
-/** Lot 3 — résumé de la classe rattachée joint à chaque réponse élève. */
-const STUDENT_CLASS_INCLUDE = {
-  class: { select: { id: true, name: true, level: true } },
-} satisfies Prisma.StudentInclude;
-
-type StudentWithClass = Prisma.StudentGetPayload<{ include: typeof STUDENT_CLASS_INCLUDE }>;
+} from './dto/student-response.dto';
+import {
+  NO_CLASS,
+  resolveMove,
+  resolvePlacement,
+  STUDENT_TRACE_RULES,
+  type StudentChanges,
+  toOptionalFields,
+  toStudentChanges,
+} from './student-changes';
+import {
+  fileAccess,
+  FULL_ACCESS,
+  STUDENT_FILE_INCLUDE,
+  STUDENT_LIST_SELECT,
+  toFile,
+  toListItem,
+} from './student-file';
+import { listedAs, namedLike, STUDENT_NOT_FOUND, visibleStudentsWhere } from './student-visibility';
+import { StudentsPhotoService } from './students-photo.service';
 
 /**
  * V2 — Module Élèves : Service métier.
  * RBAC : SCHOOL_ADMIN full / TEACHER read tous tenant / PARENT read ses enfants
- * (filtré par parentEmail = currentUser.email) / STAFF read all.
+ * (lien ParentStudent, jamais l'adresse `parentEmail`) / STAFF read all. Ce que
+ * chacun lit d'une fiche : `student-file.ts`.
  * Multi-tenant : tenantId auto-injecté via tenant.extension (TENANT_SCOPED_MODELS = ['Student',...]).
  */
 @Injectable()
 export class StudentsService {
-  private readonly logger = new Logger(StudentsService.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly parentLinks: ParentLinksService,
+    private readonly audit: AuditTrailService,
+    private readonly photo: StudentsPhotoService,
+  ) {}
 
   async create(
     dto: CreateStudentDto,
     currentUser: AuthenticatedUser,
     meta: RequestMeta = {},
   ): Promise<StudentResponseDto> {
-    if (!currentUser.tenantId) {
+    const { tenantId } = currentUser;
+    if (!tenantId) {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
 
-    const parentEmail = dto.parentEmail.trim().toLowerCase();
     // Parent obligatoire : le compte parent doit exister dans le tenant. On le
     // résout AVANT la transaction pour renvoyer une erreur claire et actionnable
     // (le front propose alors de créer le compte parent puis de réessayer).
-    const parent = await this.prisma.user.findFirst({
-      where: {
-        tenantId: currentUser.tenantId,
-        email: parentEmail,
-        role: UserRole.PARENT,
-        deletedAt: null,
-      },
-      select: { id: true },
-    });
+    const parent = await this.parentLinks.findParent(this.prisma, tenantId, dto.parentEmail);
     if (!parent) {
       throw new BadRequestException({
         code: 'PARENT_ACCOUNT_NOT_FOUND',
@@ -72,73 +84,66 @@ export class StudentsService {
 
     const studentId = createId();
     const student = await this.prisma.$transaction(async (tx) => {
-      const assignment = await this.resolveClassAssignment(tx, currentUser.tenantId!, dto);
-      if (!assignment) {
-        throw new BadRequestException({ code: 'CLASS_OR_CLASSROOM_REQUIRED' });
+      const placement = await resolvePlacement(tx, tenantId, dto);
+      if (!placement) {
+        throw new BadRequestException({
+          code: 'CLASS_OR_CLASSROOM_REQUIRED',
+          message: "Choisissez la classe de l'élève.",
+        });
       }
 
       const created = await tx.student.create({
         data: {
+          ...toOptionalFields(dto),
+          ...placement,
           id: studentId,
-          tenantId: currentUser.tenantId!,
+          tenantId,
           firstName: dto.firstName.trim(),
           lastName: dto.lastName.trim(),
           dateOfBirth: new Date(dto.dateOfBirth),
           sex: dto.sex,
-          nationality: dto.nationality ?? null,
-          classroom: assignment.classroom,
-          classId: assignment.classId,
           enrollmentDate: dto.enrollmentDate ? new Date(dto.enrollmentDate) : new Date(),
-          previousSchooling: dto.previousSchooling ?? null,
-          parentEmail,
+          parentEmail: parent.email,
           siblingsCount: dto.siblingsCount ?? 0,
-          addressLine: dto.addressLine ?? null,
-          city: dto.city ?? null,
-          postalCode: dto.postalCode ?? null,
           country: dto.country ?? 'TN',
-          motherTongue: dto.motherTongue ?? null,
-          medicalNotes: dto.medicalNotes ?? null,
-          photoUrl: dto.photoUrl ?? null,
         },
-        include: STUDENT_CLASS_INCLUDE,
+        include: STUDENT_FILE_INCLUDE,
       });
 
       // Lien parent↔élève réel (ParentStudent), créé à la création de l'élève.
       // Premier rattachement ⇒ contact principal par défaut.
-      await tx.parentStudent.create({
-        data: {
-          id: createId(),
-          tenantId: currentUser.tenantId!,
-          parentUserId: parent.id,
-          studentId: created.id,
-          relationType: dto.parentRelationType ?? RelationType.MOTHER,
-          isPrimaryContact: true,
-        },
-      });
+      const link = {
+        tenantId,
+        parentUserId: parent.id,
+        studentId: created.id,
+        relationType: dto.parentRelationType ?? RelationType.MOTHER,
+        isPrimaryContact: true,
+      };
+      await this.parentLinks.open(tx, link, 'student_created', { actor: currentUser, meta });
 
-      await tx.auditLog.create({
-        data: {
-          id: createId(),
+      await this.audit.record(
+        {
           action: 'student.created',
           resource: 'student',
-          tenantId: currentUser.tenantId!,
-          userId: currentUser.id,
-          metadata: { studentId: created.id, classroom: created.classroom },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
+          metadata: {
+            studentId: created.id,
+            classId: created.classId,
+            classroom: created.classroom,
+            parentUserId: parent.id,
+          },
         },
-      });
+        currentUser,
+        meta,
+        tx,
+      );
 
       return created;
     });
 
-    return this.toResponse(student);
+    return toFile(student, FULL_ACCESS);
   }
 
-  /**
-   * Lot démo parent — enfants rattachés au parent connecté via ParentStudent
-   * (source fiable, contrairement au filtre `parentEmail`), avec leur classe.
-   */
+  /** Lot démo parent — enfants rattachés au parent connecté, avec leur classe. */
   async myChildren(currentUser: AuthenticatedUser): Promise<MyChildDto[]> {
     if (!currentUser.tenantId) return [];
     const links = await this.prisma.parentStudent.findMany({
@@ -147,7 +152,7 @@ export class StudentsService {
         tenantId: currentUser.tenantId,
         student: { deletedAt: null },
       },
-      include: { student: { include: STUDENT_CLASS_INCLUDE } },
+      include: { student: { include: STUDENT_FILE_INCLUDE } },
       orderBy: { createdAt: 'asc' },
     });
     return links.map((l) => ({
@@ -167,25 +172,11 @@ export class StudentsService {
   ): Promise<ListStudentsResponseDto> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 25;
-    const search = query.search?.trim();
-    const classroom = query.classroom?.trim();
-    const classId = query.classId?.trim();
-
     const where: Prisma.StudentWhereInput = {
       ...visibleStudentsWhere(currentUser),
-      ...(classId ? { classId } : {}),
-      ...(classroom ? { classroom } : {}),
-      // Word by word: a full name spans two columns, whatever the order it is typed in.
-      ...(search
-        ? {
-            AND: search.split(/\s+/).map((word) => ({
-              OR: [
-                { firstName: { contains: word, mode: 'insensitive' as const } },
-                { lastName: { contains: word, mode: 'insensitive' as const } },
-              ],
-            })),
-          }
-        : {}),
+      ...listedAs(query.status, currentUser),
+      ...namedLike(query.search),
+      ...(await this.inClass(query, currentUser)),
     };
 
     const [rows, total] = await Promise.all([
@@ -194,17 +185,31 @@ export class StudentsService {
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
-        include: STUDENT_CLASS_INCLUDE,
+        select: STUDENT_LIST_SELECT,
       }),
       this.prisma.student.count({ where }),
     ]);
 
     return {
-      items: rows.map((r) => this.toResponse(r)),
+      items: rows.map((r) => toListItem(r, currentUser)),
       total,
       page,
       pageSize,
     };
+  }
+
+  /** By id. A screen that only knows a name gets the class it has this year. */
+  private async inClass(
+    { classId, classroom }: ListStudentsQueryDto,
+    { tenantId }: AuthenticatedUser,
+  ): Promise<Prisma.StudentWhereInput> {
+    const id = classId?.trim();
+    if (id) return { classId: id === WITHOUT_CLASS ? null : id };
+
+    const name = classroom?.trim();
+    if (!name || !tenantId) return {};
+    const schoolYear = await schoolYearToday(this.prisma, tenantId);
+    return { class: { name, schoolYear, deletedAt: null } };
   }
 
   async getById(id: string, currentUser: AuthenticatedUser): Promise<StudentResponseDto> {
@@ -212,28 +217,30 @@ export class StudentsService {
       throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
     }
     const student = await this.prisma.student.findFirst({
-      where: { id, tenantId: currentUser.tenantId, deletedAt: null },
-      include: STUDENT_CLASS_INCLUDE,
+      where: {
+        id,
+        tenantId: currentUser.tenantId,
+        // The direction opens the file of an archived pupil, to read it or bring them back.
+        ...(currentUser.role === UserRole.SCHOOL_ADMIN ? {} : { deletedAt: null }),
+      },
+      include: STUDENT_FILE_INCLUDE,
     });
     if (!student) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
     if (currentUser.role === UserRole.PARENT) {
-      const ownsByEmail =
-        student.parentEmail.toLowerCase() === currentUser.email.toLowerCase();
-      // Fallback fiable : lien ParentStudent réel (le filtre email ne couvre pas
-      // les comptes multi-enfants / de démo).
-      const link = ownsByEmail
-        ? true
-        : await this.prisma.parentStudent.findFirst({
-            where: { tenantId: currentUser.tenantId, parentUserId: currentUser.id, studentId: id },
-            select: { id: true },
-          });
+      const link = await this.prisma.parentStudent.findFirst({
+        where: { tenantId: currentUser.tenantId, parentUserId: currentUser.id, studentId: id },
+        select: { id: true },
+      });
       if (!link) {
-        throw new ForbiddenException({ code: 'STUDENT_NOT_OWNED_BY_PARENT' });
+        throw new ForbiddenException({
+          code: 'STUDENT_NOT_OWNED_BY_PARENT',
+          message: "Cet élève n'est pas rattaché à votre compte.",
+        });
       }
     }
-    return this.toResponse(student);
+    return toFile(student, await fileAccess(this.prisma, student, currentUser));
   }
 
   async update(
@@ -249,59 +256,68 @@ export class StudentsService {
       where: { id, tenantId: currentUser.tenantId, deletedAt: null },
     });
     if (!existing) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
+    this.photo.assertOwn(dto.photoUrl, existing);
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      // Lot 3 — si classId ou classroom change, on re-résout la classe et on
-      // garde `classroom` synchronisé avec le nom de la classe rattachée.
-      let classFields: { classId: string | null; classroom: string } | undefined;
-      if (dto.classId !== undefined || dto.classroom !== undefined) {
-        const assignment = await this.resolveClassAssignment(tx, existing.tenantId, dto);
-        if (assignment) classFields = assignment;
-      }
-
-      const data: Prisma.StudentUpdateInput = {
-        ...(dto.firstName !== undefined ? { firstName: dto.firstName.trim() } : {}),
-        ...(dto.lastName !== undefined ? { lastName: dto.lastName.trim() } : {}),
-        ...(dto.dateOfBirth !== undefined ? { dateOfBirth: new Date(dto.dateOfBirth) } : {}),
-        ...(dto.sex !== undefined ? { sex: dto.sex } : {}),
-        ...(dto.nationality !== undefined ? { nationality: dto.nationality } : {}),
-        ...(classFields
-          ? { classroom: classFields.classroom, class: classFields.classId ? { connect: { id: classFields.classId } } : { disconnect: true } }
-          : {}),
-        ...(dto.enrollmentDate !== undefined ? { enrollmentDate: new Date(dto.enrollmentDate) } : {}),
-        ...(dto.previousSchooling !== undefined ? { previousSchooling: dto.previousSchooling } : {}),
-        ...(dto.parentEmail !== undefined ? { parentEmail: dto.parentEmail.trim().toLowerCase() } : {}),
-        ...(dto.siblingsCount !== undefined ? { siblingsCount: dto.siblingsCount } : {}),
-        ...(dto.addressLine !== undefined ? { addressLine: dto.addressLine } : {}),
-        ...(dto.city !== undefined ? { city: dto.city } : {}),
-        ...(dto.postalCode !== undefined ? { postalCode: dto.postalCode } : {}),
-        ...(dto.country !== undefined ? { country: dto.country } : {}),
-        ...(dto.motherTongue !== undefined ? { motherTongue: dto.motherTongue } : {}),
-        ...(dto.medicalNotes !== undefined ? { medicalNotes: dto.medicalNotes } : {}),
-        ...(dto.photoUrl !== undefined ? { photoUrl: dto.photoUrl } : {}),
+      const changes: StudentChanges = {
+        ...toStudentChanges(dto),
+        ...(await resolveMove(tx, existing, dto)),
       };
-
-      const next = await tx.student.update({ where: { id }, data, include: STUDENT_CLASS_INCLUDE });
-
-      await tx.auditLog.create({
-        data: {
-          id: createId(),
-          action: 'student.updated',
-          resource: 'student',
-          tenantId: existing.tenantId,
-          userId: currentUser.id,
-          metadata: { studentId: id, fields: Object.keys(data) },
-          ip: meta.ip,
-          userAgent: meta.userAgent,
-        },
+      const next = await tx.student.update({
+        where: { id },
+        data: changes,
+        include: STUDENT_FILE_INCLUDE,
+      });
+      await this.linkNewContact(tx, existing, next.parentEmail, dto.parentRelationType, {
+        actor: currentUser,
+        meta,
       });
 
+      const { fields, values } = describeChanges(existing, changes, STUDENT_TRACE_RULES);
+      if (fields.length > 0) {
+        await this.audit.record(
+          {
+            action: 'student.updated',
+            resource: 'student',
+            metadata: { studentId: id, fields, values },
+          },
+          currentUser,
+          meta,
+          tx,
+        );
+      }
       return next;
     });
 
-    return this.toResponse(updated);
+    return toFile(updated, FULL_ACCESS);
+  }
+
+  /**
+   * A new contact address opens the file to the parent account that uses it, if
+   * there is one. The parent who was there keeps their link: taking an access
+   * away is a decision of its own, made in the list of the child's parents.
+   */
+  private async linkNewContact(
+    tx: Prisma.TransactionClient,
+    before: Student,
+    address: string,
+    relationType: RelationType | undefined,
+    author: LinkAuthor,
+  ): Promise<void> {
+    if (address === before.parentEmail) return;
+
+    const parent = await this.parentLinks.findParent(tx, before.tenantId, address);
+    if (!parent) return;
+    await this.parentLinks.openIfMissing(
+      tx,
+      parent,
+      before.id,
+      'student_updated',
+      author,
+      relationType,
+    );
   }
 
   async softDelete(
@@ -316,7 +332,7 @@ export class StudentsService {
       where: { id, tenantId: currentUser.tenantId, deletedAt: null },
     });
     if (!existing) {
-      throw new NotFoundException({ code: 'STUDENT_NOT_FOUND' });
+      throw new NotFoundException(STUDENT_NOT_FOUND);
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -339,71 +355,42 @@ export class StudentsService {
     });
   }
 
-  // ===== Private =====
-
   /**
-   * Lot 3 — résout la classe d'un élève à partir de `classId` (prioritaire) ou
-   * du nom `classroom`. Renvoie toujours un `classroom` synchronisé avec le nom
-   * de la classe quand un `classId` est résolu. Retourne `null` si ni l'un ni
-   * l'autre n'est fourni (le caller décide si c'est une erreur).
+   * Brings an archived pupil back, with everything that was theirs. Only a class
+   * deleted in the meantime cannot be given back.
    */
-  private async resolveClassAssignment(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    input: { classId?: string; classroom?: string },
-  ): Promise<{ classId: string | null; classroom: string } | null> {
-    const classId = input.classId?.trim();
-    if (classId) {
-      const cls = await tx.class.findFirst({
-        where: { id: classId, tenantId, deletedAt: null },
-        select: { id: true, name: true },
+  async restore(
+    id: string,
+    currentUser: AuthenticatedUser,
+    meta: RequestMeta = {},
+  ): Promise<StudentResponseDto> {
+    if (!currentUser.tenantId) {
+      throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    }
+    const archived = await this.prisma.student.findFirst({
+      where: { id, tenantId: currentUser.tenantId, deletedAt: { not: null } },
+      select: { class: { select: { deletedAt: true } } },
+    });
+    if (!archived) {
+      throw new NotFoundException({
+        code: 'STUDENT_NOT_FOUND',
+        message: "Cet élève n'est pas dans les archives.",
       });
-      if (!cls) {
-        throw new BadRequestException({ code: 'CLASS_NOT_FOUND' });
-      }
-      return { classId: cls.id, classroom: cls.name };
     }
 
-    const classroom = input.classroom?.trim();
-    if (classroom) {
-      // Résolution best-effort par nom (année scolaire la plus récente). `classId`
-      // reste null si aucune classe ne correspond — l'élève garde son `classroom` texte.
-      const cls = await tx.class.findFirst({
-        where: { tenantId, name: classroom, deletedAt: null },
-        orderBy: { schoolYear: 'desc' },
-        select: { id: true },
+    const restored = await this.prisma.$transaction(async (tx) => {
+      await this.audit.record(
+        { action: 'student.restored', resource: 'student', metadata: { studentId: id } },
+        currentUser,
+        meta,
+        tx,
+      );
+      return tx.student.update({
+        where: { id },
+        data: { deletedAt: null, ...(archived.class?.deletedAt ? NO_CLASS : {}) },
+        include: STUDENT_FILE_INCLUDE,
       });
-      return { classId: cls?.id ?? null, classroom };
-    }
-
-    return null;
-  }
-
-  private toResponse(row: StudentWithClass): StudentResponseDto {
-    return {
-      id: row.id,
-      tenantId: row.tenantId,
-      firstName: row.firstName,
-      lastName: row.lastName,
-      dateOfBirth: row.dateOfBirth.toISOString().slice(0, 10),
-      sex: row.sex,
-      nationality: row.nationality,
-      classroom: row.classroom,
-      classId: row.classId,
-      class: row.class ? { id: row.class.id, name: row.class.name, level: row.class.level } : null,
-      enrollmentDate: row.enrollmentDate.toISOString().slice(0, 10),
-      previousSchooling: row.previousSchooling,
-      parentEmail: row.parentEmail,
-      siblingsCount: row.siblingsCount,
-      addressLine: row.addressLine,
-      city: row.city,
-      postalCode: row.postalCode,
-      country: row.country,
-      motherTongue: row.motherTongue,
-      medicalNotes: row.medicalNotes,
-      photoUrl: row.photoUrl,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-    };
+    });
+    return toFile(restored, FULL_ACCESS);
   }
 }

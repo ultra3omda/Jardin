@@ -57,7 +57,7 @@ export function DemoAccountsBlock() {
         type="button"
         disabled={!!loadingPersona}
         onClick={() => handleClick(p.persona)}
-        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface p-2.5 text-left text-xs transition hover:border-ambre-500 hover:bg-ambre-50 disabled:opacity-50"
+        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface p-2.5 text-start text-xs transition hover:border-ambre-500 hover:bg-ambre-50 disabled:opacity-50"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ambre-50 text-ambre-600">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />}

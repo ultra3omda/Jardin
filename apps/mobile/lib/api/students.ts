@@ -1,34 +1,44 @@
-import { useAuthStore } from '@/lib/auth/store';
+import { fetchApi } from './client';
 
 /**
  * V2 — Module Élèves : mobile API client.
  * Miroir réduit de apps/web/lib/api/students.ts. Depuis Lot 1 (mobile gestion),
  * l'admin peut aussi créer / modifier / supprimer un élève depuis le mobile.
  */
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+/** What a list shows of a pupil: never the medical notes nor the address. */
 export interface StudentSummary {
   id: string;
-  tenantId: string;
   firstName: string;
   lastName: string;
   dateOfBirth: string;
   sex: 'M' | 'F';
-  nationality: string | null;
+  /** Copy of the name of the class; empty for a pupil without one. */
   classroom: string;
   classId: string | null;
   class: { id: string; name: string; level: string } | null;
   enrollmentDate: string;
-  previousSchooling: string | null;
-  parentEmail: string;
-  siblingsCount: number;
-  addressLine: string | null;
-  city: string | null;
-  postalCode: string | null;
-  country: string | null;
-  motherTongue: string | null;
-  medicalNotes: string | null;
   photoUrl: string | null;
+  /** `ALUMNI`: graduated or left the school. */
+  status: 'ACTIVE' | 'ALUMNI';
+  /** When the direction archived the file; `null` otherwise. */
+  archivedAt: string | null;
+  /** Left out for whoever may not read it. */
+  parentEmail?: string;
+}
+
+/** The file of a pupil. What the reader may not see is left out, not emptied. */
+export interface StudentFile extends StudentSummary {
+  tenantId: string;
+  nationality: string | null;
+  siblingsCount: number;
+  motherTongue: string | null;
+  previousSchooling?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  medicalNotes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,7 +57,6 @@ export interface CreateStudentInput {
   dateOfBirth: string;
   sex: 'M' | 'F';
   classId?: string;
-  classroom?: string;
   parentEmail: string;
   parentRelationType?: 'MOTHER' | 'FATHER' | 'LEGAL_GUARDIAN' | 'OTHER';
   enrollmentDate?: string;
@@ -59,47 +68,47 @@ export interface CreateStudentInput {
   medicalNotes?: string;
 }
 
-export type UpdateStudentInput = Partial<CreateStudentInput>;
-
-async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = useAuthStore.getState().accessToken;
-  if (!token) throw new Error('Not authenticated');
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-    ...(init.headers as Record<string, string>),
-  };
-  if (init.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  if (!res.ok) {
-    let body: { message?: string } = {};
-    try {
-      body = await res.json();
-    } catch {
-      /* noop */
-    }
-    throw new Error(body.message ?? `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+/** Champs acceptés par PATCH /students/:id : ceux qui changent, `null` pour en vider un. */
+export interface UpdateStudentInput {
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: string;
+  sex?: 'M' | 'F';
+  classId?: string | null;
+  enrollmentDate?: string;
+  siblingsCount?: number;
+  addressLine?: string | null;
+  city?: string | null;
+  medicalNotes?: string | null;
 }
 
-export function listStudents(
-  params: { page?: number; pageSize?: number; search?: string; classId?: string } = {},
-): Promise<ListStudentsResponse> {
+const authed = fetchApi;
+
+interface ListStudentsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  classId?: string;
+  /** Current pupils by default. `ARCHIVED`: those the direction archived, for it alone. */
+  status?: StudentSummary['status'] | 'ARCHIVED';
+}
+
+export function listStudents(params: ListStudentsParams = {}): Promise<ListStudentsResponse> {
   const qs = new URLSearchParams();
   if (params.page) qs.set('page', String(params.page));
   if (params.pageSize) qs.set('pageSize', String(params.pageSize));
   if (params.search) qs.set('search', params.search);
   if (params.classId) qs.set('classId', params.classId);
+  if (params.status) qs.set('status', params.status);
   const q = qs.toString();
   return authed(`/api/students${q ? `?${q}` : ''}`);
 }
 
-export function getStudent(id: string): Promise<StudentSummary> {
+export function getStudent(id: string): Promise<StudentFile> {
   return authed(`/api/students/${id}`);
 }
 
-/** Drop empty strings / undefined so the API doesn't treat them as explicit nulls. */
+/** A field left empty is not sent for a new pupil: the API gives it its default. */
 function stripEmpty<T extends object>(o: T): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(o)) {
@@ -109,17 +118,21 @@ function stripEmpty<T extends object>(o: T): Partial<T> {
   return out as Partial<T>;
 }
 
-export function createStudent(input: CreateStudentInput): Promise<StudentSummary> {
+export function createStudent(input: CreateStudentInput): Promise<StudentFile> {
   return authed('/api/students', { method: 'POST', body: JSON.stringify(stripEmpty(input)) });
 }
 
-export function updateStudent(id: string, input: UpdateStudentInput): Promise<StudentSummary> {
-  return authed(`/api/students/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(stripEmpty(input)),
-  });
+/** Sent as it is: a `null` that was dropped would keep what the school has erased. */
+export function updateStudent(id: string, changes: UpdateStudentInput): Promise<StudentFile> {
+  return authed(`/api/students/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 
+/** Archives the pupil: out of every list, nothing erased. */
 export function deleteStudent(id: string): Promise<void> {
   return authed(`/api/students/${id}`, { method: 'DELETE' });
+}
+
+/** Brings an archived pupil back, with their class, their parents and their marks. */
+export function restoreStudent(id: string): Promise<StudentFile> {
+  return authed(`/api/students/${id}/restore`, { method: 'POST' });
 }

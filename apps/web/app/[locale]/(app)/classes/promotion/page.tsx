@@ -9,8 +9,8 @@ export default function ClassPromotionPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Passage de classe</h1>
         <p className="text-sm text-muted-foreground">
-          Promotion de fin d&apos;année : associez chaque classe de l&apos;année source à une classe
-          de l&apos;année cible, prévisualisez puis confirmez le passage des élèves.
+          Choisissez pour chaque classe celle de l&apos;année suivante, vérifiez, puis confirmez. Un
+          passage peut être annulé.
         </p>
       </header>
 

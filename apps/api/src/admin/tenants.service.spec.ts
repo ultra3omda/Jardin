@@ -5,19 +5,21 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Locale, TenantType, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
-import { ResendService } from '../common/email/resend.service';
-import { InviteTokensService } from './invite-tokens.service';
+import { BulkAccountsService } from '../users/accounts/bulk-accounts.service';
 import { DomainProvisioningService } from './domain-provisioning.service';
+import { SchoolInvitationsService } from './school-invitations.service';
+import { TenantSummariesService } from './tenant-summaries.service';
 import { TenantsService } from './tenants.service';
 
 describe('TenantsService.create', () => {
   let service: TenantsService;
   let prisma: any;
-  let inviteTokens: any;
-  let resend: any;
+  let invitations: any;
   let config: any;
+  let tx: any;
   let domains: any;
   let tenantContext: any;
 
@@ -52,26 +54,26 @@ describe('TenantsService.create', () => {
           .fn()
           .mockResolvedValue({ consumedAt: null, expiresAt: new Date(Date.now() + 1e9) }),
       },
-      auditLog: { create: vi.fn().mockResolvedValue({}) },
-      $transaction: vi.fn(async (fn: any) =>
-        fn({
-          tenant: {
-            create: vi.fn().mockResolvedValue({
-              id: 't1',
-              name: 'Demo',
-              slug: 'demo',
-              type: TenantType.PRIMARY_SCHOOL,
-              locale: Locale.fr,
-              brand: null,
-              createdAt: new Date(),
-            }),
-          },
-          user: { create: vi.fn().mockResolvedValue({ id: 'u1' }) },
-        }),
-      ),
+      $transaction: vi.fn(async (fn: any) => fn(tx)),
     };
-    inviteTokens = {
-      create: vi.fn().mockResolvedValue({
+    tx = {
+      tenant: {
+        create: vi.fn().mockResolvedValue({
+          id: 't1',
+          name: 'Demo',
+          slug: 'demo',
+          type: TenantType.PRIMARY_SCHOOL,
+          locale: Locale.fr,
+          brand: null,
+          createdAt: new Date(),
+          domainStatus: 'NONE',
+        }),
+      },
+      user: { create: vi.fn().mockResolvedValue({ id: 'u1' }) },
+      auditLog: { create: vi.fn().mockResolvedValue({}) },
+    };
+    invitations = {
+      issue: vi.fn().mockResolvedValue({
         id: 'i1',
         token: 'tok-plain',
         url: 'https://web/register?token=tok-plain',
@@ -79,8 +81,8 @@ describe('TenantsService.create', () => {
         intendedRole: UserRole.SCHOOL_ADMIN,
         expiresAt: '2026-06-08T00:00:00.000Z',
       }),
+      send: vi.fn().mockResolvedValue(true),
     };
-    resend = { send: vi.fn().mockResolvedValue({ success: true, id: 'r1' }) };
     config = { get: vi.fn().mockImplementation((_k: string, def: unknown) => def) };
     // Flag off by default → legacy path (invite minted, email sent).
     domains = { isEnabled: () => false, provision: vi.fn() };
@@ -93,9 +95,11 @@ describe('TenantsService.create', () => {
     const mod = await Test.createTestingModule({
       providers: [
         TenantsService,
+        AuditTrailService,
         { provide: PrismaService, useValue: prisma },
-        { provide: InviteTokensService, useValue: inviteTokens },
-        { provide: ResendService, useValue: resend },
+        { provide: SchoolInvitationsService, useValue: invitations },
+        { provide: TenantSummariesService, useValue: { getById: vi.fn() } },
+        { provide: BulkAccountsService, useValue: { create: vi.fn() } },
         { provide: ConfigService, useValue: config },
         { provide: DomainProvisioningService, useValue: domains },
         { provide: TenantContextService, useValue: tenantContext },
@@ -118,7 +122,18 @@ describe('TenantsService.create', () => {
       { ip: '127.0.0.1', userAgent: 'test' },
     );
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(inviteTokens.create).toHaveBeenCalled();
+    expect(invitations.issue).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ id: 't1' }),
+      'admin@demo.fr',
+      { id: 'super-1', meta: { ip: '127.0.0.1', userAgent: 'test' } },
+    );
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: 'admin.tenant.created',
+        metadata: expect.objectContaining({ tenantId: 't1', inviteTokenId: 'i1' }),
+      }),
+    });
     expect(res.invite).not.toBeNull();
     expect(res.invite?.url).toContain('?token=tok-plain');
     expect(res.inviteEmailSent).toBe(true);
@@ -175,12 +190,12 @@ describe('TenantsService.create', () => {
       } as any,
       {},
     );
-    expect(resend.send).not.toHaveBeenCalled();
+    expect(invitations.send).not.toHaveBeenCalled();
     expect(res.inviteEmailSent).toBe(false);
   });
 
   it('returns inviteEmailSent=false on Resend failure', async () => {
-    resend.send.mockResolvedValueOnce({ success: false, error: 'rate-limited' });
+    invitations.send.mockResolvedValueOnce(false);
     const res = await service.create(
       'super-1',
       {
@@ -194,14 +209,6 @@ describe('TenantsService.create', () => {
       {},
     );
     expect(res.inviteEmailSent).toBe(false);
-  });
-
-  it('list() excludes seeded demo schools (slug demo-*)', async () => {
-    await service.list();
-    expect(prisma.tenant.findMany).toHaveBeenCalledWith({
-      where: { deletedAt: null, slug: { not: { startsWith: 'demo-' } } },
-      orderBy: { createdAt: 'desc' },
-    });
   });
 });
 
@@ -250,12 +257,7 @@ describe('TenantsService.retryDomain', () => {
         findFirst: vi.fn().mockResolvedValue(null),
       },
       auditLog: { create: vi.fn().mockResolvedValue({}) },
-      $transaction: vi.fn(async (fn: any) =>
-        fn({
-          tenant: { create: vi.fn().mockResolvedValue({ id: 'existing-id', name: 'Demo', slug: 'demo', type: TenantType.PRIMARY_SCHOOL, locale: Locale.fr, brand: null, createdAt: new Date() }) },
-          user: { create: vi.fn().mockResolvedValue({ id: 'u1' }) },
-        }),
-      ),
+      $transaction: vi.fn((fn: any) => fn(prisma)),
     };
     domains = { isEnabled: () => true, provision: vi.fn() };
     tenantContext = {
@@ -267,9 +269,11 @@ describe('TenantsService.retryDomain', () => {
     const mod = await Test.createTestingModule({
       providers: [
         TenantsService,
+        AuditTrailService,
         { provide: PrismaService, useValue: prisma },
-        { provide: InviteTokensService, useValue: { create: vi.fn() } },
-        { provide: ResendService, useValue: { send: vi.fn() } },
+        { provide: SchoolInvitationsService, useValue: { issue: vi.fn(), send: vi.fn() } },
+        { provide: TenantSummariesService, useValue: { getById: vi.fn() } },
+        { provide: BulkAccountsService, useValue: { create: vi.fn() } },
         { provide: ConfigService, useValue: { get: vi.fn().mockImplementation((_k: string, def: unknown) => def) } },
         { provide: DomainProvisioningService, useValue: domains },
         { provide: TenantContextService, useValue: tenantContext },
@@ -279,7 +283,7 @@ describe('TenantsService.retryDomain', () => {
   });
 
   it('retryDomain happy path: updates status to PROVISIONING and calls domains.provision', async () => {
-    const result = await service.retryDomain('existing-id', 'super1');
+    const result = await service.retryDomain('existing-id', { id: 'super1' });
 
     expect(result).toEqual({ domainStatus: 'PROVISIONING' });
     expect(prisma.tenant.update).toHaveBeenCalledWith({
@@ -292,8 +296,18 @@ describe('TenantsService.retryDomain', () => {
   it('retryDomain throws NotFoundException when tenant not found', async () => {
     prisma.tenant.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.retryDomain('nonexistent-id', 'super1')).rejects.toMatchObject({
+    await expect(service.retryDomain('nonexistent-id', { id: 'super1' })).rejects.toMatchObject({
       response: { code: 'TENANT_NOT_FOUND' },
     });
+  });
+
+  it('retryDomain leaves the school alone when nothing is automated', async () => {
+    domains.isEnabled = () => false;
+
+    await expect(service.retryDomain('existing-id', { id: 'super1' })).rejects.toMatchObject({
+      response: { code: 'DOMAIN_AUTOMATION_DISABLED' },
+    });
+    expect(prisma.tenant.update).not.toHaveBeenCalled();
+    expect(domains.provision).not.toHaveBeenCalled();
   });
 });

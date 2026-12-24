@@ -1,192 +1,171 @@
 {
-  "common": {
-    "appName": "Klasso",
-    "tagline": "La escuela en la era digital",
-    "loading": "Cargando…",
-    "save": "Guardar",
-    "cancel": "Cancelar",
-    "retry": "Reintentar",
-    "back": "Volver",
-    "next": "Siguiente",
-    "error": "Error",
-    "success": "Éxito"
-  },
-  "landing": {
-    "hero": {
-      "title": "La escuela en la era digital",
-      "subtitle": "— sin complejidad",
-      "description": "La plataforma SaaS que gestiona alumnos, padres, profesores y finanzas de tu centro, todo en un solo lugar.",
-      "descriptionUpgraded": "La plataforma SaaS pensada para las escuelas tunecinas — alumnos, padres, profesores, finanzas. En un único panel.",
-      "ctaPrimary": "Solicitar una demo gratuita",
-      "ctaSecondary": "Iniciar sesión",
-      "subtitleAr": "المدرسة في عصر رقمي",
-      "trustStrip": "Alojamiento UE + TN · Conforme RGPD · Soporte FR/AR · Sin compromiso",
-      "photoAlt": "Aula de una escuela primaria tunecina, luz dorada"
+  "errors": {
+    "generic": "Se ha producido un error. Inténtalo de nuevo en unos instantes.",
+    "network": "No se puede conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.",
+    "status": {
+      "400": "Algunos datos no son válidos. Revisa lo que has escrito e inténtalo de nuevo.",
+      "401": "Tu sesión ha caducado, inicia sesión de nuevo.",
+      "403": "No tienes los permisos necesarios para esta acción.",
+      "404": "No se encuentra este elemento. Es posible que se haya eliminado.",
+      "409": "Esta acción entra en conflicto con datos existentes. Actualiza la página e inténtalo de nuevo.",
+      "413": "Este archivo es demasiado grande.",
+      "429": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+      "unavailable": "El servicio no está disponible temporalmente. Inténtalo de nuevo en unos instantes."
     },
-    "stats": {
-      "items": {
-        "rgpd": { "value": "100", "suffix": "%", "label": "Cumplimiento del RGPD", "sublabel": "y aislamiento multiinquilino" },
-        "modules": { "value": "4", "suffix": "", "label": "Módulos en la hoja de ruta", "sublabel": "entregados en 2026" },
-        "languages": { "value": "2", "suffix": "×2", "label": "Bilingüe FR · العربية", "sublabel": "Web · Móvil" }
-      }
+    "codes": {
+      "INVALID_CREDENTIALS": "Correo electrónico o contraseña incorrectos.",
+      "EMAIL_NOT_VERIFIED": "Tu dirección de correo aún no está confirmada. Abre el enlace de confirmación que recibiste por correo.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos o restablece tu contraseña.",
+      "ACCOUNT_DEACTIVATED": "Una cuenta desactivada ya usa esta dirección de correo. Reactívala en lugar de crear otra.",
+      "TENANT_SLUG_REQUIRED": "Varias cuentas corresponden a esta dirección de correo. Indica tu centro.",
+      "EMAIL_ALREADY_USED": "Esta dirección de correo ya está en uso.",
+      "LAST_ADMIN": "Un centro debe conservar al menos un administrador. Escribe a support@klasso.tn para nombrar a otro antes de eliminar esta cuenta.",
+      "CURRENT_PASSWORD_INVALID": "La contraseña actual es incorrecta.",
+      "NEW_PASSWORD_SAME_AS_CURRENT": "La nueva contraseña debe ser distinta de la actual.",
+      "DEMO_ACCOUNTS_DISABLED": "Las cuentas de demostración no están disponibles.",
+      "DEMO_ACCOUNT_SHARED": "Esta cuenta de demostración la comparten los visitantes: sus datos no se pueden exportar.",
+      "DEMO_SCHOOL_LIMIT": "El centro de demostración solo admite archivos pequeños. Deja unas diez personas y vuelve a intentarlo.",
+      "INVITE_TOKEN_UNKNOWN": "Este enlace de invitación no es válido. Solicita uno nuevo.",
+      "INVITE_TOKEN_EXPIRED": "Este enlace de invitación ha caducado. Solicita uno nuevo.",
+      "INVITE_TOKEN_CONSUMED": "Este enlace de invitación ya se ha utilizado. Inicia sesión con la cuenta creada.",
+      "INVITE_TOKEN_ALREADY_CONSUMED": "Esta invitación ya se ha utilizado: no se puede revocar.",
+      "INVITE_EMAIL_MISMATCH": "Esta invitación es para otra dirección de correo. Usa la dirección que la recibió.",
+      "INVITE_ROLE_NOT_SUPPORTED_FOR_REGISTER": "Esta invitación no permite crear un centro. Ponte en contacto con quien te la envió.",
+      "TENANT_DETAILS_REQUIRED": "Completa los datos del centro para aceptar esta invitación.",
+      "SLUG_RESERVED": "Esta dirección está reservada a Klasso. Elige otra.",
+      "TENANT_SLUG_TAKEN": "Este identificador ya está en uso. Elige otro.",
+      "PASSWORD_RESET_TOKEN_UNKNOWN": "Este enlace de restablecimiento no es válido. Solicita uno nuevo.",
+      "PASSWORD_RESET_TOKEN_EXPIRED": "Este enlace de restablecimiento ha caducado. Solicita uno nuevo.",
+      "PASSWORD_RESET_TOKEN_CONSUMED": "Este enlace de restablecimiento ya se ha utilizado. Solicita uno nuevo.",
+      "EMAIL_VERIFICATION_TOKEN_UNKNOWN": "Este enlace de confirmación no es válido.",
+      "EMAIL_VERIFICATION_TOKEN_EXPIRED": "Este enlace de confirmación ha caducado.",
+      "EMAIL_VERIFICATION_TOKEN_CONSUMED": "Este enlace de confirmación ya se ha utilizado. Es probable que tu dirección esté confirmada: inicia sesión.",
+      "EMAIL_ALREADY_VERIFIED": "Tu dirección de correo ya está confirmada.",
+      "ONBOARDING_REQUIRED": "Termina la configuración de tu centro antes de continuar.",
+      "TENANT_REQUIRED": "Esta cuenta no está vinculada a ningún centro.",
+      "R2_NOT_CONFIGURED": "El envío de archivos no está disponible por el momento.",
+      "UPLOAD_FAILED": "No se ha podido enviar el archivo. Comprueba tu conexión e inténtalo de nuevo.",
+      "FILE_TYPE_FORBIDDEN": "Este tipo de archivo no está admitido.",
+      "ATTACHMENT_MUST_BE_PDF": "Solo se admiten archivos PDF.",
+      "ALREADY_EXISTS": "Este elemento ya existe. Modifícalo en lugar de crear otro.",
+      "END_BEFORE_START": "La fecha de fin no puede ser anterior a la fecha de inicio.",
+      "INVALID_DATE_RANGE": "La fecha de fin debe ser posterior a la fecha de inicio.",
+      "INVALID_TIME_RANGE": "La hora de fin debe ser posterior a la hora de inicio.",
+      "CLASS_ALREADY_EXISTS": "Ya existe una clase con este nombre en este curso escolar.",
+      "SUBJECT_ALREADY_EXISTS": "Ya existe una asignatura con este nombre.",
+      "PERIOD_ALREADY_EXISTS": "Ya existe un periodo con este nombre en este curso escolar.",
+      "PERIOD_CLOSED": "Este periodo está cerrado: sus evaluaciones y notas ya no se pueden modificar.",
+      "PERIOD_IN_USE": "Este periodo contiene evaluaciones o boletines: no se puede eliminar.",
+      "INVALID_SCHOOL_YEAR": "El curso escolar debe escribirse con el formato 2026-2027.",
+      "INVALID_MAX_SCORE": "La nota máxima debe ser superior a 0.",
+      "SCORE_OUT_OF_RANGE": "La nota debe estar entre 0 y la nota máxima.",
+      "TEACHER_ALREADY_ASSIGNED": "Este profesor ya está asignado a esta clase para esta asignatura.",
+      "NOT_ASSIGNED_TO_CLASS": "No estás asignado a esta clase.",
+      "PARENT_STUDENT_LINK_ALREADY_EXISTS": "Este padre o madre ya está vinculado a este alumno.",
+      "USER_NOT_PARENT_ROLE": "Esta cuenta no es de un padre o una madre.",
+      "USER_NOT_TEACHER_ROLE": "Esta cuenta no es de un profesor.",
+      "STUDENT_NOT_IN_CLASS": "Este alumno no está inscrito en esta clase.",
+      "CLASS_OR_CLASSROOM_REQUIRED": "Elige la clase del alumno.",
+      "ACTIVITY_HAS_NO_CLASS": "Esta actividad no está vinculada a ninguna clase.",
+      "CANTEEN_MENU_ALREADY_EXISTS": "Ya existe un menú para este día. Modifícalo en lugar de crear otro.",
+      "NO_ACTIVE_CONTRACT": "Esta persona no tiene un contrato activo. Crea su contrato y vuelve a empezar.",
+      "PAYSLIP_PERIOD_EXISTS": "Ya existe una nómina para este periodo. Ábrela desde la lista.",
+      "PAYSLIP_NOT_EDITABLE": "Esta nómina ya se ha emitido: no se puede modificar.",
+      "ALREADY_ISSUED": "Esta nómina ya está emitida.",
+      "CANNOT_REVIEW_OWN_LEAVE": "No puedes tramitar tu propia solicitud de permiso.",
+      "ONLY_PENDING_CANCELLABLE": "Solo se puede anular una solicitud pendiente.",
+      "INVOICE_CANCELLED": "Esta factura está anulada: no se puede registrar ningún pago.",
+      "INVOICE_ITEMS_REQUIRED": "Añade al menos una línea a la factura.",
+      "CASH_SESSION_ALREADY_OPEN": "Ya hay una caja abierta. Ciérrala antes de abrir otra.",
+      "ALREADY_INVOICED": "Este plazo ya está facturado.",
+      "NO_STUDENTS_TO_BILL": "Añade al menos un alumno antes de suscribirte.",
+      "SLOT_IN_PAST": "Esta franja horaria ya ha pasado. Elige otra.",
+      "SLOT_NOT_AVAILABLE": "Esta franja horaria ya no está libre. Elige otra.",
+      "CANNOT_MESSAGE_SELF": "No puedes escribirte a ti mismo.",
+      "MESSAGE_TOO_LONG": "Este mensaje es demasiado largo.",
+      "HEALTH_RECORD_ALREADY_EXISTS": "Este alumno ya tiene una ficha de salud. Complétala en lugar de crear otra.",
+      "ASSIGNMENT_ALREADY_EXISTS": "Este alumno ya tiene una plaza en esta línea para este trayecto.",
+      "BUS_ROUTE_NOT_FOUND": "Esta línea de autobús no existe o se ha eliminado.",
+      "BUS_STOP_NOT_FOUND": "Esta parada no existe en esta línea o se ha eliminado.",
+      "STUDENT_NOT_FOUND": "Este alumno no existe o ya no está en el centro.",
+      "DISH_NOT_FOUND": "Este plato no existe o se ha retirado del catálogo.",
+      "RESERVATION_NOT_FOUND": "Esta reserva no existe.",
+      "PARENT_CANCEL_ONLY": "Desde una cuenta de padre o madre, una comida reservada solo se puede cancelar.",
+      "CLASS_YEAR_LOCKED": "Ya no se puede cambiar el curso de esta clase: tiene evaluaciones o asistencias registradas.",
+      "STUDENT_ARCHIVE_FORBIDDEN": "Solo la dirección puede ver a los alumnos archivados.",
+      "FILE_REQUIRED": "Elige un archivo para importar.",
+      "EMPTY_FILE": "Este archivo no tiene ninguna línea que importar debajo de los títulos de las columnas.",
+      "IMPORT_FILE_UNREADABLE": "No se puede leer este archivo. Ábrelo en tu hoja de cálculo y guárdalo de nuevo, en Excel (.xlsx) o en CSV.",
+      "CSV_TOO_LARGE": "Este archivo es demasiado grande. Reparte a los alumnos en varios archivos.",
+      "NOTHING_TO_PROMOTE": "No hay ningún alumno que pasar en las clases elegidas. Vuelve atrás y elige otras.",
+      "SAME_SCHOOL_YEAR": "El curso de salida y el de llegada deben ser distintos.",
+      "TARGET_CLASS_NOT_FOUND": "Una de las clases de llegada ya no existe. Ningún alumno ha cambiado de clase: vuelve atrás y elige otra.",
+      "PROMOTION_NOT_FOUND": "No se encuentra este paso de curso. Actualiza la página.",
+      "PROMOTION_ALREADY_UNDONE": "Este paso de curso ya se ha anulado.",
+      "PROMOTION_NOT_TRACED": "Este paso de curso es demasiado antiguo para anularlo: devuelve a los alumnos a su clase desde su ficha.",
+      "SLOT_NOT_FOUND": "Esta franja horaria ya no existe.",
+      "ASSIGNMENT_NOT_FOUND": "Esta asignación ya no existe.",
+      "TEACHER_NOT_FOUND": "Este profesor no existe o su cuenta está cerrada.",
+      "STUDENT_NOT_OWNED_BY_PARENT": "Este alumno no está vinculado a tu cuenta.",
+      "PARENT_USER_NOT_FOUND": "Esta cuenta de padre o madre no existe o se ha desactivado.",
+      "PARENT_RELATION_NOT_FOUND": "Este vínculo entre el padre o la madre y el alumno ya no existe.",
+      "EVALUATION_HAS_GRADES": "Ya se han introducido notas: la nota máxima ya no se puede cambiar. Elimina primero esas notas o crea otra evaluación con la nota máxima correcta.",
+      "PERIOD_YEAR_MISMATCH": "La clase y el periodo no son del mismo año escolar. Elige un periodo del año de la clase.",
+      "SUBJECT_IN_USE": "Esta asignatura ya se usa en evaluaciones o deberes: puedes archivarla, pero no eliminarla.",
+      "NO_GRADES_IN_PERIOD": "Este alumno no tiene ninguna nota en este periodo: no hay boletín que generar.",
+      "BULLETIN_NOT_ISSUED": "Este boletín todavía no está disponible: el centro aún no lo ha emitido.",
+      "BULLETIN_UNREADABLE": "Este boletín ya no se puede mostrar. El centro debe emitirlo de nuevo.",
+      "NOT_YOUR_CHILD": "Este alumno no está vinculado a tu cuenta.",
+      "CLASS_NOT_FOUND": "Esta clase no existe o se ha eliminado.",
+      "MEAL_PLAN_ALREADY_EXISTS": "Este alumno ya tiene un régimen alimentario. Modifícalo en lugar de crear otro.",
+      "PHOTO_URL_FORBIDDEN": "Esta foto no se ha enviado desde Klasso. Añádela de nuevo.",
+      "ATTACHMENT_URL_FORBIDDEN": "Este archivo adjunto no se ha enviado desde Klasso. Añádelo de nuevo.",
+      "JOURNAL_ENTRY_EMPTY": "Anota al menos una cosa sobre el día del niño.",
+      "ACTIVITY_NOT_FOUND": "No se encuentra esta actividad. Es posible que se haya eliminado.",
+      "RESPONSIBLE_NOT_FOUND": "La persona responsable elegida no trabaja en el centro. Elige a otra.",
+      "PARTICIPATION_ALREADY_EXISTS": "Este alumno ya está inscrito en esta actividad.",
+      "REPORT_NOT_FOUND": "Esta actividad aún no tiene informe.",
+      "REPORT_NOT_VISIBLE": "Este informe aún no se ha compartido con los padres.",
+      "CHILD_NOT_PARTICIPANT": "Tu hijo no ha participado en esta actividad.",
+      "HOMEWORK_NOT_FOUND": "No se encuentra esta tarea. Es posible que se haya eliminado.",
+      "HOMEWORK_ALREADY_TRACKED": "Ya hay entregas registradas para esta tarea. Crea otra para la otra clase.",
+      "OBSERVATION_NOT_FOUND": "No se encuentra esta observación. Es posible que se haya eliminado.",
+      "NOT_OBSERVATION_AUTHOR": "Solo la persona que escribió esta observación y la dirección pueden modificarla.",
+      "INCIDENT_NOT_FOUND": "No se encuentra este incidente. Es posible que se haya eliminado.",
+      "INVITE_NOT_USABLE": "Este enlace de invitación ya no es válido. Si ya se ha utilizado, inicia sesión; si no, solicita uno nuevo.",
+      "INVITEE_ALREADY_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Inicia sesión o usa «Contraseña olvidada». Si esa cuenta se cerró, solicita una invitación para otra dirección.",
+      "INVITED_ADDRESS_HAS_ACCOUNT": "Esta dirección ya tiene una cuenta en este centro. Invita a otra.",
+      "TENANT_ALREADY_ONBOARDED": "Alguien ya dirige este centro: no queda ninguna invitación que reenviar.",
+      "TENANT_HAS_NO_ADMIN": "No se conoce ninguna dirección para este centro. Indica la del director.",
+      "TENANT_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "DOMAIN_AUTOMATION_DISABLED": "La creación automática de direcciones de centros no está activada.",
+      "ORGANIZATION_NOT_FOUND": "Este centro no existe o ya no existe.",
+      "ORGANIZATION_NOT_OWNED": "Otra persona se ocupa de este centro.",
+      "CONTRACT_FILE_UNKNOWN": "El archivo del contrato no ha llegado. Elígelo y envíalo de nuevo.",
+      "CONTRACT_NOT_FOUND": "No se encuentra este contrato.",
+      "IMPORT_BUSY": "Se está leyendo otro archivo. Vuelve a intentarlo dentro de un minuto."
     },
-    "schoolSegments": {
-      "title": "Para cada tipo de centro",
-      "subtitle": "Klasso se adapta a tu estructura pedagógica.",
-      "items": {
-        "kindergarten": { "name": "Guarderías", "ageRange": "Infantil · 3 a 5 años", "description": "Matrícula flexible, adaptada a horarios cortos. Fotos, padres, asistencia." },
-        "primary": { "name": "Escuelas primarias", "ageRange": "1.º → 5.º · 6 a 11 años", "description": "Seguimiento pedagógico, boletines trimestrales, cuadernos de comunicación." },
-        "mixed": { "name": "Centros mixtos", "ageRange": "Infantil + Primaria", "description": "Vista consolidada para grupos escolares multinivel." }
-      }
+    "notice": {
+      "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",
+      "password-changed": "Tu nueva contraseña está guardada. Úsala para iniciar sesión.",
+      "account-deleted": "Tu cuenta se ha eliminado."
     },
-    "benefits": {
-      "title": "Por qué Klasso",
-      "intro": "Se acabaron los trozos de papel y las hojas de Excel olvidadas en un USB. Klasso hace visible lo que estaba disperso, automático lo que era repetitivo y colaborativo lo que era silencioso.",
-      "items": {
-        "time": { "title": "Ahorro de tiempo", "description": "Las tareas repetitivas (pasar lista, asistencia, boletines) en pocos clics." },
-        "paperless": { "title": "Cero papel", "description": "Todas las fichas de alumnos y boletines en línea. Ahorro real, gesto ecológico real." },
-        "mobileParents": { "title": "Móvil primero para padres", "description": "Los padres ven la información en su teléfono — disponible desde el verano de 2026." },
-        "rgpd": { "title": "RGPD europeo", "description": "Aislamiento multiinquilino probado, registros de auditoría, exportación y derecho al olvido." },
-        "support": { "title": "Soporte en francés y árabe", "description": "Nuestro equipo responde en menos de 24 horas hábiles, en tu idioma." },
-        "migration": { "title": "Migración desde Excel", "description": "Importación masiva por CSV. Tus datos existentes, intactos, en 1 clic." }
-      }
+    "session": {
+      "title": "No se puede acceder a Klasso",
+      "stillSignedIn": "Tu sesión sigue abierta en este dispositivo",
+      "kept": "Tu sesión se mantiene.",
+      "signOut": "Cerrar sesión"
     },
-    "dashboardMockup": {
-      "title": "Todo tu centro, de un vistazo",
-      "subtitle": "Vista de ejemplo — Escuela Primaria Sidi Bou Saïd",
-      "greeting": "Hola, Sra. Hadia 👋",
-      "kpis": {
-        "students": "Alumnos matriculados",
-        "classes": "Clases activas",
-        "attendance": "Asistencia media",
-        "alerts": "Alertas"
-      },
-      "activity": {
-        "title": "Actividad reciente",
-        "items": [
-          "5 nuevos alumnos matriculados esta semana",
-          "Boletín del segundo trimestre disponible el 15 de marzo",
-          "2 ausencias sin justificar por regularizar"
-        ]
-      },
-      "cta": "Ver todos los alumnos →"
-    },
-    "modules": {
-      "title": "Módulos disponibles y hoja de ruta",
-      "subtitle": "Klasso crece cada trimestre. Esto es lo que obtienes hoy y lo que llega pronto.",
-      "items": {
-        "students": { "name": "Alumnos", "status": "Disponible" },
-        "parents": { "name": "Padres", "status": "Verano 2026" },
-        "teachers": { "name": "Profesores", "status": "Verano 2026" },
-        "billing": { "name": "Facturación", "status": "Otoño 2026" },
-        "cantine": { "name": "Comedor y Transporte", "status": "2027" },
-        "health": { "name": "Salud y Bienestar", "status": "2027" }
-      }
-    },
-    "trust": {
-      "title": "Una plataforma de confianza",
-      "items": {
-        "rgpd": { "title": "Conforme al RGPD", "description": "Aislamiento multiinquilino probado, registros de auditoría, exportación y eliminación de datos de usuarios.", "proof": "Conforme RGPD · 2026" },
-        "hosting": { "title": "Alojamiento seguro", "description": "Servidores europeos (Neon, Vercel) + CDN local. Copias de seguridad diarias.", "proof": "Edge UE + TN · Copias diarias" },
-        "support": { "title": "Soporte bilingüe", "description": "Equipo FR/AR, respuesta en 24 horas hábiles.", "proof": "Lun-Vie · 9h–17h GMT+1" },
-        "updates": { "title": "Actualizaciones continuas", "description": "Nuevas funciones cada mes, sin que tengas que hacer nada.", "proof": "Última actualización: hace 3 días" }
-      }
-    },
-    "pricing": {
-      "title": "Precios simples, por alumno",
-      "subtitle": "Precios sin impuestos en TND, por alumno. Facturación mensual o anual (hasta 2 meses gratis). Prueba de 30 días sin tarjeta.",
-      "popular": "El más popular",
-      "tiers": {
-        "starter": { "name": "Starter", "price": "7", "unit": "TND / alumno / mes", "annualNote": "o 59 TND / alumno / año", "limit": "Hasta 50 alumnos", "features": ["CRUD completo de alumnos", "Comunicación básica", "Soporte por email"] },
-        "standard": { "name": "Standard", "price": "6", "unit": "TND / alumno / mes", "annualNote": "o 49 TND / alumno / año", "limit": "Hasta 200 alumnos", "features": ["Todo lo de Starter", "Importación masiva por CSV", "Fotos de alumnos", "Multirrol (profesores, personal, padres)", "Soporte prioritario"] },
-        "pro": { "name": "Pro", "price": "5", "unit": "TND / alumno / mes", "annualNote": "o 39 TND / alumno / año", "limit": "Alumnos ilimitados", "features": ["Todo lo de Standard", "Onboarding personalizado", "SLA 99,9%", "Acceso a la API"] }
-      },
-      "cta": "Solicitar una demo"
-    },
-    "demoForm": {
-      "title": "Solicitar una demo",
-      "subtitle": "Un miembro de nuestro equipo te contactará en menos de 24 horas hábiles.",
-      "fields": {
-        "firstName": "Nombre",
-        "lastName": "Apellido",
-        "email": "Email profesional",
-        "phone": "Teléfono (opcional)",
-        "schoolName": "Nombre del centro",
-        "studentsCount": "Número aproximado de alumnos",
-        "message": "Mensaje (opcional)"
-      },
-      "studentsCountOptions": {
-        "lt50": "Menos de 50",
-        "50to200": "Entre 50 y 200",
-        "200to500": "Entre 200 y 500",
-        "gt500": "Más de 500"
-      },
-      "submit": "Enviar solicitud",
-      "submitting": "Enviando…",
-      "success": {
-        "title": "Solicitud recibida ✓",
-        "description": "Recibirás una confirmación por email. Un miembro de nuestro equipo te contactará en 24 horas hábiles."
-      },
-      "errors": {
-        "validation": "Comprueba los campos en rojo.",
-        "turnstile": "Falló la verificación antispam. Inténtalo de nuevo.",
-        "rateLimit": "Demasiadas solicitudes. Inténtalo de nuevo en una hora.",
-        "network": "Error de red. Comprueba tu conexión.",
-        "generic": "Se produjo un error. Inténtalo de nuevo."
-      }
-    },
-    "faq": {
-      "title": "Preguntas frecuentes",
-      "subtitle": "Todo lo que los directores nos preguntan en las demos.",
-      "items": [
-        { "q": "¿Cuánto cuesta Klasso para mi escuela?", "a": "El precio es por alumno (7/6/5 TND sin impuestos / mes según el nivel, o 59/49/39 TND / año con facturación anual). Facturación mensual o anual, 30 días de prueba gratis sin tarjeta." },
-        { "q": "¿Cómo migro desde mis archivos de Excel actuales?", "a": "Klasso incluye importación masiva por CSV (V2 — ya entregada). Descargas una plantilla, la rellenas y la subes: todos tus alumnos se crean en segundos." },
-        { "q": "¿Pueden los padres acceder a Klasso?", "a": "Una app dedicada para padres llega en el verano de 2026 (V3 de la hoja de ruta). Mientras tanto, puedes exportar fichas PDF por alumno." },
-        { "q": "¿Mis datos permanecen en Túnez?", "a": "Alojamiento primario en la UE (Neon Postgres + Vercel) + CDN edge con punto de presencia local en TN. Copias de seguridad diarias cifradas." },
-        { "q": "¿Cómo protege Klasso los datos de los menores?", "a": "RGPD estricto, aislamiento multiinquilino verificado por pruebas automatizadas, registros de auditoría y derecho al olvido implementado en la API." },
-        { "q": "¿Hay un compromiso anual?", "a": "Los precios mostrados suponen un compromiso anual (pago trimestral posible en el plan Pro). 30 días de prueba gratis antes de cualquier facturación." },
-        { "q": "¿Funciona Klasso en árabe?", "a": "Sí — interfaz completa FR + AR con soporte RTL nativo. Cambias de idioma en cualquier momento desde el selector del pie de página." },
-        { "q": "¿Cómo formáis a mi equipo docente?", "a": "Onboarding personalizado incluido en el plan Pro (videollamada + documentación). Planes Starter/Standard: soporte por email + vídeos tutoriales." }
-      ]
-    },
-    "ctaFinal": {
-      "title": "¿Lista para probar Klasso en tu escuela?",
-      "subtitle": "Demo gratuita de 30 minutos. Sin compromiso.",
-      "ctaPrimary": "Solicitar una demo →",
-      "ctaSecondary": "Iniciar sesión"
-    },
-    "footer": {
-      "tagline": "La escuela en la era digital",
-      "chapters": {
-        "title": "Capítulos",
-        "items": [
-          { "label": "Capítulo I — Alumnos", "status": "Disponible" },
-          { "label": "Capítulo II — Padres", "status": "Verano 2026" },
-          { "label": "Capítulo III — Profesores", "status": "Verano 2026" },
-          { "label": "Capítulo IV — Finanzas", "status": "Otoño 2026" }
-        ]
-      },
-      "legalLinks": {
-        "title": "Legal",
-        "privacy": "Privacidad",
-        "terms": "CGU / CGV",
-        "legalNotice": "Aviso legal",
-        "cookies": "Cookies"
-      },
-      "links": {
-        "product": "Producto",
-        "pricing": "Precios",
-        "modules": "Módulos",
-        "faq": "FAQ",
-        "contact": "Contacto",
-        "legal": "Legal",
-        "terms": "Aviso legal",
-        "privacy": "Política RGPD"
-      },
-      "language": "Idioma",
-      "address": "ESS Klasso, Túnez · contact@klasso.tn",
-      "edition": "Edición v0.5.0",
-      "copyright": "© {year} Klasso — Todos los derechos reservados"
+    "page": {
+      "notFoundTitle": "Página no encontrada",
+      "notFoundText": "Esta dirección no existe o ya no existe. Comprueba el enlace o vuelve a la página de inicio.",
+      "crashTitle": "No se ha podido mostrar esta página",
+      "crashText": "Inténtalo de nuevo. Si el problema continúa, escribe a support@klasso.tn indicando lo que estabas haciendo.",
+      "partMissingTitle": "No se ha podido cargar una parte de la página",
+      "partMissingText": "Puede que Klasso se acabe de actualizar o que se haya perdido la conexión. Vuelve a cargar la página para continuar.",
+      "reload": "Volver a cargar la página",
+      "home": "Volver al inicio",
+      "dashboard": "Ir al panel"
     }
   }
 }

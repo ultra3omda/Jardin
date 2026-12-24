@@ -8,7 +8,7 @@ interface AvatarProps {
 }
 
 /**
- * V7-B — Round avatar with ambre solid background.
+ * The initials of a person, in white on the coral of the brand.
  */
 export function Avatar({ initials, size = 32 }: AvatarProps) {
   return (
@@ -17,7 +17,7 @@ export function Avatar({ initials, size = 32 }: AvatarProps) {
         width: size,
         height: size,
         borderRadius: radius.full,
-        backgroundColor: colors.ambre[500],
+        backgroundColor: colors.action,
         alignItems: 'center',
         justifyContent: 'center',
       }}

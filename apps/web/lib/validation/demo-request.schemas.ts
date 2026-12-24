@@ -1,15 +1,24 @@
 import { z } from 'zod';
 
+export const STUDENTS_COUNT_RANGES = ['<50', '50-200', '200-500', '500+'] as const;
+
+/**
+ * What a visitor types in the demo form, with the same limits as the API.
+ * Each message is a key of `landing.demoForm.fieldErrors`: the form translates it.
+ */
 export const demoRequestSchema = z.object({
-  firstName: z.string().min(1, 'Requis').max(100),
-  lastName: z.string().min(1, 'Requis').max(100),
-  email: z.string().email('Email invalide').max(254),
-  phone: z.string().regex(/^\+?[\d\s-]{8,20}$/, 'Format invalide').optional().or(z.literal('')),
-  schoolName: z.string().min(2, 'Requis').max(200),
-  studentsCount: z.enum(['<50', '50-200', '200-500', '500+']),
-  message: z.string().max(2000).optional().or(z.literal('')),
-  locale: z.enum(['fr', 'ar']),
-  turnstileToken: z.string().min(10, 'Vérification anti-spam requise'),
+  firstName: z.string().trim().min(1, 'required').max(100, 'tooLong'),
+  lastName: z.string().trim().min(1, 'required').max(100, 'tooLong'),
+  email: z.string().trim().min(1, 'required').email('email').max(254, 'tooLong'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[\d\s-]{8,20})?$/, 'phone'),
+  schoolName: z.string().trim().min(2, 'required').max(200, 'tooLong'),
+  studentsCount: z.enum(STUDENTS_COUNT_RANGES),
+  message: z.string().trim().max(2000, 'tooLong'),
+  /** Trap for robots, hidden from people. The API decides what to do with it. */
+  website: z.string(),
 });
 
 export type DemoRequestFormValues = z.infer<typeof demoRequestSchema>;

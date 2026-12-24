@@ -1,116 +1,97 @@
 'use client';
-import type * as React from 'react';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { getPhotoUploadUrl } from '@/lib/api/students';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { FileButton } from '@/components/students/file-button';
+import { Button } from '@/components/ui/button';
+import { resizeImage } from '@/lib/ui/resize-image';
 
-/**
- * V2 — Module Élèves : widget photo upload R2.
- * - Avant création (studentId undefined) : preview local seulement
- * - Après création : POST /students/:id/photo-upload-url → PUT direct R2 → onUploaded(finalUrl)
- * Réutilise le pattern V1.6 tenant-brand.
- */
+/** A photo to send, `null` to remove the one there is, `undefined` to leave it as it is. */
+export type PhotoChoice = File | null | undefined;
+
 interface Props {
-  studentId?: string;
-  initialUrl?: string | null;
+  /** The photo already on the file. */
+  current?: string | null;
   initials: string;
-  onUploaded: (publicUrl: string) => void;
+  value: PhotoChoice;
+  onChange: (value: PhotoChoice) => void;
 }
 
-const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'] as const;
-type AllowedMime = (typeof ALLOWED)[number];
-const MAX_BYTES = 5 * 1024 * 1024;
+const SIDE = 80;
+const UNREADABLE = 'Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.';
 
-export function PhotoUpload({ studentId, initialUrl, initials, onUploaded }: Props) {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const [preview, setPreview] = useState<string | null>(initialUrl ?? null);
+/**
+ * Chooses, replaces or removes the photo of a pupil. The photo is reduced on the spot, so what
+ * is shown is what will be sent. Nothing leaves the browser before the form is saved.
+ */
+export function PhotoUpload({ current, initials, value, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const chosen = usePreview(value);
+  const shown = value === undefined ? current : chosen;
 
-  async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function choose(file: File) {
     setError(null);
-    const file = e.target.files?.[0];
-    if (!file || !accessToken) return;
-
-    if (!ALLOWED.includes(file.type as AllowedMime)) {
-      setError('Format autorisé : JPEG, PNG, WebP');
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError('Taille max : 5 Mo');
-      return;
-    }
-
-    // Immediate local preview (blob URL)
-    const localUrl = URL.createObjectURL(file);
-    setPreview(localUrl);
-
-    if (!studentId) {
-      // Création non encore effectuée — upload différé (UX V2 simple : on
-      // demande de sauvegarder d'abord puis revenir uploader sur la fiche).
-      // V3 améliorera avec un upload deferred-then-PATCH.
-      return;
-    }
-
-    setUploading(true);
     try {
-      const { uploadUrl, finalUrl } = await getPhotoUploadUrl(
-        accessToken,
-        studentId,
-        file.type as AllowedMime,
-      );
-      const putRes = await fetch(uploadUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type },
-        body: file,
-      });
-      if (!putRes.ok) throw new Error(`R2 upload failed (${putRes.status})`);
-      onUploaded(finalUrl);
-    } catch (err) {
-      setError((err as Error).message);
-      setPreview(initialUrl ?? null);
-    } finally {
-      setUploading(false);
+      onChange(await resizeImage(file));
+    } catch {
+      setError(UNREADABLE);
     }
   }
 
   return (
     <div className="flex items-center gap-4">
-      {preview ? (
+      {shown ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={preview} alt="" className="h-20 w-20 rounded-full object-cover" />
+        <img
+          src={shown}
+          alt=""
+          width={SIDE}
+          height={SIDE}
+          className="h-20 w-20 rounded-full object-cover"
+        />
       ) : (
         <div
-          aria-hidden
+          aria-hidden="true"
           className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-lg font-semibold"
         >
           {initials || '?'}
         </div>
       )}
       <div className="space-y-1">
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleChange}
-          disabled={uploading}
-          aria-label="Photo de l'élève"
-          className="block text-sm"
-        />
-        <p className="text-xs text-muted-foreground">JPEG / PNG / WebP — max 5 Mo</p>
-        {!studentId && (
-          <p className="text-xs text-amber-700">
-            La photo sera téléchargée après création de l’élève.
-          </p>
-        )}
-        {uploading && <p className="text-xs text-muted-foreground">Upload en cours…</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <FileButton accept="image/jpeg,image/png,image/webp" onChoose={choose}>
+            {shown ? 'Changer la photo' : 'Choisir une photo'}
+          </FileButton>
+          {shown && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onChange(current ? null : undefined)}
+            >
+              Retirer la photo
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">JPEG, PNG ou WebP</p>
         {error && (
-          <p className="text-xs text-rose-600" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
       </div>
     </div>
   );
+}
+
+/** An address the browser can show the chosen file from, for as long as it is on screen. */
+function usePreview(value: PhotoChoice): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!value) return setUrl(null);
+    const address = URL.createObjectURL(value);
+    setUrl(address);
+    return () => URL.revokeObjectURL(address);
+  }, [value]);
+  return url;
 }

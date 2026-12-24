@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from '@ecole-saas/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { Locale, TenantType } from '@prisma/client';
 import { Type } from 'class-transformer';
@@ -6,6 +7,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  IsTimeZone,
   Length,
   Matches,
   MaxLength,
@@ -43,10 +45,9 @@ export class RegisterTenantDto {
   @IsEnum(Locale)
   locale?: Locale;
 
-  @ApiProperty({ example: 'Europe/Paris', default: 'Europe/Paris' })
+  @ApiProperty({ example: DEFAULT_TIME_ZONE, default: DEFAULT_TIME_ZONE })
   @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsTimeZone()
   timezone?: string;
 }
 

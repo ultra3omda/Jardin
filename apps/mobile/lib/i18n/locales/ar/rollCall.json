@@ -1,0 +1,25 @@
+{
+  "title": "المناداة",
+  "of": "المناداة في {{name}}",
+  "status": {
+    "PRESENT": "حاضر",
+    "ABSENT": "غائب",
+    "LATE": "متأخر",
+    "EXCUSED": "غائب بعذر"
+  },
+  "presentCount_0": "لا أحد حاضر",
+  "presentCount_1": "حاضر واحد",
+  "presentCount_2": "حاضران",
+  "presentCount_3": "{{count}} حاضرين",
+  "presentCount_4": "{{count}} حاضرًا",
+  "presentCount_5": "{{count}} حاضر",
+  "neverSaved": "لم تُحفظ المناداة بعد.",
+  "notMarked": "تلاميذ لم تُسجَّل حالتهم بعد: {{number}}.",
+  "lastSaved": "آخر حفظ: {{at}}، بواسطة {{by}}.",
+  "notLoaded": "تعذّر تحميل مناداة هذا القسم.",
+  "notSaved": "لم تُحفظ المناداة. {{reason}}",
+  "save": "حفظ المناداة",
+  "leaveQuestion": "تغيير اليوم دون حفظ المناداة؟",
+  "leave": "تغيير دون حفظ",
+  "markedIn": "{{status}}، سُجّل في {{name}} ({{year}})"
+}

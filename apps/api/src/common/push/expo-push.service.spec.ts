@@ -1,16 +1,25 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DemoSchoolsService } from '../demo/demo-schools.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ExpoPushService } from './expo-push.service';
+import { ExpoPushService, type ExpoPushMessage } from './expo-push.service';
+import { PushTokensService } from './push-tokens.service';
+
+vi.mock('../http/time-limit', () => ({ outsideServiceLimit: () => AbortSignal.timeout(5) }));
 
 const VALID_TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
+
+function message(overrides: Partial<ExpoPushMessage> = {}): ExpoPushMessage {
+  return { tenantId: 'school-1', to: VALID_TOKEN, title: 'T', body: 'B', ...overrides };
+}
 
 type PrismaMock = { user: { updateMany: ReturnType<typeof vi.fn> } };
 
 /** Build a fresh service. accessToken is read once in the constructor. */
-async function buildService(opts?: { accessToken?: string }): Promise<{
+async function buildService(opts?: { accessToken?: string; isDemo?: boolean }): Promise<{
   service: ExpoPushService;
   prisma: PrismaMock;
 }> {
@@ -20,6 +29,7 @@ async function buildService(opts?: { accessToken?: string }): Promise<{
   const moduleRef = await Test.createTestingModule({
     providers: [
       ExpoPushService,
+      PushTokensService,
       {
         provide: ConfigService,
         useValue: {
@@ -29,6 +39,7 @@ async function buildService(opts?: { accessToken?: string }): Promise<{
         },
       },
       { provide: PrismaService, useValue: prisma },
+      { provide: DemoSchoolsService, useValue: { isDemo: async () => opts?.isDemo ?? false } },
     ],
   }).compile();
 
@@ -44,6 +55,13 @@ function jsonResponse(body: unknown, init?: { ok?: boolean; status?: number }): 
   } as unknown as Response;
 }
 
+/** A service that never answers: only the time limit ends the wait. */
+function neverAnswers(_url: string, { signal }: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+}
+
 describe('ExpoPushService', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -54,7 +72,7 @@ describe('ExpoPushService', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe('isExpoPushToken', () => {
@@ -74,16 +92,52 @@ describe('ExpoPushService', () => {
     it('skips (no network) when token is null/undefined', async () => {
       const { service } = await buildService();
 
-      const result = await service.send(null, 'T', 'B');
+      const result = await service.send(message({ to: null }));
 
       expect(result).toEqual({ success: false, skipped: true, error: 'No push token' });
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('sends nothing to the phones of a demo school', async () => {
+      const { service } = await buildService({ isDemo: true });
+
+      const result = await service.send(message());
+
+      expect(result).toEqual({ success: false, skipped: true, error: 'DEMO_SCHOOL' });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['sent', { status: 'ok' }],
+      ['refused', { status: 'error', message: `"${VALID_TOKEN}" is not registered` }],
+    ])('never writes the title or the phone in the logs (%s)', async (_case, ticket) => {
+      const { service } = await buildService();
+      const lines: string[] = [];
+      for (const level of ['log', 'warn', 'error'] as const) {
+        vi.spyOn(Logger.prototype, level).mockImplementation((...parts: unknown[]) => {
+          lines.push(parts.join(' '));
+        });
+      }
+      fetchMock.mockResolvedValue(jsonResponse({ data: [ticket] }));
+
+      await service.send(message({ title: 'Urgence infirmerie — Yassine Trabelsi' }));
+
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).not.toMatch(/yassine|trabelsi|infirmerie/i);
+      expect(lines[0]).not.toContain(VALID_TOKEN);
+    });
+
+    it('gives up on a service that does not answer', async () => {
+      const { service } = await buildService();
+      fetchMock.mockImplementation(neverAnswers);
+
+      expect(await service.send(message())).toMatchObject({ success: false });
+    });
+
     it('skips and clears the token when the format is invalid', async () => {
       const { service, prisma } = await buildService();
 
-      const result = await service.send('garbage-token', 'T', 'B');
+      const result = await service.send(message({ to: 'garbage-token' }));
 
       expect(result.skipped).toBe(true);
       expect(fetchMock).not.toHaveBeenCalled();
@@ -97,7 +151,9 @@ describe('ExpoPushService', () => {
       const { service } = await buildService();
       fetchMock.mockResolvedValue(jsonResponse({ data: [{ status: 'ok', id: 'ticket-1' }] }));
 
-      const result = await service.send(VALID_TOKEN, 'Hello', 'World', { url: '/messages' });
+      const result = await service.send(
+        message({ title: 'Hello', body: 'World', data: { url: '/messages' } }),
+      );
 
       expect(result).toEqual({ success: true });
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -118,7 +174,7 @@ describe('ExpoPushService', () => {
       const { service } = await buildService();
       fetchMock.mockResolvedValue(jsonResponse({ data: [{ status: 'ok' }] }));
 
-      await service.send(VALID_TOKEN, 'T', 'B');
+      await service.send(message());
 
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       const headers = init.headers as Record<string, string>;
@@ -129,7 +185,7 @@ describe('ExpoPushService', () => {
       const { service } = await buildService({ accessToken: 'secret-expo-token' });
       fetchMock.mockResolvedValue(jsonResponse({ data: [{ status: 'ok' }] }));
 
-      await service.send(VALID_TOKEN, 'T', 'B');
+      await service.send(message());
 
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       const headers = init.headers as Record<string, string>;
@@ -144,7 +200,7 @@ describe('ExpoPushService', () => {
         }),
       );
 
-      const result = await service.send(VALID_TOKEN, 'T', 'B');
+      const result = await service.send(message());
 
       expect(result.success).toBe(false);
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
@@ -163,7 +219,7 @@ describe('ExpoPushService', () => {
         }),
       );
 
-      const result = await service.send(VALID_TOKEN, 'T', 'B');
+      const result = await service.send(message());
 
       expect(result).toEqual({ success: false, error: 'rate limited' });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
@@ -173,7 +229,7 @@ describe('ExpoPushService', () => {
       const { service } = await buildService();
       fetchMock.mockResolvedValue(jsonResponse({}, { ok: false, status: 500 }));
 
-      const result = await service.send(VALID_TOKEN, 'T', 'B');
+      const result = await service.send(message());
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('500');
@@ -183,7 +239,7 @@ describe('ExpoPushService', () => {
       const { service } = await buildService();
       fetchMock.mockRejectedValue(new Error('network down'));
 
-      const result = await service.send(VALID_TOKEN, 'T', 'B');
+      const result = await service.send(message());
 
       expect(result).toEqual({ success: false, error: 'network down' });
     });
@@ -197,7 +253,7 @@ describe('ExpoPushService', () => {
         }),
       );
 
-      await expect(service.send(VALID_TOKEN, 'T', 'B')).resolves.toEqual(
+      await expect(service.send(message())).resolves.toEqual(
         expect.objectContaining({ success: false }),
       );
     });

@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchApi } from './client';
-import { useAuthStore } from '@/lib/auth/store';
 
 /**
  * Imports CSV/Excel (SCHOOL_ADMIN / STAFF). Web-only pour l'upload (multipart),
@@ -10,7 +9,9 @@ import { useAuthStore } from '@/lib/auth/store';
  * (sélecteur de fichier) viendra avec expo-document-picker (lot deps).
  * Miroir de apps/api/src/imports/imports.controller.ts.
  */
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+/** Un fichier de plusieurs centaines d'élèves prend plus de temps qu'un appel ordinaire. */
+const IMPORT_TIMEOUT_MS = 120_000;
 
 export interface ImportEntity {
   id: string;
@@ -61,34 +62,17 @@ export function pickImportFile(): Promise<File | null> {
 
 /**
  * Upload multipart d'un fichier vers /api/imports/:entity. dryRun=true →
- * validation seule (aucune écriture). On envoie le token manuellement car
- * c'est du multipart (le client JSON ne convient pas).
+ * validation seule (aucune écriture).
  */
-export async function runImport(
+export function runImport(
   entityId: string,
   file: File,
   dryRun: boolean,
 ): Promise<ImportResult> {
-  const token = useAuthStore.getState().accessToken;
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(
-    `${API_BASE}/api/imports/${encodeURIComponent(entityId)}?dryRun=${dryRun ? 'true' : 'false'}`,
-    {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    },
+  return fetchApi<ImportResult>(
+    `/api/imports/${encodeURIComponent(entityId)}?dryRun=${dryRun ? 'true' : 'false'}`,
+    { method: 'POST', body: form, timeoutMs: IMPORT_TIMEOUT_MS },
   );
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    try {
-      const body = (await res.json()) as { message?: string };
-      if (body.message) msg = body.message;
-    } catch {
-      /* noop */
-    }
-    throw new Error(msg);
-  }
-  return (await res.json()) as ImportResult;
 }

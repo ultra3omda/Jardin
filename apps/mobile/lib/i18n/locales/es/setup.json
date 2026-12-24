@@ -1,0 +1,19 @@
+{
+  "title": "Personaliza tu centro",
+  "intro": "Te damos la bienvenida a Klasso. Comprueba el nombre de tu centro: aparece en los boletines, las facturas y los mensajes enviados a las familias.",
+  "name": "Nombre del centro",
+  "nameTooShort": "Indica el nombre del centro, con dos caracteres como mínimo.",
+  "colour": "Color principal",
+  "colourHint": "Opcional: podrás cambiarlo y añadir tu logotipo más adelante, en los ajustes.",
+  "colours": {
+    "teal": "Turquesa",
+    "blue": "Azul",
+    "green": "Verde",
+    "purple": "Violeta",
+    "pink": "Rosa",
+    "red": "Rojo",
+    "orange": "Naranja",
+    "slate": "Pizarra"
+  },
+  "submit": "Abrir mi aplicación"
+}

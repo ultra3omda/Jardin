@@ -2,35 +2,27 @@
 
 import { useMemo, useState } from 'react';
 
-import {
-  useCanteenStats,
-  formatDate,
-  todayInput,
-  dayOffsetInput,
-} from '@/lib/api/canteen-reservation';
+import { REGIME_LABELS } from '@/lib/api/canteen';
+import { useCanteenStats } from '@/lib/api/canteen-reservation';
+import { addDays, formatDay, useSchoolClock } from '@/lib/api/school-clock';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+
+/** Days before today that the screen opens on. */
+const LAST_WEEK = 7;
+
+const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
 
 const SELECT =
   'h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
 
-const REGIME_LABELS: Record<string, string> = {
-  STANDARD: 'Standard',
-  VEGETARIAN: 'Végétarien',
-  HALAL: 'Halal',
-  NO_PORK: 'Sans porc',
-  OTHER: 'Autre',
-};
-
-function regimeLabel(regime: string): string {
-  return REGIME_LABELS[regime] ?? regime;
-}
 
 export function StatsClient() {
   const user = useAuthStore((s) => s.user);
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
-  const [from, setFrom] = useState(dayOffsetInput(-7));
-  const [to, setTo] = useState(todayInput());
+  const { today } = useSchoolClock();
+  const [from, setFrom] = useState(() => addDays(today(), -LAST_WEEK));
+  const [to, setTo] = useState(today);
 
   const { data, isLoading, isError, refetch } = useCanteenStats(from, to, {
     enabled: !!from && !!to,
@@ -125,19 +117,19 @@ export function StatsClient() {
                 {data.perDay.map((d) => (
                   <li key={d.date} className="flex items-center gap-3">
                     <span className="w-24 shrink-0 text-sm tabular-nums text-muted-foreground">
-                      {formatDate(d.date)}
+                      {formatDay(d.date, SHORT_DAY)}
                     </span>
                     <div
                       className="h-3 flex-1 overflow-hidden rounded-full bg-muted"
                       role="img"
-                      aria-label={`${d.count} repas le ${formatDate(d.date)}`}
+                      aria-label={`${d.count} repas le ${formatDay(d.date, SHORT_DAY)}`}
                     >
                       <div
                         className="h-full rounded-full bg-navy-600"
                         style={{ width: `${(d.count / maxPerDay) * 100}%` }}
                       />
                     </div>
-                    <span className="w-10 shrink-0 text-right text-sm font-medium tabular-nums">
+                    <span className="w-10 shrink-0 text-end text-sm font-medium tabular-nums">
                       {d.count}
                     </span>
                   </li>
@@ -146,32 +138,41 @@ export function StatsClient() {
             )}
           </section>
 
-          {/* Regimes breakdown */}
+          {/* Meals per diet: the same meals, counted by what the child eats */}
           <section className="rounded-xl border bg-card p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Répartition par régime
+            <h2
+              id="stats-regimes"
+              className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              Repas par régime
             </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Un enfant sans fiche régime compte en Standard.
+            </p>
             {data.regimes.length === 0 ? (
               <p className="mt-4 text-sm text-muted-foreground">Aucune donnée.</p>
             ) : (
-              <table className="mt-4 min-w-full divide-y divide-border">
+              <table
+                aria-labelledby="stats-regimes"
+                className="mt-4 min-w-full divide-y divide-border"
+              >
                 <thead>
                   <tr>
                     <th
                       scope="col"
-                      className="py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Régime
                     </th>
                     <th
                       scope="col"
-                      className="py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Repas
                     </th>
                     <th
                       scope="col"
-                      className="py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="py-2 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       Part
                     </th>
@@ -180,9 +181,9 @@ export function StatsClient() {
                 <tbody className="divide-y divide-border">
                   {data.regimes.map((r) => (
                     <tr key={r.regime}>
-                      <td className="py-2 text-sm font-medium">{regimeLabel(r.regime)}</td>
-                      <td className="py-2 text-right text-sm tabular-nums">{r.count}</td>
-                      <td className="py-2 text-right text-sm tabular-nums text-muted-foreground">
+                      <td className="py-2 text-sm font-medium">{REGIME_LABELS[r.regime]}</td>
+                      <td className="py-2 text-end text-sm tabular-nums">{r.count}</td>
+                      <td className="py-2 text-end text-sm tabular-nums text-muted-foreground">
                         {totalRegimes > 0 ? Math.round((r.count / totalRegimes) * 100) : 0}%
                       </td>
                     </tr>

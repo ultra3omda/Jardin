@@ -7,14 +7,10 @@ import {
   Download,
   Loader2,
   Mail,
-  Monitor,
   Smartphone,
   Trash2,
-  XCircle,
 } from 'lucide-react';
-import type { Route } from 'next';
-import { useRouter } from '@/i18n/routing';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -41,20 +37,19 @@ import { Input } from '@/components/ui/input';
 import {
   ApiError,
   changeMyPassword,
-  deleteAccount,
   getNotificationPreferences,
-  listSessions,
-  logout,
   requestDataExport,
-  revokeSession,
   updateNotificationPreferences,
   updateProfile,
   type ExportResultResponse,
   type NotificationPreferences,
-  type SessionListItem,
 } from '@/lib/api/client';
+import { endSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { cn } from '@/lib/utils';
+
+import { DeleteAccountDialog } from './delete-account-dialog';
+import { DevicesCard } from './devices-card';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'Prénom requis').max(100),
@@ -82,7 +77,6 @@ const PASSWORD_ERROR_COPY: Record<string, string> = {
 };
 
 export default function ProfilePage() {
-  const router = useRouter();
   // Auth store exposes flat fields (no `session` aggregate). The `(app)/layout`
   // already gates on accessToken + user before rendering children, so this
   // guard is belt-and-suspenders for the SSR/hydration window.
@@ -99,15 +93,15 @@ export default function ProfilePage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Mon profil</h1>
         <p className="text-sm text-muted-foreground">
-          Mettez à jour vos informations, votre mot de passe et gérez vos sessions.
+          Mettez à jour vos informations, votre mot de passe et les appareils connectés.
         </p>
       </header>
 
       <ProfileCard accessToken={accessToken} setSession={setSession} />
-      <PasswordCard accessToken={accessToken} router={router} />
+      <PasswordCard accessToken={accessToken} />
       <NotificationsCard accessToken={accessToken} />
-      <SessionsCard accessToken={accessToken} />
-      <RgpdCard accessToken={accessToken} router={router} />
+      <DevicesCard accessToken={accessToken} />
+      <RgpdCard accessToken={accessToken} />
     </div>
   );
 }
@@ -157,7 +151,7 @@ function ProfileCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Informations personnelles</CardTitle>
+        <CardTitle as="h2">Informations personnelles</CardTitle>
         <CardDescription>Votre nom et votre langue préférée.</CardDescription>
       </CardHeader>
       <Form {...form}>
@@ -254,15 +248,8 @@ function ProfileCard({
 // ---------------------------------------------------------------------------
 // Mot de passe — current + new + confirm, then forced re-login
 // ---------------------------------------------------------------------------
-function PasswordCard({
-  accessToken,
-  router,
-}: {
-  accessToken: string;
-  router: ReturnType<typeof useRouter>;
-}) {
+function PasswordCard({ accessToken }: { accessToken: string }) {
   const [serverError, setServerError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
@@ -276,17 +263,6 @@ function PasswordCard({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
-      setSuccess(true);
-      // All sessions just got revoked server-side — log out the client and
-      // redirect to /login. Pause briefly so the user sees the confirmation.
-      setTimeout(async () => {
-        try {
-          await logout();
-        } catch {
-          /* ignore */
-        }
-        router.push('/login?message=password-changed' as Route);
-      }, 1500);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code && PASSWORD_ERROR_COPY[err.code]) {
@@ -297,13 +273,16 @@ function PasswordCard({
         return;
       }
       setServerError('Erreur réseau. Réessayez dans un instant.');
+      return;
     }
+    // The server has closed every session, this one included.
+    await endSession('password-changed');
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mot de passe</CardTitle>
+        <CardTitle as="h2">Mot de passe</CardTitle>
         <CardDescription>
           Choisir un nouveau mot de passe déconnectera toutes vos sessions
           actives, y compris celle-ci.
@@ -317,15 +296,6 @@ function PasswordCard({
                 <AlertCircle className="h-4 w-4" aria-hidden="true" />
                 <AlertTitle>Erreur</AlertTitle>
                 <AlertDescription>{serverError}</AlertDescription>
-              </Alert>
-            )}
-            {success && (
-              <Alert>
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                <AlertTitle>Mot de passe mis à jour</AlertTitle>
-                <AlertDescription>
-                  Redirection vers la page de connexion…
-                </AlertDescription>
               </Alert>
             )}
 
@@ -371,7 +341,7 @@ function PasswordCard({
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={form.formState.isSubmitting || success}>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
               )}
@@ -418,7 +388,7 @@ function ToggleSwitch({
         aria-hidden="true"
         className={cn(
           'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow ring-0 transition-transform',
-          checked ? 'translate-x-5' : 'translate-x-0',
+          checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0',
         )}
       />
     </button>
@@ -475,7 +445,7 @@ function NotificationsCard({ accessToken }: { accessToken: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notifications</CardTitle>
+        <CardTitle as="h2">Notifications</CardTitle>
         <CardDescription>
           Choisissez comment être averti(e) des nouveautés (messages, notes,
           absences, factures, annonces). Les notifications dans l&apos;application
@@ -512,7 +482,7 @@ function NotificationsCard({ accessToken }: { accessToken: string }) {
                   <p className="text-sm font-medium">Notifications push (mobile)</p>
                   <p className="text-xs text-muted-foreground">
                     {prefs.pushRegistered
-                      ? 'Reçues sur votre application mobile École SaaS.'
+                      ? 'Reçues sur votre application mobile Klasso.'
                       : "Activez-les puis ouvrez l'application mobile pour enregistrer votre appareil."}
                   </p>
                 </div>
@@ -570,120 +540,13 @@ function NotificationsCard({ accessToken }: { accessToken: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Sessions — list with revoke per-row
-// ---------------------------------------------------------------------------
-function SessionsCard({ accessToken }: { accessToken: string }) {
-  const [items, setItems] = useState<SessionListItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      const rows = await listSessions(accessToken);
-      setItems(rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur réseau.');
-    }
-  }, [accessToken]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  async function handleRevoke(id: string) {
-    setRevokingId(id);
-    try {
-      await revokeSession(accessToken, id);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur réseau.');
-    } finally {
-      setRevokingId(null);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sessions actives</CardTitle>
-        <CardDescription>
-          Chaque ligne correspond à un appareil ou navigateur connecté. Vous
-          pouvez en révoquer une à tout moment.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" aria-hidden="true" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {items === null ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Chargement des sessions…
-          </div>
-        ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Aucune session active. Étrange — vous êtes connecté(e) en ce moment !
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 py-3">
-                <div className="flex items-start gap-3">
-                  <Monitor className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <div className="space-y-0.5 text-sm">
-                    <p className="font-medium">{s.userAgent ?? 'User-agent inconnu'}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {s.ip ?? 'IP masquée'} · créée le{' '}
-                      {new Date(s.createdAt).toLocaleString('fr-FR', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRevoke(s.id)}
-                  disabled={revokingId === s.id}
-                  aria-label={`Révoquer la session ${s.id}`}
-                >
-                  {revokingId === s.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span className="ml-2">Révoquer</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // RGPD — export + soft-delete
 // ---------------------------------------------------------------------------
-function RgpdCard({
-  accessToken,
-  router,
-}: {
-  accessToken: string;
-  router: ReturnType<typeof useRouter>;
-}) {
+function RgpdCard({ accessToken }: { accessToken: string }) {
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<ExportResultResponse | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   async function handleExport() {
     setExportError(null);
@@ -702,29 +565,12 @@ function RgpdCard({
     }
   }
 
-  async function handleDelete() {
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      await deleteAccount(accessToken);
-      try {
-        await logout();
-      } catch {
-        /* ignore */
-      }
-      router.push('/login?message=account-deleted' as Route);
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Erreur réseau.');
-      setDeleting(false);
-    }
-  }
-
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mes données (RGPD)</CardTitle>
+        <CardTitle as="h2">Mes données (RGPD)</CardTitle>
         <CardDescription>
-          Exportez ou supprimez l&apos;ensemble de vos données stockées par École SaaS.
+          Téléchargez les données que Klasso garde sur vous, ou supprimez votre compte.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -732,7 +578,7 @@ function RgpdCard({
           <h3 className="text-sm font-medium">Export de mes données</h3>
           <p className="text-sm text-muted-foreground">
             Téléchargez un fichier ZIP contenant l&apos;intégralité des données
-            stockées par École SaaS vous concernant.
+            stockées par Klasso vous concernant.
           </p>
           {exportError && (
             <Alert variant="destructive">
@@ -772,48 +618,18 @@ function RgpdCard({
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-rose-700">Suppression du compte</h3>
           <p className="text-sm text-muted-foreground">
-            Action irréversible. Toutes vos sessions seront révoquées et votre
-            compte marqué comme supprimé (conformément à nos obligations RGPD,
-            le journal d&apos;activité reste conservé 2 ans).
+            Vos appareils seront déconnectés et vous ne pourrez plus entrer dans
+            Klasso.
           </p>
-          {deleteError && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" aria-hidden="true" />
-              <AlertDescription>{deleteError}</AlertDescription>
-            </Alert>
-          )}
-          {confirmingDelete ? (
-            <div className="flex flex-col gap-2 rounded-md border border-rose-200 bg-rose-50/40 p-4">
-              <p className="text-sm font-medium">
-                Êtes-vous sûr(e) ? Cette action est irréversible.
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleDelete}
-                  disabled={deleting}
-                >
-                  {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Oui, supprimer mon compte
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setConfirmingDelete(false)}
-                  disabled={deleting}
-                >
-                  Annuler
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button variant="outline" onClick={() => setConfirmingDelete(true)}>
-              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-              Supprimer mon compte
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setIsDeleteOpen(true)}>
+            <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+            Supprimer mon compte
+          </Button>
+          <DeleteAccountDialog
+            open={isDeleteOpen}
+            accessToken={accessToken}
+            onClose={() => setIsDeleteOpen(false)}
+          />
         </section>
       </CardContent>
     </Card>

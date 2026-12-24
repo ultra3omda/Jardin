@@ -53,7 +53,9 @@ L'application mobile appelle l'API directement et suit les étapes 3 à 5.
 
 - Jeton d'accès de 15 minutes, gardé en mémoire ; jeton de renouvellement de 30 jours, dans un cookie
   `httpOnly` sur le web et dans le stockage sécurisé du téléphone.
-- Chaque renouvellement remplace le jeton. La réutilisation d'un ancien jeton coupe toute la session.
+- Chaque renouvellement remplace le jeton. Un ancien jeton qui revient ferme toutes les sessions du
+  compte, sauf s'il vient de l'appareil qui n'a jamais reçu la réponse (téléphone dans un tunnel) : il en
+  obtient un autre. Les onglets d'un même navigateur ne forment qu'une session.
 - La partie connectée du site est rendue dans le navigateur : ce renouvellement ne se prête pas au rendu
   côté serveur (`app/[locale]/(app)/layout.tsx`).
 

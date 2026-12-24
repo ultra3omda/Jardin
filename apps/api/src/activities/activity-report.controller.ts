@@ -1,13 +1,14 @@
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { ActivityReportService } from './activity-report.service';
-import { ReportPhotoUrlDto, UpsertReportDto } from './dto/activity-report.dto';
+import { ActivityReportResponseDto, ReportPhotoUrlDto, UpsertReportDto } from './dto/activity-report.dto';
 
 /** G5 — Rapports d'activité PDF (cahier d'activités parents). */
 @ApiTags('activities')
@@ -23,14 +24,18 @@ export class ActivityReportController {
     @CurrentUser() u: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpsertReportDto,
-  ) {
-    return this.service.upsert(u.tenantId!, u.id, id, dto);
+    @Req() req: Request,
+  ): Promise<ActivityReportResponseDto> {
+    return this.service.upsert(id, dto, u, getRequestMeta(req));
   }
 
   @Get(':id/report')
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  get(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string) {
-    return this.service.get(u.tenantId!, id, u);
+  get(
+    @CurrentUser() u: AuthenticatedUser,
+    @Param('id') id: string,
+  ): Promise<ActivityReportResponseDto | null> {
+    return this.service.get(id, u);
   }
 
   @Get(':id/report/pdf')
@@ -41,7 +46,7 @@ export class ActivityReportController {
     @Param('id') id: string,
     @Res() res: Response,
   ): Promise<void> {
-    const buffer = await this.service.getPdf(u.tenantId!, id, u);
+    const buffer = await this.service.getPdf(id, u);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="rapport_${id}.pdf"`);
     res.send(buffer);
@@ -54,6 +59,6 @@ export class ActivityReportController {
     @Param('id') id: string,
     @Body() dto: ReportPhotoUrlDto,
   ) {
-    return this.service.photoUploadUrl(u.tenantId!, id, dto.contentType);
+    return this.service.photoUploadUrl(id, dto.contentType, u);
   }
 }

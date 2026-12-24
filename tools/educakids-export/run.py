@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from urllib.parse import urljoin
 
 import config
 import auth
@@ -18,6 +19,9 @@ import tabular
 # HTML modules WITHOUT a native export, filled after reviewing the site map.
 # Each entry: extract.ModuleSpec(name=..., row_selector=..., next_selector=..., fields={...})
 MODULES: list = []
+
+# The spreadsheets the import needs: cash payments, cheques, teachers.
+SOCLE_EXPORTS = ("ExportExcel", "ExportExcel2", "ExportteacherFile")
 
 
 def _load_site_map() -> dict:
@@ -60,7 +64,7 @@ def run_extract(only_module: str | None) -> None:
             if progress.is_done("students"):
                 print("skip students (already done)")
             else:
-                roster = students.extract_all_students(session)
+                roster, _ = students.extract_all_students(session)
                 output.write_json("students", roster)
                 output.write_csv("students", roster)
                 print(f"  {len(roster)} students extracted")
@@ -98,33 +102,43 @@ def run_extract(only_module: str | None) -> None:
 
 
 def run_socle() -> None:
-    """Extraction rapide pour l'import « socle » (CI) : élèves + 3 exports
-    (paiements espèces/chèques + enseignants), SANS le crawl discover ni les
-    ~1634 PDF d'activités. Produit output/data/{students, export_*}.json."""
-    from urllib.parse import urljoin
+    """What the import into Klasso needs (CI): the pupils and the three spreadsheets,
+    without the discovery crawl nor the activity PDFs.
+
+    All of it or nothing: a class or a spreadsheet that fails to load stops the
+    export. The output goes to a public log: counts and file names only.
+    """
     config.ensure_dirs()
-    socle_paths = ["/ExportExcel", "/ExportExcel2", "/ExportteacherFile"]
-    urls = [urljoin(config.BASE_URL, p) for p in socle_paths]
+    output.forget_manifest()
+    folder = config.FILES_DIR / "exports" / "datasets"
+    sheets = {name: folder / f"{name}.xls" for name in SOCLE_EXPORTS}
+    for path in sheets.values():
+        path.unlink(missing_ok=True)
+
     with http_client.build_session() as session:
         auth.login(session)
-        n = binaries.download_binaries(session, urls, "exports/datasets")
-        print(f"  {n} dataset exports saved")
-        roster = students.extract_all_students(session)
-        output.write_json("students", roster)
-        output.write_csv("students", roster)
-        print(f"  {len(roster)} students extracted")
-    exports_dir = config.FILES_DIR / "exports" / "datasets"
-    if exports_dir.exists():
-        for xls in sorted(exports_dir.glob("*.xls")):
-            try:
-                records = tabular.xls_to_records(xls)
-            except Exception as exc:
-                output.append_error(str(xls), f"xls parse: {exc}")
-                continue
-            name = f"export_{xls.stem}"
-            output.write_json(name, records)
-            output.write_csv(name, records)
-            print(f"  {xls.name}: {len(records)} rows -> {name}.json")
+        urls = [urljoin(config.BASE_URL, f"/{name}") for name in SOCLE_EXPORTS]
+        binaries.download_binaries(session, urls, "exports/datasets")
+        roster, groups = students.extract_all_students(session)
+
+    files = {"students": roster}
+    files.update({f"export_{name}": _read_sheet(path) for name, path in sheets.items()})
+    for name, records in files.items():
+        output.write_json(name, records)
+        print(f"  {name}: {len(records)} rows")
+    output.write_manifest(groups, {f"{name}.json": len(rows) for name, rows in files.items()})
+
+
+def _read_sheet(path: Path) -> list[dict]:
+    if not path.exists():
+        # An error page or the login form was saved instead, under another extension.
+        raise SystemExit(f"{path.stem}: EducaKids gave no spreadsheet. Nothing was exported.")
+    try:
+        return tabular.xls_to_records(path)
+    except Exception as exc:
+        raise SystemExit(
+            f"{path.stem} cannot be read ({type(exc).__name__}). Nothing was exported."
+        ) from None
 
 
 def run_discover() -> None:

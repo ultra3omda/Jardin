@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, View } from 'react-native';
 import { colors, radius } from '@klasso/ui-mobile';
 
@@ -21,6 +22,7 @@ interface CardSkeletonProps {
  * )}
  */
 export function CardSkeleton({ height = 80 }: CardSkeletonProps) {
+  const { t } = useTranslation();
   const opacity = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {
@@ -50,11 +52,11 @@ export function CardSkeleton({ height = 80 }: CardSkeletonProps) {
         backgroundColor: colors.white,
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: colors.paper[100],
+        borderColor: colors.line,
         padding: 14,
         justifyContent: 'space-between',
       }}
-      accessibilityLabel="Chargement"
+      accessibilityLabel={t('common.loading')}
       accessibilityRole="progressbar"
     >
       {/* Top bar — wide (title) */}

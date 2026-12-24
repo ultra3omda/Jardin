@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { PageDto, PupilListQueryDto } from '../shared/list-page';
+
 export class CreateHealthRecordDto {
   @ApiProperty() @IsString() @MinLength(1) studentId!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(8) bloodType?: string;
@@ -29,9 +31,7 @@ export class UpdateHealthRecordDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) notes?: string;
 }
 
-export class ListHealthRecordsQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() studentId?: string;
-}
+export class ListHealthRecordsQueryDto extends PupilListQueryDto {}
 
 export class HealthRecordResponseDto {
   @ApiProperty() id!: string;
@@ -52,7 +52,6 @@ export class HealthRecordResponseDto {
   @ApiProperty() updatedAt!: string;
 }
 
-export class ListHealthRecordsResponseDto {
+export class ListHealthRecordsResponseDto extends PageDto {
   @ApiProperty({ type: [HealthRecordResponseDto] }) items!: HealthRecordResponseDto[];
-  @ApiProperty() total!: number;
 }

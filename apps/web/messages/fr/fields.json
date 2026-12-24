@@ -1,0 +1,38 @@
+{
+  "errors": {
+    "required": "Ce champ est obligatoire.",
+    "choose": "Faites un choix dans la liste.",
+    "chooseSome": "Choisissez au moins un élément.",
+    "tooShort": "{count, plural, one {Écrivez au moins {count} caractère.} other {Écrivez au moins {count} caractères.}}",
+    "tooLong": "{count, plural, one {Écrivez {count} caractère au plus.} other {Écrivez {count} caractères au plus.}}",
+    "email": "Cette adresse e-mail semble incomplète. Vérifiez-la.",
+    "phone": "Un numéro a au moins 8 chiffres.",
+    "link": "Cette adresse web semble incomplète. Vérifiez-la.",
+    "number": "Écrivez un nombre.",
+    "wholeNumber": "Écrivez un nombre entier.",
+    "atLeast": "Écrivez {min} ou plus.",
+    "moreThan": "Écrivez un nombre plus grand que {min}.",
+    "atMost": "Écrivez {max} ou moins.",
+    "lessThan": "Écrivez un nombre plus petit que {max}.",
+    "day": "Choisissez une date.",
+    "time": "Écrivez l'heure ainsi : 14:30",
+    "schoolYear": "Écrivez l'année scolaire ainsi : 2026-2027",
+    "endBeforeStart": "La fin doit être après le début.",
+    "invalid": "Vérifiez ce champ."
+  },
+  "students": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
+  "searchStudent": "{schoolType, select, kindergarten {Rechercher un enfant} other {Rechercher un élève}}",
+  "chosenStudent": "{schoolType, select, kindergarten {Enfant sélectionné} other {Élève sélectionné}}",
+  "noStudent": "{schoolType, select, kindergarten {Aucun enfant.} other {Aucun élève.}}",
+  "noStudentNamed": "{schoolType, select, kindergarten {Aucun enfant pour « {text} ».} other {Aucun élève pour « {text} ».}}",
+  "studentsNotLoaded": "{schoolType, select, kindergarten {Impossible de charger les enfants.} other {Impossible de charger les élèves.}}",
+  "chosenOf": "{label} ({chosen} sur {total})",
+  "media": {
+    "photo": "Photo {number}",
+    "film": "Film {number}",
+    "removePhoto": "Retirer la photo {number}",
+    "removeFilm": "Retirer le film {number}",
+    "tooMany": "{label} : {max} au plus. Choisissez-en {room} au maximum.",
+    "notSent": "Un fichier n'est pas envoyé."
+  }
+}

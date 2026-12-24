@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { STRUCTURAL_TOKENS, WEB_BRAND_TOKENS } from '@ecole-saas/shared';
+import { STRUCTURAL_TOKENS, WEB_BRAND_TOKENS, hexToHslTriplet } from '@ecole-saas/shared';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../../../app/globals.css'), 'utf8');
@@ -64,6 +64,13 @@ describe('web CSS tokens conform to the shared V7 contract', () => {
       expect(vars['ambre-500']).toBe(WEB_BRAND_TOKENS.ambre[500]);
       expect(vars['ambre-600']).toBe(WEB_BRAND_TOKENS.ambre[600]);
       expect(vars['ambre-700']).toBe(WEB_BRAND_TOKENS.ambre[700]);
+    });
+    it('teal of the buttons and of the links', () => {
+      const [, primary] = /--primary:\s*([^;]+);/.exec(css) ?? [];
+      expect(primary).toBe(hexToHslTriplet(WEB_BRAND_TOKENS.primary));
+    });
+    it('coral behind a white text', () => {
+      expect(vars['ambre-action']).toBe(WEB_BRAND_TOKENS.ambre.action);
     });
     it('cream paper-50', () => {
       expect(vars['paper-50']).toBe(WEB_BRAND_TOKENS.paper50);
