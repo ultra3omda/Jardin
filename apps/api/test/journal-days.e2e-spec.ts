@@ -280,24 +280,27 @@ describe('Daily journal through the day (e2e)', () => {
   });
 
   it('tells the parents of a child once a day, and nobody else', async () => {
+    // A child of its own: the notices of the tests above may still be on their way.
+    const sami = await school.createPupil(nursery, { firstName: 'Sami', lastName: 'Chebbi' });
+    const father = await harness.createAccount(school.tenantId, UserRole.PARENT);
+    await school.linkParent(father.id, sami.id);
     const stranger = await harness.createAccount(school.tenantId, UserRole.PARENT);
-    const before = (await school.noticesOf(mother.id)).length;
     const told = day;
 
-    await write({ studentId: lina.id, meals: 'Tout mangé' });
-    await school.noticesReach(mother.id, before + 1);
-    await write({ studentId: lina.id, nap: '1 h' });
-    await fillGroup([{ studentId: lina.id, generalNote: 'Belle journée' }]);
+    await write({ studentId: sami.id, meals: 'Tout mangé' });
+    await school.noticesReach(father.id, 1);
+    await write({ studentId: sami.id, nap: '1 h' });
+    await fillGroup([{ studentId: sami.id, generalNote: 'Belle journée' }]);
     day = '2026-11-01';
-    await write({ studentId: lina.id, meals: ' ' });
+    await write({ studentId: sami.id, meals: ' ' });
     // Notices leave in order: once the one of the next day is there, those above are settled.
     day = '2026-11-02';
-    await write({ studentId: lina.id, meals: 'Tout mangé' });
+    await write({ studentId: sami.id, meals: 'Tout mangé' });
 
-    const notices = (await school.noticesReach(mother.id, before + 2)).slice(before);
+    const notices = await school.noticesReach(father.id, 2);
     expect(notices.map(({ data }) => data)).toEqual([
-      expect.objectContaining({ kind: 'journal', studentId: lina.id, date: told }),
-      expect.objectContaining({ kind: 'journal', studentId: lina.id, date: '2026-11-02' }),
+      expect.objectContaining({ kind: 'journal', studentId: sami.id, date: told }),
+      expect.objectContaining({ kind: 'journal', studentId: sami.id, date: '2026-11-02' }),
     ]);
     expect(await school.noticesOf(stranger.id)).toEqual([]);
   });
