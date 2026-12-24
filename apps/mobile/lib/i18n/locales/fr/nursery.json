@@ -2,7 +2,7 @@
   "home": {
     "figures": {
       "pupils": "Enfants",
-      "ownPupils": "Mes enfants"
+      "ownPupils": "Enfants de mes groupes"
     },
     "notes": {
       "classes": "{{count}} groupe",
