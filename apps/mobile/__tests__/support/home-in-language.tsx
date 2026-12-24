@@ -1,10 +1,15 @@
 import type { ReactElement } from 'react';
 
+import { TranslatedUi } from '@/components/ui/translated-ui';
 import type { DashboardOverview } from '@/lib/api/dashboard';
+import { openSession } from '@/lib/auth/session';
 import type { AuthUser, TenantType } from '@/lib/auth/types';
-import { json } from '@/lib/test-utils/fake-api';
+import i18n from '@/lib/i18n';
+import { installFakeApi, json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
-import type { Screen } from '@/lib/test-utils/render';
+import { WithQueries } from '@/lib/test-utils/queries';
+import { render, type Screen } from '@/lib/test-utils/render';
+import { sessionOf } from '@/lib/test-utils/sessions';
 import { openFor, type Routes } from './in-language';
 
 /** Somebody whose name is written in Arabic, as everything else on their screen. */
@@ -26,6 +31,23 @@ export const openIn = (
   page: ReactElement,
   routes: Routes,
 ) => openFor({ language, user, school: { type } }, page, routes);
+
+/** The same for the people of Klasso, who belong to no school. */
+export async function openWithoutSchool(
+  language: string,
+  user: AuthUser,
+  page: ReactElement,
+  routes: Routes,
+): Promise<Screen> {
+  installFakeApi(routes);
+  await i18n.changeLanguage(language);
+  await openSession(sessionOf(user, 'current'));
+  return render(
+    <WithQueries>
+      <TranslatedUi>{page}</TranslatedUi>
+    </WithQueries>,
+  );
+}
 
 export function expectArabic(screen: Screen, ...texts: string[]): void {
   for (const text of texts) expect(screen.texts().join('\n')).toContain(text);

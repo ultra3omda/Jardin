@@ -9,7 +9,7 @@ import { listOf } from '@/lib/i18n/punctuation';
 import { openScreen } from '@/lib/open-screen';
 
 /** Two cards side by side. */
-const HALF = { width: '47.5%', flexGrow: 1 } as const;
+export const HALF_OF_LINE = { width: '47.5%', flexGrow: 1 } as const;
 
 interface FigureCardProps {
   card: Card;
@@ -30,7 +30,7 @@ export function FigureCard({ card, overview, isNursery }: FigureCardProps) {
       accessible
       accessibilityRole={route ? 'button' : undefined}
       accessibilityLabel={t('common.labelled', { label, value: said })}
-      style={({ pressed }) => ({ ...HALF, opacity: pressed && route ? 0.7 : 1 })}
+      style={({ pressed }) => ({ ...HALF_OF_LINE, opacity: pressed && route ? 0.7 : 1 })}
     >
       {/* Without a figure, its line stays empty and the note says why: the cards keep one height. */}
       <KpiCard label={label} value={value ?? ''} variant={variant} icon={icon} sub={note} />

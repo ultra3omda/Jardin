@@ -2,8 +2,6 @@
   "app/(app)/manage/hr.tsx",
   "app/(app)/manage/my-file.tsx",
   "app/(app)/manage/settings.tsx",
-  "components/dashboard/commercial-dashboard.tsx",
-  "components/dashboard/super-admin-dashboard.tsx",
   "components/hr/contract-sheet.tsx",
   "components/hr/contracts-tab.tsx",
   "components/hr/employee-picker.tsx",
