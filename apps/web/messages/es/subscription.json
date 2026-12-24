@@ -16,6 +16,7 @@
   "yours": "Tu suscripción",
   "notLoaded": "No se ha podido cargar tu suscripción.",
   "none": "Tu centro aún no tiene suscripción.",
+  "noneText": "Para contratarla, escribe a <mail>{email}</mail>.",
   "plan": "Plan",
   "state": "Estado",
   "states": {

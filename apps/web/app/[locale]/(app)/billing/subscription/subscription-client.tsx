@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { mailToSupport } from '@/components/ui/mail-to-support';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/api-error';
@@ -113,7 +114,14 @@ function CurrentPlan({ order, isAsking }: { order?: OrderStatus; isAsking: boole
 function PlanFacts({ plan: { planName, status, currentPeriodEnd } }: { plan: Subscription }) {
   const t = useTranslations('subscription');
   const { day } = useFormats();
-  if (!status) return <p className="text-sm">{t('none')}</p>;
+  if (!status) {
+    return (
+      <div className="space-y-1 text-sm">
+        <p>{t('none')}</p>
+        <p>{t.rich('noneText', { email: SUPPORT_EMAIL, mail: mailToSupport })}</p>
+      </div>
+    );
+  }
   const facts = [
     { label: t('plan'), value: planName },
     { label: t('state'), value: t(`states.${status}`) },

@@ -137,6 +137,16 @@ describe('the subscription, opened without an order', () => {
     await waitFor(() => expect(requested).toEqual([MINE]));
   });
 
+  it('says whom to write to when the school has none', async () => {
+    fakeSchoolApi({ [MINE]: () => NO_PLAN });
+    renderScreen(<SubscriptionPage searchParams={{}} />);
+
+    expect(await screen.findByText(NO_PLAN_SAID)).toBeInTheDocument();
+    expect(screen.getByText(/^Pour en prendre un, écrivez à/)).toBeInTheDocument();
+    const address = screen.getByRole('link', { name: 'support@klasso.tn' });
+    expect(address).toHaveAttribute('href', 'mailto:support@klasso.tn');
+  });
+
   it('is not said to be missing when it could not be loaded, and can be asked for again', async () => {
     let isUp = false;
     fakeSchoolApi({ [MINE]: () => (isUp ? plan() : refuse(503)) });
@@ -149,6 +159,12 @@ describe('the subscription, opened without an order', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText('Pro annuel')).toBeInTheDocument();
   });
+});
+
+readsInArabic('a school without a subscription', {
+  role: 'SCHOOL_ADMIN',
+  page: () => <SubscriptionPage searchParams={{}} />,
+  routes: { [MINE]: () => NO_PLAN },
 });
 
 readsInArabic('the return from the bank', {
