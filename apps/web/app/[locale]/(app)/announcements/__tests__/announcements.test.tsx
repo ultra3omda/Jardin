@@ -141,10 +141,12 @@ describe('Announcements', () => {
       const { user, form } = await openForm();
       await user.selectOptions(form.getByLabelText(/Type/), 'Circulaire (PDF)');
       await user.click(form.getByRole('button', { name: 'Publier' }));
-      expect(await form.findByRole('alert')).toHaveTextContent(/document PDF/);
+      expect(form.getByRole('group', { name: /Document PDF/ })).toHaveAccessibleDescription(
+        'Joignez un document.',
+      );
 
       const file = new File(['%PDF'], 'circulaire.pdf', { type: 'application/pdf' });
-      await user.upload(form.getByLabelText(/Document PDF/), file);
+      await user.upload(form.getByLabelText('Joindre un PDF'), file);
       expect(await form.findByRole('link', { name: /Ouvrir le document/ })).toHaveAttribute(
         'href',
         PDF,
@@ -174,7 +176,7 @@ describe('Announcements', () => {
     const openForm = async (title: string) => {
       const user = userEvent.setup();
       renderScreen(<AnnouncementsPage />);
-      await user.click((await card(title)).getByRole('button', { name: `Modifier « ${title} »` }));
+      await user.click((await card(title)).getByRole('button', { name: `Modifier : ${title}` }));
       return { user, form: within(screen.getByRole('dialog')) };
     };
 

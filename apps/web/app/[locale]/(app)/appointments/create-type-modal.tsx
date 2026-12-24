@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -16,39 +16,38 @@ import {
   MIN_DURATION,
   type AppointmentTypeValues,
 } from '@/lib/validation/appointments.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const DEFAULT_DURATION = 30;
 
 /** A reason for families to choose, and how long it takes. Mounted only while it is open. */
 export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Element {
+  const t = useTranslations('appointments');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const toast = useToast();
   const errorText = useErrorMessage();
   const create = useCreateType();
   const { register, handleSubmit, formState } = useForm<AppointmentTypeValues>({
-    resolver: zodResolver(appointmentTypeSchema),
+    resolver: useSchemaResolver(appointmentTypeSchema),
     defaultValues: { name: '', durationMin: DEFAULT_DURATION },
   });
   const submit = handleSubmit((values) =>
     create.mutate(values, {
       onSuccess: () => {
-        toast.success('Type de rendez-vous créé.');
+        toast.success(t('typeCreated'));
         onClose();
       },
     }),
   );
 
   return (
-    <Modal
-      open
-      title="Nouveau type de rendez-vous"
-      onClose={onClose}
-      dismissible={!formState.isDirty}
-    >
+    <Modal open title={t('newTypeTitle')} onClose={onClose} dismissible={!formState.isDirty}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-        <FormField label="Nom" error={formState.errors.name?.message}>
-          <Input required placeholder="ex. Suivi scolaire" {...register('name')} />
+        <FormField label={tFields('name')} error={formState.errors.name?.message}>
+          <Input required dir="auto" placeholder={t('typeExample')} {...register('name')} />
         </FormField>
-        <FormField label="Durée (minutes)" error={formState.errors.durationMin?.message}>
+        <FormField label={tFields('duration')} error={formState.errors.durationMin?.message}>
           <Input
             required
             type="number"
@@ -65,10 +64,10 @@ export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Eleme
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Enregistrement…' : 'Créer le type'}
+            {create.isPending ? tCommon('saving') : t('createType')}
           </Button>
         </ModalActions>
       </form>

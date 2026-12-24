@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -13,15 +13,17 @@ import { useAppointmentHosts, useAppointmentTypes, useCreateSlot } from '@/lib/a
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { fullName, roleName } from '@/lib/messaging/conversation';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { useToast } from '@/lib/ui/use-toast';
 import { slotSchema, type SlotValues } from '@/lib/validation/appointments.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 const DEFAULT_DURATION = 30;
 const MINUTES_PER_HOUR = 60;
 
 function useSlotForm(onClose: () => void) {
+  const t = useTranslations('appointments');
   const user = useAuthStore((s) => s.user);
   const clock = useSchoolClock();
   const toast = useToast();
@@ -30,7 +32,7 @@ function useSlotForm(onClose: () => void) {
   /** Teachers keep their own agenda; the others choose whose it is. */
   const isOwn = user?.role === 'TEACHER';
   const form = useForm<SlotValues>({
-    resolver: zodResolver(slotSchema),
+    resolver: useSchemaResolver(slotSchema),
     defaultValues: { staffUserId: isOwn ? user.id : '', day: '', start: '', end: '' },
   });
 
@@ -43,7 +45,7 @@ function useSlotForm(onClose: () => void) {
       },
       {
         onSuccess: () => {
-          toast.success('Créneau créé.');
+          toast.success(t('slotCreated'));
           onClose();
         },
       },
@@ -67,29 +69,32 @@ function later(time: string, minutes: number): string {
 
 /** Opens a time to families. Mounted only while it is open. */
 export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Element {
+  const t = useTranslations('appointments');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const { form, submit, create, isOwn, suggestEnd, today } = useSlotForm(onClose);
   const { register, formState } = form;
   const { errors, isDirty } = formState;
 
   return (
-    <Modal open title="Nouveau créneau" onClose={onClose} dismissible={!isDirty}>
+    <Modal open title={t('newSlot')} onClose={onClose} dismissible={!isDirty}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         {!isOwn && (
           <HostField error={errors.staffUserId?.message} field={register('staffUserId')} />
         )}
-        <FormField label="Jour" error={errors.day?.message}>
+        <FormField label={tFields('day')} error={errors.day?.message}>
           <Input required type="date" min={today} {...register('day')} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Début" error={errors.start?.message}>
+          <FormField label={tFields('start')} error={errors.start?.message}>
             <Input
               required
               type="time"
               {...register('start', { onChange: ({ target }) => suggestEnd(target.value) })}
             />
           </FormField>
-          <FormField label="Fin" error={errors.end?.message}>
+          <FormField label={tFields('end')} error={errors.end?.message}>
             <Input required type="time" {...register('end')} />
           </FormField>
         </div>
@@ -100,10 +105,10 @@ export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Eleme
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Enregistrement…' : 'Créer le créneau'}
+            {create.isPending ? tCommon('saving') : t('createSlot')}
           </Button>
         </ModalActions>
       </form>
@@ -118,18 +123,18 @@ function HostField({
   error?: string;
   field: UseFormRegisterReturn;
 }): JSX.Element {
+  const t = useTranslations('appointments');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
   const hosts = useAppointmentHosts();
-  const terms = useSchoolTerms();
-  if (hosts.isError) {
-    return <ErrorRetry message="Impossible de charger l'équipe." onRetry={hosts.refetch} />;
-  }
+  if (hosts.isError) return <ErrorRetry message={t('teamNotLoaded')} onRetry={hosts.refetch} />;
   return (
-    <FormField label="Avec qui" error={error}>
+    <FormField label={t('withWhom')} error={error}>
       <select required className={SELECT_CLASS} {...field}>
-        <option value="">{hosts.isLoading ? 'Chargement…' : 'Choisissez une personne'}</option>
+        <option value="">{hosts.isLoading ? tCommon('loading') : t('choosePerson')}</option>
         {hosts.data?.map((host) => (
           <option key={host.id} value={host.id}>
-            {fullName(host)} ({roleName(host, terms)})
+            {t('nameAndRole', { name: fullName(host), role: roleName(host, tFields) })}
           </option>
         ))}
       </select>

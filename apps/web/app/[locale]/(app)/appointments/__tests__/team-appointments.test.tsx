@@ -23,6 +23,8 @@ const TEAM = [
   { id: 'sami', firstName: 'Sami', lastName: 'Gharbi', role: 'TEACHER' },
 ];
 
+const REQUIRED = 'Ce champ est obligatoire.';
+
 const pageOf = (items: unknown[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
 
 function schoolWith(
@@ -82,15 +84,16 @@ describe('Appointments, for the team', () => {
       expect(row.getByText('Demandé')).toBeInTheDocument();
     });
 
-    it('scrolls in its own frame, with the names of its buttons only read aloud', async () => {
+    it('names its buttons after the family, for those who hear them one by one', async () => {
       schoolWith({ upcoming: [appointment()] });
       openPage();
 
-      const button = await screen.findByRole('button', { name: /^Confirmer : rendez-vous de/ });
+      const button = await screen.findByRole('button', {
+        name: 'Confirmer : rendez-vous de Nadia Ben Ali',
+      });
 
-      // They are taken out of the flow: without a positioned frame they widen the page.
-      expect(within(button).getByText(/rendez-vous de/)).toHaveClass('sr-only');
-      expect(button.closest('table')!.parentElement).toHaveClass('relative', 'overflow-x-auto');
+      expect(button).toHaveTextContent(/^Confirmer$/);
+      expect(button.closest('table')!.parentElement).toHaveClass('overflow-x-auto');
     });
 
     it('counts them', async () => {
@@ -241,9 +244,12 @@ describe('Appointments, for the team', () => {
       await user.type(form.getByLabelText(/Fin/), '14:00');
       await user.click(form.getByRole('button', { name: 'Créer le créneau' }));
 
-      expect(await form.findByText('Choisissez une personne.')).toBeInTheDocument();
-      expect(form.getByText('Indiquez le jour.')).toBeInTheDocument();
-      expect(form.getByText(/fin doit être après l'heure de début/)).toBeInTheDocument();
+      await form.findAllByRole('alert');
+      expect(form.getByLabelText(/Avec qui/)).toHaveAccessibleDescription(REQUIRED);
+      expect(form.getByLabelText(/Jour/)).toHaveAccessibleDescription(REQUIRED);
+      expect(form.getByLabelText(/Fin/)).toHaveAccessibleDescription(
+        'La fin doit être après le début.',
+      );
       expect(sentBy(sent, 'POST')).toEqual([]);
     });
 
@@ -308,7 +314,7 @@ describe('Appointments, for the team', () => {
     await user.click(await screen.findByRole('button', { name: /Nouveau type/ }));
     const form = within(screen.getByRole('dialog', { name: 'Nouveau type de rendez-vous' }));
     await user.click(form.getByRole('button', { name: 'Créer le type' }));
-    expect(await form.findByText('Indiquez un nom.')).toBeInTheDocument();
+    await waitFor(() => expect(form.getByLabelText(/Nom/)).toHaveAccessibleDescription(REQUIRED));
     expect(sentBy(sent, 'POST')).toEqual([]);
 
     await user.type(form.getByLabelText(/Nom/), 'Orientation');

@@ -1,6 +1,7 @@
 'use client';
 
 import { Bell, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { NotificationRow } from '@/components/notifications/notification-row';
@@ -18,6 +19,7 @@ const MAX_IN_BADGE = 9;
 
 /** The bell of the top bar, and the panel of the latest notifications under it. */
 export function NotificationBell() {
+  const t = useTranslations('notifications');
   const unread = useUnreadNotifications();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -53,7 +55,7 @@ export function NotificationBell() {
       <button
         ref={bellRef}
         type="button"
-        aria-label={bellName(unread)}
+        aria-label={unread > 0 ? t('withUnread', { count: unread }) : t('title')}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((isOpen) => !isOpen)}
@@ -71,11 +73,6 @@ export function NotificationBell() {
   );
 }
 
-function bellName(unread: number): string {
-  if (unread === 0) return 'Notifications';
-  return `Notifications (${unread} non lue${unread > 1 ? 's' : ''})`;
-}
-
 interface PanelProps {
   id: string;
   hasUnread: boolean;
@@ -83,15 +80,16 @@ interface PanelProps {
 }
 
 function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
+  const t = useTranslations('notifications');
   const { markAllRead } = useMarkAsRead();
   return (
     <section
       id={id}
-      aria-label="Notifications"
+      aria-label={t('title')}
       className="absolute inset-x-4 top-full z-50 overflow-hidden rounded-xl border border-paper-100 bg-white shadow-lg sm:inset-x-auto sm:end-0 sm:top-12 sm:w-80"
     >
       <div className="flex items-center justify-between gap-2 border-b border-paper-100 ps-4">
-        <span className="text-[13px] font-semibold text-ink-900">Notifications</span>
+        <span className="text-[13px] font-semibold text-ink-900">{t('title')}</span>
         <div className="flex items-center">
           {hasUnread && (
             <button
@@ -99,12 +97,12 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
               onClick={markAllRead}
               className="px-2 py-2 text-xs font-medium text-ambre-600 hover:underline"
             >
-              Tout marquer comme lu
+              {t('markAllRead')}
             </button>
           )}
           <button
             type="button"
-            aria-label="Fermer les notifications"
+            aria-label={t('close')}
             onClick={onClose}
             className="flex h-11 w-11 items-center justify-center text-ink-500 hover:text-ink-900"
           >
@@ -121,7 +119,7 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
           className="block px-4 py-2.5 text-xs font-medium text-ambre-600 hover:underline"
           onClick={onClose}
         >
-          Voir toutes les notifications
+          {t('seeAll')}
         </Link>
       </div>
     </section>
@@ -130,16 +128,14 @@ function NotificationsPanel({ id, hasUnread, onClose }: PanelProps) {
 
 /** `onLeave`: the chosen one opens a page, which the panel must not cover. */
 function LatestNotifications({ onLeave }: { onLeave: () => void }) {
+  const t = useTranslations('notifications');
   const { data, isError, refetch } = useNotifications({ limit: LATEST });
   const open = useOpenNotification();
 
   if (isError && !data) {
     return (
       <div className="p-3">
-        <ErrorRetry
-          message="Les notifications n'ont pas pu être chargées."
-          onRetry={() => void refetch()}
-        />
+        <ErrorRetry message={t('notLoaded')} onRetry={() => void refetch()} />
       </div>
     );
   }
@@ -148,7 +144,7 @@ function LatestNotifications({ onLeave }: { onLeave: () => void }) {
     return (
       <div className="flex flex-col items-center px-4 py-10 text-center">
         <Bell className="mb-2 h-8 w-8 text-navy-300" aria-hidden="true" />
-        <p className="text-[13px] font-medium text-ink-700">Aucune notification</p>
+        <p className="text-[13px] font-medium text-ink-700">{t('none')}</p>
       </div>
     );
   }
@@ -171,9 +167,10 @@ function LatestNotifications({ onLeave }: { onLeave: () => void }) {
 }
 
 function LoadingRows() {
+  const t = useTranslations('notifications');
   return (
     <div role="status" className="space-y-3 p-4">
-      <span className="sr-only">Chargement des notifications</span>
+      <span className="sr-only">{t('loading')}</span>
       {[0, 1, 2, 3].map((row) => (
         <div key={row} className="space-y-1.5" aria-hidden="true">
           <div className="h-3 w-3/4 animate-pulse rounded bg-paper-100" />

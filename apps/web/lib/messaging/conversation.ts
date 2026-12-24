@@ -1,5 +1,5 @@
-import type { Contact, Conversation, Participant } from '@/lib/api/messaging';
-import type { SchoolTerms } from '@/lib/school/use-school-terms';
+import type { Conversation, MessagePreview, Participant } from '@/lib/api/messaging';
+import type { TextsOf } from '@/lib/i18n/texts-of';
 
 const PREVIEW_MAX = 80;
 
@@ -11,26 +11,13 @@ export function fullName({ firstName, lastName }: Pick<Participant, 'firstName' 
   return `${firstName} ${lastName}`.trim();
 }
 
-/** What somebody does in the school, in its words. */
-export function roleName(
-  { role }: Pick<Participant, 'role'>,
-  { teacher }: Pick<SchoolTerms, 'teacher'>,
-): string {
-  if (role === 'PARENT') return 'Parent';
-  if (role === 'TEACHER') return teacher;
-  return role === 'STAFF' ? 'Personnel' : 'Direction';
+/** What somebody does in the school, in its words: with `useSchoolTexts('fields')`. */
+export function roleName({ role }: Pick<Participant, 'role'>, t: TextsOf<'fields'>): string {
+  const isNamed = role === 'PARENT' || role === 'TEACHER' || role === 'STAFF';
+  return t(`roles.${isNamed ? role : 'SCHOOL_ADMIN'}`);
 }
 
-/** What tells namesakes apart: "Parent de Lina Ben Ali", "Enseignant, CP-A", "Direction". */
-export function describeContact(contact: Contact, terms: Pick<SchoolTerms, 'teacher'>): string {
-  const role = roleName(contact, terms);
-  if (contact.about.length === 0) return role;
-  return `${role}${contact.role === 'PARENT' ? ' de ' : ', '}${contact.about.join(', ')}`;
-}
-
-/** Aperçu une ligne du dernier message, tronqué à 80. */
-export function formatConversationPreview({ lastMessage }: Conversation): string {
-  if (!lastMessage) return 'Conversation ouverte. Aucun message encore.';
-  const { body } = lastMessage;
+/** The beginning of the last message, for a list. */
+export function previewOf({ body }: MessagePreview): string {
   return body.length > PREVIEW_MAX ? `${body.slice(0, PREVIEW_MAX - 3)}…` : body;
 }

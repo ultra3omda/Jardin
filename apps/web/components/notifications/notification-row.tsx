@@ -1,6 +1,8 @@
+import { useTranslations } from 'next-intl';
+
 import { Link } from '@/i18n/routing';
 import type { AppNotification } from '@/lib/api/notifications';
-import { relativeTime } from '@/lib/ui/relative-time';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
 const OTHER_COLOR = '#94a3b8';
@@ -25,6 +27,8 @@ interface Props {
 
 /** Leads to what the notification is about; one without a page of its own can still be read. */
 export function NotificationRow({ notification, onOpen, compact = false }: Props) {
+  const t = useTranslations('notifications');
+  const { ago } = useFormats();
   const { type, title, body, readAt, createdAt, destination } = notification;
   const className = cn(
     'flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-paper-50',
@@ -43,14 +47,14 @@ export function NotificationRow({ notification, onOpen, compact = false }: Props
           compact ? 'text-[13px]' : 'text-sm',
         )}
       >
-        {!readAt && <span className="sr-only">Non lue. </span>}
+        {!readAt && <span className="sr-only">{t('isUnread')} </span>}
         <span className={cn('block text-ink-900', readAt ? 'font-medium' : 'font-semibold')}>
           {title}
         </span>{' '}
         <span className={cn('mt-0.5 text-ink-500', compact ? 'line-clamp-2' : 'block')}>
           {body}
         </span>{' '}
-        <span className="mt-1 block text-xs text-ink-500">{relativeTime(createdAt)}</span>
+        <span className="mt-1 block text-xs text-ink-500">{ago(createdAt)}</span>
       </span>
     </>
   );

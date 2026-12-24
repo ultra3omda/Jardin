@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -11,11 +12,15 @@ import { openConversation, type Contact } from '@/lib/api/messaging';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { ContactPicker } from './contact-picker';
 
 /** Chooses whom to write to, then opens the conversation. Mounted only while it is open. */
 export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Element {
+  const t = useSchoolTexts('conversations');
+  const tCommon = useTranslations('common');
+  const tErrors = useTranslations('fields.errors');
   const accessToken = useAuthStore((s) => s.accessToken);
   const isParent = useAuthStore((s) => s.user?.role === 'PARENT');
   const router = useRouter();
@@ -39,17 +44,13 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
   }
 
   return (
-    <Modal open title="Nouveau message" onClose={onClose}>
+    <Modal open title={t('new')} onClose={onClose}>
       <form noValidate onSubmit={submit} className="space-y-4">
         <FormField
-          label="Destinataire"
+          label={t('recipient')}
           required
-          hint={
-            isParent
-              ? 'La direction, ou un enseignant de vos enfants.'
-              : 'Pour un parent, vous pouvez aussi chercher le nom de son enfant.'
-          }
-          error={isMissing && !recipient ? 'Choisissez une personne.' : undefined}
+          hint={t(isParent ? 'recipientHintForFamilies' : 'recipientHint')}
+          error={isMissing && !recipient ? tErrors('required') : undefined}
         >
           <ContactPicker ref={pickerRef} value={recipient} onChange={setRecipient} />
         </FormField>
@@ -60,10 +61,10 @@ export function NewMessageModal({ onClose }: { onClose: () => void }): JSX.Eleme
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={open.isPending}>
-            {open.isPending ? 'Ouverture…' : 'Écrire'}
+            {t(open.isPending ? 'opening' : 'write')}
           </Button>
         </ModalActions>
       </form>

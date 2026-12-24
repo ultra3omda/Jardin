@@ -1,0 +1,26 @@
+{
+  "title": "Calendrier scolaire",
+  "intro": "Vacances, jours fériés, examens, réunions et événements de l'année.",
+  "new": "Nouvel événement",
+  "loading": "Chargement du calendrier",
+  "notLoaded": "Impossible de charger le calendrier.",
+  "noneIn": "Aucun événement en {year}",
+  "addFirst": "Ajoutez les vacances, les jours fériés et les dates que les familles doivent connaître.",
+  "noneForReaders": "Les dates importantes de l'établissement apparaîtront ici.",
+  "past": "{count, plural, one {{count} événement passé} other {{count} événements passés}}",
+  "types": {
+    "VACATION": "Vacances",
+    "HOLIDAY": "Jour férié",
+    "EVENT": "Événement",
+    "EXAM": "Examen",
+    "MEETING": "Réunion"
+  },
+  "fromTo": "du {start} au {end}",
+  "titleExample": "Vacances d'hiver",
+  "oneDayHint": "Le même jour s'il n'en dure qu'un.",
+  "details": "Précisions",
+  "added": "Événement ajouté.",
+  "removeText": "Plus personne ne verra cet événement. Cette action est irréversible.",
+  "remove": "Supprimer l'événement",
+  "removed": "Événement supprimé."
+}

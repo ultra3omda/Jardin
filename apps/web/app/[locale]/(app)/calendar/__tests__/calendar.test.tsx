@@ -177,7 +177,7 @@ describe('The calendar of the school', () => {
     const form = await openForm(user);
     await fillIn(user, form, { title: 'Kermesse', start: '2027-06-19', end: '2027-06-18' });
 
-    expect(await form.findByText(/ne peut pas être avant/)).toBeInTheDocument();
+    expect(await form.findByText('La fin doit être après le début.')).toBeInTheDocument();
     expect(form.getByLabelText(/Fin/)).toHaveAttribute('aria-invalid', 'true');
     expect(sent.filter(({ method }) => method === 'POST')).toEqual([]);
   });
@@ -205,7 +205,7 @@ describe('The calendar of the school', () => {
     });
     openPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer « Kermesse »' }));
+    await user.click(await screen.findByRole('button', { name: 'Supprimer : Kermesse' }));
     const question = within(screen.getByRole('dialog', { name: 'Supprimer « Kermesse » ?' }));
     expect(sent.filter(({ method }) => method === 'DELETE')).toEqual([]);
     await user.click(question.getByRole('button', { name: "Supprimer l'événement" }));

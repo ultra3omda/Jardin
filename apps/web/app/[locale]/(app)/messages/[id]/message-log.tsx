@@ -1,13 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Message } from '@/lib/api/messaging';
-import { formatDay, useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
+import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
 import type { Thread } from '@/lib/messaging/use-thread';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +28,8 @@ interface TimedMessage extends Message {
 /** The messages, under the day they were written; opens on the latest one. */
 export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element {
   const { messages } = thread;
+  const t = useTranslations('conversations');
+  const { longDay } = useFormats();
   const userId = useAuthStore((s) => s.user?.id);
   const clock = useSchoolClock();
   const days = useMemo(() => byDay(messages, clock), [messages, clock]);
@@ -36,7 +40,7 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
     <div
       ref={ref}
       role="log"
-      aria-label="Messages"
+      aria-label={t('title')}
       aria-busy={isWaiting || thread.isLoadingOlder}
       // Scrolled with the arrow keys.
       tabIndex={0}
@@ -47,21 +51,16 @@ export function MessageLog({ thread, otherName, isLoading }: Props): JSX.Element
       {isWaiting ? (
         <ThreadSkeleton />
       ) : thread.isError ? (
-        <ErrorRetry message="Impossible de charger les messages." onRetry={thread.refetch} />
+        <ErrorRetry message={t('messagesNotLoaded')} onRetry={thread.refetch} />
       ) : messages.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun message. Commencez la conversation.</p>
+        <p className="text-sm text-muted-foreground">{t('noMessage')}</p>
       ) : (
         <>
           <OlderMessages thread={thread} logRef={ref} />
           {days.map(([day, dayMessages]) => (
             <section key={day}>
               <h2 className="my-4 text-center text-xs font-medium text-muted-foreground">
-                {formatDay(day, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
+                {longDay(day)}
               </h2>
               <ul className="space-y-3">
                 {dayMessages.map((message) => (
@@ -124,13 +123,15 @@ function OlderMessages({
   thread: Thread;
   logRef: RefObject<HTMLDivElement>;
 }): JSX.Element | null {
+  const t = useTranslations('conversations');
+  const tCommon = useTranslations('common');
   const { hasOlder, isLoadingOlder, isOlderMissing, loadOlder } = thread;
   if (!hasOlder) return null;
   return (
     <div className="flex flex-col items-center gap-2">
       {isOlderMissing && !isLoadingOlder && (
         <p role="alert" className="text-sm text-destructive">
-          Impossible de charger les messages précédents.
+          {t('olderNotLoaded')}
         </p>
       )}
       <Button
@@ -141,7 +142,7 @@ function OlderMessages({
         onClick={() => void loadOlder().then(() => logRef.current?.focus({ preventScroll: true }))}
         disabled={isLoadingOlder}
       >
-        {isLoadingOlder ? 'Chargement…' : 'Messages précédents'}
+        {isLoadingOlder ? tCommon('loading') : t('older')}
       </Button>
     </div>
   );
@@ -155,6 +156,8 @@ function MessageBubble({
   message: TimedMessage;
   author: string | null;
 }): JSX.Element {
+  const t = useTranslations('conversations');
+  const tCommon = useTranslations('common');
   const isMine = author === null;
   return (
     <li className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
@@ -164,7 +167,7 @@ function MessageBubble({
           isMine ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
         )}
       >
-        <span className="sr-only">{author ?? 'Vous'} : </span>
+        <span className="sr-only">{tCommon('label', { label: author ?? t('you') })} </span>
         <p dir="auto" className="whitespace-pre-wrap break-words [unicode-bidi:plaintext]">
           {message.body}
         </p>
@@ -175,8 +178,9 @@ function MessageBubble({
 }
 
 function ThreadSkeleton(): JSX.Element {
+  const t = useTranslations('conversations');
   return (
-    <div className="space-y-3" role="status" aria-label="Chargement des messages">
+    <div className="space-y-3" role="status" aria-label={t('loadingMessages')}>
       <Skeleton className="h-12 w-2/3 rounded-2xl" />
       <Skeleton className="ms-auto h-12 w-1/2 rounded-2xl" />
       <Skeleton className="h-12 w-3/5 rounded-2xl" />

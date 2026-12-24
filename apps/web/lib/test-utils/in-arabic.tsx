@@ -27,6 +27,8 @@ export interface PageInArabic {
   routes: Routes;
   /** Goes further into the page before it is read: opens a window, chooses a tab… */
   open?: (user: UserEvent) => Promise<unknown>;
+  /** For a step that needs nothing from the API: taken as well when it is empty or does not answer. */
+  opensAnyway?: boolean;
   /** What a school without anything yet answers, when it is not every list empty. */
   nothing?: Routes;
   /** Left out for what a kindergarten never sees, such as marks. */
@@ -88,6 +90,8 @@ function wordsOfTheSchool(): string[] {
  * Then reads it in French as a kindergarten, which has no « élèves » and no « classes ».
  */
 export function readsInArabic(name: string, page: PageInArabic): void {
+  const withoutData = page.opensAnyway ? page : { ...page, open: undefined };
+
   describe(`${name}, in Arabic`, () => {
     afterEach(() => {
       cleanup();
@@ -105,13 +109,13 @@ export function readsInArabic(name: string, page: PageInArabic): void {
         page.routes,
         (answer) => async (url, init) => emptied(await answer(url, init)),
       );
-      await show({ ...page, open: undefined }, { ...nothing, ...page.nothing });
+      await show(withoutData, { ...nothing, ...page.nothing });
       expect(latinWords(document.body).join(' ')).toBe('');
     });
 
     it('when the API does not answer', async () => {
       await show(
-        { ...page, open: undefined },
+        withoutData,
         answering(page.routes, () => () => refuse(503)),
       );
       expect(latinWords(document.body).join(' ')).toBe('');

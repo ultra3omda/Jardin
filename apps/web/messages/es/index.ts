@@ -4,6 +4,7 @@ import activities from './activities.json';
 import activityJournal from './activityJournal.json';
 import announcements from './announcements.json';
 import appointments from './appointments.json';
+import calendar from './calendar.json';
 import canteen from './canteen.json';
 import children from './children.json';
 import classes from './classes.json';
@@ -19,6 +20,7 @@ import homework from './homework.json';
 import journal from './journal.json';
 import landing from './landing.json';
 import marks from './marks.json';
+import notifications from './notifications.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
 import parents from './parents.json';
@@ -40,6 +42,7 @@ const messages = {
   activityJournal,
   announcements,
   appointments,
+  calendar,
   canteen,
   children,
   classes,
@@ -55,6 +58,7 @@ const messages = {
   journal,
   landing,
   marks,
+  notifications,
   observations,
   onboarding,
   parents,

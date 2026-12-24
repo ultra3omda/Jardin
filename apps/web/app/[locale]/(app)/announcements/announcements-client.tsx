@@ -27,6 +27,8 @@ const NEW = 'new';
 const LIST_KEY = [ANNOUNCEMENTS] as const;
 
 export function AnnouncementsClient(): JSX.Element {
+  const t = useTranslations('announcements');
+  const tCommon = useTranslations('common');
   const user = useAuthStore((s) => s.user);
   const list = usePagedList(LIST_KEY, listAnnouncements);
   const [edited, setEdited] = useState<Announcement | typeof NEW | null>(null);
@@ -38,16 +40,12 @@ export function AnnouncementsClient(): JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Annonces"
-        description={
-          canWrite
-            ? "Publiez et consultez les annonces de l'établissement."
-            : "Ce que l'établissement vous annonce."
-        }
+        title={t('title')}
+        description={t(canWrite ? 'intro' : 'familyIntro')}
         actions={
           canWrite && (
             <Button type="button" variant="accent" onClick={() => setEdited(NEW)}>
-              + Nouvelle annonce
+              {t('new')}
             </Button>
           )
         }
@@ -55,6 +53,7 @@ export function AnnouncementsClient(): JSX.Element {
 
       <Announcements
         list={list}
+        whenEmpty={t(canWrite ? 'publishFirst' : 'noneForReaders')}
         actionsOf={(announcement) =>
           canChange(announcement)
             ? { onEdit: () => setEdited(announcement), onDelete: () => setToDelete(announcement) }
@@ -70,13 +69,13 @@ export function AnnouncementsClient(): JSX.Element {
       )}
       {toDelete && (
         <ConfirmAction
-          title={`Supprimer « ${toDelete.title} » ?`}
-          description="Plus personne ne pourra la lire. Cette action est irréversible."
-          confirmLabel="Supprimer l'annonce"
+          title={tCommon('deleteNamed', { name: toDelete.title })}
+          description={t('removeText')}
+          confirmLabel={t('remove')}
           destructive
           action={(token) => deleteAnnouncement(token, toDelete.id)}
           refresh={LIST_KEY}
-          done="Annonce supprimée."
+          done={t('removed')}
           onClose={() => setToDelete(null)}
         />
       )}
@@ -86,18 +85,19 @@ export function AnnouncementsClient(): JSX.Element {
 
 interface ListProps {
   list: ReturnType<typeof usePagedList<Announcement>>;
+  whenEmpty: string;
   actionsOf: (
     announcement: Announcement,
   ) => { onEdit: () => void; onDelete: () => void } | undefined;
 }
 
-function Announcements({ list, actionsOf }: ListProps): JSX.Element {
+function Announcements({ list, whenEmpty, actionsOf }: ListProps): JSX.Element {
   const t = useTranslations('announcements');
   if (list.isLoading) {
     return (
       <div
         role="status"
-        aria-label="Chargement des annonces"
+        aria-label={t('loading')}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {[0, 1, 2].map((i) => (
@@ -106,15 +106,13 @@ function Announcements({ list, actionsOf }: ListProps): JSX.Element {
       </div>
     );
   }
-  if (list.isError) {
-    return <ErrorRetry message="Impossible de charger les annonces." onRetry={list.refetch} />;
-  }
+  if (list.isError) return <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />;
   if (list.total === 0) {
     return (
       <EmptyState
         icon={<Megaphone className="h-8 w-8" />}
-        title="Aucune annonce"
-        description="Les annonces de l'établissement apparaîtront ici."
+        title={t('none')}
+        description={whenEmpty}
       />
     );
   }

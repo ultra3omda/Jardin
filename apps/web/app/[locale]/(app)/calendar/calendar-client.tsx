@@ -1,6 +1,7 @@
 'use client';
 
 import { schoolYearFrom } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { YearSelect } from '@/components/classes/year-select';
@@ -18,6 +19,8 @@ import { EventsOfYear } from './events-of-year';
 const YEARS_OFFERED = [0, 1, -1, -2, -3];
 
 export function CalendarClient(): JSX.Element {
+  const t = useTranslations('calendar');
+  const tCommon = useTranslations('common');
   const canManage = useAuthStore(
     ({ user }) => user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF',
   );
@@ -30,8 +33,8 @@ export function CalendarClient(): JSX.Element {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Calendrier scolaire"
-        description="Vacances, jours fériés, examens, réunions et événements de l'année."
+        title={t('title')}
+        description={t('intro')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <YearSelect
@@ -41,7 +44,7 @@ export function CalendarClient(): JSX.Element {
             />
             {canManage && (
               <Button type="button" variant="accent" onClick={() => setAdding(true)}>
-                + Nouvel événement
+                {t('new')}
               </Button>
             )}
           </div>
@@ -58,13 +61,13 @@ export function CalendarClient(): JSX.Element {
       )}
       {toDelete && (
         <ConfirmAction
-          title={`Supprimer « ${toDelete.title} » ?`}
-          description="Plus personne ne verra cet événement. Cette action est irréversible."
-          confirmLabel="Supprimer l'événement"
+          title={tCommon('deleteNamed', { name: toDelete.title })}
+          description={t('removeText')}
+          confirmLabel={t('remove')}
           destructive
           action={(token) => deleteCalendarEvent(token, toDelete.id)}
           refresh={[CALENDAR]}
-          done="Événement supprimé."
+          done={t('removed')}
           onClose={() => setToDelete(null)}
         />
       )}

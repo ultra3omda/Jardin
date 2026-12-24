@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmAction } from '@/components/crud/confirm-action';
 import { APPOINTMENTS, hasStarted, slotTime, type Appointment } from '@/lib/api/appointments';
-import { useSchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 interface Props {
   appointment: Appointment;
@@ -14,23 +16,20 @@ interface Props {
 
 /** Asks before an appointment is cancelled: it cannot be taken back. */
 export function CancelAppointment({ appointment, other, cancel, onClose }: Props): JSX.Element {
+  const t = useTranslations('appointments');
   const { slot } = appointment;
-  const { day, hours } = slotTime(slot, useSchoolClock());
-  const when = `${day}, ${hours}${other ? `, avec ${other}` : ''}.`;
+  const { day, hours } = slotTime(slot, useFormats());
+  const when = other ? t('whenWith', { day, hours, name: other }) : `${t('when', { day, hours })}.`;
   return (
     <ConfirmAction
-      title="Annuler ce rendez-vous ?"
-      description={
-        hasStarted(slot)
-          ? when
-          : `${when} Cette personne sera prévenue, et le créneau pourra être réservé par une autre famille.`
-      }
-      confirmLabel="Annuler le rendez-vous"
-      cancelLabel="Garder le rendez-vous"
+      title={t('cancelQuestion')}
+      description={hasStarted(slot) ? when : `${when} ${t('cancelText')}`}
+      confirmLabel={t('cancel')}
+      cancelLabel={t('keep')}
       destructive
       action={cancel}
       refresh={[APPOINTMENTS]}
-      done="Rendez-vous annulé."
+      done={t('cancelled')}
       onClose={onClose}
     />
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -8,15 +8,11 @@ import { Button } from '@/components/ui/button';
 import { SELECT_CLASS, TEXTAREA_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalActions } from '@/components/ui/modal';
-import {
-  CALENDAR_EVENT_TYPES,
-  CALENDAR_EVENT_TYPE_LABELS,
-  useCreateEvent,
-  type CalendarEvent,
-} from '@/lib/api/calendar';
+import { CALENDAR_EVENT_TYPES, useCreateEvent, type CalendarEvent } from '@/lib/api/calendar';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useToast } from '@/lib/ui/use-toast';
 import { eventSchema, type EventValues } from '@/lib/validation/calendar.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   onClose: () => void;
@@ -25,10 +21,11 @@ interface Props {
 }
 
 function useEventForm({ onClose, onAdded }: Props) {
+  const t = useTranslations('calendar');
   const toast = useToast();
   const create = useCreateEvent();
   const form = useForm<EventValues>({
-    resolver: zodResolver(eventSchema),
+    resolver: useSchemaResolver(eventSchema),
     defaultValues: { title: '', type: 'EVENT', startDate: '', endDate: '', notes: '' },
   });
   const submit = form.handleSubmit(({ notes, ...event }) =>
@@ -36,7 +33,7 @@ function useEventForm({ onClose, onAdded }: Props) {
       { ...event, notes: notes || undefined },
       {
         onSuccess: (added) => {
-          toast.success('Événement ajouté.');
+          toast.success(t('added'));
           onAdded(added);
           onClose();
         },
@@ -49,39 +46,38 @@ function useEventForm({ onClose, onAdded }: Props) {
 /** Adds an event to the calendar. Mounted only while it is open. */
 export function CreateEventModal(props: Props): JSX.Element {
   const { onClose } = props;
+  const t = useTranslations('calendar');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const { form, submit, create } = useEventForm(props);
   const { register, formState } = form;
   const { errors, isDirty } = formState;
 
   return (
-    <Modal open title="Nouvel événement" onClose={onClose} dismissible={!isDirty}>
+    <Modal open title={t('new')} onClose={onClose} dismissible={!isDirty}>
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-        <FormField label="Titre" error={errors.title?.message}>
-          <Input required dir="auto" placeholder="Vacances d'hiver" {...register('title')} />
+        <FormField label={tFields('title')} error={errors.title?.message}>
+          <Input required dir="auto" placeholder={t('titleExample')} {...register('title')} />
         </FormField>
-        <FormField label="Type" error={errors.type?.message}>
+        <FormField label={tFields('type')} error={errors.type?.message}>
           <select required className={SELECT_CLASS} {...register('type')}>
             {CALENDAR_EVENT_TYPES.map((type) => (
               <option key={type} value={type}>
-                {CALENDAR_EVENT_TYPE_LABELS[type]}
+                {t(`types.${type}`)}
               </option>
             ))}
           </select>
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Début" error={errors.startDate?.message}>
+          <FormField label={tFields('start')} error={errors.startDate?.message}>
             <Input required type="date" {...register('startDate')} />
           </FormField>
-          <FormField
-            label="Fin"
-            hint="Le même jour s'il n'en dure qu'un."
-            error={errors.endDate?.message}
-          >
+          <FormField label={tFields('end')} hint={t('oneDayHint')} error={errors.endDate?.message}>
             <Input required type="date" {...register('endDate')} />
           </FormField>
         </div>
-        <FormField label="Précisions (optionnel)" error={errors.notes?.message}>
+        <FormField label={t('details')} error={errors.notes?.message}>
           <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...register('notes')} />
         </FormField>
         {create.error && (
@@ -91,10 +87,10 @@ export function CreateEventModal(props: Props): JSX.Element {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Ajout…' : 'Ajouter'}
+            {tCommon(create.isPending ? 'adding' : 'add')}
           </Button>
         </ModalActions>
       </form>

@@ -1,72 +1,85 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { slotTime, type AppointmentSlot } from '@/lib/api/appointments';
-import { useSchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { roleName } from '@/lib/messaging/conversation';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
 
 interface Props {
   slots: AppointmentSlot[];
   /** What a press on a time does; without it, the times are only shown. */
-  action?: { verb: string; icon?: ReactNode; onPick: (slot: AppointmentSlot) => void };
+  action?: {
+    /** The whole name of the button, for those who do not see the day and the person above it. */
+    nameOf: (slot: { day: string; hours: string; name: string }) => string;
+    icon?: ReactNode;
+    onPick: (slot: AppointmentSlot) => void;
+  };
 }
 
 /** Free slots, under the person they are with and the day they are on. */
 export function SlotsByPerson({ slots, action }: Props): JSX.Element {
-  const clock = useSchoolClock();
-  const terms = useSchoolTerms();
+  const locale = useLocale();
   const people = groupedBy(slots, ({ staffUserId }) => staffUserId).sort(([a], [b]) =>
-    (a.staffName ?? '').localeCompare(b.staffName ?? '', 'fr'),
+    (a.staffName ?? '').localeCompare(b.staffName ?? '', locale),
   );
   return (
     <ul className="grid items-start gap-4 lg:grid-cols-2">
-      {people.map((ofPerson) => {
-        const [{ staffUserId, staffName, staffRole }] = ofPerson;
-        const days = groupedBy(ofPerson, (slot) => slotTime(slot, clock).day);
+      {people.map((ofPerson) => (
+        <li key={ofPerson[0].staffUserId} className="space-y-3 rounded-lg border bg-card p-4">
+          <PersonSlots slots={ofPerson} action={action} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PersonSlots({ slots, action }: Props): JSX.Element {
+  const t = useTranslations('appointments');
+  const tFields = useSchoolTexts('fields');
+  const formats = useFormats();
+  const [{ staffName, staffRole }] = slots;
+  const name = staffName ?? t('deletedAccount');
+  const days = groupedBy(slots, (slot) => slotTime(slot, formats).day);
+  return (
+    <>
+      <div>
+        <h3 className="font-semibold text-navy-900">{name}</h3>
+        {staffRole && (
+          <p className="text-sm text-ink-500">{roleName({ role: staffRole }, tFields)}</p>
+        )}
+      </div>
+      {days.map((ofDay) => {
+        const { day } = slotTime(ofDay[0], formats);
         return (
-          <li key={staffUserId} className="space-y-3 rounded-lg border bg-card p-4">
-            <div>
-              <h3 className="font-semibold text-navy-900">{staffName}</h3>
-              {staffRole && (
-                <p className="text-sm text-ink-500">{roleName({ role: staffRole }, terms)}</p>
-              )}
-            </div>
-            {days.map((ofDay) => {
-              const { day } = slotTime(ofDay[0], clock);
-              return (
-                <div key={day}>
-                  <p className="text-sm font-medium first-letter:uppercase">{day}</p>
-                  <ul className="mt-1.5 flex flex-wrap gap-2">
-                    {ofDay.map((slot) => (
-                      <li key={slot.id}>
-                        <SlotTime slot={slot} hours={slotTime(slot, clock).hours} action={action}>
-                          {` le ${day}, avec ${staffName}`}
-                        </SlotTime>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </li>
+          <div key={day}>
+            <p className="text-sm font-medium first-letter:uppercase">{day}</p>
+            <ul className="mt-1.5 flex flex-wrap gap-2">
+              {ofDay.map((slot) => (
+                <li key={slot.id}>
+                  <SlotTime slot={slot} name={name} action={action} />
+                </li>
+              ))}
+            </ul>
+          </div>
         );
       })}
-    </ul>
+    </>
   );
 }
 
 interface SlotTimeProps {
   slot: AppointmentSlot;
-  hours: string;
+  /** Whom it is with. */
+  name: string;
   action: Props['action'];
-  /** What completes the time, for those who do not see the day and the person above. */
-  children: string;
 }
 
-function SlotTime({ slot, hours, action, children }: SlotTimeProps): JSX.Element {
+function SlotTime({ slot, name, action }: SlotTimeProps): JSX.Element {
+  const { day, hours } = slotTime(slot, useFormats());
   if (!action) {
     return (
       <span className="block rounded-md border px-3 py-1.5 text-sm tabular-nums">{hours}</span>
@@ -77,12 +90,12 @@ function SlotTime({ slot, hours, action, children }: SlotTimeProps): JSX.Element
       type="button"
       variant="outline"
       size="sm"
+      aria-label={action.nameOf({ day, hours, name })}
       className="gap-1.5 tabular-nums"
       onClick={() => action.onPick(slot)}
     >
-      <span className="sr-only">{action.verb}</span> {hours}
+      {hours}
       {action.icon}
-      <span className="sr-only">{children}</span>
     </Button>
   );
 }

@@ -67,5 +67,9 @@
     "staff": "Cette page est réservée à la direction et au personnel.",
     "staffAndParents": "Cette page est réservée à la direction, au personnel et aux parents."
   },
-  "quoted": "« {text} »"
+  "quoted": "« {text} »",
+  "readMore": "Lire la suite",
+  "readMoreOf": "Lire la suite de « {name} »",
+  "readLess": "Réduire",
+  "readLessOf": "Réduire « {name} »"
 }

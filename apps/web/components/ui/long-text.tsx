@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ interface Props {
 
 /** A text of any length, with its line breaks: its beginning, and a button for the rest. */
 export function LongText({ text, about, className }: Props): JSX.Element {
+  const t = useTranslations('common');
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
   const excerpt = excerptOf(text);
@@ -45,13 +47,13 @@ export function LongText({ text, about, className }: Props): JSX.Element {
       {excerpt !== text && (
         <button
           type="button"
+          aria-label={t(isOpen ? 'readLessOf' : 'readMoreOf', { name: about })}
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={() => setIsOpen(!isOpen)}
           className="mt-1 rounded-sm py-1 text-sm font-medium text-ambre-600 hover:underline"
         >
-          {isOpen ? 'Réduire' : 'Lire la suite'}{' '}
-          <span className="sr-only">{isOpen ? `« ${about} »` : `de « ${about} »`}</span>
+          {t(isOpen ? 'readLess' : 'readMore')}
         </button>
       )}
     </div>

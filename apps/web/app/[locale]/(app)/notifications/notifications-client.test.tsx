@@ -110,7 +110,7 @@ describe('the page of the notifications', () => {
     const notifications = fakeNotifications(['Fermeture']);
     notifications.server.isDown = true;
     const user = openPage(notifications);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Les notifications');
+    expect(await screen.findByRole('alert')).toHaveTextContent('charger les notifications');
 
     notifications.server.isDown = false;
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));

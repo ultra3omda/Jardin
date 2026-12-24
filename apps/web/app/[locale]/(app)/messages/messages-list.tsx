@@ -6,24 +6,21 @@ import { useTranslations } from 'next-intl';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { Link } from '@/i18n/routing';
 import { CONVERSATIONS_KEY, listConversations, type Conversation } from '@/lib/api/messaging';
-import { useSchoolClock } from '@/lib/api/school-clock';
-import { usePagedList } from '@/lib/hooks/use-paged-list';
-import {
-  formatConversationPreview,
-  fullName,
-  otherParticipant,
-} from '@/lib/messaging/conversation';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { usePagedList } from '@/lib/hooks/use-paged-list';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { fullName, otherParticipant, previewOf } from '@/lib/messaging/conversation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 
 function ConversationSkeleton() {
+  const t = useTranslations('conversations');
   return (
     <div
       className="divide-y divide-border overflow-hidden rounded-lg border bg-card"
       role="status"
-      aria-label="Chargement des conversations"
+      aria-label={t('loading')}
       aria-busy="true"
     >
       {[0, 1, 2, 3].map((i) => (
@@ -45,16 +42,14 @@ export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element 
   const list = usePagedList(CONVERSATIONS_KEY, listConversations);
 
   if (list.isLoading) return <ConversationSkeleton />;
-  if (list.isError) {
-    return <ErrorRetry message="Impossible de charger les conversations." onRetry={list.refetch} />;
-  }
+  if (list.isError) return <ErrorRetry message={t('notLoaded')} onRetry={list.refetch} />;
   if (list.total === 0) {
     return (
       <EmptyState
         icon={<MessageSquare className="h-8 w-8" aria-hidden="true" />}
-        title="Aucune conversation"
-        description="Vos échanges apparaîtront ici."
-        action={{ label: "Écrire à quelqu'un", onClick: onWrite }}
+        title={t('none')}
+        description={t('noneText')}
+        action={{ label: t('writeToSomebody'), onClick: onWrite }}
       />
     );
   }
@@ -77,8 +72,10 @@ export function MessagesList({ onWrite }: { onWrite: () => void }): JSX.Element 
 }
 
 function ConversationLink({ conversation }: { conversation: Conversation }): JSX.Element {
+  const t = useTranslations('conversations');
+  const tCommon = useTranslations('common');
+  const { moment } = useFormats();
   const userId = useAuthStore((s) => s.user?.id ?? '');
-  const clock = useSchoolClock();
   const other = otherParticipant(conversation, userId);
   const { id, lastMessage, unreadCount, updatedAt } = conversation;
 
@@ -97,21 +94,21 @@ function ConversationLink({ conversation }: { conversation: Conversation }): JSX
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <p className="max-w-full truncate text-sm font-medium">
-            {other ? fullName(other) : 'Conversation'}
+            {other ? fullName(other) : t('untitled')}
           </p>{' '}
           <span dir="auto" className="flex-none text-xs text-muted-foreground">
-            {clock.show(lastMessage?.createdAt ?? updatedAt)}
+            {moment(lastMessage?.createdAt ?? updatedAt)}
           </span>
         </div>{' '}
         {other?.active === false && (
-          <p className="mt-1 text-xs font-medium text-ink-700">
-            N&apos;est plus dans l&apos;établissement
-          </p>
+          <p className="mt-1 text-xs font-medium text-ink-700">{t('hasLeft')}</p>
         )}
         <p className="mt-1 flex gap-1 text-sm text-muted-foreground">
-          {lastMessage?.senderId === userId && <span className="flex-none">Vous :</span>}{' '}
+          {lastMessage?.senderId === userId && (
+            <span className="flex-none">{tCommon('label', { label: t('you') })}</span>
+          )}{' '}
           <span dir="auto" className="min-w-0 truncate">
-            {formatConversationPreview(conversation)}
+            {lastMessage ? previewOf(lastMessage) : t('notStarted')}
           </span>
         </p>
       </div>
@@ -123,9 +120,7 @@ function ConversationLink({ conversation }: { conversation: Conversation }): JSX
           >
             {unreadCount}
           </span>
-          <span className="sr-only">
-            {unreadCount > 1 ? `${unreadCount} messages non lus` : '1 message non lu'}
-          </span>
+          <span className="sr-only">{t('unread', { count: unreadCount })}</span>
         </>
       )}
     </Link>

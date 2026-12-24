@@ -6,10 +6,10 @@ import { requireToken } from '@/lib/auth/require-token';
 import type { UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import type { Formats } from '@/lib/i18n/use-formats';
 
 import { apiDelete, apiGet, apiPatch, apiPost } from './http';
 import { pagePath, type PageRequest } from './list-page';
-import { formatDay, type SchoolClock } from './school-clock';
 
 /** Appointments between the families and the people of the school. */
 const BASE = '/api/appointments';
@@ -154,16 +154,12 @@ export const useBookAppointment = () =>
 
 export const useSetAppointmentStatus = () => useAppointmentChange(setAppointmentStatus);
 
-const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
-
-/** When a slot is, by the clock of the school. */
+/** When a slot is, by the clock of the school: « jeudi 24 décembre 2026 », « 15:00 – 15:20 ». */
 export function slotTime(
   { startsAt, endsAt }: Pick<AppointmentSlot, 'startsAt' | 'endsAt'>,
-  clock: SchoolClock,
+  { longDayOf, time }: Pick<Formats, 'longDayOf' | 'time'>,
 ): { day: string; hours: string } {
-  const [day, start] = clock.toField(startsAt).split('T');
-  const [, end] = clock.toField(endsAt).split('T');
-  return { day: formatDay(day, LONG_DAY), hours: `${start} – ${end}` };
+  return { day: longDayOf(startsAt), hours: `${time(startsAt)} – ${time(endsAt)}` };
 }
 
 /** Whether its time has come. */

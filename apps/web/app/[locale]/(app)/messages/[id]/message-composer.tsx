@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,8 @@ interface Props {
 
 /** Writes in a conversation. The text is only erased once the school has it. */
 export function MessageComposer({ conversationId, onSent }: Props): JSX.Element {
+  const t = useTranslations('conversations');
+  const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const errorText = useErrorMessage();
   const [text, setText] = useState('');
@@ -46,7 +49,7 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
           role="alert"
           className="border-t border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
-          Message non envoyé. {errorText(send.error)}
+          {t('notSent')} {errorText(send.error)}
         </p>
       )}
       <form
@@ -57,13 +60,13 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
         className="flex items-end gap-2 border-t bg-background px-4 py-3"
       >
         <textarea
-          aria-label="Écrire un message"
+          aria-label={t('yourMessage')}
           dir="auto"
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={2}
           maxLength={LONGEST_MESSAGE}
-          placeholder="Écrire un message…"
+          placeholder={t('yourMessage')}
           className={cn(TEXTAREA_CLASS, 'flex-1 resize-none')}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey) return;
@@ -72,7 +75,7 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
           }}
         />
         <Button type="submit" disabled={!body || send.isPending}>
-          {send.isPending ? 'Envoi…' : 'Envoyer'}
+          {send.isPending ? tCommon('sending') : t('send')}
         </Button>
       </form>
     </>

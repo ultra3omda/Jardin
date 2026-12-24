@@ -1,3 +1,45 @@
 {
-  "count": "{count, plural, one {{count} announcement} other {{count} announcements}}"
+  "count": "{count, plural, one {{count} announcement} other {{count} announcements}}",
+  "title": "Announcements",
+  "intro": "Publish and read the school's announcements.",
+  "familyIntro": "What the school has to tell you.",
+  "new": "New announcement",
+  "loading": "Loading the announcements",
+  "notLoaded": "The announcements could not be loaded.",
+  "none": "No announcements",
+  "noneForReaders": "The school's announcements will appear here.",
+  "publishFirst": "Publish the first one with “New announcement”.",
+  "planned": "Scheduled",
+  "plannedFor": "For <when>{moment}</when>",
+  "readers": "Recipients",
+  "audiences": {
+    "ALL": "Everyone",
+    "PARENTS": "Parents",
+    "TEACHERS": "{schoolType, select, kindergarten {Educators} other {Teachers}}",
+    "STAFF": "Staff"
+  },
+  "circular": "Circular",
+  "openDocument": "Open the document",
+  "openDocumentOf": "Open the document of “{title}” (PDF, new tab)",
+  "editTitle": "Edit the announcement",
+  "alreadyTold": "Its recipients have already been told: they will not get another notification.",
+  "body": "Message",
+  "kinds": {
+    "NEWS": "News",
+    "CIRCULAIRE": "Circular (PDF)"
+  },
+  "publishAt": "Publication date",
+  "publishAtHint": "Leave it empty to publish now. The recipients are told when it is published, not before.",
+  "datePast": "This date is in the past. Leave this field empty to publish now.",
+  "publish": "Publish",
+  "schedule": "Schedule",
+  "published": "Announcement published.",
+  "scheduled": "Announcement scheduled.",
+  "saved": "Announcement saved.",
+  "document": "PDF document",
+  "attach": "Attach a PDF",
+  "replace": "Replace the PDF",
+  "removeText": "Nobody will be able to read it any more. This cannot be undone.",
+  "remove": "Delete the announcement",
+  "removed": "Announcement deleted."
 }

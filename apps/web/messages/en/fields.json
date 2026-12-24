@@ -22,7 +22,8 @@
     "oneEmoji": "One emoji is enough.",
     "commas": "Separate them with commas, {max} at most.",
     "otherYear": "This date is not in the school year {year}: create a new term instead.",
-    "chooseAtMost": "Choose {max} at most."
+    "chooseAtMost": "Choose {max} at most.",
+    "attach": "Attach a document."
   },
   "students": "{schoolType, select, kindergarten {Children} other {Students}}",
   "searchStudent": "{schoolType, select, kindergarten {Search for a child} other {Search for a student}}",
@@ -79,5 +80,11 @@
   "firstName": "First name",
   "lastName": "Last name",
   "email": "Email",
-  "phone": "Phone"
+  "phone": "Phone",
+  "roles": {
+    "PARENT": "Parent",
+    "TEACHER": "{schoolType, select, kindergarten {Educator} other {Teacher}}",
+    "STAFF": "Staff",
+    "SCHOOL_ADMIN": "School management"
+  }
 }

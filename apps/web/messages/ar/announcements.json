@@ -1,3 +1,45 @@
 {
-  "count": "{count, plural, zero {لا توجد إعلانات} one {إعلان واحد} two {إعلانان} few {{count} إعلانات} many {{count} إعلانًا} other {{count} إعلان}}"
+  "count": "{count, plural, zero {لا توجد إعلانات} one {إعلان واحد} two {إعلانان} few {{count} إعلانات} many {{count} إعلانًا} other {{count} إعلان}}",
+  "title": "الإعلانات",
+  "intro": "انشر إعلانات المؤسسة واطّلع عليها.",
+  "familyIntro": "ما تعلنه لك المؤسسة.",
+  "new": "إعلان جديد",
+  "loading": "جارٍ تحميل الإعلانات",
+  "notLoaded": "تعذّر تحميل الإعلانات.",
+  "none": "لا توجد إعلانات",
+  "noneForReaders": "ستظهر إعلانات المؤسسة هنا.",
+  "publishFirst": "انشر الأول عبر «إعلان جديد».",
+  "planned": "مبرمج",
+  "plannedFor": "ليوم <when>{moment}</when>",
+  "readers": "موجّه إلى",
+  "audiences": {
+    "ALL": "الجميع",
+    "PARENTS": "الأولياء",
+    "TEACHERS": "{schoolType, select, kindergarten {المنشّطون} other {المعلّمون}}",
+    "STAFF": "الموظفون"
+  },
+  "circular": "منشور",
+  "openDocument": "فتح الوثيقة",
+  "openDocumentOf": "فتح الوثيقة الخاصة بـ «{title}» (PDF، نافذة جديدة)",
+  "editTitle": "تعديل الإعلان",
+  "alreadyTold": "سبق إعلام المعنيين به، ولن يتلقّوا إشعارًا جديدًا.",
+  "body": "الرسالة",
+  "kinds": {
+    "NEWS": "خبر",
+    "CIRCULAIRE": "منشور (PDF)"
+  },
+  "publishAt": "تاريخ النشر",
+  "publishAtHint": "اتركه فارغًا للنشر الآن. يُعلَم المعنيون عند النشر، لا قبله.",
+  "datePast": "مضى هذا التاريخ. اترك هذه الخانة فارغة للنشر الآن.",
+  "publish": "نشر",
+  "schedule": "برمجة",
+  "published": "نُشر الإعلان.",
+  "scheduled": "بُرمج الإعلان.",
+  "saved": "حُفظ الإعلان.",
+  "document": "وثيقة PDF",
+  "attach": "إرفاق ملف PDF",
+  "replace": "استبدال ملف PDF",
+  "removeText": "لن يتمكّن أحد من قراءته بعد الآن. لا يمكن التراجع عن هذا الإجراء.",
+  "remove": "حذف الإعلان",
+  "removed": "حُذف الإعلان."
 }

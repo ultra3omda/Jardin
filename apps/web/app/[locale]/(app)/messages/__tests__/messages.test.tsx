@@ -130,7 +130,7 @@ describe('Starting a conversation', () => {
     await user.click(screen.getByRole('button', { name: 'Écrire' }));
 
     expect(screen.getByRole('combobox', { name: 'Destinataire' })).toHaveAccessibleDescription(
-      /Choisissez une personne/,
+      /Ce champ est obligatoire/,
     );
     expect(sent.some(({ method }) => method === 'POST')).toBe(false);
   });

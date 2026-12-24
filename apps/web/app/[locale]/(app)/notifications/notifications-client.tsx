@@ -1,6 +1,7 @@
 'use client';
 
 import { Bell } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { NotificationRow } from '@/components/notifications/notification-row';
@@ -11,13 +12,16 @@ import {
 } from '@/components/notifications/use-notifications';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
+import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
 /** The most the API gives in one answer. */
 const MAX_LISTED = 100;
 
+/** Everything the school told the person signed in, and what they have not read yet. */
 export function NotificationsClient() {
+  const t = useTranslations('notifications');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { data, isError, isFetching, refetch } = useNotifications({ limit, unreadOnly });
@@ -32,31 +36,29 @@ export function NotificationsClient() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title={t('title')} description={t('intro')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
-          aria-label="Filtre"
+          aria-label={t('show')}
           className="inline-flex rounded-md border p-0.5 text-sm"
         >
           <FilterButton isOn={!unreadOnly} onClick={() => show(false)}>
-            Toutes
+            {t('all')}
           </FilterButton>
           <FilterButton isOn={unreadOnly} onClick={() => show(true)}>
-            Non lues{unread > 0 ? ` (${unread})` : ''}
+            {unread > 0 ? t('unreadNumber', { number: unread }) : t('unread')}
           </FilterButton>
         </div>
         {unread > 0 && (
           <Button type="button" variant="outline" size="sm" onClick={markAllRead}>
-            Tout marquer comme lu
+            {t('markAllRead')}
           </Button>
         )}
       </div>
 
       {isError && !data ? (
-        <ErrorRetry
-          message="Les notifications n'ont pas pu être chargées."
-          onRetry={() => void refetch()}
-        />
+        <ErrorRetry message={t('notLoaded')} onRetry={() => void refetch()} />
       ) : null}
       {!isError && !data ? <LoadingRows /> : null}
       {data?.items.length === 0 ? <NothingToRead unreadOnly={unreadOnly} /> : null}
@@ -78,7 +80,7 @@ export function NotificationsClient() {
             disabled={isFetching}
             onClick={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_LISTED))}
           >
-            Afficher les plus anciennes
+            {t('older')}
           </Button>
         </div>
       ) : null}
@@ -109,20 +111,20 @@ function FilterButton({ isOn, onClick, children }: FilterButtonProps) {
 }
 
 function NothingToRead({ unreadOnly }: { unreadOnly: boolean }) {
+  const t = useTranslations('notifications');
   return (
     <div className="flex flex-col items-center rounded-xl border bg-card px-4 py-16 text-center">
       <Bell className="mb-2 h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <p className="text-sm font-medium">
-        {unreadOnly ? 'Vous avez tout lu.' : 'Aucune notification pour le moment.'}
-      </p>
+      <p className="text-sm font-medium">{t(unreadOnly ? 'allRead' : 'none')}</p>
     </div>
   );
 }
 
 function LoadingRows() {
+  const t = useTranslations('notifications');
   return (
     <div role="status" className="space-y-2">
-      <span className="sr-only">Chargement des notifications</span>
+      <span className="sr-only">{t('loading')}</span>
       {[0, 1, 2, 3, 4].map((row) => (
         <div key={row} className="h-16 animate-pulse rounded-lg bg-muted" aria-hidden="true" />
       ))}

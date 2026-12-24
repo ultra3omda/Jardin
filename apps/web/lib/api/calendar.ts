@@ -12,7 +12,6 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
 import { apiDelete, apiGet, apiPost, uploadToStorage } from './http';
-import { formatDay } from './school-clock';
 
 const BASE = '/api/calendar';
 
@@ -21,14 +20,6 @@ export const CALENDAR = 'calendar';
 
 export const CALENDAR_EVENT_TYPES = ['VACATION', 'HOLIDAY', 'EVENT', 'EXAM', 'MEETING'] as const;
 export type CalendarEventType = (typeof CALENDAR_EVENT_TYPES)[number];
-
-export const CALENDAR_EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {
-  VACATION: 'Vacances',
-  HOLIDAY: 'Jour férié',
-  EVENT: 'Événement',
-  EXAM: 'Examen',
-  MEETING: 'Réunion',
-};
 
 export interface CalendarEvent {
   id: string;
@@ -73,17 +64,6 @@ export function useCreateEvent() {
 
 export function deleteCalendarEvent(token: string, id: string): Promise<void> {
   return apiDelete(`${BASE}/${id}`, token);
-}
-
-const LONG_DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
-
-/** When an event is: a day, or from one to another. */
-export function eventDays({
-  startDate,
-  endDate,
-}: Pick<CalendarEvent, 'startDate' | 'endDate'>): string {
-  const [start, end] = [startDate, endDate].map((day) => formatDay(day, LONG_DAY));
-  return start === end ? start! : `du ${start} au ${end}`;
 }
 
 /** Whether its last day is before `today` (`YYYY-MM-DD`). */

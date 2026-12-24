@@ -112,8 +112,8 @@ describe('NotificationBell', () => {
     const { user } = showBell(notifications);
     await user.click(bell());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Les notifications');
-    expect(screen.queryByText('Aucune notification')).toBeNull();
+    expect(await screen.findByRole('alert')).toHaveTextContent('charger les notifications');
+    expect(screen.queryByText(/Aucune notification/)).toBeNull();
 
     notifications.server.isDown = false;
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
@@ -136,7 +136,7 @@ describe('NotificationBell', () => {
   it('closes once the focus or the pointer goes elsewhere', async () => {
     const { user } = showBell(fakeNotifications([]));
     await user.click(bell());
-    expect(await screen.findByText('Aucune notification')).toBeInTheDocument();
+    expect(await screen.findByText(/Aucune notification/)).toBeInTheDocument();
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Avant la cloche' })).toHaveFocus();
     expect(panel()).toBeNull();

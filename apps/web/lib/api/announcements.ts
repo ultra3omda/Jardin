@@ -12,15 +12,9 @@ const PATH = '/api/announcements';
 
 export const ANNOUNCEMENTS = 'announcements';
 
-export type AnnouncementAudience = 'ALL' | 'PARENTS' | 'TEACHERS' | 'STAFF';
+export const ANNOUNCEMENT_AUDIENCES = ['ALL', 'PARENTS', 'TEACHERS', 'STAFF'] as const;
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
 export type AnnouncementKind = 'NEWS' | 'CIRCULAIRE';
-
-export const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
-  ALL: 'Tous',
-  PARENTS: 'Parents',
-  TEACHERS: 'Enseignants',
-  STAFF: 'Personnel',
-};
 
 export interface Announcement {
   id: string;

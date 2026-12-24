@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,8 @@ import {
   type Appointment,
   type AppointmentSlot,
 } from '@/lib/api/appointments';
-import { useSchoolClock } from '@/lib/api/school-clock';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { BookingModal } from './booking-modal';
 import { CancelAppointment } from './cancel-appointment';
@@ -29,21 +31,19 @@ const EMPTY_CLASS = 'rounded-lg border bg-card p-6 text-sm text-muted-foreground
 
 /** Appointments for a parent: those they asked for, and the times they can choose. */
 export function ParentAppointmentsClient(): JSX.Element {
+  const t = useSchoolTexts('appointments');
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Rendez-vous"
-        description="Rencontrez un enseignant ou la direction de l'établissement."
-      />
+      <PageHeader title={t('title')} description={t('familyIntro')} />
       <section aria-labelledby="mine-heading" className="space-y-3">
         <h2 id="mine-heading" className="text-lg font-semibold">
-          Mes rendez-vous
+          {t('mine')}
         </h2>
         <MyAppointments />
       </section>
       <section aria-labelledby="slots-heading" className="space-y-3">
         <h2 id="slots-heading" className="text-lg font-semibold">
-          Créneaux libres
+          {t('freeSlots')}
         </h2>
         <FreeSlots />
       </section>
@@ -52,16 +52,13 @@ export function ParentAppointmentsClient(): JSX.Element {
 }
 
 function MyAppointments(): JSX.Element {
+  const t = useTranslations('appointments');
   const mine = useMyAppointments();
   const [toCancel, setToCancel] = useState<Appointment | null>(null);
 
   if (mine.isLoading) return <Skeleton className="h-20 w-full rounded-lg" />;
-  if (mine.isError) {
-    return <ErrorRetry message="Impossible de charger vos rendez-vous." onRetry={mine.refetch} />;
-  }
-  if (!mine.data?.length) {
-    return <p className={EMPTY_CLASS}>Aucun rendez-vous pour l&apos;instant.</p>;
-  }
+  if (mine.isError) return <ErrorRetry message={t('mineNotLoaded')} onRetry={mine.refetch} />;
+  if (!mine.data?.length) return <p className={EMPTY_CLASS}>{t('noneYet')}</p>;
   return (
     <>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border bg-card">
@@ -91,20 +88,18 @@ interface MyAppointmentProps {
 }
 
 function MyAppointment({ appointment, onCancel }: MyAppointmentProps): JSX.Element {
+  const t = useTranslations('appointments');
+  const tCommon = useTranslations('common');
   const { slot, status, typeName, studentName, note } = appointment;
-  const { day, hours } = slotTime(slot, useSchoolClock());
+  const when = t('when', slotTime(slot, useFormats()));
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 p-4 text-sm">
       <div className="min-w-0 space-y-0.5">
-        <p className="font-medium">
-          {day}, <span className="tabular-nums">{hours}</span>
-        </p>
-        {slot.staffName && <p>avec {slot.staffName}</p>}
-        <p className="text-ink-500">
-          <span>{typeName}</span>
-          {studentName && <span>, pour {studentName}</span>}
-        </p>
-        {note && <LongText text={note} about={day} className="text-ink-500" />}
+        <p className="font-medium tabular-nums">{when}</p>
+        {slot.staffName && <p>{t('with', { name: slot.staffName })}</p>}
+        {typeName && <p className="text-ink-500">{typeName}</p>}
+        {studentName && <p className="text-ink-500">{t('about', { name: studentName })}</p>}
+        {note && <LongText text={note} about={when} className="text-ink-500" />}
       </div>
       <div className="flex items-center gap-2">
         <StatusBadge status={status} />
@@ -113,13 +108,11 @@ function MyAppointment({ appointment, onCancel }: MyAppointmentProps): JSX.Eleme
             type="button"
             variant="ghost"
             size="sm"
+            aria-label={tCommon('labelled', { label: tCommon('cancel'), value: when })}
             className="text-destructive"
             onClick={onCancel}
           >
-            Annuler{' '}
-            <span className="sr-only">
-              : {day}, {hours}
-            </span>
+            {tCommon('cancel')}
           </Button>
         )}
       </div>
@@ -147,36 +140,30 @@ interface TimesToBookProps {
 }
 
 function TimesToBook({ types, onPick }: TimesToBookProps): JSX.Element {
+  const t = useTranslations('appointments');
   const slots = useFreeSlots();
 
   if (slots.isLoading || types.isLoading) return <Skeleton className="h-40 w-full rounded-lg" />;
   if (slots.isError || types.isError) {
     const retry = (): void => [slots, types].forEach(({ refetch }) => refetch());
-    return <ErrorRetry message="Impossible de charger les créneaux libres." onRetry={retry} />;
+    return <ErrorRetry message={t('slotsNotLoaded')} onRetry={retry} />;
   }
-  if (!slots.data?.length) {
-    return (
-      <p className={EMPTY_CLASS}>
-        Aucun créneau libre pour le moment. Ils apparaîtront ici dès que l&apos;établissement en
-        ouvrira.
-      </p>
-    );
-  }
+  if (!slots.data?.length) return <p className={EMPTY_CLASS}>{t('noSlotYet')}</p>;
   if (!types.data?.length) {
     return (
       <div className="space-y-3">
-        <p className={EMPTY_CLASS}>
-          L&apos;établissement n&apos;a pas encore indiqué les motifs de rendez-vous : vous pourrez
-          réserver dès qu&apos;il l&apos;aura fait.
-        </p>
+        <p className={EMPTY_CLASS}>{t('noReasonYet')}</p>
         <SlotsByPerson slots={slots.data} />
       </div>
     );
   }
   return (
     <>
-      <p className="text-sm text-muted-foreground">Choisissez une heure pour la réserver.</p>
-      <SlotsByPerson slots={slots.data} action={{ verb: 'Réserver', onPick }} />
+      <p className="text-sm text-muted-foreground">{t('chooseTime')}</p>
+      <SlotsByPerson
+        slots={slots.data}
+        action={{ nameOf: (slot) => t('bookNamed', slot), onPick }}
+      />
     </>
   );
 }

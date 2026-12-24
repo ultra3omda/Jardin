@@ -22,7 +22,8 @@
     "oneEmoji": "رمز تعبيري واحد يكفي.",
     "commas": "افصل بينها بفواصل، {max} على الأكثر.",
     "otherYear": "هذا التاريخ ليس في السنة {year}: أنشئ فترة جديدة بدلًا من ذلك.",
-    "chooseAtMost": "اختر {max} على الأكثر."
+    "chooseAtMost": "اختر {max} على الأكثر.",
+    "attach": "أرفق وثيقة."
   },
   "students": "{schoolType, select, kindergarten {الأطفال} other {التلاميذ}}",
   "searchStudent": "{schoolType, select, kindergarten {البحث عن طفل} other {البحث عن تلميذ}}",
@@ -79,5 +80,11 @@
   "firstName": "الاسم",
   "lastName": "اللقب",
   "email": "البريد الإلكتروني",
-  "phone": "الهاتف"
+  "phone": "الهاتف",
+  "roles": {
+    "PARENT": "وليّ",
+    "TEACHER": "{schoolType, select, kindergarten {منشّط} other {معلّم}}",
+    "STAFF": "موظّف",
+    "SCHOOL_ADMIN": "الإدارة"
+  }
 }

@@ -31,6 +31,8 @@ export interface Formats {
   weekdayTitle: (dayOfWeek: number) => string;
   /** The day of an instant, by the clock of the school. */
   dayOf: (instant: string, options?: DateOptions) => string;
+  /** The same as a title says it: « jeudi 15 octobre 2026 ». */
+  longDayOf: (instant: string) => string;
   /** The hour of an instant, by the clock of the school. */
   time: (instant: string) => string;
   /** Both: « 16 oct. 2026, 14:30 ». */
@@ -64,6 +66,7 @@ export function formatsOf(locale: Locale, timeZone: string): Formats {
     weekday,
     weekdayTitle: (dayOfWeek) => asTitle(weekday(dayOfWeek), intlLocale),
     dayOf: (instant, options = DAY) => at(instant, options),
+    longDayOf: (instant) => at(instant, LONG_DAY),
     time: (instant) => at(instant, TIME),
     moment: (instant) => at(instant, MOMENT),
     ago: (instant, now) => timeAgo(intlLocale, instant, now),

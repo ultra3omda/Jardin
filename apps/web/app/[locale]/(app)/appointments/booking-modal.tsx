@@ -1,6 +1,6 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -13,12 +13,13 @@ import {
   type AppointmentSlot,
   type AppointmentType,
 } from '@/lib/api/appointments';
-import { useSchoolClock } from '@/lib/api/school-clock';
 import { getMyChildren } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { useToast } from '@/lib/ui/use-toast';
 import { bookingSchema, type BookingValues } from '@/lib/validation/appointments.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   slot: AppointmentSlot;
@@ -28,10 +29,11 @@ interface Props {
 }
 
 function useBooking({ slot, types, onClose }: Props) {
+  const t = useTranslations('appointments');
   const toast = useToast();
   const book = useBookAppointment();
   const form = useForm<BookingValues>({
-    resolver: zodResolver(bookingSchema),
+    resolver: useSchemaResolver(bookingSchema),
     defaultValues: { typeId: types[0]?.id ?? '', studentId: '', note: '' },
   });
   const submit = form.handleSubmit(({ typeId, studentId, note }) =>
@@ -39,7 +41,7 @@ function useBooking({ slot, types, onClose }: Props) {
       { slotId: slot.id, typeId, studentId: studentId || undefined, note: note || undefined },
       {
         onSuccess: () => {
-          toast.success('Rendez-vous réservé. Vous serez prévenu de sa confirmation.');
+          toast.success(t('booked'));
           onClose();
         },
       },
@@ -51,40 +53,36 @@ function useBooking({ slot, types, onClose }: Props) {
 /** Asks for a time with somebody. Mounted only while it is open. */
 export function BookingModal(props: Props): JSX.Element {
   const { slot, types, onClose } = props;
+  const t = useTranslations('appointments');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const children = useResource(['my-children'], getMyChildren);
-  const { day, hours } = slotTime(slot, useSchoolClock());
   const { form, submit, book } = useBooking(props);
   const { errors, isDirty } = form.formState;
+  const name = slot.staffName ?? t('deletedAccount');
 
   return (
     <Modal
       open
-      title="Réserver un rendez-vous"
-      description={`Avec ${slot.staffName}, ${day}, ${hours}.`}
+      title={t('bookTitle')}
+      description={t('bookWith', { name, ...slotTime(slot, useFormats()) })}
       onClose={onClose}
       dismissible={!isDirty}
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-        <FormField label="Motif" error={errors.typeId?.message}>
+        <FormField label={tFields('reason')} error={errors.typeId?.message}>
           <select required className={SELECT_CLASS} {...form.register('typeId')}>
-            {types.map(({ id, name, durationMin }) => (
+            {types.map(({ id, name: type, durationMin }) => (
               <option key={id} value={id}>
-                {name} ({durationMin} min)
+                {t('typeAndDuration', { type, minutes: durationMin })}
               </option>
             ))}
           </select>
         </FormField>
-        <FormField
-          label="Enfant concerné (optionnel)"
-          hint={
-            children.isError
-              ? "La liste de vos enfants n'a pas pu être chargée : nommez l'enfant dans votre message."
-              : undefined
-          }
-        >
+        <FormField label={t('child')} hint={children.isError ? t('childrenNotLoaded') : undefined}>
           <select className={SELECT_CLASS} {...form.register('studentId')}>
-            <option value="">Aucun en particulier</option>
+            <option value="">{t('noChild')}</option>
             {children.data?.map(({ id, firstName, lastName }) => (
               <option key={id} value={id}>
                 {firstName} {lastName}
@@ -93,8 +91,8 @@ export function BookingModal(props: Props): JSX.Element {
           </select>
         </FormField>
         <FormField
-          label="Message (optionnel)"
-          hint={`Lu par ${slot.staffName} et par la direction.`}
+          label={t('message')}
+          hint={t('messageHint', { name })}
           error={errors.note?.message}
         >
           <textarea rows={3} dir="auto" className={TEXTAREA_CLASS} {...form.register('note')} />
@@ -106,10 +104,10 @@ export function BookingModal(props: Props): JSX.Element {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={book.isPending}>
-            {book.isPending ? 'Réservation…' : 'Réserver'}
+            {t(book.isPending ? 'booking' : 'book')}
           </Button>
         </ModalActions>
       </form>
