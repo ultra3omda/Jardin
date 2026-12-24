@@ -15,6 +15,8 @@ import { vi } from 'vitest';
  */
 vi.mock('@testing-library/react', async (original) => {
   const library = await original<typeof import('@testing-library/react')>();
+  // One second by default: on a busy machine, what is late would be reported as missing.
+  library.configure({ asyncUtilTimeout: 5_000 });
   const { insideFrench } = await import('./lib/test-utils/in-locale');
   return {
     ...library,
