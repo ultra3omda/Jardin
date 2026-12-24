@@ -162,5 +162,6 @@
     "stays": "Lo ya vencido sigue en «Impagos».",
     "archive": "Archivar"
   },
-  "notSaved": "La cuota no se ha guardado."
+  "notSaved": "La cuota no se ha guardado.",
+  "seeAll": "Mostrar todo"
 }

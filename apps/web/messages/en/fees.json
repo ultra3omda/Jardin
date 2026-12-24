@@ -162,5 +162,6 @@
     "stays": "What is already due stays in “Unpaid”.",
     "archive": "Archive"
   },
-  "notSaved": "The fee has not been saved."
+  "notSaved": "The fee has not been saved.",
+  "seeAll": "Show everything"
 }

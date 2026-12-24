@@ -55,7 +55,6 @@
   "app/[locale]/(app)/fournisseurs/page.tsx",
   "app/[locale]/(app)/fournisseurs/suppliers-client.tsx",
   "app/[locale]/(app)/frais/affectation/bulk-assign-client.tsx",
-  "app/[locale]/(app)/frais/affectation/page.tsx",
   "app/[locale]/(app)/frais/impayes/page.tsx",
   "app/[locale]/(app)/frais/impayes/unpaid-client.tsx",
   "app/[locale]/(app)/frais/types/remove-fee-window.tsx",

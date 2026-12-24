@@ -19,6 +19,11 @@ export const feeTypeSchema = z.object({
 export type TypedFeeType = z.input<typeof feeTypeSchema>;
 export type FeeTypeValues = z.output<typeof feeTypeSchema>;
 
+/** What a pupil owes for a fee, corrected. */
+export const feeTotalSchema = z.object({ totalAmount: feeAmount });
+export type TypedFeeTotal = z.input<typeof feeTotalSchema>;
+export type FeeTotalValues = z.output<typeof feeTotalSchema>;
+
 const SCHOOL_YEAR_PATTERN = /^\d{4}-\d{4}$/;
 
 export const bulkAssignSchema = z

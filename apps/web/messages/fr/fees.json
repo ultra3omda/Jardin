@@ -162,5 +162,6 @@
     "stays": "Ce qui est déjà dû reste dans « Impayés ».",
     "archive": "Archiver"
   },
-  "notSaved": "Le frais n'est pas enregistré."
+  "notSaved": "Le frais n'est pas enregistré.",
+  "seeAll": "Tout afficher"
 }
