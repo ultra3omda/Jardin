@@ -1,11 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import { TenantBrandService } from './tenant-brand.service';
+import type { AuditTrailService } from '../common/audit/audit-trail.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { R2Service } from '../common/r2/r2.service';
+import type { TenantContextService } from '../common/tenant/tenant-context.service';
 
 interface MockPrisma {
   tenant: {
@@ -35,9 +38,14 @@ describe('TenantBrandService', () => {
     };
     r2 = { signedPutUrl: vi.fn() };
     config = { get: vi.fn() };
+    const tx = { ...prisma, $executeRaw: vi.fn() };
+    const inTransaction = (work: (client: typeof tx) => unknown) => work(tx);
+    // Who changed what is in test/tenant-branding.e2e-spec.ts.
     svc = new TenantBrandService(
-      prisma as unknown as PrismaService,
+      { ...prisma, $transaction: inTransaction } as unknown as PrismaService,
       new SchoolFilesService(r2 as unknown as R2Service, config as unknown as ConfigService),
+      { record: vi.fn() } as unknown as AuditTrailService,
+      { get: () => ({ userId: 'u1' }) } as unknown as TenantContextService,
     );
   });
 
@@ -158,13 +166,14 @@ describe('TenantBrandService', () => {
   });
 
   describe('reset', () => {
-    it('writes brand: null and returns DEFAULT_BRAND', async () => {
+    it('forgets what the school chose and returns DEFAULT_BRAND', async () => {
+      prisma.tenant.findUnique.mockResolvedValue({ brand: { primaryColor: '#101010' } });
       prisma.tenant.update.mockResolvedValue({});
       const result = await svc.reset('t1');
       expect(result).toEqual(DEFAULT_BRAND);
       expect(prisma.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { brand: null },
+        data: { brand: Prisma.DbNull },
       });
     });
   });

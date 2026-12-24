@@ -10,6 +10,7 @@
  *  - Multi-tenant isolation: school A admin CANNOT see/edit school B brand
  */
 import { createHash, randomBytes } from 'node:crypto';
+import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createId } from '@paralleldrive/cuid2';
@@ -355,6 +356,56 @@ describe('Tenant branding (e2e)', () => {
         .set('Authorization', `Bearer ${adminA_token}`)
         .expect(200);
       expect(after.body.primaryColor).toBe('#4f46e5');
+    });
+  });
+
+  describe('Who changed the look', () => {
+    const asDirectorOfB = (method: 'patch' | 'delete') =>
+      request(app.getHttpServer())
+        [method]('/api/admin/tenant/branding')
+        .set('Authorization', `Bearer ${adminB_token}`)
+        .set('User-Agent', 'Browser of the director');
+
+    const tracesOfB = (action: string) =>
+      prisma.auditLog.findMany({ where: { tenant: { slug: tenantSlugB }, action } });
+
+    it('is kept with the colours, and without the address of the pictures', async () => {
+      const director = await prisma.user.findFirstOrThrow({ where: { email: adminEmailB } });
+      const look = {
+        primaryColor: '#0b7375',
+        secondaryColor: DEFAULT_BRAND.secondaryColor,
+        logoUrl: await placeFor(adminB_token, 'logo'),
+      };
+
+      await asDirectorOfB('patch').send(look).expect(200);
+
+      const traces = await tracesOfB('tenant.brand.updated');
+      expect(traces).toMatchObject([
+        { userId: director.id, resource: 'tenant', userAgent: 'Browser of the director' },
+      ]);
+      expect(traces[0]?.metadata).toEqual({
+        fields: ['primaryColor', 'logoUrl'],
+        values: { primaryColor: { from: DEFAULT_BRAND.primaryColor, to: '#0b7375' } },
+      });
+    });
+
+    it('is not kept when the form is saved as it was', async () => {
+      await asDirectorOfB('patch').send({ primaryColor: '#0b7375' }).expect(200);
+
+      expect(await tracesOfB('tenant.brand.updated')).toHaveLength(1);
+    });
+
+    it('is kept for a return to the look of Klasso, with what it took away', async () => {
+      await asDirectorOfB('delete').expect(200);
+      await asDirectorOfB('delete').expect(200);
+
+      const traces = await tracesOfB('tenant.brand.reset');
+      expect(traces.map(({ metadata }) => metadata)).toEqual([
+        {
+          fields: ['primaryColor', 'logoUrl'],
+          values: { primaryColor: { from: '#0b7375', to: DEFAULT_BRAND.primaryColor } },
+        },
+      ]);
     });
   });
 });
