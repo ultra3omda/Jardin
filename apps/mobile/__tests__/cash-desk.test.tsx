@@ -4,6 +4,7 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import ManageCaisseScreen from '@/app/(app)/manage/caisse';
+import { formatAmount } from '@/lib/school/money';
 import { empty, json, networkDown } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import { pressTwice } from '@/lib/test-utils/press-twice';
@@ -91,6 +92,13 @@ describe('the cash desk in Arabic', () => {
     expectArabic(screen, 'الصندوق مفتوح', 'من طرف آمال بن صالح', 'على الساعة 08:30');
     expectArabic(screen, '100,500', '30,250', '7,500', '123,250');
     expectArabic(screen, 'لينا بن علي، فاتورة 2027-000012', 'على الساعة 09:05', 'سامي الطرابلسي');
+  });
+
+  it('writes the sign of a movement where Arabic writes it', async () => {
+    const texts = (await openIn('ar')).texts();
+
+    expect(texts).toContain(formatAmount(-30.25).replace('-', '+'));
+    expect(texts).toContain(formatAmount(-7.5));
   });
 
   it('says that none is open', async () => {

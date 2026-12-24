@@ -11,6 +11,12 @@ export function formatAmount(amount: number, currency?: string): string {
   return formatMoney(amount, currency, currentLanguage());
 }
 
+/** « +100,000 TND » or « -50,125 TND », the sign where the language writes a minus. */
+export function signedAmount(amount: number, isAdded: boolean, currency?: string): string {
+  const taken = formatAmount(-amount, currency);
+  return isAdded ? taken.replace('-', '+') : taken;
+}
+
 /** An amount as somebody would type it, to show the way: "120,500". */
 export function typedAmount(amount: number): string {
   return amount.toFixed(DECIMALS).replace('.', decimalMark());

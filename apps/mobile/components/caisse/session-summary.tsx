@@ -8,7 +8,7 @@ import { StatusChip } from '@/components/school-life/status-chip';
 import type { CashMovement, CashSession } from '@/lib/api/cash-register';
 import { clockTimeIn, formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
-import { formatAmount } from '@/lib/school/money';
+import { formatAmount, signedAmount } from '@/lib/school/money';
 
 /** What the open cash desk should hold, and why. */
 export function SessionSummary({ session }: { session: CashSession }) {
@@ -149,8 +149,7 @@ function MovementRow({ movement }: { movement: CashMovement }) {
         <Text style={{ fontSize: 12, color: colors.ink[500] }}>{recorded}</Text>
       </View>
       <Text style={{ fontSize: 14, fontWeight: '700', color }}>
-        {isIncome ? '+' : '−'}
-        {formatAmount(amount)}
+        {signedAmount(amount, isIncome)}
       </Text>
     </View>
   );
