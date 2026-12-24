@@ -93,6 +93,17 @@ describe('Classes of the school', () => {
     ]);
   });
 
+  it('keeps what was typed for a new class from a slip of Escape', async () => {
+    school([THIS_YEAR]);
+    const user = await openList();
+
+    await user.click(screen.getByRole('button', { name: 'Nouvelle classe' }));
+    await user.type(within(screen.getByRole('dialog')).getByLabelText(/Nom/), 'CP-C');
+    await user.keyboard('{Escape}');
+
+    expect(within(screen.getByRole('dialog')).getByLabelText(/Nom/)).toHaveValue('CP-C');
+  });
+
   it('creates a class in the year in progress, with the next one offered', async () => {
     const sent = school([THIS_YEAR]);
     const user = await openList();

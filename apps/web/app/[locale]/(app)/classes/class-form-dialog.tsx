@@ -56,7 +56,7 @@ export function ClassFormDialog({ schoolClass, proposedYear, onClose, onSaved }:
       open
       title={t(schoolClass ? 'editTitle' : 'new')}
       onClose={onClose}
-      dismissible={!save.isPending}
+      isBusy={save.isPending}
     >
       <form
         noValidate
