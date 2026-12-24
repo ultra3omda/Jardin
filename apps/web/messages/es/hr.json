@@ -1,0 +1,45 @@
+{
+  "title": "Expediente del personal",
+  "ownTitle": "Mi expediente",
+  "onlyDirection": "Esta página está reservada a la dirección. Tu contrato, tus permisos y tus nóminas están en <link>Mi expediente</link>.",
+  "staff": {
+    "title": "Personal",
+    "intro": "{schoolType, select, kindergarten {Los empleados del centro, salvo los educadores.} other {Los empleados del centro, salvo los profesores.}}",
+    "add": "Añadir un empleado",
+    "notLoaded": "No se ha podido cargar el personal.",
+    "none": "No hay empleados",
+    "noneText": "Añade a los miembros del personal administrativo y de servicios.",
+    "edit": "Editar al empleado",
+    "saved": "Empleado guardado.",
+    "notSaved": "El empleado no se ha guardado.",
+    "emailHint": "Si cambias la dirección, se cierra la sesión de esta persona y la nueva dirección recibe un correo electrónico. La contraseña que había elegido ya no funciona: tendrá que elegir otra.",
+    "closing": {
+      "noSignIn": "Esta persona ya no podrá iniciar sesión.",
+      "ending": "Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran.",
+      "running": "Su «{type}», que empezó el {day}, termina hoy.",
+      "coming": "Su «{type}», previsto para el {day}, se elimina.",
+      "request": "Su solicitud de permiso {days} se retira.",
+      "requests": "{count, plural, one {Su solicitud de permiso pendiente se retira.} other {Sus {count} solicitudes de permiso pendientes se retiran.}}",
+      "rest": "Sus próximas citas se cancelarán y se avisará a las familias. Sus nóminas siguen en la lista. Podrás reactivar la cuenta, pero no sus contratos."
+    }
+  },
+  "days": {
+    "one": "del {day}",
+    "between": "del {first} al {last}"
+  },
+  "contractTypes": {
+    "CDI": "Contrato indefinido",
+    "CDD": "Contrato temporal",
+    "VACATAIRE": "Contrato por horas",
+    "TEMPS_PARTIEL": "Contrato a tiempo parcial"
+  },
+  "contracts": {
+    "title": "Contratos"
+  },
+  "leave": {
+    "title": "Permisos"
+  },
+  "payslips": {
+    "title": "Nóminas"
+  }
+}

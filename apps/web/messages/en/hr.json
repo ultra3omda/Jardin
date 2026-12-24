@@ -1,0 +1,45 @@
+{
+  "title": "Staff file",
+  "ownTitle": "My file",
+  "onlyDirection": "This page is for the school management only. Your contract, your leave and your payslips are in <link>My file</link>.",
+  "staff": {
+    "title": "Staff",
+    "intro": "{schoolType, select, kindergarten {The employees of the school, apart from the educators.} other {The employees of the school, apart from the teachers.}}",
+    "add": "Add an employee",
+    "notLoaded": "The staff could not be loaded.",
+    "none": "No employees",
+    "noneText": "Add the members of the administrative and support staff.",
+    "edit": "Edit the employee",
+    "saved": "Employee saved.",
+    "notSaved": "The employee has not been saved.",
+    "emailHint": "If you change the address, this person is signed out, and the new address receives an email. The password they had chosen no longer works: they will choose another one.",
+    "closing": {
+      "noSignIn": "This person will no longer be able to sign in.",
+      "ending": "Their current contracts end today and their pending leave requests are withdrawn.",
+      "running": "Their “{type}”, which started on {day}, ends today.",
+      "coming": "Their “{type}”, due to start on {day}, is deleted.",
+      "request": "Their request for leave {days} is withdrawn.",
+      "requests": "{count, plural, one {Their pending leave request is withdrawn.} other {Their {count} pending leave requests are withdrawn.}}",
+      "rest": "Their upcoming appointments will be cancelled and the families told. Their payslips stay in the list. You can reactivate the account, but not its contracts."
+    }
+  },
+  "days": {
+    "one": "on {day}",
+    "between": "from {first} to {last}"
+  },
+  "contractTypes": {
+    "CDI": "Permanent contract",
+    "CDD": "Fixed-term contract",
+    "VACATAIRE": "Hourly contract",
+    "TEMPS_PARTIEL": "Part-time contract"
+  },
+  "contracts": {
+    "title": "Contracts"
+  },
+  "leave": {
+    "title": "Leave"
+  },
+  "payslips": {
+    "title": "Payslips"
+  }
+}

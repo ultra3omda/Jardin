@@ -1,8 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,6 +21,7 @@ import {
   type CreateStaffValues,
   type EditStaffValues,
 } from '@/lib/validation/staff.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface StaffCreateFormProps {
   submitLabel: string;
@@ -30,8 +31,10 @@ export interface StaffCreateFormProps {
 }
 
 export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: StaffCreateFormProps) {
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const form = useForm<CreateStaffValues>({
-    resolver: zodResolver(createStaffSchema),
+    resolver: useSchemaResolver(createStaffSchema),
     defaultValues: { firstName: '', lastName: '', email: '' },
   });
 
@@ -43,9 +46,9 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           name="firstName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Prénom</FormLabel>
+              <FormLabel>{tFields('firstName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Amine" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -56,9 +59,9 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           name="lastName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Nom</FormLabel>
+              <FormLabel>{tFields('lastName')}</FormLabel>
               <FormControl>
-                <Input placeholder="Ben Salah" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -69,9 +72,9 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
           name="email"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>E-mail</FormLabel>
+              <FormLabel>{tFields('email')}</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="amine@ecole.tn" {...field} />
+                <Input type="email" dir="ltr" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -79,10 +82,10 @@ export function StaffCreateForm({ submitLabel, pending, onSubmit, onCancel }: St
         />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : submitLabel}
+            {pending ? tCommon('saving') : submitLabel}
           </Button>
         </ModalActions>
       </form>
@@ -107,8 +110,11 @@ export function StaffEditForm({
   onSubmit,
   onCancel,
 }: StaffEditFormProps) {
+  const t = useTranslations('hr');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const form = useForm<EditStaffValues>({
-    resolver: zodResolver(editStaffSchema),
+    resolver: useSchemaResolver(editStaffSchema),
     defaultValues,
   });
 
@@ -120,7 +126,7 @@ export function StaffEditForm({
           name="firstName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Prénom</FormLabel>
+              <FormLabel>{tFields('firstName')}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -133,7 +139,7 @@ export function StaffEditForm({
           name="lastName"
           render={({ field }) => (
             <FormItem required>
-              <FormLabel>Nom</FormLabel>
+              <FormLabel>{tFields('lastName')}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -147,14 +153,11 @@ export function StaffEditForm({
             name="email"
             render={({ field }) => (
               <FormItem required>
-                <FormLabel>E-mail</FormLabel>
+                <FormLabel>{tFields('email')}</FormLabel>
                 <FormControl>
-                  <Input type="email" {...field} />
+                  <Input type="email" dir="ltr" {...field} />
                 </FormControl>
-                <FormDescription>
-                  Si vous changez l’adresse, cette personne est déconnectée, et la nouvelle reçoit un
-                  e-mail. Le mot de passe qu’elle avait choisi ne marche plus : elle en choisit un autre.
-                </FormDescription>
+                <FormDescription>{t('staff.emailHint')}</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -163,10 +166,10 @@ export function StaffEditForm({
         {notSaved}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'En cours…' : 'Enregistrer'}
+            {tCommon(pending ? 'saving' : 'save')}
           </Button>
         </ModalActions>
       </form>

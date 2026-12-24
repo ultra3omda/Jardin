@@ -24,7 +24,6 @@
   "app/[locale]/(app)/frais/types/create-fee-type-modal.tsx",
   "app/[locale]/(app)/frais/types/fee-types-client.tsx",
   "app/[locale]/(app)/frais/types/page.tsx",
-  "app/[locale]/(app)/hr/page.tsx",
   "app/[locale]/(app)/mon-dossier/page.tsx",
   "app/[locale]/(app)/payments/[id]/page.tsx",
   "app/[locale]/(app)/payments/page.tsx",
@@ -52,7 +51,6 @@
   "components/crud/leave-request-form.tsx",
   "components/crud/payslip-component-form.tsx",
   "components/crud/payslip-generate-form.tsx",
-  "components/crud/staff-form.tsx",
   "components/dashboard/absences-panel.tsx",
   "components/dashboard/announcements-panel.tsx",
   "components/dashboard/children-panel.tsx",
@@ -85,9 +83,6 @@
   "components/hr/payslip-window.tsx",
   "components/hr/reason-dialog.tsx",
   "components/hr/request-leave.tsx",
-  "components/hr/staff-dialogs.tsx",
-  "components/hr/staff-section.tsx",
-  "components/hr/what-stops.ts",
   "lib/api/billing.ts",
   "lib/api/cash-register.ts",
   "lib/api/fees.ts",
@@ -101,6 +96,5 @@
   "lib/school/use-school-terms.ts",
   "lib/validation/cash-register.schemas.ts",
   "lib/validation/fees.schemas.ts",
-  "lib/validation/hr.schemas.ts",
-  "lib/validation/staff.schemas.ts"
+  "lib/validation/hr.schemas.ts"
 ]

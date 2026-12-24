@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(closeSchool);
 
 it.each([
-  ['staff', `Les employés de l’établissement, hors ${EDUCATORS}.`],
+  ['staff', `Les employés de l'établissement, hors ${EDUCATORS}.`],
   ['contracts', `Contrats de travail des ${EDUCATORS} et du personnel.`],
 ])('names the educators of a nursery on « %s »', async (tab, sentence) => {
   goTo(`/fr/hr?tab=${tab}`);

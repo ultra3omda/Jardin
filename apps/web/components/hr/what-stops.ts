@@ -1,22 +1,22 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { HR_KEY, listContracts, listLeaves, type EmploymentContract } from '@/lib/api/hr';
-import type { Page } from '@/lib/api/page';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { useResource } from '@/lib/hooks/use-resource';
-import { formatDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
 
 import { standingOf } from './contract-text';
-import { CONTRACT_TYPE_LABELS } from './labels';
-import { whenOff } from './leave-text';
+import { useDaysOff } from './leave-text';
 
 const WHOLE_FILE = { page: 1, pageSize: 100 };
 
-const ALWAYS_TRUE =
-  'Ses contrats en cours s’arrêtent aujourd’hui et ses demandes de congé en attente sont retirées.';
-
 /** What closing somebody's account does to their staff file, to say before it is done. */
-export function useWhatStops(userId: string): string {
+export function useWhatStops(userId: string): string[] {
+  const t = useTranslations('hr');
+  const { day } = useFormats();
+  const daysOff = useDaysOff();
   const today = useSchoolClock().today();
   const contracts = useResource([...HR_KEY, 'contracts', 'open', userId], (token) =>
     listContracts(token, { ...WHOLE_FILE, userId, status: 'ACTIVE' }),
@@ -24,29 +24,20 @@ export function useWhatStops(userId: string): string {
   const requests = useResource([...HR_KEY, 'leaves', 'open', userId], (token) =>
     listLeaves(token, { ...WHOLE_FILE, userId, status: 'PENDING' }),
   );
-  if (!contracts.data || !requests.data) return ALWAYS_TRUE;
+  if (!contracts.data || !requests.data) return [t('staff.closing.ending')];
 
-  return [
-    ...contracts.data.items.map((contract) => contractText(contract, today)),
-    requestsText(requests.data),
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function contractText(contract: EmploymentContract, today: string): string {
-  const about = `Son contrat ${CONTRACT_TYPE_LABELS[contract.type]}`;
-  const start = formatDay(contract.startDate);
-  return {
-    COMING: `${about} prévu le ${start} est supprimé.`,
-    RUNNING: `${about} commencé le ${start} s’arrête aujourd’hui.`,
+  const contractText = (contract: EmploymentContract): string[] => {
+    const standing = standingOf(contract, today);
     // Its term has come already: it keeps its end.
-    OVER: '',
-  }[standingOf(contract, today)];
-}
+    if (standing === 'OVER') return [];
+    const about = { type: t(`contractTypes.${contract.type}`), day: day(contract.startDate) };
+    return [t(standing === 'COMING' ? 'staff.closing.coming' : 'staff.closing.running', about)];
+  };
+  const { items, total } = requests.data;
+  const requestText =
+    total === 1
+      ? t('staff.closing.request', { days: daysOff(items[0]) })
+      : t('staff.closing.requests', { count: total });
 
-function requestsText({ items, total }: Page<Parameters<typeof whenOff>[0]>): string {
-  if (total === 0) return '';
-  if (total > 1) return `Ses ${total} demandes de congé en attente sont retirées.`;
-  return `Sa demande de congé ${whenOff(items[0])} est retirée.`;
+  return [...contracts.data.items.flatMap(contractText), ...(total === 0 ? [] : [requestText])];
 }

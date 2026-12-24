@@ -1,0 +1,45 @@
+{
+  "title": "Dossier du personnel",
+  "ownTitle": "Mon dossier",
+  "onlyDirection": "Cette page est réservée à la direction. Votre contrat, vos congés et vos fiches de paie sont dans <link>Mon dossier</link>.",
+  "staff": {
+    "title": "Personnel",
+    "intro": "{schoolType, select, kindergarten {Les employés de l'établissement, hors animateurs.} other {Les employés de l'établissement, hors enseignants.}}",
+    "add": "Ajouter un employé",
+    "notLoaded": "Impossible de charger le personnel.",
+    "none": "Aucun employé",
+    "noneText": "Ajoutez les membres du personnel administratif et de service.",
+    "edit": "Modifier l'employé",
+    "saved": "Employé enregistré.",
+    "notSaved": "L'employé n'est pas enregistré.",
+    "emailHint": "Si vous changez l'adresse, cette personne est déconnectée, et la nouvelle reçoit un e-mail. Le mot de passe qu'elle avait choisi ne marche plus : elle en choisit un autre.",
+    "closing": {
+      "noSignIn": "Cette personne ne pourra plus se connecter.",
+      "ending": "Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées.",
+      "running": "Son contrat {type} commencé le {day} s'arrête aujourd'hui.",
+      "coming": "Son contrat {type} prévu le {day} est supprimé.",
+      "request": "Sa demande de congé {days} est retirée.",
+      "requests": "{count, plural, one {Sa demande de congé en attente est retirée.} other {Ses {count} demandes de congé en attente sont retirées.}}",
+      "rest": "Ses rendez-vous à venir seront annulés, et les familles prévenues. Ses fiches de paie restent dans la liste. Vous pourrez réactiver le compte, mais pas ses contrats."
+    }
+  },
+  "days": {
+    "one": "le {day}",
+    "between": "du {first} au {last}"
+  },
+  "contractTypes": {
+    "CDI": "CDI",
+    "CDD": "CDD",
+    "VACATAIRE": "Vacataire",
+    "TEMPS_PARTIEL": "Temps partiel"
+  },
+  "contracts": {
+    "title": "Contrats"
+  },
+  "leave": {
+    "title": "Congés"
+  },
+  "payslips": {
+    "title": "Fiches de paie"
+  }
+}
