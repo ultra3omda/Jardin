@@ -426,6 +426,7 @@ export class BillingService {
   private toInvoiceResponse(inv: {
     id: string;
     tenantId: string;
+    number: string | null;
     studentId: string | null;
     title: string;
     amount: Prisma.Decimal;
@@ -457,6 +458,7 @@ export class BillingService {
     return {
       id: inv.id,
       tenantId: inv.tenantId,
+      number: inv.number,
       studentId: inv.studentId,
       title: inv.title,
       amount: Number(inv.amount),

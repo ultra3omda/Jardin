@@ -168,6 +168,7 @@ export class PaymentResponseDto {
 export class InvoiceResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() tenantId!: string;
+  @ApiProperty({ type: String, nullable: true, example: '2026-000123' }) number!: string | null;
   @ApiPropertyOptional() studentId?: string | null;
   @ApiProperty() title!: string;
   @ApiProperty() amount!: number;
