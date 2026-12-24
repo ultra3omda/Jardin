@@ -119,7 +119,8 @@ describe('Tenant branding (e2e)', () => {
       }),
     );
     app.setGlobalPrefix('api', { exclude: ['health'] });
-    await app.init();
+    // Listening for good, as in AccountsHarness: requests are sent here at the same moment.
+    await app.listen(0, '127.0.0.1');
     prisma = moduleRef.get(PrismaService);
 
     // Bootstrap super_admin used to mint invite tokens
