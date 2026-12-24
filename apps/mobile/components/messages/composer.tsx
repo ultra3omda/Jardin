@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { colors, radius, useTheme } from '@klasso/ui-mobile';
 import { useSendMessage } from '@/lib/api/messaging';
+import { useDraft } from '@/lib/messaging/use-draft';
 
 /** Writes in a conversation. The text is only erased once the API has it. */
 export function Composer({
@@ -14,17 +14,14 @@ export function Composer({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const send = useSendMessage(conversationId);
-  const [text, setText] = useState('');
-  const body = text.trim();
+  const draft = useDraft(conversationId);
+  const send = useSendMessage(conversationId, draft.forget);
+  const body = draft.text.trim();
   const isDisabled = send.isPending || !body;
 
   function submit() {
     onSend();
-    send.mutate(body, {
-      // What was typed while the message was leaving is kept.
-      onSuccess: () => setText((current) => (current.trim() === body ? '' : current)),
-    });
+    send.mutate(body);
   }
 
   return (
@@ -47,8 +44,8 @@ export function Composer({
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <TextInput
-          value={text}
-          onChangeText={setText}
+          value={draft.text}
+          onChangeText={draft.write}
           placeholder={t('conversations.yourMessage')}
           placeholderTextColor={colors.ink[500]}
           multiline

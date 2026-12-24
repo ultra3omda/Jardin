@@ -2,7 +2,6 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { TEXTAREA_CLASS } from '@/components/ui/field-styles';
@@ -10,6 +9,7 @@ import { sendMessage, type Message } from '@/lib/api/messaging';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useDraft } from '@/lib/messaging/use-draft';
 import { cn } from '@/lib/utils';
 
 /** The API refuses longer ones. */
@@ -26,20 +26,19 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
   const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const errorText = useErrorMessage();
-  const [text, setText] = useState('');
-  const body = text.trim();
+  const draft = useDraft(conversationId);
+  const body = draft.text.trim();
   const send = useMutation({
     mutationFn: (message: string) =>
       sendMessage(requireToken(accessToken), conversationId, message),
-    onSuccess: onSent,
+    onSuccess: async (sent, message) => {
+      await onSent(sent);
+      draft.forget(message);
+    },
   });
 
   function submit(): void {
-    if (!body || send.isPending) return;
-    send.mutate(body, {
-      // What was typed while the message was leaving is kept.
-      onSuccess: () => setText((current) => (current.trim() === body ? '' : current)),
-    });
+    if (body && !send.isPending) send.mutate(body);
   }
 
   return (
@@ -62,8 +61,8 @@ export function MessageComposer({ conversationId, onSent }: Props): JSX.Element 
         <textarea
           aria-label={t('yourMessage')}
           dir="auto"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+          value={draft.text}
+          onChange={(event) => draft.write(event.target.value)}
           rows={2}
           maxLength={LONGEST_MESSAGE}
           placeholder={t('yourMessage')}

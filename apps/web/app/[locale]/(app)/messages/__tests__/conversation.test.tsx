@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -260,6 +260,42 @@ describe('Older messages', () => {
     isDown = false;
     await userEvent.click(screen.getByRole('button', { name: 'Messages précédents' }));
     expect(await within(log()).findByText('Bonjour')).toBeVisible();
+  });
+});
+
+describe('What is being written', () => {
+  it('waits while the person looks at something else, for them only', async () => {
+    schoolWith([ASKED]);
+    const { unmount } = renderScreen(<Conversation />);
+    await userEvent.type(await field(), 'Oui, à 15 h');
+    unmount();
+
+    renderScreen(<ConversationPage params={{ id: 'c1' }} />);
+    expect(await field()).toHaveValue('Oui, à 15 h');
+    cleanup();
+
+    signIn('TEACHER', 'somebody-else');
+    renderScreen(<Conversation />);
+    expect(await field()).toHaveValue('');
+  });
+
+  it('is not offered again once sent, even to somebody who left before the answer', async () => {
+    let arrive: (sent: Message) => void = () => undefined;
+    schoolWith([ASKED], {
+      'POST /api/messaging/messages': () =>
+        new Promise<Message>((resolve) => {
+          arrive = resolve;
+        }),
+    });
+    const { unmount } = renderScreen(<Conversation />);
+    await userEvent.type(await field(), 'Oui, à 15 h');
+    await send();
+    unmount();
+    await act(async () => arrive(message('sent', ME, 'Oui, à 15 h', '2026-12-23T08:00:00.000Z')));
+
+    renderScreen(<Conversation />);
+
+    await waitFor(async () => expect(await field()).toHaveValue(''));
   });
 });
 

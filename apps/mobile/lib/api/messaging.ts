@@ -161,8 +161,11 @@ export function useMessages(conversationId: string, isOpen: boolean) {
   });
 }
 
-/** Send a message to an existing conversation. */
-export function useSendMessage(conversationId: string) {
+/**
+ * Send a message to an existing conversation. `onSent` is told even when the person has left the
+ * conversation before the answer.
+ */
+export function useSendMessage(conversationId: string, onSent: (body: string) => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: string) =>
@@ -170,10 +173,11 @@ export function useSendMessage(conversationId: string) {
         method: 'POST',
         body: JSON.stringify({ conversationId, body }),
       }),
-    onSuccess: () => {
+    onSuccess: async (_, body) => {
       void qc.invalidateQueries({ queryKey: MESSAGING_KEYS.conversations() });
       // Awaited: the message is on screen when the sending ends.
-      return qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
+      await qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
+      onSent(body);
     },
   });
 }

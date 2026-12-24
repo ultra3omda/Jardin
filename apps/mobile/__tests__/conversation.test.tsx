@@ -345,6 +345,43 @@ describe('writing', () => {
     expect(screen.field('Écrire un message').props.value).toBe('Yassine est malade');
   });
 
+  it('waits while the person looks at something else, for them only', async () => {
+    installThread();
+    const before = await openThread();
+    await before.wait(0);
+    await before.type('Écrire un message', 'Yassine est malade');
+    before.unmount();
+
+    const after = await openThread();
+    await after.wait(0);
+    expect(after.field('Écrire un message').props.value).toBe('Yassine est malade');
+    after.unmount();
+
+    await openSession(sessionOf(TEACHER, 'other'));
+    const forTheOther = await openThread();
+    await forTheOther.wait(0);
+    expect(forTheOther.field('Écrire un message').props.value).toBe('');
+  });
+
+  it('is not offered again once sent, even to somebody who left before the answer', async () => {
+    let arrive: (answer: Response) => void = () => undefined;
+    const answer = new Promise<Response>((resolve) => {
+      arrive = resolve;
+    });
+    installThread({ [SEND]: (() => answer) as unknown as () => Response });
+    const before = await openThread();
+    await before.wait(0);
+    await before.type('Écrire un message', 'Yassine est malade');
+    await before.press('Envoyer');
+    before.unmount();
+    arrive(json(201, message('m9', PARENT.id, 'Yassine est malade', 0)));
+
+    const after = await openThread();
+    await after.wait(0);
+
+    expect(after.field('Écrire un message').props.value).toBe('');
+  });
+
   it('explains that nobody would read it when the other person has left', async () => {
     installThread({ [CONVERSATION]: () => json(200, withAmel(false)) });
     const screen = await openThread();
