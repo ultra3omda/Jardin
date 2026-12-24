@@ -162,9 +162,14 @@ export function pictures(): string[] {
     .map(({ props }) => (props.source as { uri: string }).uri);
 }
 
+/** Types in the field with this exact label before an answer arrives: a route calls it. */
+export function typeMeanwhile(label: string, text: string): void {
+  const onChangeText = fieldOf(label).props.onChangeText as (value: string) => void;
+  onChangeText(text);
+}
+
 /** Types in the field with this exact label. */
 export async function type(label: string, text: string): Promise<void> {
-  const onChangeText = fieldOf(label).props.onChangeText as (value: string) => void;
-  await act(async () => onChangeText(text));
+  await act(async () => typeMeanwhile(label, text));
   await settle();
 }

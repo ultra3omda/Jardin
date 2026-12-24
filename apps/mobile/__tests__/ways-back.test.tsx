@@ -16,10 +16,11 @@ import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import { LeaveQuestion } from '@/components/ui/leave-question';
+import { openAfterLogin } from '@/lib/auth/return-path';
 import { endSession, openSession } from '@/lib/auth/session';
 import type { AuthUser } from '@/lib/auth/types';
 import i18n from '@/lib/i18n';
-import { openNotificationRoute } from '@/lib/notifications/routes';
+import { useOpenNotification } from '@/lib/notifications/routes';
 import { useOpenScreen } from '@/lib/open-screen';
 import { installFakeApi, json } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -36,8 +37,10 @@ const PAGES_FOLDER = path.join(__dirname, '../app/(app)');
 const work = { isUnsaved: false, isSaving: false };
 
 let openScreen: ReturnType<typeof useOpenScreen>;
+let openNotification: ReturnType<typeof useOpenNotification>;
 function FirstScreen() {
   openScreen = useOpenScreen();
+  openNotification = useOpenNotification();
   return null;
 }
 
@@ -82,6 +85,7 @@ function emptiedApp() {
   };
   return inMemoryContext({
     _layout: { default: Root },
+    '(auth)/login': { default: () => null },
     ...Object.fromEntries(files.map((file) => [`(app)/${file}`, contentOf(file)])),
   });
 }
@@ -195,7 +199,7 @@ it('a page opened by a notification leads back to the list of them', async () =>
   const screen = await openAppAs(PARENT);
   await openTab(screen, 'Notifs');
 
-  await go(screen, () => openNotificationRoute(router, '/(app)/parent/attendance'));
+  await go(screen, () => openNotification('/(app)/parent/attendance'));
   expect(address).toBe('/parent/attendance');
   await pressArrow(screen);
 
@@ -299,13 +303,47 @@ describe('the tools', () => {
     const screen = await openAppAs(DIRECTION);
     await openTab(screen, 'Notifs');
 
-    await go(screen, () => openNotificationRoute(router, '/(app)/manage/hr?tab=leaves'));
+    await go(screen, () => openNotification('/(app)/manage/hr?tab=leaves'));
     expect(address).toBe('/manage/hr');
     await pressArrow(screen);
     expect(address).toBe('/manage');
 
     await pressArrow(screen);
     expect(address).toBe('/notifications');
+  });
+
+  it('do not lead from a notification to the one that was left open', async () => {
+    const screen = await openAppAs(DIRECTION);
+    await go(screen, () => openScreen('/(app)/manage/transport'));
+    await openTab(screen, 'Notifs');
+
+    await go(screen, () => openNotification('/(app)/manage/hr?tab=leaves'));
+    await pressArrow(screen);
+
+    expect(address).toBe('/manage');
+  });
+
+  it('lead back to the one somebody was in when they touched a notification', async () => {
+    const screen = await openAppAs(DIRECTION);
+    await go(screen, () => openScreen('/(app)/manage/transport'));
+
+    await go(screen, () => openNotification('/(app)/manage/hr?tab=leaves'));
+    expect(address).toBe('/manage/hr');
+    await pressArrow(screen);
+
+    expect(address).toBe('/manage/transport');
+    expect(transportOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it('do not lead to the one that was opened by its address, as after a reload', async () => {
+    const screen = await openAppAs(DIRECTION, '/manage/hr');
+    await openTab(screen, 'Accueil');
+
+    await go(screen, () => openScreen('/(app)/manage/transport'));
+    expect(address).toBe('/manage/transport');
+    await pressArrow(screen);
+
+    expect(address).toBe('/manage');
   });
 
   it('keep what is typed there and not saved, without a question on another page', async () => {
@@ -333,18 +371,67 @@ describe('the tools', () => {
     expect(screen.shows(i18n.t('common.leaveQuestion'))).toBe(false);
   });
 
-  it('keep it also when the first screen opens another one, which leads back to it', async () => {
-    work.isUnsaved = true;
-    const screen = await openAppAs(DIRECTION);
-    await go(screen, () => openScreen('/(app)/manage/settings'));
-    await openTab(screen, 'Accueil');
+  describe('opened after one where something is not saved', () => {
+    async function openTransportAfterIt(): Promise<Screen> {
+      work.isUnsaved = true;
+      const screen = await openAppAs(DIRECTION);
+      await go(screen, () => openScreen('/(app)/manage/settings'));
+      await openTab(screen, 'Accueil');
+      await go(screen, () => openScreen('/(app)/manage/transport'));
+      return screen;
+    }
+    const pagesHeld = (screen: Screen) =>
+      screen.root.findAll(({ type }) => type === SchoolLook).length;
 
-    await go(screen, () => openScreen('/(app)/manage/transport'));
-    expect(address).toBe('/manage/transport');
+    it('lead back to it', async () => {
+      const screen = await openTransportAfterIt();
+      expect(address).toBe('/manage/transport');
+
+      await pressArrow(screen);
+
+      expect(address).toBe('/manage/settings');
+      expect(pagesHeld(screen)).toBe(1);
+    });
+
+    it('do not pile up over it', async () => {
+      const screen = await openTransportAfterIt();
+      await openTab(screen, 'Accueil');
+
+      await go(screen, () => openScreen('/(app)/manage/canteen'));
+      expect(address).toBe('/manage/canteen');
+      await pressArrow(screen);
+
+      expect(address).toBe('/manage/settings');
+    });
+
+    it('give their place back to it when it is asked for', async () => {
+      const screen = await openTransportAfterIt();
+      await openTab(screen, 'Accueil');
+
+      await go(screen, () => openScreen('/(app)/manage/settings'));
+
+      expect(address).toBe('/manage/settings');
+      expect(pagesHeld(screen)).toBe(1);
+    });
+  });
+});
+
+describe('a page that asked for a sign-in', () => {
+  it.each([
+    ['/manage/hr', '/manage'],
+    ['/classes/schedule', '/classes'],
+    ['/messages/12', '/messages'],
+    ['/students/edit/42', '/students'],
+  ])('%s leads to the list of its section, then to the first screen', async (page, list) => {
+    const screen = await openAppAs(DIRECTION, '/login');
+
+    await go(screen, () => openAfterLogin(page, 'SCHOOL_ADMIN'));
+    expect(address).toBe(page);
     await pressArrow(screen);
+    expect(address).toBe(list);
 
-    expect(address).toBe('/manage/settings');
-    expect(screen.root.findAll(({ type }) => type === SchoolLook)).toHaveLength(1);
+    await go(screen, () => router.back());
+    expect(address).toBe('/dashboard');
   });
 });
 

@@ -2,7 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { changedFields, isHexColor, onlyChanged, type TenantBrand } from '@ecole-saas/shared';
+import {
+  changedFields,
+  isHexColor,
+  onceSaved,
+  onlyChanged,
+  type TenantBrand,
+} from '@ecole-saas/shared';
 import { Button, FormField, colors, radius } from '@klasso/ui-mobile';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { NotDone } from '@/components/ui/not-done';
@@ -34,7 +40,7 @@ export function SchoolLookForm({ stored }: { stored: TenantBrand }) {
 
   function show(saved: TenantBrand) {
     setOpened(saved);
-    setLook(saved);
+    setLook((typed) => onceSaved(saved, look, typed));
   }
 
   function submit() {

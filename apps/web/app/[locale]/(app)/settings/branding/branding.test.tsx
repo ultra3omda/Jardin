@@ -160,6 +160,28 @@ describe('what is chosen and not saved', () => {
   });
 });
 
+describe('what is chosen while the rest is being saved', () => {
+  it('stays, and can be saved in its turn', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const asked = openPage({
+      [`PATCH ${BRANDING}`]: ({ body }) =>
+        answered.then(() => ({ ...STORED, ...(body as object) })),
+    });
+    write(await mainColour(), '#123456');
+    await press('Enregistrer');
+
+    write(screen.getByLabelText('Couleur secondaire'), '#654321');
+    answer();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled());
+    expect(screen.getByLabelText('Couleur secondaire')).toHaveValue('#654321');
+    expect(screen.queryByText(/est enregistrée/)).not.toBeInTheDocument();
+    await press('Enregistrer');
+    await waitFor(() => expect(asked('PATCH')[1]?.body).toEqual({ secondaryColor: '#654321' }));
+  });
+});
+
 describe('what a colleague changes while the page is open', () => {
   const COLLEAGUES_LOGO = 'https://files.klasso.tn/tenants/t1/logo/colleague.png';
 

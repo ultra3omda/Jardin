@@ -1,6 +1,6 @@
 'use client';
 
-import { chosenLanguage, onlyChanged } from '@ecole-saas/shared';
+import { changedFields, chosenLanguage, onceSaved, onlyChanged } from '@ecole-saas/shared';
 import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -61,11 +61,20 @@ export function IdentityCard({ user }: { user: AuthUser }) {
 
   // The language always goes along: saving it is what tells a choice from the usual French. The
   // name does not, unless it was changed: the school may have corrected it meanwhile.
-  const submit = form.handleSubmit((values) =>
+  const submit = form.handleSubmit((values) => {
+    const sent = form.getValues();
     save.mutate(onlyChanged(values, [...Object.keys(dirtyFields), 'locale']), {
-      onSuccess: (saved) => form.reset(valuesOf(saved.user, pageLanguage)),
-    }),
-  );
+      onSuccess: (saved) => show(valuesOf(saved.user, pageLanguage), sent),
+    });
+  });
+
+  function show(saved: IdentityValues, sent: IdentityValues) {
+    const shown = onceSaved(saved, sent, form.getValues());
+    form.reset(saved);
+    for (const field of changedFields(saved, shown)) {
+      form.setValue(field, shown[field], { shouldDirty: true });
+    }
+  }
 
   return (
     <Card>

@@ -27,7 +27,7 @@
   },
   "figures": {
     "pupils": "{schoolType, select, kindergarten {Enfants} other {Élèves}}",
-    "ownPupils": "{schoolType, select, kindergarten {Mes enfants} other {Mes élèves}}",
+    "ownPupils": "{schoolType, select, kindergarten {Enfants de mes groupes} other {Mes élèves}}",
     "children": "Mes enfants",
     "attendance": "Présence aujourd'hui",
     "present": "Enfants présents",
