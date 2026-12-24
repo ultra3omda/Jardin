@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal } from '@/components/ui/modal';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { useGradedClasses } from '@/lib/api/evaluations';
+import { useCreateEvaluation, useGradedClasses } from '@/lib/api/evaluations';
 import { useGradePeriods } from '@/lib/api/grade-periods';
 import { useSubjects } from '@/lib/api/subjects';
 
@@ -25,6 +25,7 @@ export function NewEvaluationDialog({
   const classes = useGradedClasses({ enabled: !schoolClass });
   const subjects = useSubjects();
   const periods = useGradePeriods();
+  const create = useCreateEvaluation();
   const lists = [classes, subjects, periods];
   const isLoading = lists.some((list) => list.isLoading);
   const hasFailed = lists.some((list) => list.isError);
@@ -35,6 +36,7 @@ export function NewEvaluationDialog({
       title={schoolClass ? t('newIn', { name: schoolClass.name }) : t('new')}
       onClose={form.onClose}
       dismissible={false}
+      isBusy={create.isPending}
     >
       {isLoading ? (
         <TableSkeleton rows={4} cols={1} />
@@ -46,6 +48,7 @@ export function NewEvaluationDialog({
       ) : (
         <NewEvaluationForm
           {...form}
+          create={create}
           classes={schoolClass ? [schoolClass] : (classes.data?.items ?? [])}
           isClassKnown={Boolean(schoolClass)}
           subjects={subjects.data?.items ?? []}

@@ -58,6 +58,7 @@ export function IncidentDialog({ incident, onClose }: IncidentDialogProps) {
       title={t(incident ? 'editTitle' : 'report')}
       onClose={onClose}
       dismissible={false}
+      isBusy={saving.isPending}
     >
       <DisciplineIncidentForm
         defaultValues={incident ? disciplineValues(incident) : { occurredAt: isoDateIn(timeZone) }}

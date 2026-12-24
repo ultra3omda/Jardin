@@ -76,7 +76,13 @@ export function ActivityDialog({ activity, onClose }: ActivityDialogProps) {
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal open title={t(activity ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t(activity ? 'editTitle' : 'new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={saving.isPending}
+    >
       <ActivityForm
         defaultValues={activityValues(activity, timeZone)}
         submitLabel={tCommon(activity ? 'save' : 'create')}

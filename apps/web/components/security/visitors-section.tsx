@@ -166,7 +166,12 @@ export function VisitorsSection() {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('newVisitor')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newVisitor')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <VisitorLogForm
           submitLabel={tCommon('save')}
           pending={createMut.isPending}
@@ -179,6 +184,7 @@ export function VisitorsSection() {
         open={!!editing}
         title={editing && t('editVisit', whose(editing.visitorName))}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <VisitorLogForm

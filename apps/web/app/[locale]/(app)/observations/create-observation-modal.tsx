@@ -89,7 +89,13 @@ export function CreateObservationModal({ onClose }: { onClose: () => void }) {
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal open title={t('new')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={saving.isPending}
+    >
       <Form {...form}>
         <form noValidate onSubmit={form.handleSubmit(save)} className="space-y-4">
           <ObservationAudience />

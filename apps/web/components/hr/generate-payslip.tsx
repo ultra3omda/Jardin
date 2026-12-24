@@ -48,7 +48,13 @@ export function GeneratePayslip({ onMade, onClose }: Props) {
   const { making, generate } = useGeneratePayslip(onMade);
 
   return (
-    <CrudModal open title={t('generateOne')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('generateOne')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={making.isPending}
+    >
       {isError && <EmployeesNotLoaded onRetry={refetch} />}
       <PayslipGenerateForm
         period={clock.today().slice(0, MONTH_LENGTH)}

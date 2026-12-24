@@ -73,7 +73,13 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal open title={t(homework ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t(homework ? 'editTitle' : 'new')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={saving.isPending}
+    >
       <HomeworkForm
         defaultValues={
           homework

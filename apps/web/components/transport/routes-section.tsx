@@ -229,7 +229,12 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         </div>
       </ResourceListPage>
 
-      <CrudModal open={createOpen} title={t('newLine')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newLine')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <BusRouteForm
           submitLabel={tCommon('create')}
           pending={createMut.isPending}
@@ -242,6 +247,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && tCommon('editNamed', { name: editing.name })}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <BusRouteForm
@@ -277,7 +283,7 @@ export function RoutesSection({ canManage }: { canManage: boolean }) {
         onClose={() => setRemovingStop(null)}
       />
 
-      <AddStopDialog route={addStopFor} onClose={() => setAddStopFor(null)} />
+      {addStopFor && <AddStopDialog route={addStopFor} onClose={() => setAddStopFor(null)} />}
     </>
   );
 }

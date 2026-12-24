@@ -46,7 +46,13 @@ export function RequestLeave({ employees, notLoaded, onClose }: Props) {
   const send = useSendOnce(sending.mutateAsync);
 
   return (
-    <CrudModal open title={t('ask')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('ask')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={sending.isPending}
+    >
       {notLoaded}
       <LeaveRequestForm
         employees={employees}

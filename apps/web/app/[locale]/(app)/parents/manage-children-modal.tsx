@@ -39,19 +39,21 @@ interface Props {
 export function ManageChildrenModal({ parent, onClose }: Props) {
   const t = useSchoolTexts('parents');
   const tCommon = useTranslations('common');
+  const link = useLinkChild();
   return (
     <Modal
       open
       title={t('childrenOf', whose(`${parent.firstName} ${parent.lastName}`))}
       description={t('childrenText')}
       onClose={onClose}
+      isBusy={link.isPending}
     >
       <div className="space-y-6">
         <Children parent={parent} />
-        <LinkChild parentUserId={parent.id} />
+        <LinkChild parentUserId={parent.id} link={link} />
       </div>
       <ModalActions>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={link.isPending}>
           {tCommon('close')}
         </Button>
       </ModalActions>
@@ -125,17 +127,23 @@ function Children({ parent }: Pick<Props, 'parent'>) {
 
 const nameOf = ({ student }: ParentRelation) => `${student?.firstName} ${student?.lastName}`;
 
-function LinkChild({ parentUserId }: { parentUserId: string }) {
+interface LinkChildProps {
+  parentUserId: string;
+  /** Owned by the window, which stays open until it is answered. */
+  link: ReturnType<typeof useLinkChild>;
+}
+
+function LinkChild({ parentUserId, link }: LinkChildProps) {
   const t = useTranslations('parents');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const [studentId, setStudentId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('MOTHER');
-  const link = useLinkChild(() => setStudentId(''));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (studentId) link.mutate({ parentUserId, studentId, relationType });
+    if (!studentId) return;
+    link.mutate({ parentUserId, studentId, relationType }, { onSuccess: () => setStudentId('') });
   }
 
   return (
@@ -164,15 +172,13 @@ function LinkChild({ parentUserId }: { parentUserId: string }) {
   );
 }
 
-function useLinkChild(onLinked: () => void) {
+function useLinkChild() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (link: Parameters<typeof createParentRelation>[1]) =>
       createParentRelation(requireToken(accessToken), link),
-    onSuccess: () => {
-      LINK_DATA.forEach((kind) => void queryClient.invalidateQueries({ queryKey: [kind] }));
-      onLinked();
-    },
+    onSuccess: () =>
+      LINK_DATA.forEach((kind) => void queryClient.invalidateQueries({ queryKey: [kind] })),
   });
 }

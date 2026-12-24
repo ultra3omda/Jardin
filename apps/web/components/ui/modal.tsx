@@ -30,7 +30,7 @@ export interface ModalProps {
    * until something is typed in it: only the buttons can then lose that.
    */
   dismissible?: boolean;
-  /** While the server answers with something it gives only once: nothing closes the window. */
+  /** While what it sent is not answered: nothing closes it, or a refusal would not be read. */
   isBusy?: boolean;
   /** `false` when the buttons of the dialog already are the only two answers. */
   closeButton?: boolean;
@@ -42,12 +42,14 @@ export interface ModalProps {
  * content between them scrolls; the focus enters the first field and goes back to the
  * element that opened it.
  *
- *   <Modal open={creating} title="Nouvelle annonce" onClose={close}>
+ *   <Modal open={creating} title="Nouvelle annonce" onClose={close} isBusy={save.isPending}>
  *     <form onSubmit={submit} className="space-y-4">
  *       …fields…
  *       <ModalActions>
- *         <Button type="button" variant="outline" onClick={close}>Annuler</Button>
- *         <Button type="submit">Publier</Button>
+ *         <Button type="button" variant="outline" onClick={close} disabled={save.isPending}>
+ *           Annuler
+ *         </Button>
+ *         <Button type="submit" disabled={save.isPending}>Publier</Button>
  *       </ModalActions>
  *     </form>
  *   </Modal>

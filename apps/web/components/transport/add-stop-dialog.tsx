@@ -24,40 +24,35 @@ import { busStopSchema, type BusStopValues } from '@/lib/validation/transport.sc
 import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 export interface AddStopDialogProps {
-  /** The line that gets the stop; `null` while nothing is asked. */
-  route: BusRoute | null;
+  /** The line that gets the stop. */
+  route: BusRoute;
   onClose: () => void;
 }
 
 /** Adds a stop at the end of a bus line. */
 export function AddStopDialog({ route, onClose }: AddStopDialogProps) {
   const t = useTranslations('transport');
+  const addition = useStopAddition(route, onClose);
   return (
     <Modal
-      open={route !== null}
-      title={route && t('addStopTo', { line: route.name })}
+      open
+      title={t('addStopTo', { line: route.name })}
       onClose={onClose}
+      isBusy={addition.isPending}
     >
-      {route && <AddStopForm route={route} onClose={onClose} />}
+      <AddStopForm addition={addition} onClose={onClose} />
     </Modal>
   );
 }
 
-function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void }) {
+function useStopAddition(route: BusRoute, onAdded: () => void) {
   const t = useTranslations('transport');
-  const tCommon = useTranslations('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
-  const errorMessage = useErrorMessage();
   const toast = useToast();
-
-  const form = useForm<BusStopValues>({
-    resolver: useSchemaResolver(busStopSchema),
-    defaultValues: { name: '', pickupTime: '' },
-  });
   // Not the number of stops: one of them may have been removed.
   const order = (route.stops.at(-1)?.order ?? -1) + 1;
-  const addition = useMutation({
+  return useMutation({
     mutationFn: ({ name, pickupTime }: BusStopValues) =>
       addBusStop(requireToken(accessToken), route.id, {
         name,
@@ -67,8 +62,24 @@ function AddStopForm({ route, onClose }: { route: BusRoute; onClose: () => void 
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ROUTES_KEY });
       toast.success(t('stopAdded'));
-      onClose();
+      onAdded();
     },
+  });
+}
+
+interface AddStopFormProps {
+  /** Owned by the window, which stays open until it is answered. */
+  addition: ReturnType<typeof useStopAddition>;
+  onClose: () => void;
+}
+
+function AddStopForm({ addition, onClose }: AddStopFormProps) {
+  const t = useTranslations('transport');
+  const tCommon = useTranslations('common');
+  const errorMessage = useErrorMessage();
+  const form = useForm<BusStopValues>({
+    resolver: useSchemaResolver(busStopSchema),
+    defaultValues: { name: '', pickupTime: '' },
   });
 
   return (

@@ -69,6 +69,7 @@ export function BookingModal(props: Props): JSX.Element {
       description={t('bookWith', { name, ...slotTime(slot, useFormats()) })}
       onClose={onClose}
       dismissible={!isDirty}
+      isBusy={book.isPending}
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <FormField label={tFields('reason')} error={errors.typeId?.message}>
@@ -103,7 +104,7 @@ export function BookingModal(props: Props): JSX.Element {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={book.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={book.isPending}>
