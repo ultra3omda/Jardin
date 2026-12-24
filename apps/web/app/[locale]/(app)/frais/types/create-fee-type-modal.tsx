@@ -1,6 +1,6 @@
 'use client';
 
-import { schoolYearFrom } from '@ecole-saas/shared';
+import { changedFields, onlyChanged, schoolYearFrom } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm, type UseFormReturn } from 'react-hook-form';
 
@@ -19,6 +19,7 @@ import {
   updateFeeType,
   useFeeWrite,
   type FeeType,
+  type FeeTypeChanges,
 } from '@/lib/api/fees';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { levelsOf } from '@/lib/school/class-levels';
@@ -40,6 +41,13 @@ interface Props {
 
 type FeeTypeForm = UseFormReturn<FeeTypeValues>;
 
+/** What was typed anew: a colleague may have changed the rest since the window was opened. */
+function changesTo(fee: FeeType, { name, defaultAmount }: FeeTypeValues): FeeTypeChanges {
+  const opened = { name: fee.name, defaultAmount: fee.defaultAmount };
+  const typed = { name, defaultAmount };
+  return onlyChanged(typed, changedFields(opened, typed));
+}
+
 /**
  * Adds a fee to the catalogue, or changes its name and its amount. Its year and how often it
  * comes back are what the pupils were billed on: another one is another fee.
@@ -50,19 +58,20 @@ export function FeeTypeWindow({ fee, onClose }: Props) {
   const toast = useToast();
   const form = useFeeTypeForm(fee);
   const { mutate, isPending, error } = useFeeWrite((token, values: FeeTypeValues) => {
-    const { name, defaultAmount, level, ...others } = values;
+    const { level, ...others } = values;
     return fee
-      ? updateFeeType(token, fee.id, { name, defaultAmount })
-      : createFeeType(token, { name, defaultAmount, ...others, level: level || undefined });
+      ? updateFeeType(token, fee.id, changesTo(fee, values))
+      : createFeeType(token, { ...others, level: level || undefined });
   });
-  const save = form.handleSubmit((values) =>
+  const save = form.handleSubmit((values) => {
+    if (fee && Object.keys(changesTo(fee, values)).length === 0) return onClose();
     mutate(values, {
       onSuccess: () => {
         toast.success(t(fee ? 'saved' : 'created'));
         onClose();
       },
-    }),
-  );
+    });
+  });
 
   return (
     <Modal

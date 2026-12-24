@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -48,8 +48,8 @@ export function SupplierModal({ supplier, onClose }: Props) {
   });
   const write = useMoneyWrite((token, values: SupplierDetails) => {
     if (!supplier) return createSupplier(token, values);
-    const changes = changedFields(stored, values).map((field) => [field, values[field]]);
-    return changeSupplier(token, { id: supplier.id, ...Object.fromEntries(changes) });
+    const changes = onlyChanged(values, changedFields(stored, values));
+    return changeSupplier(token, { id: supplier.id, ...changes });
   });
   const send = useSendOnce(async (values: SupplierDetails) => {
     await write.mutateAsync(values);

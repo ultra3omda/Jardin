@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Toaster } from '@/components/ui/toaster';
 import { closeSchool, fakeSchoolApi, refuse, signIn } from '@/lib/api/__tests__/fake-school-api';
@@ -18,11 +18,14 @@ const known = {
   taxId: null,
 };
 
-function open(then: (sent: object) => unknown = (sent) => ({ ...known, ...sent })) {
+function open(
+  then: (sent: object) => unknown = (sent) => ({ ...known, ...sent }),
+  read: () => object = () => known,
+) {
   const sent: object[] = [];
   fakeSchoolApi({
     [CONTACT]: (_url, init) => {
-      if (init?.method !== 'PATCH') return known;
+      if (init?.method !== 'PATCH') return read();
       const changes = JSON.parse(String(init.body)) as object;
       sent.push(changes);
       return then(changes);
@@ -69,6 +72,21 @@ describe('how to reach the school, as its invoices say it', () => {
     await userEvent.clear(screen.getByLabelText('Matricule fiscal'));
     await save();
     await waitFor(() => expect(sent).toEqual([{ taxId: '12' }, { taxId: '' }]));
+  });
+
+  it('does not put back what a colleague changed while the page was open', async () => {
+    let stored = known;
+    const read = vi.fn(() => stored);
+    const sent = open(undefined, read);
+    await userEvent.type(await screen.findByLabelText('Matricule fiscal'), '12');
+
+    stored = { ...known, phone: '74 111 111' };
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await save();
+
+    expect(await screen.findByText('Coordonnées enregistrées.')).toBeInTheDocument();
+    expect(sent).toEqual([{ taxId: '12' }]);
   });
 
   it('is not sent with an address that is not one', async () => {

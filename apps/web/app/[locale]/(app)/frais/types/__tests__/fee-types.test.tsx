@@ -219,7 +219,26 @@ describe('A fee being changed', () => {
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(said()).toEqual(['Frais enregistré.']));
-    expect(writes(sent)).toMatchObject([{ body: { name: 'Scolarité', defaultAmount: 90 } }]);
+    expect(writes(sent).map(({ body }) => body)).toEqual([{ defaultAmount: 90 }]);
+  });
+
+  it('gets another name, and never the price it had when the window was opened', async () => {
+    const { user, dialog, sent } = await edit({ 'PATCH /api/billing/fee-types/f1': () => TUITION });
+
+    await user.type(dialog.getByLabelText(/^Nom/), ' du CP');
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(said()).toEqual(['Frais enregistré.']));
+    expect(writes(sent).map(({ body }) => body)).toEqual([{ name: 'Scolarité du CP' }]);
+  });
+
+  it('is left as it is when nothing was changed', async () => {
+    const { user, dialog, sent } = await edit();
+
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(writes(sent)).toEqual([]);
   });
 
   it('does not become free because its amount was erased', async () => {

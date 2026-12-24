@@ -1,6 +1,6 @@
 'use client';
 
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -45,9 +45,9 @@ export function EditExpenseModal({ expense, onClose }: { expense: Expense; onClo
   });
   const change = useMoneyWrite(changeExpense);
   const send = useSendOnce(async (values: Details) => {
-    const changes = changedFields(stored, values).map((field) => [field, values[field]]);
-    if (changes.length > 0) {
-      await change.mutateAsync({ id: expense.id, ...Object.fromEntries(changes) });
+    const changed = changedFields(stored, values);
+    if (changed.length > 0) {
+      await change.mutateAsync({ id: expense.id, ...onlyChanged(values, changed) });
       toast.success(t('recorded'));
     }
     onClose();

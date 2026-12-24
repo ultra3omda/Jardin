@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -142,6 +142,29 @@ describe('changing an invoice', () => {
     expect(await screen.findByText('Facture enregistrée.')).toBeInTheDocument();
     expect(sent).toEqual([{ method: 'PATCH', path: ONE, body: { dueDate: '2026-11-15' } }]);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not put back the notes that a colleague changed while the window was open', async () => {
+    let stored = invoice({ notes: 'Ancienne note' });
+    const sent: unknown[] = [];
+    fakeSchoolApi({
+      [ONE]: (_url, init) => {
+        if (init?.method === 'PATCH') sent.push(JSON.parse(String(init.body)));
+        return stored;
+      },
+    });
+    renderScreen(<InvoicePage params={{ id: 'inv-1' }} />);
+    await title();
+    await press('Modifier');
+
+    stored = invoice({ notes: 'Note de la comptable' });
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+    expect(await screen.findByText('Note de la comptable')).toBeInTheDocument();
+    await userEvent.clear(inWindow().getByLabelText('Échéance'));
+    await userEvent.type(inWindow().getByLabelText('Échéance'), '2026-11-15');
+    await userEvent.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(sent).toEqual([{ dueDate: '2026-11-15' }]));
   });
 
   it('removes the notes when they are emptied', async () => {

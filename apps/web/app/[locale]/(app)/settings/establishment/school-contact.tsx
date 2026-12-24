@@ -1,9 +1,10 @@
 'use client';
 
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -74,21 +75,22 @@ function ContactForm({ contact }: { contact: SchoolContactDetails }) {
   const toast = useToast();
   const token = useAuthStore((s) => s.accessToken);
   const client = useQueryClient();
-  const stored = typedFrom(contact);
+  // What is kept is read again while the page is open, and a colleague may have changed it.
+  const [opened, setOpened] = useState(typedFrom(contact));
   const form = useForm<Typed>({
     resolver: useSchemaResolver(contactSchema),
-    defaultValues: stored,
+    defaultValues: opened,
   });
   const change = useMutation({
-    mutationFn: (values: Typed) => {
-      const changes = changedFields(stored, values).map((field) => [field, values[field]]);
-      return changeSchoolContact(requireToken(token), Object.fromEntries(changes));
-    },
+    mutationFn: (values: Typed) =>
+      changeSchoolContact(requireToken(token), onlyChanged(values, changedFields(opened, values))),
     onSuccess: (saved) => client.setQueryData(SCHOOL_CONTACT_KEY, saved),
   });
   useUnsavedChanges(form.formState.isDirty, change.isPending);
   const send = useSendOnce(async (values: Typed) => {
-    form.reset(typedFrom(await change.mutateAsync(values)));
+    const saved = typedFrom(await change.mutateAsync(values));
+    setOpened(saved);
+    form.reset(saved);
     toast.success(t('saved'));
   });
 

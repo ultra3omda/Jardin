@@ -1,7 +1,8 @@
 'use client';
 
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, onlyChanged } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -31,19 +32,20 @@ export function EditInvoiceModal({ invoice, onClose }: { invoice: Invoice; onClo
   const tCommon = useTranslations('common');
   const numberOf = useInvoiceNumber();
   const toast = useToast();
-  const stored: EditValues = {
+  // The page behind reads the invoice again, and a colleague may have changed it meanwhile.
+  const [opened] = useState<EditValues>({
     dueDate: invoice.dueDate.slice(0, 'YYYY-MM-DD'.length),
     notes: invoice.notes ?? '',
-  };
+  });
   const form = useForm<EditValues>({
     resolver: useSchemaResolver(schema),
-    defaultValues: stored,
+    defaultValues: opened,
   });
   const change = useMoneyWrite(changeInvoice);
   const send = useSendOnce(async (values: EditValues) => {
-    const changes = changedFields(stored, values).map((field) => [field, values[field]]);
-    if (changes.length > 0) {
-      await change.mutateAsync({ id: invoice.id, ...Object.fromEntries(changes) });
+    const changed = changedFields(opened, values);
+    if (changed.length > 0) {
+      await change.mutateAsync({ id: invoice.id, ...onlyChanged(values, changed) });
       toast.success(t('saved'));
     }
     onClose();
