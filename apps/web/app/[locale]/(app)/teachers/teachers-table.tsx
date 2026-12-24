@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { Button } from '@/components/ui/button';
 import { WideTable } from '@/components/ui/wide-table';
 import { updateTeacher, type StaffUser } from '@/lib/api/staff';
@@ -58,6 +59,7 @@ interface RowProps extends Omit<Props, 'teachers'> {
 
 function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
   const t = useTranslations('accounts');
+  const emailText = useEmailText();
   const { dayOf } = useFormats();
   const isClosed = teacher.deletedAt !== null;
   return (
@@ -65,7 +67,7 @@ function TeacherRow({ teacher, canManage, onAsk }: RowProps) {
       <td className={cn(CELL, 'font-medium', isClosed ? 'text-muted-foreground' : 'text-navy-900')}>
         {teacher.firstName} {teacher.lastName}
       </td>
-      <td className={cn(CELL, 'text-muted-foreground')}>{teacher.email}</td>
+      <td className={cn(CELL, 'text-muted-foreground')}>{emailText(teacher.email)}</td>
       <td className={CELL}>{isClosed ? <ClosedAccountBadge /> : t('active')}</td>
       <td className={cn(CELL, 'text-muted-foreground')}>{dayOf(teacher.createdAt)}</td>
       {canManage && (

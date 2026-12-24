@@ -9,6 +9,8 @@ export interface ParentAccount extends StaffUser {
 export interface ParentChanges {
   firstName?: string;
   lastName?: string;
+  /** Changing it ends their sessions: they sign in again with the new one. */
+  email?: string;
   phone?: string | null;
   /** `false` closes the account, `true` opens it again. */
   isActive?: boolean;

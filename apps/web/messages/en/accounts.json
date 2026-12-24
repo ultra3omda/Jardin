@@ -14,5 +14,8 @@
   "nowOpen": "{name} can sign in again.",
   "password": "Temporary password",
   "passwordFor": "Pass it on to {name}. It will not be shown again.",
-  "passwordNoted": "I have noted the password"
+  "passwordNoted": "I have noted the password",
+  "noEmail": "No email address",
+  "emailHint": "If you change the address, this person is signed out, and the new address receives an email. The password they had chosen no longer works: they will choose another one.",
+  "noEmailHint": "This account has no email address yet. As soon as you save one, a message is sent there to open the account."
 }

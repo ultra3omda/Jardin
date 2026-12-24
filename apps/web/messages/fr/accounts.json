@@ -14,5 +14,8 @@
   "nowOpen": "{name} peut se connecter de nouveau.",
   "password": "Mot de passe temporaire",
   "passwordFor": "À communiquer à {name}. Il ne sera plus affiché.",
-  "passwordNoted": "J'ai noté le mot de passe"
+  "passwordNoted": "J'ai noté le mot de passe",
+  "noEmail": "Pas d'adresse e-mail",
+  "emailHint": "Si vous changez l'adresse, cette personne est déconnectée, et la nouvelle reçoit un e-mail. Le mot de passe qu'elle avait choisi ne marche plus : elle en choisit un autre.",
+  "noEmailHint": "Ce compte n'a pas encore d'adresse e-mail. Dès que vous l'enregistrez, un message y est envoyé pour ouvrir le compte."
 }

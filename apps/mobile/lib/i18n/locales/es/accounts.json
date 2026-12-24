@@ -26,5 +26,6 @@
   "canSignIn": "{{name}} ({{email}}) ya puede iniciar sesión.",
   "password": "Contraseña provisional",
   "passwordOnce": "Entrégala en persona: no volverá a mostrarse.",
-  "passwordNoted": "He anotado la contraseña"
+  "passwordNoted": "He anotado la contraseña",
+  "noEmail": "Sin correo electrónico"
 }
