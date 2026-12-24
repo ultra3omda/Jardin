@@ -51,15 +51,28 @@ function sentryIngestOrigin(dsn) {
 }
 
 /**
+ * The API the site was built with, and its live messages: another address than a Klasso one on
+ * the computer of a developer and in the CI.
+ *
+ * @param {string | undefined} apiUrl
+ * @returns {string[]}
+ */
+function apiOrigins(apiUrl) {
+  if (!apiUrl || !URL.canParse(apiUrl)) return [];
+  const { origin } = new URL(apiUrl);
+  return [origin, origin.replace(/^http/, 'ws')];
+}
+
+/**
  * @param {import('./security-headers.mjs').SecurityHeaderOptions} options
  * @returns {string[]}
  */
-function buildCspDirectives({ httpsDeployment, development = false, sentryDsn }) {
+function buildCspDirectives({ httpsDeployment, development = false, sentryDsn, apiUrl }) {
   const connect = [
     "'self'",
-    // API and its websocket, on a klasso.tn subdomain in every environment.
     'https://*.klasso.tn',
     'wss://*.klasso.tn',
+    ...apiOrigins(apiUrl),
     STORAGE_SIGNED,
     sentryIngestOrigin(sentryDsn),
   ];

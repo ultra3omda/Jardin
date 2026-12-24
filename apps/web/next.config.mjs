@@ -16,6 +16,7 @@ const securityHeaders = buildSecurityHeaders({
   httpsDeployment: isHttpsDeployment(process.env),
   development: process.env.NODE_ENV === 'development',
   sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN_WEB,
+  apiUrl: process.env.NEXT_PUBLIC_API_URL,
 });
 
 /** @type {import('next').NextConfig} */
