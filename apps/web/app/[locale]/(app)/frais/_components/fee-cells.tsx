@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react';
 
+import { StateBadge } from '@/components/billing/state-badge';
+import { DataCell } from '@/components/crud/data-table';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-
-import { FeeBadge, FeeCell } from './fee-table';
+import { cn } from '@/lib/utils';
 
 interface NameProps {
   name: string;
@@ -17,11 +18,11 @@ interface NameProps {
 /** Who or what a line is about. */
 export function NameCell({ name, detail, state }: NameProps) {
   return (
-    <FeeCell>
-      <p className="font-medium">{name}</p>
-      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
-      {state && <FeeBadge tone="over">{state}</FeeBadge>}
-    </FeeCell>
+    <DataCell>
+      <p className="font-medium text-navy-900">{name}</p>
+      {detail && <p className="text-muted-foreground">{detail}</p>}
+      {state && <StateBadge tone="over">{state}</StateBadge>}
+    </DataCell>
   );
 }
 
@@ -41,12 +42,12 @@ export function PupilCell({ studentName, studentLeft, className }: PupilProps) {
 /** What it is owed for, and the school year: the same fee comes back every year. */
 export function OwedForCell({ what, schoolYear }: { what: string; schoolYear: string }) {
   return (
-    <FeeCell>
+    <DataCell>
       <p>{what}</p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-muted-foreground">
         <YearInText year={schoolYear} />
       </p>
-    </FeeCell>
+    </DataCell>
   );
 }
 
@@ -56,4 +57,17 @@ export function OwedForCell({ what, schoolYear }: { what: string; schoolYear: st
  */
 export const YearInText = ({ year }: { year: string }) => (
   <bdi className="whitespace-nowrap">{year}</bdi>
+);
+
+interface ActionsProps {
+  /** Long names go one under the other when the screen has no room for them side by side. */
+  areLong?: boolean;
+  children: ReactNode;
+}
+
+/** The buttons of a line. */
+export const FeeActions = ({ areLong, children }: ActionsProps) => (
+  <div className={cn('flex justify-end gap-2', areLong && 'flex-wrap xl:flex-nowrap')}>
+    {children}
+  </div>
 );

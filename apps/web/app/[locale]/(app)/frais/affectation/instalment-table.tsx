@@ -2,11 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 
+import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import type { FeeInstalment } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
-
-import { FeeCell, FeeTable } from '../_components/fee-table';
 
 type Instalment = Pick<FeeInstalment, 'label' | 'dueDate' | 'amount'> & Partial<FeeInstalment>;
 
@@ -34,17 +33,17 @@ export function InstalmentTable({
     ...(instalments.some(isAssigned) ? [{ name: tField('status') }] : []),
   ];
   return (
-    <FeeTable label={label} columns={columns}>
+    <DataTable label={label} columns={columns}>
       {instalments.map((each) => (
-        <tr key={`${each.label} ${each.dueDate}`}>
-          <FeeCell>
+        <DataRow key={`${each.label} ${each.dueDate}`}>
+          <DataCell>
             <p>{each.label}</p>
-            <p className="text-xs tabular-nums text-muted-foreground">{day(each.dueDate)}</p>
-          </FeeCell>
-          <FeeCell isNumber>{money(each.amount)}</FeeCell>
-          {isAssigned(each) && <FeeCell>{t(`instalments.${stateOf(each)}`)}</FeeCell>}
-        </tr>
+            <p className="tabular-nums text-muted-foreground">{day(each.dueDate)}</p>
+          </DataCell>
+          <DataCell isNumber>{money(each.amount)}</DataCell>
+          {isAssigned(each) && <DataCell>{t(`instalments.${stateOf(each)}`)}</DataCell>}
+        </DataRow>
       ))}
-    </FeeTable>
+    </DataTable>
   );
 }

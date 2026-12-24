@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 import type { UnpaidInstalment } from '@/lib/api/fees';
@@ -9,7 +10,6 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { OwedForCell, PupilCell } from '../_components/fee-cells';
-import { FeeCell, FeeTable } from '../_components/fee-table';
 
 const BOX = 'h-4 w-4 accent-primary';
 
@@ -47,10 +47,10 @@ export function UnpaidRows(props: Props) {
     { name: tFees('fee') },
     { name: t('dueDate') },
     { name: t('left'), isNumber: true },
-    { name: tCommon('actions'), isUntitled: true },
+    { name: tCommon('actions'), isActions: true },
   ];
   return (
-    <FeeTable label={t('title')} columns={columns}>
+    <DataTable label={t('title')} columns={columns}>
       {instalments.map((instalment) => (
         <Row
           key={instalment.installmentId}
@@ -60,7 +60,7 @@ export function UnpaidRows(props: Props) {
           onInvoice={() => onInvoice(instalment)}
         />
       ))}
-    </FeeTable>
+    </DataTable>
   );
 }
 
@@ -79,8 +79,8 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
   const what = list([studentName, feeName, label]);
   const nameOf = (action: string) => tCommon('labelled', { label: action, value: what });
   return (
-    <tr>
-      <FeeCell>
+    <DataRow>
+      <DataCell>
         <input
           type="checkbox"
           aria-label={t('select', { what })}
@@ -88,19 +88,19 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
           checked={isChosen}
           onChange={(event) => onChoose(event.target.checked)}
         />
-      </FeeCell>
+      </DataCell>
       <PupilCell {...instalment} />
       <OwedForCell what={list([feeName, label])} schoolYear={instalment.schoolYear} />
-      <FeeCell className="whitespace-nowrap tabular-nums">{day(dueDate)}</FeeCell>
-      <FeeCell isNumber>
+      <DataCell className="whitespace-nowrap tabular-nums">{day(dueDate)}</DataCell>
+      <DataCell isNumber>
         <p className="font-medium">{money(amount)}</p>
         {amount < installmentAmount && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-muted-foreground">
             {t('outOf', { amount: money(installmentAmount) })}
           </p>
         )}
-      </FeeCell>
-      <FeeCell className="text-end">
+      </DataCell>
+      <DataCell className="text-end">
         {invoiceId ? (
           <Button asChild variant="outline" size="sm">
             <Link href={`/billing/${invoiceId}?receive=1`} aria-label={nameOf(t('collect'))}>
@@ -118,7 +118,7 @@ function Row({ instalment, isChosen, onChoose, onInvoice }: RowProps) {
             {t('invoice')}
           </Button>
         )}
-      </FeeCell>
-    </tr>
+      </DataCell>
+    </DataRow>
   );
 }

@@ -4,6 +4,7 @@ import { Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { FilterSelect } from '@/components/crud/filter-select';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -15,9 +16,8 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
-import { NameCell, YearInText } from '../_components/fee-cells';
+import { FeeActions, NameCell, YearInText } from '../_components/fee-cells';
 import { FeePage } from '../_components/fee-page';
-import { FeeActions, FeeCell, FeeTable } from '../_components/fee-table';
 import { FeeTypeWindow } from './create-fee-type-modal';
 import { RemoveFeeWindow } from './remove-fee-window';
 
@@ -93,14 +93,14 @@ function FeeRows({ fees, ...actions }: { fees: FeeType[] } & RowActions) {
     { name: t('amount') },
     { name: tField('level') },
     { name: tField('students'), isNumber: true },
-    { name: tCommon('actions'), isUntitled: true },
+    { name: tCommon('actions'), isActions: true },
   ];
   return (
-    <FeeTable label={t('title')} columns={columns}>
+    <DataTable label={t('title')} columns={columns}>
       {fees.map((fee) => (
         <FeeRow key={fee.id} fee={fee} {...actions} />
       ))}
-    </FeeTable>
+    </DataTable>
   );
 }
 
@@ -115,19 +115,19 @@ function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
     { label: tCommon('delete'), act: () => onRemove(fee) },
   ];
   return (
-    <tr className="hover:bg-muted/30">
+    <DataRow>
       <NameCell
         name={fee.name}
         detail={<YearInText year={fee.schoolYear} />}
         state={!fee.active && t('inactive')}
       />
-      <FeeCell>{t(`categories.${fee.category}`)}</FeeCell>
-      <FeeCell className="tabular-nums">
+      <DataCell>{t(`categories.${fee.category}`)}</DataCell>
+      <DataCell className="tabular-nums">
         {t(`amountPer.${fee.recurrence}`, { amount: money(fee.defaultAmount) })}
-      </FeeCell>
-      <FeeCell>{fee.level ?? t('everyLevel')}</FeeCell>
-      <FeeCell isNumber>{number(fee.assignedCount)}</FeeCell>
-      <FeeCell>
+      </DataCell>
+      <DataCell>{fee.level ?? t('everyLevel')}</DataCell>
+      <DataCell isNumber>{number(fee.assignedCount)}</DataCell>
+      <DataCell>
         <FeeActions>
           {actions.map(({ label, act, disabled }) => (
             <Button
@@ -142,8 +142,8 @@ function FeeRow({ fee, onEdit, onRemove }: { fee: FeeType } & RowActions) {
             </Button>
           ))}
         </FeeActions>
-      </FeeCell>
-    </tr>
+      </DataCell>
+    </DataRow>
   );
 }
 

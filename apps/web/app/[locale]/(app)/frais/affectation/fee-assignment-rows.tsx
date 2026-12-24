@@ -3,24 +3,25 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { StateBadge, type StateTone } from '@/components/billing/state-badge';
+import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
 import type { FeeAssignment, FeeAssignmentStatus } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
-import { OwedForCell, PupilCell } from '../_components/fee-cells';
-import { FeeActions, FeeBadge, FeeCell, FeeTable } from '../_components/fee-table';
+import { FeeActions, OwedForCell, PupilCell } from '../_components/fee-cells';
 import { ChangeAmountWindow } from './change-amount-window';
 import { TakeBackDialog } from './take-back-dialog';
 
 type Action = 'change' | 'takeBack';
 
-const TONES = {
+const TONES: Record<FeeAssignmentStatus, StateTone> = {
   DUE: 'waiting',
-  PARTIAL: 'waiting',
-  PAID: 'good',
+  PARTIAL: 'partly',
+  PAID: 'paid',
   CANCELLED: 'over',
-} as const satisfies Record<FeeAssignmentStatus, string>;
+};
 
 /** What each pupil owes, and the windows that correct it. */
 export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[] }) {
@@ -37,11 +38,11 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
     { name: t('owed.total'), isNumber: true },
     { name: t('owed.left'), isNumber: true },
     { name: tField('status') },
-    { name: tCommon('actions'), isUntitled: true },
+    { name: tCommon('actions'), isActions: true },
   ];
   return (
     <>
-      <FeeTable label={t('owed.title')} columns={columns}>
+      <DataTable label={t('owed.title')} columns={columns}>
         {assignments.map((assignment) => (
           <Row
             key={assignment.id}
@@ -49,7 +50,7 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
             onAct={(action) => setAsked({ action, assignment })}
           />
         ))}
-      </FeeTable>
+      </DataTable>
       {current && asked?.action === 'change' && (
         <ChangeAmountWindow assignment={current} onClose={close} />
       )}
@@ -76,14 +77,14 @@ function LeftCell({ balance, paidAmount, untrackedAdvance }: LeftProps) {
     untrackedAdvance > 0 && t('owed.advanceOff', { amount: money(untrackedAdvance) }),
   ].filter((reason) => reason !== false);
   return (
-    <FeeCell isNumber>
+    <DataCell isNumber>
       <p className="font-medium">{money(balance)}</p>
       {reasons.map((reason) => (
-        <p key={reason} className="whitespace-normal text-xs text-muted-foreground">
+        <p key={reason} className="whitespace-normal text-muted-foreground">
           {reason}
         </p>
       ))}
-    </FeeCell>
+    </DataCell>
   );
 }
 
@@ -100,17 +101,17 @@ function Row({ assignment, onAct }: RowProps) {
   const isTakenBack = status === 'CANCELLED';
   const isFree = totalAmount === 0 && !isTakenBack;
   return (
-    <tr className="hover:bg-muted/30">
+    <DataRow>
       <PupilCell {...assignment} />
       <OwedForCell what={feeName} schoolYear={schoolYear} />
-      <FeeCell isNumber>{money(totalAmount)}</FeeCell>
+      <DataCell isNumber>{money(totalAmount)}</DataCell>
       <LeftCell {...assignment} />
-      <FeeCell>
-        <FeeBadge tone={TONES[status]}>
+      <DataCell>
+        <StateBadge tone={TONES[status]}>
           {t(isFree ? 'owed.scholarship' : `owed.status.${status}`)}
-        </FeeBadge>
-      </FeeCell>
-      <FeeCell>
+        </StateBadge>
+      </DataCell>
+      <DataCell>
         {!isTakenBack && (
           <FeeActions areLong>
             {(['change', 'takeBack'] as const).map((action) => (
@@ -129,7 +130,7 @@ function Row({ assignment, onAct }: RowProps) {
             ))}
           </FeeActions>
         )}
-      </FeeCell>
-    </tr>
+      </DataCell>
+    </DataRow>
   );
 }
