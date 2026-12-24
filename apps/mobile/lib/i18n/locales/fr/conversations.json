@@ -30,5 +30,6 @@
   "send": "Envoyer",
   "notSent": "Message non envoyé. {{reason}}",
   "nobodyReads": "{{name}} n'est plus dans l'établissement : personne ne lirait votre message.",
-  "writeToSomebodyElse": "Écrire à quelqu'un d'autre"
+  "writeToSomebodyElse": "Écrire à quelqu'un d'autre",
+  "write": "Écrire"
 }

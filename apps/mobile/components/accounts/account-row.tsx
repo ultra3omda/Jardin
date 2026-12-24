@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { whose } from '@ecole-saas/shared';
 import { ConfirmDialog, colors, radius } from '@klasso/ui-mobile';
+import { Badge } from '@/components/ui/badge';
 import { Refusal } from '@/components/ui/refusal';
 import { setAccountActive } from '@/lib/api/accounts';
 import { HR_KEY } from '@/lib/api/hr';
@@ -36,7 +37,11 @@ export function AccountRow({ kind, account }: { kind: DirectoryKind; account: St
           <Text style={{ fontSize: 12, color: colors.ink[500], marginTop: 2 }}>
             {emailText(account.email, t)}
           </Text>
-          {isClosed ? <ClosedAccountBadge /> : null}
+          {isClosed ? (
+            <View style={{ marginTop: 6 }}>
+              <Badge>{t('accounts.closed')}</Badge>
+            </View>
+          ) : null}
         </View>
         <RowButton
           label={isClosed ? t('accounts.reopen') : t('accounts.close')}
@@ -73,28 +78,6 @@ function useAccountChange(kind: DirectoryKind, id: string) {
         ),
       ),
   });
-}
-
-function ClosedAccountBadge() {
-  const { t } = useTranslation();
-  return (
-    <Text
-      style={{
-        alignSelf: 'flex-start',
-        marginTop: 6,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: radius.sm,
-        overflow: 'hidden',
-        fontSize: 11,
-        fontWeight: '600',
-        color: colors.ink[700],
-        backgroundColor: colors.paper[100],
-      }}
-    >
-      {t('accounts.closed')}
-    </Text>
-  );
 }
 
 interface RowButtonProps {

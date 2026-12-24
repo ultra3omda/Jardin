@@ -74,6 +74,8 @@ export class ParentSummaryDto {
   isActive!: boolean;
   @ApiPropertyOptional({ description: 'Left out for a teacher' })
   email?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'For the direction only' })
+  phone?: string | null;
 }
 
 export class LinkedStudentDto {

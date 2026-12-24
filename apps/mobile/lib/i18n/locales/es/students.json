@@ -26,7 +26,8 @@
     "identity": "Identidad",
     "schooling": "Escolaridad",
     "family": "Familia y contacto",
-    "health": "Salud (datos sensibles)"
+    "health": "Salud (datos sensibles)",
+    "parents": "Padres y tutores"
   },
   "birthDate": "Fecha de nacimiento",
   "sex": "Sexo",
@@ -59,5 +60,8 @@
   "archiveQuestion": "¿Archivar a {{name}}?",
   "archiveText": "La ficha sale de todas las listas. No se borra nada: podrás restaurarla en cualquier momento con el filtro «{{filter}}» de la lista de alumnos.",
   "archivedNotice": "Esta ficha está archivada: ya no figura en las listas.",
-  "restore": "Restaurar"
+  "restore": "Restaurar",
+  "mainContact": "Contacto principal",
+  "noParent": "Todavía no hay familiares vinculados.",
+  "parentsNotLoaded": "No se han podido cargar los familiares."
 }

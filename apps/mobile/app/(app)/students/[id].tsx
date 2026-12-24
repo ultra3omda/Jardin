@@ -8,6 +8,7 @@ import { countryName, languageName } from '@ecole-saas/shared';
 import { Avatar, Button, Card, ScreenHeader, colors, fonts, radius } from '@klasso/ui-mobile';
 import { ArchiveButton, ArchivedNotice } from '@/components/students/student-archive';
 import { StudentFileError } from '@/components/students/student-file-error';
+import { StudentParents } from '@/components/students/student-parents';
 import { CardSkeleton } from '@/components/ui/card-skeleton';
 import { formatDay } from '@/lib/api/school-day';
 import { getStudent, type StudentFile } from '@/lib/api/students';
@@ -115,6 +116,10 @@ export default function StudentDetailScreen() {
         <Field label={t('fields.class')} value={student.classroom} />
         <Field label={t('students.enrolmentDate')} value={formatDay(student.enrollmentDate)} />
         <Field label={t('students.previousSchooling')} value={student.previousSchooling} />
+      </Section>
+
+      <Section title={t('students.sections.parents')}>
+        <StudentParents studentId={student.id} />
       </Section>
 
       <Section title={t('students.sections.family')}>
