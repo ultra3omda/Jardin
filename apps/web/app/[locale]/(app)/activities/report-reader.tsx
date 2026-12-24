@@ -16,9 +16,15 @@ import { useScheduleOf } from './activity-card';
 
 /** Saves the PDF of a report; `error` says why it could not. */
 export function useReportDownload(activity: Activity) {
+  const t = useTranslations('activities');
   const token = useAuthStore((s) => s.accessToken);
   return useMutation({
-    mutationFn: () => downloadActivityReportPdf(requireToken(token), activity),
+    mutationFn: () =>
+      downloadActivityReportPdf(
+        requireToken(token),
+        activity.id,
+        `${t('report')} - ${activity.name}`,
+      ),
   });
 }
 

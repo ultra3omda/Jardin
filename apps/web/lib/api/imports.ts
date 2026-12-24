@@ -1,10 +1,14 @@
-'use client';
-
-import type { UserRole } from '@/lib/auth/types';
+import type { Locale } from '@/i18n';
 
 import { apiBlob, apiGet, apiUpload } from './http';
 
+/**
+ * Lists sent as files. Everything the API says of a file, from the names of the lists to what is
+ * wrong with a line, is in the `locale` it is asked for.
+ */
 const BASE = '/api/imports';
+
+export type ModelFormat = 'xlsx' | 'csv';
 
 export interface ImportEntity {
   id: string;
@@ -17,14 +21,6 @@ export interface ImportEntity {
 export interface ImportRemark {
   row: number;
   message: string;
-}
-
-/** Somebody of the list who already has an account, or is there twice. */
-export interface SkippedPerson {
-  row: number;
-  email: string;
-  reason: 'DUPLICATE_ROW' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_DEACTIVATED';
-  role?: UserRole;
 }
 
 export interface NewAccount {
@@ -49,38 +45,39 @@ export interface ImportResult {
   notices: ImportRemark[];
   /** Columns of the file that nothing is read from. */
   ignoredColumns: string[];
-  /** Only for a list of people. */
-  skipped?: SkippedPerson[];
+  /** People of the list who get no account, and why. Only for a list of people, as `accounts`. */
+  skipped?: ImportRemark[];
   accounts?: NewAccount[];
 }
 
-export const listImportEntities = (token: string) =>
-  apiGet<ImportEntity[]>(`${BASE}/entities`, token);
+export const listImportEntities = (token: string, locale: Locale) =>
+  apiGet<ImportEntity[]>(`${BASE}/entities?locale=${locale}`, token);
 
-/** Trigger a browser download of an entity's template (.xlsx or .csv). */
-export async function downloadImportTemplate(
-  token: string,
-  entityId: string,
-  format: 'xlsx' | 'csv',
-): Promise<void> {
-  const blob = await apiBlob(`${BASE}/${entityId}/template?format=${format}`, token);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `modele-${entityId}.${format}`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+/** An empty file with the columns of a list and an example, to fill in. */
+export const importModel = (token: string, listId: string, format: ModelFormat, locale: Locale) =>
+  apiBlob(`${BASE}/${listId}/template?format=${format}&locale=${locale}`, token);
+
+/** What a file is sent for: to know what would become of it (`dryRun`), or to import it. */
+export interface FileSending {
+  file: File;
+  dryRun: boolean;
+  locale: Locale;
 }
 
-export async function runImport(
+export function runImport(
   token: string,
-  entityId: string,
-  file: File,
-  dryRun: boolean,
+  listId: string,
+  sending: FileSending,
 ): Promise<ImportResult> {
+  return sendFile(`${BASE}/${listId}`, token, sending);
+}
+
+export function sendFile<Report>(
+  path: string,
+  token: string,
+  { file, dryRun, locale }: FileSending,
+): Promise<Report> {
   const form = new FormData();
   form.append('file', file);
-  return apiUpload(`${BASE}/${entityId}?dryRun=${dryRun}`, token, form);
+  return apiUpload(`${path}?dryRun=${dryRun}&locale=${locale}`, token, form);
 }

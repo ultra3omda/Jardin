@@ -119,42 +119,20 @@
   "unusedContact": "La dirección de contacto {address} no es de ningún familiar vinculado: no da acceso a la ficha. Vincula su cuenta o créala en la página <link>Familias</link>: se vinculará sola.",
   "import": {
     "title": "{schoolType, select, kindergarten {Importar niños} other {Importar alumnos}}",
-    "intro": "Ves lo que ocurre con cada línea antes de guardar nada.",
     "refused": "{schoolType, select, kindergarten {Solo la dirección puede importar niños.} other {Solo la dirección puede importar alumnos.}}",
-    "how": "{schoolType, select, kindergarten {Un archivo Excel o CSV, una línea por niño, hasta {max} líneas. El grupo se escribe como en Klasso, y el familiar con la dirección de su cuenta.} other {Un archivo Excel o CSV, una línea por alumno, hasta {max} líneas. La clase se escribe como en Klasso, y el familiar con la dirección de su cuenta.}}",
-    "arabicNames": "Para nombres en árabe, envía el propio archivo Excel en lugar de un CSV.",
-    "choose": "Elegir el archivo",
-    "model": "Descargar una plantilla",
-    "modelName": "plantilla-alumnos",
-    "reading": "Leyendo {file}…",
+    "how": "{schoolType, select, kindergarten {Una línea por niño. El grupo se escribe como en Klasso, y el familiar con la dirección de su cuenta.} other {Una línea por alumno. La clase se escribe como en Klasso, y el familiar con la dirección de su cuenta.}}",
     "verdicts": {
       "error": "Por corregir",
       "new": "Nuevo",
       "known": "Ya inscrito"
     },
     "done": "{schoolType, select, kindergarten {{count, plural, one {{count} niño importado} other {{count} niños importados}}} other {{count, plural, one {{count} alumno importado} other {{count} alumnos importados}}}}",
-    "toCorrect": "{count, plural, one {{count} línea por corregir} other {{count} líneas por corregir}}",
     "toEnrol": "{schoolType, select, kindergarten {{count, plural, one {{count} niño por inscribir} other {{count} niños por inscribir}}} other {{count, plural, one {{count} alumno por inscribir} other {{count} alumnos por inscribir}}}}",
     "known": "{schoolType, select, kindergarten {{count, plural, one {{count} niño ya inscrito} other {{count} niños ya inscritos}}} other {{count, plural, one {{count} alumno ya inscrito} other {{count} alumnos ya inscritos}}}}",
     "whatIsLeft": "Las observaciones de abajo dicen lo que queda por hacer.",
-    "correctFirst": "No se guarda nada mientras quede algún error. Corrige estas líneas en tu archivo y vuelve a elegirlo.",
-    "checkFirst": "Todavía no se ha guardado nada. Revisa las observaciones y después importa.",
     "allKnown": "{schoolType, select, kindergarten {Todos estos niños ya están inscritos: no hay nada que importar.} other {Todos estos alumnos ya están inscritos: no hay nada que importar.}}",
-    "ignored": "Columnas no reconocidas, que no se han leído: {columns}.",
     "seeList": "Ver la lista",
-    "confirm": "{schoolType, select, kindergarten {{count, plural, one {Importar {count} niño} other {Importar {count} niños}}} other {{count, plural, one {Importar {count} alumno} other {Importar {count} alumnos}}}}",
-    "running": "Importando…",
-    "perLine": "Resultado por línea",
-    "line": "Línea",
-    "result": "Resultado",
-    "remarks": "Observaciones",
-    "columnsMissing": "Faltan columnas en la primera línea del archivo: {columns}.",
-    "examples": {
-      "girl": "Lina",
-      "boy": "Adán",
-      "lastName": "Ejemplo",
-      "city": "Túnez"
-    }
+    "confirm": "{schoolType, select, kindergarten {{count, plural, one {Importar {count} niño} other {Importar {count} niños}}} other {{count, plural, one {Importar {count} alumno} other {Importar {count} alumnos}}}}"
   },
   "enrolments": {
     "title": "Inscripciones",

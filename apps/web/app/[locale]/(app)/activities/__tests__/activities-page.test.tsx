@@ -121,7 +121,8 @@ function sent() {
 }
 
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
-const open = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const open = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
 
 /** Two clicks before the page is drawn again, as with a double click on a slow computer. */
 function clickTwice(button: HTMLElement) {
@@ -338,6 +339,22 @@ describe('The activities page', () => {
       await waitFor(() => expect(download).toHaveBeenCalledOnce());
       expect(requested.at(-1)).toBe('/api/activities/a1/report/pdf');
       expect(download.mock.instances[0]).toMatchObject({ download: 'Rapport - Sortie au zoo.pdf' });
+    });
+
+    it('names the PDF in the language of the page', async () => {
+      URL.createObjectURL = vi.fn(() => 'blob:report');
+      URL.revokeObjectURL = vi.fn();
+      const download = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => undefined);
+      openSchool({ items: [{ ...ZOO, report: REPORT }] });
+      renderScreen(<ActivitiesPage />, 'en');
+
+      await open(/Sortie au zoo/);
+      await press('Download the PDF');
+
+      await waitFor(() => expect(download).toHaveBeenCalledOnce());
+      expect(download.mock.instances[0]).toMatchObject({ download: 'Report - Sortie au zoo.pdf' });
     });
 
     it('offers nothing to change', async () => {

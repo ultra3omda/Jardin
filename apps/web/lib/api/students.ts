@@ -2,7 +2,8 @@
 
 import type { CreateStudentFormValues } from '@/lib/validation/student.schemas';
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiUpload, uploadToStorage } from './http';
+import { apiDelete, apiGet, apiPatch, apiPost, uploadToStorage } from './http';
+import { type FileSending, sendFile } from './imports';
 
 /**
  * V2 — Module Élèves : API client web.
@@ -199,14 +200,8 @@ export async function exportStudents(
   return items;
 }
 
-export async function bulkImportStudents(
-  token: string,
-  file: File,
-  dryRun: boolean,
-): Promise<BulkImportResponse> {
-  const fd = new FormData();
-  fd.append('file', file);
-  return apiUpload(`${BASE}/bulk-import?dryRun=${dryRun ? 'true' : 'false'}`, token, fd);
+export function importStudents(token: string, sending: FileSending): Promise<BulkImportResponse> {
+  return sendFile(`${BASE}/bulk-import`, token, sending);
 }
 
 /**

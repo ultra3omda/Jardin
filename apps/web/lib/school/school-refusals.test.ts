@@ -12,10 +12,7 @@ const REFUSALS: [status: number, code: string][] = [
   [404, 'CLASS_NOT_FOUND'],
   [409, 'CLASS_YEAR_LOCKED'],
   [403, 'STUDENT_ARCHIVE_FORBIDDEN'],
-  [400, 'FILE_REQUIRED'],
-  [400, 'EMPTY_FILE'],
-  [400, 'IMPORT_FILE_UNREADABLE'],
-  [413, 'CSV_TOO_LARGE'],
+  [503, 'IMPORT_BUSY'],
   [400, 'NOTHING_TO_PROMOTE'],
   [400, 'SAME_SCHOOL_YEAR'],
   [400, 'TARGET_CLASS_NOT_FOUND'],
@@ -50,4 +47,18 @@ describe.each([
     expect(say(texts, 409, 'CLASS_NOT_EMPTY')).toBe(SERVER_TEXT);
     expect(say(texts, 409, 'TEACHER_ALREADY_TEACHING')).toBe(SERVER_TEXT);
   });
+
+  it.each([
+    [400, 'FILE_REQUIRED'],
+    [400, 'EMPTY_FILE'],
+    [400, 'IMPORT_FILE_UNREADABLE'],
+    [400, 'IMPORT_COLUMNS_MISSING'],
+    [403, 'DEMO_SCHOOL_LIMIT'],
+    [413, 'CSV_TOO_LARGE'],
+  ])(
+    'leaves %i %s to the server, which speaks of the file in the language of its reader',
+    (status, code) => {
+      expect(say(texts, status, code)).toBe(SERVER_TEXT);
+    },
+  );
 });

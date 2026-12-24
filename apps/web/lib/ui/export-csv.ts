@@ -1,3 +1,5 @@
+import { saveFile } from './save-file';
+
 /** What a French or Tunisian Excel splits columns on: with a comma, everything lands in column A. */
 const SEPARATOR = ';';
 /** First characters that make a spreadsheet run a cell instead of showing it. */
@@ -28,11 +30,5 @@ export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
 
 /** Déclenche le téléchargement d'un CSV (BOM UTF-8 pour Excel). */
 export function downloadCsv(filename: string, csv: string): void {
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  saveFile(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }), filename);
 }

@@ -17,6 +17,7 @@ import { apiBlob, apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
+import { saveFile } from '@/lib/ui/save-file';
 import type { WrittenReport } from './activities';
 
 const BASE = '/api/activities';
@@ -118,19 +119,13 @@ export async function uploadReportPhoto(
 
 // ─── PDF download ────────────────────────────────────────────────────────────
 
-/** How long the browser has to read the file before it is released. */
-const DOWNLOAD_MS = 60_000;
-
 /** Saves the PDF of the report. A parent receives one that names their own children only. */
 export async function downloadActivityReportPdf(
   token: string,
-  activity: { id: string; name: string },
+  activityId: string,
+  fileName: string,
 ): Promise<void> {
-  const blob = await apiBlob(`${BASE}/${activity.id}/report/pdf`, token);
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `Rapport - ${activity.name}.pdf`;
+  const report = await apiBlob(`${BASE}/${activityId}/report/pdf`, token);
   // A new tab would be blocked: the request came between the press and its opening.
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), DOWNLOAD_MS);
+  saveFile(report, `${fileName}.pdf`);
 }

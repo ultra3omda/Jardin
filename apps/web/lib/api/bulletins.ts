@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { saveFile } from '@/lib/ui/save-file';
 
 import type { GradePeriod } from './grade-periods';
 import { useGradebookWrite } from './gradebook-write';
@@ -97,17 +98,4 @@ export function useDownloadPdf() {
     mutationFn: async ({ path, name }: { path: string; name: string }) =>
       saveFile(await apiBlob(path, requireToken(token)), `${name}.pdf`),
   });
-}
-
-const FORBIDDEN_IN_FILE_NAMES = /[\\/:*?"<>|]/g;
-const READING_TIME_MS = 60_000;
-
-function saveFile(content: Blob, name: string): void {
-  const url = URL.createObjectURL(content);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name.replace(FORBIDDEN_IN_FILE_NAMES, '-');
-  link.click();
-  // Safari starts reading the file after the click.
-  setTimeout(() => URL.revokeObjectURL(url), READING_TIME_MS);
 }

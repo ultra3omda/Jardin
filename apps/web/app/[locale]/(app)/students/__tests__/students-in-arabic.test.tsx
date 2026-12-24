@@ -165,8 +165,7 @@ readsInArabic('A file of pupils that lacks columns', {
     '/api/students/bulk-import': () =>
       refuse(400, {
         code: 'IMPORT_COLUMNS_MISSING',
-        message: 'Colonnes introuvables dans la première ligne du fichier : Sexe, Email parent.',
-        columns: ['sex', 'parentEmail'],
+        message: 'أعمدة غير موجودة في السطر الأول من الملف: الجنس، بريد الوليّ.',
       }),
   },
   open: async (user) => {

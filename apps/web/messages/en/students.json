@@ -119,42 +119,20 @@
   "unusedContact": "The contact address {address} belongs to no linked parent: it does not give access to the file. Link their account, or create it on the <link>Parents</link> page: it will be linked by itself.",
   "import": {
     "title": "{schoolType, select, kindergarten {Import children} other {Import students}}",
-    "intro": "You see what becomes of each line before anything is saved.",
     "refused": "{schoolType, select, kindergarten {Only the school management can import children.} other {Only the school management can import students.}}",
-    "how": "{schoolType, select, kindergarten {An Excel or CSV file, one line per child, up to {max} lines. Write the group as in Klasso, and the parent as the address of their account.} other {An Excel or CSV file, one line per student, up to {max} lines. Write the class as in Klasso, and the parent as the address of their account.}}",
-    "arabicNames": "For names in Arabic, send the Excel file itself rather than a CSV.",
-    "choose": "Choose the file",
-    "model": "Download a template",
-    "modelName": "student-template",
-    "reading": "Reading {file}…",
+    "how": "{schoolType, select, kindergarten {One line per child. Write the group as in Klasso, and the parent as the address of their account.} other {One line per student. Write the class as in Klasso, and the parent as the address of their account.}}",
     "verdicts": {
       "error": "To correct",
       "new": "New",
       "known": "Already enrolled"
     },
     "done": "{schoolType, select, kindergarten {{count, plural, one {{count} child imported} other {{count} children imported}}} other {{count, plural, one {{count} student imported} other {{count} students imported}}}}",
-    "toCorrect": "{count, plural, one {{count} line to correct} other {{count} lines to correct}}",
     "toEnrol": "{schoolType, select, kindergarten {{count, plural, one {{count} child to enrol} other {{count} children to enrol}}} other {{count, plural, one {{count} student to enrol} other {{count} students to enrol}}}}",
     "known": "{schoolType, select, kindergarten {{count, plural, one {{count} child already enrolled} other {{count} children already enrolled}}} other {{count, plural, one {{count} student already enrolled} other {{count} students already enrolled}}}}",
     "whatIsLeft": "The remarks below say what is left to do.",
-    "correctFirst": "Nothing is saved as long as an error is left. Correct these lines in your file, then choose it again.",
-    "checkFirst": "Nothing is saved yet. Check the remarks, then import.",
     "allKnown": "{schoolType, select, kindergarten {All these children are already enrolled: there is nothing to import.} other {All these students are already enrolled: there is nothing to import.}}",
-    "ignored": "Columns not recognised, left aside: {columns}.",
     "seeList": "View the list",
-    "confirm": "{schoolType, select, kindergarten {{count, plural, one {Import {count} child} other {Import {count} children}}} other {{count, plural, one {Import {count} student} other {Import {count} students}}}}",
-    "running": "Importing…",
-    "perLine": "Result line by line",
-    "line": "Line",
-    "result": "Result",
-    "remarks": "Remarks",
-    "columnsMissing": "Columns missing from the first line of the file: {columns}.",
-    "examples": {
-      "girl": "Lina",
-      "boy": "Adam",
-      "lastName": "Example",
-      "city": "Tunis"
-    }
+    "confirm": "{schoolType, select, kindergarten {{count, plural, one {Import {count} child} other {Import {count} children}}} other {{count, plural, one {Import {count} student} other {Import {count} students}}}}"
   },
   "enrolments": {
     "title": "Enrolments",

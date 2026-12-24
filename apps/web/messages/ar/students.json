@@ -119,42 +119,20 @@
   "unusedContact": "عنوان الاتصال {address} لا يخصّ أي وليّ مرتبط: لا يتيح الاطلاع على الملف. اربط حسابه، أو أنشئه في صفحة <link>الأولياء</link> وسيُربط تلقائيًا.",
   "import": {
     "title": "{schoolType, select, kindergarten {استيراد الأطفال} other {استيراد التلاميذ}}",
-    "intro": "ترى مصير كل سطر قبل حفظ أي شيء.",
     "refused": "{schoolType, select, kindergarten {استيراد الأطفال من صلاحيات الإدارة وحدها.} other {استيراد التلاميذ من صلاحيات الإدارة وحدها.}}",
-    "how": "{schoolType, select, kindergarten {ملف Excel أو CSV فيه سطر لكل طفل، {max} سطر على الأكثر. تُكتب المجموعة كما هي في كلاسو، والوليّ بعنوان بريد حسابه.} other {ملف Excel أو CSV فيه سطر لكل تلميذ، {max} سطر على الأكثر. يُكتب القسم كما هو في كلاسو، والوليّ بعنوان بريد حسابه.}}",
-    "arabicNames": "للأسماء بالعربية، أرسل ملف Excel نفسه بدل ملف CSV.",
-    "choose": "اختيار الملف",
-    "model": "تنزيل نموذج",
-    "modelName": "نموذج-التلاميذ",
-    "reading": "جارٍ قراءة {file}…",
+    "how": "{schoolType, select, kindergarten {سطر لكل طفل. تُكتب المجموعة كما هي في كلاسو، والوليّ بعنوان بريد حسابه.} other {سطر لكل تلميذ. يُكتب القسم كما هو في كلاسو، والوليّ بعنوان بريد حسابه.}}",
     "verdicts": {
       "error": "للتصحيح",
       "new": "جديد",
       "known": "مسجَّل من قبل"
     },
     "done": "{schoolType, select, kindergarten {{count, plural, zero {لم يُستورد أي طفل} one {استُورد طفل واحد} two {استُورد طفلان} few {استُورد {count} أطفال} many {استُورد {count} طفلًا} other {استُورد {count} طفل}}} other {{count, plural, zero {لم يُستورد أي تلميذ} one {استُورد تلميذ واحد} two {استُورد تلميذان} few {استُورد {count} تلاميذ} many {استُورد {count} تلميذًا} other {استُورد {count} تلميذ}}}}",
-    "toCorrect": "{count, plural, zero {لا أسطر للتصحيح} one {سطر واحد للتصحيح} two {سطران للتصحيح} few {{count} أسطر للتصحيح} many {{count} سطرًا للتصحيح} other {{count} سطر للتصحيح}}",
     "toEnrol": "{schoolType, select, kindergarten {{count, plural, zero {لا أطفال للتسجيل} one {طفل واحد للتسجيل} two {طفلان للتسجيل} few {{count} أطفال للتسجيل} many {{count} طفلًا للتسجيل} other {{count} طفل للتسجيل}}} other {{count, plural, zero {لا تلاميذ للتسجيل} one {تلميذ واحد للتسجيل} two {تلميذان للتسجيل} few {{count} تلاميذ للتسجيل} many {{count} تلميذًا للتسجيل} other {{count} تلميذ للتسجيل}}}}",
     "known": "{schoolType, select, kindergarten {{count, plural, zero {لا أطفال مسجَّلين من قبل} one {طفل واحد مسجَّل من قبل} two {طفلان مسجَّلان من قبل} few {{count} أطفال مسجَّلين من قبل} many {{count} طفلًا مسجَّلًا من قبل} other {{count} طفل مسجَّل من قبل}}} other {{count, plural, zero {لا تلاميذ مسجَّلين من قبل} one {تلميذ واحد مسجَّل من قبل} two {تلميذان مسجَّلان من قبل} few {{count} تلاميذ مسجَّلين من قبل} many {{count} تلميذًا مسجَّلًا من قبل} other {{count} تلميذ مسجَّل من قبل}}}}",
     "whatIsLeft": "توضّح الملاحظات أدناه ما تبقّى للقيام به.",
-    "correctFirst": "لا يُحفظ شيء ما دام هناك خطأ. صحّح هذه الأسطر في ملفك، ثم اختره من جديد.",
-    "checkFirst": "لم يُحفظ شيء بعد. راجع الملاحظات ثم استورد.",
     "allKnown": "{schoolType, select, kindergarten {كل هؤلاء الأطفال مسجَّلون من قبل: لا شيء للاستيراد.} other {كل هؤلاء التلاميذ مسجَّلون من قبل: لا شيء للاستيراد.}}",
-    "ignored": "أعمدة غير معروفة لم تُقرأ: {columns}.",
     "seeList": "عرض القائمة",
-    "confirm": "{schoolType, select, kindergarten {{count, plural, zero {استيراد الأطفال} one {استيراد طفل واحد} two {استيراد طفلين} few {استيراد {count} أطفال} many {استيراد {count} طفلًا} other {استيراد {count} طفل}}} other {{count, plural, zero {استيراد التلاميذ} one {استيراد تلميذ واحد} two {استيراد تلميذين} few {استيراد {count} تلاميذ} many {استيراد {count} تلميذًا} other {استيراد {count} تلميذ}}}}",
-    "running": "جارٍ الاستيراد…",
-    "perLine": "النتيجة حسب السطر",
-    "line": "السطر",
-    "result": "النتيجة",
-    "remarks": "الملاحظات",
-    "columnsMissing": "أعمدة غير موجودة في السطر الأول من الملف: {columns}.",
-    "examples": {
-      "girl": "لينا",
-      "boy": "آدم",
-      "lastName": "مثال",
-      "city": "تونس"
-    }
+    "confirm": "{schoolType, select, kindergarten {{count, plural, zero {استيراد الأطفال} one {استيراد طفل واحد} two {استيراد طفلين} few {استيراد {count} أطفال} many {استيراد {count} طفلًا} other {استيراد {count} طفل}}} other {{count, plural, zero {استيراد التلاميذ} one {استيراد تلميذ واحد} two {استيراد تلميذين} few {استيراد {count} تلاميذ} many {استيراد {count} تلميذًا} other {استيراد {count} تلميذ}}}}"
   },
   "enrolments": {
     "title": "التسجيلات",

@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Toaster } from '@/components/ui/toaster';
 import type { ImportResult } from '@/lib/api/imports';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
@@ -10,7 +11,9 @@ import {
   refuseWith,
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
+import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import * as csv from '@/lib/ui/export-csv';
+import * as files from '@/lib/ui/save-file';
 
 import ImportsPage from '../page';
 
@@ -126,6 +129,53 @@ describe('Importing a list', () => {
     expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
   });
 
+  it('asks for every remark in the language of the page', async () => {
+    const sent = fakeSchoolRoutes({
+      'GET /api/imports/entities': () => ENTITIES,
+      [PARENTS]: () => aReport({ entity: 'parents' }),
+    });
+    const user = userEvent.setup();
+    renderScreen(<ImportsPage />, 'es');
+
+    await screen.findByRole('combobox');
+    const [chooser] = Array.from(document.querySelectorAll('input[type="file"]'));
+    await user.upload(chooser as HTMLElement, file());
+
+    await waitFor(() => expect(dryRuns(sent)).toEqual(['true']));
+    expect(sent.map(({ query }) => query.get('locale'))).toEqual(['es', 'es']);
+  });
+
+  it('gives a model of the chosen list, named after it', async () => {
+    const save = vi.spyOn(files, 'saveFile').mockImplementation(() => undefined);
+    const { sent, user } = openPage({ 'GET /api/imports/meal-plans/template': () => 'x' });
+    await user.selectOptions(await screen.findByLabelText('Liste à importer'), 'meal-plans');
+
+    await user.click(screen.getByRole('button', { name: 'Modèle Excel' }));
+    await user.click(screen.getByRole('button', { name: 'Modèle CSV' }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls.map(([, name]) => name)).toEqual([
+      'Modèle - Cantine (régimes et allergies).xlsx',
+      'Modèle - Cantine (régimes et allergies).csv',
+    ]);
+    const models = sent.filter(({ path }) => path.endsWith('/template'));
+    expect(models.map(({ query }) => query.toString())).toEqual([
+      'format=xlsx&locale=fr',
+      'format=csv&locale=fr',
+    ]);
+  });
+
+  it('says so when the model could not be downloaded', async () => {
+    const { user } = openPage({
+      'GET /api/imports/parents/template': () => refuseWith(503, 'DOWN'),
+    });
+
+    render(<Toaster />);
+    await user.click(await screen.findByRole('button', { name: 'Modèle Excel' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/réessayez/i);
+  });
+
   it('shows once how the new people sign in, and who was left aside', async () => {
     const save = vi.spyOn(csv, 'downloadCsv').mockImplementation(() => undefined);
     const report = {
@@ -134,8 +184,8 @@ describe('Importing a list', () => {
       valid: 3,
       toImport: 1,
       skipped: [
-        { row: 3, email: 'sami@ecole.example', reason: 'EMAIL_ALREADY_USED', role: 'TEACHER' },
-        { row: 4, email: 'lina@ecole.example', reason: 'DUPLICATE_ROW' },
+        { row: 3, message: 'sami@ecole.example a déjà un compte (enseignant).' },
+        { row: 4, message: 'lina@ecole.example est déjà sur une autre ligne.' },
       ],
     } satisfies Partial<ImportResult>;
     const { user } = await send(
@@ -160,14 +210,16 @@ describe('Importing a list', () => {
       'parents',
     );
 
-    expect(await screen.findByRole('row', { name: /^3 .*sami@ecole.*enseignant/i })).toBeVisible();
+    expect(
+      await screen.findByRole('row', { name: /^3 Laissée de côté sami@ecole.*enseignant/ }),
+    ).toBeVisible();
     expect(screen.getByRole('row', { name: /^4 .*lina@ecole.*une autre ligne/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Importer 1 ligne' }));
 
     const accounts = await screen.findByRole('table', { name: 'Mots de passe temporaires' });
     expect(within(accounts).getByRole('row', { name: /Lina Ben Ali.*abc-def/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Télécharger ces mots de passe' }));
-    expect(save).toHaveBeenCalledWith('comptes-parents.csv', expect.stringContaining('abc-def'));
+    expect(save).toHaveBeenCalledWith('Comptes - Parents.csv', expect.stringContaining('abc-def'));
   });
 
   it('says what to do about a file it cannot read, then takes another one', async () => {
@@ -192,10 +244,10 @@ describe('Importing a list', () => {
     const list = await screen.findByLabelText('Liste à importer');
 
     await user.selectOptions(list, 'parents');
-    expect(screen.getByText(/jusqu’à 2\s000 lignes/)).toBeInTheDocument();
+    expect(screen.getByText(/jusqu'à 2\s000 lignes/)).toBeInTheDocument();
 
     await user.selectOptions(list, 'meal-plans');
-    expect(screen.getByText(/jusqu’à 1\s000 lignes/)).toBeInTheDocument();
+    expect(screen.getByText(/jusqu'à 1\s000 lignes/)).toBeInTheDocument();
   });
 
   it('says to wait when another file is being read', async () => {
@@ -213,6 +265,22 @@ describe('Importing a list', () => {
     await user.selectOptions(screen.getByLabelText('Liste à importer'), 'parents');
 
     expect(screen.queryByRole('button', { name: /^Importer/ })).not.toBeInTheDocument();
+  });
+
+  it('lets nobody leave the list while accounts are being opened: their passwords come once', async () => {
+    const { user } = await send(
+      {
+        [PARENTS]: ({ query }) =>
+          query.get('dryRun') === 'true' ? aReport({ entity: 'parents' }) : new Promise(() => {}),
+      },
+      'parents',
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Importer 2 lignes' }));
+
+    expect(await screen.findByRole('button', { name: 'Import en cours…' })).toBeDisabled();
+    expect(screen.getByLabelText('Liste à importer')).toBeDisabled();
+    expect(screen.getByLabelText('Choisir le fichier')).toBeDisabled();
   });
 
   it('says so when the lists could not be read, and tries again', async () => {

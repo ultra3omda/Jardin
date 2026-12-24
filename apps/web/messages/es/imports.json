@@ -1,0 +1,40 @@
+{
+  "title": "Importar datos",
+  "intro": "Ves lo que ocurre con cada línea antes de guardar nada.",
+  "list": "Lista que quieres importar",
+  "how": "Un archivo Excel o CSV, de hasta {max} líneas. La plantilla contiene las columnas necesarias y una línea de ejemplo: sustitúyela por las tuyas.",
+  "arabicNames": "Para nombres en árabe, envía el propio archivo Excel en lugar de un CSV.",
+  "choose": "Elegir el archivo",
+  "model": {
+    "excel": "Plantilla Excel",
+    "csv": "Plantilla CSV",
+    "file": "Plantilla - {list}"
+  },
+  "reading": "Leyendo {file}…",
+  "done": "{count, plural, one {{count} línea importada} other {{count} líneas importadas}}",
+  "toCorrect": "{count, plural, one {{count} línea por corregir} other {{count} líneas por corregir}}",
+  "toImport": "{count, plural, one {{count} línea por importar} other {{count} líneas por importar}}",
+  "known": "{count, plural, one {{count} ya guardada} other {{count} ya guardadas}}",
+  "correctFirst": "No se guarda nada mientras quede algún error. Corrige estas líneas en tu archivo y vuelve a elegirlo.",
+  "checkFirst": "Todavía no se ha guardado nada. Revisa las observaciones y después importa.",
+  "nothingSaved": "Todavía no se ha guardado nada.",
+  "allKnown": "No hay nada que importar: tu centro ya tiene todo esto.",
+  "ignored": "Columnas no reconocidas, que no se han leído: {columns}.",
+  "confirm": "{count, plural, one {Importar {count} línea} other {Importar {count} líneas}}",
+  "running": "Importando…",
+  "perLine": "Resultado por línea",
+  "line": "Línea",
+  "result": "Resultado",
+  "remarks": "Observaciones",
+  "verdicts": {
+    "error": "Por corregir",
+    "notice": "Ten en cuenta",
+    "leftAside": "Omitida"
+  },
+  "passwords": {
+    "title": "Contraseñas provisionales",
+    "how": "No volverán a mostrarse. Cada persona recibe también un correo para elegir la suya: guarda esta lista para quienes no lo encuentren.",
+    "save": "Descargar estas contraseñas",
+    "file": "Cuentas - {list}"
+  }
+}
