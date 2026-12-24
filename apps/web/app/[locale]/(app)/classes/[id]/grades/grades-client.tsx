@@ -102,11 +102,7 @@ function SheetHeading({ sheet, canCreate, unsaved, choose }: SheetHeadingProps):
         title={t('of', whose(className))}
         description={tClasses('ofYear', { year: schoolYear })}
         actions={
-          canCreate && (
-            <Button variant="accent" onClick={() => setIsCreating(true)}>
-              {tEvaluations('new')}
-            </Button>
-          )
+          canCreate && <Button onClick={() => setIsCreating(true)}>{tEvaluations('new')}</Button>
         }
       />
       {isCreating && (

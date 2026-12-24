@@ -19,7 +19,8 @@ const LOGO_FRAME = {
 export function LoginHero() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const name = useTenantStore((s) => s.name);
+  const school = useTenantStore((s) => s.name);
+  const name = school ?? t('common.appName');
   const logoUrl = useTenantStore((s) => s.brand?.logoUrl ?? null);
 
   return (
@@ -40,13 +41,13 @@ export function LoginHero() {
           <Image
             source={{ uri: logoUrl }}
             style={LOGO_FRAME}
-            accessibilityLabel={t('auth.logo', whose(name ?? 'Klasso'))}
+            accessibilityLabel={t('auth.logo', whose(name))}
           />
         ) : null}
-        {name ? null : <KlassoMark />}
+        {school ? null : <KlassoMark />}
         <View style={{ flexShrink: 1 }}>
           <Text style={{ color: colors.white, fontSize: 25, fontFamily: fonts.displayBold }}>
-            {name ?? 'Klasso'}
+            {name}
           </Text>
           <Text
             style={{
@@ -56,7 +57,7 @@ export function LoginHero() {
               fontFamily: fonts.bodySemibold,
             }}
           >
-            {name ? t('auth.poweredBy') : t('auth.tagline')}
+            {school ? t('auth.poweredBy') : t('auth.tagline')}
           </Text>
         </View>
       </View>

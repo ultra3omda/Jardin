@@ -19,6 +19,8 @@ export interface ParentSummary {
   isActive: boolean;
   /** Left out for a teacher. */
   email?: string;
+  /** For the direction only. */
+  phone?: string | null;
 }
 
 export interface StudentSummary {

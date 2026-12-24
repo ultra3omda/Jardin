@@ -19,5 +19,8 @@
   "unlinked": "Le lien avec {name} est retiré.",
   "childToLink": "Enfant à lier",
   "relationToChild": "Lien avec l'enfant",
-  "linkChild": "Lier cet enfant"
+  "linkChild": "Lier cet enfant",
+  "withoutEmail": "Sans adresse e-mail ({count})",
+  "withoutEmailText": "Rien de ce que Klasso envoie ne leur parvient. Donnez-leur une adresse : ils recevront un message pour ouvrir leur compte.",
+  "allHaveEmail": "Tous les parents ont une adresse e-mail."
 }

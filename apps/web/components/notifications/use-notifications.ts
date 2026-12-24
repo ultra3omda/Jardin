@@ -30,6 +30,7 @@ export function useUnreadNotifications(): number {
     queryFn: () => countUnreadNotifications(token as string),
     enabled: Boolean(token),
     refetchInterval: REFRESH_MS,
+    meta: { isBackground: true },
   });
   return data;
 }

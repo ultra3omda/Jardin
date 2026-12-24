@@ -23,6 +23,7 @@ import {
   deleteInfirmaryVisit,
   type InfirmaryVisit,
   type InfirmaryOutcome,
+  type SavedInfirmaryVisit,
 } from '@/lib/api/health';
 import { useSchoolClock, type SchoolClock } from '@/lib/api/school-clock';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -69,16 +70,24 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: VISITS_KEY });
   const errorMessage = useErrorMessage();
 
+  /** The family of a pupil sent home has to know, by telephone if Klasso reaches none of them. */
+  const sayItIsSaved = ({ studentName, reachedParents }: SavedInfirmaryVisit) => {
+    toast.success(
+      reachedParents ? t('visitSavedAndTold', { count: reachedParents }) : t('visitSaved'),
+    );
+    if (reachedParents === 0) toast.error(t('nobodyTold', whose(studentName)), 'family');
+  };
+
   const createMut = useMutation({
     mutationFn: (values: InfirmaryVisitValues) =>
       createInfirmaryVisit(requireToken(accessToken), {
         ...values,
         visitedAt: clock.toInstant(values.visitedAt),
       }),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       invalidate();
       setCreateOpen(false);
-      toast.success(t('visitSaved'));
+      sayItIsSaved(saved);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -97,10 +106,10 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
           changedFields(toFormValues(visit, clock), values),
         ),
       ),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       invalidate();
       setEditing(null);
-      toast.success(t('visitSaved'));
+      sayItIsSaved(saved);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });

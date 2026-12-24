@@ -19,5 +19,8 @@
   "unlinked": "The link with {name} has been removed.",
   "childToLink": "Child to link",
   "relationToChild": "Relationship to the child",
-  "linkChild": "Link this child"
+  "linkChild": "Link this child",
+  "withoutEmail": "No email address ({count})",
+  "withoutEmailText": "Nothing Klasso sends reaches them. Give them an address: they will receive a message to open their account.",
+  "allHaveEmail": "Every parent has an email address."
 }

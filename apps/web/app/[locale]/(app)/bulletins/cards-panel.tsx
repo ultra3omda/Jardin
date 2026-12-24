@@ -61,7 +61,6 @@ function Cards({ cards, isWholeClass }: CardsProps): JSX.Element {
         <div className="flex flex-wrap gap-2">
           {canIssue && (
             <Button
-              variant="accent"
               disabled={missingCount === 0}
               onClick={() => actions.ask(ofMissing(missingCount))}
             >

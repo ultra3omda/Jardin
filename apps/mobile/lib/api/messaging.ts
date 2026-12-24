@@ -2,6 +2,7 @@ import { whose } from '@ecole-saas/shared';
 import {
   useInfiniteQuery,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -161,21 +162,30 @@ export function useMessages(conversationId: string, isOpen: boolean) {
   });
 }
 
-/** Send a message to an existing conversation. */
-export function useSendMessage(conversationId: string) {
+/**
+ * Send a message to an existing conversation. `onSent` is told even when the person has left the
+ * conversation before the answer; back there, they find it on its way or refused, not to be sent
+ * a second time.
+ */
+export function useSendMessage(conversationId: string, onSent: (body: string) => void) {
   const qc = useQueryClient();
-  return useMutation({
+  const mutationKey = [...MESSAGING_KEYS.messages(conversationId), 'send'];
+  const last = useMutationState({ filters: { mutationKey } }).at(-1);
+  const { mutate } = useMutation({
+    mutationKey,
     mutationFn: (body: string) =>
       fetchApi<Message>('/api/messaging/messages', {
         method: 'POST',
         body: JSON.stringify({ conversationId, body }),
       }),
-    onSuccess: () => {
+    onSuccess: async (_, body) => {
       void qc.invalidateQueries({ queryKey: MESSAGING_KEYS.conversations() });
       // Awaited: the message is on screen when the sending ends.
-      return qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
+      await qc.invalidateQueries({ queryKey: MESSAGING_KEYS.messages(conversationId) });
+      onSent(body);
     },
   });
+  return { send: mutate, isSending: last?.status === 'pending', error: last?.error ?? null };
 }
 
 /** Open (or get) a 1:1 conversation with a recipient. */

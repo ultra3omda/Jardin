@@ -77,5 +77,7 @@
   "removeRecordQuestion": "¿Eliminar la ficha de {name}?",
   "recordLost": "Sus alergias, tratamientos y contactos de emergencia dejarán de ser visibles para la enfermería y para el comedor. Habrá que volver a escribirlos.",
   "recordRemoved": "Ficha eliminada.",
-  "emergency": "Emergencia"
+  "emergency": "Emergencia",
+  "visitSavedAndTold": "{count, plural, one {Visita guardada. Se envía un mensaje a un familiar.} other {Visita guardada. Se envía un mensaje a {count} familiares.}}",
+  "nobodyTold": "Ningún familiar de {name} recibe mensajes de Klasso. Llama a la familia."
 }

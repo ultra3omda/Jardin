@@ -152,6 +152,29 @@ describe('What people are told (e2e)', () => {
     });
   });
 
+  describe('and how many of them it gets to', () => {
+    it('counts whoever has a phone with Klasso, or a mail at an address that exists', async () => {
+      const invented = () => `parent-${createId()}@import.invalid`;
+      const people = [
+        { expoPushToken: phoneToken(), email: invented() },
+        { expoPushToken: null },
+        { expoPushToken: null, email: invented() },
+        { pushEnabled: false, emailNotificationsEnabled: false },
+        { deletedAt: new Date() },
+      ];
+      const parents = await Promise.all(
+        people.map((state) => harness.accounts.createAccount(school.id, UserRole.PARENT, state)),
+      );
+
+      const reached = await fanout.countReachable(
+        school.id,
+        parents.map(({ id }) => id),
+      );
+
+      expect(reached).toBe(2);
+    });
+  });
+
   describe('and where it leads', () => {
     it('is the same place in the list, the mail and the push', async () => {
       const parent = await parentOf();

@@ -11,7 +11,11 @@ export interface MaintenanceTools {
   prisma: PrismaService;
   sessions: AccountSessionsService;
   passwordLinks: PasswordLinksService;
+  /** Stands for the author in the journal: whoever runs a script is not signed in. */
+  operator: string;
 }
+
+const UNKNOWN_OPERATOR = 'maintenance';
 
 /** Nobody is signed in there: queries are not tied to a school, each has to name its own. */
 export function openMaintenance(): MaintenanceTools {
@@ -27,6 +31,8 @@ export function openMaintenance(): MaintenanceTools {
       tenantContext,
     ),
     passwordLinks: new PasswordLinksService(prisma, config),
+    // Given by the form of GitHub that starts a script, not by somebody at a terminal.
+    operator: process.env.OPERATOR?.trim() || UNKNOWN_OPERATOR,
   };
 }
 

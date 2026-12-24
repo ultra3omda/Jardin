@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 
 import { DemoBanner } from '@/components/app-shell/demo-banner';
 import { LeaveQuestion } from '@/components/app-shell/leave-question';
+import { OutOfDateNotice } from '@/components/app-shell/out-of-date-notice';
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
 import { PageOfSchool } from '@/components/app-shell/page-of-school';
@@ -117,10 +118,16 @@ function AppShell({ children }: { children: ReactNode }) {
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* As tall as its content, or as the screen for a page that fills it (`data-fills-screen`). */}
+        <div className="flex min-w-0 flex-1 flex-col has-[[data-fills-screen]]:h-dvh">
           <DemoBanner />
           <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
-          <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
+          <OutOfDateNotice />
+          <main
+            id={CONTENT_ID}
+            tabIndex={-1}
+            className="flex-1 px-4 pb-6 outline-none has-[[data-fills-screen]]:min-h-0 sm:px-6"
+          >
             <PageOfSchool>{children}</PageOfSchool>
           </main>
         </div>

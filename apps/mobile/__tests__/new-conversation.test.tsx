@@ -6,6 +6,7 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import NewConversationScreen from '@/app/(app)/messages/new';
 import { endSession, openSession } from '@/lib/auth/session';
+import { navigation } from '@/lib/test-utils/exits';
 import { router } from '@/lib/test-utils/expo-router-mock';
 import { installFakeApi, json } from '@/lib/test-utils/fake-api';
 import { WithQueries } from '@/lib/test-utils/queries';
@@ -75,6 +76,39 @@ it('finds a parent by the name of the child, and opens the conversation', async 
   expect(router.replace).toHaveBeenCalledWith({
     pathname: '/(app)/messages/[id]',
     params: { id: 'c9', name: 'Nadia Ben Ali' },
+  });
+});
+
+describe('somebody who does not wait for the answer', () => {
+  let arrive: (answer: Response) => void;
+  const answer = () => json(201, { id: 'c9', participants: [], unreadCount: 0 });
+
+  async function choose() {
+    installFakeApi({
+      [CONTACTS]: () => pageOf([NADIA]),
+      [OPEN]: () => new Promise<Response>((resolve) => (arrive = resolve)),
+    });
+    const screen = await openScreen();
+    await screen.press('Écrire à Nadia Ben Ali, Parent de Lina Ben Ali, Élyes Ben Ali');
+    return screen;
+  }
+
+  it('stays on the page they went back to', async () => {
+    const screen = await choose();
+    screen.unmount();
+    arrive(answer());
+    await screen.settle();
+
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('stays in the other tab they opened', async () => {
+    const screen = await choose();
+    jest.mocked(navigation.isFocused).mockReturnValueOnce(false);
+    arrive(answer());
+    await screen.settle();
+
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 

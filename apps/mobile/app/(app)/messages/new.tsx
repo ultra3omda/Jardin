@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
@@ -6,14 +5,9 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { colors, radius } from '@klasso/ui-mobile';
 import { Refusal } from '@/components/ui/refusal';
 import { SearchableList } from '@/components/ui/searchable-list';
-import {
-  describeContact,
-  fullNameOf,
-  openConversation,
-  useContacts,
-  type Contact,
-} from '@/lib/api/messaging';
+import { describeContact, fullNameOf, useContacts, type Contact } from '@/lib/api/messaging';
 import { listOf } from '@/lib/i18n/punctuation';
+import { useOpenConversation } from '@/lib/messaging/use-open-conversation';
 
 /**
  * Chooses whom to write to, then opens the conversation. The school says who may
@@ -22,20 +16,23 @@ import { listOf } from '@/lib/i18n/punctuation';
 export default function NewConversationScreen() {
   const { t } = useTranslation();
   const contacts = useContacts();
-  const open = useMutation({
-    mutationFn: ({ userId }: Contact) => openConversation(userId),
-    onSuccess: ({ id }, contact) =>
+  const { open, opening, error } = useOpenConversation();
+
+  function writeTo(contact: Contact) {
+    if (opening) return;
+    open(contact.userId, ({ id }) =>
       router.replace({
         pathname: '/(app)/messages/[id]',
         params: { id, name: fullNameOf(contact) },
       }),
-  });
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      {open.error ? (
+      {error ? (
         <View style={{ paddingHorizontal: 16 }}>
-          <Refusal error={open.error} />
+          <Refusal error={error} />
         </View>
       ) : null}
       <SearchableList
@@ -51,10 +48,8 @@ export default function NewConversationScreen() {
         renderItem={(contact) => (
           <ContactRow
             contact={contact}
-            isOpening={open.isPending && open.variables.id === contact.id}
-            onPress={() => {
-              if (!open.isPending) open.mutate(contact);
-            }}
+            isOpening={opening === contact.userId}
+            onPress={() => writeTo(contact)}
           />
         )}
       />

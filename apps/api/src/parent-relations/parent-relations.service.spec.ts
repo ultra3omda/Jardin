@@ -32,6 +32,12 @@ const teacher: AuthenticatedUser = {
   tenantId: 't1',
   role: UserRole.TEACHER,
 };
+const staff: AuthenticatedUser = {
+  id: 'u_staff',
+  email: 'staff@demo.tn',
+  tenantId: 't1',
+  role: UserRole.STAFF,
+};
 
 const link = {
   id: 'rel_1',
@@ -180,8 +186,14 @@ describe('ParentRelationsService', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('gives the address of a parent to the direction, not to a teacher', async () => {
-      const mother = { id: 'p_x', email: 'mother@demo.tn', firstName: 'Lina', lastName: 'Ben Ali' };
+    it('gives the address and the number of a parent to the direction, not to a teacher', async () => {
+      const mother = {
+        id: 'p_x',
+        email: 'mother@demo.tn',
+        phone: '20 123 456',
+        firstName: 'Lina',
+        lastName: 'Ben Ali',
+      };
       prisma.parentStudent.findMany.mockResolvedValue([
         { ...link, parent: { ...mother, deletedAt: null } },
       ]);
@@ -190,7 +202,11 @@ describe('ParentRelationsService', () => {
       const forDirection = await service.list({ studentId: 's_y' }, schoolAdmin);
       const forTeacher = await service.list({ studentId: 's_y' }, teacher);
 
+      const forStaff = await service.list({ studentId: 's_y' }, staff);
+
+      const { phone: _onlyForTheDirection, ...withoutNumber } = mother;
       expect(forDirection.items[0]?.parent).toEqual({ ...mother, isActive: true });
+      expect(forStaff.items[0]?.parent).toEqual({ ...withoutNumber, isActive: true });
       expect(forTeacher.items[0]?.parent).toEqual({
         id: 'p_x',
         firstName: 'Lina',

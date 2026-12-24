@@ -11,26 +11,39 @@ import { Link } from '@/i18n/routing';
 import { useMyGrades } from '@/lib/api/evaluations';
 import { getMyChildrenAttendance } from '@/lib/api/my-children';
 import type { MyChild } from '@/lib/api/students';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
-import { useIsKindergarten } from '@/lib/school/use-is-kindergarten';
 
 const LATEST_DAYS = 10;
 
-export function OverviewPanel() {
+/** What else the school tells of the child: a nursery writes their days, a primary school marks them. */
+function usePagesOfChild() {
   const t = useTranslations('children');
+  const tJournal = useTranslations('journal');
+  const tActivities = useTranslations('activities');
   const tReportCards = useTranslations('reportCards');
-  const isKindergarten = useIsKindergarten();
-  const reportCards = {
-    href: '/bulletins',
-    title: tReportCards('title'),
-    text: t('reportCardsText'),
-  };
-  const payments = { href: '/payments', title: t('payments'), text: t('paymentsText') };
+  const school = useAuthStore((s) => s.tenant?.type);
+  const inNursery = [
+    { href: '/journal', title: tJournal('title'), text: t('journalText') },
+    { href: '/activities', title: tActivities('title'), text: t('activitiesText') },
+  ];
+  const inPrimary = [
+    { href: '/bulletins', title: tReportCards('title'), text: t('reportCardsText') },
+  ];
+  return [
+    ...(school === 'PRIMARY_SCHOOL' ? [] : inNursery),
+    ...(school === 'KINDERGARTEN' ? [] : inPrimary),
+    { href: '/payments', title: t('payments'), text: t('paymentsText') },
+  ];
+}
+
+export function OverviewPanel() {
+  const pages = usePagesOfChild();
 
   return (
     <section className="grid gap-4 sm:grid-cols-2">
-      {(isKindergarten ? [payments] : [reportCards, payments]).map(({ href, title, text }) => (
+      {pages.map(({ href, title, text }) => (
         <Link
           key={href}
           href={href}

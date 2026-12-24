@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
 import type { Prisma } from '@prisma/client';
 import { createElement } from 'react';
-import { brandOf } from '@ecole-saas/shared';
+import { brandOf, isUndeliverableEmail } from '@ecole-saas/shared';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { ResendService, type SendResult } from '../../common/email/resend.service';
@@ -137,6 +137,11 @@ export class NoticeDeliveryService {
     return isFirstTime;
   }
 
+  /** How many of them a notice gets to: the others only read it if they open Klasso. */
+  async countReachable(tenantId: string, userIds: readonly string[]): Promise<number> {
+    return (await this.openAccounts(tenantId, userIds)).filter(isWithinReach).length;
+  }
+
   /** `write` puts the notice in their list, and says whether they still have to be reached. */
   private async tellOpenAccount(
     tenantId: string,
@@ -248,6 +253,10 @@ export class NoticeDeliveryService {
 
 const textFor = ({ locale, school }: Reader, notice: Notice): NoticeText =>
   noticeText(notice, { locale, timeZone: school.timezone });
+
+const isWithinReach = (reader: Reader): boolean =>
+  (reader.pushEnabled && !!reader.expoPushToken) ||
+  (reader.emailNotificationsEnabled && !isUndeliverableEmail(reader.email));
 
 function rowFor(reader: Reader, notice: Notice): Prisma.NotificationCreateManyInput {
   const { title, body } = textFor(reader, notice);

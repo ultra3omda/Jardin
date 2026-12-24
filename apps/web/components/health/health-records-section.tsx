@@ -10,6 +10,7 @@ import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useToast } from '@/lib/ui/use-toast';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { Button } from '@/components/ui/button';
+import { PhoneLink } from '@/components/ui/phone-link';
 import { CrudModal } from '@/components/crud/crud-modal';
 import { DeleteDialog } from '@/components/crud/delete-dialog';
 import { SearchableList } from '@/components/crud/searchable-list';
@@ -140,15 +141,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
                     {tCommon('label', { label: t('emergency') })}
                   </span>{' '}
                   {r.emergencyContactName}{' '}
-                  {r.emergencyContactPhone && (
-                    <a
-                      href={`tel:${r.emergencyContactPhone.replace(/\s/g, '')}`}
-                      dir="ltr"
-                      className="whitespace-nowrap font-medium text-navy-900 underline underline-offset-4"
-                    >
-                      {r.emergencyContactPhone}
-                    </a>
-                  )}
+                  {r.emergencyContactPhone && <PhoneLink number={r.emergencyContactPhone} />}
                 </p>
               )}
               {canManage && (

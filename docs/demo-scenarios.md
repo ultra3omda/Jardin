@@ -36,6 +36,8 @@ bulletins, ni discipline. Ses enfants ont de 3 à 5 ans et son emploi du temps s
 - **L'argent** : les impayés, un acompte versé en espèces, la caisse encore ouverte et une clôture où il
   manque 1,500 DT, expliquée.
 - **L'année** : les bulletins, le calendrier, les menus, les fiches de paie des deux derniers mois.
+- **Une famille sans adresse e-mail** : Saoussen Dridi. « Annonces » et « Parents » la signalent, et
+  l'infirmerie demande de l'appeler quand on y enregistre le départ de son fils Aymen.
 
 ### Enseignant : Sami Hadj
 
@@ -70,6 +72,8 @@ transport. Les réservations du prochain jour d'école sont déjà là.
   rendez-vous demandé.
 - **À répondre aujourd'hui** : le congé demandé par Leila Marzouki et le rendez-vous demandé par Fatma
   Zouari.
+- **Une famille sans adresse e-mail** : Dalila Nasri, la mère de Farah, comme Saoussen Dridi à l'école
+  primaire.
 - Les impayés, la caisse, l'équipe et les menus, comme à l'école primaire.
 
 ### Animateur : Leila Marzouki

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,6 +75,22 @@ describe('Starting a conversation', () => {
     });
     const searches = sent.filter(({ path }) => path === CONTACTS).map(({ query }) => query);
     expect(searches.map((query) => query.get('search'))).toEqual([null, 'lina ben']);
+  });
+
+  it('stays on the page when the window was closed before the answer', async () => {
+    let arrive: (conversation: unknown) => void = () => undefined;
+    schoolWith([conversationWith()], {
+      [`POST ${CONVERSATIONS}`]: () => new Promise((resolve) => (arrive = resolve)),
+    });
+    renderScreen(<MessagesPage />);
+    const user = userEvent.setup();
+    await choose(user, 'lina ben', 'Nadia Ben Ali Parent de Lina Ben Ali, Élyes Ben Ali');
+    await user.click(screen.getByRole('button', { name: 'Écrire' }));
+
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+    await act(async () => arrive(conversationWith({}, { id: 'c9' })));
+
+    expect(useRouter().push).not.toHaveBeenCalled();
   });
 
   it('offers people before anything is typed', async () => {
