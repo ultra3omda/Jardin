@@ -87,8 +87,8 @@ export const ar: NoticeCatalogue = {
     };
   },
   discipline: ({ student, severity }) => ({
-    title: `حادثة انضباطية: ${student}`,
-    body: `سُجّلت حادثة انضباطية (${SEVERITY[severity]}) تخص ${student}.`,
+    title: `حادثة سلوك: ${student}`,
+    body: `سُجّلت حادثة سلوك (${SEVERITY[severity]}) تخص ${student}.`,
     action: 'الاطلاع على التفاصيل',
     discreet: {
       title: `رسالة من المؤسسة بخصوص ${student}`,
