@@ -105,8 +105,12 @@ async function linesIn(document: React.ReactElement): Promise<string[]> {
 const invoiceLines = (data: Partial<InvoiceOnPaper> = {}, printed = PRINTED) =>
   linesIn(buildInvoiceDocument(primitives, toInvoicePage(invoice(data), printed)));
 
-const receiptLines = (payments: InvoiceOnPaper['payments'], paymentId: string) => {
-  const row = invoice({ payments });
+const receiptLines = (
+  payments: InvoiceOnPaper['payments'],
+  paymentId: string,
+  data: Partial<InvoiceOnPaper> = {},
+) => {
+  const row = invoice({ ...data, payments });
   const paid = payments.find(({ id }) => id === paymentId)!;
   return linesIn(buildReceiptDocument(primitives, toReceiptPage(row, paid, PRINTED)));
 };
@@ -254,6 +258,24 @@ describe('the receipt of a payment', () => {
 
     expect(await receiptLines([second, first], 'p1')).toContain('1 250,500 TND');
     expect(await receiptLines([second, first], 'p2')).toContain('250,500 TND');
+  });
+
+  it('takes payments of the past, whose moment is not known, in the order of their days', async () => {
+    const past = [
+      payment('p3', 50, '2026-10-06T11:00:00Z'),
+      payment('p2', 200, '2026-10-06T11:00:00Z'),
+      payment('p1', 1000, '2026-10-05T11:00:00Z'),
+    ];
+
+    expect(await receiptLines(past, 'p1')).toContain('450,500 TND');
+    expect(await receiptLines(past, 'p2')).toContain('250,500 TND');
+    expect(await receiptLines(past, 'p3')).toContain('200,500 TND');
+  });
+
+  it('asks for nothing when the invoice was cancelled since', async () => {
+    const lines = await receiptLines([first], 'p1', { status: InvoiceStatus.CANCELLED });
+    expect(lines).toContain('Cette facture a été annulée depuis.');
+    expect(lines).not.toContain('Reste à payer après ce paiement');
   });
 
   it('gives the reference of a transfer', async () => {

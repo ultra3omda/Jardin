@@ -30,6 +30,39 @@ describe('Starting to pay the subscription (e2e)', () => {
     vi.unstubAllEnvs();
     await harness?.stop();
     await closePlans(harness, { monthly, yearly });
+    await harness.prisma.subscriptionPlan.deleteMany({ where: { id: { in: added } } });
+  });
+
+  const added: string[] = [];
+  const addPlan = async (data: { price: number; active?: boolean }): Promise<SubscriptionPlan> => {
+    const id = createId();
+    added.push(id);
+    return harness.prisma.subscriptionPlan.create({
+      data: { id, code: `plan-${id}`, name: 'Standard', ...data },
+    });
+  };
+
+  it('starts from the plans that are open, the cheapest first', async () => {
+    const closed = await addPlan({ price: 1, active: false });
+
+    const { body } = await harness.as(payer.director).get('/api/payments/plans').expect(200);
+
+    const known = [closed, monthly, yearly].map(({ code }) => code);
+    const plan = { name: 'Standard', currency: 'TND', maxStudents: null };
+    expect(body.filter(({ code }: SubscriptionPlan) => known.includes(code))).toEqual([
+      { ...plan, code: monthly.code, interval: 'MONTHLY', price: 6 },
+      { ...plan, code: yearly.code, interval: 'YEARLY', price: 60.5 },
+    ]);
+  });
+
+  it('does not ask the bank for a plan that has no price', async () => {
+    const asked = vi.spyOn(payer.bank, 'createPayment');
+
+    const refused = await payer.checkout(await addPlan({ price: 0 })).expect(400);
+
+    expect(refused.body.code).toBe('INVALID_AMOUNT');
+    expect(asked).not.toHaveBeenCalled();
+    expect(await payer.subscriptions()).toEqual([]);
   });
 
   it('counts the pupils of today, not those who left', async () => {

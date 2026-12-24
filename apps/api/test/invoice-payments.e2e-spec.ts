@@ -263,6 +263,17 @@ describe('Payments of an invoice (e2e)', () => {
       expect(await fee()).toEqual({ status: 'DUE', installments: [{ status: 'PENDING' }] });
     });
 
+    it('takes the money off an invoice cancelled in the past, which stays cancelled', async () => {
+      const paymentId = await recorded({ amount: 900, method: 'card' });
+      const past = { status: 'CANCELLED', paidAt: null } as const;
+      await harness.prisma.invoice.update({ where: { id: invoice.id }, data: past });
+
+      const { body } = await undo(paymentId).expect(200);
+
+      expect(body).toMatchObject({ ...past, paidAmount: 0, balance: 0, payments: [] });
+      expect(await stored()).toMatchObject({ ...past, payments: [] });
+    });
+
     it('happens once, whatever the number of clicks', async () => {
       const paymentId = await recorded({ amount: 300, method: 'card' });
 
