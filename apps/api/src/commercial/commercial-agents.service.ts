@@ -108,7 +108,10 @@ export class CommercialAgentsService {
         accountId: holder.id,
       });
     }
-    throw new ConflictException({ code: 'EMAIL_TAKEN', message: 'Cet email est déjà utilisé.' });
+    throw new ConflictException({
+      code: 'EMAIL_TAKEN',
+      message: 'Cette adresse e-mail est déjà utilisée.',
+    });
   }
 
   private trace(

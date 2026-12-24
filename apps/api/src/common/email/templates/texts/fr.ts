@@ -6,12 +6,12 @@ export const fr: AccountMailTexts = {
   greeting: (firstName) => (firstName ? `Bonjour ${firstName},` : 'Bonjour,'),
   copyLink: 'Le bouton ne répond pas ? Copiez ce lien dans votre navigateur :',
   footer: (sender) =>
-    `Cet email a été envoyé automatiquement par ${sender}. Si vous n'êtes pas à l'origine de cette demande, vous pouvez l'ignorer.`,
+    `Cet e-mail a été envoyé automatiquement par ${sender}. Si vous n'êtes pas à l'origine de cette demande, vous pouvez l'ignorer.`,
   verification: (sender) => ({
-    subject: `Confirmez votre adresse email — ${sender}`,
-    preview: `Confirmez votre adresse email pour activer votre compte ${sender}`,
+    subject: `Confirmez votre adresse e-mail — ${sender}`,
+    preview: `Confirmez votre adresse e-mail pour activer votre compte ${sender}`,
     intro: `Bienvenue sur ${sender}. Pour activer votre compte et vous connecter, cliquez sur le bouton ci-dessous. Ce lien expire dans 48 heures.`,
-    button: 'Confirmer mon email',
+    button: 'Confirmer mon e-mail',
   }),
   passwordReset: (sender) => ({
     subject: `Réinitialisation de votre mot de passe — ${sender}`,
@@ -20,7 +20,7 @@ export const fr: AccountMailTexts = {
       'Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau. Ce lien expire dans 24 heures.',
     button: 'Réinitialiser mon mot de passe',
     notYou:
-      "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste valide. Toutes vos sessions ouvertes seront déconnectées au prochain changement de mot de passe.",
+      "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste valide. Toutes vos sessions ouvertes seront déconnectées au prochain changement de mot de passe.",
   }),
   welcome: (school, days) => ({
     subject: `${school} vous a ouvert un compte`,

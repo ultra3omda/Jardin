@@ -33,8 +33,8 @@ export default function AuthLayout({ children, params: { locale } }: AuthLayoutP
             <div className="w-full max-w-md">{children}</div>
           </main>
         </div>
-        <CookieConsent />
       </div>
+      <CookieConsent />
     </PageTexts>
   );
 }

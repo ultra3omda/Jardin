@@ -229,7 +229,7 @@ describe('a mark that is typed', () => {
 
   it.each([
     [403, 'NOT_ASSIGNED_TO_CLASS', "Vous n'êtes pas affecté à cette classe."],
-    [429, 'ThrottlerException', 'Trop de tentatives.'],
+    [429, 'ThrottlerException', 'Trop de demandes en peu de temps.'],
   ])('keeps its %i next to the pupil while the others are saved', async (status, code, reason) => {
     let isRefused = true;
     const { sent } = fakeGradebook(

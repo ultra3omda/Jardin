@@ -34,7 +34,7 @@ describe('errorMessage', () => {
 
   it('gives codes with the same meaning the same sentence', async () => {
     const [taken, alreadyUsed] = await Promise.all([
-      failure(409, { code: 'EMAIL_TAKEN', message: 'Cet email est déjà utilisé.' }),
+      failure(409, { code: 'EMAIL_TAKEN', message: 'Cette adresse e-mail est déjà utilisée.' }),
       failure(409, { code: 'EMAIL_ALREADY_USED' }),
     ]);
 

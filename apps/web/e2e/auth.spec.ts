@@ -48,6 +48,17 @@ test.describe('Auth UI smoke', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test('the cookie notice leaves the end of the page free on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/login');
+    await expect(page.getByRole('region', { name: 'Cookies' })).toBeInViewport();
+
+    // The last button of the page: a real press, which nothing in front of it may catch.
+    await page.getByRole('button', { name: 'Personnel' }).click({ trial: true });
+
+    await expect(page.getByRole('region', { name: 'Cookies' })).toBeInViewport();
+  });
+
   test('protected /dashboard redirects to /login when no session', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login/);

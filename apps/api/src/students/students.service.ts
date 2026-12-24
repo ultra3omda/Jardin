@@ -77,7 +77,7 @@ export class StudentsService {
       throw new BadRequestException({
         code: 'PARENT_ACCOUNT_NOT_FOUND',
         message:
-          "Aucun compte parent pour cet email. Créez d'abord le compte parent, puis réessayez.",
+          "Aucun compte parent pour cette adresse e-mail. Créez d'abord le compte parent, puis réessayez.",
       });
     }
 

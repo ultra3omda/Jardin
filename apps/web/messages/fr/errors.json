@@ -8,7 +8,7 @@
     "404": "Cet élément est introuvable. Il a peut-être été supprimé.",
     "409": "Cette action entre en conflit avec des données existantes. Actualisez la page, puis réessayez.",
     "413": "Ce fichier est trop volumineux.",
-    "429": "Trop de tentatives. Patientez une minute, puis réessayez.",
+    "429": "Trop de demandes en peu de temps. Patientez un moment, puis réessayez.",
     "unavailable": "Le service est momentanément indisponible. Réessayez dans quelques instants."
   },
   "notice": {

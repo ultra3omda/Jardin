@@ -8,7 +8,7 @@
     "404": "This item cannot be found. It may have been deleted.",
     "409": "This action conflicts with existing data. Refresh the page, then try again.",
     "413": "This file is too large.",
-    "429": "Too many attempts. Wait a minute, then try again.",
+    "429": "Too many requests in a short time. Wait a while, then try again.",
     "unavailable": "The service is temporarily unavailable. Try again in a few moments."
   },
   "notice": {

@@ -68,7 +68,7 @@ export function EmailLayout({
           <Text style={footerStyle}>
             {footer ?? (
               <>
-                Cet email a été envoyé automatiquement par {name}. Si vous n&apos;êtes
+                Cet e-mail a été envoyé automatiquement par {name}. Si vous n&apos;êtes
                 pas à l&apos;origine de cette demande, vous pouvez l&apos;ignorer.
               </>
             )}
