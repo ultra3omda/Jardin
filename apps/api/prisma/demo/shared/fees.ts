@@ -9,7 +9,7 @@ import {
 
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
 import { deriveAssignmentStatus } from '../../../src/billing/fees/fee-installment.util';
-import { addDays, addMonths, instantAt, lastDueDay, weekdayOf } from '../demo-clock';
+import { addDays, addMonths, instantAt, lastDueDay, openDay } from '../demo-clock';
 import { pupilNamed, type DemoPupil, type DemoSchool } from '../demo-school';
 import { draw } from '../draw';
 import type { RowOf, SchoolRows } from '../school-rows';
@@ -34,7 +34,6 @@ export interface FeePlan {
 const INSTALMENTS = 3;
 const LAST_DUE = 2;
 
-const SUNDAY = 7;
 const BILLED_AT = '09:00';
 const PAID_AT = '09:30';
 const MOST_DAYS_IN_ADVANCE = 6;
@@ -153,7 +152,7 @@ function settlementOf(
     amount,
     method: isCheque ? 'cheque' : 'bank_transfer',
     reference: `${isCheque ? 'Chèque' : 'Virement'} ${draw(`${about} number`, 1000, 9999)}`,
-    paidAt: instantAt(weekdayOf(day) === SUNDAY ? addDays(day, -1) : day, PAID_AT),
+    paidAt: instantAt(openDay(day, -1), PAID_AT),
   };
 }
 

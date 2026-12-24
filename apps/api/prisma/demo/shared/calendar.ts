@@ -39,8 +39,8 @@ export function calendarRows(school: DemoSchool, events: EventPlan[]): SchoolRow
 }
 
 /**
- * The days off of the year. The demo has lessons whatever the day, so those that
- * fall in the weeks it tells about are left out.
+ * The days off of the year. Whoever opens the demo finds a school at work: a holiday
+ * that falls today, or a vacation in the weeks it tells about, is left out.
  */
 function closedDays({ clock }: DemoSchool): EventPlan[] {
   const [first, last] = clock.schoolYear.split('-');
@@ -61,8 +61,8 @@ function closedDays({ clock }: DemoSchool): EventPlan[] {
     vacation('spring', 'Vacances de printemps', `${last}-03-15`, `${last}-03-28`),
     vacation('summer', 'Vacances d’été', `${last}-07-01`, `${last}-08-31`),
   ];
-  const lived = { from: clock.pastDays.at(-1) ?? clock.today, to: clock.nextDays.at(-1) ?? '' };
+  const lived = [...clock.pastDays, clock.today, ...clock.nextDays, ...clock.mealDays];
   return [...holidays, ...vacations].filter(
-    ({ from, to = from }) => to < lived.from || from > lived.to,
+    ({ from, to = from }) => !lived.some((day) => from <= day && day <= to),
   );
 }

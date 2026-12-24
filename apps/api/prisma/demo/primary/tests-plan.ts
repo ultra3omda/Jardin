@@ -104,7 +104,10 @@ function pastTests(
   return begun.flatMap((term, t) => {
     const { from, to } = testDays(term, clock);
     const step = (Date.parse(to) - Date.parse(from)) / DAY_MS / perTerm;
-    return Array.from({ length: perTerm }, (_, i) => {
+    const wanted = Array.from({ length: perTerm }, (_, i) =>
+      addDays(from, Math.round((i + shift) * step)),
+    );
+    return onLessonDays(wanted, subject.key, group).map((date, i) => {
       const title = titles[t * perTerm + i];
       return {
         id: school.rowId('eval', group.key, subject.key, t * perTerm + i + 1),
@@ -112,7 +115,7 @@ function pastTests(
         subject,
         term,
         title,
-        date: lessonDayBefore(addDays(from, Math.round((i + shift) * step)), subject.key, group),
+        date,
         maxScore: SHORT_TESTS.has(title) ? OUT_OF_TEN : OUT_OF_TWENTY,
         marks: 'all' as const,
       };
@@ -121,6 +124,14 @@ function pastTests(
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A lesson of the subject for each of these days, in their order: never two tests in the same. */
+function onLessonDays(wanted: string[], key: SubjectKey, group: DemoClass): string[] {
+  return wanted.reduceRight<string[]>((later, day) => {
+    const latest = later.length > 0 ? addDays(later[0], -1) : day;
+    return [lessonDayBefore(day < latest ? day : latest, key, group), ...later];
+  }, []);
+}
 
 /** The days of a term on which a test can already have been given. */
 function testDays(

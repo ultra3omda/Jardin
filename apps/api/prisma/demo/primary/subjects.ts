@@ -1,5 +1,5 @@
 /** What is taught in the primary school, by whom, and in which week. */
-import { addDays, weekdayOf } from '../demo-clock';
+import { addDays, isSchoolDay, weekdayOf } from '../demo-clock';
 import type { DemoClass, DemoLevel, DemoSchool } from '../demo-school';
 import type { RowOf, SchoolRows } from '../school-rows';
 
@@ -158,7 +158,7 @@ export function lessonDayBefore(day: string, key: SubjectKey, group: DemoClass):
 function lessonDay(day: string, key: SubjectKey, group: DemoClass, step: 1 | -1): string {
   const weekdays = weekdaysOf(key, group);
   let date = day;
-  while (!weekdays.has(weekdayOf(date))) date = addDays(date, step);
+  while (!weekdays.has(weekdayOf(date)) || !isSchoolDay(date)) date = addDays(date, step);
   return date;
 }
 

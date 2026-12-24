@@ -3,7 +3,6 @@ import type { AppointmentStatus } from '@prisma/client';
 
 import { instantAt, weekdayOf } from '../demo-clock';
 import { pupilNamed, type DemoSchool } from '../demo-school';
-import { isPublicHoliday } from '../holidays';
 import type { RowOf, SchoolRows } from '../school-rows';
 
 export interface MeetingPlan {
@@ -38,7 +37,7 @@ const ASKED_AT = '19:10';
 const ANSWERED_AT = '12:30';
 
 /** Saturday ends at noon: the team receives on the other days. */
-const isMeetingDay = (day: string): boolean => weekdayOf(day) !== SATURDAY && !isPublicHoliday(day);
+const isMeetingDay = (day: string): boolean => weekdayOf(day) !== SATURDAY;
 
 /** The next days on which the team receives, the closest first. */
 export const meetingDays = ({ clock }: DemoSchool): string[] => clock.nextDays.filter(isMeetingDay);

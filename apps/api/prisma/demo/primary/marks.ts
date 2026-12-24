@@ -1,14 +1,13 @@
 /** The terms, the tests, the marks and the report cards of the primary school. */
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
 import { buildSnapshot } from '../../../src/bulletins/bulletin-snapshot';
-import { addDays, instantAt, weekdayOf, type DemoTerm } from '../demo-clock';
+import { instantAt, openDay, type DemoTerm } from '../demo-clock';
 import type { DemoPupil, DemoSchool } from '../demo-school';
 import { draw } from '../draw';
 import type { RowOf, SchoolRows } from '../school-rows';
 import { testsOf, type PlannedTest } from './tests-plan';
 
 const SCALE = 20;
-const SUNDAY = 7;
 const MARKED_AT = '17:30';
 const CARDS_ISSUED_AT = '16:00';
 
@@ -74,7 +73,7 @@ function cardRow(
 ): RowOf<'Bulletin'> {
   const { clock } = school;
   const term = clock.terms.filter(({ isClosed }) => isClosed).at(-1);
-  const issuedOn = term ? lastSchoolDay(term.endDate) : clock.pastDays[0];
+  const issuedOn = term ? openDay(term.endDate, -1) : clock.pastDays[0];
   const about = term ?? clock.term;
   const evaluations = tests
     .filter((test) => test.group.id === classId && test.term === about && test.date < issuedOn)
@@ -102,5 +101,3 @@ function cardRow(
     generatedAt,
   };
 }
-
-const lastSchoolDay = (day: string): string => (weekdayOf(day) === SUNDAY ? addDays(day, -1) : day);

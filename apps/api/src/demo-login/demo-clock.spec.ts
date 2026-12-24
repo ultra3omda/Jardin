@@ -6,13 +6,11 @@ import {
   clockAt,
   demoNow,
   instantAt,
+  isSchoolDay,
   lastDueDay,
   monthBefore,
-  weekdayOf,
   type DemoClock,
 } from '../../prisma/demo/demo-clock';
-
-const SUNDAY = 7;
 
 const clockOn = (day: string): DemoClock => clockAt(new Date(`${day}T10:00:00.000Z`));
 
@@ -67,7 +65,7 @@ describe('The day the demo schools live in', () => {
 });
 
 describe('The school days around it', () => {
-  it('skip the Sundays', () => {
+  it('skip the Sundays, and the holidays of the whole country', () => {
     const { pastDays, nextDays } = clockOn('2026-12-23');
 
     expect(pastDays).toEqual([
@@ -75,19 +73,22 @@ describe('The school days around it', () => {
       '2026-12-21',
       '2026-12-19',
       '2026-12-18',
-      '2026-12-17',
       '2026-12-16',
       '2026-12-15',
       '2026-12-14',
       '2026-12-12',
       '2026-12-11',
+      '2026-12-10',
     ]);
-    expect(nextDays.slice(0, 5)).toEqual([
+    expect(nextDays.slice(0, 8)).toEqual([
       '2026-12-24',
       '2026-12-25',
       '2026-12-26',
       '2026-12-28',
       '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-02',
     ]);
   });
 
@@ -100,21 +101,22 @@ describe('The school days around it', () => {
 
   it('are those of this week and the next for the meals', () => {
     const twoWeeks = [
-      ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'],
-      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'],
+      ['2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11', '2027-03-12', '2027-03-13'],
+      ['2027-03-15', '2027-03-16', '2027-03-17', '2027-03-18', '2027-03-19', '2027-03-22'],
     ].flat();
 
-    expect(clockOn('2026-12-21').mealDays).toEqual(twoWeeks);
-    expect(clockOn('2026-12-23').mealDays).toEqual(twoWeeks);
-    expect(clockOn('2026-12-27').mealDays).toEqual(twoWeeks);
+    expect(clockOn('2027-03-08').mealDays).toEqual(twoWeeks);
+    expect(clockOn('2027-03-10').mealDays).toEqual(twoWeeks);
+    expect(clockOn('2027-03-14').mealDays).toEqual(twoWeeks);
   });
 
-  it('never fall on a Sunday, and a meal is planned every other day', () => {
+  it('are never missing, and a meal is planned on each day the school is open', () => {
     for (const day of EVERY_DAY) {
       const { pastDays, nextDays, mealDays } = clockOn(day);
 
-      expect([...pastDays, ...nextDays, ...mealDays].map(weekdayOf)).not.toContain(SUNDAY);
-      expect(mealDays.includes(day), day).toBe(weekdayOf(day) !== SUNDAY);
+      expect([pastDays, nextDays, mealDays].map(({ length }) => length)).toEqual([10, 12, 12]);
+      expect([...pastDays, ...nextDays, ...mealDays].filter((d) => !isSchoolDay(d))).toEqual([]);
+      expect(mealDays.includes(day), day).toBe(isSchoolDay(day));
     }
   });
 });

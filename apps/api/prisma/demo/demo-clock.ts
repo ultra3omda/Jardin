@@ -12,11 +12,12 @@ import {
   type Locale,
 } from '@ecole-saas/shared';
 
+import { isPublicHoliday } from './holidays';
+
 /** The schools are in Tunisia, and so is their clock. */
 export const DEMO_TIME_ZONE = DEFAULT_TIME_ZONE;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DAYS_IN_WEEK = 7;
 const SUNDAY = 7;
 
 /** A term always has something behind it to show, and something ahead to prepare. */
@@ -25,7 +26,8 @@ const TERM_DAYS_AHEAD = 14;
 
 const PAST_DAYS = 10;
 const NEXT_DAYS = 12;
-const WEEKS_OF_MEALS = 2;
+/** Two weeks from Monday to Saturday; a holiday among them is made up for by the day after. */
+const MEAL_DAYS = 12;
 
 /** The day of the month families pay on, as in the fee schedules of Klasso. */
 const DUE_DAY = 5;
@@ -50,7 +52,7 @@ export interface DemoClock {
   pastDays: string[];
   /** The next school days after today, the closest first. */
   nextDays: string[];
-  /** Monday to Saturday, this week and the next. */
+  /** The school days of this week and the next. */
   mealDays: string[];
 }
 
@@ -76,7 +78,7 @@ export function clockAt(now: Date): DemoClock {
     term: terms[running],
     pastDays: schoolDaysFrom(today, -1, PAST_DAYS),
     nextDays: schoolDaysFrom(today, 1, NEXT_DAYS),
-    mealDays: mealDaysAround(today),
+    mealDays: schoolDaysFrom(addDays(today, -weekdayOf(today)), 1, MEAL_DAYS),
   };
 }
 
@@ -87,6 +89,16 @@ export function addDays(day: string, count: number): string {
 /** 1 for Monday to 7 for Sunday, as in the timetables. */
 export function weekdayOf(day: string): number {
   return new Date(day).getUTCDay() || SUNDAY;
+}
+
+/** Lessons are given from Monday to Saturday, but on the holidays of the whole country. */
+export function isSchoolDay(day: string): boolean {
+  return weekdayOf(day) !== SUNDAY && !isPublicHoliday(day);
+}
+
+/** That day, or the closest one on which the school is open: before it (-1) or after it (1). */
+export function openDay(day: string, step: 1 | -1): string {
+  return isSchoolDay(day) ? day : openDay(addDays(day, step), step);
 }
 
 /** The instant at which a clock of the school shows that time (`08:15`). */
@@ -124,16 +136,9 @@ export function monthBefore(today: string, count: number): string {
 function schoolDaysFrom(today: string, step: 1 | -1, count: number): string[] {
   const days: string[] = [];
   for (let day = addDays(today, step); days.length < count; day = addDays(day, step)) {
-    if (weekdayOf(day) !== SUNDAY) days.push(day);
+    if (isSchoolDay(day)) days.push(day);
   }
   return days;
-}
-
-function mealDaysAround(today: string): string[] {
-  const monday = addDays(today, 1 - weekdayOf(today));
-  return Array.from({ length: WEEKS_OF_MEALS * DAYS_IN_WEEK }, (_, i) => addDays(monday, i)).filter(
-    (day) => weekdayOf(day) !== SUNDAY,
-  );
 }
 
 /**

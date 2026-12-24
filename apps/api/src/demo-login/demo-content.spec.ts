@@ -1,5 +1,8 @@
+import { isoDateIn } from '@ecole-saas/shared';
+import type { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
+import { DEMO_TIME_ZONE, isSchoolDay } from '../../prisma/demo/demo-clock';
 import type { RowOf } from '../../prisma/demo/school-rows';
 import { brokenLinks, demoSchoolOn, doubles, SOME_DAYS } from '../../test/support/demo-rows';
 import { DEMO_SCHOOL_SLUGS } from './demo-login.tenants';
@@ -21,6 +24,26 @@ const PRIMARY_ONLY = [
   'Subject TeacherSubject GradePeriod Evaluation Grade Bulletin',
   'Homework HomeworkSubmission DisciplineIncident',
 ].flatMap((names) => names.split(' '));
+
+/** What takes place at school, and the column that says when. */
+const LIVED: [Prisma.ModelName, string][] = [
+  ['Attendance', 'date'],
+  ['DailyLogEntry', 'date'],
+  ['CanteenMenu', 'date'],
+  ['CanteenReservation', 'date'],
+  ['Evaluation', 'date'],
+  ['Homework', 'dueDate'],
+  ['Bulletin', 'generatedAt'],
+  ['Activity', 'scheduledAt'],
+  ['Observation', 'observedAt'],
+  ['DisciplineIncident', 'occurredAt'],
+  ['InfirmaryVisit', 'visitedAt'],
+  ['SecurityIncident', 'occurredAt'],
+  ['SafetyDrill', 'conductedAt'],
+  ['VisitorLog', 'checkInAt'],
+  ['CashRegisterSession', 'openedAt'],
+  ['Payment', 'paidAt'],
+];
 
 describe.each(DEMO_SCHOOL_SLUGS)('The school %s', (slug) => {
   it('has something in every module of its kind, and nothing of the other kind', () => {
@@ -60,6 +83,22 @@ describe.each(DEMO_SCHOOL_SLUGS)('The school %s', (slug) => {
     });
 
     for (const [i, counts] of others.entries()) expect(counts, SOME_DAYS[i + 1]).toEqual(first);
+  });
+
+  it('is closed on Sundays and on the holidays of the whole country', () => {
+    for (const day of SOME_DAYS) {
+      const { rows, school } = demoSchoolOn(slug, day);
+      const lived = LIVED.flatMap(([table, column]) =>
+        ((rows[table] ?? []) as unknown as Record<string, Date>[]).map((row) => ({
+          table,
+          on: isoDateIn(DEMO_TIME_ZONE, new Date(row[column])),
+        })),
+      );
+
+      // Whoever opens the demo on such a day finds it at work all the same.
+      const surprising = lived.filter(({ on }) => on !== school.clock.today && !isSchoolDay(on));
+      expect(surprising, day).toEqual([]);
+    }
   });
 
   it('never says of something to come that it is done', () => {

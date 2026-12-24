@@ -2,7 +2,7 @@
 import { SubmissionStatus } from '@prisma/client';
 
 import { toDateColumn } from '../../../src/attendance/classroom/calendar-day';
-import { addDays, instantAt, weekdayOf } from '../demo-clock';
+import { addDays, instantAt, openDay } from '../demo-clock';
 import { classOf, type DemoClass, type DemoSchool } from '../demo-school';
 import { draw, drawFrom } from '../draw';
 import type { RowOf, SchoolRows } from '../school-rows';
@@ -135,7 +135,7 @@ function homeworkRow(
     on > 0
       ? lessonDayFrom(nextDays[on - 1], subject, group)
       : lessonDayBefore(pastDays[-on - 1], subject, group);
-  const givenDay = on > 0 ? pastDays[0] : addDays(dueDay, -GIVEN_DAYS_BEFORE);
+  const givenDay = on > 0 ? pastDays[0] : openDay(addDays(dueDay, -GIVEN_DAYS_BEFORE), -1);
   return {
     id: school.rowId('homework', key),
     classId: group.id,
@@ -154,7 +154,7 @@ function submissionRows(
   { key }: HomeworkPlan,
   dueDay: string,
 ): RowOf<'HomeworkSubmission'>[] {
-  const dayAfter = addDays(dueDay, weekdayOf(dueDay) === SATURDAY ? 2 : 1);
+  const dayAfter = openDay(addDays(dueDay, 1), 1);
   return group.pupils.map((pupil) => {
     const about = `${key} ${pupil.key}`;
     const luck = draw(about, 1, 10);
@@ -171,8 +171,6 @@ function submissionRows(
     };
   });
 }
-
-const SATURDAY = 6;
 
 function statusOf(luck: number): SubmissionStatus {
   if (luck <= ON_TIME) return SubmissionStatus.SUBMITTED;

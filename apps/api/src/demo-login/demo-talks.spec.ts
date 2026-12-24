@@ -1,7 +1,8 @@
 import { schoolYearOf } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
-import { addDays, instantAt, weekdayOf } from '../../prisma/demo/demo-clock';
+import { addDays, instantAt, isSchoolDay, weekdayOf } from '../../prisma/demo/demo-clock';
+import { isPublicHoliday } from '../../prisma/demo/holidays';
 import { demoSchoolOn, SOME_DAYS } from '../../test/support/demo-rows';
 import { DEMO_SCHOOL_SLUGS, type DemoSchoolSlug } from './demo-login.tenants';
 
@@ -213,16 +214,16 @@ describe.each(DEMO_SCHOOL_SLUGS)('The calendar of %s', (slug) => {
       const closed = of('SchoolCalendarEvent').filter(({ type }) =>
         ['VACATION', 'HOLIDAY'].includes(type),
       );
+      const holidays = closed.filter(({ type }) => type === 'HOLIDAY');
+      expect(holidays, day).toHaveLength(isPublicHoliday(day) ? 7 : 8);
       for (const { title, startDate, endDate } of closed) {
         const clash = lived.find((d) => dayOf(startDate) <= d && d <= dayOf(endDate));
         expect(clash, `${title} on ${day}`).toBeUndefined();
       }
-      expect(closed.length, day).toBeGreaterThan(0);
     }
   });
 
   it('gathers nobody on a Sunday or on a public holiday', () => {
-    const holidays = '01-01 03-20 04-09 05-01 07-25 08-13 10-15 12-17'.split(' ');
     for (const day of SOME_DAYS) {
       const { of } = demoSchoolOn(slug, day);
       const gatherings = [
@@ -233,10 +234,10 @@ describe.each(DEMO_SCHOOL_SLUGS)('The calendar of %s', (slug) => {
           .filter(({ startsAt }) => dayOf(startsAt) > day)
           .map(({ id, startsAt }) => ({ title: id, on: dayOf(startsAt) })),
       ];
-      const misplaced = gatherings.filter(
-        ({ on }) => weekdayOf(on) === 7 || holidays.includes(on.slice(5)),
-      );
-      expect(misplaced, day).toEqual([]);
+      expect(
+        gatherings.filter(({ on }) => !isSchoolDay(on)),
+        day,
+      ).toEqual([]);
     }
   });
 
@@ -244,6 +245,8 @@ describe.each(DEMO_SCHOOL_SLUGS)('The calendar of %s', (slug) => {
     const planned = SOME_DAYS.flatMap((day) => demoSchoolOn(slug, day).of('SchoolCalendarEvent'));
     const exams = planned.filter(({ type }) => type === 'EXAM');
     expect(exams.length > 0).toBe(slug === 'demo-ecole');
+    const days = exams.flatMap(({ startDate, endDate }) => [dayOf(startDate), dayOf(endDate)]);
+    expect(days.filter((day) => !isSchoolDay(day))).toEqual([]);
   });
 });
 

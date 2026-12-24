@@ -1,7 +1,7 @@
 /** Visitors at the gate, small incidents and safety drills. */
 import type { DrillType, SecurityIncidentType, SecuritySeverity } from '@prisma/client';
 
-import { addDays, instantAt } from '../demo-clock';
+import { addDays, instantAt, openDay } from '../demo-clock';
 import type { DemoSchool } from '../demo-school';
 import type { SchoolRows } from '../school-rows';
 
@@ -135,7 +135,7 @@ export function securityRows(school: DemoSchool): SchoolRows {
       id: school.rowId('drill', type),
       type,
       ...facts,
-      conductedAt: instantAt(addDays(today, -daysAgo), '10:00'),
+      conductedAt: instantAt(openDay(addDays(today, -daysAgo), -1), '10:00'),
       recordedById: staffId,
     })),
   };

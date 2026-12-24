@@ -1,5 +1,5 @@
 /** The appointments of the primary school and its year at a glance. */
-import { addDays, weekdayOf } from '../demo-clock';
+import { addDays, openDay, weekdayOf } from '../demo-clock';
 import type { DemoSchool } from '../demo-school';
 import { mergeRows, type SchoolRows } from '../school-rows';
 import { appointmentRows, meetingDays, type MeetingPlan } from '../shared/appointments';
@@ -103,7 +103,7 @@ const MEETINGS: MeetingPlan = {
 function testWeek({ clock }: DemoSchool): { from: string; to: string } {
   const lastWeek = addDays(clock.term.endDate, -7);
   const monday = addDays(lastWeek, 1 - weekdayOf(lastWeek));
-  return { from: monday, to: addDays(monday, 4) };
+  return { from: openDay(monday, 1), to: openDay(addDays(monday, 4), -1) };
 }
 
 function events(school: DemoSchool): EventPlan[] {
