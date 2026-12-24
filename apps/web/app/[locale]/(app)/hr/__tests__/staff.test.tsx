@@ -35,6 +35,16 @@ function school(routes: Routes = {}): SentRequest[] {
   });
 }
 
+it('says that somebody has no address, rather than show the one an import had to invent', async () => {
+  const sami = anAccount('sami', 'Sami', { role: 'STAFF', email: 'sami@ecole.invalid' });
+  school({ [`GET ${ACCOUNTS}`]: () => allOf(sami) });
+  await openStaff();
+
+  const row = within(screen.getByRole('row', { name: /Sami/ }));
+  expect(row.getByText("Pas d'adresse e-mail")).toBeInTheDocument();
+  expect(row.queryByText(/invalid/)).toBeNull();
+});
+
 async function openStaff() {
   const user = userEvent.setup();
   goTo('/fr/hr');

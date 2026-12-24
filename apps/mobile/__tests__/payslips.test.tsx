@@ -138,6 +138,19 @@ describe('a new payslip', () => {
     expect(buttonNames()).toContain('Émettre');
   });
 
+  it('does not show an address that an import had to invent', async () => {
+    const invented = { id: 'sami', firstName: 'Sami', lastName: 'Gharbi', deletedAt: null };
+    await openPayslips(null, () => ({
+      'GET /api/users/staff': () => pageOf({ ...invented, email: 'sami@school.invalid' }),
+    }));
+
+    await press('Générer une fiche de paie');
+    await press('Employé.');
+
+    expect(texts()).toEqual(expect.arrayContaining(['Sami Gharbi', "Pas d'adresse e-mail"]));
+    expect(said()).not.toContain('sami@school.invalid');
+  });
+
   it('is offered for those who left, while a notice may be paid', async () => {
     const calls = await openPayslips(null, made);
     await press('Générer une fiche de paie');

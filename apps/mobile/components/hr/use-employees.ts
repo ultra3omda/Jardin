@@ -1,7 +1,8 @@
 import type { PickerOption } from '@klasso/ui-mobile';
 import { useAccounts } from '@/lib/api/accounts';
 import type { StaffUser } from '@/lib/api/staff';
-import { currentIntlLocale } from '@/lib/i18n';
+import { emailText } from '@/lib/email-text';
+import i18n, { currentIntlLocale } from '@/lib/i18n';
 
 const nameOf = ({ firstName, lastName }: StaffUser): string => `${firstName} ${lastName}`;
 
@@ -33,5 +34,5 @@ export type Employees = ReturnType<typeof useEmployees>;
 export const employeeOption = (person: StaffUser): PickerOption => ({
   value: person.id,
   label: nameOf(person),
-  hint: person.email,
+  hint: emailText(person.email, i18n.t),
 });

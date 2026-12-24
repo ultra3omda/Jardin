@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { openFirst } from '@/components/accounts/open-first';
 import { ReopenButton } from '@/components/accounts/reopen-button';
+import { useEmailText } from '@/components/accounts/use-email-text';
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { Button } from '@/components/ui/button';
 import { listStaffAccounts, updateStaff, type StaffUser } from '@/lib/api/staff';
@@ -62,6 +63,7 @@ interface RowProps {
 function PersonRow({ person, onAsk }: RowProps) {
   const tAccounts = useTranslations('accounts');
   const tCommon = useTranslations('common');
+  const emailText = useEmailText();
   const name = `${person.firstName} ${person.lastName}`;
   const isClosed = person.deletedAt !== null;
   const actions = [
@@ -72,7 +74,7 @@ function PersonRow({ person, onAsk }: RowProps) {
     <tr className="border-b last:border-0 hover:bg-slate-50">
       <td className="px-4 py-3 font-medium">{name}</td>
       <td className="px-4 py-3 text-muted-foreground">
-        <bdi dir="ltr">{person.email}</bdi>
+        <bdi dir="ltr">{emailText(person.email)}</bdi>
       </td>
       <td className="px-4 py-3">{isClosed ? <ClosedAccountBadge /> : tAccounts('active')}</td>
       <td className="px-4 py-3">

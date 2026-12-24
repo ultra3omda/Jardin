@@ -1,5 +1,6 @@
 'use client';
 
+import { isUndeliverableEmail } from '@ecole-saas/shared';
 import { useLocale } from 'next-intl';
 
 import { listStaffAccounts, type StaffUser } from '@/lib/api/staff';
@@ -54,8 +55,10 @@ export function payableIn(period: string, former: readonly StaffUser[]): StaffUs
   return former.filter(({ deletedAt }) => deletedAt && deletedAt >= since);
 }
 
-/** The address tells two people of the same name apart. */
+/** The address tells two people of the same name apart, unless an import had to invent it. */
 export const employeeOption = (person: StaffUser): EmployeeOption => ({
   id: person.id,
-  label: `${nameOf(person)} (${person.email})`,
+  label: isUndeliverableEmail(person.email)
+    ? nameOf(person)
+    : `${nameOf(person)} (${person.email})`,
 });
