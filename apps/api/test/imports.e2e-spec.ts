@@ -123,8 +123,7 @@ describe('Imports engine (e2e)', () => {
       .get('/api/imports/teachers/template?format=csv')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(res.text).toContain('Prénom');
-    expect(res.text).toContain('Email');
+    expect(res.text).toContain('Prénom;Nom;E-mail');
   });
 
   it('CSV dry-run validates without inserting, then a real import inserts', async () => {

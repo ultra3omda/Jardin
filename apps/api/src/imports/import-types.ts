@@ -2,20 +2,15 @@ import type { Prisma, UserRole } from '@prisma/client';
 
 import type { SchoolAccountRole } from '../users/accounts/school-account.roles';
 import type { RowsRead } from './read-rows';
+import type { ImportTexts, ListId } from './texts';
 import type { Sheet } from './workbook/first-sheet';
 
-/** A single importable column (template header + help + example value). */
+/** A column that a list reads. What it is called is in `texts`, in every language. */
 export interface ImportColumn {
-  /** Machine key — must match the field of the row schema. */
+  /** The field of the row schema. */
   key: string;
-  /** Human header written into the template + shown in the UI. */
-  label: string;
-  /** Whether the column is required. Drives the template "required" note. */
+  /** Nothing is read of a file that does not have it. */
   required: boolean;
-  /** Example value written into the template's sample row. */
-  example: string;
-  /** Short hint (units, allowed values, format). */
-  hint?: string;
 }
 
 /** A line of the file, once read. `row` is the number a spreadsheet shows: the titles are line 1. */
@@ -39,6 +34,8 @@ export interface ImportContext {
   tenantId: string;
   /** The transaction of the import, or the plain client for a trial run. */
   db: Prisma.TransactionClient;
+  /** What is said of the file, in the language of whoever sends it. */
+  texts: ImportTexts;
 }
 
 /** What a file would do to the school. Nothing is written before `write` is called. */
@@ -54,13 +51,11 @@ export interface FileExamination {
 }
 
 interface ImportEntityBase {
-  /** URL-safe id, e.g. "students", "parents". */
-  id: string;
-  /** Human label, e.g. "Élèves". */
-  label: string;
+  /** Its place in the address of the import. */
+  id: ListId;
   /** Roles allowed to import this entity. */
   roles: UserRole[];
-  /** Columns (order = template column order). */
+  /** In the order of the model. */
   columns: ImportColumn[];
   /** The most lines a file may hold, when it is not `MAX_IMPORT_ROWS`. */
   maxRows?: number;
@@ -90,7 +85,7 @@ export interface PersonRow {
 export interface PeopleEntity extends ImportEntityBase {
   kind: 'people';
   accountRole: SchoolAccountRole;
-  read: (sheet: Sheet) => RowsRead<PersonRow>;
+  read: (sheet: Sheet, texts: ImportTexts) => RowsRead<PersonRow>;
 }
 
 /** Pupils: `StudentsBulkImportService` does all of it. */

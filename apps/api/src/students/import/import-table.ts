@@ -1,8 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 
 import { assertFewCells } from '../../imports/csv-cells';
-import { parseImportFile } from '../../imports/file-parse.util';
+import { readSheet } from '../../imports/file-parse.util';
+import { refusal } from '../../imports/refusal';
 
 export interface TableLine {
   /** As numbered by a spreadsheet: the header is line 1. */
@@ -29,7 +29,6 @@ interface CsvRecord {
 
 const SEPARATORS = [';', ',', '\t'];
 const HEADER_LINES = 1;
-const FIRST_LINE_AFTER_HEADER = HEADER_LINES + 1;
 
 /** What Windows-1252 puts from 0x80 to 0x9F, where Latin-1 only has control characters. */
 const WINDOWS_1252_HIGH = '€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ';
@@ -40,9 +39,7 @@ export async function readTable(
   filename: string,
   { maxLines, school }: ReadLimits,
 ): Promise<ImportTable> {
-  return /\.xlsx$/i.test(filename)
-    ? readWorkbook(buffer, filename, school)
-    : readCsv(buffer, maxLines);
+  return /\.xlsx$/i.test(filename) ? readSheet(buffer, school) : readCsv(buffer, maxLines);
 }
 
 /**
@@ -89,26 +86,7 @@ function parseCsv(text: string, maxLines: number): CsvRecord[] {
       to: HEADER_LINES + maxLines + 1,
       trim: true,
     }) as unknown as CsvRecord[];
-  } catch (error) {
-    throw new BadRequestException({
-      code: 'IMPORT_FILE_UNREADABLE',
-      message: `Ce fichier CSV est illisible (${error instanceof Error ? error.message : 'erreur inconnue'}).`,
-    });
+  } catch {
+    throw refusal('IMPORT_FILE_UNREADABLE');
   }
-}
-
-async function readWorkbook(
-  buffer: Buffer,
-  filename: string,
-  school: string,
-): Promise<ImportTable> {
-  const records = await parseImportFile(buffer, filename, school);
-  const headers = Object.keys(records[0] ?? {});
-  return {
-    headers,
-    lines: records.map((record, index) => ({
-      line: index + FIRST_LINE_AFTER_HEADER,
-      cells: headers.map((header) => record[header] ?? ''),
-    })),
-  };
 }

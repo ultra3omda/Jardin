@@ -1,5 +1,5 @@
+import type { Locale } from '@ecole-saas/shared';
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -30,6 +30,9 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { LocalePipe } from '../common/http/locale.pipe';
+import { inWordsOf, refusal } from '../imports/refusal';
+import { importTexts } from '../imports/texts';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
 import { StudentDirectoryQueryDto, StudentDirectoryResponseDto } from './dto/student-directory.dto';
@@ -37,7 +40,7 @@ import { ExportedStudentsDto, ExportStudentsDto } from './dto/student-export.dto
 import { CreateStudentDto, ListStudentsQueryDto, UpdateStudentDto } from './dto/student.dto';
 import { ListStudentsResponseDto, MyChildDto, StudentResponseDto } from './dto/student-response.dto';
 import { StudentDirectoryService } from './student-directory.service';
-import { StudentsBulkImportService } from './students-bulk-import.service';
+import { MAX_PUPILS_FILE_BYTES, StudentsBulkImportService } from './students-bulk-import.service';
 import { StudentsExportService } from './students-export.service';
 import { StudentsPhotoService } from './students-photo.service';
 import { StudentsService } from './students.service';
@@ -73,7 +76,7 @@ export class StudentsController {
   @Throttle(FILES)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PUPILS_FILE_BYTES } }))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
@@ -86,16 +89,12 @@ export class StudentsController {
     @CurrentUser() user: AuthenticatedUser,
     @UploadedFile() file: Express.Multer.File | undefined,
     @Query('dryRun') dryRun: string | undefined,
+    @Query('locale', LocalePipe) locale: Locale,
     @Req() req: Request,
   ): Promise<BulkImportResponseDto> {
-    if (!file) {
-      throw new BadRequestException({
-        code: 'FILE_REQUIRED',
-        message: 'Choisissez un fichier à importer.',
-      });
-    }
-    const isDryRun = dryRun !== 'false';
-    return this.bulkImport.importFile(file, isDryRun, user, getRequestMeta(req));
+    if (!file) throw inWordsOf(importTexts(locale), refusal('FILE_REQUIRED'));
+    const meta = getRequestMeta(req);
+    return this.bulkImport.importFile(file, { user, dryRun: dryRun !== 'false', locale, meta });
   }
 
   @Post('export')

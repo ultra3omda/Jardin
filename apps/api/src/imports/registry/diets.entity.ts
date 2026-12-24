@@ -2,37 +2,27 @@ import { createId } from '@paralleldrive/cuid2';
 import { MealRegime, type Prisma, UserRole } from '@prisma/client';
 import { z } from 'zod';
 
-import { saysNothing } from '../../canteen/allergens';
-import { foldName } from '../../classes/class-lookup';
 import { changedFields } from '../../student-health/shared/entry-trace';
+import type { CellReader } from '../cell-reader';
 import type { ImportContext } from '../import-types';
-import { oneOf, words, yesOrNo } from '../read-cells';
+import type { ImportTexts } from '../texts';
 import { pupilsByName } from './pupil-names';
-import { earlierLines, recordsEntity, type Verdict } from './records-entity';
+import { earlierLines, recordsEntity, type Said, type Verdict } from './records-entity';
+import { erasesAllergies, readAllergies } from './typed-allergies';
 
 const MAX_ALLERGIES = 2000;
 
-/** Words that say, beyond doubt, that a pupil has no allergy: « aucune », « pas d'allergie »… */
-const NO_ALLERGY = /^(aucun|neant|pas|sans|لا)/;
-/** A dash or a zero, which people type where there is nothing to write. */
-const NOTHING_WRITTEN = /^[^\p{L}1-9]*$/u;
-
-const dietRow = z.object({
-  student: words(160),
-  regime: oneOf(
-    {
+const dietRow = (read: CellReader) =>
+  z.object({
+    student: read.words(160),
+    regime: read.oneOf(({ words }) => words.regimes, {
       [MealRegime.STANDARD]: ['normal'],
-      [MealRegime.VEGETARIAN]: ['végétarien', 'végétarienne'],
-      [MealRegime.HALAL]: [],
-      [MealRegime.NO_PORK]: ['sans porc'],
-      [MealRegime.OTHER]: ['autre'],
-    },
-    'Standard, Végétarien, Halal, Sans porc ou Autre',
-  ),
-  allergies: words(MAX_ALLERGIES).optional(),
-  active: yesOrNo.optional(),
-});
-type DietRow = z.infer<typeof dietRow>;
+      [MealRegime.VEGETARIAN]: ['végétarienne', 'vegetariana'],
+    }),
+    allergies: read.words(MAX_ALLERGIES).optional(),
+    active: read.yesOrNo().optional(),
+  });
+type DietRow = z.infer<ReturnType<typeof dietRow>>;
 
 const DIET_SELECT = {
   id: true,
@@ -47,41 +37,16 @@ type Diet = Prisma.MealPlanGetPayload<{ select: typeof DIET_SELECT }>;
 
 export const MEAL_PLANS_ENTITY = recordsEntity<DietRow>({
   id: 'meal-plans',
-  label: 'Cantine (régimes et allergies)',
   roles: [UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.STAFF],
   columns: [
-    {
-      key: 'student',
-      label: 'Élève',
-      required: true,
-      example: 'Lina Ben Ali',
-      hint: 'Prénom puis nom d’un élève déjà inscrit',
-    },
-    {
-      key: 'regime',
-      label: 'Régime',
-      required: true,
-      example: 'Standard',
-      hint: 'Standard, Végétarien, Halal, Sans porc ou Autre',
-    },
-    {
-      key: 'allergies',
-      label: 'Allergies',
-      required: false,
-      example: 'Arachides, lactose',
-      hint: 'Vide : ce qui est déjà noté reste. « aucune » l’efface.',
-    },
-    {
-      key: 'active',
-      label: 'Actif',
-      required: false,
-      example: 'oui',
-      hint: 'oui ou non. Vide : rien ne change (oui pour un nouveau régime).',
-    },
+    { key: 'student', required: true },
+    { key: 'regime', required: true },
+    { key: 'allergies', required: false },
+    { key: 'active', required: false },
   ],
   rowSchema: dietRow,
   async judge(_rows, context) {
-    const { tenantId, db } = context;
+    const { tenantId, db, texts } = context;
     const findPupil = await pupilsByName(context);
     const diets = await db.mealPlan.findMany({ where: { tenantId }, select: DIET_SELECT });
     const dietOf = new Map(diets.map((diet) => [diet.studentId, diet]));
@@ -89,10 +54,10 @@ export const MEAL_PLANS_ENTITY = recordsEntity<DietRow>({
 
     return ({ row, data }) => {
       const pupil = findPupil(data.student);
-      if ('error' in pupil) return pupil;
+      if ('problem' in pupil) return { error: { column: 'student', remark: pupil.problem } };
       const earlier = earlierLine(pupil.id, row);
       if (earlier) {
-        return { error: `Élève : déjà à la ligne ${earlier}. Gardez une seule ligne par élève.` };
+        return { error: { column: 'student', remark: texts.line.onlyOne(earlier) } };
       }
       const diet = dietOf.get(pupil.id);
       if (!diet || diet.deletedAt) return newDiet(pupil.id, data, diet, context);
@@ -106,7 +71,7 @@ function newDiet(
   studentId: string,
   { regime, active = true, allergies: typed }: DietRow,
   removed: Diet | undefined,
-  { tenantId, db }: ImportContext,
+  { tenantId, db, texts }: ImportContext,
 ): Verdict {
   const allergies = readAllergies(typed) ?? null;
   const content = { regime, allergies, active, notes: null };
@@ -114,7 +79,7 @@ function newDiet(
   return {
     notice:
       forgotten && forgotten !== allergies
-        ? `Allergies : le régime supprimé de cet élève notait « ${forgotten} ». Écrivez-le dans le fichier si c'est encore vrai.`
+        ? { column: 'allergies', remark: texts.allergy.forgotten(forgotten) }
         : undefined,
     async write() {
       const { id } = removed
@@ -135,13 +100,13 @@ function newDiet(
 function changedDiet(
   diet: Diet,
   { regime, active, allergies: typed }: DietRow,
-  { db }: ImportContext,
+  { db, texts }: ImportContext,
 ): Verdict {
   const { id, studentId } = diet;
   const changes = { regime, active, allergies: readAllergies(typed) };
   const fields = changedFields(diet, changes);
   return {
-    notice: aboutAllergies(diet.allergies, typed),
+    notice: aboutAllergies(diet.allergies, typed, texts),
     write:
       fields.length === 0
         ? undefined
@@ -152,23 +117,16 @@ function changedDiet(
   };
 }
 
-/** `null` erases what is stored, `undefined` leaves it: only a plain « aucune » erases. */
-function readAllergies(typed: string | undefined): string | null | undefined {
-  if (!typed) return undefined;
-  if (!NOTHING_WRITTEN.test(typed) && !saysNothing(typed)) return typed;
-  return erasesAllergies(typed) ? null : undefined;
-}
-
-const erasesAllergies = (typed: string | undefined): boolean =>
-  typed !== undefined && saysNothing(typed) && NO_ALLERGY.test(foldName(typed));
-
 /** An allergy that is lost or changed must be seen before the import, not after. */
-function aboutAllergies(stored: string | null, typed: string | undefined): string | undefined {
+function aboutAllergies(
+  stored: string | null,
+  typed: string | undefined,
+  { allergy }: ImportTexts,
+): Said | undefined {
   const wanted = readAllergies(typed);
   if (!typed || wanted === stored) return undefined;
-  if (!stored) return wanted ? `Allergies : « ${wanted} » sera ajouté.` : undefined;
-  if (wanted === null) return `Allergies : « ${stored} » sera effacé.`;
-  return wanted
-    ? `Allergies : « ${stored} » devient « ${wanted} ».`
-    : `Allergies : « ${stored} » reste noté. Pour l'effacer, écrivez « aucune » au lieu de « ${typed} ».`;
+  const about = (remark: string) => ({ column: 'allergies', remark });
+  if (!stored) return wanted ? about(allergy.added(wanted)) : undefined;
+  if (wanted === null) return about(allergy.erased(stored));
+  return about(wanted ? allergy.changed(stored, wanted) : allergy.kept(stored, typed));
 }

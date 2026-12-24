@@ -1,24 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import type { ImportColumn } from './import-types';
-import {
-  clock,
-  day,
-  decimalNumber,
-  emailAddress,
-  oneOf,
-  schoolYear,
-  words,
-  yesOrNo,
-} from './read-cells';
+import { CellReader } from './cell-reader';
+import type { NamedColumn } from './named-columns';
 import { readRows } from './read-rows';
+import { importTexts } from './texts';
 
-const column = (key: string, label: string, required = false): ImportColumn => ({
+const column = (key: string, label: string, required = false): NamedColumn => ({
   key,
   label,
   required,
   example: '',
+  titles: [key, label],
 });
 
 const COLUMNS = [
@@ -32,26 +25,26 @@ const COLUMNS = [
   column('diet', 'Régime'),
 ];
 
-const rowSchema = z.object({
-  name: words(10),
-  departure: clock.optional(),
-  active: yesOrNo.optional(),
-  weight: decimalNumber(1, 10).optional(),
-  start: day.optional(),
-  year: schoolYear.optional(),
-  email: emailAddress.optional(),
-  diet: oneOf({ HALAL: ['halal'], NO_PORK: ['sans porc'] }, 'Halal ou Sans porc').optional(),
+const rowSchema = (read: CellReader) =>
+  z.object({
+    name: read.words(10),
+    departure: read.clock().optional(),
+    active: read.yesOrNo().optional(),
+    weight: read.decimalNumber(1, 10).optional(),
+    start: read.day().optional(),
+    year: read.schoolYear().optional(),
+    email: read.emailAddress().optional(),
+    diet: read.oneOf(({ words }) => words.regimes, { OTHER: ['spécial'] }).optional(),
+  });
+
+const table = (header: string, lines: string[]) => ({
+  headers: header.split('|'),
+  lines: lines.map((line, index) => ({ line: index + 2, cells: line.split('|') })),
 });
 
 /** What is read of a file written as in a spreadsheet, a line per text. */
 function read(header: string, ...lines: string[]) {
-  return readRows(
-    { columns: COLUMNS, rowSchema },
-    {
-      headers: header.split('|'),
-      lines: lines.map((line, index) => ({ line: index + 2, cells: line.split('|') })),
-    },
-  );
+  return readRows({ columns: COLUMNS, rowSchema }, table(header, lines), importTexts());
 }
 
 /** What one cell gives, or the sentence that refuses it. */
@@ -80,6 +73,7 @@ describe('readRows', () => {
       expect.objectContaining({
         response: {
           code: 'IMPORT_COLUMNS_MISSING',
+          columns: ['Nom'],
           message: 'Colonnes introuvables dans la première ligne du fichier : Nom.',
         },
       }),
@@ -109,10 +103,28 @@ describe('readRows', () => {
         message: [
           'Nom : à remplir',
           "Départ : « midi » n'est pas une heure (07:30 par exemple)",
-          "Régime : « vegan » n'est pas reconnu (Halal ou Sans porc)",
+          "Régime : « vegan » n'est pas reconnu (Standard, Végétarien, Halal, Sans porc ou Autre)",
         ].join(' ; '),
       },
     ]);
+  });
+
+  it('says it in the language of its reader, under the titles that the file has', () => {
+    const sheet = table('Nom|Départ', ['|midi']);
+
+    expect(readRows({ columns: COLUMNS, rowSchema }, sheet, importTexts('en')).errors).toEqual([
+      {
+        row: 2,
+        message: 'Nom: to be filled in; Départ: “midi” is not a time (07:30 for example)',
+      },
+    ]);
+  });
+
+  it('does not repeat on every line a title that never ends', () => {
+    const sheet = table(`Nom${'-'.repeat(500)}`, ['']);
+    const { errors } = readRows({ columns: COLUMNS, rowSchema }, sheet, importTexts());
+
+    expect(errors).toEqual([{ row: 2, message: 'Nom : à remplir' }]);
   });
 
   it('does not trust a line whose cells were shifted by a separator', () => {
@@ -183,6 +195,27 @@ describe('the cells', () => {
   it('read an address as it will be used', () => {
     expect(cell('Email', 'Lina@Ecole.Example')).toBe('lina@ecole.example');
     expect(cell('Email', 'lina')).toBe("Email : « lina » n'est pas une adresse e-mail");
+  });
+
+  it.each([
+    ['Végétarien', 'VEGETARIAN'],
+    ['vegetarian', 'VEGETARIAN'],
+    ['sin cerdo', 'NO_PORK'],
+    ['حلال', 'HALAL'],
+    ['NO_PORK', 'NO_PORK'],
+    ['special', 'OTHER'],
+  ])('read the word %s in any language', (typed, expected) => {
+    expect(cell('Régime', typed)).toBe(expected);
+  });
+
+  it.each([
+    ['yes', true],
+    ['Sí', true],
+    ['نعم', true],
+    ['no', false],
+    ['لا', false],
+  ])('read the answer %s in any language', (typed, expected) => {
+    expect(cell('Actif', typed)).toBe(expected);
   });
 
   it('refuse a text that is too long', () => {

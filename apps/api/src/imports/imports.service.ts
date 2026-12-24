@@ -1,10 +1,5 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import type { Locale } from '@ecole-saas/shared';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -29,8 +24,12 @@ import type {
   PupilsEntity,
   RecordsEntity,
 } from './import-types';
+import { type NamedColumn, namedColumns } from './named-columns';
 import { readImportFile, type SentFile } from './read-import-file';
+import { inWordsOf, refusal } from './refusal';
 import { getImportEntity, IMPORT_ENTITIES } from './registry';
+import { textsForSchool } from './school-texts';
+import type { ImportTexts } from './texts';
 import type { Sheet } from './workbook/first-sheet';
 
 /** A file holds up to 2000 rows, and each may take several queries. */
@@ -40,20 +39,39 @@ const MAX_PEOPLE_IN_A_DEMO_FILE = 20;
 /** Every error class of the Prisma client is named that way. */
 const DATABASE_ERROR_PREFIX = 'PrismaClient';
 
+/** Somebody of the file who gets no account, and why, in words. */
+export interface PersonLeftOut extends SkippedPerson {
+  message: string;
+}
+
 /** Result of a file of people. */
 export interface PeopleImportResult extends ImportResult {
   /** Rows left out: the school already knows them, or the file repeats them. */
-  skipped: SkippedPerson[];
+  skipped: PersonLeftOut[];
   /** How the new people sign in. Shown this once; absent from a trial run. */
   accounts?: AccountCredentials[];
 }
 
-/** Who sends the file, to which school, and whether it is for real. */
-interface ImportRequest {
+/** Who sends the file, and whether it is for real. */
+export interface ImportRequest {
   user: AuthenticatedUser;
-  tenantId: string;
   dryRun: boolean;
-  meta: RequestMeta;
+  /** The language of whoever reads the report. */
+  locale: Locale;
+  meta?: RequestMeta;
+}
+
+/** The same, once it is known to which school and with which words. */
+interface SchoolImport extends Required<ImportRequest> {
+  tenantId: string;
+  texts: ImportTexts;
+}
+
+/** What a file of a list looks like, to whoever will fill it in. */
+export interface ImportModel {
+  name: string;
+  columns: NamedColumn[];
+  texts: ImportTexts;
 }
 
 @Injectable()
@@ -69,12 +87,23 @@ export class ImportsService {
   ) {}
 
   /** Entities the current user is allowed to import (for the UI menu). */
-  listEntities(user: AuthenticatedUser): ImportList[] {
+  async listEntities(user: AuthenticatedUser, locale: Locale): Promise<ImportList[]> {
+    const { lists } = await textsForSchool(this.prisma, user.tenantId, locale);
     return IMPORT_ENTITIES.filter((e) => e.roles.includes(user.role)).map((e) => ({
       id: e.id,
-      label: e.label,
+      label: lists[e.id].label,
       maxRows: e.maxRows ?? MAX_IMPORT_ROWS,
     }));
+  }
+
+  async modelOf(entityId: string, user: AuthenticatedUser, locale: Locale): Promise<ImportModel> {
+    const entity = this.getEntityOrThrow(entityId, user);
+    const texts = await textsForSchool(this.prisma, user.tenantId, locale);
+    return {
+      name: texts.lists[entity.id].label,
+      columns: namedColumns(entity, texts),
+      texts,
+    };
   }
 
   getEntityOrThrow(id: string, user: AuthenticatedUser): ImportEntity {
@@ -93,30 +122,29 @@ export class ImportsService {
   async run(
     entityId: string,
     file: SentFile,
-    dryRun: boolean,
-    user: AuthenticatedUser,
-    meta: RequestMeta = {},
+    { meta = {}, ...request }: ImportRequest,
   ): Promise<ImportResult | PeopleImportResult> {
-    const { tenantId } = user;
+    const { tenantId } = request.user;
     if (!tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
-    const entity = this.getEntityOrThrow(entityId, user);
-    const request = { user, tenantId, dryRun, meta };
+    const entity = this.getEntityOrThrow(entityId, request.user);
+    const texts = await textsForSchool(this.prisma, tenantId, request.locale);
+    const toDo = { ...request, meta, tenantId, texts };
 
     try {
-      if (entity.kind === 'pupils') return await this.importPupils(entity, file, request);
+      if (entity.kind === 'pupils') return await this.importPupils(entity, file, toDo);
       const sheet = await readImportFile(file, await this.demoSchools.countedAs(tenantId));
       return entity.kind === 'people'
-        ? await this.importPeople(entity, sheet, request)
-        : await this.importRecords(entity, sheet, request);
+        ? await this.importPeople(entity, sheet, toDo)
+        : await this.importRecords(entity, sheet, toDo);
     } catch (error) {
-      throw this.explained(entityId, error);
+      throw inWordsOf(texts, this.explained(entityId, error));
     }
   }
 
   private async importRecords(
     entity: RecordsEntity,
     sheet: Sheet,
-    { user, tenantId, dryRun, meta }: ImportRequest,
+    { user, tenantId, texts, dryRun, meta }: SchoolImport,
   ): Promise<ImportResult> {
     const report = (examined: FileExamination, imported = 0): ImportResult => ({
       ...summary(entity, dryRun, sheet, examined.errors.length),
@@ -126,12 +154,12 @@ export class ImportsService {
       notices: examined.notices,
       ignoredColumns: examined.ignoredColumns,
     });
-    if (dryRun) return report(await entity.examine(sheet, { tenantId, db: this.prisma }));
+    if (dryRun) return report(await entity.examine(sheet, { tenantId, texts, db: this.prisma }));
 
     return this.prisma.$transaction(async (tx) => {
       // Two clicks on « Importer » would both find the lines missing: one at a time.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`import:${tenantId}`}, 0))`;
-      const examined = await entity.examine(sheet, { tenantId, db: tx });
+      const examined = await entity.examine(sheet, { tenantId, texts, db: tx });
       if (examined.errors.length > 0) return report(examined);
       const records = await examined.write();
       if (records.length > 0) {
@@ -146,11 +174,11 @@ export class ImportsService {
   private async importPeople(
     entity: PeopleEntity,
     sheet: Sheet,
-    request: ImportRequest,
+    request: SchoolImport,
   ): Promise<PeopleImportResult> {
-    const { tenantId, dryRun } = request;
+    const { tenantId, texts, dryRun } = request;
     await this.assertDemoSize(tenantId, sheet.lines.length);
-    const { rows, errors, ignoredColumns } = entity.read(sheet);
+    const { rows, errors, ignoredColumns } = entity.read(sheet, texts);
     const people = rows.map(({ row, data }) => ({ row, ...data }));
     const report = (skipped: SkippedPerson[], imported = 0): PeopleImportResult => ({
       ...summary(entity, dryRun, sheet, errors.length),
@@ -159,7 +187,7 @@ export class ImportsService {
       errors,
       notices: [],
       ignoredColumns,
-      skipped,
+      skipped: skipped.map((one) => ({ ...one, message: whyLeftOut(one, texts) })),
     });
     if (dryRun || errors.length > 0) {
       return report(await this.bulkAccounts.findSkipped(tenantId, people));
@@ -177,12 +205,12 @@ export class ImportsService {
   private async importPupils(
     entity: PupilsEntity,
     file: SentFile,
-    { user, dryRun, meta }: ImportRequest,
+    request: SchoolImport,
   ): Promise<ImportResult> {
-    const { rows, errors, ...report } = await this.pupils.importFile(file, dryRun, user, meta);
+    const { rows, errors, ...report } = await this.pupils.importFile(file, request);
     return {
       entity: entity.id,
-      dryRun,
+      dryRun: request.dryRun,
       total: rows.length,
       valid: rows.length - errors.length,
       toImport: report.valid,
@@ -197,10 +225,7 @@ export class ImportsService {
 
   private async assertDemoSize(tenantId: string, people: number): Promise<void> {
     if (people <= MAX_PEOPLE_IN_A_DEMO_FILE || !(await this.demoSchools.isDemo(tenantId))) return;
-    throw new ForbiddenException({
-      code: 'DEMO_SCHOOL_LIMIT',
-      message: `L'école de démonstration accepte ${MAX_PEOPLE_IN_A_DEMO_FILE} personnes par fichier. Gardez-en quelques-unes, puis réessayez.`,
-    });
+    throw refusal('DEMO_SCHOOL_LIMIT', { max: MAX_PEOPLE_IN_A_DEMO_FILE });
   }
 
   /**
@@ -210,7 +235,7 @@ export class ImportsService {
   private async traceAccounts(
     entity: PeopleEntity,
     accounts: readonly AccountCredentials[],
-    { user, tenantId, meta }: ImportRequest,
+    { user, tenantId, meta }: SchoolImport,
   ): Promise<void> {
     if (accounts.length === 0) return;
     try {
@@ -233,13 +258,15 @@ export class ImportsService {
     if (!(error instanceof Error) || !error.name.startsWith(DATABASE_ERROR_PREFIX)) return error;
     const reason = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : 'unknown';
     this.logger.error(`import ${entityId} refused by the database (${reason})`);
-    return new BadRequestException({
-      code: 'IMPORT_FAILED',
-      message:
-        "L'import a échoué et rien n'a été enregistré. Vérifiez le fichier et réessayez ; " +
-        'si le problème persiste, contactez le support.',
-    });
+    return refusal('IMPORT_FAILED');
   }
+}
+
+function whyLeftOut({ email, reason, role }: SkippedPerson, { person }: ImportTexts): string {
+  if (reason === 'DUPLICATE_ROW') return person.repeated(email);
+  if (reason === 'ACCOUNT_DEACTIVATED') return person.closed(email);
+  const known = role && person.roles[role];
+  return known ? person.takenAs(email, known) : person.taken(email);
 }
 
 function summary(entity: ImportEntity, dryRun: boolean, { lines }: Sheet, inError: number) {

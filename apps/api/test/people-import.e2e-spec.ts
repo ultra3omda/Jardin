@@ -69,10 +69,10 @@ describe('Importing people (e2e)', () => {
     }));
   }
 
-  function importFile(entity: string, people: Row[], { dryRun = false } = {}) {
+  function importFile(entity: string, people: Row[], { dryRun = false, locale = 'fr' } = {}) {
     const lines = people.map((row) => [row.firstName, row.lastName, row.email].join(','));
     return harness.http
-      .post(`/api/imports/${entity}?dryRun=${dryRun}`)
+      .post(`/api/imports/${entity}?dryRun=${dryRun}&locale=${locale}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .set('User-Agent', SPREADSHEET_USER)
       .attach('file', Buffer.from(['Prénom,Nom,Email', ...lines].join('\n')), `${entity}.csv`);
@@ -261,6 +261,27 @@ describe('Importing people (e2e)', () => {
       expect(res.body).toMatchObject({ dryRun: true, imported: 0, skipped });
       expect(res.body.accounts).toBeUndefined();
       expect(await countPeople(UserRole.PARENT)).toBe(1);
+    });
+
+    it('are told apart in the words of whoever sends the file', async () => {
+      const { file } = await knownPeople();
+      const reasonsIn = async (locale: string) => {
+        const res = await importFile('parents', file, { dryRun: true, locale }).expect(201);
+        return (res.body.skipped as { email: string; message: string }[]).map(
+          ({ email, message }) => message.replace(email, 'X'),
+        );
+      };
+
+      expect(await reasonsIn('fr')).toEqual([
+        'X a déjà un compte (parent).',
+        "X a un compte fermé : rouvrez-le au lieu d'en créer un autre.",
+        'X est déjà sur une autre ligne.',
+      ]);
+      expect(await reasonsIn('es')).toEqual([
+        'X ya tiene una cuenta (familiar).',
+        'X tiene una cuenta cerrada: vuelve a abrirla en lugar de crear otra.',
+        'X ya está en otra línea.',
+      ]);
     });
 
     it('are those of this school only', async () => {

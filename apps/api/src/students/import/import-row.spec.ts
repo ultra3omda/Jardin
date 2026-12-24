@@ -1,27 +1,42 @@
-import { STUDENT_IMPORT_RELATIONS, SUPPORTED_LOCALES } from '@ecole-saas/shared';
+import {
+  type Locale,
+  STUDENT_IMPORT_FIELDS,
+  STUDENT_IMPORT_HEADINGS,
+  STUDENT_IMPORT_RELATIONS,
+  type StudentImportField,
+  SUPPORTED_LOCALES,
+} from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
-import type { ImportCells } from './import-columns';
-import { parseDay, readRow } from './import-row';
+import { namedColumns } from '../../imports/named-columns';
+import { readLines } from '../../imports/read-rows';
+import { STUDENTS_ENTITY } from '../../imports/registry/students.entity';
+import { importTexts } from '../../imports/texts';
+import { parseDay, pupilRow } from './import-row';
 
-const CELLS: ImportCells = {
+const TYPED: Partial<Record<StudentImportField, string>> = {
   firstName: 'Lina',
   lastName: 'Ben Ali',
   dateOfBirth: '2018-09-15',
   sex: 'F',
   classroom: 'CP-A',
   parentEmail: 'Parent@Example.tn',
-  relationType: '',
-  schoolYear: '',
-  nationality: '',
-  city: '',
-  country: '',
-  motherTongue: '',
-  siblingsCount: '',
 };
 
-function read(changes: Partial<ImportCells>) {
-  return readRow({ ...CELLS, ...changes });
+/** What is read of a line of the model, or all that is wrong with it. */
+function read(changes: Partial<Record<StudentImportField, string>>, locale: Locale = 'fr') {
+  const typed = { ...TYPED, ...changes };
+  const texts = importTexts(locale);
+  const { lines } = readLines(
+    { columns: namedColumns(STUDENTS_ENTITY, texts), rowSchema: pupilRow },
+    {
+      headers: STUDENT_IMPORT_FIELDS.map((field) => STUDENT_IMPORT_HEADINGS[locale][field]),
+      lines: [{ line: 2, cells: STUDENT_IMPORT_FIELDS.map((field) => typed[field] ?? '') }],
+    },
+    texts,
+  );
+  const [line] = lines;
+  return line && 'data' in line ? { pupil: line.data } : { problems: line?.problems };
 }
 
 describe('parseDay', () => {
@@ -43,7 +58,7 @@ describe('parseDay', () => {
   );
 });
 
-describe('readRow', () => {
+describe('pupilRow', () => {
   it('reads a line that only has what is required', () => {
     expect(read({})).toEqual({
       pupil: {
@@ -54,7 +69,7 @@ describe('readRow', () => {
         classroom: 'CP-A',
         parentEmail: 'parent@example.tn',
         relationType: 'OTHER',
-        schoolYear: '',
+        schoolYear: undefined,
         nationality: null,
         city: null,
         country: null,
@@ -105,18 +120,39 @@ describe('readRow', () => {
       dateOfBirth: '2018-02-31',
       sex: 'x',
       parentEmail: 'sonia',
+      relationType: 'voisin',
       schoolYear: '2026-2028',
+      nationality: 'Tunisie',
       siblingsCount: '-1',
-    }) as { problems: string[] };
+    });
 
-    expect(problems).toHaveLength(6);
-    expect(problems[0]).toBe('Prénom : à remplir');
-    expect(problems[1]).toContain('« 2018-02-31 »');
+    expect(problems).toEqual([
+      'Prénom : à remplir',
+      "Date de naissance : « 2018-02-31 » n'est pas une date (15/09/2018 ou 2018-09-15)",
+      "Sexe : « x » n'est pas reconnu (M ou F)",
+      "Email parent : « sonia » n'est pas une adresse e-mail",
+      "Lien parent : « voisin » n'est pas reconnu (Mère, Père, Tuteur légal ou Autre)",
+      "Année scolaire : « 2026-2028 » n'est pas une année scolaire (2026-2027)",
+      'Nationalité : un code de deux lettres est attendu, TN par exemple',
+      'Frères et sœurs : un nombre de 0 à 20 est attendu',
+    ]);
+  });
+
+  it('says them in the language of its reader', () => {
+    expect(read({ firstName: '', sex: 'س' }, 'ar')).toEqual({
+      problems: ['الاسم: خانة يجب ملؤها', 'الجنس: «س» غير معروف (ذكر أو أنثى)'],
+    });
   });
 
   it.each(['2099-01-01', '1918-09-15'])('does not believe that a pupil was born on %s', (day) => {
     expect(read({ dateOfBirth: day })).toEqual({
       problems: [`Date de naissance : vérifiez l'année (${day})`],
+    });
+  });
+
+  it('does not take the error of a spreadsheet for a name', () => {
+    expect(read({ lastName: '#N/A' })).toEqual({
+      problems: ['Nom : « #N/A » est une erreur de votre tableur'],
     });
   });
 

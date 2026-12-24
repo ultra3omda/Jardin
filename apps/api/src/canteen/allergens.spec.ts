@@ -33,6 +33,14 @@ describe('allergenWatch', () => {
     ['فواكه جافة', 'كعك باللوز'],
     ['غلوتين', 'مقرونة بالتن'],
     ['لا يأكل السمك', 'تونة'],
+    ['Peanuts', 'Arachides'],
+    ['Tree nuts', 'amandes'],
+    ['Severe allergy to milk', 'fromage'],
+    ['Cannot eat eggs', 'Omelette'],
+    ['Cacahuetes', 'arachide'],
+    ['Alergia a los frutos secos', 'noisettes'],
+    ['Sin lactosa', 'lait'],
+    ['Marisco', 'crevettes'],
   ])('warns that a pupil with "%s" is served "%s"', (allergy, content) => {
     expect(warnings(allergy, content)).toEqual([
       { dish: 'Plat du jour', contains: content, allergy },
@@ -49,6 +57,8 @@ describe('allergenWatch', () => {
     ['', 'lait'],
     ['Allergie alimentaire', 'Repas'],
     ['لا توجد حساسية', 'حليب'],
+    ['No known allergies', 'milk'],
+    ['Ninguna alergia conocida', 'leche'],
     ['البن', 'اللبن'],
   ])('says nothing of a pupil with "%s" who is served "%s"', (allergy, content) => {
     expect(warnings(allergy, content)).toEqual([]);
@@ -65,6 +75,15 @@ describe('allergenWatch', () => {
       { dish: 'Crème caramel', contains: 'œufs', allergy: 'œufs' },
       { dish: 'Couscous', contains: 'gluten', allergy: 'gluten' },
     ]);
+  });
+
+  it.each([
+    ['Milk and eggs', ['Milk', 'eggs']],
+    ['Leche y huevos', ['Leche', 'huevos']],
+  ])('reads « %s » as two allergies', (written, allergies) => {
+    const watch = allergenWatch([{ name: 'Crème caramel', contains: ['lait', 'œufs'] }]);
+
+    expect(watch([written]).map(({ allergy }) => allergy)).toEqual(allergies);
   });
 
   it('reads a list as Arabic writes it, with its own comma and « and » stuck to the word', () => {

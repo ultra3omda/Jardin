@@ -5,7 +5,7 @@
  *
  * Requires the same env as the other e2e specs (DATABASE_URL, JWT_*_SECRET, migrations).
  */
-import { type Tenant, UserRole } from '@prisma/client';
+import { type Tenant, TenantType, UserRole } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuditTrailService } from '../src/common/audit/audit-trail.service';
@@ -32,10 +32,10 @@ describe('Importing the records of a school (e2e)', () => {
     director = await harness.account(school, UserRole.SCHOOL_ADMIN);
   });
 
-  const send = async (entity: string, dryRun: boolean, lines: string[]) => {
+  const send = async (entity: string, dryRun: boolean, lines: string[], locale = '') => {
     const { status, body } = await harness
       .as(director)
-      .post(`/api/imports/${entity}?dryRun=${dryRun}`)
+      .post(`/api/imports/${entity}?dryRun=${dryRun}&locale=${locale}`)
       .set('User-Agent', BROWSER)
       .attach('file', Buffer.from(lines.join('\n')), 'liste.csv');
     expect(status, JSON.stringify(body)).toBe(201);
@@ -61,6 +61,66 @@ describe('Importing the records of a school (e2e)', () => {
       });
     },
   );
+
+  it.each(['en', 'ar', 'es'])('takes back the models it hands over in %s', async (locale) => {
+    const { body: lists } = await harness
+      .as(director)
+      .get(`/api/imports/entities?locale=${locale}`)
+      .expect(200);
+    const readAlone = ['classes', 'subjects', 'grade-periods', 'bus-routes'];
+
+    for (const { id, label } of lists as { id: string; label: string }[]) {
+      expect(label).not.toMatch(/Élèves|Enseignants|Matières|Cantine|Lignes/);
+      if (!readAlone.includes(id)) continue;
+      const { text } = await harness
+        .as(director)
+        .get(`/api/imports/${id}/template?format=csv&locale=${locale}`)
+        .expect(200);
+      expect(await send(id, true, [text], locale), id).toMatchObject({
+        total: 1,
+        toImport: 1,
+        errors: [],
+        ignoredColumns: [],
+      });
+    }
+  });
+
+  it('speaks to people in the language of their page, whatever the one of their file', async () => {
+    const file = ['Nom;Année scolaire;Début;Fin', `;${YEAR};15/09/2026;demain`];
+
+    const { errors } = await send('grade-periods', true, file, 'ar');
+    const refused = await harness
+      .as(director)
+      .post('/api/imports/classes?dryRun=true&locale=es')
+      .attach('file', Buffer.from('Classe;Niveau\nCP-A;CP'), 'classes.csv')
+      .expect(400);
+    const without = await harness.as(director).post('/api/imports/classes?locale=en').expect(400);
+
+    expect(errors).toEqual([
+      {
+        row: 2,
+        message: 'Nom: خانة يجب ملؤها؛ Fin: «demain» ليس تاريخًا (15/09/2026 أو 2026-09-15)',
+      },
+    ]);
+    expect(refused.body).toMatchObject({
+      code: 'IMPORT_COLUMNS_MISSING',
+      message: 'Faltan columnas en la primera línea del archivo: Nombre, Curso escolar.',
+    });
+    expect(without.body).toMatchObject({
+      code: 'FILE_REQUIRED',
+      message: 'Choose a file to import.',
+    });
+  });
+
+  it('uses the words of a kindergarten', async () => {
+    const nursery = await harness.openSchool({ type: TenantType.KINDERGARTEN });
+    const owner = await harness.account(nursery, UserRole.SCHOOL_ADMIN);
+
+    const { body } = await harness.as(owner).get('/api/imports/entities').expect(200);
+
+    const labels = (body as { label: string }[]).map(({ label }) => label);
+    expect(labels).toEqual(expect.arrayContaining(['Enfants', 'Groupes', 'Animateurs']));
+  });
 
   it('says every problem of every line in words, with the numbers of the spreadsheet', async () => {
     const file = [

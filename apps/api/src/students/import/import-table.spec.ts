@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 
 import { decodeText, detectSeparator, readTable } from './import-table';
@@ -43,6 +44,21 @@ describe('readTable', () => {
         { line: 2, cells: ['1', '2'] },
         { line: 6, cells: ['on two\nlines', '4'] },
         { line: 7, cells: ['5', '6'] },
+      ],
+    });
+  });
+
+  it('numbers those of a workbook in the same way', { timeout: 60_000 }, async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.addWorksheet('Élèves').addRows([['a', 'b'], ['1', '2'], [], [], ['5', '6']]);
+
+    const file = Buffer.from(await workbook.xlsx.writeBuffer());
+
+    expect(await readTable(file, 'f.xlsx', LIMITS)).toEqual({
+      headers: ['a', 'b'],
+      lines: [
+        { line: 2, cells: ['1', '2'] },
+        { line: 5, cells: ['5', '6'] },
       ],
     });
   });

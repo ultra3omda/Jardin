@@ -1,10 +1,5 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  PayloadTooLargeException,
-} from '@nestjs/common';
+import type { Locale } from '@ecole-saas/shared';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -12,12 +7,17 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { namedColumns } from '../imports/named-columns';
+import { readLines } from '../imports/read-rows';
+import { inWordsOf, refusal } from '../imports/refusal';
+import { STUDENTS_ENTITY } from '../imports/registry/students.entity';
+import { textsForSchool } from '../imports/school-texts';
+import type { ImportTexts } from '../imports/texts';
 import { type LinkAuthor, ParentLinksService } from '../parent-relations/parent-links.service';
 import { type BulkImportResponseDto, ImportVerdict } from './dto/bulk-import.dto';
-import { type ExaminedLine, examinePupils, type ReadLine } from './import/examine-pupils';
-import { type ColumnMap, readHeader, toCells } from './import/import-columns';
-import { readRow } from './import/import-row';
-import { type ImportTable, readTable, type TableLine } from './import/import-table';
+import { type ExaminedLine, examinePupils } from './import/examine-pupils';
+import { pupilRow } from './import/import-row';
+import { type ImportTable, readTable } from './import/import-table';
 import { registerPupils } from './import/register-pupils';
 
 /**
@@ -27,10 +27,21 @@ import { registerPupils } from './import/register-pupils';
  * Limites : 1000 lignes / 5 MB par upload.
  */
 const MAX_ROWS = 1000;
-const MAX_BYTES = 5 * 1024 * 1024;
+const MEGABYTE = 1024 * 1024;
+export const MAX_PUPILS_FILE_BYTES = 5 * MEGABYTE;
 
 /** A school of a thousand pupils takes a few queries, but large ones. */
 const IMPORT_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
+
+type SentFile = Pick<Express.Multer.File, 'buffer' | 'originalname'>;
+
+export interface PupilsImportRequest {
+  user: AuthenticatedUser;
+  dryRun: boolean;
+  /** The language of whoever reads the report. */
+  locale: Locale;
+  meta?: RequestMeta;
+}
 
 @Injectable()
 export class StudentsBulkImportService {
@@ -43,42 +54,52 @@ export class StudentsBulkImportService {
     private readonly demoSchools: DemoSchoolsService,
   ) {}
 
-  async importFile(
-    file: Pick<Express.Multer.File, 'buffer' | 'originalname'>,
-    dryRun: boolean,
-    currentUser: AuthenticatedUser,
-    meta: RequestMeta = {},
-  ): Promise<BulkImportResponseDto> {
-    const { tenantId } = currentUser;
-    if (!tenantId) {
-      throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+  async importFile(file: SentFile, request: PupilsImportRequest): Promise<BulkImportResponseDto> {
+    const { tenantId } = request.user;
+    if (!tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
+    const texts = await textsForSchool(this.prisma, tenantId, request.locale);
+    try {
+      return await this.importTable(await this.read(file, tenantId), tenantId, texts, request);
+    } catch (error) {
+      throw inWordsOf(texts, error);
     }
-    if (file.buffer.byteLength > MAX_BYTES) {
-      throw new PayloadTooLargeException({
-        code: 'CSV_TOO_LARGE',
-        message: `Fichier trop volumineux (max ${MAX_BYTES / 1024 / 1024} Mo).`,
-      });
-    }
-    const table = await readTable(file.buffer, file.originalname, {
-      maxLines: MAX_ROWS,
-      school: await this.demoSchools.countedAs(tenantId),
-    });
-    refuseSize(table);
-    const columns = readHeader(table.headers);
-    const lines = table.lines.map((line) => readLine(line, columns, table.headers.length));
+  }
 
-    if (dryRun) {
-      const examined = await examinePupils(this.prisma, tenantId, lines);
-      return toReport(examined, columns, { dryRun, imported: 0 });
+  private async read({ buffer, originalname }: SentFile, tenantId: string): Promise<ImportTable> {
+    if (buffer.byteLength > MAX_PUPILS_FILE_BYTES) {
+      throw refusal('CSV_TOO_LARGE', { megabytes: MAX_PUPILS_FILE_BYTES / MEGABYTE });
     }
+    const school = await this.demoSchools.countedAs(tenantId);
+    const table = await readTable(buffer, originalname, { maxLines: MAX_ROWS, school });
+    if (table.lines.length === 0) throw refusal('EMPTY_FILE');
+    if (table.lines.length > MAX_ROWS) throw refusal('CSV_TOO_MANY_ROWS', { max: MAX_ROWS });
+    return table;
+  }
+
+  private async importTable(
+    table: ImportTable,
+    tenantId: string,
+    texts: ImportTexts,
+    { dryRun, user, meta = {} }: PupilsImportRequest,
+  ): Promise<BulkImportResponseDto> {
+    const reader = { columns: namedColumns(STUDENTS_ENTITY, texts), rowSchema: pupilRow };
+    const { lines, ignoredColumns, titleOf } = readLines(reader, table, texts);
+    const wording = { texts, titleOf };
+    const report = (examined: readonly ExaminedLine[], imported: number) => ({
+      dryRun,
+      imported,
+      ...countLines(examined, texts),
+      ignoredColumns,
+    });
+
+    if (dryRun) return report(await examinePupils(this.prisma, tenantId, lines, wording), 0);
 
     return this.prisma.$transaction(async (tx) => {
       // Two clicks on « Importer » would both find the pupils missing: one at a time.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`student-import:${tenantId}`}, 0))`;
-      const examined = await examinePupils(tx, tenantId, lines);
-      const author = { actor: currentUser, meta };
-      const imported = await this.register(tx, tenantId, examined, author);
-      return toReport(examined, columns, { dryRun, imported });
+      const examined = await examinePupils(tx, tenantId, lines, wording);
+      const imported = await this.register(tx, tenantId, examined, { actor: user, meta });
+      return report(examined, imported);
     }, IMPORT_TRANSACTION);
   }
 
@@ -110,50 +131,18 @@ export class StudentsBulkImportService {
   }
 }
 
-function refuseSize({ lines }: ImportTable): void {
-  if (lines.length === 0) {
-    throw new BadRequestException({
-      code: 'EMPTY_FILE',
-      message: 'Le fichier ne contient aucun élève.',
-    });
-  }
-  if (lines.length > MAX_ROWS) {
-    throw new BadRequestException({
-      code: 'CSV_TOO_MANY_ROWS',
-      message: `Ce fichier a plus de ${MAX_ROWS} lignes : importez-en ${MAX_ROWS} au plus à la fois.`,
-    });
-  }
-}
-
-function readLine({ line, cells }: TableLine, columns: ColumnMap, width: number): ReadLine {
-  const values = toCells(cells, columns);
-  const name = `${values.firstName} ${values.lastName}`.trim();
-  // A separator inside an address shifts all the cells after it: nothing can be trusted.
-  const isShifted = cells.slice(width).some((cell) => cell !== '');
-  const read = isShifted
-    ? {
-        problems: [
-          `La ligne a ${cells.length} colonnes au lieu de ${width} : mettez entre guillemets le texte qui contient le séparateur.`,
-        ],
-      }
-    : readRow(values);
-  return { line, name, read };
-}
-
-function toReport(
+function countLines(
   examined: readonly ExaminedLine[],
-  { ignored }: ColumnMap,
-  outcome: Pick<BulkImportResponseDto, 'dryRun' | 'imported'>,
-): BulkImportResponseDto {
+  { separator }: ImportTexts,
+): Pick<BulkImportResponseDto, 'errors' | 'known' | 'rows' | 'valid'> {
   const withVerdict = (verdict: ImportVerdict) =>
     examined.filter((line) => line.verdict === verdict);
   return {
-    ...outcome,
     valid: withVerdict(ImportVerdict.NEW).length,
     known: withVerdict(ImportVerdict.KNOWN).length,
     errors: withVerdict(ImportVerdict.ERROR).map(({ line, messages }) => ({
       row: line,
-      message: messages.join(' ; '),
+      message: messages.join(separator),
     })),
     rows: examined.map(({ line, name, verdict, messages }) => ({
       row: line,
@@ -161,6 +150,5 @@ function toReport(
       verdict,
       messages,
     })),
-    ignoredColumns: ignored,
   };
 }

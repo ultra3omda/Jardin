@@ -1,15 +1,10 @@
 import { type Prisma, StudentStatus, UserRole } from '@prisma/client';
 
 import { type ClassRef, foldName, matchClass, schoolYearToday } from '../../classes/class-lookup';
+import type { ReadLine } from '../../imports/read-rows';
+import type { ImportTexts } from '../../imports/texts';
 import { ImportVerdict } from '../dto/bulk-import.dto';
-import type { PupilRow, ReadRow } from './import-row';
-
-/** A line of the file, once read. `name` is how to find it again in a spreadsheet. */
-export interface ReadLine {
-  line: number;
-  name: string;
-  read: ReadRow;
-}
+import type { PupilRow } from './import-row';
 
 /** Everything needed to write a pupil who is not in the school yet. */
 export interface NewPupil {
@@ -20,11 +15,18 @@ export interface NewPupil {
 
 export interface ExaminedLine {
   line: number;
+  /** As typed: how to find the line again in a spreadsheet. */
   name: string;
   verdict: ImportVerdict;
   messages: string[];
   /** Only with the verdict NEW. */
   newPupil?: NewPupil;
+}
+
+/** How to speak of the file to whoever sends it. */
+export interface Wording {
+  texts: ImportTexts;
+  titleOf: (key: string) => string;
 }
 
 type Db = Pick<Prisma.TransactionClient, 'class' | 'student' | 'tenant' | 'user'>;
@@ -58,17 +60,20 @@ interface School {
 export async function examinePupils(
   db: Db,
   tenantId: string,
-  lines: readonly ReadLine[],
+  lines: readonly ReadLine<PupilRow>[],
+  wording: Wording,
 ): Promise<ExaminedLine[]> {
   const school = await loadSchool(db, tenantId, lines);
-  return lines.map((line) => examineLine(line, school));
+  return lines.map((line) => examineLine(line, school, wording));
 }
 
-async function loadSchool(db: Db, tenantId: string, lines: readonly ReadLine[]): Promise<School> {
-  const pupils = lines.flatMap(({ line, read }) =>
-    'pupil' in read ? [{ line, row: read.pupil }] : [],
-  );
-  const rows = pupils.map(({ row }) => row);
+async function loadSchool(
+  db: Db,
+  tenantId: string,
+  lines: readonly ReadLine<PupilRow>[],
+): Promise<School> {
+  const pupils = lines.flatMap((line) => ('data' in line ? [line] : []));
+  const rows = pupils.map(({ data }) => data);
   const thisYear = await schoolYearToday(db, tenantId);
   const years = [...new Set(rows.map((row) => row.schoolYear || thisYear))];
 
@@ -99,7 +104,7 @@ async function loadSchool(db: Db, tenantId: string, lines: readonly ReadLine[]):
     pupilByIdentity: new Map(known.map((pupil) => [identityOf(pupil), pupil])),
     // The last entry of a key wins: reversed, that is its first line.
     firstLineByIdentity: new Map(
-      [...pupils].reverse().map(({ line, row }) => [identityOf(row), line]),
+      [...pupils].reverse().map(({ row, data }) => [identityOf(data), row]),
     ),
   };
 }
@@ -114,7 +119,13 @@ function identityOf({
   );
 }
 
-function examineLine({ line, name, read }: ReadLine, school: School): ExaminedLine {
+function examineLine(
+  read: ReadLine<PupilRow>,
+  school: School,
+  { texts, titleOf }: Wording,
+): ExaminedLine {
+  const { row: line, typed } = read;
+  const name = [typed.firstName, typed.lastName].filter(Boolean).join(' ');
   const conclude = (
     verdict: ImportVerdict,
     messages: string[],
@@ -123,13 +134,11 @@ function examineLine({ line, name, read }: ReadLine, school: School): ExaminedLi
 
   if ('problems' in read) return conclude(ImportVerdict.ERROR, read.problems);
 
-  const { pupil: row } = read;
+  const { data: row } = read;
   const identity = identityOf(row);
   const firstLine = school.firstLineByIdentity.get(identity);
   if (firstLine !== undefined && firstLine !== line) {
-    return conclude(ImportVerdict.KNOWN, [
-      `Même élève qu'à la ligne ${firstLine} : cette ligne est ignorée.`,
-    ]);
+    return conclude(ImportVerdict.KNOWN, [texts.line.repeats(firstLine)]);
   }
 
   const year = row.schoolYear || school.thisYear;
@@ -137,18 +146,16 @@ function examineLine({ line, name, read }: ReadLine, school: School): ExaminedLi
   const parentUserId = school.parentByAddress.get(row.parentEmail) ?? null;
 
   const known = school.pupilByIdentity.get(identity);
-  if (known) return conclude(ImportVerdict.KNOWN, remarksOn(known, schoolClass, parentUserId));
+  if (known) {
+    const remarks = remarksOn(known, schoolClass, parentUserId, texts);
+    return conclude(ImportVerdict.KNOWN, remarks);
+  }
 
   if (!schoolClass) {
-    return conclude(ImportVerdict.ERROR, [
-      `Classe : « ${row.classroom} » n'existe pas pour l'année ${year}.`,
-    ]);
+    const remark = texts.pupil.noClass(row.classroom, year);
+    return conclude(ImportVerdict.ERROR, [texts.titled(titleOf('classroom'), remark)]);
   }
-  const messages = parentUserId
-    ? []
-    : [
-        "Aucun compte parent n'a cette adresse : l'élève lui sera rattaché quand le compte sera créé.",
-      ];
+  const messages = parentUserId ? [] : [texts.pupil.parentToCome];
   return conclude(ImportVerdict.NEW, messages, { row, schoolClass, parentUserId });
 }
 
@@ -160,17 +167,14 @@ function remarksOn(
   known: KnownPupil,
   schoolClass: ClassRef | null,
   parentUserId: string | null,
+  { pupil }: ImportTexts,
 ): string[] {
-  const remarks = ['Déjà inscrit : rien ne change.'];
-  if (known.status === StudentStatus.ALUMNI) {
-    remarks.push("Cet élève a quitté l'école : réinscrivez-le depuis sa fiche.");
-  } else if (schoolClass && schoolClass.id !== known.classId) {
-    const place = known.classroom ? `en ${known.classroom}` : 'sans classe';
-    remarks.push(`Il est aujourd'hui ${place} : changez sa classe depuis sa fiche.`);
+  const remarks = [pupil.enrolled];
+  if (known.status === StudentStatus.ALUMNI) remarks.push(pupil.hasLeft);
+  else if (schoolClass && schoolClass.id !== known.classId) {
+    remarks.push(known.classroom ? pupil.otherClass(known.classroom) : pupil.withoutClass);
   }
   const isLinked = known.parentRelations.some((link) => link.parentUserId === parentUserId);
-  if (parentUserId && !isLinked) {
-    remarks.push("Ce parent n'est pas rattaché à l'élève : ajoutez-le depuis sa fiche.");
-  }
+  if (parentUserId && !isLinked) remarks.push(pupil.parentNotLinked);
   return remarks;
 }

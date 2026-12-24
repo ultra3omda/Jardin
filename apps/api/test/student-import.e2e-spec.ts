@@ -246,6 +246,37 @@ describe('Pupil import (e2e)', () => {
     });
   });
 
+  it('gives the numbers of the workbook, whose lines may be blank', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Élèves');
+    sheet.addRow(['Prénom', 'Nom', 'Date de naissance', 'Sexe', 'Classe', 'Email parent']);
+    sheet.addRow([]);
+    sheet.addRow([]);
+    sheet.addRow(['Sami', 'Trabelsi', '15/09/2018', 'M', 'CP-Z', parent.user.email]);
+
+    const report = await test(Buffer.from(await workbook.xlsx.writeBuffer()), 'eleves.xlsx');
+
+    expect(report.errors.map(({ row }) => row)).toEqual([4]);
+  });
+
+  it('speaks the language of whoever sends the file', async () => {
+    const file = csv([
+      ['Lina', 'Ben Ali', '2018-09-15', 'F', 'CP-Z', parent.user.email],
+      ['', 'Ben Ali', '2018-09-15', 'F', 'CP-A', parent.user.email],
+    ]);
+
+    const { body } = await send(file, 'eleves.csv', true, 'en').expect(200);
+    const refused = await send(Buffer.from('Prénom;Nom\nLina;Ben Ali'), 'e.csv', true, 'es');
+
+    expect(body.errors).toEqual([
+      { row: 2, message: `classroom: “CP-Z” does not exist for the year ${THIS_YEAR}.` },
+      { row: 3, message: 'firstName: to be filled in' },
+    ]);
+    expect(refused.body.message).toBe(
+      'Faltan columnas en la primera línea del archivo: Fecha de nacimiento, Sexo, Clase, Correo del familiar.',
+    );
+  });
+
   it('names the missing columns instead of refusing every line', async () => {
     const { body } = await send(Buffer.from('Prénom;Nom\nLina;Ben Ali'), 'eleves.csv', true).expect(
       400,
@@ -326,10 +357,10 @@ describe('Pupil import (e2e)', () => {
     return Buffer.from([header, ...rows].map((cells) => cells.join(',')).join('\n'));
   }
 
-  function send(file: Buffer, name: string, dryRun: boolean) {
+  function send(file: Buffer, name: string, dryRun: boolean, locale = 'fr') {
     return harness
       .as(direction)
-      .post(`/api/students/bulk-import?dryRun=${dryRun}`)
+      .post(`/api/students/bulk-import?dryRun=${dryRun}&locale=${locale}`)
       .attach('file', file, name);
   }
 

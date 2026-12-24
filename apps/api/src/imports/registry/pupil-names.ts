@@ -2,7 +2,8 @@ import { foldName } from '../../classes/class-lookup';
 import { CURRENT_STUDENT } from '../../students/student-roster';
 import type { ImportContext } from '../import-types';
 
-export type NamedPupil = { id: string } | { error: string };
+/** Who a line is about, or why nobody can tell. */
+export type NamedPupil = { id: string } | { problem: string };
 
 /**
  * Finds a pupil of today by « Prénom Nom ». Where the first name ends is
@@ -12,6 +13,7 @@ export type NamedPupil = { id: string } | { error: string };
 export async function pupilsByName({
   db,
   tenantId,
+  texts,
 }: ImportContext): Promise<(typed: string) => NamedPupil> {
   const pupils = await db.student.findMany({
     where: { tenantId, ...CURRENT_STUDENT },
@@ -24,14 +26,8 @@ export async function pupilsByName({
   }
   return (typed) => {
     const [id, ...namesakes] = idsOf.get(foldName(typed)) ?? [];
-    if (!id) {
-      return { error: `Élève : « ${typed} » n'est pas inscrit. Écrivez le prénom, puis le nom.` };
-    }
-    if (namesakes.length > 0) {
-      return {
-        error: `Élève : plusieurs élèves s'appellent « ${typed} ». Retirez ces lignes et saisissez-les à la main.`,
-      };
-    }
+    if (!id) return { problem: texts.name.noPupil(typed) };
+    if (namesakes.length > 0) return { problem: texts.name.severalPupils(typed) };
     return { id };
   };
 }

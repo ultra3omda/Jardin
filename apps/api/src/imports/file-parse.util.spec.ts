@@ -5,7 +5,7 @@ import archiver from 'archiver';
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_IMPORT_ROWS, parseImportFile } from './file-parse.util';
+import { MAX_IMPORT_ROWS } from './file-parse.util';
 import { readImportFile } from './read-import-file';
 
 const LAST_ROW_OF_EXCEL = 1_048_576;
@@ -111,10 +111,6 @@ describe('readImportFile', WITH_PROCESSES, () => {
           { line: 4, cells: ['Trabelsi', '', '0', '', ''] },
         ],
       });
-      expect(await parseImportFile(file, 'eleves.xlsx', SCHOOL)).toMatchObject([
-        { Nom: 'Ben Salah', Total: '29' },
-        { Nom: 'Trabelsi', Naissance: '' },
-      ]);
     });
 
     it('says which cells are in error, the first ones by their name', async () => {

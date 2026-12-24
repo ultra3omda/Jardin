@@ -1,10 +1,8 @@
 import { fork } from 'node:child_process';
 import { extname, join } from 'node:path';
 
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-
 import { WorkQueue } from '../../common/async/work-queue';
-import { fileTooHeavy } from '../file-too-heavy';
+import { refusal } from '../refusal';
 import type { Sheet } from './first-sheet';
 import type { Answer, Question } from './workbook-reader.process';
 
@@ -33,12 +31,7 @@ const served = new Set<string>();
  * read at a time, so that none takes all the places.
  */
 export async function readWorkbook(file: Buffer, maxLines: number, school: string): Promise<Sheet> {
-  if (served.has(school) || readers.waiting >= MAX_WAITING) {
-    throw new ServiceUnavailableException({
-      code: 'IMPORT_BUSY',
-      message: 'Un autre fichier est en cours de lecture. Réessayez dans une minute.',
-    });
-  }
+  if (served.has(school) || readers.waiting >= MAX_WAITING) throw refusal('IMPORT_BUSY');
   served.add(school);
   try {
     return sheetOf(await readers.run(() => ask({ file, maxLines })));
@@ -49,23 +42,12 @@ export async function readWorkbook(file: Buffer, maxLines: number, school: strin
 
 function sheetOf(answer: Answer): Sheet {
   if ('sheet' in answer) return answer.sheet;
-  if (answer.refusal === 'too-heavy') throw fileTooHeavy();
-  if (answer.refusal === 'cells-in-error') throw cellsInError(answer.cells);
-  throw new BadRequestException({
-    code: 'XLSX_PARSE_ERROR',
-    message:
-      'Ce fichier Excel est illisible. Enregistrez-le de nouveau au format .xlsx ou en CSV, puis réessayez.',
-  });
-}
-
-function cellsInError(cells: readonly string[]): BadRequestException {
-  const named = cells.slice(0, MAX_CELLS_NAMED).join(', ');
-  const others = cells.length - MAX_CELLS_NAMED;
-  return new BadRequestException({
-    code: 'IMPORT_CELLS_IN_ERROR',
-    message:
-      `Des cellules de ce fichier sont en erreur : ${named}` +
-      `${others > 0 ? ` et ${others} de plus` : ''}. Corrigez-les ou videz-les, puis réessayez.`,
+  if (answer.refusal === 'too-heavy') throw refusal('IMPORT_FILE_TOO_HEAVY');
+  if (answer.refusal !== 'cells-in-error') throw refusal('XLSX_PARSE_ERROR');
+  const { cells } = answer;
+  throw refusal('IMPORT_CELLS_IN_ERROR', {
+    cells: cells.slice(0, MAX_CELLS_NAMED),
+    others: Math.max(0, cells.length - MAX_CELLS_NAMED),
   });
 }
 
