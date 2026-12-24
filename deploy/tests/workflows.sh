@@ -9,7 +9,7 @@ set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORKFLOWS_DIR="$REPO_ROOT/.github/workflows"
-MAINTENANCE_WORKFLOWS='seed-demo reset-super-admin purge-demo-fixtures set-tenant-admin import-educakids'
+MAINTENANCE_WORKFLOWS='seed-demo reset-super-admin purge-demo-fixtures set-tenant-admin import-educakids backfill-student-links'
 
 passed=0
 failed=0
@@ -53,6 +53,14 @@ nothing() { # command... -> true when it prints nothing
   [[ -z "$("$@")" ]]
 }
 
+default_of() { # workflow input -> its default value
+  awk -v name="$2" '
+    $0 == "      " name ":" { inside = 1; found = 1; next }
+    /^      [a-z_]+:/ { inside = 0 }
+    inside && $1 == "default:" { print $2 }
+    END { if (!found) print "(no such input)" }' "$WORKFLOWS_DIR/$1.yml"
+}
+
 comes_before() { # file first second -> true when both are there, in this order
   local first second
   first="$(grep -nE -- "$2" "$1" | head -n 1 | cut -d: -f1)"
@@ -84,6 +92,10 @@ for name in reset-super-admin set-tenant-admin; do
   file="$WORKFLOWS_DIR/$name.yml"
   check "$name: masks the password before using it" file_has "$file" '::add-mask::'
   check "$name: reads the password from the event payload" file_has "$file" 'GITHUB_EVENT_PATH'
+done
+
+for name in import-educakids backfill-student-links; do
+  check "$name: only simulates by default" test "$(default_of "$name" dry_run)" = 'true'
 done
 
 printf '\n%d passed, %d failed\n' "$passed" "$failed"
