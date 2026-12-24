@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Card, EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { FamilyInvoice } from '@/components/billing/family-invoice';
-import { type Invoice, canSaveDocuments } from '@/lib/api/billing';
+import type { Invoice } from '@/lib/api/billing';
 import { useMyInvoices } from '@/lib/api/parent';
 import { sumOutstanding } from '@/lib/billing/outstanding';
 import { formatAmount } from '@/lib/school/money';
@@ -57,10 +57,6 @@ function PaymentsSkeleton() {
 function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
   const { t } = useTranslation();
   const due = sumOutstanding(invoices);
-  const notes = [
-    due > 0 && t('payments.payAtSchool'),
-    !canSaveDocuments() && t('payments.onTheSite'),
-  ].filter((text): text is string => Boolean(text));
   return (
     <>
       {due > 0 ? (
@@ -69,14 +65,11 @@ function FamilyAccount({ invoices }: { invoices: Invoice[] }) {
       {invoices.map((invoice) => (
         <FamilyInvoice key={invoice.id} invoice={invoice} />
       ))}
-      {notes.map((text) => (
-        <Text
-          key={text}
-          style={{ fontSize: 12, color: colors.ink[500], textAlign: 'center', marginTop: 8 }}
-        >
-          {text}
+      {due > 0 ? (
+        <Text style={{ fontSize: 12, color: colors.ink[500], textAlign: 'center', marginTop: 8 }}>
+          {t('payments.payAtSchool')}
         </Text>
-      ))}
+      ) : null}
     </>
   );
 }

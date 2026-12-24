@@ -19,8 +19,11 @@
   "paidOf": "{{paid}} paid out of {{amount}}",
   "receipt": "Download the receipt",
   "receiptNotDownloaded": "The receipt has not been downloaded.",
+  "openReceipt": "Open the receipt",
+  "receiptNotOpened": "The receipt has not been opened.",
   "history": "Payments received",
   "download": "Download the invoice",
   "notDownloaded": "The invoice has not been downloaded.",
-  "onTheSite": "Invoices and receipts (PDF): to download on app.klasso.tn"
+  "open": "Open the invoice",
+  "notOpened": "The invoice has not been opened."
 }

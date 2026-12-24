@@ -19,6 +19,7 @@ import type { Request } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { OpenedByLink } from '../auth/document-links/opened-by-link.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { pdfFile } from '../common/http/pdf-file';
 import {
@@ -103,6 +104,7 @@ export class BillingController {
   }
 
   @Get('invoices/:id/pdf')
+  @OpenedByLink()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
   @ApiOperation({
     summary: 'Download the invoice PDF (parents → own children only)',
@@ -117,6 +119,7 @@ export class BillingController {
   }
 
   @Get('invoices/:id/payments/:paymentId/receipt/pdf')
+  @OpenedByLink()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
   @ApiOperation({ summary: 'Download the receipt of a payment (parents → own children only)' })
   @ApiResponse({ status: 200, description: 'application/pdf' })

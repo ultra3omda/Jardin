@@ -19,8 +19,11 @@
   "paidOf": "دُفع {{paid}} من {{amount}}",
   "receipt": "تنزيل الوصل",
   "receiptNotDownloaded": "لم يُنزَّل الوصل.",
+  "openReceipt": "فتح الوصل",
+  "receiptNotOpened": "لم يُفتح الوصل.",
   "history": "الدفعات المقبوضة",
   "download": "تنزيل الفاتورة",
   "notDownloaded": "لم تُنزَّل الفاتورة.",
-  "onTheSite": "الفواتير والوصولات (PDF): للتنزيل على app.klasso.tn"
+  "open": "فتح الفاتورة",
+  "notOpened": "لم تُفتح الفاتورة."
 }

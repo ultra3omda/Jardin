@@ -4,10 +4,8 @@
  */
 import type { PaymentMethod } from '@ecole-saas/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Platform } from 'react-native';
 
-import { saveFile } from '@/lib/save-file';
-import { fetchApi, fetchApiBlob } from './client';
+import { fetchApi } from './client';
 import { LIVE_DATA_STALE_MS } from './live-data';
 import { usePagedList } from './use-paged-list';
 
@@ -108,14 +106,6 @@ export const invoicePdfPath = (id: string): string => `/api/billing/invoices/${i
 
 export const receiptPath = (invoiceId: string, paymentId: string): string =>
   `/api/billing/invoices/${invoiceId}/payments/${paymentId}/receipt/pdf`;
-
-/** Only the web build can keep a document: the phone app has nowhere to put one yet. */
-export const canSaveDocuments = (): boolean => Platform.OS === 'web';
-
-/** Saves an invoice or a receipt on the computer of the person. */
-export async function saveDocument(path: string, fileName: string): Promise<void> {
-  saveFile(await fetchApiBlob(path), fileName);
-}
 
 export const createInvoice = (input: NewInvoice): Promise<Invoice> =>
   fetchApi<Invoice>('/api/billing/invoices', { method: 'POST', body: JSON.stringify(input) });

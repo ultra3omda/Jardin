@@ -19,8 +19,11 @@
   "paidOf": "{{paid}} pagados de {{amount}}",
   "receipt": "Descargar el recibo",
   "receiptNotDownloaded": "El recibo no se ha descargado.",
+  "openReceipt": "Abrir el recibo",
+  "receiptNotOpened": "El recibo no se ha abierto.",
   "history": "Pagos recibidos",
   "download": "Descargar la factura",
   "notDownloaded": "La factura no se ha descargado.",
-  "onTheSite": "Facturas y recibos (PDF): para descargar en app.klasso.tn"
+  "open": "Abrir la factura",
+  "notOpened": "La factura no se ha abierto."
 }

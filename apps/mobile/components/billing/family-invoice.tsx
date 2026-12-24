@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { colors } from '@klasso/ui-mobile';
 import { invoicePdfPath, type Invoice } from '@/lib/api/billing';
+import { savesDocuments } from '@/lib/api/documents';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import { methodName, numberOf, paymentDay } from '@/lib/billing/invoice-words';
 import { listOf } from '@/lib/i18n/punctuation';
@@ -14,17 +15,18 @@ import { ReceiptButton } from './receipt-button';
 /** An invoice as a family reads it: what the school received for it, and its documents. */
 export function FamilyInvoice({ invoice }: { invoice: Invoice }) {
   const { t } = useTranslation();
-  const label = t('payments.download');
+  const isSaved = savesDocuments();
+  const label = t(isSaved ? 'payments.download' : 'payments.open');
   return (
     <InvoiceCard invoice={invoice}>
       <View style={{ gap: 12, marginTop: 12 }}>
         {invoice.payments.length > 0 ? <PaymentsReceived invoice={invoice} /> : null}
         <PdfButton
           path={invoicePdfPath(invoice.id)}
-          fileName={`facture-${invoice.number ?? invoice.id}.pdf`}
+          fileName={`facture-${invoice.number ?? invoice.id}`}
           label={label}
           spoken={t('common.labelled', { label, value: numberOf(invoice) })}
-          notDownloaded={t('payments.notDownloaded')}
+          problem={t(isSaved ? 'payments.notDownloaded' : 'payments.notOpened')}
         />
       </View>
     </InvoiceCard>

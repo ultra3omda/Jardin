@@ -4,9 +4,10 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 import { formatMoney } from '@ecole-saas/shared';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import ParentPaymentsScreen from '@/app/(app)/parent/payments';
+import { API_BASE_URL } from '@/lib/api/client';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
@@ -90,11 +91,32 @@ it('asks for nothing once everything is paid', async () => {
   expect(screen.shows('Payée')).toBe(true);
 });
 
-it('says on the phone where the documents are', async () => {
-  const screen = await openIn('fr', { [MINE]: () => listOf(partPaid('i1')) });
+it('opens the invoice and the receipts in the browser of the phone', async () => {
+  const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const screen = await openIn('fr', {
+    [MINE]: () => listOf(partPaid('i1')),
+    'POST /api/document-links': ({ body }) =>
+      json(201, { url: `${(body as { path: string }).path}?link=two-minutes` }),
+  });
 
-  expect(screen.shows('Factures et reçus (PDF) : à télécharger sur app.klasso.tn')).toBe(true);
-  expect(screen.allByRole('button')).toHaveLength(0);
+  await screen.press('Ouvrir la facture : 2027-000001');
+  await screen.press('Ouvrir le reçu : 12/01/2027');
+
+  expect(opened.mock.calls).toEqual([
+    [`${API_BASE_URL}/api/billing/invoices/i1/pdf?link=two-minutes`],
+    [`${API_BASE_URL}/api/billing/invoices/i1/payments/p1/receipt/pdf?link=two-minutes`],
+  ]);
+});
+
+it('says that a document was not opened, and why', async () => {
+  const screen = await openIn('ar', {
+    [MINE]: () => listOf(invoiceOf('i1')),
+    'POST /api/document-links': () => json(503, { message: 'indisponible' }),
+  });
+
+  await screen.press(`فتح الفاتورة: ${NUMBER_IN_ARABIC}`);
+
+  expectArabic(screen, 'لم تُفتح الفاتورة.');
 });
 
 it('gives the invoice and the receipts in the browser', async () => {
@@ -104,7 +126,6 @@ it('gives the invoice and the receipts in the browser', async () => {
     'GET /api/billing/invoices/i1/pdf': pdf,
     'GET /api/billing/invoices/i1/payments/p1/receipt/pdf': pdf,
   });
-  expect(screen.shows('app.klasso.tn')).toBe(false);
 
   await screen.press('Télécharger la facture : 2027-000001');
   expect(link).toMatchObject({ href: 'blob:file', download: 'facture-2027-000001.pdf' });

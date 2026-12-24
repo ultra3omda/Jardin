@@ -181,6 +181,19 @@ describe('The papers of an invoice (e2e)', () => {
     });
   });
 
+  it.each([
+    ['the invoice', () => invoicePath()],
+    ['the receipt', () => receiptPath()],
+  ])('%s opens in the browser of a phone, at an address made for its family', async (_, pathOf) => {
+    const path = pathOf();
+    const link = await harness.as(mother).post('/api/document-links').send({ path }).expect(201);
+
+    const shown = await harness.accounts.http.get(link.body.url).expect(200);
+
+    expect(shown.headers['content-type']).toContain('application/pdf');
+    expect(textOf(shown.body)).toContain('Lina Ben Ali');
+  });
+
   describe('the logo of the school', () => {
     const drawsPicture = (file: Buffer) => file.toString('latin1').includes('/Subtype /Image');
     const giveLogo = (logoUrl: string) =>

@@ -3,34 +3,34 @@ import { View } from 'react-native';
 
 import { Button } from '@klasso/ui-mobile';
 import { Notice } from '@/components/ui/notice';
-import { canSaveDocuments, saveDocument } from '@/lib/api/billing';
+import { openDocument } from '@/lib/api/documents';
 
 interface PdfButtonProps {
   /** Where the API gives the document. */
   path: string;
+  /** Without its extension. */
   fileName: string;
   label: string;
   /** Tells it from the other buttons of the page: "Télécharger le reçu : 12/01/2027". */
   spoken: string;
   /** "Le reçu n'est pas téléchargé." */
-  notDownloaded: string;
+  problem: string;
 }
 
-/** Saves a document of the school. The phone app has nowhere to put one: it shows nothing. */
-export function PdfButton({ path, fileName, label, spoken, notDownloaded }: PdfButtonProps) {
-  const saving = useMutation({ mutationFn: () => saveDocument(path, fileName) });
-  if (!canSaveDocuments()) return null;
+/** Saves a document of the school in a browser, and shows it on a phone. */
+export function PdfButton({ path, fileName, label, spoken, problem }: PdfButtonProps) {
+  const opening = useMutation({ mutationFn: () => openDocument(path, fileName) });
   return (
     <View style={{ gap: 8 }}>
       <Button
         label={label}
         accessibilityLabel={spoken}
         variant="secondary"
-        loading={saving.isPending}
-        onPress={() => saving.mutate()}
+        loading={opening.isPending}
+        onPress={() => opening.mutate()}
       />
-      {saving.error ? (
-        <Notice tone="error" text={`${notDownloaded} ${saving.error.message}`} />
+      {opening.error ? (
+        <Notice tone="error" text={`${problem} ${opening.error.message}`} />
       ) : null}
     </View>
   );
