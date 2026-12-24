@@ -1,66 +1,31 @@
-/** The invoices of the school on the phone: which are left to pay, and what comes in. */
+/** The invoices of the school on the phone: which are left to pay, and a new one. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import { formatMoney } from '@ecole-saas/shared';
-
-import ManageFinanceScreen from '@/app/(app)/manage/finance';
 import { json, networkDown, type ApiCall } from '@/lib/test-utils/fake-api';
-import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import { pressTwice } from '@/lib/test-utils/press-twice';
-import { useFakeClock, type Screen } from '@/lib/test-utils/render';
+import { useFakeClock } from '@/lib/test-utils/render';
 import {
-  DIRECTION,
   RETRY_IN_ARABIC,
   backToFrench,
   listOf,
-  openFor,
   outOfReach,
   pageOf,
   withNothing,
-  type Routes,
 } from './support/in-language';
-import { NUMBER_IN_ARABIC, invoiceOf, partPaid, paymentOf } from './support/invoices';
+import { NUMBER_IN_ARABIC, invoiceOf, partPaid } from './support/invoices';
+import {
+  LIST,
+  NOW,
+  ROUTES,
+  STATS,
+  expectArabic,
+  listening,
+  openIn,
+} from './support/school-invoices';
 
-const LIST = 'GET /api/billing/invoices';
-const STATS = 'GET /api/billing/stats';
 const CREATE = 'POST /api/billing/invoices';
-const READ = 'GET /api/billing/invoices/i1';
-const PAY = 'POST /api/billing/invoices/i1/payments';
-
-/** 23:30 UTC on 14 January: it is already the 15th at the school. */
-const NOW = Date.UTC(2027, 0, 14, 23, 30);
-
-/** An amount as it is written in French, with its narrow spaces. */
-const inFrench = (amount: number) => formatMoney(amount, 'TND', 'fr');
-const inArabic = (amount: number) => formatMoney(amount, 'TND', 'ar');
-
-const ROUTES: Routes = {
-  [STATS]: () =>
-    json(200, { totalBilled: 450.5, totalPaid: 150, totalPending: 200.5, totalOverdue: 100 }),
-  [LIST]: () => listOf(partPaid('i1', { isOverdue: true }), invoiceOf('i2')),
-  [READ]: () => json(200, partPaid('i1', { isOverdue: true })),
-  'GET /api/students/directory': () => listOf(),
-};
-
-const openIn = (language: string, routes: Routes = {}) =>
-  openFor({ language, user: DIRECTION }, <ManageFinanceScreen />, { ...ROUTES, ...routes });
-
-/** A route that keeps the calls it receives. */
-function listening(answer: (nth: number) => Response | Promise<Response>) {
-  const calls: ApiCall[] = [];
-  const route = (call: ApiCall) => {
-    calls.push(call);
-    return answer(calls.length);
-  };
-  return { calls, bodies: () => calls.map(({ body }) => body), route };
-}
-
-function expectArabic(screen: Screen, ...texts: string[]) {
-  for (const text of texts) expect(screen.texts().join('\n')).toContain(text);
-  expect(latinWordsOn(screen)).toEqual([]);
-}
 
 beforeEach(() => useFakeClock(NOW));
 afterEach(backToFrench);
@@ -150,211 +115,6 @@ describe('the list', () => {
 
     await screen.press('Réessayer');
     expect(screen.shows('450,500')).toBe(true);
-  });
-});
-
-describe('a payment', () => {
-  const RECORD = 'Encaisser un paiement pour Lina, Facture 2027-000001';
-  const lina = (rest: object = {}) => partPaid('i1', { studentName: 'Lina', ...rest });
-  const paid = (payment: object, rest: object = {}) =>
-    lina({
-      paidAmount: 150,
-      balance: 0,
-      status: 'PAID',
-      payments: [paymentOf('p1', 50), payment],
-      ...rest,
-    });
-
-  const openPayment = async (routes: Routes = {}) => {
-    const screen = await openIn('fr', {
-      [LIST]: () => listOf(lina()),
-      [READ]: () => json(200, lina()),
-      ...routes,
-    });
-    await screen.press(RECORD);
-    return screen;
-  };
-
-  it('starts with what is left to pay now, whatever the list said', async () => {
-    const { bodies, route } = listening(() => json(201, paid(paymentOf('p2', 60.5))));
-    const screen = await openPayment({
-      [READ]: () => json(200, lina({ balance: 60.5 })),
-      [PAY]: route,
-    });
-
-    expect(screen.field('Montant').props.value).toBe('60,500');
-    await pressTwice(screen, 'Encaisser');
-
-    expect(bodies()).toEqual([{ amount: 60.5, method: 'cash' }]);
-  });
-
-  it('is said in Arabic, with what is left to pay and the cash that no cash desk counts', async () => {
-    const after = partPaid('i1', {
-      paidAmount: 80.5,
-      balance: 69.5,
-      payments: [paymentOf('p1', 50), paymentOf('p2', 30.5, { isInTill: false })],
-    });
-    const { bodies, route } = listening(() => json(201, after));
-    const screen = await openIn('ar', { [PAY]: route });
-
-    await screen.press(`تسجيل دفعة لـلينا بن علي، الفاتورة ${NUMBER_IN_ARABIC}`);
-    await screen.type('المبلغ', '٣٠٫٥');
-    await screen.press('تسجيل');
-
-    expect(bodies()).toEqual([{ amount: 30.5, method: 'cash' }]);
-    expectArabic(
-      screen,
-      'سُجّلت الدفعة',
-      `استُلم ${inArabic(30.5)} عن الفاتورة ${NUMBER_IN_ARABIC}.`,
-    );
-    expectArabic(screen, `بقي ${inArabic(69.5)} للدفع.`, 'لا يوجد صندوق مفتوح');
-    await screen.pressInDialog('إغلاق');
-    expect(screen.shows('سُجّلت الدفعة')).toBe(false);
-  });
-
-  it('is refused above what is left to pay', async () => {
-    const screen = await openPayment();
-
-    await screen.type('Montant', '100,001');
-    await screen.press('Encaisser');
-
-    expect(screen.shows(`Il reste ${inFrench(100)} à payer : écrivez ce montant ou moins.`)).toBe(
-      true,
-    );
-  });
-
-  it('by cheque has its number, and the day it was paid', async () => {
-    const { bodies, route } = listening(() => json(201, paid(paymentOf('p2', 100))));
-    const screen = await openPayment({ [PAY]: route });
-
-    await screen.press('Moyen de paiement. Espèces');
-    await screen.press('Chèque');
-    await screen.type('Payé le', '2027-01-16');
-    await screen.press('Encaisser');
-    expect(screen.shows('Indiquez le numéro du chèque.')).toBe(true);
-    expect(screen.shows('La date du paiement ne peut pas être dans le futur.')).toBe(true);
-
-    await screen.type('Payé le', '2027-02-31');
-    await screen.press('Encaisser');
-    expect(screen.shows("Ce jour n'existe pas.")).toBe(true);
-
-    await screen.type('Payé le', '2027-01-13');
-    await screen.type('Numéro du chèque', ' 0001234 ');
-    await screen.press('Encaisser');
-
-    expect(bodies()).toEqual([
-      { amount: 100, method: 'cheque', reference: '0001234', paidOn: '2027-01-13' },
-    ]);
-    expect(screen.shows('La facture est entièrement payée.')).toBe(true);
-  });
-
-  it('is recorded once when its answer was lost, however often it is sent', async () => {
-    let now = lina();
-    const { calls, route } = listening(() => {
-      now = paid(paymentOf('p2', 100));
-      return networkDown();
-    });
-    const screen = await openPayment({ [READ]: () => json(200, now), [PAY]: route });
-
-    await screen.press('Encaisser');
-    expect(screen.shows('Nous ne savons pas si le paiement est enregistré.')).toBe(true);
-    expect(screen.field('Montant').props.editable).toBe(false);
-
-    await screen.press('Encaisser');
-    expect(calls).toHaveLength(1);
-    expect(screen.shows(`${inFrench(100)} reçus pour la facture 2027-000001.`)).toBe(true);
-  });
-
-  it('is sent again when it was lost on the way', async () => {
-    const { bodies, route } = listening((nth) =>
-      nth === 1 ? networkDown() : json(201, paid(paymentOf('p2', 40))),
-    );
-    const screen = await openPayment({ [PAY]: route });
-
-    await screen.type('Montant', '40');
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(bodies()).toEqual([
-      { amount: 40, method: 'cash' },
-      { amount: 40, method: 'cash' },
-    ]);
-    expect(screen.shows('Paiement encaissé')).toBe(true);
-  });
-
-  it('is found when the first one arrived after all', async () => {
-    let now = lina();
-    const { calls, route } = listening((nth) => {
-      if (nth === 1) return networkDown();
-      now = paid(paymentOf('p2', 100));
-      return json(409, { code: 'DUPLICATE_PAYMENT', message: 'Déjà enregistré.' });
-    });
-    const screen = await openPayment({ [READ]: () => json(200, now), [PAY]: route });
-
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(calls).toHaveLength(2);
-    expect(screen.shows(`${inFrench(100)} reçus pour la facture 2027-000001.`)).toBe(true);
-  });
-
-  it('stays in doubt as long as the invoice cannot be read again', async () => {
-    let isReadable = true;
-    const { calls, route } = listening(() => {
-      isReadable = false;
-      return networkDown();
-    });
-    const screen = await openPayment({
-      [READ]: () => (isReadable ? json(200, lina()) : json(429, {})),
-      [PAY]: route,
-    });
-
-    await screen.press('Encaisser');
-    await screen.press('Encaisser');
-
-    expect(calls).toHaveLength(1);
-    expect(screen.shows('Nous ne savons pas si le paiement est enregistré.')).toBe(true);
-    expect(screen.shows("Le paiement n'est pas enregistré.")).toBe(false);
-  });
-
-  it('is not said to be missing when a colleague has just recorded the same one', async () => {
-    const screen = await openPayment({
-      [PAY]: () => json(409, { code: 'DUPLICATE_PAYMENT', message: 'Déjà enregistré.' }),
-    });
-
-    await screen.press('Encaisser');
-
-    expect(screen.shows("Ce paiement vient d'être enregistré.")).toBe(true);
-    expect(screen.shows("Le paiement n'est pas enregistré.")).toBe(false);
-  });
-
-  it('says what a colleague left to pay in the meantime', async () => {
-    let now = lina();
-    const screen = await openPayment({
-      [READ]: () => json(200, now),
-      [PAY]: () => {
-        now = lina({ balance: 20 });
-        return json(400, { code: 'PAYMENT_EXCEEDS_BALANCE', message: 'Trop.', balance: 20 });
-      },
-    });
-
-    await screen.press('Encaisser');
-
-    expect(screen.shows(`Il reste ${inFrench(20)} à payer : écrivez ce montant ou moins.`)).toBe(
-      true,
-    );
-    expect(screen.field('Montant').props.editable).not.toBe(false);
-  });
-
-  it('says why it was refused, in the language of the reader', async () => {
-    const screen = await openIn('ar', {
-      [PAY]: () => json(409, { code: 'INVOICE_ALREADY_PAID', message: 'Déjà réglée.' }),
-    });
-
-    await screen.press(`تسجيل دفعة لـلينا بن علي، الفاتورة ${NUMBER_IN_ARABIC}`);
-    await screen.press('تسجيل');
-
-    expectArabic(screen, 'لم تُسجَّل الدفعة. هذه الفاتورة مدفوعة بالفعل.');
   });
 });
 
