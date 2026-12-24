@@ -1,0 +1,29 @@
+# Keeps the pinned actions and base images from going stale: one pull request a
+# month for each, towards preprod. npm packages are updated by hand: Expo sets
+# the versions of half of them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/klasso-remote
+    target-branch: fatma
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/web
+    target-branch: fatma
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns: ['*']
+    ignore:
+      # The major version of Node.js changes in .nvmrc and both images together.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

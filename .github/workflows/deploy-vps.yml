@@ -6,22 +6,35 @@ name: Deploy (VPS)
 # them. The CI reaches the server through one SSH key locked to the
 # `klasso-ci` forced command (deploy/bin/klasso-ci): it has no shell.
 #
-# On pull requests the workflow stops after `build`: images are built and
-# smoke-tested, nothing is published or deployed, and no secret is read.
+# A push runs the whole test suite (ci.yml) beside the builds, and deploys when
+# both are green. On pull requests the workflow stops after the builds: images
+# and mobile bundle are built and tried, nothing is published or deployed, and
+# no secret is read.
 on:
   push:
     branches: [main, fatma]
+    # A change of the guides does not restart the service.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   pull_request:
     branches: [main, fatma]
     paths:
-      - 'apps/web/**'
-      - 'apps/api/**'
-      - 'packages/shared/**'
+      - 'apps/**'
+      - 'packages/**'
       - 'deploy/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
+      - '.npmrc'
+      - '.nvmrc'
       - '.dockerignore'
       - '.github/workflows/deploy-vps.yml'
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Urgence : déployer sans attendre les tests'
+        type: boolean
+        default: false
 
 # One deployment per branch at a time, and never interrupted half-way.
 concurrency:
@@ -40,39 +53,20 @@ env:
   API_IMAGE_MAX_MB: 200
 
 jobs:
-  checks:
-    name: Deploy scripts — tests & lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-
-      - name: ShellCheck
-        run: shellcheck --severity=warning --external-sources deploy/bin/* deploy/tests/*.sh deploy/tests/stubs/*
-
-      - name: Script tests
-        run: bash deploy/tests/run.sh
-
-      - name: Compose safety checks
-        run: bash deploy/tests/compose.sh
-
-      - name: Workflow hygiene checks
-        run: bash deploy/tests/workflows.sh
+  ci:
+    name: Tests
+    if: github.event_name != 'pull_request' && !inputs.skip_tests
+    uses: ./.github/workflows/ci.yml
 
   build:
     name: Build images (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})
-    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Public URLs are not secrets: they are fixed per environment.
       - name: Resolve build settings
@@ -96,10 +90,10 @@ jobs:
             echo "WEB_IMAGE=$IMAGE_PREFIX-web:$TARGET_ENV-$GITHUB_SHA"
           } >> "$GITHUB_ENV"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build API image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/api/Dockerfile
@@ -110,7 +104,7 @@ jobs:
           cache-to: type=gha,scope=api,mode=max
 
       - name: Build tools image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/api/Dockerfile
@@ -120,7 +114,7 @@ jobs:
           cache-from: type=gha,scope=api
 
       - name: Build web image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/web/Dockerfile
@@ -151,8 +145,8 @@ jobs:
           docker network create smoke
           docker run -d --name smoke-db --network smoke \
             -e POSTGRES_USER=klasso -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=klasso \
-            postgres:17-alpine
-          for attempt in $(seq 1 30); do
+            postgres:17.12-alpine
+          for _ in $(seq 1 30); do
             docker exec smoke-db pg_isready --username klasso --dbname klasso && break
             sleep 1
           done
@@ -183,7 +177,7 @@ jobs:
       - name: Smoke test — web
         run: |
           docker run -d --name smoke-web -p 127.0.0.1:3000:3000 "$WEB_IMAGE"
-          for attempt in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl --fail --silent --output /dev/null http://127.0.0.1:3000/fr; then
               break
             fi
@@ -196,7 +190,7 @@ jobs:
 
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -211,18 +205,14 @@ jobs:
 
   mobile:
     name: Mobile web bundle (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})
-    needs: checks
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.12.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: 'pnpm'
@@ -241,9 +231,11 @@ jobs:
         run: pnpm --filter=@klasso/mobile build:web
 
       - name: Package the bundle
+        if: github.event_name != 'pull_request'
         run: tar -czf mobile-web.tar.gz -C apps/mobile/dist .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
           name: mobile-web
           path: mobile-web.tar.gz
@@ -251,8 +243,13 @@ jobs:
 
   deploy:
     name: Deploy to ${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }}
-    needs: [build, mobile]
-    if: github.event_name != 'pull_request'
+    needs: [ci, build, mobile]
+    # The tests are skipped only by hand. A mobile bundle that does not build
+    # turns the run red but does not hold back the site and the API.
+    if: >-
+      !cancelled() && github.event_name != 'pull_request'
+      && needs.build.result == 'success'
+      && (needs.ci.result == 'success' || (needs.ci.result == 'skipped' && inputs.skip_tests))
     runs-on: ubuntu-latest
     # `production` can carry required reviewers; `preprod` is unrestricted.
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preprod' }}
@@ -274,24 +271,10 @@ jobs:
             echo "::notice::VPS_HOST / VPS_SSH_KEY / VPS_KNOWN_HOSTS are not all set — skipping the deployment."
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.gate.outputs.enabled == 'true'
 
-      - uses: actions/download-artifact@v4
-        if: steps.gate.outputs.enabled == 'true'
-        with:
-          name: mobile-web
-
-      - name: Install the mobile web bundle
-        if: steps.gate.outputs.enabled == 'true'
-        uses: ./.github/actions/klasso-remote
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          ssh-key: ${{ secrets.VPS_SSH_KEY }}
-          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
-          command: mobile ${{ env.TARGET_ENV }} ${{ github.sha }}
-          stdin-file: mobile-web.tar.gz
-
+      # The API first: a new mobile bundle never calls an API that is not there.
       - name: Deploy the stack
         if: steps.gate.outputs.enabled == 'true'
         uses: ./.github/actions/klasso-remote
@@ -301,6 +284,29 @@ jobs:
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
           command: deploy ${{ env.TARGET_ENV }} ${{ github.sha }}
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.gate.outputs.enabled == 'true' && needs.mobile.result == 'success'
+        with:
+          name: mobile-web
+
+      - name: Install the mobile web bundle
+        if: steps.gate.outputs.enabled == 'true' && needs.mobile.result == 'success'
+        uses: ./.github/actions/klasso-remote
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          ssh-key: ${{ secrets.VPS_SSH_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          command: mobile ${{ env.TARGET_ENV }} ${{ github.sha }}
+          stdin-file: mobile-web.tar.gz
+
       - name: Summary
         if: steps.gate.outputs.enabled == 'true'
-        run: echo "Deployed \`$GITHUB_SHA\` to **$TARGET_ENV**." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          MOBILE: ${{ needs.mobile.result }}
+          TESTS: ${{ needs.ci.result }}
+        run: |
+          {
+            echo "Deployed \`$GITHUB_SHA\` to **$TARGET_ENV**."
+            [ "$MOBILE" = 'success' ] || echo "The mobile web was **not** updated: its bundle did not build."
+            [ "$TESTS" = 'success' ] || echo "Deployed **without** the tests, on request."
+          } >> "$GITHUB_STEP_SUMMARY"
