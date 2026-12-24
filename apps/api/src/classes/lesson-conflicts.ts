@@ -1,9 +1,8 @@
+import { namedRefusal, type NamedRefusal } from '@ecole-saas/shared';
 import { ConflictException } from '@nestjs/common';
 import type { Prisma, TimeSlot } from '@prisma/client';
 
 import { sameText } from '../common/prisma/same-text';
-
-const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 /** What a lesson takes up: a class, perhaps a teacher and a room, for some hours of the week. */
 export type LessonPlan = Pick<
@@ -47,15 +46,15 @@ export async function refuseConflicts(
 
   if (claims.has('class')) {
     const rival = await rivalWith({ classId: plan.classId });
-    if (rival) throw classConflict(rival);
+    if (rival) throw conflict('CLASS_ALREADY_HAS_LESSON', rival);
   }
   if (claims.has('teacher') && plan.teacherUserId) {
     const rival = await rivalWith({ teacherUserId: plan.teacherUserId });
-    if (rival) throw teacherConflict(rival);
+    if (rival) throw conflict('TEACHER_ALREADY_TEACHING', rival);
   }
   if (claims.has('room') && plan.room) {
     const rival = await rivalWith({ room: sameText(plan.room) });
-    if (rival) throw roomConflict(rival);
+    if (rival) throw conflict('ROOM_ALREADY_USED', rival);
   }
 }
 
@@ -74,35 +73,10 @@ function sameHours(
   };
 }
 
-function classConflict(rival: Rival): ConflictException {
-  return conflict(
-    'CLASS_ALREADY_HAS_LESSON',
-    rival,
-    `${rival.class.name} a déjà « ${rival.subject} » ${hoursOf(rival)}.`,
-  );
-}
-
-function teacherConflict(rival: Rival): ConflictException {
-  return conflict(
-    'TEACHER_ALREADY_TEACHING',
-    rival,
-    `${teacherOf(rival)} enseigne déjà « ${rival.subject} » à ${rival.class.name} ${hoursOf(rival)}.`,
-  );
-}
-
-function roomConflict(rival: Rival): ConflictException {
-  return conflict(
-    'ROOM_ALREADY_USED',
-    rival,
-    `${rival.room} est déjà prise par ${rival.class.name} ${hoursOf(rival)}.`,
-  );
-}
-
-/** The other lesson travels with the code, for the languages the sentence is not in. */
-function conflict(code: string, rival: Rival, message: string): ConflictException {
-  return new ConflictException({
-    code,
-    message,
+/** The other lesson travels with the code: each reader is told about it in their language. */
+function conflict(code: NamedRefusal, rival: Rival): ConflictException {
+  const { teacher } = rival;
+  const details = {
     conflict: {
       slotId: rival.id,
       className: rival.class.name,
@@ -110,16 +84,9 @@ function conflict(code: string, rival: Rival, message: string): ConflictExceptio
       dayOfWeek: rival.dayOfWeek,
       periodStart: rival.periodStart,
       periodEnd: rival.periodEnd,
-      teacherName: teacherOf(rival),
+      teacherName: teacher && `${teacher.firstName} ${teacher.lastName}`,
       room: rival.room,
     },
-  });
-}
-
-function teacherOf({ teacher }: Rival): string | null {
-  return teacher && `${teacher.firstName} ${teacher.lastName}`;
-}
-
-function hoursOf({ dayOfWeek, periodStart, periodEnd }: Rival): string {
-  return `le ${DAYS[dayOfWeek - 1]} de ${periodStart} à ${periodEnd}`;
+  };
+  return new ConflictException({ code, message: namedRefusal('fr', code, details), ...details });
 }

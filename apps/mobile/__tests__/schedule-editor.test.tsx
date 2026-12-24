@@ -17,6 +17,17 @@ const MATHS: TimeSlot = {
   teacher: { id: 't1', firstName: 'Salma', lastName: 'Trabelsi', isActive: true },
 };
 
+/** What the API says of the lesson that is in the way of a new one. */
+const OTHER_LESSON = {
+  className: 'CE1-A',
+  subject: 'Sport',
+  dayOfWeek: 1,
+  periodStart: '10:00',
+  periodEnd: '11:00',
+  teacherName: null,
+  room: 'Salle 3',
+};
+
 const teacher = (id: string, firstName: string, lastName: string) => ({
   id,
   firstName,
@@ -117,12 +128,12 @@ describe('A new lesson', () => {
   });
 
   it('can share a room that is taken, once the direction has said so', async () => {
-    const message = 'La salle 3 est déjà prise par CE1-A (Sport), lundi de 10:00 à 11:00.';
+    const message = 'CE1-A occupe déjà Salle 3 le lundi de 10:00 à 11:00.';
     const { sent } = await openEditor({
       'POST /api/classes/cp/timeslots': (_url, body) =>
         (body as { allowRoomConflict?: boolean }).allowRoomConflict
           ? MATHS
-          : refuse(409, { code: 'ROOM_ALREADY_USED', message }),
+          : refuse(409, { code: 'ROOM_ALREADY_USED', conflict: OTHER_LESSON }),
     });
     await fillLesson();
     await type('Salle', 'Salle 3');
@@ -139,10 +150,11 @@ describe('A new lesson', () => {
   });
 
   it('is refused for good when the class or the teacher is already busy', async () => {
-    const message = 'CP-A a déjà Sport, lundi de 10:00 à 11:00.';
+    const message = 'CP-A a déjà « Sport » le lundi de 10:00 à 11:00.';
+    const conflict = { ...OTHER_LESSON, className: 'CP-A' };
     await openEditor({
       'POST /api/classes/cp/timeslots': () =>
-        refuse(409, { code: 'CLASS_ALREADY_HAS_LESSON', message }),
+        refuse(409, { code: 'CLASS_ALREADY_HAS_LESSON', conflict }),
     });
     await fillLesson();
     await press('Ajouter le créneau');

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { refusalSentence } from '@ecole-saas/shared';
+import { NAMED_REFUSALS, refusalSentence } from '@ecole-saas/shared';
 import { describe, expect, it } from 'vitest';
 
 import { REFUSAL } from '../../hr/hr-refusals';
@@ -9,15 +9,8 @@ import { REFUSAL } from '../../hr/hr-refusals';
 const SOURCES = join(__dirname, '../..');
 const SENTENCES = join(__dirname, '../../../../../packages/shared/src/refusals/fr.json');
 
-/** Written where the refusal is made: they name a number, a day or a lesson. */
-const NAME_SOMETHING = [
-  'CLASS_ALREADY_HAS_LESSON',
-  'CLASS_NOT_EMPTY',
-  'PLAN_STUDENT_LIMIT_EXCEEDED',
-  'ROLL_CALL_NOT_TAKEN',
-  'ROOM_ALREADY_USED',
-  'TEACHER_ALREADY_TEACHING',
-];
+/** Written in French where the refusal is made: it names a number. */
+const SAID_BY_THE_SERVER = ['PLAN_STUDENT_LIMIT_EXCEEDED'];
 /** Requests that no screen makes. */
 const FOR_DEVELOPERS = [
   'IMPORT_ENTITY_FORBIDDEN',
@@ -27,7 +20,7 @@ const FOR_DEVELOPERS = [
   'UNKNOWN_DEMO_TENANT',
   'UNKNOWN_PERSONA',
 ];
-const SAID_ELSEWHERE = [...NAME_SOMETHING, ...FOR_DEVELOPERS];
+const NOT_TRANSLATED = [...SAID_BY_THE_SERVER, ...FOR_DEVELOPERS];
 
 /**
  * The code of a refusal, where it is thrown. The imports are left out: they write themselves in
@@ -48,7 +41,8 @@ const thrown = sourcesIn(SOURCES).flatMap((source) =>
 );
 const codes = [...new Set([...thrown, ...Object.keys(REFUSAL)])].sort();
 const sentences = JSON.parse(readFileSync(SENTENCES, 'utf8')) as Record<string, string>;
-const hasSentence = (code: string): boolean => refusalSentence(sentences, code) !== undefined;
+const isTranslated = (code: string): boolean =>
+  NAMED_REFUSALS.some((named) => named === code) || refusalSentence(sentences, code) !== undefined;
 
 describe('What the API refuses', () => {
   it('is found in the sources', () => {
@@ -56,6 +50,6 @@ describe('What the API refuses', () => {
   });
 
   it('is said in the language of the reader: packages/shared/src/refusals', () => {
-    expect(codes.filter((code) => !hasSentence(code))).toEqual(SAID_ELSEWHERE.sort());
+    expect(codes.filter((code) => !isTranslated(code))).toEqual(NOT_TRANSLATED.sort());
   });
 });

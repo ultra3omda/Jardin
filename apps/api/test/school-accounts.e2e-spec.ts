@@ -150,7 +150,7 @@ describe('Accounts created by a school (e2e)', () => {
 
       const res = await create('parents', person({ email: email.toUpperCase() })).expect(409);
 
-      expect(res.body.code).toBe('EMAIL_ALREADY_USED');
+      expect(res.body).toMatchObject({ code: 'EMAIL_ALREADY_USED', role: 'TEACHER' });
       expect(res.body.message).toMatch(/enseignant/i);
     });
 

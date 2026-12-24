@@ -1,20 +1,13 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import { ConflictException } from '@nestjs/common';
-import { Prisma, UserRole, type User } from '@prisma/client';
-
-import { isSchoolAccountRole } from './school-account.roles';
+import { Prisma, type User, type UserRole } from '@prisma/client';
 
 const UNIQUE_VIOLATION = 'P2002';
-const SOMEBODY = 'un compte';
 
-/** How each role is named to the administrator who adds or looks up somebody. */
-const ACCOUNT_LABELS: Partial<Record<UserRole, string>> = {
-  [UserRole.TEACHER]: 'un compte enseignant',
-  [UserRole.STAFF]: 'un compte du personnel',
-  [UserRole.PARENT]: 'un compte parent',
-  [UserRole.SCHOOL_ADMIN]: 'un compte de direction',
-};
-
-/** An address belongs to one account of a school, a closed one included. */
+/**
+ * An address belongs to one account of a school, a closed one included. The refusal says the role
+ * of that account: whoever adds somebody knows then where to look.
+ */
 export async function assertEmailAvailable(
   db: Pick<Prisma.TransactionClient, 'user'>,
   tenantId: string,
@@ -25,8 +18,7 @@ export async function assertEmailAvailable(
     select: { id: true, role: true, deletedAt: true },
   });
   if (!holder) return;
-  const label = ACCOUNT_LABELS[holder.role] ?? SOMEBODY;
-  throw holder.deletedAt ? accountDeactivated(holder, label) : emailAlreadyUsed(label);
+  throw holder.deletedAt ? accountDeactivated(holder) : emailAlreadyUsed(holder.role);
 }
 
 /**
@@ -39,27 +31,25 @@ export async function refusingATakenAddress<T>(write: Promise<T>): Promise<T> {
     return await write;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === UNIQUE_VIOLATION) {
-      throw emailAlreadyUsed(SOMEBODY);
+      throw emailAlreadyUsed();
     }
     throw err;
   }
 }
 
-function accountDeactivated({ id, role }: Pick<User, 'id' | 'role'>, label: string) {
-  const wayOut = isSchoolAccountRole(role)
-    ? "Réactivez-le au lieu d'en créer un nouveau."
-    : 'Contactez le support pour le rouvrir.';
+function accountDeactivated({ id, role }: Pick<User, 'id' | 'role'>): ConflictException {
   return new ConflictException({
     code: 'ACCOUNT_DEACTIVATED',
-    message: `Cette adresse e-mail appartient à ${label} désactivé. ${wayOut}`,
+    message: namedRefusal('fr', 'ACCOUNT_DEACTIVATED', { role }),
     accountId: id,
     role,
   });
 }
 
-function emailAlreadyUsed(label: string): ConflictException {
+function emailAlreadyUsed(role?: UserRole): ConflictException {
   return new ConflictException({
     code: 'EMAIL_ALREADY_USED',
-    message: `Cette adresse e-mail est déjà utilisée par ${label} de votre école.`,
+    message: namedRefusal('fr', 'EMAIL_ALREADY_USED', { role }),
+    role,
   });
 }

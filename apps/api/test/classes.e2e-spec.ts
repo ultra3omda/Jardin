@@ -101,7 +101,7 @@ describe('Classes (e2e)', () => {
       const { body } = await remove(cpA).expect(409);
 
       expect(body).toMatchObject({ code: 'CLASS_NOT_EMPTY', studentCount: 2 });
-      expect(body.message).toMatch(/2 élèves/);
+      expect(body.message).toMatch(/élèves encore dans cette classe : 2\./i);
       expect(await names()).toEqual(['CP-A']);
     });
 

@@ -14,7 +14,7 @@ class Refusal {
 }
 
 /** Makes a route answer an error, like the real API would, with its reason if there is one. */
-export function refuse(status: number, body: { code?: string; message?: string } = {}): Refusal {
+export function refuse(status: number, body: object = {}): Refusal {
   return new Refusal(status, body);
 }
 

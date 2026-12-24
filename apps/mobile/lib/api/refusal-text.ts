@@ -1,4 +1,4 @@
-import { refusalSentence } from '@ecole-saas/shared';
+import { namedRefusal, refusalSentence } from '@ecole-saas/shared';
 import ar from '@ecole-saas/shared/refusals/ar.json';
 import en from '@ecole-saas/shared/refusals/en.json';
 import es from '@ecole-saas/shared/refusals/es.json';
@@ -19,12 +19,18 @@ function sentenceOf(status: number): string {
 
 /**
  * The sentence shown for a refused request, in the language of the app. The server's own text is
- * kept for a code without a sentence: it names a number, a day or somebody. Without a code it
- * comes from the framework or from a developer, in English.
+ * kept for a code without a sentence. Without a code it comes from the framework or from a
+ * developer, in English.
  */
-export function refusalText(status: number, code: string | undefined, message: unknown): string {
+export function refusalText(
+  status: number,
+  code: string | undefined,
+  body: Readonly<Record<string, unknown>>,
+): string {
   if (!code) return sentenceOf(status);
-  const sentence = refusalSentence(SENTENCES[currentLanguage()], code);
+  const language = currentLanguage();
+  const sentence = namedRefusal(language, code, body) ?? refusalSentence(SENTENCES[language], code);
   if (sentence) return sentence;
+  const { message } = body;
   return typeof message === 'string' && message !== code ? message : sentenceOf(status);
 }

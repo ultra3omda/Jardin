@@ -174,9 +174,8 @@ describe('The teacher of a class', () => {
 
 describe('Removing a class', () => {
   it('is asked first, saying what goes with it, and says why the school refused', async () => {
-    const message = 'Cette classe a encore 24 élèves. Changez-les de classe avant de la supprimer.';
     const { sent } = await openClasses({
-      'DELETE /api/classes/cp': () => refuse(409, { code: 'CLASS_NOT_EMPTY', message }),
+      'DELETE /api/classes/cp': () => refuse(409, { code: 'CLASS_NOT_EMPTY', studentCount: 24 }),
     });
 
     await press('Supprimer CP-A');
@@ -185,7 +184,9 @@ describe('Removing a class', () => {
     expect(sent()).toEqual([]);
     await press('Supprimer');
 
-    expect(texts()).toContain(message);
+    expect(texts()).toContain(
+      'Élèves encore dans cette classe : 24. Changez-les de classe avant de la supprimer.',
+    );
     expect(texts()).not.toContain('Supprimer CP-A ?');
     expect(texts()).toContain('CP-A');
   });

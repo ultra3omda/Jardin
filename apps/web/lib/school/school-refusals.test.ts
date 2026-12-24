@@ -43,11 +43,6 @@ describe.each([
     expect(general).not.toContain(say(texts, status, code));
   });
 
-  it('keeps the words of the server when they name a class or a number', () => {
-    expect(say(texts, 409, 'CLASS_NOT_EMPTY')).toBe(SERVER_TEXT);
-    expect(say(texts, 409, 'TEACHER_ALREADY_TEACHING')).toBe(SERVER_TEXT);
-  });
-
   it.each([
     [400, 'FILE_REQUIRED'],
     [400, 'EMPTY_FILE'],

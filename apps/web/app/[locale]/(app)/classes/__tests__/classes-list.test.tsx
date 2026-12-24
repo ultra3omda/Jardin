@@ -188,12 +188,7 @@ describe('Classes of the school', () => {
 
   it('says what to do with the pupils of a class that cannot be deleted', async () => {
     school([THIS_YEAR], {
-      'DELETE /api/classes/c1': () =>
-        refuseWith(
-          409,
-          'CLASS_NOT_EMPTY',
-          'Cette classe a encore 23 élèves. Changez-les de classe avant de la supprimer.',
-        ),
+      'DELETE /api/classes/c1': () => refuseWith(409, 'CLASS_NOT_EMPTY', { studentCount: 23 }),
     });
     const user = await openList();
 
@@ -202,7 +197,7 @@ describe('Classes of the school', () => {
 
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
-        'Cette classe a encore 23 élèves. Changez-les de classe avant de la supprimer.',
+        'Élèves encore dans cette classe : 23. Changez-les de classe avant de la supprimer.',
       ]),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

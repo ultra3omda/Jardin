@@ -62,6 +62,18 @@ describe('errorMessage', () => {
     expect(errorMessage(error)).toBe(message);
   });
 
+  it('names who, what or when in the language of the interface', async () => {
+    const error = await failure(409, {
+      code: 'EMAIL_ALREADY_USED',
+      message: 'Le texte du serveur, en français.',
+      role: 'TEACHER',
+    });
+
+    expect(errorMessage(error)).toMatch(/un compte enseignant/);
+    expect(errorMessage(error, en.errors, 'en')).toMatch(/a teacher account/);
+    expect(errorMessage(error, ar.errors, 'ar')).toMatch(/حساب معلّم/);
+  });
+
   it.each([
     [400, { message: ['title must be longer than or equal to 3 characters'] }, '400'],
     [400, { message: 'classId or level required' }, '400'],

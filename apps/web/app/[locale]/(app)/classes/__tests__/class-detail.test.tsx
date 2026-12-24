@@ -23,6 +23,16 @@ const SUBJECTS = [
   { id: 's3', name: 'Physique', code: null, emoji: null, coefficient: 1, levels: ['CM2'] },
 ];
 const PUPILS = [{ id: 'p1', firstName: 'Lina', lastName: 'Ben Ali' }];
+/** The lesson that is in the way of a new one, as the API describes it. */
+const OTHER_LESSON = {
+  className: 'CP-B',
+  subject: 'Français',
+  dayOfWeek: 1,
+  periodStart: '08:00',
+  periodEnd: '09:00',
+  teacherName: 'Rim Gharbi',
+  room: 'Gymnase',
+};
 
 function school(
   schoolClass: SchoolClass,
@@ -118,9 +128,9 @@ describe('Timetable of a class', () => {
   });
 
   it('says with which lesson a new one collides, and keeps what was typed', async () => {
-    const sentence = 'Rim Gharbi enseigne déjà « Français » à CP-B le lundi de 08:00 à 09:00.';
     school(aClassPage(), {
-      'POST /api/classes/c1/timeslots': () => refuseWith(409, 'TEACHER_ALREADY_TEACHING', sentence),
+      'POST /api/classes/c1/timeslots': () =>
+        refuseWith(409, 'TEACHER_ALREADY_TEACHING', { conflict: OTHER_LESSON }),
     });
     const user = await openPage();
 
@@ -129,7 +139,9 @@ describe('Timetable of a class', () => {
     await user.selectOptions(screen.getByLabelText('Enseignant'), RIM.id);
     await user.click(screen.getByRole('button', { name: 'Ajouter le cours' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(sentence);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Rim Gharbi enseigne déjà « Français » à CP-B le lundi de 08:00 à 09:00.',
+    );
     expect(screen.getByLabelText(/Matière/)).toHaveValue('Mathématiques');
     expect(screen.queryByRole('button', { name: /quand même/ })).not.toBeInTheDocument();
   });
@@ -139,7 +151,7 @@ describe('Timetable of a class', () => {
       'POST /api/classes/c1/timeslots': ({ body }) =>
         (body as { allowRoomConflict?: boolean }).allowRoomConflict
           ? aLesson()
-          : refuseWith(409, 'ROOM_ALREADY_USED', 'Gymnase est déjà prise par CP-B.'),
+          : refuseWith(409, 'ROOM_ALREADY_USED', { conflict: OTHER_LESSON }),
     });
     const user = await openPage();
 

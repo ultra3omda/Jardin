@@ -99,12 +99,7 @@ function networkError(httpStatus = 0): ApiError {
 async function errorFrom(response: Response): Promise<ApiError> {
   const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const code = refusalCode(body);
-  return new ApiError(
-    response.status,
-    refusalText(response.status, code, body.message),
-    code,
-    body,
-  );
+  return new ApiError(response.status, refusalText(response.status, code, body), code, body);
 }
 
 /** An endpoint that answers `null` sends no body at all: that is a value, not a parse error. */

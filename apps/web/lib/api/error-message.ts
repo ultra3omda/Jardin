@@ -1,4 +1,4 @@
-import { refusalSentence } from '@ecole-saas/shared';
+import { DEFAULT_LOCALE, namedRefusal, refusalSentence, type Locale } from '@ecole-saas/shared';
 import refusals from '@ecole-saas/shared/refusals/fr.json';
 
 import errors from '@/messages/fr/errors.json';
@@ -16,21 +16,27 @@ const SERVER_ERROR = 500;
 
 /**
  * Says in one sentence what went wrong and what to do: from the code of the
- * error, else from its status. French unless given the texts of another
- * language; in a component, `useErrorMessage()` takes those of the interface.
+ * error, else from its status. French unless given another language and its
+ * texts; in a component, `useErrorMessage()` takes those of the interface.
  */
-export function errorMessage(error: unknown, texts: ErrorTexts = FRENCH): string {
-  return error instanceof ApiError ? failureMessage(error, texts) : texts.generic;
+export function errorMessage(
+  error: unknown,
+  texts: ErrorTexts = FRENCH,
+  language: Locale = DEFAULT_LOCALE,
+): string {
+  return error instanceof ApiError ? failureMessage(error, texts, language) : texts.generic;
 }
 
 /** The error of a failed call. Its `message` can be shown as it is, in French. */
 export function apiFailure(status: number, code?: string, body?: unknown): ApiError {
-  return new ApiError(status, failureMessage({ status, code, body }, FRENCH), code, body);
+  const message = failureMessage({ status, code, body }, FRENCH, DEFAULT_LOCALE);
+  return new ApiError(status, message, code, body);
 }
 
-function failureMessage(failure: Failure, texts: ErrorTexts): string {
-  const { status, code = '' } = failure;
+function failureMessage(failure: Failure, texts: ErrorTexts, language: Locale): string {
+  const { status, code = '', body } = failure;
   return (
+    namedRefusal(language, code, body) ??
     refusalSentence(texts.codes, code) ??
     writtenForUsers(failure) ??
     familyMessage(code, texts) ??

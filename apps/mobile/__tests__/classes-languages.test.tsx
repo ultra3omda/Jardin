@@ -197,7 +197,17 @@ describe('in Arabic, no French word is left', () => {
     const screen = await open(DIRECTION, <ManageClassesScreen />, {
       ...ROUTES,
       'POST /api/classes/c1/timeslots': () =>
-        json(409, { code: 'ROOM_ALREADY_USED', message: 'القاعة مشغولة.' }),
+        json(409, {
+          code: 'ROOM_ALREADY_USED',
+          message: 'CP-B occupe déjà Salle 1 le lundi de 08:00 à 09:00.',
+          conflict: {
+            className: 'القسم ب',
+            dayOfWeek: 1,
+            periodStart: '08:00',
+            periodEnd: '09:00',
+            room: 'القاعة 1',
+          },
+        }),
     });
     await screen.press('جدول أوقات القسم أ');
     await screen.type('البداية', '10:00');
@@ -210,6 +220,9 @@ describe('in Arabic, no French word is left', () => {
     await screen.press('المادة. اختر…');
     await screen.press('حساب', 'radio');
     await screen.press('إضافة الحصة');
+    expect(screen.shows('توجد حصة مع القسم ب في القاعة 1 يوم الاثنين من 08:00 إلى 09:00.')).toBe(
+      true,
+    );
     expect(screen.allByRole('button', 'مشاركة القاعة')).toHaveLength(1);
     expect(latinWordsOn(screen)).toEqual([]);
   });

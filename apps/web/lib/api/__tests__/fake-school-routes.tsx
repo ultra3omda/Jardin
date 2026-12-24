@@ -22,13 +22,21 @@ type Answer = (request: SentRequest) => unknown;
 class CodedRefusal {
   constructor(
     readonly status: number,
-    readonly body: { code: string; message?: string },
+    readonly body: { code: string },
   ) {}
 }
 
-/** Makes a route refuse and say why, with the code and the French sentence of the real API. */
-export function refuseWith(status: number, code: string, message?: string): CodedRefusal {
-  return new CodedRefusal(status, { code, message });
+/** Makes a route refuse and say why, with the code of the real API. */
+export function refuseWith(
+  status: number,
+  code: string,
+  /** The words of the server, or what it sends beside the code. */
+  said?: string | object,
+): CodedRefusal {
+  return new CodedRefusal(status, {
+    code,
+    ...(typeof said === 'string' ? { message: said } : said),
+  });
 }
 
 /**

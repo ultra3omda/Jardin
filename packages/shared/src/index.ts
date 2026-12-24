@@ -22,6 +22,7 @@ export interface Tenant {
   createdAt: string;
 }
 
+export * from './named-refusals';
 export * from './refusals';
 export * from './reserved-slugs';
 

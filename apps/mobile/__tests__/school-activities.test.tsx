@@ -171,8 +171,8 @@ describe('recording an activity', () => {
   });
 
   it('says when the roll was not called that day', async () => {
-    const message = "L'appel du 15 octobre 2026 n'a pas été fait pour cette classe.";
-    openSchool([], { [FILL]: () => json(400, { code: 'ROLL_CALL_NOT_TAKEN', message }) });
+    const refusal = { code: 'ROLL_CALL_NOT_TAKEN', date: '2026-10-15' };
+    openSchool([], { [FILL]: () => json(400, refusal) });
     const screen = await openActivities();
     await screen.press('Nouvelle activité');
     await screen.type('Nom', 'Atelier peinture');
@@ -180,7 +180,9 @@ describe('recording an activity', () => {
 
     await screen.press('Inscrire les présents');
 
-    expect(screen.shows(message)).toBe(true);
+    expect(screen.shows("L'appel du 15 octobre 2026 n'a pas été fait pour cette classe.")).toBe(
+      true,
+    );
     expect(screen.shows('Inscription faite')).toBe(false);
   });
 

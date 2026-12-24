@@ -1,8 +1,9 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { AttendanceStatus, UserRole } from '@prisma/client';
 
-import { toDateColumn, writtenDay } from '../attendance/classroom/calendar-day';
+import { toDateColumn } from '../attendance/classroom/calendar-day';
 import { childrenOf, schoolOf } from '../attendance/classroom/school-checks';
 import { todayAt } from '../attendance/classroom/school-clock';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -138,7 +139,8 @@ export class ParticipationsService {
     if (lines.length === 0) {
       throw new BadRequestException({
         code: 'ROLL_CALL_NOT_TAKEN',
-        message: `L'appel du ${writtenDay(day)} n'a pas été fait pour cette classe. Faites-le, ou choisissez un autre jour.`,
+        message: namedRefusal('fr', 'ROLL_CALL_NOT_TAKEN', { date: day }),
+        date: day,
       });
     }
     return lines;

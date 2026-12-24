@@ -1,3 +1,4 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -272,10 +273,9 @@ async function refuseLockedYear(tx: Prisma.TransactionClient, schoolClass: Class
 }
 
 function notEmpty(studentCount: number): ConflictException {
-  const pupils = studentCount > 1 ? `${studentCount} élèves` : '1 élève';
   return new ConflictException({
     code: 'CLASS_NOT_EMPTY',
+    message: namedRefusal('fr', 'CLASS_NOT_EMPTY', { studentCount }),
     studentCount,
-    message: `Cette classe a encore ${pupils}. Changez-les de classe avant de la supprimer.`,
   });
 }

@@ -157,7 +157,7 @@ describe('Activities of a school (e2e)', () => {
 
       const res = await fill(painting, '2026-10-06').expect(400);
 
-      expect(res.body.code).toBe('ROLL_CALL_NOT_TAKEN');
+      expect(res.body).toMatchObject({ code: 'ROLL_CALL_NOT_TAKEN', date: '2026-10-06' });
       expect(res.body.message).toContain('6 octobre 2026');
     });
 

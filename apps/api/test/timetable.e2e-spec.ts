@@ -145,7 +145,7 @@ describe('Timetable (e2e)', () => {
 
     const { body } = await add(cpB, lesson).expect(409);
     expect(body.code).toBe('ROOM_ALREADY_USED');
-    expect(body.message).toBe('Salle 12 est déjà prise par CP-A le lundi de 08:00 à 09:00.');
+    expect(body.message).toBe('CP-A occupe déjà Salle 12 le lundi de 08:00 à 09:00.');
 
     const { body: kept } = await add(cpB, { ...lesson, allowRoomConflict: true }).expect(201);
     expect(kept.room).toBe('salle 12');
