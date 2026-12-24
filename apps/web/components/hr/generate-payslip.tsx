@@ -14,6 +14,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { EmployeesNotLoaded } from './employees-not-loaded';
+import { PAYSLIP_CHANGE } from './payslip-frame';
 import { employeeOption, payableIn, useEmployees } from './use-employees';
 
 const MONTH_LENGTH = 'YYYY-MM'.length;
@@ -25,6 +26,7 @@ export function useGeneratePayslip(onMade: (id: string) => void) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const making = useMutation({
+    mutationKey: PAYSLIP_CHANGE,
     mutationFn: (wanted: { userId: string; period: string }) =>
       generatePayslip(requireToken(token), wanted),
     onSuccess: async ({ id }) => {

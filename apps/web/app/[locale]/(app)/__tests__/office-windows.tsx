@@ -4,6 +4,7 @@ import { ContractDialog } from '@/components/commercial/contract-dialog';
 import { ContractDialogs } from '@/components/hr/contract-dialogs';
 import { GeneratePayslip } from '@/components/hr/generate-payslip';
 import { LeaveQuestions } from '@/components/hr/leave-questions';
+import { PayslipWindow } from '@/components/hr/payslip-window';
 import { RequestLeave } from '@/components/hr/request-leave';
 import { updateTeacher } from '@/lib/api/staff';
 
@@ -20,7 +21,7 @@ import {
   STORAGE,
   uploadIssued,
 } from '../commercial/__tests__/an-organization';
-import { aContract, aLeave, peopleRoutes } from '../hr/__tests__/staff-file';
+import { aContract, aLeave, aPayslip, peopleRoutes } from '../hr/__tests__/staff-file';
 import { EditParentDialog } from '../parents/edit-parent-dialog';
 import { ManageChildrenModal } from '../parents/manage-children-modal';
 import { DeleteAccountDialog } from '../profile/delete-account-dialog';
@@ -195,6 +196,33 @@ export const OFFICE_WINDOWS: SendingWindow[] = [
     send: 'Générer',
     sent: 'POST /api/hr/payslips',
     reads: peopleRoutes(),
+  },
+  {
+    file: 'components/hr/payslip-frame.tsx',
+    window: (onClose) => <PayslipWindow id="payslip-1" onClose={onClose} />,
+    typed: { Libellé: 'Prime de rentrée', 'Montant (TND)': '50' },
+    send: 'Ajouter',
+    sent: 'POST /api/hr/payslips/payslip-1/components',
+    reads: { 'GET /api/hr/payslips/payslip-1': () => aPayslip() },
+  },
+  {
+    file: 'components/hr/payslip-frame.tsx',
+    window: (onClose) => <PayslipWindow id="payslip-1" onClose={onClose} />,
+    send: 'Retirer : Avance',
+    sent: 'DELETE /api/hr/payslips/payslip-1/components/line-1',
+    reads: {
+      'GET /api/hr/payslips/payslip-1': () =>
+        aPayslip({
+          components: [{ id: 'line-1', label: 'Avance', kind: 'DEDUCTION', amount: '50' }],
+        }),
+    },
+  },
+  {
+    file: 'components/hr/payslip-frame.tsx',
+    window: (onClose) => <PayslipWindow id="payslip-1" onClose={onClose} />,
+    send: 'Générer une nouvelle fiche',
+    sent: 'POST /api/hr/payslips',
+    reads: { 'GET /api/hr/payslips/payslip-1': () => aPayslip({ status: 'CANCELLED' }) },
   },
   {
     file: 'components/hr/reason-dialog.tsx',
