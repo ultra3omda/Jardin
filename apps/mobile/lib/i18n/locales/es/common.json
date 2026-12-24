@@ -85,5 +85,6 @@
   "typedLost": "Lo que has escrito no está guardado: se perderá.",
   "closeWithoutSaving": "Cerrar sin guardar",
   "outOfDateTime": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({{time}}).",
-  "outOfDateMoment": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({{moment}})."
+  "outOfDateMoment": "No se ha podido actualizar. Parte de la información es de una lectura anterior ({{moment}}).",
+  "appName": "Klasso"
 }

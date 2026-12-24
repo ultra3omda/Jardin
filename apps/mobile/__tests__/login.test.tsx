@@ -85,6 +85,21 @@ describe('a login that fails', () => {
   });
 });
 
+describe('the name of the app', () => {
+  afterEach(() => i18n.changeLanguage('fr'));
+
+  it.each([
+    ['fr', 'Klasso'],
+    ['ar', 'كلاسو'],
+  ])('is written as people of that language read it: %s', async (language, name) => {
+    await i18n.changeLanguage(language);
+
+    await open();
+
+    expect(screen.texts()).toContain(name);
+  });
+});
+
 describe('the password', () => {
   it('can be read while it is typed', async () => {
     const isHidden = () => screen.field('Mot de passe').props.secureTextEntry;

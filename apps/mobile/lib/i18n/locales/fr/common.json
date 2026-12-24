@@ -85,5 +85,6 @@
   "typedLost": "Ce que vous avez saisi n'est pas enregistré : il sera perdu.",
   "closeWithoutSaving": "Fermer sans enregistrer",
   "outOfDateTime": "La mise à jour a échoué. Certaines informations datent de {{time}}.",
-  "outOfDateMoment": "La mise à jour a échoué. Certaines informations datent du {{moment}}."
+  "outOfDateMoment": "La mise à jour a échoué. Certaines informations datent du {{moment}}.",
+  "appName": "Klasso"
 }

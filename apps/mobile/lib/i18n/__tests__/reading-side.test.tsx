@@ -14,7 +14,7 @@ const { renderToStaticMarkup } = jest.requireActual<{
 }>('react-dom/server');
 
 const { centred } = StyleSheet.create({ centred: { textAlign: 'center' } });
-const SIDE = ':where(html[dir="rtl"]) :where(div)[dir="auto"]{text-align:right;}';
+const SIDE = ':where(html[dir="rtl"]) :where(:not(input,textarea))[dir="auto"]{text-align:right;}';
 
 /** The classes that react-native-web gives to a text. */
 function classesOf(text: JSX.Element): string[] {

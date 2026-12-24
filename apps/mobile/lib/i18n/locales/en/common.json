@@ -85,5 +85,6 @@
   "typedLost": "What you entered is not saved: it will be lost.",
   "closeWithoutSaving": "Close without saving",
   "outOfDateTime": "Could not update. Some information is from {{time}}.",
-  "outOfDateMoment": "Could not update. Some information is from {{moment}}."
+  "outOfDateMoment": "Could not update. Some information is from {{moment}}.",
+  "appName": "Klasso"
 }

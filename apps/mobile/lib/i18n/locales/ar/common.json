@@ -105,5 +105,6 @@
   "typedLost": "ما أدخلته غير محفوظ، وسيضيع.",
   "closeWithoutSaving": "الإغلاق دون حفظ",
   "outOfDateTime": "تعذّر التحديث. بعض المعلومات تعود إلى الساعة {{time}}.",
-  "outOfDateMoment": "تعذّر التحديث. بعض المعلومات تعود إلى {{moment}}."
+  "outOfDateMoment": "تعذّر التحديث. بعض المعلومات تعود إلى {{moment}}.",
+  "appName": "كلاسو"
 }
