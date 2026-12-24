@@ -3,9 +3,11 @@ import { Prisma, UserRole } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import type { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import { PaymentsService } from './payments.service';
 import { MockGateway } from './gateway/mock.gateway';
+import type { SubscriptionsService } from './subscriptions.service';
 
 const admin: AuthenticatedUser = {
   id: 'a1',
@@ -27,19 +29,17 @@ const plan = {
 const STUDENT_COUNT = 10;
 
 function makePrisma() {
-  return {
+  const prisma = {
     subscriptionPlan: { findFirst: vi.fn().mockResolvedValue(plan) },
     student: { count: vi.fn().mockResolvedValue(STUDENT_COUNT) },
-    paymentTransaction: {
-      create: vi.fn().mockResolvedValue({ id: 'tx1' }),
-      update: vi.fn().mockResolvedValue({}),
-      findUnique: vi.fn(),
-    },
-    tenantSubscription: { create: vi.fn().mockResolvedValue({ id: 'sub1' }), findFirst: vi.fn(), update: vi.fn() },
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ locale: 'fr' }) },
+    paymentTransaction: { create: vi.fn().mockResolvedValue({ id: 'tx1' }) },
+    tenantSubscription: { create: vi.fn().mockResolvedValue({ id: 'sub1' }) },
   };
+  return { ...prisma, $transaction: (work: (tx: typeof prisma) => unknown) => work(prisma) };
 }
 
-const config = { get: (_k: string, d?: unknown) => d ?? 'http://localhost:3000' };
+const config = { getOrThrow: () => 'http://localhost:3000' };
 
 describe('PaymentsService', () => {
   let prisma: ReturnType<typeof makePrisma>;
@@ -52,23 +52,26 @@ describe('PaymentsService', () => {
     service = new PaymentsService(
       prisma as unknown as PrismaService,
       config as never,
+      { record: vi.fn() } as never,
+      {} as SubscriptionsService,
+      { isDemo: async () => false } as unknown as DemoSchoolsService,
       gateway,
     );
   });
 
   it('checkout requires a tenant', async () => {
-    await expect(service.checkout('std-monthly', { ...admin, tenantId: null })).rejects.toBeInstanceOf(
+    await expect(service.checkout('std-monthly', { ...admin, tenantId: null }, {})).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
 
   it('checkout throws PLAN_NOT_FOUND for an unknown plan', async () => {
     prisma.subscriptionPlan.findFirst.mockResolvedValueOnce(null);
-    await expect(service.checkout('nope', admin)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.checkout('nope', admin, {})).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('checkout bills per student: amount = price × active student count', async () => {
-    const res = await service.checkout('std-monthly', admin);
+    const res = await service.checkout('std-monthly', admin, {});
     expect(res.orderNumber).toMatch(/^SUB/);
     expect(res.redirectUrl).toContain('mock=1');
     expect(res.studentCount).toBe(STUDENT_COUNT);
@@ -83,7 +86,7 @@ describe('PaymentsService', () => {
 
   it('checkout rejects when the tenant has no students to bill', async () => {
     prisma.student.count.mockResolvedValueOnce(0);
-    const err = (await service.checkout('std-monthly', admin).catch((e) => e)) as BadRequestException;
+    const err = (await service.checkout('std-monthly', admin, {}).catch((e) => e)) as BadRequestException;
     expect(err).toBeInstanceOf(BadRequestException);
     expect(err.getResponse()).toMatchObject({ code: 'NO_STUDENTS_TO_BILL' });
     expect(prisma.paymentTransaction.create).not.toHaveBeenCalled();
@@ -91,28 +94,29 @@ describe('PaymentsService', () => {
 
   it('checkout rejects when the student count exceeds the tier cap', async () => {
     prisma.student.count.mockResolvedValueOnce(250); // > plan.maxStudents (200)
-    const err = (await service.checkout('std-monthly', admin).catch((e) => e)) as BadRequestException;
+    const err = (await service.checkout('std-monthly', admin, {}).catch((e) => e)) as BadRequestException;
     expect(err).toBeInstanceOf(BadRequestException);
-    expect(err.getResponse()).toMatchObject({ code: 'PLAN_STUDENT_LIMIT_EXCEEDED' });
+    // The web shows this sentence as it is: only the API knows both numbers.
+    expect(err.getResponse()).toEqual({
+      code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
+      message:
+        'Cette formule est limitée à 200 élèves (vous en avez 250). Choisissez une formule plus large.',
+    });
     expect(prisma.paymentTransaction.create).not.toHaveBeenCalled();
   });
 
-  it('mySubscription returns nulls when no subscription exists', async () => {
-    prisma.tenantSubscription.findFirst.mockResolvedValueOnce(null);
-    const res = await service.mySubscription(admin);
-    expect(res.status).toBeNull();
-  });
-
-  it('the mock gateway computes the correct ClicToPay millimes mapping', async () => {
-    // 49.000 TND → 49000 millimes (× 1000). Independent of the per-student plan.
-    expect(Math.round(49 * 1000)).toBe(49000);
-    const created = await gateway.createPayment({
-      orderNumber: 'SUBx',
-      amountMillimes: 49000,
-      currency: '788',
-      returnUrl: 'https://w/billing',
+  it('asks the bank for millimes, and brings back to the page that says the result', async () => {
+    const asked = vi.spyOn(gateway, 'createPayment');
+    prisma.subscriptionPlan.findFirst.mockResolvedValueOnce({
+      ...plan,
+      price: new Prisma.Decimal('4.055'),
     });
-    const status = await gateway.getStatus(created.gatewayOrderId);
-    expect(status.orderStatus).toBe(2); // paid
+    const { orderNumber, amount } = await service.checkout('std-monthly', admin, {});
+    expect(amount).toBe(40.55);
+    expect(asked.mock.calls[0]![0]).toMatchObject({
+      amountMillimes: 40550,
+      currency: '788',
+      returnUrl: `http://localhost:3000/fr/billing/subscription?order=${orderNumber}`,
+    });
   });
 });

@@ -1,24 +1,25 @@
-import type { BillingStats, Invoice } from '@/lib/api/billing';
+import type { Invoice } from '@/lib/api/billing';
 
-/** KPIs parent dérivés des factures de ses enfants (pas d'endpoint /stats admin). */
-export function computeParentStats(items: Pick<Invoice, 'amount' | 'status'>[]): BillingStats {
-  let totalPaid = 0;
-  let totalDue = 0;
-  let overdueCount = 0;
-  for (const i of items) {
-    if (i.status === 'PAID') totalPaid += i.amount;
-    else if (i.status === 'CANCELLED') continue;
-    else {
-      totalDue += i.amount;
-      if (i.status === 'OVERDUE') overdueCount += 1;
-    }
-  }
+export interface FamilyTotals {
+  paid: number;
+  /** Late or not. */
+  left: number;
+  late: number;
+}
+
+const MILLIMES = 1000;
+
+/** To the millime: 0.1 + 0.2 is not 0.3 for a computer. */
+const sumOf = (amounts: number[]): number =>
+  amounts.reduce((sum, amount) => sum + Math.round(amount * MILLIMES), 0) / MILLIMES;
+
+/** What the invoices of a family add up to. Of a part-paid one, only the rest is left to pay. */
+export function familyTotals(
+  invoices: readonly Pick<Invoice, 'paidAmount' | 'balance' | 'isOverdue'>[],
+): FamilyTotals {
   return {
-    totalBilled: totalPaid + totalDue,
-    totalPaid,
-    totalPending: totalDue,
-    totalOverdue: 0,
-    overdueCount,
-    pendingCount: 0,
+    paid: sumOf(invoices.map(({ paidAmount }) => paidAmount)),
+    left: sumOf(invoices.map(({ balance }) => balance)),
+    late: sumOf(invoices.filter(({ isOverdue }) => isOverdue).map(({ balance }) => balance)),
   };
 }

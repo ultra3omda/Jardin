@@ -12,5 +12,15 @@
     "PAID": "مدفوعة",
     "OVERDUE": "متأخرة",
     "CANCELLED": "ملغاة"
-  }
+  },
+  "invoiceNumber": "الفاتورة {{number}}",
+  "paid": "المدفوع",
+  "left": "المتبقي",
+  "paidOf": "دُفع {{paid}} من {{amount}}",
+  "receipt": "تنزيل الوصل",
+  "receiptNotDownloaded": "لم يُنزَّل الوصل.",
+  "history": "الدفعات المقبوضة",
+  "download": "تنزيل الفاتورة",
+  "notDownloaded": "لم تُنزَّل الفاتورة.",
+  "onTheSite": "الفواتير والوصولات (PDF): للتنزيل على app.klasso.tn"
 }

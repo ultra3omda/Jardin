@@ -9,29 +9,30 @@ import { ClosedBanner } from '@/components/caisse/closed-banner';
 import { OpenCaisseForm } from '@/components/caisse/open-caisse-form';
 import { SessionSummary } from '@/components/caisse/session-summary';
 import { Reserved } from '@/components/ui/reserved';
-import {
-  canAccessCashRegister,
-  useCurrentSession,
-  type CloseSessionResult,
-} from '@/lib/api/cash-register';
+import { canAccessCashRegister, useCurrentSession, type Closure } from '@/lib/api/cash-register';
 import { useAuthStore } from '@/lib/auth/store';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
 /** The cash desk of the day: what comes in, what goes out, and the count of the evening. */
 export default function ManageCaisseScreen() {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
   const { data: session, isLoading, refetch } = useCurrentSession(role);
-  const [closing, setClosing] = useState<{ of: string; result: CloseSessionResult } | null>(null);
+  const refreshControl = useRefreshControl(refetch);
+  const [closure, setClosure] = useState<Closure | null>(null);
 
   if (!canAccessCashRegister(role)) return <Reserved text={t('caisse.onlyStaff')} />;
 
   // Until the list is read again, the cash desk that was just closed still looks open.
-  const isClosed = closing !== null && closing.of === session?.id;
+  const isClosed = closure !== null && closure.id === session?.id;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-        {closing && (isClosed || !session) ? <ClosedBanner result={closing.result} /> : null}
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+        refreshControl={refreshControl}
+      >
+        {closure && (isClosed || !session) ? <ClosedBanner result={closure} /> : null}
 
         {isLoading ? (
           <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
@@ -49,10 +50,7 @@ export default function ManageCaisseScreen() {
           <>
             <SessionSummary session={session} />
             <AddMovementForm sessionId={session.id} />
-            <CloseCaisseForm
-              sessionId={session.id}
-              onClosed={(result) => setClosing({ of: session.id, result })}
-            />
+            <CloseCaisseForm session={session} onClosed={setClosure} />
           </>
         )}
       </ScrollView>

@@ -6,6 +6,7 @@ import activityJournal from './activityJournal.json';
 import announcements from './announcements.json';
 import appointments from './appointments.json';
 import auth from './auth.json';
+import caisse from './caisse.json';
 import calendar from './calendar.json';
 import canteen from './canteen.json';
 import children from './children.json';
@@ -17,11 +18,13 @@ import demo from './demo.json';
 import discipline from './discipline.json';
 import errors from './errors.json';
 import evaluations from './evaluations.json';
+import expenses from './expenses.json';
 import fields from './fields.json';
 import health from './health.json';
 import home from './home.json';
 import homework from './homework.json';
 import imports from './imports.json';
+import invoices from './invoices.json';
 import journal from './journal.json';
 import landing from './landing.json';
 import marks from './marks.json';
@@ -36,12 +39,15 @@ import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
 import sales from './sales.json';
 import schedule from './schedule.json';
+import schoolContact from './schoolContact.json';
 import schools from './schools.json';
 import security from './security.json';
 import settings from './settings.json';
 import shell from './shell.json';
 import students from './students.json';
 import subjects from './subjects.json';
+import subscription from './subscription.json';
+import suppliers from './suppliers.json';
 import teachers from './teachers.json';
 import terms from './terms.json';
 import transport from './transport.json';
@@ -53,6 +59,7 @@ const messages = {
   announcements,
   appointments,
   auth,
+  caisse,
   calendar,
   canteen,
   children,
@@ -64,11 +71,13 @@ const messages = {
   discipline,
   errors: { ...errors, codes: refusals },
   evaluations,
+  expenses,
   fields,
   health,
   home,
   homework,
   imports,
+  invoices,
   journal,
   landing,
   marks,
@@ -83,12 +92,15 @@ const messages = {
   rollCall,
   sales,
   schedule,
+  schoolContact,
   schools,
   security,
   settings,
   shell,
   students,
   subjects,
+  subscription,
+  suppliers,
   teachers,
   terms,
   transport,

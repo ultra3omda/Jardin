@@ -1,0 +1,28 @@
+{
+  "title": "Abonnement à Klasso",
+  "checking": "Nous demandons à la banque si le paiement est passé.",
+  "paid": "Paiement reçu",
+  "paidText": "Merci. L'abonnement de votre établissement est à jour.",
+  "refused": "Paiement refusé",
+  "refusedText": "La banque n'a pas accepté ce paiement. Votre abonnement n'a pas changé.",
+  "pending": "Paiement pas encore confirmé",
+  "pendingText": "La banque n'a pas encore répondu. Attendez quelques minutes et vérifiez de nouveau, sans payer une seconde fois.",
+  "checkAgain": "Vérifier de nouveau",
+  "refunded": "Paiement remboursé",
+  "refundedText": "Ce paiement a été rendu à votre établissement.",
+  "unknown": "Paiement introuvable",
+  "unknownText": "Si un montant a été débité, écrivez à {email}.",
+  "notChecked": "Impossible de vérifier le paiement.",
+  "yours": "Votre abonnement",
+  "notLoaded": "Impossible de charger votre abonnement.",
+  "none": "Votre établissement n'a pas encore d'abonnement.",
+  "plan": "Formule",
+  "state": "État",
+  "states": {
+    "TRIALING": "Période d'essai",
+    "ACTIVE": "En cours",
+    "PAST_DUE": "Terminé",
+    "CANCELED": "Arrêté"
+  },
+  "until": "Jusqu'au"
+}

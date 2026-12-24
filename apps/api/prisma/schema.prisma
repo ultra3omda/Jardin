@@ -119,6 +119,11 @@ model Tenant {
   customDomain        String?
   domainError         String?
   domainProvisionedAt DateTime?
+  // How to reach the school, printed on its invoices and receipts.
+  address      String?
+  phone        String?
+  contactEmail String?
+  taxId        String? // matricule fiscal
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   deletedAt             DateTime?
@@ -139,6 +144,7 @@ model Tenant {
   grades          Grade[] // V6
   bulletins       Bulletin[] // V6
   invoices        Invoice[] // V8
+  invoiceCounters InvoiceCounter[]
   feeAssignments  FeeAssignment[] // G2 — referentiel de frais
   notifications   Notification[] // V8
   announcements   Announcement[] // V9
@@ -847,6 +853,8 @@ enum InvoiceStatus {
 model Invoice {
   id        String        @id @default(cuid())
   tenantId  String
+  // "2026-000123": given once, by school and calendar year, never used again.
+  number    String?
   studentId String?
   title     String
   amount    Decimal       @db.Decimal(10, 3)
@@ -867,11 +875,25 @@ model Invoice {
   items    InvoiceItem[]
   payments Payment[]
 
+  @@unique([tenantId, number])
   @@index([tenantId])
   @@index([studentId])
   @@index([status])
   @@index([dueDate])
   @@index([tenantId, externalRef])
+}
+
+// The last number given to an invoice of a school in a calendar year. The row
+// stays locked until the invoice is written: numbers follow without a gap.
+model InvoiceCounter {
+  tenantId   String
+  year       Int
+  lastNumber Int
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, year])
+  @@map("invoice_counters")
 }
 
 model InvoiceItem {
@@ -891,10 +913,14 @@ model Payment {
   id        String   @id @default(cuid())
   invoiceId String
   amount    Decimal  @db.Decimal(10, 3)
-  method    String // "cash" | "bank_transfer" | "stripe" | "konnect"
+  method    String // PAYMENT_METHODS of @ecole-saas/shared; older rows may hold others
   reference String?
   notes     String?
   paidAt    DateTime @default(now())
+
+  // Who entered it and when; both unknown for what was recorded before.
+  recordedById String?
+  recordedAt   DateTime? @default(now())
 
   // G1 — rattachement à la session de caisse ouverte (encaissement espèce)
   cashSessionId String?

@@ -99,6 +99,16 @@ export class EnvironmentVariables {
   // Optional: if missing, email sending is skipped and only audit log is written.
   @IsOptional() @IsString() DEMO_REQUEST_TO_EMAIL?: string;
 
+  // Online payment of the Klasso subscription, through ClicToPay. It is off until
+  // the three settings are there: the API starts, and refuses these payments.
+  @IsOptional() @IsString() CLICTOPAY_BASE_URL?: string;
+  @IsOptional() @IsString() CLICTOPAY_USER?: string;
+  @IsOptional() @IsString() CLICTOPAY_PWD?: string;
+
+  // 'true' pretends that every payment succeeds. For tests and preprod: on a real
+  // server, anybody could have a plan that nobody paid.
+  @IsOptional() @IsString() ALLOW_MOCK_PAYMENTS?: string;
+
   // R1.1 (RLS) — when 'true', each HTTP request runs in a transaction that sets
   // the Postgres `app.current_tenant` GUC (foundation for Row-Level Security).
   // OFF by default (any other value) → pre-RLS behaviour. Enabled in CI to

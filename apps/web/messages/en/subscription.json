@@ -1,0 +1,28 @@
+{
+  "title": "Klasso subscription",
+  "checking": "We are asking the bank whether the payment went through.",
+  "paid": "Payment received",
+  "paidText": "Thank you. Your school's subscription is up to date.",
+  "refused": "Payment refused",
+  "refusedText": "The bank did not accept this payment. Your subscription has not changed.",
+  "pending": "Payment not confirmed yet",
+  "pendingText": "The bank has not answered yet. Wait a few minutes and check again, without paying a second time.",
+  "checkAgain": "Check again",
+  "refunded": "Payment refunded",
+  "refundedText": "This payment was returned to your school.",
+  "unknown": "Payment not found",
+  "unknownText": "If an amount was charged, write to {email}.",
+  "notChecked": "The payment could not be checked.",
+  "yours": "Your subscription",
+  "notLoaded": "Your subscription could not be loaded.",
+  "none": "Your school has no subscription yet.",
+  "plan": "Plan",
+  "state": "State",
+  "states": {
+    "TRIALING": "Trial period",
+    "ACTIVE": "Active",
+    "PAST_DUE": "Ended",
+    "CANCELED": "Stopped"
+  },
+  "until": "Until"
+}

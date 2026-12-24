@@ -35,10 +35,16 @@ export interface PagedList<T> {
  * One page of a long list, with its search, both answered by the API: no entry is
  * out of reach. `key` is the key of the whole list; invalidate it after a change.
  */
-export function usePagedList<T>(
+export function usePagedList<T, Answer = unknown>(
   key: QueryKey,
-  fetchPage: (token: string, request: PageRequest) => Promise<{ items: T[]; total: number }>,
-): PagedList<T> {
+  fetchPage: (
+    token: string,
+    request: PageRequest,
+  ) => Promise<Answer & { items: T[]; total: number }>,
+): PagedList<T> & {
+  /** The answer as it came: some say more than their entries, such as what they add up to. */
+  answer: Answer | undefined;
+} {
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const [page, setPage] = useState(1);
@@ -71,6 +77,7 @@ export function usePagedList<T>(
   }, [data, isPlaceholderData, page, lastPage]);
 
   return {
+    answer: data,
     items: data?.items ?? [],
     total: data?.total ?? 0,
     page,

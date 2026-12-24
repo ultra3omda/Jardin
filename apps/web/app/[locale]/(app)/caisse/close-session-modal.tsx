@@ -1,152 +1,107 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
-import {
-  useCloseSession,
-  CashRegisterApiError,
-  formatTnd,
-  type CloseSessionResult,
-} from '@/lib/api/cash-register';
-import { useToast } from '@/lib/ui/use-toast';
-import {
-  closeSessionSchema,
-  type CloseSessionValues,
-} from '@/lib/validation/cash-register.schemas';
+import { AmountField, LongTextField } from '@/components/crud/form-fields';
+import { useSendOnce } from '@/components/crud/use-send-once';
+import { WriteFailed } from '@/components/crud/write-failed';
+import { TillGap } from '@/components/till/till-gap';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
+import { Modal, ModalActions } from '@/components/ui/modal';
+import { ApiError } from '@/lib/api/api-error';
+import { closeTheTill, type Closure, type OpenTill } from '@/lib/api/cash-register';
+import { useMoneyWrite } from '@/lib/api/money-write';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { countSchema, LONGEST_NOTE, typedGap } from '@/lib/till/till-schema';
+import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
 
 interface Props {
-  open: boolean;
-  sessionId: string;
-  expected: number;
+  till: OpenTill;
   onClose: () => void;
-  onClosed: (result: CloseSessionResult) => void;
+  onClosed: (closure: Closure) => void;
 }
 
-const INPUT =
-  'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
+type Typed = z.input<ReturnType<typeof countSchema>>;
+type Read = z.output<ReturnType<typeof countSchema>>;
 
-export function CloseSessionModal({ open, sessionId, expected, onClose, onClosed }: Props) {
-  const toast = useToast();
-  const mutation = useCloseSession();
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<CloseSessionValues>({
-    resolver: zodResolver(closeSessionSchema),
-    defaultValues: { countedAmount: 0 },
+/** Counts the till and closes it. What is missing, or too much, has to be explained. */
+export function CloseSessionModal({ till: { id, liveExpected }, onClose, onClosed }: Props) {
+  const t = useTranslations('caisse');
+  const tCommon = useTranslations('common');
+  const { money } = useFormats();
+  const schema = useMemo(() => countSchema(liveExpected), [liveExpected]);
+  const form = useForm<Typed, unknown, Read>({
+    resolver: useReadingResolver(schema),
+    defaultValues: { countedAmount: '', notes: '' },
   });
-
-  function handleClose() {
-    reset();
-    onClose();
-  }
-
-  const onSubmit = handleSubmit((values) => {
-    mutation.mutate(
-      {
-        sessionId,
-        data: { countedAmount: values.countedAmount, notes: values.notes?.trim() || undefined },
-      },
-      {
-        onSuccess: (result) => {
-          toast.success('Caisse clôturée.');
-          reset();
-          onClosed(result);
-        },
-        onError: (err) => {
-          toast.error(
-            err instanceof CashRegisterApiError ? err.message : 'Clôture impossible.',
-          );
-        },
-      },
-    );
+  const gap = typedGap(liveExpected, useWatch({ control: form.control, name: 'countedAmount' }));
+  const close = useMoneyWrite(closeTheTill);
+  const send = useSendOnce(async ({ countedAmount, notes }: Read) => {
+    onClosed(await close.mutateAsync({ tillId: id, countedAmount, notes: notes || undefined }));
   });
-
-  if (!open) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="close-session-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    <Modal
+      open
+      title={t('close')}
+      description={t('closeText')}
+      onClose={onClose}
+      dismissible={false}
     >
-      <div className="w-full max-w-sm rounded-xl bg-white shadow-2xl dark:bg-navy-800">
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-white/10">
-          <h2 id="close-session-title" className="text-lg font-semibold">
-            Clôturer la caisse
-          </h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Fermer la modale"
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-          >
-            ✕
-          </button>
-        </div>
-
-        <form onSubmit={onSubmit} className="p-6">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Solde attendu&nbsp;:{' '}
-            <span className="font-semibold tabular-nums text-foreground">{formatTnd(expected)}</span>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
+          <p className="flex flex-wrap justify-between gap-2 text-sm">
+            {t('expected')}
+            <span className="font-semibold tabular-nums text-navy-900">{money(liveExpected)}</span>
           </p>
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="counted-amount" className="mb-1 block text-sm font-medium">
-                Montant compté (TND) <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="counted-amount"
-                type="number"
-                min={0}
-                step="0.001"
-                {...register('countedAmount')}
-                aria-invalid={!!errors.countedAmount}
-                className={INPUT}
-              />
-              {errors.countedAmount && (
-                <p role="alert" className="mt-1 text-xs text-rose-600">
-                  {errors.countedAmount.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="close-notes" className="mb-1 block text-sm font-medium">
-                Notes{' '}
-                <span className="text-xs font-normal text-muted-foreground">(optionnel)</span>
-              </label>
-              <textarea
-                id="close-notes"
-                {...register('notes')}
-                rows={3}
-                className="w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
-              />
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="h-10 rounded-md border px-4 text-sm hover:bg-gray-50 dark:hover:bg-white/5"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="h-10 rounded-md bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-            >
-              {mutation.isPending ? 'Clôture…' : 'Clôturer'}
-            </button>
-          </div>
+          <AmountField name="countedAmount" label={t('counted')} required />
+          <p role="status" className="text-sm">
+            {gap !== undefined && <TillGap variance={gap} />}
+          </p>
+          <LongTextField
+            name="notes"
+            label={t('note')}
+            hint={gap ? t('explain') : undefined}
+            required={Boolean(gap)}
+            maxLength={LONGEST_NOTE}
+          />
+          <NotClosed error={close.error} />
+          <ModalActions>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {tCommon('cancel')}
+            </Button>
+            <Button type="submit" disabled={close.isPending}>
+              {close.isPending ? tCommon('pleaseWait') : t('close')}
+            </Button>
+          </ModalActions>
         </form>
-      </div>
-    </div>
+      </Form>
+    </Modal>
+  );
+}
+
+/** What the till should hold, when money came in or went out during the count. */
+function newlyExpected(error: unknown): number | undefined {
+  if (!(error instanceof ApiError) || error.code !== 'VARIANCE_NOTE_REQUIRED') return undefined;
+  const { expected } = (error.body ?? {}) as { expected?: unknown };
+  return typeof expected === 'number' ? expected : undefined;
+}
+
+function NotClosed({ error }: { error: unknown }) {
+  const t = useTranslations('caisse');
+  const { money } = useFormats();
+  const expected = newlyExpected(error);
+  if (expected === undefined) {
+    return <WriteFailed what={t('notClosed')} maybe={t('maybeClosed')} error={error} />;
+  }
+  return (
+    <Alert variant="destructive">
+      <AlertDescription>{t('newExpected', { amount: money(expected) })}</AlertDescription>
+    </Alert>
   );
 }

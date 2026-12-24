@@ -1,132 +1,103 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Text, View } from 'react-native';
 
-import { FormField, FormSheet } from '@klasso/ui-mobile';
+import { FormField, FormSheet, colors } from '@klasso/ui-mobile';
 import { StudentPicker } from '@/components/students/student-picker';
-import { SheetFooter } from '@/components/ui/sheet-footer';
-import { BILLING_KEYS, createInvoice } from '@/lib/api/billing';
-import { typedAmount } from '@/lib/school/money';
+import { SheetButtons } from '@/components/ui/sheet-buttons';
+import type { Invoice } from '@/lib/api/billing';
+import { useInvoiceForm } from '@/lib/billing/use-invoice-form';
+import { formatAmount, typedAmount } from '@/lib/school/money';
+import { MoneyRefusal } from './money-refusal';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function inThirtyDays(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 30);
-  return d.toISOString().slice(0, 10);
-}
+/** As long as the API accepts. */
+const LONGEST_TEXT = 200;
 
 interface NewInvoiceSheetProps {
   visible: boolean;
+  onCreated: (invoice: Invoice) => void;
   onClose: () => void;
 }
 
 /** An invoice of one line. What was typed is kept when the sheet is closed without creating. */
-export function NewInvoiceSheet({ visible, onClose }: NewInvoiceSheetProps) {
+export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheetProps) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
-  const [studentId, setStudentId] = useState('');
-  const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState(inThirtyDays);
-  const [label, setLabel] = useState('');
-  const [quantity, setQuantity] = useState('1');
-  const [unitPrice, setUnitPrice] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const creation = useMutation({
-    mutationFn: () =>
-      createInvoice({
-        studentId: studentId || undefined,
-        title: title.trim(),
-        dueDate,
-        items: [
-          {
-            label: label.trim(),
-            quantity: parseInt(quantity, 10) || 1,
-            unitPrice: parseFloat(unitPrice) || 0,
-          },
-        ],
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: BILLING_KEYS.invoices });
-      void qc.invalidateQueries({ queryKey: BILLING_KEYS.stats });
-      onClose();
-      setStudentId('');
-      setTitle('');
-      setLabel('');
-      setUnitPrice('');
-      setQuantity('1');
-      setErrors({});
-    },
-  });
-
-  function submit() {
-    const e: Record<string, string> = {};
-    if (!title.trim()) e.title = t('fields.needed.title');
-    if (!label.trim()) e.label = t('finance.lineNeeded');
-    if (!(parseFloat(unitPrice) > 0)) {
-      e.unitPrice = t('finance.writeAmount', { example: typedAmount(120.5) });
-    }
-    if (!DATE_RE.test(dueDate)) e.dueDate = t('fields.writeDate');
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    creation.mutate();
-  }
-
+  const { texts, errors, total, change, submit, error, isSending } = useInvoiceForm(onCreated);
   return (
     <FormSheet
       visible={visible}
       title={t('finance.new')}
       onClose={onClose}
       footer={
-        <SheetFooter
-          submitLabel={t('common.create')}
-          onSubmit={submit}
-          onCancel={onClose}
-          saving={creation}
-        />
+        <View style={{ gap: 12 }}>
+          {total === null ? null : (
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink[900] }}>
+              {t('common.labelled', { label: t('finance.total'), value: formatAmount(total) })}
+            </Text>
+          )}
+          <MoneyRefusal
+            what={t('finance.notCreated')}
+            maybe={t('finance.maybeCreated')}
+            error={error}
+          />
+          <SheetButtons
+            label={t('common.create')}
+            onSubmit={submit}
+            isSubmitting={isSending}
+            onClose={onClose}
+          />
+        </View>
       }
     >
       <FormField
         label={t('fields.title')}
         required
-        value={title}
-        onChangeText={setTitle}
+        value={texts.title}
+        onChangeText={change('title')}
         error={errors.title}
         placeholder={t('finance.titleExample')}
+        maxLength={LONGEST_TEXT}
       />
       <StudentPicker
-        value={studentId}
-        onChange={setStudentId}
+        value={texts.studentId}
+        onChange={change('studentId')}
         placeholder={t('finance.forStudent')}
       />
+      {texts.studentId ? null : (
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: -8, marginBottom: 14 }}>
+          {t('finance.withoutStudent')}
+        </Text>
+      )}
       <FormField
         label={t('finance.line')}
         required
-        value={label}
-        onChangeText={setLabel}
+        value={texts.label}
+        onChangeText={change('label')}
         error={errors.label}
         placeholder={t('finance.lineExample')}
+        maxLength={LONGEST_TEXT}
       />
       <FormField
         label={t('finance.quantity')}
-        value={quantity}
-        onChangeText={(v) => setQuantity(v.replace(/[^0-9]/g, ''))}
+        required
+        value={texts.quantity}
+        onChangeText={change('quantity')}
+        error={errors.quantity}
         keyboardType="number-pad"
       />
       <FormField
         label={t('finance.unitPrice')}
         required
-        value={unitPrice}
-        onChangeText={setUnitPrice}
+        value={texts.unitPrice}
+        onChangeText={change('unitPrice')}
         error={errors.unitPrice}
         keyboardType="decimal-pad"
+        placeholder={typedAmount(0)}
       />
       <FormField
         label={t('finance.dueDate')}
         required
-        value={dueDate}
-        onChangeText={setDueDate}
+        value={texts.dueDate}
+        onChangeText={change('dueDate')}
         error={errors.dueDate}
         placeholder={t('fields.dateFormat')}
         autoCapitalize="none"

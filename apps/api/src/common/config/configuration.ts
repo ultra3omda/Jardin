@@ -75,6 +75,14 @@ export interface AppConfig {
     /** V1.6 — bucket for white-label tenant logos/favicons */
     tenantAssetsBucket: string;
   };
+  /** Online payment of the subscription. Off until the three are set (choose-gateway.ts). */
+  clicToPay: {
+    baseUrl: string | undefined;
+    userName: string | undefined;
+    password: string | undefined;
+  };
+  /** Pretends that every payment succeeds: tests and preprod only. */
+  allowMockPayments: boolean;
   /** Landing page — Cloudflare Turnstile server-side verification */
   turnstile: {
     secretKey: string | undefined;
@@ -134,6 +142,12 @@ export function configuration(): AppConfig {
       publicUrl: process.env.R2_PUBLIC_URL,
       tenantAssetsBucket: process.env.R2_TENANT_ASSETS_BUCKET ?? 'ecole-saas-tenant-assets',
     },
+    clicToPay: {
+      baseUrl: process.env.CLICTOPAY_BASE_URL,
+      userName: process.env.CLICTOPAY_USER,
+      password: process.env.CLICTOPAY_PWD,
+    },
+    allowMockPayments: process.env.ALLOW_MOCK_PAYMENTS === 'true',
     turnstile: {
       secretKey: process.env.TURNSTILE_SECRET_KEY,
     },

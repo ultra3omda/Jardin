@@ -21,6 +21,10 @@ export const AMOUNTS = [
   'netBefore',
   'netAfter',
   'amount',
+  'openingFloat',
+  'expectedAmount',
+  'countedAmount',
+  'variance',
 ];
 
 /** What a detail of a trace is called; one that has no text is shown under its own name. */

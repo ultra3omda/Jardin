@@ -1,5 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
-
+import { outsideServiceLimit } from '../../common/http/time-limit';
 import type {
   CreatePaymentParams,
   CreatePaymentResult,
@@ -7,28 +6,27 @@ import type {
   PaymentGateway,
 } from './payment-gateway.interface';
 
+export interface ClicToPaySettings {
+  baseUrl: string;
+  userName: string;
+  password: string;
+}
+
 /**
  * ClicToPay (Monétique Tunisie) REST adapter.
  * See docs/payments/clictopay-integration.md. Auth via userName/password on
  * each request (no token). Amounts in millimes (TND), currency 788.
  */
-@Injectable()
 export class ClicToPayGateway implements PaymentGateway {
-  private readonly logger = new Logger(ClicToPayGateway.name);
-  private readonly baseUrl = process.env.CLICTOPAY_BASE_URL ?? 'https://test.clictopay.com/rest';
-  private readonly userName = process.env.CLICTOPAY_USER ?? '';
-  private readonly password = process.env.CLICTOPAY_PWD ?? '';
+  constructor(private readonly settings: ClicToPaySettings) {}
 
   async createPayment(params: CreatePaymentParams): Promise<CreatePaymentResult> {
-    const body = new URLSearchParams({
-      userName: this.userName,
-      password: this.password,
+    const body = this.signed({
       orderNumber: params.orderNumber,
       amount: String(params.amountMillimes),
       currency: params.currency,
       returnUrl: params.returnUrl,
     });
-    if (params.failUrl) body.set('failUrl', params.failUrl);
     if (params.language) body.set('language', params.language);
     if (params.description) body.set('description', params.description);
 
@@ -43,22 +41,23 @@ export class ClicToPayGateway implements PaymentGateway {
   }
 
   async getStatus(gatewayOrderId: string): Promise<GatewayStatus> {
-    const body = new URLSearchParams({
-      userName: this.userName,
-      password: this.password,
-      orderId: gatewayOrderId,
-    });
-    const json = await this.post('/getOrderStatus.do', body);
+    const json = await this.post('/getOrderStatus.do', this.signed({ orderId: gatewayOrderId }));
     // OrderStatus is the authoritative field (authCode is deprecated).
     const orderStatus = Number(json.OrderStatus ?? json.orderStatus ?? -1);
     return { orderStatus, raw: json };
   }
 
+  private signed(fields: Record<string, string>): URLSearchParams {
+    const { userName, password } = this.settings;
+    return new URLSearchParams({ userName, password, ...fields });
+  }
+
   private async post(path: string, body: URLSearchParams): Promise<Record<string, unknown>> {
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const res = await fetch(`${this.settings.baseUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
+      signal: outsideServiceLimit(),
     });
     if (!res.ok) {
       throw new Error(`ClicToPay ${path} HTTP ${res.status}`);

@@ -13,6 +13,8 @@ import { Link } from '@/i18n/routing';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { SUPPORT_EMAIL } from '@/lib/config/contact';
 
+import { SchoolContact } from './school-contact';
+
 /** In English, whatever the language of the page. */
 const asNamed = (timeZone: string) => (
   <bdi dir="ltr" lang="en">
@@ -64,6 +66,8 @@ export default function EstablishmentPage() {
           </Button>
         </div>
       </Section>
+
+      <SchoolContact />
 
       <Section icon={User} title={t('school.you')}>
         <Facts

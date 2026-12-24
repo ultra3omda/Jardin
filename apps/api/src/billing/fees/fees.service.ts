@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createId } from '@paralleldrive/cuid2';
 import { FeeAssignmentStatus, SmsStatus } from '@prisma/client';
 
@@ -6,6 +11,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { SmsLogService } from '../../common/sms/sms-log.service';
 import { SmsService } from '../../common/sms/sms.service';
 import { NotificationFanoutService } from '../../notifications/notification-fanout.service';
+import { createInvoice } from '../invoice-writer';
 import { BulkAssignDto, CreateFeeTypeDto, UpdateFeeTypeDto } from './dto/fees.dto';
 import { splitInstallments } from './fee-installment.util';
 
@@ -130,34 +136,34 @@ export class FeesService {
 
   // ─── Invoice generation ──────────────────────────────────────────────────
 
-  /** Génère une Invoice pour une échéance non encore facturée. */
+  /** Invoices an instalment, once: a second click is refused and leaves nothing behind. */
   async generateInvoiceForInstallment(tenantId: string, installmentId: string) {
     const inst = await this.prisma.feeInstallment.findFirst({
       where: { id: installmentId, tenantId },
       include: { assignment: { include: { feeType: true } } },
     });
     if (!inst) throw new NotFoundException('Installment not found');
-    if (inst.invoiceId) throw new BadRequestException('Already invoiced');
 
-    const invoiceId = createId();
-    await this.prisma.invoice.create({
-      data: {
-        id: invoiceId,
+    const { studentId, feeType } = inst.assignment;
+    const title = `${feeType.name} — ${inst.label}`;
+    return this.prisma.$transaction(async (tx) => {
+      const invoice = await createInvoice(tx, {
         tenantId,
-        studentId: inst.assignment.studentId,
-        feeTypeId: inst.assignment.feeTypeId,
-        title: `${inst.assignment.feeType.name} — ${inst.label}`,
-        amount: inst.amount,
-        currency: 'TND',
+        studentId,
+        feeTypeId: feeType.id,
+        title,
         dueDate: inst.dueDate,
-        status: 'PENDING',
-      },
+        lines: [{ label: title, quantity: 1, unitPrice: inst.amount }],
+      });
+      const claimed = await tx.feeInstallment.updateMany({
+        where: { id: installmentId, tenantId, invoiceId: null },
+        data: { invoiceId: invoice.id },
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException({ code: 'INSTALLMENT_ALREADY_INVOICED' });
+      }
+      return { invoiceId: invoice.id };
     });
-    await this.prisma.feeInstallment.update({
-      where: { id: installmentId },
-      data: { invoiceId },
-    });
-    return { invoiceId };
   }
 
   // ─── Unpaid dashboard (recherche-nonpaye) ────────────────────────────────

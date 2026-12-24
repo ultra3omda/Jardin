@@ -1,150 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { InvoiceStatus } from '@prisma/client';
-import {
-  IsArray,
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-  MinLength,
-  ValidateNested,
-} from 'class-validator';
-import { Type } from 'class-transformer';
-
-// ───── Input DTOs ─────
-
-export class CreateInvoiceItemDto {
-  @ApiProperty({ example: 'Frais de scolarité T1' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
-  label!: string;
-
-  @ApiProperty({ example: 1, minimum: 1 })
-  @IsInt()
-  @Min(1)
-  quantity!: number;
-
-  @ApiProperty({ example: 350.0, minimum: 0.001 })
-  @IsNumber()
-  @Min(0.001)
-  unitPrice!: number;
-}
-
-export class CreateInvoiceDto {
-  @ApiPropertyOptional({ description: 'Student linked to this invoice' })
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  studentId?: string;
-
-  @ApiProperty({ example: 'Facture T1 2025-2026' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
-  title!: string;
-
-  @ApiPropertyOptional({ example: 'TND' })
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(10)
-  currency?: string;
-
-  @ApiProperty({ example: '2025-10-31' })
-  @IsDateString()
-  dueDate!: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-
-  @ApiProperty({ type: [CreateInvoiceItemDto] })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateInvoiceItemDto)
-  items!: CreateInvoiceItemDto[];
-}
-
-export class UpdateInvoiceDto {
-  @ApiPropertyOptional({ enum: InvoiceStatus })
-  @IsOptional()
-  @IsEnum(InvoiceStatus)
-  status?: InvoiceStatus;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsDateString()
-  dueDate?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-}
-
-export class RecordPaymentDto {
-  @ApiProperty({ example: 175.0, minimum: 0.001 })
-  @IsNumber()
-  @Min(0.001)
-  amount!: number;
-
-  @ApiProperty({ example: 'cash', description: 'cash | bank_transfer | stripe | konnect' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(50)
-  method!: string;
-
-  @ApiPropertyOptional({ example: 'CHQ-2025-001' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  reference?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  notes?: string;
-}
-
-export class InvoiceQueryDto {
-  @ApiPropertyOptional({ enum: InvoiceStatus })
-  @IsOptional()
-  @IsEnum(InvoiceStatus)
-  status?: InvoiceStatus;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  studentId?: string;
-
-  @ApiPropertyOptional({ example: 1, default: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Type(() => Number)
-  page?: number;
-
-  @ApiPropertyOptional({ example: 20, default: 20, maximum: 100 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  @Type(() => Number)
-  limit?: number;
-}
-
-// ───── Response DTOs ─────
 
 export class InvoiceItemResponseDto {
   @ApiProperty() id!: string;
@@ -161,18 +16,40 @@ export class PaymentResponseDto {
   @ApiProperty() amount!: number;
   @ApiProperty() method!: string;
   @ApiPropertyOptional() reference?: string | null;
-  @ApiPropertyOptional() notes?: string | null;
   @ApiProperty() paidAt!: Date;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'On one invoice, for the direction: the parents never read it',
+  })
+  notes?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'On one invoice, for the direction. Unknown for what was recorded long ago',
+  })
+  recordedByName?: string | null;
+  @ApiPropertyOptional({ description: 'On one invoice: whether this cash went into a till' })
+  isInTill?: boolean;
 }
 
 export class InvoiceResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() tenantId!: string;
+  @ApiProperty({ type: String, nullable: true, example: '2026-000123' }) number!: string | null;
   @ApiPropertyOptional() studentId?: string | null;
+  @ApiProperty({ type: String, nullable: true }) studentName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The class the pupil is in today' })
+  className!: string | null;
   @ApiProperty() title!: string;
   @ApiProperty() amount!: number;
+  @ApiProperty({ description: 'What was received on it' }) paidAmount!: number;
+  @ApiProperty({ description: 'What is left to pay' }) balance!: number;
   @ApiProperty() currency!: string;
-  @ApiProperty({ enum: InvoiceStatus }) status!: InvoiceStatus;
+  @ApiProperty({ enum: InvoiceStatus, description: 'Never OVERDUE: isOverdue says it' })
+  status!: InvoiceStatus;
+  @ApiProperty({ description: 'Something is left to pay and the due date is past' })
+  isOverdue!: boolean;
   @ApiProperty() dueDate!: Date;
   @ApiPropertyOptional() paidAt?: Date | null;
   @ApiPropertyOptional() notes?: string | null;
@@ -190,7 +67,7 @@ export class ListInvoicesResponseDto {
   @ApiProperty()
   page!: number;
   @ApiProperty()
-  limit!: number;
+  pageSize!: number;
 }
 
 export class BillingDashboardStatsDto {

@@ -2,30 +2,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { isoDateIn } from '@ecole-saas/shared';
 import { colors, radius, tintOf } from '@klasso/ui-mobile';
 import { StatusChip } from '@/components/school-life/status-chip';
-import { sumByKind, type CashMovement, type CashSession } from '@/lib/api/cash-register';
+import type { CashMovement, CashSession } from '@/lib/api/cash-register';
+import { clockTimeIn, formatDay, formatMoment, useSchoolTimeZone } from '@/lib/api/school-day';
 import { listOf } from '@/lib/i18n/punctuation';
 import { formatAmount } from '@/lib/school/money';
 
 /** What the open cash desk should hold, and why. */
 export function SessionSummary({ session }: { session: CashSession }) {
   const { t } = useTranslation();
-  const { openingFloat, movements, liveExpected } = session;
+  const zone = useSchoolTimeZone();
+  const { openedAt, openedByName, openingFloat, movements, liveExpected } = session;
+  const moment = formatMoment(openedAt, zone);
   return (
     <View>
-      <View style={{ marginBottom: 12 }}>
+      <View style={{ gap: 6, marginBottom: 12 }}>
         <StatusChip label={t('caisse.isOpen')} color={colors.success} />
+        <Text style={{ fontSize: 13, color: colors.ink[700] }}>
+          {openedByName
+            ? t('caisse.openedBy', { moment, name: openedByName })
+            : t('caisse.openedOn', { moment })}
+        </Text>
       </View>
       <Total label={t('caisse.float')} amount={openingFloat} />
       <Total
         label={t('caisse.totals.INCOME')}
-        amount={sumByKind(movements, 'INCOME')}
+        amount={session.totalIncome}
         color={colors.success}
       />
       <Total
         label={t('caisse.totals.EXPENSE')}
-        amount={sumByKind(movements, 'EXPENSE')}
+        amount={session.totalExpense}
         color={colors.warning}
       />
       <Total label={t('caisse.expected')} amount={liveExpected} isMain />
@@ -88,13 +97,25 @@ function Total({ label, amount, color = colors.ink[900], isMain = false }: Total
 
 function MovementRow({ movement }: { movement: CashMovement }) {
   const { t } = useTranslation();
-  const { kind, label, amount } = movement;
+  const zone = useSchoolTimeZone();
+  const { kind, label, amount, createdAt, createdByName } = movement;
   const isIncome = kind === 'INCOME';
   const color = isIncome ? colors.success : colors.warning;
+  const at = new Date(createdAt);
+  const moment = t('common.momentAt', {
+    day: formatDay(isoDateIn(zone, at)),
+    time: clockTimeIn(zone, at),
+  });
+  const recorded = listOf(createdByName ? [moment, createdByName] : [moment]);
   return (
     <View
       accessible
-      accessibilityLabel={listOf([t(`caisse.kinds.${kind}`), label, formatAmount(amount)])}
+      accessibilityLabel={listOf([
+        t(`caisse.kinds.${kind}`),
+        label,
+        formatAmount(amount),
+        recorded,
+      ])}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -123,9 +144,10 @@ function MovementRow({ movement }: { movement: CashMovement }) {
           color={color}
         />
       </View>
-      <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>
-        {label}
-      </Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink[900] }}>{label}</Text>
+        <Text style={{ fontSize: 12, color: colors.ink[500] }}>{recorded}</Text>
+      </View>
       <Text style={{ fontSize: 14, fontWeight: '700', color }}>
         {isIncome ? '+' : '−'}
         {formatAmount(amount)}

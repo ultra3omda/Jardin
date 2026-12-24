@@ -1,31 +1,27 @@
-import { describe, it, expect } from 'vitest';
-import { computeParentStats } from '../parent-stats';
+import { describe, expect, it } from 'vitest';
 
-describe('computeParentStats', () => {
-  it('returns zeros for an empty list', () => {
-    const s = computeParentStats([]);
-    expect(s.totalPaid).toBe(0);
-    expect(s.totalPending).toBe(0);
-    expect(s.overdueCount).toBe(0);
+import { familyTotals } from '../parent-stats';
+
+const of = (paidAmount: number, balance: number, isOverdue = false) => ({
+  paidAmount,
+  balance,
+  isOverdue,
+});
+
+describe('familyTotals', () => {
+  it('is nothing without any invoice', () => {
+    expect(familyTotals([])).toEqual({ paid: 0, left: 0, late: 0 });
   });
 
-  it('sums PAID amounts into totalPaid', () => {
-    const s = computeParentStats([
-      { amount: 100, status: 'PAID' },
-      { amount: 50, status: 'PAID' },
-    ]);
-    expect(s.totalPaid).toBe(150);
-    expect(s.totalPending).toBe(0);
+  it('counts what came in, and what is left of a part-paid invoice', () => {
+    expect(familyTotals([of(100, 250.5, true), of(350.5, 0), of(0, 80)])).toEqual({
+      paid: 450.5,
+      left: 330.5,
+      late: 250.5,
+    });
   });
 
-  it('sums non-paid/non-cancelled into totalPending and counts overdue', () => {
-    const s = computeParentStats([
-      { amount: 100, status: 'PENDING' },
-      { amount: 40, status: 'OVERDUE' },
-      { amount: 999, status: 'CANCELLED' },
-    ]);
-    expect(s.totalPending).toBe(140);
-    expect(s.overdueCount).toBe(1);
-    expect(s.totalBilled).toBe(140);
+  it('adds millimes without losing one', () => {
+    expect(familyTotals([of(0.1, 0), of(0.2, 0)]).paid).toBe(0.3);
   });
 });

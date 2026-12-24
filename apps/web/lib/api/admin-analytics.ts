@@ -6,8 +6,8 @@ export interface Overview {
   students: number;
   pendingDemoRequests: number;
   activeSubscriptions: number;
-  mrr: string;
-  arr: string;
+  mrr: number;
+  arr: number;
   currency: string;
 }
 
