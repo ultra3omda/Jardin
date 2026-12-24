@@ -73,7 +73,14 @@ export function LongTextField({ maxLength, ...props }: FieldProps & { maxLength:
     <Labelled
       {...props}
       control={(field) => (
-        <textarea rows={3} maxLength={maxLength} className={TEXTAREA_CLASS} {...field} />
+        <textarea
+          rows={3}
+          maxLength={maxLength}
+          // Runs the way it is written, French or Arabic.
+          dir="auto"
+          className={TEXTAREA_CLASS}
+          {...field}
+        />
       )}
     />
   );

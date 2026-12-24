@@ -1,8 +1,8 @@
-import { isPaymentMethod, isoDateIn } from '@ecole-saas/shared';
+import { asWritten, isPaymentMethod, isoDateIn } from '@ecole-saas/shared';
 
 import type { Invoice, Payment } from '@/lib/api/billing';
 import { formatDay } from '@/lib/api/school-day';
-import i18n from '@/lib/i18n';
+import i18n, { currentLanguage } from '@/lib/i18n';
 import { listOf } from '@/lib/i18n/punctuation';
 
 type Named = Pick<Invoice, 'number' | 'studentName' | 'title'>;
@@ -10,12 +10,12 @@ type Named = Pick<Invoice, 'number' | 'studentName' | 'title'>;
 const said = (texts: (string | null)[]): string[] =>
   texts.filter((text): text is string => Boolean(text));
 
-const numbered = ({ number }: Pick<Invoice, 'number'>): string | null =>
-  number && i18n.t('payments.invoiceNumber', { number });
-
-/** What an invoice is called: its number, or its title for the few that have none. */
+/** What an invoice is called in a sentence: its number, or its title for the few that have none. */
 export const numberOf = ({ number, title }: Pick<Invoice, 'number' | 'title'>): string =>
-  number ?? title;
+  asWritten(number ?? title, currentLanguage());
+
+const numbered = (invoice: Pick<Invoice, 'number' | 'title'>): string | null =>
+  invoice.number && i18n.t('payments.invoiceNumber', { number: numberOf(invoice) });
 
 /** For whom an invoice is; what it is for when it is for no pupil in particular. */
 export const headingOf = ({ studentName, title }: Named): string => studentName ?? title;

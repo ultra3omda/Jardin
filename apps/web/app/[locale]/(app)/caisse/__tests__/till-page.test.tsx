@@ -67,7 +67,8 @@ describe('an open till', () => {
     expect(await screen.findByText(/^Ouverte le .* par Nadia Trabelsi$/)).toHaveTextContent(
       '5 oct. 2026',
     );
-    expect(screen.getByText('Monnaie de la veille')).toBeInTheDocument();
+    // In its own direction, whatever the language of the page.
+    expect(screen.getByText('Monnaie de la veille').tagName).toBe('BDI');
     const summary = within(screen.getByRole('group', { name: 'Résumé de la caisse' }));
     for (const amount of [/^50,000\sTND$/, /^100,000\sTND$/, /^25,500\sTND$/, /^124,500\sTND$/]) {
       expect(summary.getByText(amount)).toBeInTheDocument();

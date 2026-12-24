@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { QuestionModal } from '@/components/crud/question-modal';
 import { cancelInvoice, type Invoice } from '@/lib/api/billing';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 
 /** Asks before cancelling an invoice: the parents are told, and nothing brings it back. */
 export function CancelInvoiceModal({
@@ -15,6 +15,7 @@ export function CancelInvoiceModal({
   onClose: () => void;
 }) {
   const t = useTranslations('invoices');
+  const numberOf = useInvoiceNumber();
   return (
     <QuestionModal
       question={t('cancelQuestion', { number: numberOf(invoice) })}

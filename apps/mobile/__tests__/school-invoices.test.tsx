@@ -21,7 +21,7 @@ import {
   withNothing,
   type Routes,
 } from './support/in-language';
-import { invoiceOf, partPaid, paymentOf } from './support/invoices';
+import { NUMBER_IN_ARABIC, invoiceOf, partPaid, paymentOf } from './support/invoices';
 
 const LIST = 'GET /api/billing/invoices';
 const STATS = 'GET /api/billing/stats';
@@ -69,7 +69,11 @@ describe('the list', () => {
   it('says for whom each invoice is and what is left to pay, in Arabic', async () => {
     const screen = await openIn('ar');
 
-    expectArabic(screen, 'لينا بن علي', 'معلوم جانفي، السنة الأولى أ، الفاتورة 2027-000001');
+    expectArabic(
+      screen,
+      'لينا بن علي',
+      `معلوم جانفي، السنة الأولى أ، الفاتورة ${NUMBER_IN_ARABIC}`,
+    );
     expectArabic(screen, 'المتبقي: ‏100,000', 'دُفع ‏50,000', 'مدفوعة جزئيًا', 'متأخرة');
     expectArabic(screen, 'المتبقي: ‏150,000', 'في انتظار الدفع', 'فاتورتان');
     expectArabic(screen, '450,500', '200,500');
@@ -193,12 +197,16 @@ describe('a payment', () => {
     const { bodies, route } = listening(() => json(201, after));
     const screen = await openIn('ar', { [PAY]: route });
 
-    await screen.press('تسجيل دفعة لـلينا بن علي، الفاتورة 2027-000001');
+    await screen.press(`تسجيل دفعة لـلينا بن علي، الفاتورة ${NUMBER_IN_ARABIC}`);
     await screen.type('المبلغ', '٣٠٫٥');
     await screen.press('تسجيل');
 
     expect(bodies()).toEqual([{ amount: 30.5, method: 'cash' }]);
-    expectArabic(screen, 'سُجّلت الدفعة', `استُلم ${inArabic(30.5)} عن الفاتورة 2027-000001.`);
+    expectArabic(
+      screen,
+      'سُجّلت الدفعة',
+      `استُلم ${inArabic(30.5)} عن الفاتورة ${NUMBER_IN_ARABIC}.`,
+    );
     expectArabic(screen, `بقي ${inArabic(69.5)} للدفع.`, 'لا يوجد صندوق مفتوح');
     await screen.pressInDialog('إغلاق');
     expect(screen.shows('سُجّلت الدفعة')).toBe(false);
@@ -343,7 +351,7 @@ describe('a payment', () => {
       [PAY]: () => json(409, { code: 'INVOICE_ALREADY_PAID', message: 'Déjà réglée.' }),
     });
 
-    await screen.press('تسجيل دفعة لـلينا بن علي، الفاتورة 2027-000001');
+    await screen.press(`تسجيل دفعة لـلينا بن علي، الفاتورة ${NUMBER_IN_ARABIC}`);
     await screen.press('تسجيل');
 
     expectArabic(screen, 'لم تُسجَّل الدفعة. هذه الفاتورة مدفوعة بالفعل.');

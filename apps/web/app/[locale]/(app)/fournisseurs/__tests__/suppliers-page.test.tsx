@@ -45,13 +45,21 @@ afterEach(closeSchool);
 
 describe('the suppliers', () => {
   it('are listed with how to reach them', async () => {
-    open([supplier({ email: 'contact@papeterie.example', taxId: '1234567A' })]);
+    open([
+      supplier({
+        email: 'contact@papeterie.example',
+        taxId: '1234567A',
+        notes: 'Livre le mardi.',
+      }),
+    ]);
 
     const table = await screen.findByRole('table', { name: 'Fournisseurs' });
     expect(table).toHaveTextContent('Papeterie centrale');
     expect(table).toHaveTextContent('71 000 000');
     expect(table).toHaveTextContent('contact@papeterie.example');
     expect(table).toHaveTextContent('1234567A');
+    // In its own direction, whatever the language of the page.
+    expect(screen.getByText('Livre le mardi.').tagName).toBe('BDI');
   });
 
   it('are added with their name', async () => {

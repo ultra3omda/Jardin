@@ -1,7 +1,7 @@
 'use client';
 
-import { isPaymentMethod } from '@ecole-saas/shared';
-import { useTranslations } from 'next-intl';
+import { asWritten, isPaymentMethod } from '@ecole-saas/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
 interface PaymentWords {
   /** « Chèque ». A method Klasso no longer offers is shown as it was written. */
@@ -14,11 +14,12 @@ interface PaymentWords {
 export function usePaymentWords(): PaymentWords {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
+  const locale = useLocale();
   return {
     methodOf: (method) => (isPaymentMethod(method) ? t(`methods.${method}`) : method),
     referenceOf: (method, value) => {
       const label = method === 'cheque' ? t('chequeNumber') : t('reference');
-      return tCommon('labelled', { label, value });
+      return tCommon('labelled', { label, value: asWritten(value, locale) });
     },
   };
 }

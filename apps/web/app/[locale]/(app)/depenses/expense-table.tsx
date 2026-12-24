@@ -50,7 +50,11 @@ function ExpenseRow({ expense, onEdit, onDelete }: Omit<Props, 'expenses'> & { e
       <DataCell className="whitespace-nowrap">{day(paidAt)}</DataCell>
       <DataCell>
         <p className="font-medium text-navy-900">{category}</p>
-        {notes && <p className="whitespace-pre-line text-muted-foreground">{notes}</p>}
+        {notes && (
+          <p className="whitespace-pre-line text-muted-foreground">
+            <bdi>{notes}</bdi>
+          </p>
+        )}
       </DataCell>
       <DataCell>
         {supplierName && isSupplierDeleted

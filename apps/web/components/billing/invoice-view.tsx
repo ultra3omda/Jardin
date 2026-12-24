@@ -7,7 +7,7 @@ import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import type { Invoice, InvoicePayment } from '@/lib/api/billing';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { Figures } from './figures';
@@ -26,6 +26,7 @@ interface Props {
 export function InvoiceView({ invoice, back, actions, onUndo }: Props) {
   const t = useTranslations('invoices');
   const { day, dayOf, list, money } = useFormats();
+  const numberOf = useInvoiceNumber();
   const { title, studentName, className, currency, notes, status } = invoice;
   const forWhom = [title, studentName, className].filter((part): part is string => Boolean(part));
 
@@ -64,7 +65,9 @@ export function InvoiceView({ invoice, back, actions, onUndo }: Props) {
       </Section>
       {notes && (
         <Section title={t('notes')}>
-          <p className="max-w-prose whitespace-pre-line text-sm">{notes}</p>
+          <p className="max-w-prose whitespace-pre-line text-sm">
+            <bdi>{notes}</bdi>
+          </p>
         </Section>
       )}
     </div>

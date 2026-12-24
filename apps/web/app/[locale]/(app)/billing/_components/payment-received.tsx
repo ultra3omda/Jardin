@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ModalActions } from '@/components/ui/modal';
 import { receiptPath, type Invoice, type InvoicePayment } from '@/lib/api/billing';
 import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 interface Props {
@@ -27,7 +28,7 @@ export function PaymentReceived({ before, after, onClose }: Props) {
   const tCommon = useTranslations('common');
   const { dayOf, money } = useFormats();
   const { balance, currency } = after;
-  const number = numberOf(after);
+  const number = useInvoiceNumber()(after);
   const payment = lastOf({ before, after });
 
   // The form that had the focus is gone: this is read next.
@@ -50,7 +51,7 @@ export function PaymentReceived({ before, after, onClose }: Props) {
         {payment && (
           <DownloadPdf
             path={receiptPath(after.id, payment.id)}
-            name={t('receiptName', { day: dayOf(payment.paidAt), number })}
+            name={t('receiptName', { day: dayOf(payment.paidAt), number: numberOf(after) })}
             label={t('receipt')}
             notDownloaded={t('receiptNotDownloaded')}
           />

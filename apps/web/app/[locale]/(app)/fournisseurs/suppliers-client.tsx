@@ -79,7 +79,7 @@ function SupplierTable({ suppliers, onEdit, onDelete }: TableProps) {
             {supplier.name}
             {supplier.notes && (
               <p className="whitespace-pre-line font-normal text-muted-foreground">
-                {supplier.notes}
+                <bdi>{supplier.notes}</bdi>
               </p>
             )}
           </DataCell>

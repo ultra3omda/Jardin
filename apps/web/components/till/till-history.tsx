@@ -26,7 +26,11 @@ export function TillHistory({ till }: { till: OpenTill | Closure }) {
             : t('closedOn', { moment: moment(closedAt) })}
         </p>
       )}
-      {notes && <p className="max-w-prose whitespace-pre-line text-navy-900">{notes}</p>}
+      {notes && (
+        <p className="max-w-prose whitespace-pre-line text-navy-900">
+          <bdi>{notes}</bdi>
+        </p>
+      )}
     </div>
   );
 }

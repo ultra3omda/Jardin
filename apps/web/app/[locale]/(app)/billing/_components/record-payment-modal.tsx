@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { Modal } from '@/components/ui/modal';
 import { useInvoice, type Invoice } from '@/lib/api/billing';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 import { PaymentForm } from './payment-form';
@@ -20,6 +20,7 @@ interface Props {
 export function RecordPaymentModal({ invoice, onClose }: Props) {
   const t = useTranslations('invoices');
   const { list } = useFormats();
+  const numberOf = useInvoiceNumber();
   // Read again when it opens: a colleague may have recorded a payment since the list was loaded.
   const current = useInvoice(invoice.id, invoice).data ?? invoice;
   const [settled, setSettled] = useState<Invoice | null>(null);

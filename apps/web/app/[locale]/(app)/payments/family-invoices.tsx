@@ -13,7 +13,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
 import { useMyInvoices, type Invoice } from '@/lib/api/billing';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { familyTotals } from '@/lib/billing/parent-stats';
 import { useFormats } from '@/lib/i18n/use-formats';
 
@@ -70,6 +70,7 @@ function InvoiceCard({ invoice }: { invoice: Invoice }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
   const { day, list, money } = useFormats();
+  const numberOf = useInvoiceNumber();
   const { id, title, studentName, amount, balance, currency, dueDate } = invoice;
   const number = t('invoiceNumber', { number: numberOf(invoice) });
 

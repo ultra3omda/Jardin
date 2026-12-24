@@ -70,6 +70,11 @@ qui compte s'écrit `count` et `count_plural` (`count_0` à `count_5` en arabe),
 - Les liens du site viennent de `@/i18n/routing` : ceux de `next/link` perdent la langue.
 - Ce qui reste écrit de gauche à droite dans une phrase arabe (adresse e-mail, numéro de téléphone,
   code) porte `dir="ltr"`.
+- Un numéro ou une référence passé comme variable à une phrase va par `asWritten` de
+  `@ecole-saas/shared` : sans lui, « الفاتورة 2026-000123 » s'affiche `000123-2026`. Pas dans le nom
+  d'un fichier, ni dans ce qui est envoyé à l'API.
+- Une note tapée par quelqu'un s'affiche dans un `<bdi>` : en français sur une page arabe, elle garde
+  son point final à sa place.
 
 ## Le ton
 

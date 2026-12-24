@@ -74,7 +74,8 @@ describe('the expenses', () => {
     expect(row).toHaveTextContent('Papeterie centrale');
     expect(row).toHaveTextContent('Chèque');
     expect(row).toHaveTextContent('Numéro du chèque : 0001234');
-    expect(row).toHaveTextContent('Craies');
+    // In its own direction, whatever the language of the page.
+    expect(screen.getByText('Craies').tagName).toBe('BDI');
     expect(row).toHaveTextContent('Enregistrée par Sami Gharbi');
     expect(row).toHaveTextContent(/42,750\sTND/);
   });

@@ -275,6 +275,31 @@ describe('cancelling a payment', () => {
   });
 });
 
+describe('an invoice written in French, on an Arabic page', () => {
+  const openInArabic = (shown: unknown) => {
+    fakeSchoolApi({ [ONE]: () => shown });
+    renderScreen(<InvoicePage params={{ id: 'inv-1' }} />, 'ar');
+    return screen.findByRole('heading', { level: 1 });
+  };
+
+  it('keeps the two halves of its number in order, and so does the number of a cheque', async () => {
+    const heading = await openInArabic(
+      partPaid({ payments: [payment({ method: 'cheque', reference: '12-0034' })] }),
+    );
+    expect(heading.textContent).toContain('\u20682026-000123\u2069');
+    expect(document.body.textContent).toContain('\u206812-0034\u2069');
+  });
+
+  it('keeps the full stop of a note at its end', async () => {
+    await openInArabic(
+      partPaid({ notes: 'Payable en deux fois.', payments: [payment({ notes: 'Reçu à part.' })] }),
+    );
+    for (const note of ['Payable en deux fois.', 'Reçu à part.']) {
+      expect(screen.getByText(note).tagName).toBe('BDI');
+    }
+  });
+});
+
 readsInArabic('the page of an invoice', {
   role: 'SCHOOL_ADMIN',
   page: () => <InvoicePage params={{ id: 'inv-1' }} />,

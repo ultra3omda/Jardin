@@ -12,7 +12,7 @@ import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
 import { PARENT } from '@/lib/test-utils/sessions';
 import { backToFrench, listOf, openFor, type Routes } from './support/in-language';
-import { invoiceOf, partPaid, paymentOf } from './support/invoices';
+import { NUMBER_IN_ARABIC, invoiceOf, partPaid, paymentOf } from './support/invoices';
 
 const MINE = 'GET /api/billing/my-invoices';
 
@@ -121,7 +121,7 @@ it('says that a document was not downloaded, and why', async () => {
     'GET /api/billing/invoices/i1/pdf': () => json(404, { code: 'INVOICE_NOT_FOUND' }),
   });
 
-  await screen.press('تنزيل الفاتورة: 2027-000001');
+  await screen.press(`تنزيل الفاتورة: ${NUMBER_IN_ARABIC}`);
 
   expectArabic(screen, 'لم تُنزَّل الفاتورة.', 'هذه الفاتورة غير موجودة');
 });

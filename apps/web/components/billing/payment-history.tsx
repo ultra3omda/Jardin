@@ -87,7 +87,6 @@ function PaymentDetails({ payment }: { payment: InvoicePayment }) {
     reference && referenceOf(method, reference),
     recordedByName && t('recordedBy', { name: recordedByName }),
     method === 'cash' && isInTill === false && t('outOfTill'),
-    notes,
   ].filter((detail): detail is string => Boolean(detail));
 
   return (
@@ -98,6 +97,11 @@ function PaymentDetails({ payment }: { payment: InvoicePayment }) {
           {detail}
         </p>
       ))}
+      {notes && (
+        <p className="whitespace-pre-line text-muted-foreground">
+          <bdi>{notes}</bdi>
+        </p>
+      )}
     </>
   );
 }

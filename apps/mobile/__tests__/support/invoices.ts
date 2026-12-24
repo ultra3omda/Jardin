@@ -1,4 +1,9 @@
 /** Invoices as the API answers them, for the screens of the direction and of the parents. */
+import { asWritten } from '@ecole-saas/shared';
+
+/** The number of the invoice `i1` as Arabic sentences hold it: its two halves stay in order. */
+export const NUMBER_IN_ARABIC = asWritten('2027-000001', 'ar');
+
 export const paymentOf = (id: string, amount: number, rest: object = {}) => ({
   id,
   amount,

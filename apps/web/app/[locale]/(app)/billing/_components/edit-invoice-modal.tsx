@@ -12,7 +12,7 @@ import { Form } from '@/components/ui/form';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { changeInvoice, type Invoice } from '@/lib/api/billing';
 import { useMoneyWrite } from '@/lib/api/money-write';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { LONGEST_NOTES } from '@/lib/billing/invoice-schema';
 import { useToast } from '@/lib/ui/use-toast';
 import { changedFields } from '@/lib/validation/changed-fields';
@@ -29,6 +29,7 @@ type EditValues = z.infer<typeof schema>;
 export function EditInvoiceModal({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
+  const numberOf = useInvoiceNumber();
   const toast = useToast();
   const stored: EditValues = {
     dueDate: invoice.dueDate.slice(0, 'YYYY-MM-DD'.length),

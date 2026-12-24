@@ -20,7 +20,7 @@ import { Modal, ModalActions } from '@/components/ui/modal';
 import { createInvoice } from '@/lib/api/billing';
 import { useMoneyWrite } from '@/lib/api/money-write';
 import { addDays, useSchoolClock } from '@/lib/api/school-clock';
-import { numberOf } from '@/lib/billing/invoice-name';
+import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import {
   EMPTY_LINE,
   invoiceSchema,
@@ -42,6 +42,7 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
   const tFields = useTranslations('fields');
+  const numberOf = useInvoiceNumber();
   const toast = useToast();
   const { today } = useSchoolClock();
   const form = useForm<TypedInvoice, unknown, ReadInvoice>({
