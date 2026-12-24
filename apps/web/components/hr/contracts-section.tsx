@@ -5,15 +5,16 @@ import { useState } from 'react';
 import { SearchableList } from '@/components/crud/searchable-list';
 import { Button } from '@/components/ui/button';
 import { HR_KEY, listContracts, type EmploymentContract } from '@/lib/api/hr';
+import { useSchoolClock } from '@/lib/api/school-clock';
 import { usePagedList } from '@/lib/hooks/use-paged-list';
 import { useSchoolTerms } from '@/lib/school/use-school-terms';
 import { formatMoney } from '@/lib/ui/format-money';
 import { ofPerson } from '@/lib/ui/of-person';
 
 import { ContractDialogs, type ContractQuestion } from './contract-dialogs';
-import { contractDays } from './contract-text';
+import { contractDays, standingOf } from './contract-text';
 import { EmployeeName } from './employee-name';
-import { CONTRACT_STATUSES, CONTRACT_TYPE_LABELS } from './labels';
+import { CONTRACT_STANDINGS, CONTRACT_TYPE_LABELS } from './labels';
 import { StaffTable } from './staff-table';
 import { StatusPill } from './status-pill';
 
@@ -63,8 +64,9 @@ interface RowProps {
 }
 
 function ContractRow({ contract, onAsk }: RowProps) {
-  const { type, status, baseSalary, currency, employeeName } = contract;
-  const actions = ACTIONS.filter(({ kind }) => kind !== 'end' || status === 'ACTIVE');
+  const { type, baseSalary, currency, employeeName } = contract;
+  const standing = standingOf(contract, useSchoolClock().today());
+  const actions = ACTIONS.filter(({ kind }) => kind !== 'end' || standing === 'RUNNING');
   return (
     <tr className="border-b last:border-0 hover:bg-slate-50">
       <td className="px-4 py-3 font-medium">
@@ -74,7 +76,7 @@ function ContractRow({ contract, onAsk }: RowProps) {
       <td className="whitespace-nowrap px-4 py-3">{formatMoney(baseSalary, currency)}</td>
       <td className="px-4 py-3 text-muted-foreground">{contractDays(contract)}</td>
       <td className="px-4 py-3">
-        <StatusPill {...CONTRACT_STATUSES[status]} />
+        <StatusPill {...CONTRACT_STANDINGS[standing]} />
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-2">

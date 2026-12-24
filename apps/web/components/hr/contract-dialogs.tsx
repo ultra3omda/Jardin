@@ -15,6 +15,7 @@ import {
   updateContract,
   type EmploymentContract,
 } from '@/lib/api/hr';
+import { useSchoolClock } from '@/lib/api/school-clock';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { ofPerson } from '@/lib/ui/of-person';
@@ -26,6 +27,7 @@ import {
   type ContractValues,
 } from '@/lib/validation/hr.schemas';
 
+import { standingOf } from './contract-text';
 import { EmployeesNotLoaded } from './employees-not-loaded';
 import { employeeOption, useEmployees } from './use-employees';
 
@@ -127,6 +129,7 @@ function CorrectContract({
   onClose: () => void;
 }) {
   const { id, userId, employeeName } = contract;
+  const today = useSchoolClock().today();
   const form = useSaving(
     (token, values) => updateContract(token, id, contractChanges(contract, values)),
     'Contrat enregistré.',
@@ -137,6 +140,7 @@ function CorrectContract({
       <EmploymentContractForm
         employees={[{ id: userId, label: employeeName }]}
         employeeLocked
+        isOver={standingOf(contract, today) === 'OVER'}
         defaultValues={contractValues(contract)}
         submitLabel="Enregistrer"
         {...form}

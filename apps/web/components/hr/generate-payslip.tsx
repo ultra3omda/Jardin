@@ -13,7 +13,7 @@ import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { EmployeesNotLoaded } from './employees-not-loaded';
-import { employeeOption, useEmployees } from './use-employees';
+import { employeeOption, payableIn, useEmployees } from './use-employees';
 
 const MONTH_LENGTH = 'YYYY-MM'.length;
 
@@ -44,19 +44,13 @@ export function GeneratePayslip({ onMade, onClose }: Props) {
   const { active, former, isError, refetch } = useEmployees();
   const { making, generate } = useGeneratePayslip(onMade);
 
-  // Their contracts stopped the day their account was closed.
-  const formerOf = (period: string) =>
-    period
-      ? former.filter(({ deletedAt }) => deletedAt && deletedAt >= period).map(employeeOption)
-      : [];
-
   return (
     <CrudModal open title="Générer une fiche de paie" onClose={onClose} dismissible={false}>
       {isError && <EmployeesNotLoaded onRetry={refetch} />}
       <PayslipGenerateForm
         period={clock.today().slice(0, MONTH_LENGTH)}
         employees={active.map(employeeOption)}
-        formerOf={formerOf}
+        formerOf={(period) => payableIn(period, former).map(employeeOption)}
         pending={making.isPending}
         notSaved={<NotSaved what="La fiche n’est pas générée." error={making.error} />}
         onSubmit={generate}

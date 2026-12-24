@@ -189,6 +189,14 @@ describe('the contract of an employee', () => {
     expect(row).toHaveTextContent('En cours');
   });
 
+  it('is over once its term has come, though nobody closed it', async () => {
+    const term = { startDate: '2025-09-01T00:00:00.000Z', endDate: '2026-06-30T00:00:00.000Z' };
+    school({ 'GET /api/hr/contracts': () => allOf(aContract({ type: 'CDD', ...term })) });
+    await open('contract');
+
+    expect(screen.getByRole('row', { name: /CDD/ })).toHaveTextContent('Terminé');
+  });
+
   it('says that it could not be read, and tries again', async () => {
     let answer: unknown = refuseWith(503, 'SERVICE_UNAVAILABLE');
     school({ 'GET /api/hr/contracts': () => answer });

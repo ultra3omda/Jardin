@@ -1,11 +1,6 @@
-import type {
-  ContractStatus,
-  ContractType,
-  LeaveStatus,
-  LeaveType,
-  PayslipStatus,
-} from '@/lib/api/hr';
+import type { ContractType, LeaveStatus, LeaveType, PayslipStatus } from '@/lib/api/hr';
 
+import type { ContractStanding } from './contract-text';
 import type { Tone } from './status-pill';
 
 /** How the staff file is written on screen, for the direction and for the employees. */
@@ -29,9 +24,10 @@ interface StatusLook {
   tone: Tone;
 }
 
-export const CONTRACT_STATUSES: Record<ContractStatus, StatusLook> = {
-  ACTIVE: { label: 'En cours', tone: 'good' },
-  ENDED: { label: 'Terminé', tone: 'neutral' },
+export const CONTRACT_STANDINGS: Record<ContractStanding, StatusLook> = {
+  COMING: { label: 'À venir', tone: 'waiting' },
+  RUNNING: { label: 'En cours', tone: 'good' },
+  OVER: { label: 'Terminé', tone: 'neutral' },
 };
 
 export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {

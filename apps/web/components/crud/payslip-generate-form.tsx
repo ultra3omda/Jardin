@@ -22,7 +22,7 @@ export interface PayslipGenerateFormProps {
   /** The month proposed first: `2026-12`. */
   period?: string;
   employees: EmployeeOption[];
-  /** Those who left, but still worked in a month: their last one is to be paid. */
+  /** Those who left, and may still be paid for a month. */
   formerOf?: (period: string) => EmployeeOption[];
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
@@ -49,7 +49,7 @@ export function PayslipGenerateForm({
   function changePeriod(wanted: string) {
     const chosen = form.getValues('userId');
     form.setValue('period', wanted);
-    // Who left is only offered for the months they worked: they must not stay chosen unseen.
+    // Who left is not offered for every month: they must not stay chosen unseen.
     const isOffered = [...employees, ...formerOf(wanted)].some(({ id }) => id === chosen);
     if (!isOffered) form.setValue('userId', '');
   }

@@ -91,8 +91,11 @@ export const leaveSchema = z
 export type LeaveValues = z.infer<typeof leaveSchema>;
 
 // ─── Payslips ────────────────────────────────────────────────────────────────
+/** A month as it is typed and sent: `2026-12`. */
+export const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export const newPayslipSchema = z.object({
-  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Indiquez le mois, par exemple 2026-12.'),
+  period: z.string().regex(PERIOD, 'Indiquez le mois, par exemple 2026-12.'),
   userId: employee,
 });
 export type NewPayslipValues = z.infer<typeof newPayslipSchema>;

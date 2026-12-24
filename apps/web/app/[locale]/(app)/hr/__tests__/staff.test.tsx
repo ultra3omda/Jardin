@@ -163,11 +163,13 @@ describe('closing the account of an employee', () => {
   });
 
   it('says that a contract that has not started is deleted, and counts the others', async () => {
+    const past = { startDate: '2025-09-01T00:00:00.000Z', endDate: '2026-06-30T00:00:00.000Z' };
     school({
       'GET /api/hr/contracts': () =>
         allOf(
           aContract(ofAmine),
           aContract({ ...ofAmine, id: 'c2', startDate: '2099-01-01T00:00:00.000Z' }),
+          aContract({ ...ofAmine, id: 'c3', type: 'CDD', ...past }),
         ),
       'GET /api/hr/leaves': () => allOf(aLeave(ofAmine), aLeave({ ...ofAmine, id: 'l2' })),
     });
@@ -179,6 +181,8 @@ describe('closing the account of an employee', () => {
       const question = screen.getByRole('dialog');
       expect(question).toHaveAccessibleDescription(/CDI prévu le 01\/01\/2099 est supprimé/);
       expect(question).toHaveAccessibleDescription(/2 demandes de congé en attente sont retirées/);
+      // Its term has come already: nothing happens to it.
+      expect(question).not.toHaveAccessibleDescription(/CDD/);
     });
   });
 

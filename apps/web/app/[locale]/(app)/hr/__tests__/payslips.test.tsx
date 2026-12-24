@@ -91,7 +91,7 @@ describe('the payslips', () => {
     expect(row).toHaveTextContent('Émise');
   });
 
-  it('are made for a month, for who worked then, whoever has left since', async () => {
+  it('are made for a month, for those who left too, while a notice may be paid', async () => {
     const sent = school(aPayslip(), { [`POST ${PATH}`]: () => aPayslip() });
     const user = await openPayslips();
 
@@ -100,11 +100,18 @@ describe('the payslips', () => {
     await waitFor(() =>
       expect(inWindow().getByRole('option', { name: /Salma/ })).toBeInTheDocument(),
     );
-    // Rim left on 30 November: there is nothing to pay in December.
+    // Rim left on 30 November.
+    await user.selectOptions(inWindow().getByLabelText('Employé'), 'rim');
+    const changeMonth = async (month: string) => {
+      await user.clear(inWindow().getByLabelText('Mois'));
+      await user.type(inWindow().getByLabelText('Mois'), month);
+    };
+    await changeMonth('2027-03');
     expect(inWindow().queryByRole('option', { name: /Rim/ })).not.toBeInTheDocument();
+    // Not offered any more, nobody stays chosen unseen.
+    expect(inWindow().getByLabelText('Employé')).toHaveValue('');
 
-    await user.clear(inWindow().getByLabelText('Mois'));
-    await user.type(inWindow().getByLabelText('Mois'), '2026-11');
+    await changeMonth('2026-11');
     await user.selectOptions(inWindow().getByLabelText('Employé'), 'rim');
     await press(user, 'Générer');
 

@@ -6,6 +6,7 @@ import { useSchoolClock } from '@/lib/api/school-clock';
 import { useResource } from '@/lib/hooks/use-resource';
 import { formatDay } from '@/lib/ui/format-day';
 
+import { standingOf } from './contract-text';
 import { CONTRACT_TYPE_LABELS } from './labels';
 import { whenOff } from './leave-text';
 
@@ -28,14 +29,20 @@ export function useWhatStops(userId: string): string {
   return [
     ...contracts.data.items.map((contract) => contractText(contract, today)),
     requestsText(requests.data),
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
-function contractText({ type, startDate }: EmploymentContract, today: string): string {
-  const contract = `Son contrat ${CONTRACT_TYPE_LABELS[type]}`;
-  return startDate.slice(0, 10) <= today
-    ? `${contract} commencé le ${formatDay(startDate)} s’arrête aujourd’hui.`
-    : `${contract} prévu le ${formatDay(startDate)} est supprimé.`;
+function contractText(contract: EmploymentContract, today: string): string {
+  const about = `Son contrat ${CONTRACT_TYPE_LABELS[contract.type]}`;
+  const start = formatDay(contract.startDate);
+  return {
+    COMING: `${about} prévu le ${start} est supprimé.`,
+    RUNNING: `${about} commencé le ${start} s’arrête aujourd’hui.`,
+    // Its term has come already: it keeps its end.
+    OVER: '',
+  }[standingOf(contract, today)];
 }
 
 function requestsText({ items, total }: Page<Parameters<typeof whenOff>[0]>): string {

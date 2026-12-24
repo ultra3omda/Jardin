@@ -45,10 +45,14 @@ const written = (sent: SentRequest[]) =>
     .map(({ method, path, body }) => [method, path, body]);
 const toasts = () => useToastStore.getState().toasts.map(({ message }) => message);
 
-beforeEach(() => signIn('SCHOOL_ADMIN'));
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-24T09:00:00Z'), toFake: ['Date'] });
+  signIn('SCHOOL_ADMIN');
+});
 afterEach(() => {
   closeSchool();
   useToastStore.setState({ toasts: [] });
+  vi.useRealTimers();
 });
 
 describe('the contracts of the staff', () => {
@@ -64,6 +68,24 @@ describe('the contracts of the staff', () => {
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Rim Gharbi (parti)');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('01/09/2026 → 30/11/2026');
     expect(rowOf('Rim Gharbi')).toHaveTextContent('Terminé');
+  });
+
+  it('say where they stand today, and only one that runs can be closed', async () => {
+    school([
+      // Its last day is worked.
+      aContract({ endDate: '2026-12-24T00:00:00.000Z' }),
+      // Nobody closed it when its term came.
+      aContract({ id: 'c2', employeeName: 'Amine Gharbi', endDate: '2026-12-23T00:00:00.000Z' }),
+      aContract({ id: 'c3', employeeName: 'Nour Gharbi', startDate: '2027-01-04T00:00:00.000Z' }),
+    ]);
+    await openContracts();
+
+    expect(rowOf('Salma')).toHaveTextContent('En cours');
+    expect(rowOf('Amine')).toHaveTextContent('Terminé');
+    expect(rowOf('Nour')).toHaveTextContent('À venir');
+    expect(screen.getByRole('button', { name: /^Clôturer/ })).toHaveAccessibleName(
+      'Clôturer le contrat de Salma Gharbi',
+    );
   });
 
   it('are asked for one page at a time, and found by name', async () => {
@@ -148,6 +170,7 @@ describe('the contracts of the staff', () => {
 
     await user.click(inRow('Salma', 'Modifier'));
     expect(inWindow().getByLabelText('Fin (optionnel)')).toHaveValue('2027-06-30');
+    expect(inWindow().queryByText(/Ce contrat est terminé/)).not.toBeInTheDocument();
     await user.selectOptions(inWindow().getByLabelText('Type de contrat'), 'CDI');
     await user.clear(inWindow().getByLabelText('Fin (optionnel)'));
     await user.clear(inWindow().getByLabelText('Heures / semaine (optionnel)'));
@@ -161,6 +184,27 @@ describe('the contracts of the staff', () => {
           '/api/hr/contracts/contract-1',
           { type: 'CDI', endDate: null, weeklyHours: null },
         ],
+      ]),
+    );
+  });
+
+  it('run again once the end of one that is over is moved, as the window says', async () => {
+    const over = aContract({ ...ofRim, status: 'ENDED', endDate: '2026-11-30T00:00:00.000Z' });
+    const sent = school([over], { 'PATCH /api/hr/contracts/contract-1': () => over });
+    const user = await openContracts();
+
+    await user.click(inRow('Rim', 'Modifier'));
+    const end = inWindow().getByLabelText('Fin (optionnel)');
+    expect(end).toHaveAccessibleDescription(
+      'Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous l’effacez.',
+    );
+    await user.clear(end);
+    await user.type(end, '2027-01-10');
+    await user.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() =>
+      expect(written(sent)).toEqual([
+        ['PATCH', '/api/hr/contracts/contract-1', { endDate: '2027-01-10' }],
       ]),
     );
   });

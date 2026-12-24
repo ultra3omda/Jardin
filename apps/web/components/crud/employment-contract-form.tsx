@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -27,6 +28,8 @@ export interface EmploymentContractFormProps {
   defaultValues?: Partial<ContractValues>;
   /** The employee of a contract does not change once it is written. */
   employeeLocked?: boolean;
+  /** Says how to make a contract that is over run again. */
+  isOver?: boolean;
   submitLabel: string;
   pending: boolean;
   /** Says above the buttons that the last attempt failed, and why. */
@@ -39,6 +42,7 @@ export function EmploymentContractForm({
   employees,
   defaultValues,
   employeeLocked,
+  isOver,
   submitLabel,
   pending,
   notSaved,
@@ -122,6 +126,12 @@ export function EmploymentContractForm({
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
+                {isOver && (
+                  <FormDescription>
+                    Ce contrat est terminé. Il reprend si vous mettez une fin à venir, ou si vous
+                    l’effacez.
+                  </FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}

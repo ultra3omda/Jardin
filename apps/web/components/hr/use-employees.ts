@@ -3,6 +3,7 @@
 import { listStaffAccounts, type StaffUser } from '@/lib/api/staff';
 import { listTeacherAccounts } from '@/lib/api/teachers';
 import { useResource } from '@/lib/hooks/use-resource';
+import { PERIOD } from '@/lib/validation/hr.schemas';
 
 import type { EmployeeOption } from './employee-select';
 
@@ -12,7 +13,7 @@ export const STAFF_ACCOUNTS_KEY = ['staff', 'accounts'] as const;
 export interface Employees {
   /** Those who work at the school, by name. */
   active: StaffUser[];
-  /** Those who left: their last payslip is still to be made. */
+  /** Those who left: their last payslips are still to be made. */
   former: StaffUser[];
   isError: boolean;
   refetch: () => void;
@@ -36,6 +37,18 @@ export function useEmployees(): Employees {
       staff.refetch();
     },
   };
+}
+
+/** A notice period may be paid for some months after somebody has left. */
+const NOTICE_MONTHS = 3;
+
+/** Those who left and may still be paid for a month: their contract has the last word. */
+export function payableIn(period: string, former: readonly StaffUser[]): StaffUser[] {
+  // Where a month is typed as a text, it is not one yet at each key.
+  if (!PERIOD.test(period)) return [];
+  const [year, month] = period.split('-').map(Number);
+  const since = new Date(Date.UTC(year, month - 1 - NOTICE_MONTHS)).toISOString();
+  return former.filter(({ deletedAt }) => deletedAt && deletedAt >= since);
 }
 
 /** The address tells two people of the same name apart. */
