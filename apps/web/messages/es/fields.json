@@ -39,5 +39,10 @@
   "student": "{schoolType, select, kindergarten {Niño} other {Alumno}}",
   "child": "Hijo o hija",
   "date": "Fecha",
-  "status": "Estado"
+  "status": "Estado",
+  "title": "Título",
+  "subject": "Asignatura",
+  "noSubject": "Sin asignatura",
+  "subjectsNotLoaded": "No se han podido cargar las asignaturas.",
+  "comment": "Comentario"
 }

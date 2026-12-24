@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { FilePick } from '@/components/crud/file-pick';
 import { NotSaved } from '@/components/crud/not-saved';
 import { useFileSending } from '@/components/crud/use-file-sending';
@@ -18,6 +20,7 @@ export interface AttachmentFieldProps {
 
 /** A file that goes with the homework: one at most. */
 export function AttachmentField({ address, onChange, onSending }: AttachmentFieldProps) {
+  const t = useTranslations('homework');
   const { sendAll, isSending, error } = useFileSending({
     room: 1,
     send: uploadHomeworkAttachment,
@@ -26,24 +29,28 @@ export function AttachmentField({ address, onChange, onSending }: AttachmentFiel
   });
 
   return (
-    <section aria-label="Pièce jointe" className="space-y-2">
-      <p className="text-sm font-medium">Pièce jointe</p>
+    <section aria-label={t('attachment')} className="space-y-2">
+      <p className="text-sm font-medium">{t('attachment')}</p>
       {address ? (
         <div className="flex flex-wrap items-center gap-3">
-          {canBeShown(address) ? <AttachmentLink address={address} /> : <span>Fichier joint</span>}
+          {canBeShown(address) ? (
+            <AttachmentLink address={address} />
+          ) : (
+            <span>{t('attached')}</span>
+          )}
           <Button type="button" variant="outline" size="sm" onClick={() => onChange('')}>
-            Retirer la pièce jointe
+            {t('detachFile')}
           </Button>
         </div>
       ) : (
         <FilePick
-          label="Joindre un fichier"
+          label={t('attach')}
           accept="image/png,image/jpeg,image/webp,application/pdf"
           isSending={isSending}
           onPick={(files) => void sendAll(files)}
         />
       )}
-      <NotSaved what="La pièce jointe n'est pas envoyée." error={error} />
+      <NotSaved what={t('attachmentNotSent')} error={error} />
     </section>
   );
 }

@@ -14,13 +14,8 @@ import type { Page } from './page';
  */
 const BASE = '/api/homework';
 
-export type SubmissionStatus = 'PENDING' | 'SUBMITTED' | 'LATE';
-
-export const SUBMISSION_STATUS_LABELS: Record<SubmissionStatus, string> = {
-  PENDING: 'À rendre',
-  SUBMITTED: 'Rendu',
-  LATE: 'En retard',
-};
+export const SUBMISSION_STATUSES = ['PENDING', 'SUBMITTED', 'LATE'] as const;
+export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
 export const SUBMISSION_STATUS_BADGE: Record<SubmissionStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200',

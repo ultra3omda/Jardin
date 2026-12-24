@@ -49,5 +49,8 @@
   "stay": "Quedarse",
   "saving": "Guardando…",
   "labelled": "{label}: {value}",
-  "label": "{label}:"
+  "label": "{label}:",
+  "saved": "Guardado",
+  "actions": "Acciones",
+  "shownOf": "{shown} de {total}"
 }

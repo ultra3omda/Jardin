@@ -8,15 +8,11 @@ const INSTRUCTIONS_MAX = 5000;
 
 /** The subject and the file are the only fields that may stay empty. */
 export const homeworkSchema = z.object({
-  classId: z.string().min(1, 'Classe requise'),
+  classId: z.string().min(1),
   subjectId: z.string(),
-  title: z.string().trim().min(1, 'Titre requis').max(TITLE_MAX, `${TITLE_MAX} caractères au plus`),
-  instructions: z
-    .string()
-    .trim()
-    .min(1, 'Consigne requise')
-    .max(INSTRUCTIONS_MAX, `${INSTRUCTIONS_MAX} caractères au plus`),
-  dueDate: z.string().min(1, 'Échéance requise'),
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  instructions: z.string().trim().min(1).max(INSTRUCTIONS_MAX),
+  dueDate: z.string().min(1),
   attachmentUrl: z.string(),
 });
 export type HomeworkValues = z.infer<typeof homeworkSchema>;

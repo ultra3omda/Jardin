@@ -49,5 +49,8 @@
   "stay": "Stay",
   "saving": "Saving…",
   "labelled": "{label}: {value}",
-  "label": "{label}:"
+  "label": "{label}:",
+  "saved": "Saved",
+  "actions": "Actions",
+  "shownOf": "{shown} of {total}"
 }

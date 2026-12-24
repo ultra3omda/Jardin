@@ -2,6 +2,7 @@
 
 import { isoDateIn } from '@ecole-saas/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { NotSaved } from '@/components/crud/not-saved';
@@ -48,6 +49,8 @@ export interface HomeworkDialogProps {
 }
 
 export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
+  const t = useTranslations('homework');
+  const tCommon = useTranslations('common');
   const token = useAuthStore((s) => s.accessToken);
   const timeZone = useSchoolTimeZone();
   const queryClient = useQueryClient();
@@ -63,28 +66,23 @@ export function HomeworkDialog({ homework, onClose }: HomeworkDialogProps) {
         : createHomework(requireToken(token), homeworkInput(values)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: HOMEWORK_KEY });
-      toast.success(homework ? 'Devoir enregistré.' : 'Devoir créé.');
+      toast.success(t(homework ? 'saved' : 'created'));
       onClose();
     },
   });
   const save = useSendOnce(saving.mutateAsync);
 
   return (
-    <CrudModal
-      open
-      title={homework ? 'Modifier le devoir' : 'Nouveau devoir'}
-      onClose={onClose}
-      dismissible={false}
-    >
+    <CrudModal open title={t(homework ? 'editTitle' : 'new')} onClose={onClose} dismissible={false}>
       <HomeworkForm
         defaultValues={
           homework
             ? homeworkValues(homework)
             : { dueDate: dayAfter(isoDateIn(timeZone), USUAL_DELAY_DAYS) }
         }
-        submitLabel={homework ? 'Enregistrer' : 'Créer'}
+        submitLabel={tCommon(homework ? 'save' : 'create')}
         pending={saving.isPending}
-        notSaved={<NotSaved what="Le devoir n'est pas enregistré." error={saving.error} />}
+        notSaved={<NotSaved what={t('notSaved')} error={saving.error} />}
         classes={{
           ...classes,
           groups: withClass(

@@ -1,7 +1,6 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { ClassSelect } from '@/components/attendance/class-select';
@@ -14,6 +13,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useTaughtClasses } from '@/lib/api/classroom';
 import { HOMEWORK_LIST_KEY, listHomework, type Homework } from '@/lib/api/homework';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { HomeworkDialog } from './homework-dialog';
 import { HomeworkRemoval } from './homework-removal';
 import { HomeworkTable, type HomeworkAction } from './homework-table';
@@ -22,7 +22,7 @@ const PAGE_SIZE = 25;
 
 /** The homework of the classes someone follows: to give, to correct, to follow. */
 export function HomeworkClient() {
-  const t = useTranslations('homework');
+  const t = useSchoolTexts('homework');
   const [classId, setClassId] = useState('');
   const [page, setPage] = useState(1);
   const [isCreating, setCreating] = useState(false);
@@ -34,9 +34,9 @@ export function HomeworkClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Devoirs"
-        description="Le travail donné à chaque classe, son échéance et ce qui a été rendu."
-        actions={<Button onClick={() => setCreating(true)}>Nouveau devoir</Button>}
+        title={t('title')}
+        description={t('intro')}
+        actions={<Button onClick={() => setCreating(true)}>{t('new')}</Button>}
       />
       <ClassFilter
         classId={classId}
@@ -48,16 +48,12 @@ export function HomeworkClient() {
       {isLoading ? (
         <TableSkeleton rows={5} cols={6} />
       ) : !data ? (
-        <ErrorRetry message="Impossible de charger les devoirs." onRetry={refetch} />
+        <ErrorRetry message={t('notLoaded')} onRetry={refetch} />
       ) : data.total === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-8 w-8" aria-hidden="true" />}
-          title="Aucun devoir"
-          description={
-            classId
-              ? "Rien n'a encore été donné à cette classe."
-              : 'Donnez le premier avec « Nouveau devoir ».'
-          }
+          title={t('none')}
+          description={t(classId ? 'noneInClass' : 'giveFirst')}
         />
       ) : (
         <>
@@ -90,18 +86,20 @@ export function HomeworkClient() {
 }
 
 function ClassFilter({ classId, onClass }: { classId: string; onClass: (id: string) => void }) {
+  const tField = useSchoolTexts('fields');
+  const tStudents = useSchoolTexts('students');
   const id = useId();
   const { groups } = useTaughtClasses();
   if (groups.length === 0) return null;
   return (
     <div>
       <label htmlFor={id} className="sr-only">
-        Classe
+        {tField('class')}
       </label>
       <ClassSelect
         id={id}
         groups={groups}
-        noClass="Toutes les classes"
+        noClass={tStudents('allClasses')}
         value={classId}
         onChange={onClass}
       />

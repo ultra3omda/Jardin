@@ -39,5 +39,10 @@
   "student": "{schoolType, select, kindergarten {الطفل} other {التلميذ}}",
   "child": "الطفل",
   "date": "التاريخ",
-  "status": "الحالة"
+  "status": "الحالة",
+  "title": "العنوان",
+  "subject": "المادة",
+  "noSubject": "بلا مادة",
+  "subjectsNotLoaded": "تعذّر تحميل المواد.",
+  "comment": "تعليق"
 }

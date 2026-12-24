@@ -49,5 +49,8 @@
   "stay": "Rester",
   "saving": "Enregistrement…",
   "labelled": "{label} : {value}",
-  "label": "{label} :"
+  "label": "{label} :",
+  "saved": "Enregistré",
+  "actions": "Actions",
+  "shownOf": "{shown} sur {total}"
 }

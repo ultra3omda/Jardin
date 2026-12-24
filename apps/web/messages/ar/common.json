@@ -49,5 +49,8 @@
   "stay": "البقاء",
   "saving": "جارٍ الحفظ…",
   "labelled": "{label}: {value}",
-  "label": "{label}:"
+  "label": "{label}:",
+  "saved": "تم الحفظ",
+  "actions": "الإجراءات",
+  "shownOf": "{shown} من {total}"
 }

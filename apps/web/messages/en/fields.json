@@ -39,5 +39,10 @@
   "student": "{schoolType, select, kindergarten {Child} other {Student}}",
   "child": "Child",
   "date": "Date",
-  "status": "Status"
+  "status": "Status",
+  "title": "Title",
+  "subject": "Subject",
+  "noSubject": "No subject",
+  "subjectsNotLoaded": "The subjects could not be loaded.",
+  "comment": "Comment"
 }

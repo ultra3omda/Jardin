@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 import { ConfirmedAction } from '@/components/crud/confirmed-action';
 import { deleteHomework, HOMEWORK_KEY, type Homework } from '@/lib/api/homework';
 
@@ -15,20 +17,18 @@ export function HomeworkRemoval({
   onDone,
   onCancel,
 }: HomeworkRemovalProps) {
+  const t = useTranslations('homework');
+  const tCommon = useTranslations('common');
   return (
     <ConfirmedAction
-      title="Supprimer ce devoir ?"
-      description={
-        submissionCount > 0
-          ? `« ${title} » disparaît aussi pour les parents, avec le suivi des rendus.`
-          : `« ${title} » disparaît aussi pour les parents.`
-      }
-      confirmLabel="Supprimer"
+      title={t('removeQuestion')}
+      description={t(submissionCount > 0 ? 'removeFollowedText' : 'removeText', { title })}
+      confirmLabel={tCommon('delete')}
       destructive
       act={(token) => deleteHomework(token, id)}
       outdates={HOMEWORK_KEY}
-      done="Devoir supprimé."
-      notDone="Le devoir n'est pas supprimé."
+      done={t('removed')}
+      notDone={t('notRemoved')}
       onDone={onDone}
       onCancel={onCancel}
     />

@@ -1,7 +1,10 @@
+import { useTranslations } from 'next-intl';
+
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
-import { formatDay } from '@/lib/api/classroom';
 import type { Homework } from '@/lib/api/homework';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 export type HomeworkAction = 'edit' | 'delete';
 
@@ -10,21 +13,26 @@ export interface HomeworkTableProps {
   onOpen: (action: HomeworkAction, homework: Homework) => void;
 }
 
-const COLUMNS = ['Titre', 'Classe', 'Matière', 'Échéance', 'Rendus', 'Actions'];
 const CELL = 'px-4 py-3 text-sm';
 
-function handedInText({ submissionCount, submittedCount }: Homework): string {
-  if (submissionCount === 0) return 'Pas encore suivi';
-  return `${submittedCount} rendu${submittedCount > 1 ? 's' : ''}`;
-}
-
 export function HomeworkTable({ items, onOpen }: HomeworkTableProps) {
+  const t = useTranslations('homework');
+  const tField = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const columns = [
+    tField('title'),
+    tField('class'),
+    tField('subject'),
+    t('dueDate'),
+    t('handedIn'),
+    tCommon('actions'),
+  ];
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="min-w-full divide-y divide-border">
         <thead className="bg-muted/50">
           <tr>
-            {COLUMNS.map((column) => (
+            {columns.map((column) => (
               <th
                 key={column}
                 scope="col"
@@ -49,36 +57,42 @@ function HomeworkRow({
   homework,
   onOpen,
 }: { homework: Homework } & Pick<HomeworkTableProps, 'onOpen'>) {
-  const { id, title, className, subjectName, dueDate } = homework;
+  const t = useTranslations('homework');
+  const tCommon = useTranslations('common');
+  const { day } = useFormats();
+  const { id, title, className, subjectName, dueDate, submissionCount, submittedCount } = homework;
+  const nameOf = (label: string) => tCommon('labelled', { label, value: title });
   return (
     <tr className="hover:bg-muted/30">
       <td className={`${CELL} font-medium`}>{title}</td>
       <td className={`${CELL} text-muted-foreground`}>{className}</td>
       <td className={`${CELL} text-muted-foreground`}>{subjectName}</td>
-      <td className={`${CELL} tabular-nums text-muted-foreground`}>{formatDay(dueDate)}</td>
-      <td className={`${CELL} whitespace-nowrap tabular-nums`}>{handedInText(homework)}</td>
+      <td className={`${CELL} tabular-nums text-muted-foreground`}>{day(dueDate)}</td>
+      <td className={`${CELL} whitespace-nowrap tabular-nums`}>
+        {submissionCount === 0 ? t('notFollowed') : t('handedInCount', { count: submittedCount })}
+      </td>
       <td className={CELL}>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/homework/${id}`} aria-label={`Suivi : ${title}`}>
-              Suivi
+            <Link href={`/homework/${id}`} aria-label={nameOf(t('follow'))}>
+              {t('follow')}
             </Link>
           </Button>
           <Button
             variant="outline"
             size="sm"
-            aria-label={`Modifier : ${title}`}
+            aria-label={nameOf(tCommon('edit'))}
             onClick={() => onOpen('edit', homework)}
           >
-            Modifier
+            {tCommon('edit')}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            aria-label={`Supprimer : ${title}`}
+            aria-label={nameOf(tCommon('delete'))}
             onClick={() => onOpen('delete', homework)}
           >
-            Supprimer
+            {tCommon('delete')}
           </Button>
         </div>
       </td>

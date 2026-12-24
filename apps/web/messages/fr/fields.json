@@ -39,5 +39,10 @@
   "student": "{schoolType, select, kindergarten {Enfant} other {Élève}}",
   "child": "Enfant",
   "date": "Date",
-  "status": "Statut"
+  "status": "Statut",
+  "title": "Titre",
+  "subject": "Matière",
+  "noSubject": "Sans matière",
+  "subjectsNotLoaded": "Impossible de charger les matières.",
+  "comment": "Commentaire"
 }
