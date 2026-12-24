@@ -1,6 +1,5 @@
 'use client';
 
-import type { Route } from 'next';
 import {
   initSelection,
   isStudentSelected,
@@ -8,17 +7,23 @@ import {
   type StudentSelection,
 } from '@ecole-saas/shared';
 import { useMutation } from '@tanstack/react-query';
+import { Users } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
-import { useStudentPages } from '@/components/students/use-student-pages';
+import {
+  useStudentPages,
+  type StudentFilter,
+  type StudentPages,
+} from '@/components/students/use-student-pages';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { Link } from '@/i18n/routing';
 import {
   deleteStudent,
   exportStudents,
@@ -30,28 +35,21 @@ import {
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { countStudents } from '@/lib/school/count-students';
-import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { downloadCsv, toCsv, type CsvColumn } from '@/lib/ui/export-csv';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { StudentsTable } from './students-table';
-import { namesOf, useForEachStudent } from './use-for-each-student';
+import { useForEachStudent } from './use-for-each-student';
 
-const EXPORT_COLUMNS: CsvColumn<ExportedStudent>[] = [
-  { header: 'Nom', value: (s) => s.lastName },
-  { header: 'Prénom', value: (s) => s.firstName },
-  { header: 'Classe', value: (s) => s.classroom },
-  { header: 'Parent', value: (s) => s.parentEmail },
-  { header: 'Date de naissance', value: (s) => s.dateOfBirth },
-];
-
+const STATUSES: StudentListStatus[] = ['ACTIVE', 'ALUMNI', 'ARCHIVED'];
 const NOBODY = initSelection([], 'none');
 
 export function StudentsList() {
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === 'SCHOOL_ADMIN';
-  const terms = useSchoolTerms();
   const pages = useStudentPages();
   const { students, filter, page } = pages;
   const isArchive = filter.status === 'ARCHIVED';
@@ -62,18 +60,17 @@ export function StudentsList() {
   // Selection is scoped to the visible page — reset it when page/filters change.
   useEffect(() => setSelection(NOBODY), [filter, page]);
   const selected = students.filter((s) => isStudentSelected(selection, s.id));
+  const keepSelected = (ids: string[]) => setSelection(new Set(ids));
 
   const archive = useForEachStudent({
     send: deleteStudent,
-    done: ({ length }) => `${countStudents(length, terms)} archivé${length > 1 ? 's' : ''}.`,
+    done: (count) => t('archived', { count }),
   });
   const restore = useForEachStudent({
     send: restoreStudent,
-    done: (back) =>
-      `${namesOf(back)} ${back.length > 1 ? 'sont' : 'est'} de retour dans les listes.`,
+    done: (count, names) => t('restored', { count, names }),
   });
   const exportFile = useStudentExport();
-  const keepSelected = (ids: string[]) => setSelection(new Set(ids));
 
   return (
     <div className="space-y-4">
@@ -82,16 +79,7 @@ export function StudentsList() {
         {canWrite && (
           <>
             <ClassFilter {...pages} />
-            <select
-              value={filter.status}
-              onChange={(e) => pages.narrow({ status: e.target.value as StudentListStatus })}
-              aria-label="Afficher"
-              className={FILTER}
-            >
-              <option value="ACTIVE">{terms.students} présents</option>
-              <option value="ALUMNI">{leaversLabel(terms)}</option>
-              <option value="ARCHIVED">{terms.students} archivés</option>
-            </select>
+            <StatusFilter {...pages} />
           </>
         )}
       </div>
@@ -106,7 +94,7 @@ export function StudentsList() {
               disabled={restore.isPending}
               onClick={() => restore.run(selected, keepSelected)}
             >
-              Restaurer
+              {t('restore')}
             </Button>
           ) : (
             <>
@@ -117,7 +105,7 @@ export function StudentsList() {
                 disabled={exportFile.isPending}
                 onClick={() => exportFile.mutate(selected)}
               >
-                Exporter CSV
+                {t('export')}
               </Button>
               <Button
                 type="button"
@@ -125,7 +113,7 @@ export function StudentsList() {
                 size="sm"
                 onClick={() => setIsArchiving(true)}
               >
-                Archiver
+                {t('archive')}
               </Button>
             </>
           )}
@@ -135,12 +123,9 @@ export function StudentsList() {
       {pages.isLoading ? (
         <TableSkeleton rows={8} cols={6} />
       ) : pages.isError ? (
-        <ErrorRetry
-          message={`Impossible de charger les ${terms.students.toLowerCase()}.`}
-          onRetry={pages.refetch}
-        />
+        <ErrorRetry message={tFields('studentsNotLoaded')} onRetry={pages.refetch} />
       ) : students.length === 0 ? (
-        <NoStudent {...{ filter, terms, canWrite }} />
+        <NoStudent filter={filter} canWrite={canWrite} />
       ) : (
         <>
           <StudentsTable
@@ -151,7 +136,7 @@ export function StudentsList() {
           />
           <ListPagination
             {...pages}
-            counted={countStudents(pages.total, terms)}
+            counted={t('count', { count: pages.total })}
             onPage={pages.setPage}
           />
         </>
@@ -159,9 +144,9 @@ export function StudentsList() {
 
       <ConfirmDialog
         open={isArchiving}
-        title={`Archiver ${countStudents(selected.length, terms)} ?`}
-        description={`La sélection quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
-        confirmLabel="Archiver"
+        title={t('archiveQuestion', { count: selected.length })}
+        description={t('archiveText', { filter: t('statuses.ARCHIVED') })}
+        confirmLabel={t('archive')}
         destructive
         loading={archive.isPending}
         onConfirm={() =>
@@ -176,52 +161,73 @@ export function StudentsList() {
   );
 }
 
+/** The pupils of today, those who left, or those the direction archived. */
+function StatusFilter({ filter, narrow }: Pick<StudentPages, 'filter' | 'narrow'>) {
+  const t = useSchoolTexts('students');
+  return (
+    <select
+      value={filter.status}
+      onChange={(e) => narrow({ status: e.target.value as StudentListStatus })}
+      aria-label={t('show')}
+      className={FILTER}
+    >
+      {STATUSES.map((status) => (
+        <option key={status} value={status}>
+          {t(`statuses.${status}`)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Asks the API for the file, which records who takes it out, and hands it to the browser. */
 function useStudentExport() {
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
   const accessToken = useAuthStore((s) => s.accessToken);
   const toast = useToast();
   const errorText = useErrorMessage();
+  const columns: CsvColumn<ExportedStudent>[] = [
+    { header: tFields('lastName'), value: (s) => s.lastName },
+    { header: tFields('firstName'), value: (s) => s.firstName },
+    { header: tFields('class'), value: (s) => s.classroom },
+    { header: t('parent'), value: (s) => s.parentEmail },
+    { header: t('birthDate'), value: (s) => s.dateOfBirth },
+  ];
   return useMutation({
     mutationFn: (students: StudentSummary[]) =>
       exportStudents(
         requireToken(accessToken),
         students.map((s) => s.id),
       ),
-    onSuccess: (rows) => downloadCsv('eleves.csv', toCsv(rows, EXPORT_COLUMNS)),
+    onSuccess: (rows) => downloadCsv(`${t('exportName')}.csv`, toCsv(rows, columns)),
     onError: (error) => toast.error(errorText(error)),
   });
 }
 
-function leaversLabel(terms: SchoolTerms): string {
-  return terms.isKindergarten ? 'Enfants partis' : 'Anciens élèves';
-}
-
-interface NoStudentProps {
-  filter: { search: string; classId: string; status: StudentListStatus };
-  terms: SchoolTerms;
-  canWrite: boolean;
-}
-
-function NoStudent({ filter, terms, canWrite }: NoStudentProps) {
-  const isWholeSchool = !filter.search && !filter.classId && filter.status === 'ACTIVE';
-  const student = terms.student.toLowerCase();
+function NoStudent({ filter, canWrite }: { filter: StudentFilter; canWrite: boolean }) {
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
+  const icon = <Users className="h-8 w-8" />;
+  if (filter.search) {
+    return (
+      <EmptyState
+        icon={icon}
+        title={tFields('noStudentNamed', { text: filter.search })}
+        description={tCommon('checkSpelling')}
+      />
+    );
+  }
+  if (filter.classId || filter.status !== 'ACTIVE') {
+    return <EmptyState icon={icon} title={t('noneHere')} />;
+  }
   return (
-    <div className="rounded-lg border bg-card p-8 text-center">
-      <p className="text-sm text-muted-foreground">
-        {filter.search
-          ? `Aucun ${student} ne correspond à « ${filter.search} ».`
-          : isWholeSchool
-            ? `Aucun ${student} enregistré.`
-            : `Aucun ${student} dans cette sélection.`}
-      </p>
-      {canWrite && isWholeSchool && (
-        <Link
-          href={'/students/new' as Route}
-          className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
-        >
-          Créer le premier {student} →
-        </Link>
-      )}
-    </div>
+    <EmptyState
+      icon={icon}
+      title={t('none')}
+      description={canWrite ? t('noneText') : undefined}
+      action={canWrite ? { label: t('new'), href: '/students/new' } : undefined}
+    />
   );
 }

@@ -1,8 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   FormProvider,
@@ -25,12 +24,13 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import {
   createStudentSchema,
   type CreateStudentFormValues,
 } from '@/lib/validation/student.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { ClassField } from '../components/class-field';
 import { PhotoUpload, type PhotoChoice } from '../components/photo-upload';
@@ -66,15 +66,16 @@ const EMPTY_FORM: DefaultValues<CreateStudentFormValues> = {
 
 /** V2 — Module Élèves : l'inscription d'un élève, rattaché à sa classe et au compte d'un parent. */
 export function CreateStudentForm() {
+  const t = useSchoolTexts('students');
+  const tCommon = useTranslations('common');
   const router = useRouter();
-  const terms = useSchoolTerms();
   const errorText = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [photo, setPhoto] = useState<PhotoChoice>();
   const [created, setCreated] = useState<StudentFile | null>(null);
   const form = useForm<CreateStudentFormValues>({
-    resolver: zodResolver(createStudentSchema),
+    resolver: useSchemaResolver(createStudentSchema),
     defaultValues: EMPTY_FORM,
   });
   useUnsavedChanges(form.formState.isDirty && !created);
@@ -104,7 +105,7 @@ export function CreateStudentForm() {
         noValidate
         className="space-y-6"
       >
-        <FormCard title="Identité">
+        <FormCard title={t('sections.identity')}>
           <PhotoUpload initials="" value={photo} onChange={setPhoto} />
           <IdentityFields />
         </FormCard>
@@ -118,11 +119,11 @@ export function CreateStudentForm() {
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.push('/students' as Route)}>
-            Annuler
+          <Button type="button" variant="outline" onClick={() => router.push('/students')}>
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Inscription…' : `Inscrire l’${terms.student.toLowerCase()}`}
+            {create.isPending ? t('enrolling') : t('enrol')}
           </Button>
         </div>
       </form>
@@ -131,15 +132,16 @@ export function CreateStudentForm() {
 }
 
 function SchoolingCard() {
+  const t = useTranslations('students');
   const { register, formState } = useFormContext<CreateStudentFormValues>();
   return (
-    <FormCard title="Scolarité">
+    <FormCard title={t('sections.schooling')}>
       <FieldGrid>
         <ClassField />
         <FormField
-          label="Date d’inscription"
+          label={t('enrolmentDate')}
           error={formState.errors.enrollmentDate?.message}
-          hint="Aujourd’hui si elle reste vide."
+          hint={t('enrolmentToday')}
         >
           <Input type="date" {...register('enrollmentDate')} />
         </FormField>
@@ -150,12 +152,13 @@ function SchoolingCard() {
 }
 
 function FamilyCard() {
+  const t = useTranslations('students');
   const { register } = useFormContext<CreateStudentFormValues>();
   return (
-    <FormCard title="Famille et contact">
+    <FormCard title={t('sections.family')}>
       <FieldGrid>
         <ParentField />
-        <FormField label="Lien de parenté">
+        <FormField label={t('relation')}>
           <select className={SELECT} {...register('parentRelationType')}>
             <RelationOptions />
           </select>
@@ -168,23 +171,25 @@ function FamilyCard() {
 
 /** The account that will read the file. It must exist first: the school opens it in Parents. */
 function ParentField() {
+  const t = useTranslations('students');
+  const tCommon = useTranslations('common');
   const { data, isLoading, isError, refetch } = useResource(['parents', 'options'], listParents);
   const { field, fieldState } = useController<CreateStudentFormValues, 'parentEmail'>({
     name: 'parentEmail',
   });
   const accounts = data?.items ?? [];
   if (isError) {
-    return <ErrorRetry message="Impossible de charger les comptes parents." onRetry={refetch} />;
+    return <ErrorRetry message={t('accountsNotLoaded')} onRetry={refetch} />;
   }
   return (
     <div>
-      <FormField label="Parent ou tuteur" required error={fieldState.error?.message}>
+      <FormField label={t('parentOrGuardian')} required error={fieldState.error?.message}>
         <ComboPicker
           ref={field.ref}
           value={field.value}
           onChange={field.onChange}
-          placeholder="Rechercher par nom ou e-mail…"
-          emptyText={isLoading ? 'Chargement…' : 'Aucun parent ne correspond.'}
+          placeholder={t('searchAccount')}
+          emptyText={isLoading ? tCommon('loading') : t('noAccountMatches')}
           options={accounts.map((p) => ({
             value: p.email,
             label: `${p.firstName} ${p.lastName}`,
@@ -193,11 +198,13 @@ function ParentField() {
         />
       </FormField>
       <p className="mt-1 text-xs text-muted-foreground">
-        Pas encore de compte ?{' '}
-        <Link href={'/parents' as Route} className="font-medium text-primary underline">
-          Créez-le dans Parents
-        </Link>
-        .
+        {t.rich('noAccountYet', {
+          link: (chunks) => (
+            <Link href="/parents" className="font-medium text-primary underline">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   );

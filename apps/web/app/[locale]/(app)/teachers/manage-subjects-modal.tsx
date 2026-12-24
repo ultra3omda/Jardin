@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { NoSubjectHint } from '@/components/classes/no-subject-hint';
@@ -22,11 +23,12 @@ interface Props {
 
 /** Which subjects somebody teaches. Saving replaces them all. */
 export function ManageSubjectsModal({ teacher, onClose }: Props) {
+  const t = useTranslations('teachers');
   return (
     <Modal
       open
-      title={`Matières de ${teacher.firstName} ${teacher.lastName}`}
-      description="Cochez les matières que cette personne peut enseigner."
+      title={t('subjectsOf', { name: `${teacher.firstName} ${teacher.lastName}` })}
+      description={t('subjectsText')}
       onClose={onClose}
     >
       <Subjects teacherId={teacher.id} onClose={onClose} />
@@ -41,13 +43,15 @@ interface SubjectsProps {
 
 /** The boxes only show once both lists are known: ticked wrong, they would erase the subjects. */
 function Subjects({ teacherId, onClose }: SubjectsProps) {
+  const t = useTranslations('teachers');
+  const tFields = useTranslations('fields');
   const subjects = useSubjects();
   const taught = useTaughtSubjects(teacherId);
 
   if (subjects.isError || taught.isError) {
     return (
       <ErrorRetry
-        message="Impossible de charger les matières."
+        message={tFields('subjectsNotLoaded')}
         onRetry={() => {
           subjects.refetch();
           void taught.refetch();
@@ -57,7 +61,7 @@ function Subjects({ teacherId, onClose }: SubjectsProps) {
   }
   if (!subjects.data || !taught.data) return <Skeleton className="h-32 w-full" />;
   if (subjects.data.length === 0) {
-    return <NoSubjectHint>Aucune matière n’est définie dans l’établissement.</NoSubjectHint>;
+    return <NoSubjectHint>{t('noSubject')}</NoSubjectHint>;
   }
   return (
     <SubjectsForm
@@ -89,6 +93,8 @@ interface FormProps extends SubjectsProps {
 }
 
 function SubjectsForm({ teacherId, subjects, taught, onClose }: FormProps) {
+  const t = useTranslations('teachers');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const toast = useToast();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -96,7 +102,7 @@ function SubjectsForm({ teacherId, subjects, taught, onClose }: FormProps) {
   const save = useMutation({
     mutationFn: () => setTeacherSubjects(requireToken(accessToken), teacherId, chosen),
     onSuccess: () => {
-      toast.success('Matières enregistrées.');
+      toast.success(t('subjectsSaved'));
       onClose();
     },
   });
@@ -127,10 +133,10 @@ function SubjectsForm({ teacherId, subjects, taught, onClose }: FormProps) {
       )}
       <ModalActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-          Annuler
+          {tCommon('cancel')}
         </Button>
         <Button type="button" onClick={() => save.mutate()} disabled={save.isPending}>
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+          {save.isPending ? tCommon('saving') : tCommon('save')}
         </Button>
       </ModalActions>
     </>

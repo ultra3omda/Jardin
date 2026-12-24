@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import type { StudentSummary } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -11,7 +12,7 @@ import { useToast } from '@/lib/ui/use-toast';
 interface EachStudentAction {
   send: (token: string, studentId: string) => Promise<unknown>;
   /** What to say of the pupils it worked for. */
-  done: (students: StudentSummary[]) => string;
+  done: (count: number, names: string) => string;
 }
 
 /**
@@ -19,6 +20,8 @@ interface EachStudentAction {
  * the pupils it failed for are named with the reason, and handed to `onFinish`.
  */
 export function useForEachStudent({ send, done }: EachStudentAction) {
+  const tCommon = useTranslations('common');
+  const namesOf = useNamesOf();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -31,14 +34,17 @@ export function useForEachStudent({ send, done }: EachStudentAction) {
       return students.map((student, i) => ({ student, answer: answers[i]! }));
     },
     onSuccess: (outcomes) => {
-      const succeeded = outcomes.filter(({ answer }) => answer.status === 'fulfilled');
-      if (succeeded.length > 0) toast.success(done(succeeded.map(({ student }) => student)));
-      const reasons = outcomes.flatMap(({ student, answer }) =>
+      const succeeded = outcomes
+        .filter(({ answer }) => answer.status === 'fulfilled')
+        .map(({ student }) => student);
+      if (succeeded.length > 0) toast.success(done(succeeded.length, namesOf(succeeded)));
+      const refusals = outcomes.flatMap(({ student, answer }) =>
         answer.status === 'rejected' ? [{ student, reason: errorText(answer.reason) }] : [],
       );
-      for (const reason of new Set(reasons.map((refusal) => refusal.reason))) {
-        const refused = reasons.filter((refusal) => refusal.reason === reason);
-        toast.error(`${namesOf(refused.map(({ student }) => student))} : ${reason}`);
+      for (const reason of new Set(refusals.map((refusal) => refusal.reason))) {
+        const refused = refusals.filter((refusal) => refusal.reason === reason);
+        const names = namesOf(refused.map(({ student }) => student));
+        toast.error(tCommon('labelled', { label: names, value: reason }));
       }
       return queryClient.invalidateQueries({ queryKey: ['students'] });
     },
@@ -60,9 +66,11 @@ export function useForEachStudent({ send, done }: EachStudentAction) {
 }
 
 /** `Lina Ben Ali`, or `Lina Ben Ali et 4 autres`: a toast has no room for a whole class. */
-export function namesOf([first, ...others]: StudentSummary[]): string {
-  if (!first) return '';
-  const name = `${first.firstName} ${first.lastName}`;
-  if (others.length === 0) return name;
-  return `${name} et ${others.length} autre${others.length > 1 ? 's' : ''}`;
+function useNamesOf(): (students: StudentSummary[]) => string {
+  const t = useTranslations('students');
+  return ([first, ...others]) => {
+    if (!first) return '';
+    const name = `${first.firstName} ${first.lastName}`;
+    return others.length === 0 ? name : t('andOthers', { name, count: others.length });
+  };
 }

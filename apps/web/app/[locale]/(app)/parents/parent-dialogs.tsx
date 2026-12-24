@@ -1,7 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
+import { CloseAccountDialog } from '@/components/accounts/close-account-dialog';
 import { CreateAccountDialog } from '@/components/accounts/create-account-dialog';
-import { ConfirmAction } from '@/components/crud/confirm-action';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
 import { createParent } from '@/lib/api/staff';
 
@@ -19,10 +21,12 @@ interface Props {
 }
 
 export function ParentDialogs({ question, onClose }: Props) {
+  const t = useTranslations('parents');
+  const tAccounts = useTranslations('accounts');
   if (question.kind === 'create') {
     return (
       <CreateAccountDialog
-        title="Ajouter un parent"
+        title={t('add')}
         create={createParent}
         refresh="parents"
         onClose={onClose}
@@ -33,16 +37,12 @@ export function ParentDialogs({ question, onClose }: Props) {
   const { kind, parent } = question;
   if (kind === 'edit') return <EditParentDialog parent={parent} onClose={onClose} />;
   if (kind === 'children') return <ManageChildrenModal parent={parent} onClose={onClose} />;
-  const name = `${parent.firstName} ${parent.lastName}`;
   return (
-    <ConfirmAction
-      title={`Désactiver le compte de ${name} ?`}
-      description="Cette personne ne pourra plus se connecter ni suivre ses enfants. Les liens avec eux sont gardés, et vous pourrez réactiver le compte."
-      confirmLabel="Désactiver"
-      destructive
-      action={(token) => updateParent(token, parent.id, { isActive: false })}
+    <CloseAccountDialog
+      name={`${parent.firstName} ${parent.lastName}`}
+      consequence={tAccounts('closeText.parents')}
+      close={(token) => updateParent(token, parent.id, { isActive: false })}
       refresh={['parents', 'parent-relations']}
-      done={`Le compte de ${name} est désactivé.`}
       onClose={onClose}
     />
   );

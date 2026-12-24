@@ -139,7 +139,7 @@ describe('Opening the account of a teacher', () => {
     fireEvent.click(dialog);
     expect(screen.getByText('provisoire-1')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: "J'ai noté" }));
+    await user.click(screen.getByRole('button', { name: "J'ai noté le mot de passe" }));
     expect(screen.queryByText('provisoire-1')).not.toBeInTheDocument();
     expect(await findRow('Nour')).toBeInTheDocument();
   });

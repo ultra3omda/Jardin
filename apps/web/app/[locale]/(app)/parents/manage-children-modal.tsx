@@ -23,6 +23,8 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 /** What the screens show of a link: the file of the child has the address of the parent. */
 const LINK_DATA = ['parent-relations', 'student', 'students'];
@@ -34,20 +36,22 @@ interface Props {
 
 /** The children a parent follows. The file of a child offers the same from its side. */
 export function ManageChildrenModal({ parent, onClose }: Props) {
+  const t = useSchoolTexts('parents');
+  const tCommon = useTranslations('common');
   return (
     <Modal
       open
-      title={`Enfants de ${parent.firstName} ${parent.lastName}`}
-      description="Ce parent voit la fiche, les notes et les absences des enfants rattachés."
+      title={t('childrenOf', { name: `${parent.firstName} ${parent.lastName}` })}
+      description={t('childrenText')}
       onClose={onClose}
     >
       <div className="space-y-6">
         <Children parent={parent} />
-        <AttachChild parentUserId={parent.id} />
+        <LinkChild parentUserId={parent.id} />
       </div>
       <ModalActions>
         <Button type="button" variant="outline" onClick={onClose}>
-          Terminé
+          {tCommon('close')}
         </Button>
       </ModalActions>
     </Modal>
@@ -60,12 +64,15 @@ function Children({ parent }: Pick<Props, 'parent'>) {
     ['parent-relations', { parentUserId: parent.id }],
     (token) => listParentRelations(token, { parentUserId: parent.id }),
   );
-  const tRelation = useTranslations('students.relations');
+  const t = useSchoolTexts('parents');
+  const tStudents = useSchoolTexts('students');
+  const tCommon = useTranslations('common');
+  const { list } = useFormats();
 
-  if (isError) return <ErrorRetry message="Impossible de charger les enfants." onRetry={refetch} />;
+  if (isError) return <ErrorRetry message={t('childrenNotLoaded')} onRetry={refetch} />;
   if (!data) return <Skeleton className="h-16 w-full" />;
   if (data.items.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aucun enfant rattaché pour l’instant.</p>;
+    return <p className="text-sm text-muted-foreground">{t('noChild')}</p>;
   }
   return (
     <>
@@ -75,7 +82,12 @@ function Children({ parent }: Pick<Props, 'parent'>) {
             <span>
               <span className="font-medium text-navy-900">{nameOf(link)}</span>{' '}
               <span className="text-xs text-muted-foreground">
-                {[link.student?.classroom, tRelation(link.relationType)].filter(Boolean).join(', ')}
+                {list(
+                  [
+                    link.student?.classroom ?? '',
+                    tStudents(`relations.${link.relationType}`),
+                  ].filter(Boolean),
+                )}
               </span>
             </span>
             <Button
@@ -83,23 +95,26 @@ function Children({ parent }: Pick<Props, 'parent'>) {
               variant="ghost"
               size="sm"
               className="text-destructive hover:text-destructive"
-              aria-label={`Détacher ${nameOf(link)}`}
+              aria-label={tCommon('labelled', {
+                label: tStudents('unlink'),
+                value: nameOf(link),
+              })}
               onClick={() => setLeaving(link)}
             >
-              Détacher
+              {tStudents('unlink')}
             </Button>
           </li>
         ))}
       </ul>
       {leaving && (
         <ConfirmAction
-          title={`Détacher ${nameOf(leaving)} ?`}
-          description={`${parent.firstName} ${parent.lastName} n’aura plus accès à sa fiche, à ses notes ni à ses absences. Vous pourrez rattacher cet enfant de nouveau.`}
-          confirmLabel="Détacher"
+          title={tStudents('unlinkQuestion', { name: nameOf(leaving) })}
+          description={t('unlinkText', { parent: `${parent.firstName} ${parent.lastName}` })}
+          confirmLabel={tStudents('unlink')}
           destructive
           action={(token) => deleteParentRelation(token, leaving.id)}
           refresh={LINK_DATA}
-          done={`Le lien avec ${nameOf(leaving)} est retiré.`}
+          done={t('unlinked', { name: nameOf(leaving) })}
           onClose={() => setLeaving(null)}
         />
       )}
@@ -109,23 +124,25 @@ function Children({ parent }: Pick<Props, 'parent'>) {
 
 const nameOf = ({ student }: ParentRelation) => `${student?.firstName} ${student?.lastName}`;
 
-function AttachChild({ parentUserId }: { parentUserId: string }) {
+function LinkChild({ parentUserId }: { parentUserId: string }) {
+  const t = useTranslations('parents');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const [studentId, setStudentId] = useState('');
   const [relationType, setRelationType] = useState<RelationType>('MOTHER');
-  const attach = useAttachChild(() => setStudentId(''));
+  const link = useLinkChild(() => setStudentId(''));
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (studentId) attach.mutate({ parentUserId, studentId, relationType });
+    if (studentId) link.mutate({ parentUserId, studentId, relationType });
   }
 
   return (
     <form onSubmit={submit} className="space-y-3 border-t pt-4">
-      <FormField label="Enfant à rattacher">
+      <FormField label={t('childToLink')}>
         <StudentPicker value={studentId} onChange={setStudentId} />
       </FormField>
-      <FormField label="Lien avec l’enfant">
+      <FormField label={t('relationToChild')}>
         <select
           value={relationType}
           onChange={(event) => setRelationType(event.target.value as RelationType)}
@@ -134,19 +151,19 @@ function AttachChild({ parentUserId }: { parentUserId: string }) {
           <RelationOptions />
         </select>
       </FormField>
-      {attach.error && (
+      {link.error && (
         <p role="alert" className="text-sm text-destructive">
-          {errorText(attach.error)}
+          {errorText(link.error)}
         </p>
       )}
-      <Button type="submit" disabled={!studentId || attach.isPending}>
-        {attach.isPending ? 'Enregistrement…' : 'Rattacher'}
+      <Button type="submit" disabled={!studentId || link.isPending}>
+        {link.isPending ? tCommon('saving') : t('linkChild')}
       </Button>
     </form>
   );
 }
 
-function useAttachChild(onAttached: () => void) {
+function useLinkChild(onLinked: () => void) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   return useMutation({
@@ -154,7 +171,7 @@ function useAttachChild(onAttached: () => void) {
       createParentRelation(requireToken(accessToken), link),
     onSuccess: () => {
       LINK_DATA.forEach((kind) => void queryClient.invalidateQueries({ queryKey: [kind] }));
-      onAttached();
+      onLinked();
     },
   });
 }

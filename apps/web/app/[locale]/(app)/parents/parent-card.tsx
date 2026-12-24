@@ -1,17 +1,14 @@
+import { useTranslations } from 'next-intl';
+
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
 import { ReopenButton } from '@/components/accounts/reopen-button';
+import { WriteButton } from '@/components/messages/write-button';
 import { Button } from '@/components/ui/button';
 import { updateParent, type ParentAccount } from '@/lib/api/parents';
-import { formatEventDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
 import { cn } from '@/lib/utils';
 
 import type { ParentQuestion } from './parent-dialogs';
-
-const ACTIONS = [
-  { kind: 'children', label: 'Gérer les enfants' },
-  { kind: 'edit', label: 'Modifier' },
-  { kind: 'close', label: 'Désactiver' },
-] as const;
 
 interface Props {
   parent: ParentAccount;
@@ -20,6 +17,8 @@ interface Props {
 }
 
 export function ParentCard({ parent, canManage, onAsk }: Props) {
+  const t = useTranslations('parents');
+  const { dayOf } = useFormats();
   const name = `${parent.firstName} ${parent.lastName}`;
   const isClosed = parent.deletedAt !== null;
   return (
@@ -32,36 +31,49 @@ export function ParentCard({ parent, canManage, onAsk }: Props) {
       <p className={cn('text-base font-semibold', !isClosed && 'text-navy-900')}>{name}</p>
       <p className="break-words">{parent.email}</p>
       {parent.phone && <p dir="ltr">{parent.phone}</p>}
-      <p className="text-xs">Inscrit le {formatEventDay(parent.createdAt)}</p>
+      <p className="text-xs">{t('registeredOn', { day: dayOf(parent.createdAt) })}</p>
       {isClosed && (
         <p>
           <ClosedAccountBadge />
         </p>
       )}
-      {canManage && (
-        <div className="mt-auto flex flex-wrap gap-2 pt-3">
-          {isClosed ? (
+      <div className="mt-auto flex flex-wrap gap-2 pt-3">
+        {!isClosed && <WriteButton to={parent.id} name={name} />}
+        {canManage &&
+          (isClosed ? (
             <ReopenButton
               name={name}
               reopen={(token) => updateParent(token, parent.id, { isActive: true })}
               refresh={['parents', 'parent-relations']}
             />
           ) : (
-            ACTIONS.map(({ kind, label }) => (
-              <Button
-                key={kind}
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={`${label}, ${name}`}
-                onClick={() => onAsk({ kind, parent })}
-              >
-                {label}
-              </Button>
-            ))
-          )}
-        </div>
-      )}
+            <Corrections parent={parent} name={name} onAsk={onAsk} />
+          ))}
+      </div>
     </li>
   );
+}
+
+/** What the direction can change about an open account. */
+function Corrections({ parent, name, onAsk }: Omit<Props, 'canManage'> & { name: string }) {
+  const t = useTranslations('parents');
+  const tAccounts = useTranslations('accounts');
+  const tCommon = useTranslations('common');
+  const actions = [
+    { kind: 'children', label: t('manageChildren') },
+    { kind: 'edit', label: tCommon('edit') },
+    { kind: 'close', label: tAccounts('close') },
+  ] as const;
+  return actions.map(({ kind, label }) => (
+    <Button
+      key={kind}
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={tCommon('labelled', { label, value: name })}
+      onClick={() => onAsk({ kind, parent })}
+    >
+      {label}
+    </Button>
+  ));
 }

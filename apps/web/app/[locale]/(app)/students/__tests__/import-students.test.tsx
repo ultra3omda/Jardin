@@ -1,3 +1,4 @@
+import { STUDENT_IMPORT_FIELDS, STUDENT_IMPORT_HEADINGS } from '@ecole-saas/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,8 @@ import {
   type SentRequest,
 } from '@/lib/api/__tests__/fake-school-routes';
 import type { BulkImportResponse, ImportedRow } from '@/lib/api/students';
+import { renderScreen } from '@/lib/api/__tests__/render-screen';
+import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
 import * as csv from '@/lib/ui/export-csv';
 import { BulkImportForm } from '../bulk-import/bulk-import-form';
 
@@ -186,5 +189,19 @@ describe('Importing pupils', () => {
     expect(content.split('\n')[0]).toBe(
       'Prénom;Nom;Date de naissance;Sexe;Classe;Email parent;Lien parent;Année scolaire;Nationalité;Ville;Pays;Langue maternelle;Frères et sœurs',
     );
+  });
+
+  it.each(LOCALES)('writes the model in the language of the page, %s', async (locale) => {
+    const download = vi.spyOn(csv, 'downloadCsv').mockImplementation(() => {});
+    imports([]);
+    const user = userEvent.setup();
+    renderScreen(<BulkImportForm />, locale);
+
+    await user.click(screen.getByRole('button', { name: MESSAGES[locale].students.import.model }));
+
+    const [name, content] = download.mock.calls[0]!;
+    const headings = STUDENT_IMPORT_FIELDS.map((field) => STUDENT_IMPORT_HEADINGS[locale][field]);
+    expect(name).toBe(`${MESSAGES[locale].students.import.modelName}.csv`);
+    expect(content.split('\n')[0]).toBe(headings.join(';'));
   });
 });

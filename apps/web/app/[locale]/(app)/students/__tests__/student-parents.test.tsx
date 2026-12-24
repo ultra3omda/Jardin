@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useRouter } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -170,7 +171,7 @@ describe('The parents of a pupil', () => {
     const sent = school([MOTHER, FATHER]);
     const { user, section } = await openParents();
 
-    await user.click(section.getByRole('button', { name: 'Délier Karim Ben Ali' }));
+    await user.click(section.getByRole('button', { name: 'Délier : Karim Ben Ali' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Délier Karim Ben Ali ?' }));
     expect(dialog.getByText(/n'aura plus accès/)).toBeInTheDocument();
     expect(sentTo(sent, 'DELETE')).toEqual([]);
@@ -209,7 +210,7 @@ describe('The parents of a pupil', () => {
     expect(section.getByText(/Aucun contact principal/)).toBeInTheDocument();
 
     await user.click(
-      section.getByRole('button', { name: 'Définir Karim Ben Ali comme contact principal' }),
+      section.getByRole('button', { name: 'Choisir Karim Ben Ali comme contact principal' }),
     );
 
     await waitFor(() =>
@@ -235,7 +236,43 @@ describe('The parents of a pupil', () => {
     const { section } = await openParents();
 
     expect(section.getByText('Salma Ben Ali')).toBeInTheDocument();
-    expect(section.queryByRole('button')).not.toBeInTheDocument();
+    expect(section.getAllByRole('button').map((button) => button.textContent)).toEqual(['Écrire']);
     expect(sent.some((r) => r.path === '/api/parents')).toBe(false);
+  });
+
+  it('can be written to from there, as long as their account is open', async () => {
+    const closed = { ...FATHER, parent: { ...FATHER.parent!, isActive: false } };
+    const sent = school([MOTHER, closed], {
+      'POST /api/messaging/conversations': () => ({ id: 'c1' }),
+    });
+    const { user, section } = await openParents();
+    expect(section.queryByRole('button', { name: /Écrire.*Karim/ })).not.toBeInTheDocument();
+
+    await user.click(section.getByRole('button', { name: 'Écrire : Salma Ben Ali' }));
+
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/messages/c1'));
+    expect(sentTo(sent, 'POST').map((r) => r.body)).toEqual([{ recipientUserId: 'mere' }]);
+  });
+
+  it('are not offered to be written to by another family', async () => {
+    signIn('PARENT');
+    school([MOTHER]);
+    const { section } = await openParents();
+
+    expect(section.getByText('Salma Ben Ali')).toBeInTheDocument();
+    expect(section.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('says why nobody could be written to', async () => {
+    school([MOTHER], {
+      'POST /api/messaging/conversations': () => refuseWith(404, 'RECIPIENT_NOT_FOUND'),
+    });
+    const { user, section } = await openParents();
+    useRouter().push.mockClear();
+
+    await user.click(section.getByRole('button', { name: /^Écrire/ }));
+
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(useRouter().push).not.toHaveBeenCalled();
   });
 });

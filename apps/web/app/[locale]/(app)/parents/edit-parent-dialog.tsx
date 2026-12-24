@@ -1,9 +1,8 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
 import { FormField } from '@/components/crud/form-page';
 import { Button } from '@/components/ui/button';
@@ -13,18 +12,8 @@ import { updateParent, type ParentAccount, type ParentChanges } from '@/lib/api/
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { editStaffSchema } from '@/lib/validation/staff.schemas';
-
-/** 8 to 40 digits, spaces or phone punctuation, as the API takes them. */
-const PHONE = /^[+0-9 ().-]{8,40}$/;
-
-const parentSchema = editStaffSchema.extend({
-  phone: z
-    .string()
-    .trim()
-    .refine((phone) => phone === '' || PHONE.test(phone), 'Un numéro a au moins 8 chiffres.'),
-});
-type ParentValues = z.infer<typeof parentSchema>;
+import { parentSchema, type ParentValues } from '@/lib/validation/parent.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 interface Props {
   parent: ParentAccount;
@@ -33,10 +22,13 @@ interface Props {
 
 /** Corrects the name and the phone. The address identifies the account: it does not change here. */
 export function EditParentDialog({ parent, onClose }: Props) {
+  const t = useTranslations('parents');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const save = useSaveParent(parent.id, onClose);
   const { register, handleSubmit, formState } = useForm<ParentValues>({
-    resolver: zodResolver(parentSchema),
+    resolver: useSchemaResolver(parentSchema),
     defaultValues: {
       firstName: parent.firstName,
       lastName: parent.lastName,
@@ -48,7 +40,7 @@ export function EditParentDialog({ parent, onClose }: Props) {
   return (
     <Modal
       open
-      title={`Modifier ${parent.firstName} ${parent.lastName}`}
+      title={t('edit', { name: `${parent.firstName} ${parent.lastName}` })}
       description={parent.email}
       onClose={onClose}
     >
@@ -59,13 +51,13 @@ export function EditParentDialog({ parent, onClose }: Props) {
           save.mutate({ ...names, phone: phone || null }),
         )}
       >
-        <FormField label="Prénom" error={errors.firstName?.message}>
+        <FormField label={tFields('firstName')} error={errors.firstName?.message}>
           <Input required {...register('firstName')} />
         </FormField>
-        <FormField label="Nom" error={errors.lastName?.message}>
+        <FormField label={tFields('lastName')} error={errors.lastName?.message}>
           <Input required {...register('lastName')} />
         </FormField>
-        <FormField label="Téléphone" error={errors.phone?.message}>
+        <FormField label={tFields('phone')} error={errors.phone?.message}>
           <Input type="tel" dir="ltr" placeholder="+216 22 345 678" {...register('phone')} />
         </FormField>
         {save.error && (
@@ -75,10 +67,10 @@ export function EditParentDialog({ parent, onClose }: Props) {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            {save.isPending ? tCommon('saving') : tCommon('save')}
           </Button>
         </ModalActions>
       </form>

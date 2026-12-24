@@ -75,5 +75,9 @@
   "notes": "Notes",
   "type": "Type",
   "fromDay": "From",
-  "toDay": "To"
+  "toDay": "To",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "email": "Email",
+  "phone": "Phone"
 }

@@ -1,23 +1,18 @@
+'use client';
+
 import { DirectionOnly } from '@/components/students/direction-only';
+import { PageHeader } from '@/components/ui/page-header';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { BulkImportForm } from './bulk-import-form';
 
-/**
- * V2 — Module Élèves : page `/students/bulk-import` (fichier Excel ou CSV).
- * Server component minimal — l'UI est dans le client `<BulkImportForm>`.
- */
-export const dynamic = 'force-dynamic';
-
+/** V2 — Module Élèves : page `/students/bulk-import` (fichier Excel ou CSV). */
 export default function BulkImportPage() {
+  const t = useSchoolTexts('students.import');
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Importer des élèves</h1>
-        <p className="text-sm text-muted-foreground">
-          Vous voyez ce que devient chaque ligne avant que rien ne soit enregistré.
-        </p>
-      </header>
-      <DirectionOnly refusal="L’import des élèves est réservé à la direction de l’établissement.">
+      <PageHeader title={t('title')} description={t('intro')} />
+      <DirectionOnly refusal={t('refused')}>
         <BulkImportForm />
       </DirectionOnly>
     </div>

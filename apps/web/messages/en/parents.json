@@ -1,0 +1,23 @@
+{
+  "title": "Parents",
+  "intro": "Parent accounts of your school.",
+  "add": "Add a parent",
+  "notLoaded": "The parents could not be loaded.",
+  "none": "No parents",
+  "noneText": "{schoolType, select, kindergarten {Create a parent account to link children to the people responsible for them.} other {Create a parent account to link students to the people responsible for them.}}",
+  "search": "Search for a parent",
+  "searchBy": "Name, email or phone",
+  "noneNamed": "No parent matches “{text}”.",
+  "registeredOn": "Registered on {day}",
+  "manageChildren": "Manage the children",
+  "edit": "Edit {name}",
+  "childrenOf": "{name}'s children",
+  "childrenText": "{schoolType, select, kindergarten {This parent sees the file, the journal and the absences of the linked children.} other {This parent sees the file, the marks and the absences of the linked children.}}",
+  "childrenNotLoaded": "The children could not be loaded.",
+  "noChild": "No linked children yet.",
+  "unlinkText": "{schoolType, select, kindergarten {{parent} will no longer have access to their file, journal or absences. You can link this child again.} other {{parent} will no longer have access to their file, marks or absences. You can link this child again.}}",
+  "unlinked": "The link with {name} has been removed.",
+  "childToLink": "Child to link",
+  "relationToChild": "Relationship to the child",
+  "linkChild": "Link this child"
+}

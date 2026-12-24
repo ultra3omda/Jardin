@@ -1,6 +1,6 @@
 'use client';
 
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,8 @@ const NO_LINKS: ParentRelation[] = [];
  * the marks and the absences; the contact address alone gives nothing.
  */
 export function ParentsSection({ student }: { student: StudentFile }) {
+  const t = useTranslations('students');
+  const tCommon = useTranslations('common');
   const titleId = useId();
   const isDirection = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
   const canWrite = isDirection && !student.archivedAt;
@@ -35,21 +37,21 @@ export function ParentsSection({ student }: { student: StudentFile }) {
     <section aria-labelledby={titleId} className="space-y-4 rounded-lg border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={titleId} className="text-lg font-semibold">
-          Parents et tuteurs
+          {t('sections.parents')}
         </h2>
         {canWrite && (
           <Button type="button" variant="outline" size="sm" onClick={() => setIsLinking(true)}>
-            Lier un parent
+            {t('linkParent')}
           </Button>
         )}
       </div>
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground" role="status">
-          Chargement…
+          {tCommon('loading')}
         </p>
       ) : isError ? (
-        <ErrorRetry message="Impossible de charger les parents." onRetry={refetch} />
+        <ErrorRetry message={t('parentsNotLoaded')} onRetry={refetch} />
       ) : (
         <>
           <StudentParents student={student} links={links} canWrite={canWrite} />
@@ -66,15 +68,18 @@ export function ParentsSection({ student }: { student: StudentFile }) {
 
 /** An address alone opens nothing: whoever reads the file must have an account, and be linked. */
 function UnusedContact({ address, links }: { address?: string; links: ParentRelation[] }) {
+  const t = useTranslations('students');
   if (!address || links.some((link) => link.parent?.email === address)) return null;
   return (
     <p className="rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
-      L’adresse de contact {address} n’est celle d’aucun parent lié : elle ne donne pas accès à la
-      fiche. Liez son compte, ou créez-le dans la page{' '}
-      <Link href={'/parents' as Route} className="font-medium underline">
-        Parents
-      </Link>
-      , il sera lié tout seul.
+      {t.rich('unusedContact', {
+        address,
+        link: (chunks) => (
+          <Link href="/parents" className="font-medium underline">
+            {chunks}
+          </Link>
+        ),
+      })}
     </p>
   );
 }

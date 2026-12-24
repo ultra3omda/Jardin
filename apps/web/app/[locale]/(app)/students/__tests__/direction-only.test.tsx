@@ -25,7 +25,7 @@ describe('Enrolling pupils', () => {
     signIn('SCHOOL_ADMIN');
     render(<StudentsHeader />, { wrapper: frenchTab() });
 
-    expect(screen.getByRole('link', { name: '+ Nouvel élève' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Nouvel élève' })).toHaveAttribute(
       'href',
       '/students/new',
     );

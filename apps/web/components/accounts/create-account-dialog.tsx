@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { CrudModal } from '@/components/crud/crud-modal';
 import { StaffCreateForm } from '@/components/crud/staff-form';
@@ -22,6 +23,7 @@ interface Props {
 
 /** Asks who the account is for, opens it, then shows its temporary password. */
 export function CreateAccountDialog({ title, create, refresh, onClose }: Props) {
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
@@ -39,7 +41,7 @@ export function CreateAccountDialog({ title, create, refresh, onClose }: Props) 
         </p>
       )}
       <StaffCreateForm
-        submitLabel="Créer"
+        submitLabel={tCommon('create')}
         pending={open.isPending}
         onSubmit={(values) => open.mutate(values)}
         onCancel={onClose}
@@ -55,11 +57,12 @@ interface TemporaryPasswordProps {
 
 /** The server gives it once: only the button closes the dialog. */
 function TemporaryPassword({ account, onClose }: TemporaryPasswordProps) {
+  const t = useTranslations('accounts');
   return (
     <Modal
       open
-      title="Mot de passe temporaire"
-      description={`À communiquer à ${account.firstName} ${account.lastName}. Il ne sera plus affiché.`}
+      title={t('password')}
+      description={t('passwordFor', { name: `${account.firstName} ${account.lastName}` })}
       onClose={onClose}
       dismissible={false}
       closeButton={false}
@@ -69,7 +72,7 @@ function TemporaryPassword({ account, onClose }: TemporaryPasswordProps) {
       </code>
       <ModalActions>
         <Button type="button" onClick={onClose}>
-          J&apos;ai noté
+          {t('passwordNoted')}
         </Button>
       </ModalActions>
     </Modal>

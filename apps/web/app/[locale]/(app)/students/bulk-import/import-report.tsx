@@ -1,17 +1,11 @@
-import type { Route } from 'next';
-
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
-import type { BulkImportResponse, ImportedRow, ImportVerdict } from '@/lib/api/students';
-import { countStudents } from '@/lib/school/count-students';
-import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
+import type { BulkImportResponse, ImportedRow } from '@/lib/api/students';
+import type { TextsOf } from '@/lib/i18n/texts-of';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { cn } from '@/lib/utils';
 
-const VERDICTS: Record<ImportVerdict, string> = {
-  error: 'À corriger',
-  new: 'Nouveau',
-  known: 'Déjà inscrit',
-};
 const HEAD = 'px-3 py-2 text-start text-xs font-semibold text-muted-foreground';
 
 interface Props {
@@ -22,28 +16,33 @@ interface Props {
 
 /** What every line of the file becomes, and the button that makes it so. */
 export function ImportReport({ report, isImporting, onImport }: Props) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students.import');
+  const { list } = useFormats();
   const isDone = !report.dryRun && report.errors.length === 0;
   const canImport = report.dryRun && report.errors.length === 0 && report.valid > 0;
   return (
     <section className="space-y-4 rounded-lg border bg-card p-6">
       <div role="status" className="space-y-1">
-        <h2 className="text-lg font-semibold">{summaryOf(report, isDone, terms)}</h2>
-        <p className="text-sm text-muted-foreground">{adviceOn(report, isDone, terms)}</p>
+        <h2 className="text-lg font-semibold">
+          {isDone ? t('done', { count: report.imported }) : list(whatIsInIt(report, t))}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {isDone ? t('whatIsLeft') : adviceOn(report, t)}
+        </p>
       </div>
       {report.ignoredColumns.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Colonnes non reconnues, laissées de côté : {report.ignoredColumns.join(', ')}.
+          {t('ignored', { columns: list(report.ignoredColumns) })}
         </p>
       )}
       {isDone && (
         <Button asChild size="sm">
-          <Link href={'/students' as Route}>Voir la liste</Link>
+          <Link href="/students">{t('seeList')}</Link>
         </Button>
       )}
       {canImport && (
         <Button type="button" disabled={isImporting} onClick={onImport}>
-          {isImporting ? 'Import en cours…' : `Importer ${countStudents(report.valid, terms)}`}
+          {isImporting ? t('running') : t('confirm', { count: report.valid })}
         </Button>
       )}
       {report.rows.length > 0 && <Verdicts rows={report.rows} />}
@@ -51,27 +50,20 @@ export function ImportReport({ report, isImporting, onImport }: Props) {
   );
 }
 
-const plural = (count: number, word: string) => (count > 1 ? `${word}s` : word);
+type Texts = TextsOf<'students.import'>;
 
-function summaryOf(report: BulkImportResponse, isDone: boolean, terms: SchoolTerms): string {
-  const { imported, valid, known, errors } = report;
-  if (isDone) return `${countStudents(imported, terms)} ${plural(imported, 'importé')}`;
-  const parts = [
-    errors.length > 0 && `${errors.length} ${plural(errors.length, 'ligne')} à corriger`,
-    valid > 0 && `${countStudents(valid, terms)} à inscrire`,
-    known > 0 && `${countStudents(known, terms)} déjà ${plural(known, 'inscrit')}`,
-  ];
-  return parts.filter(Boolean).join(', ');
+/** How many lines to correct, how many pupils to enrol, how many already there. */
+function whatIsInIt({ errors, valid, known }: BulkImportResponse, t: Texts): string[] {
+  return [
+    errors.length > 0 ? t('toCorrect', { count: errors.length }) : '',
+    valid > 0 ? t('toEnrol', { count: valid }) : '',
+    known > 0 ? t('known', { count: known }) : '',
+  ].filter(Boolean);
 }
 
-function adviceOn(report: BulkImportResponse, isDone: boolean, terms: SchoolTerms): string {
-  if (isDone) return 'Les remarques ci-dessous disent ce qui reste à faire.';
-  if (report.errors.length > 0) {
-    return 'Rien n’est enregistré tant qu’il reste une erreur. Corrigez ces lignes dans votre fichier, puis choisissez-le de nouveau.';
-  }
-  return report.valid > 0
-    ? 'Rien n’est encore enregistré. Vérifiez les remarques, puis importez.'
-    : `Tous ces ${terms.students.toLowerCase()} sont déjà inscrits : il n’y a rien à importer.`;
+function adviceOn({ errors, valid }: BulkImportResponse, t: Texts): string {
+  if (errors.length > 0) return t('correctFirst');
+  return valid > 0 ? t('checkFirst') : t('allKnown');
 }
 
 /** Lines to correct first, then those with a remark, then the others, as they come in the file. */
@@ -79,24 +71,24 @@ const rankOf = ({ verdict, messages }: ImportedRow) =>
   verdict === 'error' ? 0 : messages.length > 0 ? 1 : 2;
 
 function Verdicts({ rows }: { rows: ImportedRow[] }) {
+  const t = useSchoolTexts('students.import');
+  const tFields = useSchoolTexts('fields');
   const sorted = [...rows].sort((a, b) => rankOf(a) - rankOf(b) || a.row - b.row);
   return (
-    <div className="max-h-96 overflow-auto rounded border" tabIndex={0} role="group">
-      <table className="min-w-full text-sm" aria-label="Résultat par ligne">
+    <div
+      className="relative max-h-96 overflow-auto rounded border"
+      tabIndex={0}
+      role="group"
+      aria-label={t('perLine')}
+    >
+      <table className="min-w-full text-sm" aria-label={t('perLine')}>
         <thead className="sticky top-0 bg-muted">
           <tr>
-            <th scope="col" className={HEAD}>
-              Ligne
-            </th>
-            <th scope="col" className={HEAD}>
-              Nom
-            </th>
-            <th scope="col" className={HEAD}>
-              Résultat
-            </th>
-            <th scope="col" className={HEAD}>
-              Remarques
-            </th>
+            {[t('line'), tFields('name'), t('result'), t('remarks')].map((column) => (
+              <th key={column} scope="col" className={HEAD}>
+                {column}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -110,9 +102,13 @@ function Verdicts({ rows }: { rows: ImportedRow[] }) {
                   line.verdict === 'error' && 'font-medium text-destructive',
                 )}
               >
-                {VERDICTS[line.verdict]}
+                {t(`verdicts.${line.verdict}`)}
               </td>
-              <td className="px-3 py-2">{line.messages.join(' ; ')}</td>
+              <td className="space-y-1 px-3 py-2">
+                {line.messages.map((message) => (
+                  <p key={message}>{message}</p>
+                ))}
+              </td>
             </tr>
           ))}
         </tbody>

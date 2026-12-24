@@ -1,6 +1,7 @@
 'use client';
 
 import { matchesSearch } from '@ecole-saas/shared';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { openFirst } from '@/components/accounts/open-first';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { listParentAccounts, type ParentAccount } from '@/lib/api/parents';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { ParentCard } from './parent-card';
 import { ParentDialogs, type ParentQuestion } from './parent-dialogs';
@@ -22,6 +24,8 @@ function searchParents(parents: ParentAccount[], typed: string): ParentAccount[]
 }
 
 export default function ParentsPage() {
+  const t = useSchoolTexts('parents');
+  const tCommon = useTranslations('common');
   const role = useAuthStore((s) => s.user?.role);
   const canManage = role === 'SCHOOL_ADMIN' || role === 'SUPER_ADMIN';
   const { data, isLoading, isError, refetch } = useResource(
@@ -33,39 +37,39 @@ export default function ParentsPage() {
 
   const parents = openFirst(data?.items ?? []);
   const found = searchParents(parents, typed);
-  const add = { label: 'Ajouter un parent', onClick: () => setQuestion({ kind: 'create' }) };
+  const add = { label: t('add'), onClick: () => setQuestion({ kind: 'create' }) };
 
   return (
     <>
       <ResourceListPage
-        title="Parents"
-        description="Comptes parents de votre établissement."
+        title={t('title')}
+        description={t('intro')}
         action={canManage && <Button onClick={add.onClick}>{add.label}</Button>}
         isLoading={isLoading}
         isError={isError}
         isEmpty={parents.length === 0}
         onRetry={refetch}
-        errorMessage="Impossible de charger les parents."
-        emptyTitle="Aucun parent"
-        emptyDescription="Créez un compte parent pour relier des élèves à leurs responsables."
+        errorMessage={t('notLoaded')}
+        emptyTitle={t('none')}
+        emptyDescription={t('noneText')}
         emptyAction={canManage ? add : undefined}
         skeletonCols={3}
       >
         <div className="space-y-4">
           <Input
             type="search"
-            placeholder="Nom, e-mail ou téléphone"
-            aria-label="Rechercher un parent"
+            placeholder={t('searchBy')}
+            aria-label={t('search')}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             className="max-w-sm"
           />
           {found.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Aucun parent ne correspond à « {typed} ».
+              {t('noneNamed', { text: typed })} {tCommon('checkSpelling')}
             </p>
           ) : (
-            <ul aria-label="Parents" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul aria-label={t('title')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {found.map((parent) => (
                 <ParentCard
                   key={parent.id}

@@ -110,7 +110,7 @@ describe('Changing the file of a pupil', () => {
       [/Nationalité/, 'TN'],
       [/Langue maternelle/, 'ar'],
       [/^Classe/, 'c1'],
-      [/Date d’inscription/, '2025-09-01'],
+      [/Date d'inscription/, '2025-09-01'],
       [/Situation/, 'ACTIVE'],
       [/Scolarité antérieure/, 'Jardin des Oliviers'],
       [/E-mail de contact/, 'mere@famille.test'],
@@ -128,7 +128,7 @@ describe('Changing the file of a pupil', () => {
     const sent = school();
     const user = await openForm();
 
-    await user.selectOptions(screen.getByLabelText(/^Classe/), 'Non assigné');
+    await user.selectOptions(screen.getByLabelText(/^Classe/), 'Sans classe');
     await save(user);
 
     await waitFor(() => expect(changesSent(sent)).toEqual([{ classId: null }]));
@@ -168,7 +168,10 @@ describe('Changing the file of a pupil', () => {
     await user.clear(screen.getByLabelText(/E-mail de contact/));
     await save(user);
 
-    expect(await screen.findByText('Prénom requis')).toBeInTheDocument();
+    await screen.findAllByRole('alert');
+    expect(screen.getByLabelText(/Prénom/)).toHaveAccessibleDescription(
+      'Ce champ est obligatoire.',
+    );
     expect(screen.getByLabelText(/Prénom/)).toHaveFocus();
     expect(screen.getByLabelText(/E-mail de contact/)).toBeInvalid();
     expect(changesSent(sent)).toEqual([]);
@@ -278,6 +281,7 @@ describe('Archiving a pupil', () => {
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/students'));
     expect(sent.some((r) => r.method === 'DELETE')).toBe(true);
+    expect(toasts()).toEqual(['1 élève archivé.']);
   });
 
   it('says why it was refused', async () => {
@@ -355,5 +359,6 @@ describe('Reading the file of a pupil', () => {
 
     expect(await screen.findByText('Élève introuvable.')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Élèves' })).toHaveAttribute('href', '/students');
   });
 });

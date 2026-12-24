@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { updateStudent, uploadStudentPhoto, type StudentFile } from '@/lib/api/s
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 interface Props {
   student: StudentFile;
@@ -21,7 +21,8 @@ interface Props {
 
 /** The pupil is enrolled: what is left to send, and where to go next. */
 export function StudentCreated({ student, photo, onNext }: Props) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const { mutate: sendPhoto, ...upload } = useSendPhoto(student.id);
   useEffect(() => {
@@ -31,10 +32,13 @@ export function StudentCreated({ student, photo, onNext }: Props) {
   return (
     <div className="space-y-4 rounded-lg border bg-card p-6">
       <div role="status">
-        <h2 className="text-lg font-semibold">{terms.student} inscrit</h2>
+        <h2 className="text-lg font-semibold">{t('enrolled')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {student.firstName} {student.lastName} rejoint {student.classroom}.
-          {upload.isPending && ' Envoi de la photo…'}
+          {t('joins', {
+            name: `${student.firstName} ${student.lastName}`,
+            class: student.classroom,
+          })}
+          {upload.isPending && ` ${t('sendingPhoto')}`}
         </p>
       </div>
 
@@ -43,22 +47,22 @@ export function StudentCreated({ student, photo, onNext }: Props) {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
-          <p>La photo n’a pas été enregistrée. {errorText(upload.error)}</p>
+          <p>{t('photoNotSaved', { reason: errorText(upload.error) })}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => sendPhoto(photo)}>
-            Réessayer
+            {tCommon('retry')}
           </Button>
         </div>
       )}
 
       <div className="flex flex-wrap gap-3">
         <Button asChild size="sm">
-          <Link href={`/students/${student.id}` as Route}>Voir la fiche</Link>
+          <Link href={`/students/${student.id}`}>{t('openFile')}</Link>
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={onNext}>
-          Inscrire un autre {terms.student.toLowerCase()}
+          {t('enrolAnother')}
         </Button>
         <Button asChild variant="outline" size="sm">
-          <Link href={'/students' as Route}>Retour à la liste</Link>
+          <Link href="/students">{t('backToList')}</Link>
         </Button>
       </div>
     </div>

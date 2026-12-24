@@ -1,9 +1,10 @@
+import { countryName, languageName } from '@ecole-saas/shared';
+import { useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import { countryName, languageName } from '@ecole-saas/shared';
 import type { StudentFile } from '@/lib/api/students';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
-import { formatDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 /** One line of the file. Nothing at all when the reader may not know that there is one. */
 function Field({ label, value }: { label: string; value: ReactNode }) {
@@ -29,37 +30,43 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 /** The file of a pupil, as much of it as the reader is given. */
 export function StudentFilePanels({ student }: { student: StudentFile }) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const locale = useLocale();
+  const { day } = useFormats();
   return (
     <div className="space-y-6">
-      <Card title="Identité">
-        <Field label="Date de naissance" value={formatDay(student.dateOfBirth)} />
-        <Field label="Sexe" value={student.sex === 'M' ? 'Masculin' : 'Féminin'} />
+      <Card title={t('sections.identity')}>
+        <Field label={t('birthDate')} value={day(student.dateOfBirth)} />
+        <Field label={t('sex')} value={t(`sexes.${student.sex}`)} />
         <Field
-          label="Nationalité"
-          value={student.nationality && countryName(student.nationality)}
+          label={t('nationality')}
+          value={student.nationality && countryName(student.nationality, locale)}
         />
         <Field
-          label="Langue maternelle"
-          value={student.motherTongue && languageName(student.motherTongue)}
+          label={t('motherTongue')}
+          value={student.motherTongue && languageName(student.motherTongue, locale)}
         />
       </Card>
-      <Card title="Scolarité">
-        <Field label={terms.class} value={student.classroom} />
-        <Field label="Date d’inscription" value={formatDay(student.enrollmentDate)} />
-        <Field label="Scolarité antérieure" value={student.previousSchooling} />
+      <Card title={t('sections.schooling')}>
+        <Field label={tFields('class')} value={student.classroom} />
+        <Field label={t('enrolmentDate')} value={day(student.enrollmentDate)} />
+        <Field label={t('previousSchooling')} value={student.previousSchooling} />
       </Card>
-      <Card title="Famille et contact">
-        <Field label="E-mail de contact" value={student.parentEmail} />
-        <Field label="Frères et sœurs" value={student.siblingsCount} />
-        <Field label="Adresse" value={student.addressLine} />
-        <Field label="Ville" value={student.city} />
-        <Field label="Code postal" value={student.postalCode} />
-        <Field label="Pays" value={student.country && countryName(student.country)} />
+      <Card title={t('sections.family')}>
+        <Field label={t('contactEmail')} value={student.parentEmail} />
+        <Field label={t('siblings')} value={student.siblingsCount} />
+        <Field label={t('address')} value={student.addressLine} />
+        <Field label={t('city')} value={student.city} />
+        <Field label={t('postcode')} value={student.postalCode} />
+        <Field
+          label={t('country')}
+          value={student.country && countryName(student.country, locale)}
+        />
       </Card>
       {student.medicalNotes && (
         <section className="rounded-lg border-2 border-ambre-300 bg-accent p-6 text-accent-foreground">
-          <h2 className="mb-2 text-lg font-semibold">Notes médicales</h2>
+          <h2 className="mb-2 text-lg font-semibold">{t('medicalNotes')}</h2>
           <p className="whitespace-pre-wrap text-sm">{student.medicalNotes}</p>
         </section>
       )}

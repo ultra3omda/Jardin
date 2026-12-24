@@ -20,6 +20,7 @@ import landing from './landing.json';
 import marks from './marks.json';
 import observations from './observations.json';
 import onboarding from './onboarding.json';
+import parents from './parents.json';
 import promotion from './promotion.json';
 import reportCards from './reportCards.json';
 import rollCall from './rollCall.json';
@@ -27,6 +28,7 @@ import schedule from './schedule.json';
 import security from './security.json';
 import students from './students.json';
 import subjects from './subjects.json';
+import teachers from './teachers.json';
 import terms from './terms.json';
 import transport from './transport.json';
 
@@ -53,6 +55,7 @@ const messages = {
   marks,
   observations,
   onboarding,
+  parents,
   promotion,
   reportCards,
   rollCall,
@@ -60,6 +63,7 @@ const messages = {
   security,
   students,
   subjects,
+  teachers,
   terms,
   transport,
 };

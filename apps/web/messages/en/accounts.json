@@ -1,3 +1,18 @@
 {
-  "closed": "Account deactivated"
+  "closed": "Account deactivated",
+  "active": "Active",
+  "createdOn": "Created on",
+  "close": "Deactivate",
+  "reopen": "Reactivate",
+  "closeQuestion": "Deactivate {name}'s account?",
+  "closeText": {
+    "teachers": "This person will no longer be able to sign in. Their lessons stay in the timetable, marked “{mark}”. You can reactivate the account.",
+    "parents": "This person will no longer be able to sign in or follow their children. The links with them are kept, and you can reactivate the account.",
+    "staff": "This person will no longer be able to sign in. You can reactivate the account."
+  },
+  "nowClosed": "{name}'s account is deactivated.",
+  "nowOpen": "{name} can sign in again.",
+  "password": "Temporary password",
+  "passwordFor": "Pass it on to {name}. It will not be shown again.",
+  "passwordNoted": "I have noted the password"
 }

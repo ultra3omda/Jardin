@@ -1,15 +1,16 @@
 'use client';
 
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useController } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
 import { ClassOptions } from '@/components/students/class-options';
 import { Link } from '@/i18n/routing';
 import { useClasses } from '@/lib/api/classes';
+import type { TextsOf } from '@/lib/i18n/texts-of';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { classesToJoin } from '@/lib/school/class-years';
 import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
-import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
 
 import { SELECT } from './student-fields';
 
@@ -27,7 +28,9 @@ interface Props {
 
 /** The class of a pupil. Whoever is in a class whose year is over still sees it, to leave it. */
 export function ClassField({ present, hasLeft = false }: Props) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
   const currentYear = useCurrentSchoolYear();
   const { data: classes } = useClasses();
   const { field, fieldState } = useController<{ classId: string }>({ name: 'classId' });
@@ -41,20 +44,20 @@ export function ClassField({ present, hasLeft = false }: Props) {
   return (
     <div>
       <FormField
-        label={terms.class}
+        label={tFields('class')}
         error={fieldState.error?.message}
-        hint={hasLeft ? leaverHint(terms) : moveHint(terms, present, next)}
+        hint={hasLeft ? t('noClassAnyMore') : moveHint(t, present, next)}
       >
         <select required={isEnrolment} disabled={hasLeft} className={SELECT} {...field}>
-          <option value="">{isEnrolment ? '— Choisir —' : 'Non assigné'}</option>
+          <option value="">{isEnrolment ? tCommon('choose') : t('withoutClass')}</option>
           {present && !isPresentListed && <option value={present.id}>{present.name}</option>}
           <ClassOptions classes={offered} />
         </select>
       </FormField>
       {classes?.length === 0 && (
         <p className="mt-1 text-xs text-muted-foreground">
-          <Link href={'/classes' as Route} className="text-primary underline">
-            Créer la première {terms.class.toLowerCase()}
+          <Link href="/classes" className="text-primary underline">
+            {t('firstClass')}
           </Link>
         </p>
       )}
@@ -62,20 +65,13 @@ export function ClassField({ present, hasLeft = false }: Props) {
   );
 }
 
+/** Which class the pupil leaves, and for which one, before it is saved. */
 function moveHint(
-  { student, class: className }: SchoolTerms,
+  t: TextsOf<'students'>,
   present: PresentClass | null | undefined,
   next: PresentClass | undefined,
 ): string | undefined {
   if (!present || present.id === next?.id) return undefined;
-  const leaves = `À l’enregistrement, l’${student.toLowerCase()} quitte ${present.name}`;
-  return next
-    ? `${leaves} pour ${next.name}.`
-    : `${leaves} et n’a plus de ${className.toLowerCase()}.`;
-}
-
-function leaverHint({ isKindergarten }: SchoolTerms): string {
-  return isKindergarten
-    ? 'Un enfant parti n’a plus de groupe.'
-    : 'Un ancien élève n’a plus de classe.';
+  const from = present.name;
+  return next ? t('leavesFor', { from, to: next.name }) : t('leaves', { from });
 }

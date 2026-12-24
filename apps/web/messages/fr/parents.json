@@ -1,0 +1,23 @@
+{
+  "title": "Parents",
+  "intro": "Comptes parents de votre établissement.",
+  "add": "Ajouter un parent",
+  "notLoaded": "Impossible de charger les parents.",
+  "none": "Aucun parent",
+  "noneText": "{schoolType, select, kindergarten {Créez un compte parent pour relier des enfants à leurs responsables.} other {Créez un compte parent pour relier des élèves à leurs responsables.}}",
+  "search": "Rechercher un parent",
+  "searchBy": "Nom, e-mail ou téléphone",
+  "noneNamed": "Aucun parent ne correspond à « {text} ».",
+  "registeredOn": "Inscrit le {day}",
+  "manageChildren": "Gérer les enfants",
+  "edit": "Modifier {name}",
+  "childrenOf": "Enfants de {name}",
+  "childrenText": "{schoolType, select, kindergarten {Ce parent voit la fiche, le journal et les absences des enfants liés.} other {Ce parent voit la fiche, les notes et les absences des enfants liés.}}",
+  "childrenNotLoaded": "Impossible de charger les enfants.",
+  "noChild": "Aucun enfant lié pour le moment.",
+  "unlinkText": "{schoolType, select, kindergarten {{parent} n'aura plus accès à sa fiche, à son journal ni à ses absences. Vous pourrez lier cet enfant de nouveau.} other {{parent} n'aura plus accès à sa fiche, à ses notes ni à ses absences. Vous pourrez lier cet enfant de nouveau.}}",
+  "unlinked": "Le lien avec {name} est retiré.",
+  "childToLink": "Enfant à lier",
+  "relationToChild": "Lien avec l'enfant",
+  "linkChild": "Lier cet enfant"
+}

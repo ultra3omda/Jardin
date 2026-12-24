@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ClosedAccountBadge } from '@/components/accounts/closed-account-badge';
+import { WriteButton } from '@/components/messages/write-button';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -16,6 +17,8 @@ import type { StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
 interface Props {
@@ -26,6 +29,10 @@ interface Props {
 
 /** The linked parents, and how to change who they are to the school. */
 export function StudentParents({ student, links, canWrite }: Props) {
+  const t = useSchoolTexts('students');
+  const tCommon = useTranslations('common');
+  // Families never write to each other: the messages would refuse it.
+  const isOfTheSchool = useAuthStore((s) => s.user?.role !== 'PARENT');
   const [leaving, setLeaving] = useState<ParentRelation | null>(null);
   const unlink = useLinkAction(deleteParentRelation, () => setLeaving(null));
   const makePrincipal = useLinkAction((token, id) =>
@@ -34,53 +41,54 @@ export function StudentParents({ student, links, canWrite }: Props) {
   const hasPrincipal = links.some((link) => link.isPrimaryContact && isOpen(link));
 
   if (links.length === 0) {
-    return <p className="text-sm text-muted-foreground">Aucun parent lié pour le moment.</p>;
+    return <p className="text-sm text-muted-foreground">{t('noParent')}</p>;
   }
   return (
     <>
       {canWrite && !hasPrincipal && (
-        <p className="text-sm text-muted-foreground">
-          Aucun contact principal ne peut lire les messages de l’école.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('noMainContact')}</p>
       )}
       <ul className="divide-y">
         {links.map((link) => (
           <li key={link.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <LinkedParent link={link} />
-            {canWrite && (
-              <div className="flex gap-1">
-                {!hasPrincipal && isOpen(link) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Définir ${nameOf(link)} comme contact principal`}
-                    disabled={makePrincipal.isPending}
-                    onClick={() => makePrincipal.mutate(link.id)}
-                  >
-                    Contact principal
-                  </Button>
-                )}
+            <div className="flex flex-wrap gap-1">
+              {isOfTheSchool && isOpen(link) && (
+                <WriteButton to={link.parentUserId} name={nameOf(link)} variant="ghost" />
+              )}
+              {canWrite && !hasPrincipal && isOpen(link) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('makeMainContact', { name: nameOf(link) })}
+                  disabled={makePrincipal.isPending}
+                  onClick={() => makePrincipal.mutate(link.id)}
+                >
+                  {t('mainContact')}
+                </Button>
+              )}
+              {canWrite && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="text-destructive"
-                  aria-label={`Délier ${nameOf(link)}`}
+                  aria-label={tCommon('labelled', { label: t('unlink'), value: nameOf(link) })}
                   onClick={() => setLeaving(link)}
                 >
-                  Délier
+                  {t('unlink')}
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </li>
         ))}
       </ul>
       <ConfirmDialog
         open={leaving !== null}
-        title={`Délier ${leaving ? nameOf(leaving) : ''} ?`}
-        description={`Ce parent n'aura plus accès à la fiche, aux notes ni aux absences de ${student.firstName}. Vous pourrez le lier de nouveau.`}
-        confirmLabel="Délier"
+        title={t('unlinkQuestion', { name: leaving ? nameOf(leaving) : '' })}
+        description={t('unlinkText', { name: student.firstName })}
+        confirmLabel={t('unlink')}
         destructive
         loading={unlink.isPending}
         onConfirm={() => leaving && unlink.mutate(leaving.id)}
@@ -91,7 +99,8 @@ export function StudentParents({ student, links, canWrite }: Props) {
 }
 
 function LinkedParent({ link }: { link: ParentRelation }) {
-  const tRelation = useTranslations('students.relations');
+  const t = useTranslations('students');
+  const { list } = useFormats();
   return (
     <div className="flex items-center gap-3">
       <span
@@ -106,11 +115,11 @@ function LinkedParent({ link }: { link: ParentRelation }) {
           {!isOpen(link) ? (
             <ClosedAccountBadge />
           ) : (
-            link.isPrimaryContact && <Badge>Contact principal</Badge>
+            link.isPrimaryContact && <Badge>{t('mainContact')}</Badge>
           )}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {[tRelation(link.relationType), link.parent?.email].filter(Boolean).join(', ')}
+          {list([t(`relations.${link.relationType}`), link.parent?.email ?? ''].filter(Boolean))}
         </p>
       </div>
     </div>

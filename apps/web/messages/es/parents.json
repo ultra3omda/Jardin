@@ -1,0 +1,23 @@
+{
+  "title": "Familias",
+  "intro": "Cuentas de las familias de tu centro.",
+  "add": "Añadir un familiar",
+  "notLoaded": "No se han podido cargar las familias.",
+  "none": "No hay familias",
+  "noneText": "{schoolType, select, kindergarten {Crea una cuenta de familiar para vincular a los niños con sus responsables.} other {Crea una cuenta de familiar para vincular a los alumnos con sus responsables.}}",
+  "search": "Buscar un familiar",
+  "searchBy": "Nombre, correo o teléfono",
+  "noneNamed": "Ningún familiar coincide con «{text}».",
+  "registeredOn": "Alta: {day}",
+  "manageChildren": "Gestionar los hijos",
+  "edit": "Editar a {name}",
+  "childrenOf": "Hijos de {name}",
+  "childrenText": "{schoolType, select, kindergarten {Este familiar ve la ficha, el diario y las ausencias de los hijos vinculados.} other {Este familiar ve la ficha, las notas y las ausencias de los hijos vinculados.}}",
+  "childrenNotLoaded": "No se han podido cargar los hijos.",
+  "noChild": "Todavía no hay hijos vinculados.",
+  "unlinkText": "{schoolType, select, kindergarten {{parent} ya no tendrá acceso a su ficha, su diario ni sus ausencias. Podrás volver a vincular a este niño.} other {{parent} ya no tendrá acceso a su ficha, sus notas ni sus ausencias. Podrás volver a vincular a este niño.}}",
+  "unlinked": "Se ha quitado el vínculo con {name}.",
+  "childToLink": "Niño que quieres vincular",
+  "relationToChild": "Parentesco con el niño",
+  "linkChild": "Vincular a este niño"
+}

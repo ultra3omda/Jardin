@@ -1,35 +1,39 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Route } from 'next';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { StudentAvatar } from '@/components/students/student-avatar';
+import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
-import { Link, useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/routing';
 import { ApiError } from '@/lib/api/http';
 import { deleteStudent, getStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
-import { useSchoolTerms, type SchoolTerms } from '@/lib/school/use-school-terms';
-import { formatEventDay } from '@/lib/ui/format-day';
+import { useFormats } from '@/lib/i18n/use-formats';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
 import { EditStudentForm } from './edit-student-form';
 import { ParentsSection } from './parents-section';
 import { StudentFilePanels } from './student-file';
 
+const LIST = '/students';
 const PORTRAIT_SIDE = 64;
 const NOT_FOUND = 404;
 
 /** V2 — Module Élèves : la fiche d'un élève, et ce que la direction peut y changer. */
 export function StudentDetail({ id }: { id: string }) {
-  const terms = useSchoolTerms();
+  const t = useSchoolTexts('students');
+  const tFields = useSchoolTexts('fields');
+  const tCommon = useTranslations('common');
   const isDirection = useAuthStore((s) => s.user?.role === 'SCHOOL_ADMIN');
   const [isEditing, setIsEditing] = useState(false);
   const {
@@ -40,11 +44,15 @@ export function StudentDetail({ id }: { id: string }) {
   } = useResource(['student', id], (token) => getStudent(token, id));
 
   if (isLoading) return <TableSkeleton rows={6} cols={2} />;
+  const toList = <BackLink href={LIST} label={tFields('students')} />;
   if (!student) {
     return error instanceof ApiError && error.status === NOT_FOUND ? (
-      <p className="text-sm text-muted-foreground">{terms.student} introuvable.</p>
+      <div className="space-y-4">
+        {toList}
+        <p className="text-sm text-muted-foreground">{t('unknown')}</p>
+      </div>
     ) : (
-      <ErrorRetry message="Impossible de charger la fiche." onRetry={refetch} />
+      <ErrorRetry message={t('fileNotLoaded')} onRetry={refetch} />
     );
   }
 
@@ -53,33 +61,34 @@ export function StudentDetail({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <Link
-            href={'/students' as Route}
-            className="text-sm text-muted-foreground hover:underline"
-          >
-            ← {terms.students}
-          </Link>
+          {toList}
           <div className="flex items-center gap-4">
             <StudentAvatar student={student} size={PORTRAIT_SIDE} />
             <div>
               <h1 className="text-2xl font-bold tracking-tight">
                 {student.firstName} {student.lastName}
               </h1>
-              <p className="text-sm text-muted-foreground">{placeOf(student, terms)}</p>
+              <Place student={student} />
             </div>
           </div>
         </div>
         {canChange && (
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-              Modifier
+              {tCommon('edit')}
             </Button>
             <ArchiveButton student={student} />
           </div>
         )}
       </header>
 
-      {student.archivedAt && <ArchivedNotice student={student} canRestore={isDirection} />}
+      {student.archivedAt && (
+        <ArchivedNotice
+          studentId={student.id}
+          archivedAt={student.archivedAt}
+          canRestore={isDirection}
+        />
+      )}
       {isEditing ? (
         <EditStudentForm student={student} onClose={() => setIsEditing(false)} />
       ) : (
@@ -92,29 +101,37 @@ export function StudentDetail({ id }: { id: string }) {
   );
 }
 
-function placeOf({ status, classroom }: StudentFile, terms: SchoolTerms): string {
-  if (status === 'ALUMNI') return terms.isKindergarten ? 'Enfant parti' : 'Ancien élève';
-  return classroom ? `${terms.class} ${classroom}` : `Sans ${terms.class.toLowerCase()}`;
+/** Where the pupil is in the school today. */
+function Place({ student: { status, classroom } }: { student: StudentFile }) {
+  const t = useSchoolTexts('students');
+  const ofToday = classroom ? t('inClass', { name: classroom }) : t('withoutClass');
+  return (
+    <p className="text-sm text-muted-foreground">{status === 'ALUMNI' ? t('former') : ofToday}</p>
+  );
 }
 
 function ArchiveButton({ student }: { student: StudentFile }) {
+  const t = useSchoolTexts('students');
   const router = useRouter();
-  const terms = useSchoolTerms();
+  const toast = useToast();
   const [isAsking, setIsAsking] = useState(false);
   const archive = useFileAction(deleteStudent, {
-    onSuccess: () => router.push('/students' as Route),
+    onSuccess: () => {
+      toast.success(t('archived', { count: 1 }));
+      router.push(LIST);
+    },
     onSettled: () => setIsAsking(false),
   });
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setIsAsking(true)}>
-        Archiver
+        {t('archive')}
       </Button>
       <ConfirmDialog
         open={isAsking}
-        title={`Archiver ${student.firstName} ${student.lastName} ?`}
-        description={`La fiche quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
-        confirmLabel="Archiver"
+        title={t('archiveOneQuestion', { name: `${student.firstName} ${student.lastName}` })}
+        description={t('archiveOneText', { filter: t('statuses.ARCHIVED') })}
+        confirmLabel={t('archive')}
         destructive
         loading={archive.isPending}
         onConfirm={() => archive.mutate(student.id)}
@@ -124,24 +141,31 @@ function ArchiveButton({ student }: { student: StudentFile }) {
   );
 }
 
-function ArchivedNotice({ student, canRestore }: { student: StudentFile; canRestore: boolean }) {
-  const timeZone = useAuthStore((s) => s.tenant?.timezone);
+interface ArchivedNoticeProps {
+  studentId: string;
+  archivedAt: string;
+  canRestore: boolean;
+}
+
+function ArchivedNotice({ studentId, archivedAt, canRestore }: ArchivedNoticeProps) {
+  const t = useSchoolTexts('students');
+  const { dayOf } = useFormats();
   const queryClient = useQueryClient();
   const restore = useFileAction(restoreStudent, {
-    onSuccess: (restored) => queryClient.setQueryData(['student', student.id], restored),
+    onSuccess: (restored) => queryClient.setQueryData(['student', studentId], restored),
   });
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ambre-300 bg-accent px-4 py-3 text-sm text-accent-foreground">
-      <p>Fiche archivée le {formatEventDay(student.archivedAt!, timeZone)}.</p>
+      <p>{t('archivedNotice', { day: dayOf(archivedAt) })}</p>
       {canRestore && (
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={restore.isPending}
-          onClick={() => restore.mutate(student.id)}
+          onClick={() => restore.mutate(studentId)}
         >
-          Restaurer
+          {t('restore')}
         </Button>
       )}
     </div>

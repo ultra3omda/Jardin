@@ -66,7 +66,7 @@ async function fillIn(user: ReturnType<typeof userEvent.setup>) {
 }
 
 const enrol = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole('button', { name: 'Inscrire l’élève' }));
+  user.click(screen.getByRole('button', { name: "Inscrire l'élève" }));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T10:00:00Z') });
@@ -113,15 +113,16 @@ describe('Enrolling a pupil', () => {
 
     await enrol(user);
 
-    for (const message of [
-      'Prénom requis',
-      'Nom requis',
-      'Date de naissance requise',
-      'Sexe requis',
-      'Choisissez une classe',
-      'Choisissez un parent',
-    ]) {
-      expect(await screen.findByText(message)).toBeInTheDocument();
+    await screen.findAllByRole('alert');
+    for (const [label, message] of [
+      [/Prénom/, 'Ce champ est obligatoire.'],
+      [/^Nom/, 'Ce champ est obligatoire.'],
+      [/Date de naissance/, 'Choisissez une date.'],
+      [/Sexe/, 'Faites un choix dans la liste.'],
+      [/^Classe/, 'Ce champ est obligatoire.'],
+      [/Parent ou tuteur/, 'Ce champ est obligatoire.'],
+    ] as const) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message);
     }
     expect(screen.getByLabelText(/Prénom/)).toHaveFocus();
     expect(written(sent)).toEqual([]);
@@ -215,7 +216,7 @@ describe('The photo chosen while enrolling', () => {
     await fillIn(user);
     await enrol(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/photo n’a pas été enregistrée/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/photo n'a pas été enregistrée/);
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
 
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ photoUrl: PHOTO }));

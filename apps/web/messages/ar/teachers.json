@@ -1,0 +1,13 @@
+{
+  "intro": "{schoolType, select, kindergarten {حسابات المنشّطين في مؤسستك.} other {حسابات المعلّمين في مؤسستك.}}",
+  "add": "{schoolType, select, kindergarten {إضافة منشّط} other {إضافة معلّم}}",
+  "notLoaded": "{schoolType, select, kindergarten {تعذّر تحميل المنشّطين.} other {تعذّر تحميل المعلّمين.}}",
+  "none": "{schoolType, select, kindergarten {لا يوجد منشّطون} other {لا يوجد معلّمون}}",
+  "noneText": "{schoolType, select, kindergarten {ابدأ بإضافة منشّط إلى مؤسستك.} other {ابدأ بإضافة معلّم إلى مؤسستك.}}",
+  "list": "{schoolType, select, kindergarten {قائمة المنشّطين} other {قائمة المعلّمين}}",
+  "edit": "{schoolType, select, kindergarten {تعديل بيانات المنشّط} other {تعديل بيانات المعلّم}}",
+  "subjectsOf": "مواد {name}",
+  "subjectsText": "حدّد المواد التي يمكن لهذا الشخص تدريسها.",
+  "noSubject": "لا توجد مواد في المؤسسة بعد.",
+  "subjectsSaved": "تم حفظ المواد."
+}

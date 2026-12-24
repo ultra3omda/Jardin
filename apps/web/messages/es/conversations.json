@@ -1,3 +1,4 @@
 {
-  "count": "{count, plural, one {{count} conversación} other {{count} conversaciones}}"
+  "count": "{count, plural, one {{count} conversación} other {{count} conversaciones}}",
+  "write": "Escribir"
 }

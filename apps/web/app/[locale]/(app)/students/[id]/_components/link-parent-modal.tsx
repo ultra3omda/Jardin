@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
@@ -20,6 +21,7 @@ import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { SELECT } from '../../components/student-fields';
 
@@ -32,6 +34,9 @@ interface Props {
 
 /** Links an account of the school to the pupil, which gives it access to the file. */
 export function LinkParentModal({ student, links, onClose }: Props) {
+  const t = useSchoolTexts('students');
+  const tFields = useTranslations('fields');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const accounts = useResource(['parents', 'options'], listParents);
   const [parentUserId, setParentUserId] = useState('');
@@ -55,36 +60,29 @@ export function LinkParentModal({ student, links, onClose }: Props) {
   return (
     <Modal
       open
-      title="Lier un parent"
-      description={`Le compte choisi pourra lire la fiche, les notes et les absences de ${student.firstName}.`}
+      title={t('linkParent')}
+      description={t('linkText', { name: student.firstName })}
       onClose={onClose}
     >
       <form onSubmit={submit} className="space-y-4">
         {accounts.isError ? (
-          <ErrorRetry
-            message="Impossible de charger les comptes parents."
-            onRetry={accounts.refetch}
-          />
+          <ErrorRetry message={t('accountsNotLoaded')} onRetry={accounts.refetch} />
         ) : (
           <FormField
-            label="Compte parent"
+            label={t('parentAccount')}
             required
-            error={isMissing ? 'Choisissez un compte.' : undefined}
+            error={isMissing ? tFields('errors.choose') : undefined}
           >
             <ComboPicker
               options={options}
               value={parentUserId}
               onChange={setParentUserId}
-              placeholder="Rechercher par nom ou e-mail…"
-              emptyText={
-                accounts.isLoading
-                  ? 'Chargement…'
-                  : 'Aucun compte à lier. Créez-le dans la page Parents.'
-              }
+              placeholder={t('searchAccount')}
+              emptyText={accounts.isLoading ? tCommon('loading') : t('noAccountToLink')}
             />
           </FormField>
         )}
-        <FormField label={`Lien avec ${student.firstName}`}>
+        <FormField label={t('relationTo', { name: student.firstName })}>
           <select
             value={relationType}
             onChange={(e) => setRelationType(e.target.value as RelationType)}
@@ -99,7 +97,7 @@ export function LinkParentModal({ student, links, onClose }: Props) {
             checked={isPrimaryContact}
             onChange={(e) => setIsPrimaryContact(e.target.checked)}
           />
-          Contact principal
+          {t('mainContact')}
         </label>
         {link.error && (
           <p className="text-sm text-destructive" role="alert">
@@ -108,10 +106,10 @@ export function LinkParentModal({ student, links, onClose }: Props) {
         )}
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={link.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={link.isPending}>
-            {link.isPending ? 'Enregistrement…' : 'Lier ce parent'}
+            {link.isPending ? tCommon('saving') : t('linkThisParent')}
           </Button>
         </ModalActions>
       </form>

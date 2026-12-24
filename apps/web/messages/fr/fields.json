@@ -75,5 +75,9 @@
   "notes": "Notes",
   "type": "Type",
   "fromDay": "Du",
-  "toDay": "Au"
+  "toDay": "Au",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "email": "E-mail",
+  "phone": "Téléphone"
 }

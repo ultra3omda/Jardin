@@ -75,5 +75,9 @@
   "notes": "Notas",
   "type": "Tipo",
   "fromDay": "Del",
-  "toDay": "Al"
+  "toDay": "Al",
+  "firstName": "Nombre",
+  "lastName": "Apellidos",
+  "email": "Correo electrónico",
+  "phone": "Teléfono"
 }

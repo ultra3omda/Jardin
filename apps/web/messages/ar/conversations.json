@@ -1,3 +1,4 @@
 {
-  "count": "{count, plural, zero {لا توجد محادثات} one {محادثة واحدة} two {محادثتان} few {{count} محادثات} many {{count} محادثة} other {{count} محادثة}}"
+  "count": "{count, plural, zero {لا توجد محادثات} one {محادثة واحدة} two {محادثتان} few {{count} محادثات} many {{count} محادثة} other {{count} محادثة}}",
+  "write": "مراسلة"
 }

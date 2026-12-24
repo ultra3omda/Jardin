@@ -1,7 +1,7 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormProvider, useForm, useFormContext } from 'react-hook-form';
 
@@ -17,9 +17,10 @@ import {
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { useSchoolTerms } from '@/lib/school/use-school-terms';
+import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { editStudentSchema, type EditStudentFormValues } from '@/lib/validation/student.schemas';
+import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { ClassField } from '../components/class-field';
 import { PhotoUpload, type PhotoChoice } from '../components/photo-upload';
@@ -41,10 +42,13 @@ interface Props {
 
 /** Every field of a pupil's file. Only what was touched is sent. */
 export function EditStudentForm({ student, onClose }: Props) {
+  const t = useTranslations('students');
+  const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
   const [photo, setPhoto] = useState<PhotoChoice>();
+  const [schema] = useState(() => editStudentSchema({ hasContact: Boolean(student.parentEmail) }));
   const form = useForm<EditStudentFormValues>({
-    resolver: zodResolver(editStudentSchema({ hasContact: Boolean(student.parentEmail) })),
+    resolver: useSchemaResolver(schema),
     defaultValues: toFormValues(student),
   });
   const { dirtyFields, isDirty } = form.formState;
@@ -60,7 +64,7 @@ export function EditStudentForm({ student, onClose }: Props) {
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate className="space-y-6">
-        <FormCard title="Identité">
+        <FormCard title={t('sections.identity')}>
           <PhotoUpload
             current={student.photoUrl}
             initials={`${student.firstName[0] ?? ''}${student.lastName[0] ?? ''}`}
@@ -81,10 +85,10 @@ export function EditStudentForm({ student, onClose }: Props) {
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Annuler
+            {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+            {save.isPending ? tCommon('saving') : tCommon('save')}
           </Button>
         </div>
       </form>
@@ -95,22 +99,20 @@ export function EditStudentForm({ student, onClose }: Props) {
 // Each card registers its own fields: the first error that gets the focus is then the first on screen.
 
 function SchoolingCard({ student }: { student: StudentFile }) {
-  const { isKindergarten } = useSchoolTerms();
+  const t = useSchoolTexts('students');
   const { register, watch, formState } = useFormContext<EditStudentFormValues>();
   const present = student.classId ? { id: student.classId, name: student.classroom } : null;
   return (
-    <FormCard title="Scolarité">
+    <FormCard title={t('sections.schooling')}>
       <FieldGrid>
         <ClassField present={present} hasLeft={watch('status') === 'ALUMNI'} />
-        <FormField label="Situation">
+        <FormField label={t('situation')}>
           <select className={SELECT} {...register('status')}>
-            <option value="ACTIVE">Présent dans l’établissement</option>
-            <option value="ALUMNI">
-              {isKindergarten ? 'Parti' : 'Ancien élève, diplômé ou parti'}
-            </option>
+            <option value="ACTIVE">{t('situations.ACTIVE')}</option>
+            <option value="ALUMNI">{t('situations.ALUMNI')}</option>
           </select>
         </FormField>
-        <FormField label="Date d’inscription" error={formState.errors.enrollmentDate?.message}>
+        <FormField label={t('enrolmentDate')} error={formState.errors.enrollmentDate?.message}>
           <Input type="date" required {...register('enrollmentDate')} />
         </FormField>
       </FieldGrid>
@@ -120,13 +122,14 @@ function SchoolingCard({ student }: { student: StudentFile }) {
 }
 
 function ContactCard() {
+  const t = useTranslations('students');
   const { register, formState } = useFormContext<EditStudentFormValues>();
   return (
-    <FormCard title="Famille et contact">
+    <FormCard title={t('sections.family')}>
       <FormField
-        label="E-mail de contact"
+        label={t('contactEmail')}
         error={formState.errors.parentEmail?.message}
-        hint="Le compte parent qui utilise cette adresse est lié à la fiche et peut la lire. Pour retirer l’accès d’un parent, déliez-le dans « Parents et tuteurs »."
+        hint={t('contactHint', { section: t('sections.parents') })}
       >
         <Input type="email" {...register('parentEmail')} />
       </FormField>

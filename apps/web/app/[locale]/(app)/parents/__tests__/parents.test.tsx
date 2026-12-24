@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { anAccount, closed } from '@/components/accounts/__tests__/an-account';
+import { useRouter } from '@/lib/api/__tests__/fake-navigation';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -138,6 +139,20 @@ describe('The account of a parent', () => {
     expect(screen.getByText('provisoire-1')).toBeInTheDocument();
   });
 
+  it('leads to a conversation with its owner', async () => {
+    const sent = school(undefined, {
+      'POST /api/messaging/conversations': () => ({ id: 'c1' }),
+    });
+    const user = await openPage();
+
+    await user.click(cardOf('Karim').getByRole('button', { name: 'Écrire : Karim Gharbi' }));
+
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/messages/c1'));
+    expect(changesOf(sent)).toEqual([
+      ['POST', '/api/messaging/conversations', { recipientUserId: 'karim' }],
+    ]);
+  });
+
   it('is found by name, by address or by phone', async () => {
     school();
     const user = await openPage();
@@ -219,12 +234,12 @@ describe('The children of a parent', () => {
     const user = await openPage();
     const dialog = await openChildren(user);
 
-    await user.click(await dialog.findByRole('button', { name: 'Détacher Lina Gharbi' }));
-    const question = screen.getByRole('dialog', { name: /Détacher Lina/ });
-    expect(question).toHaveTextContent(/n’aura plus accès/);
+    await user.click(await dialog.findByRole('button', { name: 'Délier : Lina Gharbi' }));
+    const question = screen.getByRole('dialog', { name: /Délier Lina/ });
+    expect(question).toHaveTextContent(/n'aura plus accès/);
     expect(changesOf(sent)).toEqual([]);
 
-    await user.click(within(question).getByRole('button', { name: 'Détacher' }));
+    await user.click(within(question).getByRole('button', { name: 'Délier' }));
 
     expect(await dialog.findByText(/Aucun enfant/)).toBeInTheDocument();
     expect(changesOf(sent)).toEqual([['DELETE', '/api/parent-relations/link-lina', undefined]]);
@@ -238,10 +253,10 @@ describe('The children of a parent', () => {
     await user.click(await dialog.findByRole('combobox', { name: /Enfant/ }));
     await user.type(screen.getByRole('combobox', { name: 'Rechercher un élève' }), 'adam');
     await user.click(await screen.findByRole('option', { name: /Adam Gharbi/ }));
-    await user.selectOptions(dialog.getByLabelText('Lien avec l’enfant'), 'Père');
-    await user.click(dialog.getByRole('button', { name: 'Rattacher' }));
+    await user.selectOptions(dialog.getByLabelText("Lien avec l'enfant"), 'Père');
+    await user.click(dialog.getByRole('button', { name: 'Lier cet enfant' }));
 
-    expect(await dialog.findByRole('button', { name: 'Détacher Adam Gharbi' })).toBeInTheDocument();
+    expect(await dialog.findByRole('button', { name: 'Délier : Adam Gharbi' })).toBeInTheDocument();
     expect(changesOf(sent)).toEqual([
       [
         'POST',
@@ -261,7 +276,7 @@ describe('The children of a parent', () => {
     await user.click(await dialog.findByRole('combobox', { name: /Enfant/ }));
     await user.type(screen.getByRole('combobox', { name: 'Rechercher un élève' }), 'adam');
     await user.click(await screen.findByRole('option', { name: /Adam Gharbi/ }));
-    await user.click(dialog.getByRole('button', { name: 'Rattacher' }));
+    await user.click(dialog.getByRole('button', { name: 'Lier cet enfant' }));
 
     expect(await dialog.findByRole('alert')).toHaveTextContent(/déjà rattaché/);
   });

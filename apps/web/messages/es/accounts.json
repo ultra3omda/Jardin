@@ -1,3 +1,18 @@
 {
-  "closed": "Cuenta desactivada"
+  "closed": "Cuenta desactivada",
+  "active": "Activa",
+  "createdOn": "Creada el",
+  "close": "Desactivar",
+  "reopen": "Reactivar",
+  "closeQuestion": "¿Desactivar la cuenta de {name}?",
+  "closeText": {
+    "teachers": "Esta persona ya no podrá iniciar sesión. Sus clases siguen en el horario, con la indicación «{mark}». Podrás reactivar la cuenta.",
+    "parents": "Esta persona ya no podrá iniciar sesión ni seguir a sus hijos. Los vínculos con ellos se conservan, y podrás reactivar la cuenta.",
+    "staff": "Esta persona ya no podrá iniciar sesión. Podrás reactivar la cuenta."
+  },
+  "nowClosed": "La cuenta de {name} está desactivada.",
+  "nowOpen": "{name} ya puede volver a iniciar sesión.",
+  "password": "Contraseña provisional",
+  "passwordFor": "Entrégasela a {name}. No volverá a mostrarse.",
+  "passwordNoted": "He anotado la contraseña"
 }

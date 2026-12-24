@@ -1,29 +1,55 @@
-import { downloadCsv, toCsv, type CsvColumn } from '@/lib/ui/export-csv';
+'use client';
 
-type ModelLine = readonly string[];
+import {
+  STUDENT_IMPORT_FIELDS,
+  STUDENT_IMPORT_HEADINGS,
+  STUDENT_IMPORT_RELATIONS,
+  type StudentImportField,
+} from '@ecole-saas/shared';
+import { useLocale, useTranslations } from 'next-intl';
 
-/** Headings the import reads (apps/api/src/students/import/import-columns.ts), with two examples. */
-const MODEL: { heading: string; examples: ModelLine }[] = [
-  { heading: 'Prénom', examples: ['Lina', 'Adam'] },
-  { heading: 'Nom', examples: ['Exemple', 'Exemple'] },
-  { heading: 'Date de naissance', examples: ['15/09/2020', '08/03/2019'] },
-  { heading: 'Sexe', examples: ['F', 'M'] },
-  { heading: 'Classe', examples: ['CP-A', 'CE1-B'] },
-  { heading: 'Email parent', examples: ['parent1@exemple.tn', 'parent2@exemple.tn'] },
-  { heading: 'Lien parent', examples: ['Mère', 'Père'] },
-  { heading: 'Année scolaire', examples: ['', ''] },
-  { heading: 'Nationalité', examples: ['TN', 'TN'] },
-  { heading: 'Ville', examples: ['Tunis', 'Sousse'] },
-  { heading: 'Pays', examples: ['TN', 'TN'] },
-  { heading: 'Langue maternelle', examples: ['ar', 'ar'] },
-  { heading: 'Frères et sœurs', examples: ['0', '2'] },
-];
+import { downloadCsv, toCsv } from '@/lib/ui/export-csv';
 
-/** Hands over a file to fill in. */
-export function downloadImportModel(): void {
-  const columns: CsvColumn<number>[] = MODEL.map(({ heading, examples }) => ({
-    header: heading,
-    value: (line) => examples[line],
+type ModelLine = Partial<Record<StudentImportField, string>>;
+
+/** Hands over a file to fill in, with two examples: the import reads the headings of all languages. */
+export function useImportModel(): () => void {
+  const locale = useLocale();
+  const t = useTranslations('students.import');
+  const headings = STUDENT_IMPORT_HEADINGS[locale];
+  const relations = STUDENT_IMPORT_RELATIONS[locale];
+  const home = {
+    lastName: t('examples.lastName'),
+    city: t('examples.city'),
+    nationality: 'TN',
+    country: 'TN',
+    motherTongue: 'ar',
+  };
+  const examples: ModelLine[] = [
+    {
+      ...home,
+      firstName: t('examples.girl'),
+      dateOfBirth: '15/09/2020',
+      sex: 'F',
+      classroom: 'CP-A',
+      parentEmail: 'parent1@exemple.tn',
+      relationType: relations.MOTHER,
+      siblingsCount: '0',
+    },
+    {
+      ...home,
+      firstName: t('examples.boy'),
+      dateOfBirth: '08/03/2019',
+      sex: 'M',
+      classroom: 'CE1-B',
+      parentEmail: 'parent2@exemple.tn',
+      relationType: relations.FATHER,
+      siblingsCount: '2',
+    },
+  ];
+  const columns = STUDENT_IMPORT_FIELDS.map((field) => ({
+    header: headings[field],
+    value: (line: ModelLine) => line[field],
   }));
-  downloadCsv('modele-eleves.csv', toCsv([0, 1], columns));
+  return () => downloadCsv(`${t('modelName')}.csv`, toCsv(examples, columns));
 }

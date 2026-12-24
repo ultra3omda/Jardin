@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { FileButton } from '@/components/students/file-button';
@@ -18,23 +19,23 @@ interface Props {
 }
 
 const SIDE = 80;
-const UNREADABLE = 'Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.';
 
 /**
  * Chooses, replaces or removes the photo of a pupil. The photo is reduced on the spot, so what
  * is shown is what will be sent. Nothing leaves the browser before the form is saved.
  */
 export function PhotoUpload({ current, initials, value, onChange }: Props) {
-  const [error, setError] = useState<string | null>(null);
+  const t = useTranslations('students');
+  const [isUnreadable, setIsUnreadable] = useState(false);
   const chosen = usePreview(value);
   const shown = value === undefined ? current : chosen;
 
   async function choose(file: File) {
-    setError(null);
+    setIsUnreadable(false);
     try {
       onChange(await resizeImage(file));
     } catch {
-      setError(UNREADABLE);
+      setIsUnreadable(true);
     }
   }
 
@@ -60,7 +61,7 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <FileButton accept="image/jpeg,image/png,image/webp" onChoose={choose}>
-            {shown ? 'Changer la photo' : 'Choisir une photo'}
+            {shown ? t('changePhoto') : t('choosePhoto')}
           </FileButton>
           {shown && (
             <Button
@@ -69,14 +70,14 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
               size="sm"
               onClick={() => onChange(current ? null : undefined)}
             >
-              Retirer la photo
+              {t('removePhoto')}
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">JPEG, PNG ou WebP</p>
-        {error && (
+        <p className="text-xs text-muted-foreground">{t('photoFormats')}</p>
+        {isUnreadable && (
           <p className="text-sm text-destructive" role="alert">
-            {error}
+            {t('photoUnreadable')}
           </p>
         )}
       </div>

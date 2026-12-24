@@ -98,7 +98,7 @@ describe('The list of pupils', () => {
     const user = await openList();
 
     await user.click(screen.getByRole('checkbox', { name: 'Sélectionner Lina Ben Ali' }));
-    await user.click(screen.getByRole('button', { name: 'Exporter CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Exporter' }));
 
     await waitFor(() => expect(download).toHaveBeenCalledOnce());
     expect(sentTo(sent, 'POST')).toEqual([
@@ -118,7 +118,7 @@ describe('The list of pupils', () => {
     const user = await openList();
 
     await user.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
-    await user.click(screen.getByRole('button', { name: 'Exporter CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Exporter' }));
 
     await waitFor(() => expect(toasts()).toEqual(['Réservé à la direction.']));
   });
@@ -166,7 +166,7 @@ describe('The list of pupils', () => {
     await user.selectOptions(screen.getByLabelText('Afficher'), 'Élèves archivés');
     const archived = await screen.findByRole('row', { name: /Mansour Nour/ });
     expect(archived).toHaveTextContent('30/11/2026');
-    await user.click(within(archived).getByRole('button', { name: 'Restaurer Nour Mansour' }));
+    await user.click(within(archived).getByRole('button', { name: 'Restaurer : Nour Mansour' }));
 
     await waitFor(() => expect(toasts()).toEqual(['Nour Mansour est de retour dans les listes.']));
     expect(sentTo(sent, 'POST').map((r) => r.path)).toEqual(['/api/students/s3/restore']);

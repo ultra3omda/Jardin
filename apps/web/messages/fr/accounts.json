@@ -1,3 +1,18 @@
 {
-  "closed": "Compte désactivé"
+  "closed": "Compte désactivé",
+  "active": "Actif",
+  "createdOn": "Créé le",
+  "close": "Désactiver",
+  "reopen": "Réactiver",
+  "closeQuestion": "Désactiver le compte de {name} ?",
+  "closeText": {
+    "teachers": "Cette personne ne pourra plus se connecter. Ses cours restent dans l'emploi du temps, marqués « {mark} ». Vous pourrez réactiver le compte.",
+    "parents": "Cette personne ne pourra plus se connecter ni suivre ses enfants. Les liens avec eux sont gardés, et vous pourrez réactiver le compte.",
+    "staff": "Cette personne ne pourra plus se connecter. Vous pourrez réactiver le compte."
+  },
+  "nowClosed": "Le compte de {name} est désactivé.",
+  "nowOpen": "{name} peut se connecter de nouveau.",
+  "password": "Mot de passe temporaire",
+  "passwordFor": "À communiquer à {name}. Il ne sera plus affiché.",
+  "passwordNoted": "J'ai noté le mot de passe"
 }
