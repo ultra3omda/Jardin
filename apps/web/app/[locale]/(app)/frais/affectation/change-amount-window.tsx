@@ -112,13 +112,19 @@ function useHint({ installments }: FeeAssignment): string {
   return invoiced > 0 ? t('change.hintInvoiced', { amount: money(invoiced) }) : t('change.hint');
 }
 
-function Schedule({ assignment: { installments, untrackedAdvance } }: Pick<Props, 'assignment'>) {
+function Schedule({ assignment }: Pick<Props, 'assignment'>) {
   const t = useSchoolTexts('fees');
   const { money } = useFormats();
+  const { installments, totalAmount, untrackedAdvance: advance } = assignment;
   return (
     <>
-      {untrackedAdvance > 0 && (
-        <p className="text-sm">{t('change.advanceOff', { amount: money(untrackedAdvance) })}</p>
+      {advance > 0 && (
+        <p className="text-sm">
+          {t('change.advanceOff', {
+            amount: money(advance),
+            without: money(totalAmount - advance),
+          })}
+        </p>
       )}
       {installments.length > 0 ? (
         <InstalmentTable label={t('instalments.title')} instalments={installments} />

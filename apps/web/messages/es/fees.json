@@ -98,7 +98,7 @@
     "hint": "La diferencia se reparte entre los plazos aún sin facturar. Escribe 0 para una beca.",
     "hintInvoiced": "Como mínimo {amount}, ya facturados. La diferencia se reparte entre los demás plazos.",
     "tooLow": "Ya se han facturado {amount}: escribe ese importe o más.",
-    "advanceOff": "Se descontó un anticipo de {amount}, pero ningún plazo lo reclama. Si no se ha pagado, guarda: se añade a los plazos.",
+    "advanceOff": "Se descontó un anticipo de {amount}, pero ningún plazo lo reclama. Si se pagó, escribe el importe total sin él: {without}. Si no, guarda: se añade a los plazos.",
     "done": "Importe modificado.",
     "notDone": "El importe no se ha modificado."
   },

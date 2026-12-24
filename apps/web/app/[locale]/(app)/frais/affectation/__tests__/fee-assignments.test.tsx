@@ -271,7 +271,9 @@ describe('Another amount', () => {
   it('puts back an advance that nobody was ever asked for', async () => {
     const { dialog } = await change({ ...OWED, totalAmount: 350, untrackedAdvance: 50 });
 
-    expect(dialog.getByText(/^Une avance de 50,000.TND a été déduite/)).toBeInTheDocument();
+    const advance = dialog.getByText(/^Une avance de 50,000.TND a été déduite/);
+    expect(advance).toHaveTextContent(/a été payée, écrivez .* sans elle, soit 300,000.TND\./);
+    expect(advance).toHaveTextContent(/Sinon, enregistrez : elle s'ajoute aux échéances\.$/);
   });
 
   it('says in the window why it was refused', async () => {

@@ -98,7 +98,7 @@
     "hint": "The difference is shared between the instalments not invoiced yet. Write 0 for a scholarship.",
     "hintInvoiced": "At least {amount}, already invoiced. The difference is shared between the other instalments.",
     "tooLow": "{amount} is already invoiced: write that amount or more.",
-    "advanceOff": "An advance of {amount} was taken off, but no instalment asks for it. If it was not paid, save: it is added to the instalments.",
+    "advanceOff": "An advance of {amount} was taken off, but no instalment asks for it. If it was paid, type the total amount without it, {without}. Otherwise, save: it is added to the instalments.",
     "done": "Amount changed.",
     "notDone": "The amount has not been changed."
   },

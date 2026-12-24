@@ -98,7 +98,7 @@
     "hint": "La différence est répartie sur les échéances pas encore facturées. Écrivez 0 pour une bourse.",
     "hintInvoiced": "Au moins {amount}, déjà facturés. La différence est répartie sur les autres échéances.",
     "tooLow": "{amount} sont déjà facturés : écrivez ce montant ou plus.",
-    "advanceOff": "Une avance de {amount} a été déduite, mais aucune échéance ne la demande. Si elle n'a pas été payée, enregistrez : elle s'ajoute aux échéances.",
+    "advanceOff": "Une avance de {amount} a été déduite, mais aucune échéance ne la demande. Si elle a été payée, écrivez le montant total sans elle, soit {without}. Sinon, enregistrez : elle s'ajoute aux échéances.",
     "done": "Montant modifié.",
     "notDone": "Le montant n'est pas modifié."
   },

@@ -208,7 +208,10 @@ describe('Who owes which fee (e2e)', () => {
       expect(amounts(await again(owed))).toEqual([300, 300, 300]);
     });
 
-    it('brings back an advance that was taken off without being asked for', async () => {
+    it.each([
+      ['brings back an advance that was taken off without being asked for', 900],
+      ['leaves out one that was paid, when the total is typed without it', 550],
+    ])('%s', async (_, total) => {
       const { owed } = await owing({ amount: 600 });
       await office.prisma.feeAssignment.update({
         where: { id: owed.id },
@@ -216,9 +219,9 @@ describe('Who owes which fee (e2e)', () => {
       });
       expect(await again(owed)).toMatchObject({ untrackedAdvance: 300, balance: 600 });
 
-      await change(owed.id, 900);
+      await change(owed.id, total);
 
-      expect(await again(owed)).toMatchObject({ untrackedAdvance: 0, balance: 900 });
+      expect(await again(owed)).toMatchObject({ untrackedAdvance: 0, balance: total });
       expect(await lastTrace('fee_assignment.updated')).toMatchObject({
         values: { advanceAmount: { from: 300, to: 0 } },
       });
