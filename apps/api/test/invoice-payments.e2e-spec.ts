@@ -145,6 +145,12 @@ describe('Payments of an invoice (e2e)', () => {
       expect([early.status, early.body.code]).toEqual([400, 'PAYMENT_DATE_IN_FUTURE']);
     });
 
+    it('says which payment it is, even when one of a later day was there already', async () => {
+      await pay({ amount: 100, method: 'card' }).expect(201);
+      const { body } = await pay({ amount: 200, method: 'card', paidOn: '2026-10-05' }).expect(201);
+      expect(body.payments[0]).toMatchObject({ amount: 200, id: body.recordedPaymentId });
+    });
+
     it('puts cash in the till under the name of who took it, with the pupil and the invoice', async () => {
       const sessionId = await openTill();
 
@@ -197,7 +203,7 @@ describe('Payments of an invoice (e2e)', () => {
 
   describe('undoing', () => {
     const recorded = async (data: object): Promise<string> =>
-      (await pay(data).expect(201)).body.payments.at(-1).id;
+      (await pay(data).expect(201)).body.recordedPaymentId;
 
     it('takes the cash out of a till that is still open, and reopens the invoice', async () => {
       const sessionId = await openTill();
@@ -229,11 +235,8 @@ describe('Payments of an invoice (e2e)', () => {
     it('leaves a closed till as it was counted: the money leaves the one that is open', async () => {
       const closed = await openTill();
       const paymentId = await recorded({ amount: 300, method: 'cash' });
-      await harness
-        .as(secretary)
-        .post(`/api/cash-register/${closed}/close`)
-        .send({ countedAmount: 400 })
-        .expect(201);
+      const closing = harness.as(secretary).post(`/api/cash-register/${closed}/close`);
+      await closing.send({ countedAmount: 400 }).expect(201);
 
       const refused = await undo(paymentId).expect(409);
       expect(refused.body.code).toBe('NO_OPEN_TILL');

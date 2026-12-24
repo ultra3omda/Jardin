@@ -26,6 +26,7 @@ import {
   BillingDashboardStatsDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
+  PaidInvoiceResponseDto,
 } from './dto/billing.dto';
 import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
 import { InvoiceQueryDto } from './dto/invoice-query.dto';
@@ -175,13 +176,13 @@ export class BillingController {
     description:
       'Cash enters the open till, unless it was received before that till opened. Answers 409 when the invoice is settled or cancelled, or when the same payment was recorded within ten seconds.',
   })
-  @ApiResponse({ status: 201, type: InvoiceResponseDto })
+  @ApiResponse({ status: 201, type: PaidInvoiceResponseDto })
   recordPayment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') invoiceId: string,
     @Body() dto: RecordPaymentDto,
     @Req() req: Request,
-  ): Promise<InvoiceResponseDto> {
+  ): Promise<PaidInvoiceResponseDto> {
     return this.payments.record(user, invoiceId, dto, getRequestMeta(req));
   }
 

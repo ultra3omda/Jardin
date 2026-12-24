@@ -10,7 +10,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { addTillLine, takeBackLine, takeTillFor } from '../cash-register/till';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import type { InvoiceResponseDto } from './dto/billing.dto';
+import type { InvoiceResponseDto, PaidInvoiceResponseDto } from './dto/billing.dto';
 import type { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { syncInstallmentsWithInvoice } from './fees/installment-ledger';
 import { lockInvoice } from './invoice-lock';
@@ -37,13 +37,13 @@ export class InvoicePaymentsService {
     invoiceId: string,
     dto: RecordPaymentDto,
     meta: RequestMeta,
-  ): Promise<InvoiceResponseDto> {
+  ): Promise<PaidInvoiceResponseDto> {
     const tenantId = schoolOf(user);
     assertHasReference(dto);
     const timeZone = await timeZoneOf(this.prisma, tenantId);
     const paidAt = paymentTime(timeZone, dto.paidOn);
 
-    const settled = await this.prisma.$transaction(async (tx) => {
+    const { settled, recordedPaymentId } = await this.prisma.$transaction(async (tx) => {
       const invoice = await lockInvoice(tx, tenantId, invoiceId);
       assertCanReceive(invoice, dto, isoDateIn(timeZone));
       const payment = await receive(tx, invoice, { ...dto, paidAt, timeZone, receivedBy: user.id });
@@ -57,9 +57,10 @@ export class InvoicePaymentsService {
         meta,
         tx,
       );
-      return settle(tx, invoice, [...invoice.payments, payment]);
+      const paidInvoice = await settle(tx, invoice, [...invoice.payments, payment]);
+      return { settled: paidInvoice, recordedPaymentId: payment.id };
     });
-    return this.describe(settled);
+    return { ...(await this.describe(settled)), recordedPaymentId };
   }
 
   /** Undoes a payment entered by mistake. The invoice, its instalments and the till follow. */

@@ -59,6 +59,12 @@ export class InvoiceResponseDto {
   @ApiPropertyOptional({ type: [PaymentResponseDto] }) payments?: PaymentResponseDto[];
 }
 
+/** The invoice once a payment is recorded on it. */
+export class PaidInvoiceResponseDto extends InvoiceResponseDto {
+  @ApiProperty({ description: 'Which of its payments was just recorded: they are sorted by day' })
+  recordedPaymentId!: string;
+}
+
 export class ListInvoicesResponseDto {
   @ApiProperty({ type: [InvoiceResponseDto] })
   items!: InvoiceResponseDto[];
