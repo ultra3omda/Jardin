@@ -174,6 +174,19 @@ describe('Payments of an invoice (e2e)', () => {
       expect(body.payments).toMatchObject([{ isInTill: false }]);
     });
 
+    it('keeps its note for the direction: a family reads the payment without it', async () => {
+      const mother = await harness.account(school, UserRole.PARENT);
+      await harness.linkParent(mother, lina);
+      const notes = 'Le reste est promis pour lundi';
+
+      const { body } = await pay({ amount: 300, method: 'cash', notes }).expect(201);
+      const theirs = await harness.as(mother).get('/api/billing/my-invoices').expect(200);
+
+      expect(body.payments).toMatchObject([{ amount: 300, notes }]);
+      expect(theirs.body.items[0].payments).toMatchObject([{ amount: 300 }]);
+      expect(theirs.text).not.toContain(notes);
+    });
+
     it('is out of reach for another school, and for whoever does not run this one', async () => {
       const other = await harness.account(await harness.openSchool(), UserRole.SCHOOL_ADMIN);
       await pay({ amount: 1, method: 'cash' }, invoice, other).expect(404);

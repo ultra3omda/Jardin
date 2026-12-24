@@ -86,6 +86,14 @@ describe('recording a payment', () => {
     expect(amountField()).toHaveValue('20');
   });
 
+  it('says that its notes stay with the direction', () => {
+    open();
+
+    expect(screen.getByLabelText('Notes')).toHaveAccessibleDescription(
+      'Seule la direction les voit, pas les parents.',
+    );
+  });
+
   it('offers the four ways a school is paid', () => {
     open();
 

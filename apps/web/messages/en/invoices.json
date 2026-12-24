@@ -116,5 +116,8 @@
   "receiptName": "Receipt of {day}, invoice {number}",
   "receivedTitle": "Payment recorded",
   "withoutStudent": "{schoolType, select, kindergarten {Without a child, no parent sees the invoice.} other {Without a student, no parent sees the invoice.}}",
-  "maybeCreated": "We do not know whether the invoice was created. Before trying again, look at the list of invoices."
+  "maybeCreated": "We do not know whether the invoice was created. Before trying again, look at the list of invoices.",
+  "quantityAndPrice": "{quantity} × {price}",
+  "notesForParents": "Parents read them on the invoice.",
+  "notesForDirection": "Only management sees them, not the parents."
 }

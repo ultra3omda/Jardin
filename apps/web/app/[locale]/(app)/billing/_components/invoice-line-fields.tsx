@@ -118,7 +118,8 @@ function LineField({ name, label, className, ...input }: LineFieldProps) {
         <FormItem className={className}>
           <FormLabel className="text-xs text-muted-foreground sm:sr-only">{label}</FormLabel>
           <FormControl>
-            <Input autoComplete="off" {...input} {...field} />
+            {/* Its hidden name leaves no gap: the field stands level with the bin of its line. */}
+            <Input autoComplete="off" className="sm:!mt-0" {...input} {...field} />
           </FormControl>
           <FormMessage />
         </FormItem>

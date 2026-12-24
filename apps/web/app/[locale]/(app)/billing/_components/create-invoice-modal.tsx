@@ -87,7 +87,12 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
           <StudentField />
           <TextField name="dueDate" type="date" label={t('dueDate')} required />
           <InvoiceLineFields />
-          <LongTextField name="notes" label={t('notes')} maxLength={LONGEST_NOTES} />
+          <LongTextField
+            name="notes"
+            label={t('notes')}
+            hint={t('notesForParents')}
+            maxLength={LONGEST_NOTES}
+          />
           <WriteFailed what={t('notCreated')} maybe={t('maybeCreated')} error={create.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose}>

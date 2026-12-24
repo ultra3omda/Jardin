@@ -116,5 +116,8 @@
   "receiptName": "وصل {day}، الفاتورة {number}",
   "receivedTitle": "سُجّلت الدفعة",
   "withoutStudent": "{schoolType, select, kindergarten {بدون طفل، لا يرى أي وليّ هذه الفاتورة.} other {بدون تلميذ، لا يرى أي وليّ هذه الفاتورة.}}",
-  "maybeCreated": "لا نعرف إن كانت الفاتورة قد أُنشئت. قبل إعادة المحاولة، راجع قائمة الفواتير."
+  "maybeCreated": "لا نعرف إن كانت الفاتورة قد أُنشئت. قبل إعادة المحاولة، راجع قائمة الفواتير.",
+  "quantityAndPrice": "{quantity} × {price}",
+  "notesForParents": "يقرؤها الأولياء على الفاتورة.",
+  "notesForDirection": "لا يراها إلا الإدارة، ولا تظهر للأولياء."
 }

@@ -51,8 +51,8 @@ export function toInvoiceResponse(invoice: InvoiceWithDetail, today: string): In
 }
 
 /**
- * One invoice as the direction opens it: who recorded each payment, and which
- * cash went into a till. A list, and the page of a parent, do without them.
+ * One invoice as the direction opens it: who recorded each payment, what they noted,
+ * and which cash went into a till. A list, and the page of a parent, do without them.
  */
 export async function toInvoiceDetail(
   db: Pick<Prisma.TransactionClient, 'user'>,
@@ -68,6 +68,7 @@ export async function toInvoiceDetail(
     ...toInvoiceResponse(invoice, today),
     payments: invoice.payments.map((payment) => ({
       ...toPaymentResponse(payment),
+      notes: payment.notes,
       recordedByName: recorders.get(payment.recordedById ?? '') ?? null,
       isInTill: payment.cashSessionId !== null,
     })),
@@ -92,7 +93,6 @@ function toPaymentResponse(payment: Payment): PaymentResponseDto {
     amount: payment.amount.toNumber(),
     method: payment.method,
     reference: payment.reference,
-    notes: payment.notes,
     paidAt: payment.paidAt,
   };
 }

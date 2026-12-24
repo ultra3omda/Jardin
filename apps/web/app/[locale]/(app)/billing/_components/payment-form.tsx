@@ -79,7 +79,12 @@ export function PaymentForm({ invoice, onRecorded, onCancel }: Props) {
           />
         )}
         <TextField name="paidOn" type="date" label={t('paidOn')} max={today} required />
-        <LongTextField name="notes" label={t('notes')} maxLength={LONGEST_NOTES} />
+        <LongTextField
+          name="notes"
+          label={t('notes')}
+          hint={t('notesForDirection')}
+          maxLength={LONGEST_NOTES}
+        />
         <PaymentNotRecorded error={record.error} currency={currency} />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onCancel}>

@@ -35,11 +35,11 @@ export interface InvoicePayment {
   /** A `PaymentMethod`, or what an older version wrote. */
   method: string;
   reference: string | null;
-  notes: string | null;
   paidAt: string;
-  /** Told to the direction only, on the page of one invoice. */
+  /** Told to the direction only, on the page of one invoice, like the two that follow. */
+  notes?: string | null;
   recordedByName?: string | null;
-  /** The same: cash is in a till when one was open. */
+  /** Cash is in a till when one was open. */
   isInTill?: boolean;
 }
 

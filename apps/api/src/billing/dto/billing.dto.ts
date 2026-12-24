@@ -16,8 +16,13 @@ export class PaymentResponseDto {
   @ApiProperty() amount!: number;
   @ApiProperty() method!: string;
   @ApiPropertyOptional() reference?: string | null;
-  @ApiPropertyOptional() notes?: string | null;
   @ApiProperty() paidAt!: Date;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'On one invoice, for the direction: the parents never read it',
+  })
+  notes?: string | null;
   @ApiPropertyOptional({
     type: String,
     nullable: true,

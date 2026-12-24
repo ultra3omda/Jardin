@@ -111,6 +111,14 @@ describe('a new invoice', () => {
     await waitFor(() => expect(sent).toMatchObject([{ studentId: 's1' }]));
   });
 
+  it('says that the parents read its notes', () => {
+    open();
+
+    expect(screen.getByLabelText('Notes')).toHaveAccessibleDescription(
+      'Les parents les lisent sur la facture.',
+    );
+  });
+
   it('asks no currency: a school bills in dinars', () => {
     open();
 

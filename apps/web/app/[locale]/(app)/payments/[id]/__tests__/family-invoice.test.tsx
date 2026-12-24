@@ -11,9 +11,9 @@ import FamilyInvoicePage from '../page';
 
 const MINE = '/api/billing/my-invoices';
 
-/** The API does not tell a family who recorded a payment, nor about the till. */
+/** The API does not tell a family who recorded a payment, what they noted, nor about the till. */
 const theirs = (overrides: object = {}) => {
-  const { recordedByName: _name, isInTill: _till, ...received } = payment(overrides);
+  const { recordedByName: _name, notes: _notes, isInTill: _till, ...received } = payment(overrides);
   return partPaid({ payments: [received] });
 };
 
@@ -29,7 +29,7 @@ describe('an invoice, for the family', () => {
     });
     open();
 
-    const received = await screen.findByRole('table', { name: 'Paiements reçus' });
+    const received = await screen.findByRole('list', { name: 'Paiements reçus' });
     expect(received).toHaveTextContent('Virement');
     expect(received).not.toHaveTextContent('bank_transfer');
     expect(received).toHaveTextContent('Référence : VIR-1');

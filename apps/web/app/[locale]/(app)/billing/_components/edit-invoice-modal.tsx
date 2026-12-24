@@ -59,7 +59,12 @@ export function EditInvoiceModal({ invoice, onClose }: { invoice: Invoice; onClo
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
           <TextField name="dueDate" type="date" label={t('dueDate')} required />
-          <LongTextField name="notes" label={t('notes')} maxLength={LONGEST_NOTES} />
+          <LongTextField
+            name="notes"
+            label={t('notes')}
+            hint={t('notesForParents')}
+            maxLength={LONGEST_NOTES}
+          />
           <NotSaved what={t('notSaved')} error={change.error} />
           <ModalActions>
             <Button type="button" variant="outline" onClick={onClose}>

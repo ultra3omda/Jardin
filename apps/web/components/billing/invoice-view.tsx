@@ -80,6 +80,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** A phone has no room for four columns of amounts: it reads two of them under the label. */
+const WIDE_ONLY = 'hidden sm:table-cell';
+
 function InvoiceLines({ invoice: { items, currency } }: { invoice: Invoice }) {
   const t = useTranslations('invoices');
   const { money, number } = useFormats();
@@ -89,16 +92,28 @@ function InvoiceLines({ invoice: { items, currency } }: { invoice: Invoice }) {
       label={t('lines')}
       columns={[
         { name: t('line') },
-        { name: t('quantity'), isNumber: true },
-        { name: t('unitPrice'), isNumber: true },
+        { name: t('quantity'), isNumber: true, className: WIDE_ONLY },
+        { name: t('unitPrice'), isNumber: true, className: WIDE_ONLY },
         { name: t('amount'), isNumber: true },
       ]}
     >
       {items.map(({ id, label, quantity, unitPrice, amount }) => (
         <DataRow key={id}>
-          <DataCell>{label}</DataCell>
-          <DataCell isNumber>{number(quantity)}</DataCell>
-          <DataCell isNumber>{money(unitPrice, currency)}</DataCell>
+          <DataCell>
+            {label}
+            <p className="tabular-nums text-muted-foreground sm:hidden">
+              {t('quantityAndPrice', {
+                quantity: number(quantity),
+                price: money(unitPrice, currency),
+              })}
+            </p>
+          </DataCell>
+          <DataCell isNumber className={WIDE_ONLY}>
+            {number(quantity)}
+          </DataCell>
+          <DataCell isNumber className={WIDE_ONLY}>
+            {money(unitPrice, currency)}
+          </DataCell>
           <DataCell isNumber>{money(amount, currency)}</DataCell>
         </DataRow>
       ))}

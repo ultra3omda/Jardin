@@ -8,6 +8,8 @@ export interface DataColumn {
   isNumber?: boolean;
   /** The buttons of a row need no heading to be seen, only one to be heard. */
   isActions?: boolean;
+  /** For the look of a column that a phone leaves out, the same as its cells. */
+  className?: string;
 }
 
 export interface DataTableProps {
@@ -30,11 +32,11 @@ export function DataTable({ label, columns, children }: DataTableProps) {
       <table aria-label={label} className="w-full text-sm">
         <thead>
           <tr className="border-b bg-slate-50 text-xs font-semibold text-navy-700">
-            {columns.map(({ name, isNumber, isActions }) => (
+            {columns.map(({ name, isNumber, isActions, className }) => (
               <th
                 key={name}
                 scope="col"
-                className={cn('px-4 py-3', isNumber ? 'text-end' : 'text-start')}
+                className={cn('px-4 py-3', isNumber ? 'text-end' : 'text-start', className)}
               >
                 {isActions ? <span className="sr-only">{name}</span> : name}
               </th>

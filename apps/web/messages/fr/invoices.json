@@ -116,5 +116,8 @@
   "receiptName": "Reçu du {day}, facture {number}",
   "receivedTitle": "Paiement encaissé",
   "withoutStudent": "{schoolType, select, kindergarten {Sans enfant, aucun parent ne voit la facture.} other {Sans élève, aucun parent ne voit la facture.}}",
-  "maybeCreated": "Nous ne savons pas si la facture est créée. Avant de recommencer, regardez la liste des factures."
+  "maybeCreated": "Nous ne savons pas si la facture est créée. Avant de recommencer, regardez la liste des factures.",
+  "quantityAndPrice": "{quantity} × {price}",
+  "notesForParents": "Les parents les lisent sur la facture.",
+  "notesForDirection": "Seule la direction les voit, pas les parents."
 }

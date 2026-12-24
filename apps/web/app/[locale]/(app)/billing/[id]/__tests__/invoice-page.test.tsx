@@ -72,9 +72,11 @@ describe('the page of an invoice', () => {
     expect(document.body).toHaveTextContent('CP A');
     expect(document.body).toHaveTextContent('Payable en deux fois');
     const canteen = within(screen.getByRole('table', { name: 'Lignes de la facture' }))
-      .getAllByRole('row')
-      .at(-1);
-    expect(canteen).toHaveTextContent(/^Cantine312,250\sTND36,750\sTND$/);
+      .getAllByRole('cell')
+      .slice(-4)
+      .map((cell) => cell.textContent?.replace(/\s/g, ' '));
+    // The second and the third only stand on a wide screen: a phone reads them under the label.
+    expect(canteen).toEqual(['Cantine3 × 12,250 TND', '3', '12,250 TND', '36,750 TND']);
     const amounts = screen.getByRole('group', { name: 'Montant' });
     expect(within(amounts).getByText(/^250,500\sTND$/)).toBeInTheDocument();
   });
@@ -83,11 +85,28 @@ describe('the page of an invoice', () => {
     open(partPaid({ payments: [payment({ method: 'cheque', reference: '0001234' })] }));
     await title();
 
-    const received = screen.getByRole('table', { name: 'Paiements reçus' });
+    const received = screen.getByRole('list', { name: 'Paiements reçus' });
     expect(received).toHaveTextContent('05/10/2026');
     expect(received).toHaveTextContent('Chèque');
     expect(received).toHaveTextContent('Numéro du chèque : 0001234');
     expect(received).toHaveTextContent('Enregistré par Nadia Trabelsi');
+  });
+
+  it('keeps the buttons of a payment with it, whatever the width of the screen', async () => {
+    open(
+      partPaid({
+        payments: [payment(), payment({ id: 'pay-2', amount: 50, paidAt: '2026-10-20T09:30:00Z' })],
+      }),
+    );
+    await title();
+
+    const [, second] = within(screen.getByRole('list', { name: 'Paiements reçus' })).getAllByRole(
+      'listitem',
+    );
+    expect(second).toHaveTextContent(/50,000\sTND/);
+    for (const name of ['Télécharger le reçu : 20/10/2026', 'Annuler le paiement : 20/10/2026']) {
+      expect(within(second).getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
   it('says that some cash went into no till', async () => {
@@ -133,6 +152,9 @@ describe('changing an invoice', () => {
     expect(
       inWindow().getByText('Pour corriger un montant, annulez la facture et créez-en une autre.'),
     ).toBeInTheDocument();
+    expect(inWindow().getByLabelText('Notes')).toHaveAccessibleDescription(
+      'Les parents les lisent sur la facture.',
+    );
     await userEvent.clear(inWindow().getByLabelText('Échéance'));
     await userEvent.type(inWindow().getByLabelText('Échéance'), '2026-11-15');
     await userEvent.click(inWindow().getByRole('button', { name: 'Enregistrer' }));
