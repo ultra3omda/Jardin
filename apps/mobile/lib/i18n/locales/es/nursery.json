@@ -1,0 +1,206 @@
+{
+  "home": {
+    "figures": {
+      "pupils": "Niños",
+      "ownPupils": "Niños de mis grupos"
+    },
+    "notes": {
+      "classes": "{{count}} grupo",
+      "classes_plural": "{{count}} grupos",
+      "noClass": "Sin grupos en {{year}}",
+      "calledInClasses": "Lista pasada en {{count}} grupo de {{total}}",
+      "calledInClasses_plural": "Lista pasada en {{count}} grupos de {{total}}",
+      "ofPupils": "de {{count}} niño",
+      "ofPupils_plural": "de {{count}} niños"
+    },
+    "register": {
+      "otherPupils": "Y {{count}} niño más.",
+      "otherPupils_plural": "Y {{count}} niños más."
+    },
+    "events": {
+      "student_created": "Niño añadido",
+      "student_updated": "Niño modificado",
+      "student_deleted": "Niño archivado",
+      "student_restored": "Niño restaurado",
+      "student_bulk_imported": "Niños importados",
+      "student_exported": "Niños exportados",
+      "student_class_attached": "Niño asignado a su grupo",
+      "class_promotion_committed": "Paso de grupo realizado",
+      "class_promotion_undone": "Paso de grupo deshecho",
+      "users_subjects_changed": "Asignaturas de un educador modificadas",
+      "class_created": "Grupo creado",
+      "class_updated": "Grupo modificado",
+      "class_deleted": "Grupo eliminado",
+      "class_teacher_assigned": "Educador asignado a un grupo",
+      "class_teacher_removed": "Educador retirado de un grupo",
+      "lesson_updated": "Actividad del horario modificada",
+      "lesson_deleted": "Actividad del horario eliminada"
+    }
+  },
+  "manage": {
+    "entries": {
+      "directory": {
+        "title": "Directorio",
+        "text": "Educadores, familias, personal"
+      },
+      "students": {
+        "title": "Niños",
+        "text": "Fichas de los niños"
+      },
+      "classes": {
+        "title": "Grupos",
+        "text": "Crear un grupo, asignar un educador"
+      },
+      "observations": {
+        "title": "Observaciones",
+        "text": "Anotar los progresos de un niño"
+      }
+    }
+  },
+  "shell": {
+    "tabs": {
+      "students": "Niños",
+      "classes": "Grupos"
+    }
+  },
+  "children": {
+    "noClass": "Sin grupo"
+  },
+  "accounts": {
+    "kinds": {
+      "teachers": "Educadores"
+    },
+    "new": {
+      "teachers": "Nuevo educador"
+    },
+    "closeText": {
+      "teachers": "Esta persona ya no podrá iniciar sesión. Sus contratos en curso terminan hoy y sus solicitudes de permiso pendientes se retiran. Sus actividades siguen en el horario: recuerda asignarlas a otra persona. Sus próximas citas se cancelarán y se avisará a las familias. Podrás reactivar la cuenta."
+    }
+  },
+  "activities": {
+    "enrolText": "«{{name}}»: se inscribe a los niños de {{class}} que vinieron ese día, incluso a los que llegaron tarde.",
+    "nobodyCame": "Ese día no había ningún niño presente: no se ha inscrito a nadie."
+  },
+  "announcements": {
+    "audiences": {
+      "TEACHERS": "Educadores"
+    }
+  },
+  "classes": {
+    "title": "Mis grupos",
+    "mine": "Tus grupos",
+    "all": "Todos los grupos",
+    "ofChildren": "Los grupos de tus hijos",
+    "noneInSchool": "No hay grupos en este centro.",
+    "noneMine": "No tienes ningún grupo asignado.",
+    "yours": "Tu grupo, {{year}}",
+    "new": "Nuevo grupo",
+    "createFirst": "Crea uno con «Nuevo grupo».",
+    "assignTeacher": "Asignar un educador",
+    "assignTeacherTo": "Asignar un educador a {{name}}",
+    "goesWith": "El grupo desaparece con su horario y sus educadores asignados. Su nombre vuelve a estar disponible.",
+    "nameExample": "Mariposas",
+    "levelExample": "4 años"
+  },
+  "fields": {
+    "class": "Grupo",
+    "teacher": "Educador",
+    "level": "Franja de edad",
+    "chooseClass": "Elegir un grupo…",
+    "noClass": "No hay grupos",
+    "noTeacher": "No hay educadores",
+    "classesNotLoaded": "No se han podido cargar los grupos.",
+    "teachersNotLoaded": "No se ha podido cargar la lista de educadores.",
+    "needed": {
+      "class": "Elige un grupo",
+      "teacher": "Elige un educador",
+      "level": "Escribe una franja de edad",
+      "student": "Elige un niño"
+    },
+    "student": "Niño",
+    "chooseStudent": "Elegir un niño…",
+    "noStudentFound": "Ningún niño coincide.",
+    "studentsNotLoaded": "No se ha podido cargar la lista de niños.",
+    "noClassFound": "Ningún grupo coincide."
+  },
+  "finance": {
+    "forStudent": "Opcional: vincular un niño…"
+  },
+  "health": {
+    "readByKitchen": "El comedor lo ve con cada comida de este niño.",
+    "visits": {
+      "outcomes": {
+        "RETURNED_TO_CLASS": "Vuelta al grupo"
+      }
+    }
+  },
+  "journal": {
+    "fill": "Rellenar para el grupo",
+    "fillHint": "Elige un grupo para rellenarlo de una vez.",
+    "classNotLoaded": "No se ha podido cargar este grupo.",
+    "wholeClass": "Todo el grupo",
+    "ofWholeClass": "todo el grupo",
+    "classActivities": "Actividades del grupo"
+  },
+  "profile": {
+    "roles": {
+      "TEACHER": "Educador"
+    }
+  },
+  "rollCall": {
+    "notMarked": "Niños aún sin marcar: {{number}}.",
+    "notLoaded": "No se ha podido cargar la lista de este grupo."
+  },
+  "schedule": {
+    "noClass": "Aún no está en ningún grupo.",
+    "noLesson": "No hay actividades",
+    "noLessonMine": "Todavía no tienes ninguna actividad asignada.",
+    "mineHint": "Tus actividades, de todos tus grupos.",
+    "noLessonYet": "Aún no hay actividades.",
+    "newLesson": "Nueva actividad",
+    "addLesson": "Añadir la actividad",
+    "removeLesson": "Eliminar la actividad {{lesson}}",
+    "removeLessonTitle": "¿Eliminar esta actividad?"
+  },
+  "setup": {
+    "intro": "Te damos la bienvenida a Klasso. Comprueba el nombre de tu centro: aparece en las facturas y los mensajes enviados a las familias."
+  },
+  "students": {
+    "count": "{{count}} niño",
+    "count_plural": "{{count}} niños",
+    "noneInClass": "No hay niños en este grupo",
+    "none": "No hay niños",
+    "search": "Buscar un niño",
+    "addFirst": "Añade primero niños.",
+    "noneInSchool": "No hay niños en el centro.",
+    "file": "Ficha del niño",
+    "new": "Nuevo niño",
+    "edit": "Editar la ficha del niño",
+    "title": "Niños",
+    "current": "Niños actuales",
+    "noneArchived": "No hay niños archivados",
+    "add": "Añadir un niño",
+    "create": "Inscribir al niño",
+    "inClass": "Grupo {{name}}",
+    "former": "Niño que se fue",
+    "unknown": "Niño no encontrado.",
+    "fileNotLoaded": "No se ha podido cargar la ficha del niño.",
+    "onlySchoolAdds": "Solo la dirección puede añadir un niño.",
+    "onlySchoolEdits": "Solo la dirección puede editar la ficha de un niño.",
+    "parentOnWebsite": "El familiar se cambia en el sitio web, desde la ficha del niño.",
+    "archive": "Archivar la ficha",
+    "archiveText": "La ficha sale de todas las listas. No se borra nada: podrás restaurarla en cualquier momento con el filtro «{{filter}}» de la lista de niños."
+  },
+  "transport": {
+    "assign": "Asignar niños",
+    "emptyLine": "No tiene niños asignados. Sus paradas se eliminarán con ella.",
+    "seatsLost": "{{count}} niño está asignado a esta línea y perderá su plaza.",
+    "seatsLost_plural": "{{count}} niños están asignados a esta línea y perderán su plaza.",
+    "savedOf": "{{count}} niño de {{total}} guardado.",
+    "savedOf_plural": "{{count}} niños de {{total}} guardados.",
+    "ridersNotLoaded": "No se han podido cargar los niños de la línea."
+  },
+  "evaluations": {
+    "loadingClasses": "Cargando los grupos"
+  }
+}

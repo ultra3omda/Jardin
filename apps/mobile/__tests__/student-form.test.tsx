@@ -62,7 +62,7 @@ describe('New pupil', () => {
     await fillIdentityAndClass();
     await press('Parent ou tuteur.');
     await press('Nadia Zouari');
-    await press("Créer l'élève");
+    await press("Inscrire l'élève");
 
     expect(calls).toContainEqual({
       route: 'POST /api/students',

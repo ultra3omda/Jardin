@@ -59,7 +59,6 @@ const DIRECTION_OF_A_PRIMARY: FigureCard[] = [
 const DIRECTION_OF_A_NURSERY: FigureCard[] = [
   {
     figure: 'pupils',
-    name: 'children',
     variant: 'pink',
     icon: 'happy-outline',
     route: '/(app)/students',
@@ -99,7 +98,7 @@ const TEACHER_OF_A_PRIMARY: FigureCard[] = [
 const EDUCATOR: FigureCard[] = [
   {
     figure: 'pupils',
-    name: 'ownChildren',
+    name: 'ownPupils',
     variant: 'pink',
     icon: 'happy-outline',
     route: '/(app)/students',

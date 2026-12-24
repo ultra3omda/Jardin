@@ -111,23 +111,5 @@
       "title": "Calendario",
       "text": "Vacaciones, festivos, eventos"
     }
-  },
-  "nursery": {
-    "directory": {
-      "title": "Directorio",
-      "text": "Educadores, familias, personal"
-    },
-    "students": {
-      "title": "Niños",
-      "text": "Fichas de los niños"
-    },
-    "classes": {
-      "title": "Grupos",
-      "text": "Crear un grupo, asignar un educador"
-    },
-    "observations": {
-      "title": "Observaciones",
-      "text": "Anotar los progresos de un niño"
-    }
   }
 }

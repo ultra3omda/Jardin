@@ -36,6 +36,7 @@ export default function ClassesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
+  const isNursery = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
   const isDirection = role === 'SCHOOL_ADMIN';
   const isTeacher = role === 'TEACHER';
   const whose = isTeacher ? 'mine' : isDirection ? 'all' : 'ofChildren';
@@ -55,7 +56,7 @@ export default function ClassesScreen() {
         {t(`classes.${whose}`)}
       </Text>
 
-      {isTeacher || isDirection ? (
+      {(isTeacher || isDirection) && !isNursery ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
           <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
           <Shortcut

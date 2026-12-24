@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { setAccessToken } from '@/lib/api/client';
 import type { AuthUser, AuthTenant } from '@/lib/auth/types';
+import { speakAsIn } from '@/lib/i18n';
 import { useTenantStore } from '@/lib/tenant/store';
 import { queryClient } from '@/lib/query-client';
 
@@ -88,3 +89,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   setHydrated: (v) => set({ isHydrated: v }),
 }));
+
+/** The app speaks in the words of the school whose session is open. */
+useAuthStore.subscribe(({ tenant }) => speakAsIn(tenant?.type));

@@ -1,0 +1,234 @@
+{
+  "home": {
+    "figures": {
+      "pupils": "الأطفال",
+      "ownPupils": "أطفال مجموعاتي"
+    },
+    "notes": {
+      "classes_0": "لا توجد مجموعات",
+      "classes_1": "مجموعة واحدة",
+      "classes_2": "مجموعتان",
+      "classes_3": "{{count}} مجموعات",
+      "classes_4": "{{count}} مجموعة",
+      "classes_5": "{{count}} مجموعة",
+      "noClass": "لا توجد مجموعات في {{year}}",
+      "calledInClasses_0": "لم تُجرَ المناداة في أي مجموعة من أصل {{total}}",
+      "calledInClasses_1": "أُجريت المناداة في مجموعة واحدة من أصل {{total}}",
+      "calledInClasses_2": "أُجريت المناداة في مجموعتين من أصل {{total}}",
+      "calledInClasses_3": "أُجريت المناداة في {{count}} مجموعات من أصل {{total}}",
+      "calledInClasses_4": "أُجريت المناداة في {{count}} مجموعة من أصل {{total}}",
+      "calledInClasses_5": "أُجريت المناداة في {{count}} مجموعة من أصل {{total}}",
+      "ofPupils_0": "من أصل {{count}} طفل",
+      "ofPupils_1": "من أصل طفل واحد",
+      "ofPupils_2": "من أصل طفلين",
+      "ofPupils_3": "من أصل {{count}} أطفال",
+      "ofPupils_4": "من أصل {{count}} طفلًا",
+      "ofPupils_5": "من أصل {{count}} طفل"
+    },
+    "register": {
+      "otherPupils_0": "ولا طفل آخر.",
+      "otherPupils_1": "وطفل آخر.",
+      "otherPupils_2": "وطفلان آخران.",
+      "otherPupils_3": "و{{count}} أطفال آخرين.",
+      "otherPupils_4": "و{{count}} طفلًا آخر.",
+      "otherPupils_5": "و{{count}} طفل آخر."
+    },
+    "events": {
+      "student_created": "إضافة طفل",
+      "student_updated": "تعديل ملف طفل",
+      "student_deleted": "أرشفة طفل",
+      "student_restored": "استعادة طفل",
+      "student_bulk_imported": "استيراد أطفال",
+      "student_exported": "تصدير أطفال",
+      "student_class_attached": "إلحاق طفل بمجموعته",
+      "class_promotion_committed": "إجراء الانتقال إلى المجموعة الموالية",
+      "class_promotion_undone": "إلغاء الانتقال إلى المجموعة الموالية",
+      "users_subjects_changed": "تعديل مواد منشّط",
+      "class_created": "إنشاء مجموعة",
+      "class_updated": "تعديل مجموعة",
+      "class_deleted": "حذف مجموعة",
+      "class_teacher_assigned": "إسناد منشّط إلى مجموعة",
+      "class_teacher_removed": "سحب منشّط من مجموعة",
+      "lesson_updated": "تعديل نشاط في جدول الأوقات",
+      "lesson_deleted": "حذف نشاط من جدول الأوقات"
+    }
+  },
+  "manage": {
+    "entries": {
+      "directory": {
+        "title": "الدليل",
+        "text": "المنشّطون والأولياء والموظفون"
+      },
+      "students": {
+        "title": "الأطفال",
+        "text": "ملفات الأطفال"
+      },
+      "classes": {
+        "title": "المجموعات",
+        "text": "إنشاء مجموعة وإسناد منشّط"
+      },
+      "observations": {
+        "title": "الملاحظات",
+        "text": "تدوين تقدّم الطفل"
+      }
+    }
+  },
+  "shell": {
+    "tabs": {
+      "students": "الأطفال",
+      "classes": "المجموعات"
+    }
+  },
+  "children": {
+    "noClass": "بلا مجموعة"
+  },
+  "accounts": {
+    "kinds": {
+      "teachers": "المنشّطون"
+    },
+    "new": {
+      "teachers": "منشّط جديد"
+    },
+    "closeText": {
+      "teachers": "لن يتمكّن صاحب الحساب من الدخول. تنتهي عقوده الجارية اليوم وتُسحب طلبات إجازته التي تنتظر الرد. تبقى أنشطته في جدول الأوقات: تذكّر إسنادها إلى شخص آخر. ستُلغى مواعيده القادمة ويُعلَم الأولياء بذلك. يمكنك إعادة تفعيل الحساب لاحقًا."
+    }
+  },
+  "activities": {
+    "enrolText": "«{{name}}»: يُسجَّل أطفال {{class}} الذين حضروا في ذلك اليوم، حتى من وصل متأخرًا.",
+    "nobodyCame": "لم يحضر أي طفل في ذلك اليوم: لم يُسجَّل أحد."
+  },
+  "announcements": {
+    "audiences": {
+      "TEACHERS": "المنشّطون"
+    }
+  },
+  "classes": {
+    "title": "مجموعاتي",
+    "mine": "المجموعات المسندة إليك",
+    "all": "كل المجموعات",
+    "ofChildren": "مجموعات أبنائك",
+    "noneInSchool": "لا توجد مجموعات في هذه المؤسسة.",
+    "noneMine": "لم تُسند إليك أي مجموعة.",
+    "yours": "مجموعتك، {{year}}",
+    "new": "مجموعة جديدة",
+    "createFirst": "أنشئ مجموعة بزر «مجموعة جديدة».",
+    "assignTeacher": "إسناد منشّط",
+    "assignTeacherTo": "إسناد منشّط إلى {{name}}",
+    "goesWith": "تختفي المجموعة مع جدول أوقاتها وإسناداتها، ويصبح اسمها متاحًا من جديد.",
+    "nameExample": "الفراشات",
+    "levelExample": "4 سنوات"
+  },
+  "fields": {
+    "class": "المجموعة",
+    "teacher": "المنشّط",
+    "level": "الفئة العمرية",
+    "chooseClass": "اختر مجموعة…",
+    "noClass": "لا توجد مجموعات",
+    "noTeacher": "لا يوجد منشّطون",
+    "classesNotLoaded": "تعذّر تحميل المجموعات.",
+    "teachersNotLoaded": "تعذّر تحميل قائمة المنشّطين.",
+    "needed": {
+      "class": "اختر المجموعة",
+      "teacher": "اختر المنشّط",
+      "level": "أدخل الفئة العمرية",
+      "student": "اختر الطفل"
+    },
+    "student": "الطفل",
+    "chooseStudent": "اختر طفلًا…",
+    "noStudentFound": "لا يوجد طفل مطابق.",
+    "studentsNotLoaded": "تعذّر تحميل قائمة الأطفال.",
+    "noClassFound": "لا توجد مجموعة مطابقة."
+  },
+  "finance": {
+    "forStudent": "اختياري: ربط طفل…"
+  },
+  "health": {
+    "readByKitchen": "يراه المطعم مع كل وجبة لهذا الطفل.",
+    "visits": {
+      "outcomes": {
+        "RETURNED_TO_CLASS": "عودة إلى المجموعة"
+      }
+    }
+  },
+  "journal": {
+    "fill": "تعبئة للمجموعة كلها",
+    "fillHint": "اختر مجموعة لتعبئتها دفعة واحدة.",
+    "classNotLoaded": "تعذّر تحميل هذه المجموعة.",
+    "wholeClass": "المجموعة كلها",
+    "ofWholeClass": "المجموعة كلها",
+    "classActivities": "أنشطة المجموعة"
+  },
+  "profile": {
+    "roles": {
+      "TEACHER": "منشّط"
+    }
+  },
+  "rollCall": {
+    "notMarked": "أطفال لم تُسجَّل حالتهم بعد: {{number}}.",
+    "notLoaded": "تعذّر تحميل مناداة هذه المجموعة."
+  },
+  "schedule": {
+    "noClass": "لم يُسجَّل في أي مجموعة بعد.",
+    "noLesson": "لا توجد أنشطة",
+    "noLessonMine": "لم يُسند إليك أي نشاط بعد.",
+    "mineHint": "أنشطتك في كل مجموعاتك.",
+    "noLessonYet": "لا توجد أنشطة بعد.",
+    "newLesson": "نشاط جديد",
+    "addLesson": "إضافة النشاط",
+    "removeLesson": "حذف النشاط {{lesson}}",
+    "removeLessonTitle": "حذف هذا النشاط؟"
+  },
+  "setup": {
+    "intro": "مرحبًا بك في كلاسو. تحقّق من اسم مؤسستك: يظهر في الفواتير والرسائل الموجهة إلى العائلات."
+  },
+  "students": {
+    "count_0": "لا يوجد أطفال",
+    "count_1": "طفل واحد",
+    "count_2": "طفلان",
+    "count_3": "{{count}} أطفال",
+    "count_4": "{{count}} طفلًا",
+    "count_5": "{{count}} طفل",
+    "noneInClass": "لا يوجد أطفال في هذه المجموعة",
+    "none": "لا يوجد أطفال",
+    "search": "البحث عن طفل",
+    "addFirst": "أضف الأطفال أوّلًا.",
+    "noneInSchool": "لا يوجد أطفال في المؤسسة.",
+    "file": "ملف الطفل",
+    "new": "طفل جديد",
+    "edit": "تعديل بيانات الطفل",
+    "title": "الأطفال",
+    "current": "الحاليون",
+    "noneArchived": "لا يوجد أطفال مؤرشفون",
+    "add": "إضافة طفل",
+    "create": "تسجيل الطفل",
+    "inClass": "المجموعة {{name}}",
+    "former": "طفل مغادر",
+    "unknown": "لم يُعثر على الطفل.",
+    "fileNotLoaded": "تعذّر تحميل ملف الطفل.",
+    "onlySchoolAdds": "الإدارة وحدها يمكنها إضافة طفل.",
+    "onlySchoolEdits": "الإدارة وحدها يمكنها تعديل بيانات الطفل.",
+    "parentOnWebsite": "يُغيَّر الوليّ على الموقع من ملف الطفل.",
+    "archive": "أرشفة الملف",
+    "archiveText": "يخرج الملف من كل القوائم. لا يُمحى شيء: يمكنك استعادته في أي وقت من تبويب «{{filter}}» في قائمة الأطفال."
+  },
+  "transport": {
+    "assign": "إلحاق أطفال",
+    "emptyLine": "لا يوجد أطفال ملحقون به. ستُحذف محطاته معه.",
+    "seatsLost_0": "لا يوجد أطفال في هذا الخط.",
+    "seatsLost_1": "طفل واحد ملحق بهذا الخط وسيفقد مقعده.",
+    "seatsLost_2": "طفلان ملحقان بهذا الخط وسيفقدان مقعديهما.",
+    "seatsLost_3": "{{count}} أطفال ملحقون بهذا الخط وسيفقدون مقاعدهم.",
+    "seatsLost_4": "{{count}} طفلًا ملحقًا بهذا الخط سيفقدون مقاعدهم.",
+    "seatsLost_5": "{{count}} طفل ملحقون بهذا الخط وسيفقدون مقاعدهم.",
+    "savedOf_0": "لم يُحفظ أي طفل من أصل {{total}}.",
+    "savedOf_1": "حُفظ طفل واحد من أصل {{total}}.",
+    "savedOf_2": "حُفظ طفلان من أصل {{total}}.",
+    "savedOf_3": "حُفظ {{count}} أطفال من أصل {{total}}.",
+    "savedOf_4": "حُفظ {{count}} طفلًا من أصل {{total}}.",
+    "savedOf_5": "حُفظ {{count}} طفل من أصل {{total}}.",
+    "ridersNotLoaded": "تعذّر تحميل أطفال الخط."
+  },
+  "evaluations": {
+    "loadingClasses": "جارٍ تحميل المجموعات"
+  }
+}

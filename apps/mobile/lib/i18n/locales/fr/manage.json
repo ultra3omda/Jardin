@@ -111,23 +111,5 @@
       "title": "Calendrier",
       "text": "Vacances, jours fériés, événements"
     }
-  },
-  "nursery": {
-    "directory": {
-      "title": "Annuaire",
-      "text": "Animateurs, parents, personnel"
-    },
-    "students": {
-      "title": "Enfants",
-      "text": "Fiches des enfants"
-    },
-    "classes": {
-      "title": "Groupes",
-      "text": "Créer un groupe, affecter un animateur"
-    },
-    "observations": {
-      "title": "Observations",
-      "text": "Noter les progrès d'un enfant"
-    }
   }
 }

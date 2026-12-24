@@ -1,0 +1,206 @@
+{
+  "home": {
+    "figures": {
+      "pupils": "Enfants",
+      "ownPupils": "Mes enfants"
+    },
+    "notes": {
+      "classes": "{{count}} groupe",
+      "classes_plural": "{{count}} groupes",
+      "noClass": "Pas de groupe en {{year}}",
+      "calledInClasses": "Appel fait dans {{count}} groupe sur {{total}}",
+      "calledInClasses_plural": "Appel fait dans {{count}} groupes sur {{total}}",
+      "ofPupils": "sur {{count}} enfant",
+      "ofPupils_plural": "sur {{count}} enfants"
+    },
+    "register": {
+      "otherPupils": "Et {{count}} autre enfant.",
+      "otherPupils_plural": "Et {{count}} autres enfants."
+    },
+    "events": {
+      "student_created": "Enfant ajouté",
+      "student_updated": "Enfant modifié",
+      "student_deleted": "Enfant archivé",
+      "student_restored": "Enfant restauré",
+      "student_bulk_imported": "Enfants importés",
+      "student_exported": "Enfants exportés",
+      "student_class_attached": "Enfant rattaché à son groupe",
+      "class_promotion_committed": "Passage de groupe effectué",
+      "class_promotion_undone": "Passage de groupe annulé",
+      "users_subjects_changed": "Matières d'un animateur modifiées",
+      "class_created": "Groupe créé",
+      "class_updated": "Groupe modifié",
+      "class_deleted": "Groupe supprimé",
+      "class_teacher_assigned": "Animateur affecté à un groupe",
+      "class_teacher_removed": "Animateur retiré d'un groupe",
+      "lesson_updated": "Activité de l'emploi du temps modifiée",
+      "lesson_deleted": "Activité de l'emploi du temps supprimée"
+    }
+  },
+  "manage": {
+    "entries": {
+      "directory": {
+        "title": "Annuaire",
+        "text": "Animateurs, parents, personnel"
+      },
+      "students": {
+        "title": "Enfants",
+        "text": "Fiches des enfants"
+      },
+      "classes": {
+        "title": "Groupes",
+        "text": "Créer un groupe, affecter un animateur"
+      },
+      "observations": {
+        "title": "Observations",
+        "text": "Noter les progrès d'un enfant"
+      }
+    }
+  },
+  "shell": {
+    "tabs": {
+      "students": "Enfants",
+      "classes": "Groupes"
+    }
+  },
+  "children": {
+    "noClass": "Sans groupe"
+  },
+  "accounts": {
+    "kinds": {
+      "teachers": "Animateurs"
+    },
+    "new": {
+      "teachers": "Nouvel animateur"
+    },
+    "closeText": {
+      "teachers": "Cette personne ne pourra plus se connecter. Ses contrats en cours s'arrêtent aujourd'hui et ses demandes de congé en attente sont retirées. Ses activités restent dans l'emploi du temps : pensez à les confier à quelqu'un d'autre. Ses rendez-vous à venir seront annulés, et les familles prévenues. Vous pourrez réactiver le compte."
+    }
+  },
+  "activities": {
+    "enrolText": "« {{name}} » : les enfants du groupe {{class}} venus ce jour-là sont inscrits, même ceux arrivés en retard.",
+    "nobodyCame": "Aucun enfant n'était présent ce jour-là : personne n'est inscrit."
+  },
+  "announcements": {
+    "audiences": {
+      "TEACHERS": "Animateurs"
+    }
+  },
+  "classes": {
+    "title": "Mes groupes",
+    "mine": "Vos groupes assignés",
+    "all": "Tous les groupes",
+    "ofChildren": "Groupes de vos enfants",
+    "noneInSchool": "Aucun groupe dans cet établissement.",
+    "noneMine": "Aucun groupe assigné.",
+    "yours": "Votre groupe, {{year}}",
+    "new": "Nouveau groupe",
+    "createFirst": "Créez-en un avec « Nouveau groupe ».",
+    "assignTeacher": "Affecter un animateur",
+    "assignTeacherTo": "Affecter un animateur à {{name}}",
+    "goesWith": "Le groupe disparaît avec son emploi du temps et ses affectations. Son nom redevient disponible.",
+    "nameExample": "Papillons",
+    "levelExample": "4 ans"
+  },
+  "fields": {
+    "class": "Groupe",
+    "teacher": "Animateur",
+    "level": "Tranche d'âge",
+    "chooseClass": "Choisir un groupe…",
+    "noClass": "Aucun groupe",
+    "noTeacher": "Aucun animateur",
+    "classesNotLoaded": "Impossible de charger les groupes.",
+    "teachersNotLoaded": "Impossible de charger les animateurs.",
+    "needed": {
+      "class": "Groupe requis",
+      "teacher": "Animateur requis",
+      "level": "Tranche d'âge requise",
+      "student": "Enfant requis"
+    },
+    "student": "Enfant",
+    "chooseStudent": "Choisir un enfant…",
+    "noStudentFound": "Aucun enfant ne correspond.",
+    "studentsNotLoaded": "Impossible de charger les enfants.",
+    "noClassFound": "Aucun groupe ne correspond."
+  },
+  "finance": {
+    "forStudent": "Facultatif : rattacher un enfant…"
+  },
+  "health": {
+    "readByKitchen": "La cantine le voit avec chaque repas de cet enfant.",
+    "visits": {
+      "outcomes": {
+        "RETURNED_TO_CLASS": "Retour dans le groupe"
+      }
+    }
+  },
+  "journal": {
+    "fill": "Remplir pour le groupe",
+    "fillHint": "Choisissez un groupe pour le remplir en une fois.",
+    "classNotLoaded": "Ce groupe n'a pas pu être chargé.",
+    "wholeClass": "Tout le groupe",
+    "ofWholeClass": "tout le groupe",
+    "classActivities": "Activités du groupe"
+  },
+  "profile": {
+    "roles": {
+      "TEACHER": "Animateur"
+    }
+  },
+  "rollCall": {
+    "notMarked": "Enfants pas encore pointés : {{number}}.",
+    "notLoaded": "L'appel de ce groupe n'a pas pu être chargé."
+  },
+  "schedule": {
+    "noClass": "Pas encore dans un groupe.",
+    "noLesson": "Aucune activité",
+    "noLessonMine": "Aucune activité ne vous est affectée pour l'instant.",
+    "mineHint": "Vos activités, tous groupes confondus.",
+    "noLessonYet": "Aucune activité pour l'instant.",
+    "newLesson": "Nouvelle activité",
+    "addLesson": "Ajouter l'activité",
+    "removeLesson": "Supprimer l'activité {{lesson}}",
+    "removeLessonTitle": "Supprimer cette activité ?"
+  },
+  "setup": {
+    "intro": "Bienvenue sur Klasso. Vérifiez le nom de votre établissement : il figure sur les factures et les messages envoyés aux familles."
+  },
+  "students": {
+    "count": "{{count}} enfant",
+    "count_plural": "{{count}} enfants",
+    "noneInClass": "Aucun enfant dans ce groupe",
+    "none": "Aucun enfant",
+    "search": "Rechercher un enfant",
+    "addFirst": "Ajoutez des enfants d'abord.",
+    "noneInSchool": "Aucun enfant dans l'établissement.",
+    "file": "Fiche de l'enfant",
+    "new": "Nouvel enfant",
+    "edit": "Modifier la fiche de l'enfant",
+    "title": "Enfants",
+    "current": "Enfants actuels",
+    "noneArchived": "Aucun enfant archivé",
+    "add": "Ajouter un enfant",
+    "create": "Inscrire l'enfant",
+    "inClass": "Groupe {{name}}",
+    "former": "Enfant parti",
+    "unknown": "Enfant introuvable.",
+    "fileNotLoaded": "Impossible de charger la fiche de l'enfant.",
+    "onlySchoolAdds": "Seule la direction peut ajouter un enfant.",
+    "onlySchoolEdits": "Seule la direction peut modifier la fiche d'un enfant.",
+    "parentOnWebsite": "Le parent se change sur le site web, depuis la fiche de l'enfant.",
+    "archive": "Archiver la fiche",
+    "archiveText": "La fiche quitte toutes les listes. Rien n'est effacé : vous pourrez la restaurer à tout moment avec le filtre « {{filter}} » de la liste des enfants."
+  },
+  "transport": {
+    "assign": "Affecter des enfants",
+    "emptyLine": "Aucun enfant n'y est affecté. Ses arrêts seront supprimés avec elle.",
+    "seatsLost": "{{count}} enfant est affecté à cette ligne et n'y aura plus de place.",
+    "seatsLost_plural": "{{count}} enfants sont affectés à cette ligne et n'y auront plus de place.",
+    "savedOf": "{{count}} enfant sur {{total}} enregistré.",
+    "savedOf_plural": "{{count}} enfants sur {{total}} enregistrés.",
+    "ridersNotLoaded": "Impossible de charger les enfants de la ligne."
+  },
+  "evaluations": {
+    "loadingClasses": "Chargement des groupes"
+  }
+}

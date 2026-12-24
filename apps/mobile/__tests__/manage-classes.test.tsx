@@ -153,9 +153,9 @@ describe('The teacher of a class', () => {
     signIn('SCHOOL_ADMIN', { type: 'KINDERGARTEN' });
     const { sent } = await openClasses({ 'POST /api/classes/cp/teachers': () => ({}) });
 
-    await press('Affecter un enseignant à CP-A');
+    await press('Affecter un animateur à CP-A');
     expect(buttonNames().filter((name) => name.startsWith('Matière'))).toEqual([]);
-    await press('Enseignant.');
+    await press('Animateur.');
     await press('Salma Trabelsi');
     await press('Affecter');
 

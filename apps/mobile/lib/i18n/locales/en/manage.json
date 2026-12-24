@@ -111,23 +111,5 @@
       "title": "Calendar",
       "text": "School holidays, public holidays, events"
     }
-  },
-  "nursery": {
-    "directory": {
-      "title": "Directory",
-      "text": "Educators, parents, staff"
-    },
-    "students": {
-      "title": "Children",
-      "text": "Children's files"
-    },
-    "classes": {
-      "title": "Groups",
-      "text": "Create a group, assign an educator"
-    },
-    "observations": {
-      "title": "Observations",
-      "text": "Note a child's progress"
-    }
   }
 }

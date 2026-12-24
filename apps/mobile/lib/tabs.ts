@@ -22,9 +22,6 @@ const T = {
   classes: { name: 'classes', label: 'shell.tabs.classes', icon: 'school-outline' as IoniconName },
   pedagogy: { name: 'pedagogy', label: 'shell.tabs.pedagogy', icon: 'book-outline' as IoniconName },
   life: { name: 'life', label: 'shell.tabs.life', icon: 'color-palette-outline' as IoniconName },
-  // The words of a school that is only a nursery.
-  children: { name: 'students', label: 'shell.tabs.children', icon: 'people-outline' as IoniconName },
-  sections: { name: 'classes', label: 'shell.tabs.sections', icon: 'school-outline' as IoniconName },
   journal: { name: 'life', label: 'shell.tabs.journal', icon: 'reader-outline' as IoniconName },
   messages: { name: 'messages', label: 'shell.tabs.messages', icon: 'chatbubbles-outline' as IoniconName },
   // COMMERCIAL — pipeline des établissements signés (rôle plateforme, sans tenant).
@@ -46,12 +43,8 @@ const SUPER_ADMIN_TABS: MobileTab[] = [T.dashboard, T.notifications, T.profile];
 // Tenant-scoped tabs (students, messaging…) would 403, so they are excluded.
 const COMMERCIAL_TABS: MobileTab[] = [T.dashboard, T.commercial, T.notifications, T.profile];
 
-/**
- * A school that is only a nursery has its own words, and no marks: its journal takes their place.
- */
+/** A school that is only a nursery has no marks: its journal takes their place. */
 const IN_A_NURSERY = new Map<MobileTab, MobileTab>([
-  [T.students, T.children],
-  [T.classes, T.sections],
   [T.pedagogy, T.journal],
   [T.life, T.journal],
 ]);

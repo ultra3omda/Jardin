@@ -54,9 +54,7 @@ export default function PedagogyScreen() {
         </>
       ) : null}
 
-      {role === 'TEACHER' ? (
-        <TaughtClasses title={isKindergarten ? t('pedagogy.myGroups') : t('classes.title')} />
-      ) : null}
+      {role === 'TEACHER' ? <TaughtClasses title={t('classes.title')} /> : null}
       {role === 'SCHOOL_ADMIN' ? <SchoolClasses /> : null}
       {!role || role === 'PARENT' ? <ChildrenMarks /> : null}
     </ScrollView>

@@ -57,15 +57,15 @@ describe('getTabsForRole', () => {
     }
   });
 
-  it('speaks of children, sections and journal at the nursery', () => {
+  it('names the school life of a nursery after its journal', () => {
     const labels = (role: 'SCHOOL_ADMIN' | 'TEACHER' | 'PARENT') =>
       getTabsForRole(role, 'KINDERGARTEN').slice(1, 4).map(({ label }) => label);
 
     expect(labels('SCHOOL_ADMIN')).toEqual([
-      'shell.tabs.children', 'shell.tabs.sections', 'shell.tabs.journal',
+      'shell.tabs.students', 'shell.tabs.classes', 'shell.tabs.journal',
     ]);
     expect(labels('TEACHER')).toEqual([
-      'shell.tabs.sections', 'shell.tabs.journal', 'shell.tabs.messages',
+      'shell.tabs.classes', 'shell.tabs.journal', 'shell.tabs.messages',
     ]);
     expect(labels('PARENT')).toEqual([
       'shell.tabs.child', 'shell.tabs.journal', 'shell.tabs.messages',

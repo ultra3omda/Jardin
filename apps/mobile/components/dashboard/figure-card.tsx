@@ -14,15 +14,14 @@ export const HALF_OF_LINE = { width: '47.5%', flexGrow: 1 } as const;
 interface FigureCardProps {
   card: Card;
   overview: DashboardOverview;
-  isNursery: boolean;
 }
 
 /** One figure, which opens the list that it counts. */
-export function FigureCard({ card, overview, isNursery }: FigureCardProps) {
+export function FigureCard({ card, overview }: FigureCardProps) {
   const { t } = useTranslation();
   const { figure, name = figure, variant, icon, route } = card;
   const label = t(`home.figures.${name}`);
-  const { value, note } = FIGURES[figure](overview, { t, isNursery });
+  const { value, note } = FIGURES[figure](overview, t);
   const said = listOf([value, note].filter((part) => part != null));
   return (
     <Pressable
