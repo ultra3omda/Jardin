@@ -2,11 +2,13 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { usePathname } from '@/i18n/routing';
 import {
   countUnreadNotifications,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  type AppNotification,
   type NotificationsPage,
   type NotificationsQuery,
 } from '@/lib/api/notifications';
@@ -66,6 +68,18 @@ export function useMarkAsRead() {
   });
 
   return { markRead: (id: string) => mutate(id), markAllRead: () => mutate(EVERY_ONE) };
+}
+
+/** What choosing a notification does, besides leading to its page. */
+export function useOpenNotification(): (notification: AppNotification) => void {
+  const { markRead } = useMarkAsRead();
+  const client = useQueryClient();
+  const pathname = usePathname();
+  return ({ id, readAt, destination }) => {
+    if (!readAt) markRead(id);
+    // Already on that page: it would go on showing what it knew before the notification.
+    if (destination?.web === pathname) void client.invalidateQueries();
+  };
 }
 
 function withRead(page: NotificationsPage, isRead: (id: string) => boolean): NotificationsPage {

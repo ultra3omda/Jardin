@@ -3,14 +3,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 
 import { Button, EmptyState, ErrorState, colors, radius, useTheme } from '@klasso/ui-mobile';
+import { Notice } from '@/components/ui/notice';
+import { Refusal } from '@/components/ui/refusal';
 import {
   useNotifications,
   useMarkRead,
   useMarkAllRead,
   type AppNotification,
 } from '@/lib/api/notifications';
-import { useAuthStore } from '@/lib/auth/store';
-import { openNotificationRoute, resolveNotificationRoute } from '@/lib/notifications/routes';
+import { knownScreen, openNotificationRoute } from '@/lib/notifications/routes';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
 // ---------------------------------------------------------------------------
@@ -177,7 +178,6 @@ function NotifRow({ notification: n, onPress }: NotifRowProps) {
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const role = useAuthStore((s) => s.user?.role);
   const inbox = useNotifications();
   const { data: notifications, refetch } = inbox;
   const refreshControl = useRefreshControl(refetch);
@@ -230,6 +230,7 @@ export default function NotificationsScreen() {
             </Pressable>
           ) : null}
         </View>
+        <Refusal error={markAllRead.error ?? markRead.error} />
       </View>
 
       {!notifications && inbox.isError ? (
@@ -258,7 +259,7 @@ export default function NotificationsScreen() {
       ) : (
         <View style={{ paddingHorizontal: 16, gap: 8 }}>
           {notifications.map((n) => {
-            const route = resolveNotificationRoute(n.type, n.data, role);
+            const route = knownScreen(n.destination?.mobile);
             const canPress = !!route || !n.readAt;
             return (
               <NotifRow
@@ -268,6 +269,9 @@ export default function NotificationsScreen() {
               />
             );
           })}
+          {inbox.isFetchNextPageError ? (
+            <Notice tone="error" text="Les notifications précédentes n'ont pas pu être chargées." />
+          ) : null}
           {inbox.hasNextPage ? (
             <Button
               label="Voir les notifications précédentes"

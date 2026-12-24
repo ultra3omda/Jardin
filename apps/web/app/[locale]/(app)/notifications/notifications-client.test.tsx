@@ -1,11 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NotificationBell } from '@/components/app-shell/notification-bell';
-import { fakeNotifications } from '@/components/notifications/__tests__/fake-notifications';
+import {
+  fakeNotifications,
+  LEADS_NOWHERE,
+} from '@/components/notifications/__tests__/fake-notifications';
 import {
   browserTab,
   closeSchool,
@@ -17,7 +19,7 @@ import fr from '@/messages/fr/index';
 
 import { NotificationsClient } from './notifications-client';
 
-vi.mock('@/i18n/routing', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }));
+vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
 function openPage(notifications: ReturnType<typeof fakeNotifications>) {
   signIn('PARENT');
@@ -32,7 +34,7 @@ function openPage(notifications: ReturnType<typeof fakeNotifications>) {
   return userEvent.setup();
 }
 
-const row = (title: string) => screen.getByRole('button', { name: new RegExp(title) });
+const row = (title: string) => screen.getByRole('link', { name: new RegExp(title) });
 const titles = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => `Annonce ${from + index}`);
 
@@ -52,6 +54,26 @@ describe('the page of the notifications', () => {
     await waitFor(() => expect(row('Fermeture')).not.toHaveAccessibleName(/Non lue\./));
     expect(await screen.findByRole('button', { name: 'Notifications (1 non lue)' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Non lues (1)' })).toBeInTheDocument();
+  });
+
+  it('leads to what each one is about', async () => {
+    openPage(fakeNotifications(['Fermeture']));
+
+    expect(await screen.findByRole('link', { name: /Fermeture/ })).toHaveAttribute(
+      'href',
+      '/announcements',
+    );
+  });
+
+  it('still lets one that leads nowhere be read', async () => {
+    const notifications = fakeNotifications([LEADS_NOWHERE]);
+    const user = openPage(notifications);
+    const information = await screen.findByRole('button', { name: /Information/ });
+
+    await user.click(information);
+
+    await waitFor(() => expect(notifications.unread()).toBe(0));
+    expect(screen.queryByRole('link', { name: /Information/ })).not.toBeInTheDocument();
   });
 
   it('can show the unread ones only', async () => {

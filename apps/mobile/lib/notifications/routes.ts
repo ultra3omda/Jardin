@@ -1,36 +1,31 @@
 import type { Href, Router } from 'expo-router';
 
-import type { UserRole } from '@/lib/auth/types';
-
-/** Screens made for parents. The other types say all there is to say in their text. */
-const PARENT_ROUTES: Record<string, Href> = {
-  GRADE: '/(app)/pedagogy',
-  INVOICE: '/(app)/parent/payments',
-  PAYMENT_REMINDER: '/(app)/parent/payments',
-  OBSERVATION: '/(app)/parent/observations',
-  ACTIVITY_REPORT: '/(app)/parent/activities',
-  APPOINTMENT: '/(app)/parent/appointments',
-};
-
 const MESSAGES_SECTION = '/(app)/messages/';
+/** A conversation, or the announcements. */
+const IN_MESSAGES_SECTION = /^\/\(app\)\/messages\/[\w-]+$/;
+
+/** The other screens that a notification may open. */
+const SCREENS: readonly Href[] = [
+  '/(app)/life',
+  '/(app)/manage/appointments',
+  '/(app)/parent/activities',
+  '/(app)/parent/appointments',
+  '/(app)/parent/observations',
+  '/(app)/parent/payments',
+  '/(app)/pedagogy',
+];
 
 export const NOTIFICATIONS_ROUTE: Href = '/(app)/notifications';
 
 /**
- * The screen a notification is about, for the list of notifications and for a
- * tapped push alike. `null`: there is none, or this app does not know the type yet.
+ * The screen that the API gives for a notification, in the list and in a push
+ * alike: it keeps the only table of them. `null` when there is none, or when it
+ * was added after this version of the app, which would open an empty page.
  */
-export function resolveNotificationRoute(
-  type: string,
-  data: Record<string, unknown> | null | undefined,
-  role: UserRole | undefined,
-): Href | null {
-  if (type === 'MESSAGE') {
-    const id = data?.conversationId;
-    return typeof id === 'string' ? { pathname: '/(app)/messages/[id]', params: { id } } : null;
-  }
-  if (type === 'ANNOUNCEMENT') return '/(app)/messages/announcements';
-  return (role === 'PARENT' && PARENT_ROUTES[type]) || null;
+export function knownScreen(screen: unknown): Href | null {
+  if (typeof screen !== 'string') return null;
+  if (IN_MESSAGES_SECTION.test(screen)) return screen as Href;
+  return SCREENS.find((known) => known === screen) ?? null;
 }
 
 /** Puts the conversations behind a conversation, so that "back" leads to them. */

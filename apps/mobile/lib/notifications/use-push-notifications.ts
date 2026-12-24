@@ -9,7 +9,7 @@ import { NOTIFICATIONS_KEYS } from '@/lib/api/notifications';
 import { useAuthStore } from '@/lib/auth/store';
 import { reportError } from '@/lib/log';
 import { registerForPushNotificationsAsync, savePushTokenToServer } from './push';
-import { NOTIFICATIONS_ROUTE, openNotificationRoute, resolveNotificationRoute } from './routes';
+import { knownScreen, NOTIFICATIONS_ROUTE, openNotificationRoute } from './routes';
 
 /** The browser build receives no push, and expo-notifications has no tap to report there. */
 const hasPush = () => Platform.OS !== 'web';
@@ -85,7 +85,6 @@ function useReceivedPush(): void {
 
 /** Opens what a tapped notification is about, whether the app was running or not. */
 function useTappedPush(): void {
-  const role = useAuthStore((s) => s.user?.role);
   const router = useRouter();
 
   useEffect(() => {
@@ -95,8 +94,7 @@ function useTappedPush(): void {
       // Otherwise the next login would open it again.
       Notifications.clearLastNotificationResponse();
       const { data } = notification.request.content;
-      const route = resolveNotificationRoute(String(data?.type), data, role);
-      openNotificationRoute(router, route ?? NOTIFICATIONS_ROUTE);
+      openNotificationRoute(router, knownScreen(data?.screen) ?? NOTIFICATIONS_ROUTE);
     }
 
     // The tap that starts the app happens before anything here can listen to it.
@@ -104,5 +102,5 @@ function useTappedPush(): void {
     if (startedBy) open(startedBy);
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
-  }, [role, router]);
+  }, [router]);
 }

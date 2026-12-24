@@ -1,287 +1,156 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConfigService } from '@nestjs/config';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ResendService } from '../common/email/resend.service';
+import type { PrismaService } from '../common/prisma/prisma.service';
+import type { ExpoPushService } from '../common/push/expo-push.service';
+import { TenantContextService } from '../common/tenant/tenant-context.service';
+import { MailPacer } from './delivery/mail-pacer';
+import { NoticeDeliveryService } from './delivery/notice-delivery.service';
 import { NotificationFanoutService } from './notification-fanout.service';
 
-/**
- * Opted-in recipient: in-app + email + push all eligible. Individual tests
- * override fields (e.g. emailNotificationsEnabled) to assert channel gating.
- */
-const OPTED_IN_USER = {
-  email: 'parent@demo.tn',
-  firstName: 'Bob',
+/** What happens on each channel in the real application is in `test/notices.e2e-spec.ts`. */
+const PARENT = {
+  id: 'u1',
+  role: 'PARENT',
+  locale: 'fr',
+  firstName: 'Salma',
+  email: 'salma@klasso.test',
+  emailNotificationsEnabled: true,
   expoPushToken: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
   pushEnabled: true,
-  emailNotificationsEnabled: true,
+  tenant: { id: 't1', name: 'École Les Jasmins', timezone: 'Africa/Tunis', brand: null },
 };
 
-function buildMocks() {
-  const notifications = { create: vi.fn().mockResolvedValue(undefined) };
-  const resend = { send: vi.fn().mockResolvedValue(undefined) };
-  const push = { send: vi.fn().mockResolvedValue(undefined) };
+function makeService() {
   const prisma = {
-    user: { findFirst: vi.fn().mockResolvedValue({ ...OPTED_IN_USER }) },
+    user: { findMany: vi.fn().mockResolvedValue([PARENT]) },
+    notification: { create: vi.fn().mockResolvedValue({}) },
+    feeInstallment: { findFirst: vi.fn().mockResolvedValue(null) },
   };
-  // ConfigService.get(key, default) — return a deterministic base URL.
-  const config = { get: vi.fn((_key: string, _def?: unknown) => 'https://app.test') };
-  return { notifications, resend, push, prisma, config };
-}
-
-function buildService(mocks: ReturnType<typeof buildMocks>): NotificationFanoutService {
-  return new NotificationFanoutService(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mocks.notifications as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mocks.resend as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mocks.push as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mocks.prisma as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mocks.config as any,
+  const resend = { send: vi.fn().mockResolvedValue({ success: true }) };
+  const push = { send: vi.fn().mockResolvedValue({ success: true }) };
+  const pacer = new MailPacer();
+  const db = prisma as unknown as PrismaService;
+  const delivery = new NoticeDeliveryService(
+    db,
+    new TenantContextService(),
+    resend as unknown as ResendService,
+    push as unknown as ExpoPushService,
+    pacer,
+    new ConfigService(),
   );
+  return { service: new NotificationFanoutService(db, delivery), prisma, resend, push, pacer };
 }
 
 describe('NotificationFanoutService', () => {
-  let mocks: ReturnType<typeof buildMocks>;
-  let service: NotificationFanoutService;
+  let given: ReturnType<typeof makeService>;
 
   beforeEach(() => {
-    mocks = buildMocks();
-    service = buildService(mocks);
+    given = makeService();
   });
 
-  describe('fanoutMessage', () => {
-    it('delivers across all three channels for a fully opted-in recipient', async () => {
-      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
+  afterEach(() => given.pacer.onModuleDestroy());
 
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          userId: 'u1',
-          type: 'MESSAGE',
-          title: 'Nouveau message de Alice',
-          data: { conversationId: 'conv1' },
-        }),
-      );
-      expect(mocks.resend.send).toHaveBeenCalledWith(
-        expect.objectContaining({ to: 'parent@demo.tn', subject: 'Nouveau message de Alice' }),
-      );
-      expect(mocks.push.send).toHaveBeenCalledWith({
-        tenantId: 't1',
-        to: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
-        title: 'Nouveau message de Alice',
-        body: expect.any(String),
-        data: { type: 'MESSAGE', url: 'https://app.test/messages', conversationId: 'conv1' },
-      });
+  const listed = () => given.prisma.notification.create.mock.calls.map(([{ data }]) => data);
+  const everyChannel = () =>
+    vi.waitFor(() => {
+      expect(given.push.send).toHaveBeenCalledTimes(1);
+      expect(given.resend.send).toHaveBeenCalledTimes(1);
     });
 
-    it('sends in the name of the school, which a demo school may not do', async () => {
-      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
+  it.each([
+    [
+      'a message',
+      (to: NotificationFanoutService) => to.fanoutMessage('t1', 'u1', 'Alice', 'c1'),
+      { type: 'MESSAGE', title: 'Nouveau message de Alice', data: { conversationId: 'c1' } },
+    ],
+    [
+      'a grade',
+      (to: NotificationFanoutService) => to.fanoutGrade('t1', 'u1', 'Lina', 'Calcul', 'T1'),
+      {
+        type: 'GRADE',
+        title: 'Nouvelle note : Calcul',
+        body: 'Une nouvelle note en Calcul a été publiée pour Lina (T1).',
+      },
+    ],
+    [
+      'an absence given as a day',
+      (to: NotificationFanoutService) => to.fanoutAbsence('t1', 'u1', 'Lina', '2025-10-15', true),
+      {
+        type: 'ATTENDANCE',
+        body: 'Une absence justifiée a été enregistrée pour Lina le 15 octobre 2025.',
+      },
+    ],
+    [
+      'an invoice',
+      (to: NotificationFanoutService) => to.fanoutInvoice('t1', 'u1', 'Lina', 40, 'EUR', 'f1'),
+      { type: 'INVOICE', body: expect.stringMatching(/40,00\s€/), data: { invoiceId: 'f1' } },
+    ],
+    [
+      'an observation',
+      (to: NotificationFanoutService) => to.fanoutObservation('t1', 'u1', 'Des progrès', 's1'),
+      { type: 'OBSERVATION', body: 'Des progrès', data: { studentId: 's1' } },
+    ],
+    [
+      'the report of an activity',
+      (to: NotificationFanoutService) =>
+        to.fanoutActivityReport('t1', 'u1', 'Potager', 'Première récolte', 'a1'),
+      { type: 'ACTIVITY_REPORT', title: 'Rapport : Potager', data: { activityId: 'a1' } },
+    ],
+    [
+      'an incident',
+      (to: NotificationFanoutService) =>
+        to.fanoutDisciplineIncident('t1', 'u1', 'Lina', 'SUSPENSION'),
+      {
+        type: 'SYSTEM',
+        title: 'Incident de discipline — Lina',
+        body: expect.stringContaining('suspension'),
+        data: { studentName: 'Lina', severity: 'SUSPENSION' },
+      },
+    ],
+    [
+      'a visit to the infirmary',
+      (to: NotificationFanoutService) => to.fanoutInfirmaryVisit('t1', 'u1', 'Lina', 'SENT_HOME'),
+      {
+        type: 'SYSTEM',
+        title: "Passage à l'infirmerie — Lina",
+        data: { studentName: 'Lina', outcome: 'SENT_HOME' },
+      },
+    ],
+  ])('lists %s for its reader', async (_what, fanOut, expected) => {
+    await fanOut(given.service);
 
-      expect(mocks.resend.send).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: 't1', kind: 'notification-message' }),
-      );
-    });
-
-    it('skips email when emailNotificationsEnabled is false', async () => {
-      mocks.prisma.user.findFirst.mockResolvedValue({
-        ...OPTED_IN_USER,
-        emailNotificationsEnabled: false,
-      });
-
-      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
-
-      expect(mocks.notifications.create).toHaveBeenCalledTimes(1);
-      expect(mocks.resend.send).not.toHaveBeenCalled();
-      expect(mocks.push.send).toHaveBeenCalledTimes(1);
-    });
-
-    it('skips push when pushEnabled is false', async () => {
-      mocks.prisma.user.findFirst.mockResolvedValue({
-        ...OPTED_IN_USER,
-        pushEnabled: false,
-      });
-
-      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
-
-      expect(mocks.resend.send).toHaveBeenCalledTimes(1);
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
-
-    it('skips push when no expoPushToken is registered', async () => {
-      mocks.prisma.user.findFirst.mockResolvedValue({
-        ...OPTED_IN_USER,
-        expoPushToken: null,
-      });
-
-      await service.fanoutMessage('t1', 'u1', 'Alice', 'conv1');
-
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
-
-    it('tells nothing to a closed account', async () => {
-      mocks.prisma.user.findFirst.mockResolvedValue(null);
-
-      await expect(service.fanoutMessage('t1', 'u1', 'Alice', 'conv1')).resolves.toBeUndefined();
-
-      expect(mocks.prisma.user.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'u1', tenantId: 't1', deletedAt: null } }),
-      );
-      expect(mocks.notifications.create).not.toHaveBeenCalled();
-      expect(mocks.resend.send).not.toHaveBeenCalled();
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
-
-    it('never rejects when the in-app channel throws (non-blocking contract)', async () => {
-      mocks.notifications.create.mockRejectedValue(new Error('db down'));
-
-      await expect(service.fanoutMessage('t1', 'u1', 'Alice', 'conv1')).resolves.toBeUndefined();
-      // Failure on the in-app row must not stop the remaining channels.
-      expect(mocks.resend.send).toHaveBeenCalledTimes(1);
-      expect(mocks.push.send).toHaveBeenCalledTimes(1);
-    });
-
-    it('still records the in-app notification when the recipient cannot be read', async () => {
-      mocks.prisma.user.findFirst.mockRejectedValue(new Error('connection lost'));
-
-      await expect(service.fanoutMessage('t1', 'u1', 'Alice', 'conv1')).resolves.toBeUndefined();
-      expect(mocks.notifications.create).toHaveBeenCalledTimes(1);
-      expect(mocks.resend.send).not.toHaveBeenCalled();
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
+    expect(listed()).toEqual([expect.objectContaining({ tenantId: 't1', userId: 'u1' })]);
+    expect(listed()[0]).toMatchObject(expected);
+    await everyChannel();
   });
 
-  describe('fanoutGrade', () => {
-    it('includes the period suffix in the body when periodName is provided', async () => {
-      await service.fanoutGrade('t1', 'u1', 'Lina', 'Mathématiques', 'Trimestre 1');
+  it('still reaches the phone and the mailbox when the list cannot be written', async () => {
+    given.prisma.notification.create.mockRejectedValue(new Error('db down'));
 
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          type: 'GRADE',
-          title: 'Nouvelle note : Mathématiques',
-          body: 'Une nouvelle note en Mathématiques a été publiée pour Lina (Trimestre 1).',
-        }),
-      );
-    });
+    await given.service.fanoutInfirmaryVisit('t1', 'u1', 'Lina', 'EMERGENCY');
 
-    it('omits the period suffix when periodName is absent', async () => {
-      await service.fanoutGrade('t1', 'u1', 'Lina', 'Mathématiques');
-
-      const body = mocks.notifications.create.mock.calls[0][1].body as string;
-      expect(body).toBe('Une nouvelle note en Mathématiques a été publiée pour Lina.');
-      expect(body).not.toContain('undefined');
-      expect(body).not.toContain('(');
-    });
+    await everyChannel();
   });
 
-  describe('fanoutAbsence', () => {
-    it('formats the date (fr-FR) and marks an unjustified absence', async () => {
-      await service.fanoutAbsence('t1', 'u1', 'Lina', new Date('2025-10-15T00:00:00Z'), false);
+  it('never fails what it announces', async () => {
+    given.prisma.user.findMany.mockRejectedValue(new Error('connection lost'));
+    given.prisma.feeInstallment.findFirst.mockRejectedValue(new Error('connection lost'));
 
-      const body = mocks.notifications.create.mock.calls[0][1].body as string;
-      expect(body).toContain('Une absence non justifiée');
-      expect(body).toContain('Lina');
-      expect(body).toContain('octobre');
-      expect(body).toContain('2025');
-    });
-
-    it('marks a justified absence without the "non" qualifier', async () => {
-      await service.fanoutAbsence('t1', 'u1', 'Lina', '2025-10-15', true);
-
-      const body = mocks.notifications.create.mock.calls[0][1].body as string;
-      expect(body).toContain('Une absence justifiée');
-      expect(body).not.toContain('non justifiée');
-    });
+    await expect(given.service.fanoutMessage('t1', 'u1', 'Alice', 'c1')).resolves.toBeUndefined();
+    await expect(
+      given.service.fanoutPaymentReminder('t1', 'u1', 'Rappel', 'i1'),
+    ).resolves.toBeUndefined();
+    expect(listed()).toEqual([]);
   });
 
-  describe('fanoutInvoice', () => {
-    it('formats the amount with two decimals (fr-FR) in the body', async () => {
-      await service.fanoutInvoice('t1', 'u1', 'Lina', 150.5);
+  it('reminds nobody of an instalment of another school', async () => {
+    await given.service.fanoutPaymentReminder('t1', 'u1', 'Rappel', 'i1');
 
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          type: 'INVOICE',
-          title: 'Nouvelle facture',
-          body: expect.stringContaining('150,50'),
-        }),
-      );
-    });
-  });
-
-  describe('fanoutAnnouncement', () => {
-    it('fans out to every recipient in the list', async () => {
-      await service.fanoutAnnouncement('t1', ['u1', 'u2', 'u3'], 'Sortie scolaire');
-
-      expect(mocks.notifications.create).toHaveBeenCalledTimes(3);
-      expect(mocks.resend.send).toHaveBeenCalledTimes(3);
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          type: 'ANNOUNCEMENT',
-          title: 'Annonce : Sortie scolaire',
-        }),
-      );
-    });
-
-    it('does nothing when the recipient list is empty', async () => {
-      await service.fanoutAnnouncement('t1', [], 'Sortie scolaire');
-
-      expect(mocks.notifications.create).not.toHaveBeenCalled();
-      expect(mocks.resend.send).not.toHaveBeenCalled();
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('fanoutDisciplineIncident', () => {
-    it('records a SYSTEM in-app notification with a severity label (no PII)', async () => {
-      await service.fanoutDisciplineIncident('t1', 'u1', 'Lina', 'SUSPENSION');
-
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          userId: 'u1',
-          type: 'SYSTEM',
-          title: 'Incident de discipline — Lina',
-          body: expect.stringContaining('suspension'),
-          data: { studentName: 'Lina', severity: 'SUSPENSION' },
-        }),
-      );
-    });
-
-    it('never rejects when the recipient lookup fails (non-blocking contract)', async () => {
-      mocks.prisma.user.findFirst.mockRejectedValue(new Error('connection lost'));
-
-      await expect(
-        service.fanoutDisciplineIncident('t1', 'u1', 'Lina', 'MINOR'),
-      ).resolves.toBeUndefined();
-      expect(mocks.resend.send).not.toHaveBeenCalled();
-      expect(mocks.push.send).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('fanoutInfirmaryVisit', () => {
-    it('uses an emergency title/body for an EMERGENCY outcome', async () => {
-      await service.fanoutInfirmaryVisit('t1', 'u1', 'Lina', 'EMERGENCY');
-
-      expect(mocks.notifications.create).toHaveBeenCalledWith(
-        't1',
-        expect.objectContaining({
-          type: 'SYSTEM',
-          title: 'Urgence infirmerie — Lina',
-          body: expect.stringContaining('urgence'),
-          data: { studentName: 'Lina', outcome: 'EMERGENCY' },
-        }),
-      );
-    });
-
-    it('uses a sent-home message for a SENT_HOME outcome', async () => {
-      await service.fanoutInfirmaryVisit('t1', 'u1', 'Lina', 'SENT_HOME');
-
-      const body = mocks.notifications.create.mock.calls[0][1].body as string;
-      expect(body).toContain('renvoyé');
-      expect(body).not.toContain('urgence');
-    });
+    expect(given.prisma.feeInstallment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'i1', tenantId: 't1' } }),
+    );
+    expect(listed()).toEqual([]);
   });
 });

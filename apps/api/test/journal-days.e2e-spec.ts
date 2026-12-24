@@ -284,12 +284,7 @@ describe('Daily journal through the day (e2e)', () => {
 
     const notices = (await school.noticesReach(mother.id, before + 2)).slice(before);
     expect(notices.map(({ data }) => data)).toEqual([
-      expect.objectContaining({
-        kind: 'journal',
-        studentId: lina.id,
-        date: told,
-        href: '/journal',
-      }),
+      expect.objectContaining({ kind: 'journal', studentId: lina.id, date: told }),
       expect.objectContaining({ kind: 'journal', studentId: lina.id, date: '2026-11-02' }),
     ]);
     expect(await school.noticesOf(stranger.id)).toEqual([]);

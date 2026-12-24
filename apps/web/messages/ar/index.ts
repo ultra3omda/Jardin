@@ -2,10 +2,13 @@ import old from '../ar.json';
 import accounts from './accounts.json';
 import activities from './activities.json';
 import activityJournal from './activityJournal.json';
+import announcements from './announcements.json';
+import appointments from './appointments.json';
 import canteen from './canteen.json';
 import children from './children.json';
 import classes from './classes.json';
 import common from './common.json';
+import conversations from './conversations.json';
 import cookies from './cookies.json';
 import discipline from './discipline.json';
 import evaluations from './evaluations.json';
@@ -32,10 +35,13 @@ const messages = {
   accounts,
   activities,
   activityJournal,
+  announcements,
+  appointments,
   canteen,
   children,
   classes,
   common,
+  conversations,
   cookies,
   discipline,
   evaluations,
