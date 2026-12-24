@@ -214,7 +214,64 @@ jobs:
           if-no-files-found: ignore
 
   # ---------------------------------------------------------------------
-  # Job 4 — Web E2E (Playwright against full stack: web + API + Postgres)
+  # Job 4 — Unit tests of the site, in three parts
+  # ---------------------------------------------------------------------
+  test-web:
+    name: Web tests (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # packages/shared is built first, by "pretest".
+      - name: Run a part of the tests of the site
+        run: pnpm --filter=@ecole-saas/web run test --shard=${{ matrix.shard }}
+
+  # ---------------------------------------------------------------------
+  # Job 5 — Unit tests of the phone app and of the shared package
+  # ---------------------------------------------------------------------
+  test-mobile-shared:
+    name: Mobile & shared tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter=@ecole-saas/shared build
+
+      - name: Run the tests of the shared package
+        run: pnpm --filter=@ecole-saas/shared test
+
+      - name: Run the tests of the phone app
+        run: pnpm --filter=@klasso/mobile test
+
+  # ---------------------------------------------------------------------
+  # Job 6 — Web E2E (Playwright against full stack: web + API + Postgres)
   # ---------------------------------------------------------------------
   test-e2e-web:
     name: Web E2E (Playwright)

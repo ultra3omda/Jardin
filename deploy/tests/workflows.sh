@@ -40,6 +40,16 @@ unpinned_actions() {
   grep -rhoE 'uses: *[^ ./][^ ]*' "$REPO_ROOT/.github" | grep -vE '@[0-9a-f]{40}$'
 }
 
+# Prints each package whose tests ci.yml does not run.
+untested_packages() {
+  local file name
+  for file in "$REPO_ROOT"/apps/*/package.json "$REPO_ROOT"/packages/*/package.json; do
+    grep -qE '^ *"test": ' "$file" || continue
+    name="$(sed -nE 's/^ *"name": "([^"]+)".*/\1/p' "$file" | head -n 1)"
+    grep -qE -- "--filter=$name (run )?test(:cov)?( |\$)" "$WORKFLOWS_DIR/ci.yml" || echo "$name"
+  done
+}
+
 # Prints each PostgreSQL version named where tests, developers and the server run.
 postgres_versions() {
   grep -hoE 'postgres:[0-9][0-9a-z.-]*' "$WORKFLOWS_DIR"/*.yml "$REPO_ROOT/docker-compose.yml" "$REPO_ROOT/deploy/compose.yml" | sort -u
@@ -76,6 +86,7 @@ comes_before() { # file first second -> true when both are there, in this order
 }
 
 check 'every action of a third party is pinned to a commit' nothing unpinned_actions
+check 'the tests of every package run before a deployment' nothing untested_packages
 check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
 check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
 check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
