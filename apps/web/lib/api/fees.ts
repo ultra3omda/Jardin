@@ -246,8 +246,7 @@ export type OpenBalanceChoice = 'cancel' | 'keep';
 
 export const archiveStudentOwing = (
   token: string,
-  id: string,
-  openBalance: OpenBalanceChoice,
+  { id, openBalance }: { id: string; openBalance: OpenBalanceChoice },
 ): Promise<null> => apiDelete(withQuery(`${STUDENTS}/${id}`, { openBalance }), token);
 
 // ─── In the screens ──────────────────────────────────────────────────────────

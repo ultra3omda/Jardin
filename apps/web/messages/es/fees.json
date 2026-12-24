@@ -159,7 +159,7 @@
     "cancelText": "La familia solo paga lo ya vencido o facturado.",
     "keep": "Mantenerlos",
     "keepText": "Siguen por pagar y aparecen en «Impagos» cuando vencen.",
-    "stays": "Lo ya vencido sigue en «Impagos».",
+    "stays": "Lo que ya se debe sigue por pagar.",
     "archive": "Archivar"
   },
   "notSaved": "La cuota no se ha guardado.",

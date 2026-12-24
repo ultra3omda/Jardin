@@ -176,7 +176,7 @@
       "FEE_ASSIGNMENT_PAID": "The family has already paid part of this fee. Change its amount instead.",
       "FEE_ASSIGNMENT_INVOICED": "The family has an invoice for this fee. Cancel it first.",
       "FEE_AMOUNT_BELOW_INVOICED": "This amount is less than what is already invoiced.",
-      "STUDENT_HAS_OPEN_BALANCE": "There are still fees to pay: the file has not been archived."
+      "STUDENT_HAS_OPEN_BALANCE": "There are still fees to pay. Archiving cancelled."
     },
     "notice": {
       "session-expired": "Your session has expired, sign in again.",

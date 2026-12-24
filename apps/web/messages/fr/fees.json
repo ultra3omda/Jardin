@@ -159,7 +159,7 @@
     "cancelText": "La famille ne paie que ce qui est déjà dû ou facturé.",
     "keep": "Les garder",
     "keepText": "Elles restent à payer, et apparaissent dans « Impayés » à leur date.",
-    "stays": "Ce qui est déjà dû reste dans « Impayés ».",
+    "stays": "Ce qui est déjà dû reste à payer.",
     "archive": "Archiver"
   },
   "notSaved": "Le frais n'est pas enregistré.",

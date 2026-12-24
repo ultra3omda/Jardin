@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 
 import { BulkActionBar } from '@/components/crud/bulk-action-bar';
 import { ListPagination } from '@/components/crud/list-pagination';
+import { useOpenBalance } from '@/components/students/open-balance';
 import { ClassFilter, FILTER, StudentSearch } from '@/components/students/student-filters';
 import { useStudentPages } from '@/components/students/use-student-pages';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,6 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link } from '@/i18n/routing';
 import {
-  deleteStudent,
   exportStudents,
   restoreStudent,
   type ExportedStudent,
@@ -63,8 +63,9 @@ export function StudentsList() {
   useEffect(() => setSelection(NOBODY), [filter, page]);
   const selected = students.filter((s) => isStudentSelected(selection, s.id));
 
+  const { archiveStudent, isAsked, question } = useOpenBalance(selected);
   const archive = useForEachStudent({
-    send: deleteStudent,
+    send: archiveStudent,
     done: ({ length }) => `${countStudents(length, terms)} archivé${length > 1 ? 's' : ''}.`,
   });
   const restore = useForEachStudent({
@@ -158,7 +159,7 @@ export function StudentsList() {
       )}
 
       <ConfirmDialog
-        open={isArchiving}
+        open={isArchiving && !isAsked}
         title={`Archiver ${countStudents(selected.length, terms)} ?`}
         description={`La sélection quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
         confirmLabel="Archiver"
@@ -172,6 +173,7 @@ export function StudentsList() {
         }
         onCancel={() => setIsArchiving(false)}
       />
+      {question}
     </div>
   );
 }

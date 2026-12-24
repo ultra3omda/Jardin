@@ -54,7 +54,6 @@
   "app/[locale]/(app)/fournisseurs/create-supplier-modal.tsx",
   "app/[locale]/(app)/fournisseurs/page.tsx",
   "app/[locale]/(app)/fournisseurs/suppliers-client.tsx",
-  "app/[locale]/(app)/frais/types/remove-fee-window.tsx",
   "app/[locale]/(app)/hr/page.tsx",
   "app/[locale]/(app)/imports/import-report.tsx",
   "app/[locale]/(app)/imports/imports-client.tsx",

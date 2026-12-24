@@ -47,11 +47,14 @@ export function RemoveFeeWindow({ fee, onClose }: { fee: FeeType; onClose: () =>
         {isChoice && (
           <ExplainedChoices
             question={t('remove.whatToDo')}
-            choices={(['takeBack', 'keep'] as const).map((value) => ({
-              value,
-              label: t(`remove.${value}`),
-              explanation: t(`remove.${value}Text`),
-            }))}
+            choices={[
+              {
+                value: 'takeBack',
+                label: t('remove.takeBack'),
+                explanation: t('remove.takeBackText'),
+              },
+              { value: 'keep', label: t('remove.keep'), explanation: t('remove.keepText') },
+            ]}
             value={chosen}
             onChange={setChosen}
           />

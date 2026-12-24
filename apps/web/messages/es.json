@@ -176,7 +176,7 @@
       "FEE_ASSIGNMENT_PAID": "La familia ya ha pagado parte de esta cuota. Modifica mejor su importe.",
       "FEE_ASSIGNMENT_INVOICED": "La familia tiene una factura de esta cuota. Anúlala primero.",
       "FEE_AMOUNT_BELOW_INVOICED": "Este importe es inferior a lo ya facturado.",
-      "STUDENT_HAS_OPEN_BALANCE": "Quedan cuotas por pagar: la ficha no se ha archivado."
+      "STUDENT_HAS_OPEN_BALANCE": "Quedan cuotas por pagar. No se ha archivado."
     },
     "notice": {
       "session-expired": "Tu sesión ha caducado, inicia sesión de nuevo.",

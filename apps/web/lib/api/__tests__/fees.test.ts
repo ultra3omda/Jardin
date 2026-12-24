@@ -80,7 +80,7 @@ describe('the requests about fees', () => {
   it('say what becomes of the debt of a pupil who leaves', async () => {
     const sent = fakeSchoolRoutes({ 'DELETE /api/students/s1': () => null });
 
-    await archiveStudentOwing('t', 's1', 'cancel');
+    await archiveStudentOwing('t', { id: 's1', openBalance: 'cancel' });
 
     expect(asked(sent)).toEqual(['DELETE /api/students/s1?openBalance=cancel']);
   });

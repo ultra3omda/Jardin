@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useState } from 'react';
 
+import { useOpenBalance } from '@/components/students/open-balance';
 import { StudentAvatar } from '@/components/students/student-avatar';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -11,7 +12,7 @@ import { ErrorRetry } from '@/components/ui/error-retry';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { Link, useRouter } from '@/i18n/routing';
 import { ApiError } from '@/lib/api/http';
-import { deleteStudent, getStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
+import { getStudent, restoreStudent, type StudentFile } from '@/lib/api/students';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
@@ -101,7 +102,8 @@ function ArchiveButton({ student }: { student: StudentFile }) {
   const router = useRouter();
   const terms = useSchoolTerms();
   const [isAsking, setIsAsking] = useState(false);
-  const archive = useFileAction(deleteStudent, {
+  const { archiveStudent, isAsked, question } = useOpenBalance([student]);
+  const archive = useFileAction(archiveStudent, {
     onSuccess: () => router.push('/students' as Route),
     onSettled: () => setIsAsking(false),
   });
@@ -111,7 +113,7 @@ function ArchiveButton({ student }: { student: StudentFile }) {
         Archiver
       </Button>
       <ConfirmDialog
-        open={isAsking}
+        open={isAsking && !isAsked}
         title={`Archiver ${student.firstName} ${student.lastName} ?`}
         description={`La fiche quitte toutes les listes. Rien n'est effacé : vous pouvez la restaurer à tout moment avec le filtre « ${terms.students} archivés ».`}
         confirmLabel="Archiver"
@@ -120,6 +122,7 @@ function ArchiveButton({ student }: { student: StudentFile }) {
         onConfirm={() => archive.mutate(student.id)}
         onCancel={() => setIsAsking(false)}
       />
+      {question}
     </>
   );
 }

@@ -176,7 +176,7 @@
       "FEE_ASSIGNMENT_PAID": "دفعت العائلة جزءًا من هذا الرسم. عدّل مبلغه بدلًا من ذلك.",
       "FEE_ASSIGNMENT_INVOICED": "لدى العائلة فاتورة لهذا الرسم. ألغها أولًا.",
       "FEE_AMOUNT_BELOW_INVOICED": "هذا المبلغ أقل مما فُوتر بالفعل.",
-      "STUDENT_HAS_OPEN_BALANCE": "لا تزال هناك رسوم للدفع: لم يُؤرشف الملف."
+      "STUDENT_HAS_OPEN_BALANCE": "لا تزال هناك رسوم للدفع. أُلغيت الأرشفة."
     },
     "notice": {
       "session-expired": "انتهت جلستك، سجّل الدخول من جديد.",

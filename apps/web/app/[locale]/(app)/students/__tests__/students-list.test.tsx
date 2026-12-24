@@ -145,8 +145,7 @@ describe('The list of pupils', () => {
 
   it('names the pupils that could not be archived, and why', async () => {
     school({
-      'DELETE /api/students/s2': () =>
-        refuseWith(409, 'STUDENT_HAS_OPEN_BALANCE', 'Une facture reste à payer.'),
+      'DELETE /api/students/s2': () => refuseWith(403, 'FORBIDDEN_ROLE', 'Réservé à la direction.'),
     });
     const user = await openList();
 
@@ -155,7 +154,7 @@ describe('The list of pupils', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archiver' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toasts()).toEqual(['1 élève archivé.', 'Élyes Zouari : Une facture reste à payer.']);
+    expect(toasts()).toEqual(['1 élève archivé.', 'Élyes Zouari : Réservé à la direction.']);
     expect(screen.getByRole('checkbox', { name: 'Sélectionner Élyes Zouari' })).toBeChecked();
   });
 

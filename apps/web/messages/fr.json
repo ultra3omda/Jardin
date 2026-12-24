@@ -176,7 +176,7 @@
       "FEE_ASSIGNMENT_PAID": "La famille a déjà payé une partie de ce frais. Modifiez plutôt son montant.",
       "FEE_ASSIGNMENT_INVOICED": "La famille a une facture pour ce frais. Annulez-la d'abord.",
       "FEE_AMOUNT_BELOW_INVOICED": "Ce montant est inférieur à ce qui est déjà facturé.",
-      "STUDENT_HAS_OPEN_BALANCE": "Il reste des frais à payer : la fiche n'est pas archivée."
+      "STUDENT_HAS_OPEN_BALANCE": "Il reste des frais à payer. Archivage annulé."
     },
     "notice": {
       "session-expired": "Votre session a expiré, reconnectez-vous.",

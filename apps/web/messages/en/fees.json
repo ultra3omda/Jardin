@@ -159,7 +159,7 @@
     "cancelText": "The family only pays what is already due or invoiced.",
     "keep": "Keep them",
     "keepText": "They are still to be paid, and appear in “Unpaid” when they fall due.",
-    "stays": "What is already due stays in “Unpaid”.",
+    "stays": "What is already owed still has to be paid.",
     "archive": "Archive"
   },
   "notSaved": "The fee has not been saved.",
