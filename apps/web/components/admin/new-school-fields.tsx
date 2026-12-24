@@ -1,5 +1,6 @@
 'use client';
 
+import { codeFromName } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { useFormContext } from 'react-hook-form';
@@ -8,7 +9,6 @@ import { FormField, FormSection } from '@/components/crud/form-page';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api/api-error';
-import { codeFromName } from '@/lib/school/school-code';
 import { newSchoolSchema, type NewSchoolValues } from '@/lib/validation/tenant.schemas';
 
 const TYPES = newSchoolSchema.shape.type.options;

@@ -1,11 +1,10 @@
-import { changedFields } from '@ecole-saas/shared';
+import { changedFields, codeFromName, isSchoolCode, SCHOOL_CODE_LENGTH } from '@ecole-saas/shared';
 import { useState } from 'react';
 
 import { ApiError } from '@/lib/api/client';
 import type { TenantType, useCreateOrganization } from '@/lib/api/commercial';
 import { useSendOnce } from '@/lib/api/use-send-once';
 import i18n from '@/lib/i18n';
-import { codeFromName, isSchoolCode, SCHOOL_CODE_LENGTH } from './school-code';
 
 type Texts = Record<'name' | 'code' | 'email' | 'firstName' | 'lastName', string>;
 

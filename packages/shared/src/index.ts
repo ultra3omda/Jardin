@@ -25,6 +25,7 @@ export interface Tenant {
 export * from './named-refusals';
 export * from './refusals';
 export * from './reserved-slugs';
+export * from './school-code';
 export * from './undeliverable-address';
 
 // ============================================================================
