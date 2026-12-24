@@ -59,7 +59,10 @@ export class BillingController {
 
   @Get('my-invoices')
   @Roles(UserRole.PARENT)
-  @ApiOperation({ summary: "Invoices for the connected parent's children (read-only)" })
+  @ApiOperation({
+    summary: "Invoices for the connected parent's children (read-only)",
+    description: 'What is left to pay first, the soonest due first, then the rest from the latest.',
+  })
   @ApiResponse({ status: 200, type: ListInvoicesResponseDto })
   myInvoices(@CurrentUser() user: AuthenticatedUser): Promise<ListInvoicesResponseDto> {
     return this.service.myInvoices(user);

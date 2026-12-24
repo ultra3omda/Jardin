@@ -24,17 +24,20 @@ export class BillingService {
 
   // ───── Queries ─────
 
-  /** The invoices of the children of a parent. */
+  /** The invoices of the children of a parent: what is left to pay first, the soonest due first. */
   async myInvoices(user: AuthenticatedUser): Promise<ListInvoicesResponseDto> {
     if (!user.tenantId) return { items: [], total: 0, page: 1, pageSize: 0 };
     const invoices = await this.prisma.invoice.findMany({
       where: { tenantId: user.tenantId, student: childrenOf(user.id) },
       include: INVOICE_DETAIL,
-      orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
+      orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }, { number: 'asc' }],
     });
     const today = await todayAt(this.prisma, user.tenantId);
+    const mine = invoices.map((invoice) => toInvoiceResponse(invoice, today));
+    const leftToPay = mine.filter(({ balance }) => balance > 0);
+    const settled = mine.filter(({ balance }) => balance <= 0).reverse();
     return {
-      items: invoices.map((invoice) => toInvoiceResponse(invoice, today)),
+      items: [...leftToPay, ...settled],
       total: invoices.length,
       page: 1,
       pageSize: invoices.length,

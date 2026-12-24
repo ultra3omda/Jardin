@@ -96,6 +96,26 @@ describe('What is owed on invoices (e2e)', () => {
     });
   });
 
+  it('shows a family what is left to pay first, then the rest from the latest', async () => {
+    const mother = await harness.account(school, UserRole.PARENT);
+    await harness.linkParent(mother, lina);
+    const mine = { studentId: lina.id };
+    const paid = { ...mine, paid: [100], status: 'PAID' as const };
+    await addInvoice(harness, school, { ...paid, title: 'Paid first', dueOn: '2020-01-05' });
+    await addInvoice(harness, school, { ...paid, title: 'Paid next', dueOn: '2020-02-05' });
+    await addInvoice(harness, school, { ...mine, title: 'Due later', dueOn: FAR_AHEAD });
+    await addInvoice(harness, school, { ...mine, title: 'Late', paid: [40], dueOn: LONG_AGO });
+
+    const { items } = await read('my-invoices', mother);
+
+    expect(items.map(({ title }: Row) => title)).toEqual([
+      'Late',
+      'Due later',
+      'Paid next',
+      'Paid first',
+    ]);
+  });
+
   it('is late the day after its due date, by the calendar of the school', async () => {
     const west = await harness.openSchool({ timezone: FURTHEST_WEST });
     const east = await harness.openSchool({ timezone: FURTHEST_EAST });
