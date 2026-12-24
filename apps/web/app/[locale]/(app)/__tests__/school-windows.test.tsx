@@ -110,11 +110,14 @@ const NOTHING_TO_HOLD = [
   // They lead to another page.
   'components/app-shell/command-palette.tsx',
   'components/app-shell/phone-menu.tsx',
-  // It asks what to send, and closes before it leaves.
-  'components/students/open-balance.tsx',
-  // What the others are made of: they are told when the window is busy.
+  // The registers open their windows with it, and say when they are busy.
   'components/crud/crud-modal.tsx',
+];
+
+/** They come with the finances, and are tested with them. */
+const OF_THE_FINANCES = [
   'components/crud/question-modal.tsx',
+  'components/students/open-balance.tsx',
 ];
 
 /** Their answer stays on this page: what follows it says itself how it ended. */
@@ -136,7 +139,12 @@ describe('A new window', () => {
     const found = sources
       .filter(({ code }) => /<(Modal|CrudModal|dialog)\b/.test(code))
       .map(({ file }) => file);
-    const known = new Set([...WINDOWS.map(({ file }) => file), ...GIVEN_ONCE, ...NOTHING_TO_HOLD]);
+    const known = new Set([
+      ...WINDOWS.map(({ file }) => file),
+      ...GIVEN_ONCE,
+      ...NOTHING_TO_HOLD,
+      ...OF_THE_FINANCES,
+    ]);
 
     expect(found.length).toBeGreaterThan(40);
     expect(found.filter((file) => !known.has(file))).toEqual([]);
