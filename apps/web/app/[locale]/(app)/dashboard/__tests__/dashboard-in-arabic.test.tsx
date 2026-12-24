@@ -89,3 +89,5 @@ const inNursery = { ...inSchool, page: firstScreen('KINDERGARTEN'), inKindergart
 readsInArabic('The first screen of the direction', { ...inSchool, role: 'SCHOOL_ADMIN' });
 readsInArabic('The same in a nursery', { ...inNursery, role: 'SCHOOL_ADMIN' });
 readsInArabic('The first screen of the staff', { ...inSchool, role: 'STAFF' });
+readsInArabic('The first screen of a teacher', { ...inSchool, role: 'TEACHER' });
+readsInArabic('The first screen of an educator', { ...inNursery, role: 'TEACHER' });
