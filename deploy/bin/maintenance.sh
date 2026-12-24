@@ -35,6 +35,13 @@ case "$task" in
     required_parameters=''
     container_command='pnpm exec prisma migrate deploy && pnpm exec prisma db seed'
     ;;
+  reset-demo-tenants)
+    # Allowed beside real schools: the script holds the names of both demo
+    # schools and takes no other. Runs every night, see klasso-demo-reset@.timer.
+    allowed_parameters=''
+    required_parameters=''
+    container_command='pnpm exec tsx scripts/reset-demo-tenants.ts'
+    ;;
   reset-and-seed-demo)
     allowed_parameters=''
     required_parameters=''

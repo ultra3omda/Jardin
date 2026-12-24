@@ -26,6 +26,9 @@ test_dispatcher() {
   assert_eq 'reset-and-seed-demo on prod is forbidden (65)' 65 "$DISPATCH_CODE"
   assert_eq 'reset-and-seed-demo on prod runs nothing' '' "$DISPATCH_CALLS"
 
+  dispatch 'maintenance prod reset-demo-tenants'
+  assert_eq 'the demo schools can be written again on prod' 'maintenance.sh prod reset-demo-tenants' "$DISPATCH_CALLS"
+
   local rejected
   for rejected in \
     "deploy staging $SHA_A" \

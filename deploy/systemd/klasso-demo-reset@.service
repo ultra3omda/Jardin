@@ -1,0 +1,21 @@
+# Writes both demo schools again as they should be today: what visitors typed,
+# changed or sent is gone. No other school is touched. Started by its timer.
+#   systemctl start klasso-demo-reset@prod.service   # now, at any time
+[Unit]
+Description=Klasso demo schools, written again (%i)
+ConditionPathExists=/mnt/klasso/.klasso-disk
+Wants=docker.service
+# After a restart of the server, a missed night runs once the containers are up.
+After=docker.service klasso-stack@%i.service
+OnFailure=klasso-alert@%n.service
+
+[Service]
+Type=oneshot
+User=klasso-deploy
+Group=klasso-deploy
+WorkingDirectory=/mnt/klasso
+ExecStart=/mnt/klasso/bin/maintenance.sh %i reset-demo-tenants
+# Seconds for the schools, more when visitors sent many files. Stopping it is
+# safe: the schools are written in one transaction.
+TimeoutStartSec=15min
+NoNewPrivileges=true
