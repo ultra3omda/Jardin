@@ -29,6 +29,7 @@ import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
 import { InvoiceQueryDto } from './dto/invoice-query.dto';
 import { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { BillingService } from './billing.service';
+import { BillingDocumentsService, type PrintedPaper } from './documents/billing-documents.service';
 import { InvoiceChangesService } from './invoice-changes.service';
 import { InvoicePaymentsService } from './invoice-payments.service';
 
@@ -41,6 +42,7 @@ export class BillingController {
     private readonly service: BillingService,
     private readonly changes: InvoiceChangesService,
     private readonly payments: InvoicePaymentsService,
+    private readonly documents: BillingDocumentsService,
   ) {}
 
   // NOTE: /stats must be declared BEFORE /:id routes to avoid NestJS routing ambiguity.
@@ -110,10 +112,20 @@ export class BillingController {
     @Param('id') id: string,
     @Res() res: Response,
   ): Promise<void> {
-    const pdf = await this.service.getInvoicePdf(user.tenantId!, id, user);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="facture_${id}.pdf"`);
-    res.send(pdf);
+    sendPdf(res, await this.documents.invoice(user, id));
+  }
+
+  @Get('invoices/:id/payments/:paymentId/receipt')
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
+  @ApiOperation({ summary: 'Download the receipt of a payment (parents → own children only)' })
+  @ApiResponse({ status: 200, description: 'application/pdf' })
+  async receipt(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('paymentId') paymentId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    sendPdf(res, await this.documents.receipt(user, id, paymentId));
   }
 
   @Patch('invoices/:id')
@@ -184,4 +196,11 @@ export class BillingController {
   ): Promise<InvoiceResponseDto> {
     return this.payments.reverse(user, invoiceId, paymentId, dto, getRequestMeta(req));
   }
+}
+
+/** The name is made of a number or an id: nothing in it can end the header. */
+function sendPdf(res: Response, { fileName, file }: PrintedPaper): void {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+  res.send(file);
 }

@@ -1,0 +1,258 @@
+import { render } from '@react-email/render';
+import { InvoiceStatus, Prisma } from '@prisma/client';
+import { createElement, type ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+
+import type { ReactPdfPrimitives } from '../../common/pdf/react-pdf';
+import { buildInvoiceDocument } from '../templates/invoice-document';
+import type { Letterhead } from '../templates/paper';
+import { buildReceiptDocument } from '../templates/receipt-document';
+import type { InvoiceOnPaper } from './billing-documents.service';
+import { toInvoicePage } from './invoice-page';
+import { toReceiptPage } from './receipt-page';
+
+const box = (tag: string) =>
+  function Box({ children }: { children?: ReactNode }) {
+    return createElement(tag, null, children);
+  };
+
+/** Stands in for @react-pdf/renderer: same tree, printed as plain markup. */
+const primitives: ReactPdfPrimitives = {
+  Document: box('main'),
+  Page: box('section'),
+  View: box('div'),
+  Text: box('p'),
+  Image: () => createElement('img'),
+  StyleSheet: { create: (styles) => styles },
+};
+
+const SCHOOL: Letterhead = {
+  name: 'École El Amal',
+  details: ['12 rue des Jasmins, Sfax', '74 000 000', 'Matricule fiscal : 1234567A'],
+  logo: null,
+};
+const PRINTED = { letterhead: SCHOOL, timeZone: 'Africa/Tunis', now: new Date('2026-10-10') };
+
+const decimal = (value: number) => new Prisma.Decimal(value);
+
+function payment(
+  id: string,
+  amount: number,
+  paidAt: string,
+  data: Partial<InvoiceOnPaper['payments'][number]> = {},
+): InvoiceOnPaper['payments'][number] {
+  return {
+    id,
+    invoiceId: 'i1',
+    amount: decimal(amount),
+    method: 'cash',
+    reference: null,
+    notes: null,
+    paidAt: new Date(paidAt),
+    recordedById: null,
+    recordedAt: null,
+    cashSessionId: null,
+    externalRef: null,
+    ...data,
+  };
+}
+
+function invoice(data: Partial<InvoiceOnPaper> = {}): InvoiceOnPaper {
+  return {
+    id: 'i1',
+    tenantId: 't1',
+    number: '2026-000042',
+    studentId: 's1',
+    title: 'Cantine de janvier',
+    amount: decimal(1450.5),
+    currency: 'TND',
+    status: InvoiceStatus.PENDING,
+    dueDate: new Date('2026-10-20'),
+    paidAt: null,
+    notes: null,
+    feeTypeId: null,
+    externalRef: null,
+    createdAt: new Date('2026-10-04T23:30:00.000Z'),
+    updatedAt: new Date('2026-10-04T23:30:00.000Z'),
+    items: [
+      {
+        id: 'l1',
+        invoiceId: 'i1',
+        label: 'Repas',
+        quantity: 1,
+        unitPrice: decimal(1450.5),
+        amount: decimal(1450.5),
+      },
+    ],
+    payments: [],
+    student: {
+      firstName: 'Lina',
+      lastName: 'Ben Ali',
+      class: { name: 'CP A' },
+      parentRelations: [{ parent: { firstName: 'Sonia', lastName: 'Ben Ali' } }],
+    },
+    ...data,
+  };
+}
+
+async function linesIn(document: React.ReactElement): Promise<string[]> {
+  const markup = await render(document);
+  return [...markup.matchAll(/<p>(.*?)<\/p>/g)].map(([, text]) =>
+    (text ?? '').replaceAll('&#x27;', "'").replaceAll('\u00a0', ' '),
+  );
+}
+
+const invoiceLines = (data: Partial<InvoiceOnPaper> = {}, printed = PRINTED) =>
+  linesIn(buildInvoiceDocument(primitives, toInvoicePage(invoice(data), printed)));
+
+const receiptLines = (payments: InvoiceOnPaper['payments'], paymentId: string) => {
+  const row = invoice({ payments });
+  const paid = payments.find(({ id }) => id === paymentId)!;
+  return linesIn(buildReceiptDocument(primitives, toReceiptPage(row, paid, PRINTED)));
+};
+
+describe('the printed invoice', () => {
+  it('says which school, which invoice, and for whom', async () => {
+    const lines = await invoiceLines();
+
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        'École El Amal',
+        ...SCHOOL.details,
+        'N° 2026-000042',
+        'Lina Ben Ali',
+        'Classe : CP A',
+        'Parent : Sonia Ben Ali',
+        'Cantine de janvier',
+      ]),
+    );
+  });
+
+  it('shows the logo of the school when it has one', async () => {
+    const printed = { ...PRINTED, letterhead: { ...SCHOOL, logo: Buffer.from('logo') } };
+    const page = toInvoicePage(invoice(), printed);
+    expect(await render(buildInvoiceDocument(primitives, page))).toContain('<img');
+    expect(
+      await render(buildInvoiceDocument(primitives, toInvoicePage(invoice(), PRINTED))),
+    ).not.toContain('<img');
+  });
+
+  it('does not bill the school itself when the invoice is for no pupil', async () => {
+    const lines = await invoiceLines({ studentId: null, student: null });
+    expect(lines).not.toContain('Facturé à');
+    expect(lines).not.toContain('Établissement');
+  });
+
+  it('dates it with the day it was at the school', async () => {
+    const lines = await invoiceLines();
+    expect(lines).toContain('Émise le 05/10/2026');
+    expect(lines).toContain('Échéance le 20/10/2026');
+  });
+
+  it('lists the payments received, and what is left', async () => {
+    const lines = await invoiceLines({
+      payments: [
+        payment('p1', 200, '2026-10-06T10:00:00Z'),
+        payment('p2', 250.25, '2026-10-07T10:00:00Z', { method: 'cheque', reference: '0001234' }),
+      ],
+    });
+
+    const received = lines.slice(lines.indexOf('Règlements reçus'));
+    expect(received).toEqual(
+      expect.arrayContaining(['06/10/2026', 'Espèces', '200,000 TND', '07/10/2026', 'Chèque']),
+    );
+    expect(received).toContain('0001234');
+    expect(received.slice(received.indexOf('Reste à payer')).slice(0, 2)).toEqual([
+      'Reste à payer',
+      '1 000,250 TND',
+    ]);
+    expect(lines).toContain('Payée en partie');
+  });
+
+  it('has no list of payments while none was received', async () => {
+    expect(await invoiceLines()).not.toContain('Règlements reçus');
+  });
+
+  it('says that it is late, without hiding that a part was paid', async () => {
+    const lines = await invoiceLines({
+      dueDate: new Date('2026-10-09'),
+      payments: [payment('p1', 200, '2026-10-06T10:00:00Z')],
+    });
+    expect(lines).toContain('Payée en partie, en retard');
+  });
+
+  it('asks for nothing once it is cancelled', async () => {
+    const lines = await invoiceLines({ status: InvoiceStatus.CANCELLED });
+    expect(lines).toContain('ANNULÉE');
+    expect(lines).toContain("Facture annulée : aucun montant n'est dû");
+    expect(lines).not.toContain('Reste à payer');
+  });
+
+  it('gives the day it was settled, when it is known', async () => {
+    const paid = await invoiceLines({
+      status: InvoiceStatus.PAID,
+      paidAt: new Date('2026-10-07T23:30:00Z'),
+      payments: [payment('p1', 1450.5, '2026-10-07T23:30:00Z')],
+    });
+    expect(paid).toContain('Soldée le 08/10/2026');
+    expect(paid).not.toContain('Reste à payer');
+
+    // Marked paid in the past, without any payment written down.
+    const byHand = await invoiceLines({ status: InvoiceStatus.PAID });
+    expect(byHand).toContain('Soldée');
+    expect(byHand).not.toContain('Règlements reçus');
+  });
+
+  it('writes amounts with characters that the fonts of a PDF have', async () => {
+    const markup = await render(
+      buildInvoiceDocument(primitives, toInvoicePage(invoice(), PRINTED)),
+    );
+    expect(markup).toContain('450,500');
+    expect(markup).not.toMatch(/\u202f/);
+  });
+});
+
+describe('the receipt of a payment', () => {
+  const first = payment('p1', 200, '2026-10-06T10:00:00Z', {
+    recordedAt: new Date('2026-10-06T10:00:00Z'),
+  });
+
+  it('says how much, how, when, and for what', async () => {
+    const cheque = { ...first, method: 'cheque', reference: '0001234' };
+    expect(await receiptLines([cheque], 'p1')).toEqual(
+      expect.arrayContaining([
+        'École El Amal',
+        'Reçu de paiement',
+        '200,000 TND',
+        'Chèque n° 0001234',
+        '06/10/2026',
+        'Lina Ben Ali',
+        'Classe : CP A',
+        'Facture 2026-000042 : Cantine de janvier',
+        'Reste à payer après ce paiement',
+        '1 250,500 TND',
+      ]),
+    );
+  });
+
+  it('keeps saying what was left at that moment, whatever comes later', async () => {
+    // Recorded the day after, for a transfer received the day before.
+    const second = payment('p2', 1000, '2026-10-05T10:00:00Z', {
+      recordedAt: new Date('2026-10-07T10:00:00Z'),
+    });
+
+    expect(await receiptLines([second, first], 'p1')).toContain('1 250,500 TND');
+    expect(await receiptLines([second, first], 'p2')).toContain('250,500 TND');
+  });
+
+  it('gives the reference of a transfer', async () => {
+    const transfer = { ...first, method: 'bank_transfer', reference: 'VIR-9' };
+    expect(await receiptLines([transfer], 'p1')).toContain('Virement, référence VIR-9');
+  });
+
+  it('says that the invoice is settled by it', async () => {
+    const lines = await receiptLines([payment('p1', 1450.5, '2026-10-06T10:00:00Z')], 'p1');
+    expect(lines).toContain('Cette facture est soldée.');
+    expect(lines).not.toContain('Reste à payer après ce paiement');
+  });
+});
