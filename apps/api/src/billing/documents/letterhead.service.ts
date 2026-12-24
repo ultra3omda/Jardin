@@ -13,10 +13,12 @@ const LOGO_LIMITS = { photoBytes: 5 * MEGABYTE, reportBytes: 40 * MEGABYTE, mill
 /** Reads how a school presents itself on the papers it gives to families. */
 @Injectable()
 export class LetterheadService {
+  /** Its own: the one that the application knows by this name is that of the activity reports. */
+  private readonly pictures = new ReportPhotosService();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-    private readonly pictures: ReportPhotosService,
   ) {}
 
   async of(tenantId: string): Promise<{ letterhead: Letterhead; timeZone: string }> {

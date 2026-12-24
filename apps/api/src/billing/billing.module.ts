@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 
-import { ReportPhotosService } from '../activities/photos/report-photos.service';
 import { ClassroomModule } from '../attendance/classroom/classroom.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { BillingController } from './billing.controller';
@@ -24,7 +23,6 @@ import { InvoicePaymentsService } from './invoice-payments.service';
     InvoiceChangesService,
     InvoicePaymentsService,
     LetterheadService,
-    ReportPhotosService,
     SchoolContactService,
     FeesService,
   ],
