@@ -15,9 +15,8 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { TenantContextService } from '../common/tenant/tenant-context.service';
-import { BulkAccountsService, type PersonToAdd } from '../users/accounts/bulk-accounts.service';
+import { BulkAccountsService } from '../users/accounts/bulk-accounts.service';
 import { normalizeEmail } from '../users/accounts/new-account';
-import { SCHOOL_ACCOUNT_ROLES } from '../users/accounts/school-account.roles';
 import { DomainProvisioningService } from './domain-provisioning.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { CreateTenantResponseDto } from './dto/tenant-response.dto';
@@ -156,23 +155,18 @@ export class TenantsService {
   ): Promise<SeedPersonasResponseDto> {
     const { id } = await this.findOrThrow(tenantId);
     const people = dto.personas.map((person, row) => ({ ...person, row }));
-
-    const created: SeedPersonasResponseDto['created'] = [];
-    const skipped: string[] = [];
-    for (const role of SCHOOL_ACCOUNT_ROLES) {
-      const sameRole: PersonToAdd[] = people.filter((person) => person.role === role);
-      const result = await this.bulkAccounts.create(id, role, sameRole);
-      created.push(...result.accounts.map(({ email }) => ({ email, role })));
-      skipped.push(...result.skipped.map(({ email }) => email));
-    }
-
-    const counts = { created: created.length, skipped: skipped.length };
     const issuer: InviteIssuer = { id: superAdminId, meta };
-    await this.trace(this.prisma, 'admin.tenant.personas_seeded', issuer, {
-      tenantId: id,
-      ...counts,
-    });
-    return { created, skipped };
+    const { accounts, skipped } = await this.bulkAccounts.create(id, people, (tx, accountIds) =>
+      this.trace(tx, 'admin.tenant.personas_seeded', issuer, {
+        tenantId: id,
+        created: accountIds.length,
+        skipped: people.length - accountIds.length,
+      }),
+    );
+    return {
+      created: accounts.map(({ email, role }) => ({ email, role })),
+      skipped: skipped.map(({ email }) => email),
+    };
   }
 
   // ===== Private =====

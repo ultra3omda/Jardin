@@ -3,13 +3,14 @@ import * as bcrypt from 'bcrypt';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
-import { BulkAccountsService, type PersonToAdd } from './bulk-accounts.service';
+import { BulkAccountsService, type AccountToOpen } from './bulk-accounts.service';
 import type { WelcomeMailService } from './welcome-mail.service';
 
 vi.mock('bcrypt', () => ({ hash: vi.fn() }));
 
-const people = (count: number): PersonToAdd[] =>
+const parents = (count: number): AccountToOpen[] =>
   Array.from({ length: count }, (_, index) => ({
+    role: 'PARENT',
     row: index + 1,
     email: `person-${index}@example.test`,
     firstName: 'Prénom',
@@ -46,10 +47,11 @@ describe('BulkAccountsService', () => {
       { schedule: vi.fn() } as unknown as WelcomeMailService,
     );
 
+    const trace = () => Promise.resolve();
     const imports = await Promise.all([
-      service.create('school-1', 'PARENT', people(9)),
-      service.create('school-2', 'PARENT', people(9)),
-      service.create('school-3', 'PARENT', people(9)),
+      service.create('school-1', parents(9), trace),
+      service.create('school-2', parents(9), trace),
+      service.create('school-3', parents(9), trace),
     ]);
 
     expect(imports.map(({ accounts }) => accounts.length)).toEqual([9, 9, 9]);

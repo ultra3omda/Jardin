@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { User } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
 
 import { WorkQueue } from '../../common/async/work-queue';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -26,6 +26,13 @@ export interface PersonToAdd {
   lastName: string;
 }
 
+export interface AccountToOpen extends PersonToAdd {
+  role: SchoolAccountRole;
+}
+
+/** Written with the accounts that are really opened: kept, or lost, together with them. */
+export type TraceOfAccounts = (tx: Prisma.TransactionClient, accountIds: string[]) => Promise<void>;
+
 export type SkipReason = 'DUPLICATE_ROW' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_DEACTIVATED';
 
 export interface SkippedPerson {
@@ -38,8 +45,7 @@ export interface SkippedPerson {
 }
 
 /** `tempPassword` leaves the server here and nowhere else. */
-export interface AccountCredentials extends Omit<PersonToAdd, 'row'> {
-  role: SchoolAccountRole;
+export interface AccountCredentials extends Omit<AccountToOpen, 'row'> {
   tempPassword: string;
 }
 
@@ -63,25 +69,28 @@ export class BulkAccountsService {
 
   async create(
     tenantId: string,
-    role: SchoolAccountRole,
-    people: readonly PersonToAdd[],
+    people: readonly AccountToOpen[],
+    trace: TraceOfAccounts,
   ): Promise<{ accounts: AccountCredentials[]; skipped: SkippedPerson[] }> {
     const { newcomers, skipped } = await this.sort(tenantId, people);
-    const prepared = await this.prepareAll(tenantId, role, newcomers);
-    const inserted = await this.insert(tenantId, prepared);
+    const prepared = await this.prepareAll(tenantId, newcomers);
+    const inserted = await this.insert(tenantId, prepared, trace);
 
     // Somebody else may have added one of them while the passwords were hashed.
     const overtaken = newcomers
       .filter((_, index) => !inserted.has(prepared[index]!.data.id))
       .map(({ row, email }): SkippedPerson => ({ row, email, reason: 'EMAIL_ALREADY_USED' }));
-    const created = prepared.filter(({ data }) => inserted.has(data.id));
+    const opened = newcomers.flatMap(({ role }, index) => {
+      const { data, tempPassword } = prepared[index]!;
+      return inserted.has(data.id) ? [{ role, data, tempPassword }] : [];
+    });
 
     this.welcomeMail.schedule(
       tenantId,
-      created.map(({ data }) => data),
+      opened.map(({ data }) => data),
     );
     return {
-      accounts: created.map(({ data, tempPassword }) => ({
+      accounts: opened.map(({ role, data, tempPassword }) => ({
         email: data.email,
         firstName: data.firstName,
         lastName: data.lastName,
@@ -92,10 +101,10 @@ export class BulkAccountsService {
     };
   }
 
-  private async sort(
+  private async sort<Person extends PersonToAdd>(
     tenantId: string,
-    people: readonly PersonToAdd[],
-  ): Promise<{ newcomers: PersonToAdd[]; skipped: SkippedPerson[] }> {
+    people: readonly Person[],
+  ): Promise<{ newcomers: Person[]; skipped: SkippedPerson[] }> {
     const listed = people.map((person) => ({ ...person, email: normalizeEmail(person.email) }));
     const holders = await this.findHolders(
       tenantId,
@@ -103,7 +112,7 @@ export class BulkAccountsService {
     );
 
     const seen = new Set<string>();
-    const newcomers: PersonToAdd[] = [];
+    const newcomers: Person[] = [];
     const skipped: SkippedPerson[] = [];
     for (const person of listed) {
       const { row, email } = person;
@@ -126,8 +135,7 @@ export class BulkAccountsService {
 
   private async prepareAll(
     tenantId: string,
-    role: SchoolAccountRole,
-    people: readonly PersonToAdd[],
+    people: readonly AccountToOpen[],
   ): Promise<PreparedAccount[]> {
     const rounds = this.config.get<number>('bcryptRounds', DEFAULT_BCRYPT_ROUNDS);
     const prepared: PreparedAccount[] = [];
@@ -135,7 +143,7 @@ export class BulkAccountsService {
     for (let start = 0; start < people.length; start += HASHES_AT_ONCE) {
       const batch = people.slice(start, start + HASHES_AT_ONCE);
       const accounts = batch.map((person) =>
-        this.hashing.run(() => prepareAccount(tenantId, { ...person, role }, rounds)),
+        this.hashing.run(() => prepareAccount(tenantId, person, rounds)),
       );
       prepared.push(...(await Promise.all(accounts)));
     }
@@ -146,17 +154,21 @@ export class BulkAccountsService {
   private async insert(
     tenantId: string,
     prepared: readonly PreparedAccount[],
+    trace: TraceOfAccounts,
   ): Promise<Set<string>> {
     if (prepared.length === 0) return new Set();
     const data = prepared.map((account) => account.data);
-    const inserted = await this.prisma.$transaction(async (tx) => {
+    const accountIds = await this.prisma.$transaction(async (tx) => {
       await tx.user.createMany({ data, skipDuplicates: true });
-      return tx.user.findMany({
+      const inserted = await tx.user.findMany({
         where: { tenantId, id: { in: data.map(({ id }) => id) } },
         select: { id: true },
       });
+      const ids = inserted.map(({ id }) => id);
+      if (ids.length > 0) await trace(tx, ids);
+      return ids;
     }, INSERT_TRANSACTION);
-    return new Set(inserted.map(({ id }) => id));
+    return new Set(accountIds);
   }
 }
 

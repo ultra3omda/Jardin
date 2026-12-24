@@ -165,6 +165,29 @@ describe('A change and its trace (e2e)', () => {
     );
   });
 
+  it('nobody of a list is given an account', async () => {
+    const [adminEmail, parentEmail] = [api.email('teacher'), api.email('parent')];
+    const school = await api.createSchool();
+    const director = await api.createAccount(school.id, UserRole.SCHOOL_ADMIN);
+    const { accessToken } = await api.login(director);
+    const persona = { role: 'TEACHER', email: adminEmail, firstName: 'Sami', lastName: 'Trabelsi' };
+
+    await expectNothingWithout(
+      'admin.tenant.personas_seeded',
+      () => send(platform, 'post', `admin/tenants/${school.id}/personas`, { personas: [persona] }),
+      () => known({ adminEmail }),
+    );
+    await expectNothingWithout(
+      'import.completed',
+      () =>
+        api.http
+          .post('/api/imports/parents?dryRun=false')
+          .auth(accessToken, { type: 'bearer' })
+          .attach('file', Buffer.from(`Prénom,Nom,E-mail\nLina,Haddad,${parentEmail}`), 'p.csv'),
+      () => known({ adminEmail: parentEmail }),
+    );
+  });
+
   it('people still sign in', async () => {
     const director = await api.createAccount((await api.createSchool()).id, UserRole.SCHOOL_ADMIN);
     const create = vi

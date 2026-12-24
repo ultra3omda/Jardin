@@ -176,7 +176,7 @@ export class ImportsService {
     sheet: Sheet,
     request: SchoolImport,
   ): Promise<PeopleImportResult> {
-    const { tenantId, texts, dryRun } = request;
+    const { user, tenantId, texts, dryRun, meta } = request;
     await this.assertDemoSize(tenantId, sheet.lines.length);
     const { rows, errors, ignoredColumns } = entity.read(sheet, texts);
     const people = rows.map(({ row, data }) => ({ row, ...data }));
@@ -195,10 +195,12 @@ export class ImportsService {
 
     const { accounts, skipped } = await this.bulkAccounts.create(
       tenantId,
-      entity.accountRole,
-      people,
+      people.map((person) => ({ ...person, role: entity.accountRole })),
+      (tx, accountIds) => {
+        const event = importEvent(entity, accountIds.length, { accountIds });
+        return this.audit.record(event, user, meta, tx);
+      },
     );
-    await this.traceAccounts(entity, accounts, request);
     return { ...report(skipped, accounts.length), accounts };
   }
 
@@ -226,28 +228,6 @@ export class ImportsService {
   private async assertDemoSize(tenantId: string, people: number): Promise<void> {
     if (people <= MAX_PEOPLE_IN_A_DEMO_FILE || !(await this.demoSchools.isDemo(tenantId))) return;
     throw refusal('DEMO_SCHOOL_LIMIT', { max: MAX_PEOPLE_IN_A_DEMO_FILE });
-  }
-
-  /**
-   * The accounts are open and their passwords are shown only once: a trace that
-   * cannot be written must not hide them.
-   */
-  private async traceAccounts(
-    entity: PeopleEntity,
-    accounts: readonly AccountCredentials[],
-    { user, tenantId, meta }: SchoolImport,
-  ): Promise<void> {
-    if (accounts.length === 0) return;
-    try {
-      const opened = await this.prisma.user.findMany({
-        where: { tenantId, email: { in: accounts.map(({ email }) => email) } },
-        select: { id: true },
-      });
-      const accountIds = opened.map(({ id }) => id);
-      await this.audit.record(importEvent(entity, accounts.length, { accountIds }), user, meta);
-    } catch (error) {
-      this.logger.error(`audit import.completed failed: ${String(error)}`);
-    }
   }
 
   /**
