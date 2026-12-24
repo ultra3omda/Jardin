@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { WideTable } from '@/components/ui/wide-table';
 import { WrittenText } from '@/components/ui/written-text';
 import type { CancelledPayslip, Payslip, PayslipLine, PayslipLineKind } from '@/lib/api/hr';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -30,30 +31,26 @@ export function PayslipSheet({ payslip, lineAction }: Props) {
   return (
     <div className="space-y-4">
       <PayslipState payslip={payslip} />
-      <div className="overflow-x-auto rounded-lg border">
-        <table aria-label={t('payslips.detail')} className="w-full text-sm">
-          <tbody>
-            <Row label={t('contracts.baseSalary')} amount={amount(baseSalary)} />
-            {components.map((line) => (
-              <Row
-                key={line.id}
-                label={<LineName line={line} />}
-                amount={(line.kind === 'DEDUCTION' ? taken : added)(line.amount)}
-                action={lineAction?.(line)}
-              />
-            ))}
-            <Row label={t('payslips.gross')} amount={amount(grossSalary)} />
-            <Row label={t('payslips.deductions')} amount={amount(totalDeductions)} />
+      <WideTable label={t('payslips.detail')} boxClassName="rounded-lg shadow-none">
+        <tbody>
+          <Row label={t('contracts.baseSalary')} amount={amount(baseSalary)} />
+          {components.map((line) => (
             <Row
-              label={t('payslips.net')}
-              amount={amount(netSalary)}
-              tone={
-                Number(netSalary) < 0 ? 'font-bold text-destructive' : 'font-bold text-navy-900'
-              }
+              key={line.id}
+              label={<LineName line={line} />}
+              amount={(line.kind === 'DEDUCTION' ? taken : added)(line.amount)}
+              action={lineAction?.(line)}
             />
-          </tbody>
-        </table>
-      </div>
+          ))}
+          <Row label={t('payslips.gross')} amount={amount(grossSalary)} />
+          <Row label={t('payslips.deductions')} amount={amount(totalDeductions)} />
+          <Row
+            label={t('payslips.net')}
+            amount={amount(netSalary)}
+            tone={Number(netSalary) < 0 ? 'font-bold text-destructive' : 'font-bold text-navy-900'}
+          />
+        </tbody>
+      </WideTable>
       <p className="text-xs text-ink-500">{t('payslips.legal')}</p>
     </div>
   );
