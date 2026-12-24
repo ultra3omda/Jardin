@@ -40,14 +40,70 @@
     "hours_5": "{{count}} ساعة في الأسبوع"
   },
   "leave": {
-    "title": "الإجازات"
+    "title": "الإجازات",
+    "count_0": "لا توجد طلبات",
+    "count_1": "طلب واحد",
+    "count_2": "طلبان",
+    "count_3": "{{count}} طلبات",
+    "count_4": "{{count}} طلبًا",
+    "count_5": "{{count}} طلب",
+    "ask": "طلب إجازة",
+    "notLoaded": "تعذّر تحميل الإجازات.",
+    "none": "لا توجد طلبات",
+    "noneText": "يقدّم الموظفون طلباتهم من «ملفي». يمكنك أيضًا كتابتها نيابةً عنهم.",
+    "noneWith": "لا توجد طلبات بالحالة «{{status}}»",
+    "noneWithText": "اختر حالة أخرى لعرض بقية الطلبات.",
+    "approve": "موافقة",
+    "refuse": "رفض",
+    "cancel": "إلغاء",
+    "someoneElse": "يجب أن يردّ عليه شخص آخر من الإدارة.",
+    "asked": "{{type}} {{days}}، لفائدة {{name}}.",
+    "told": "يصل إشعار إلى {{name}}.",
+    "approveQuestion": "الموافقة على هذه الإجازة؟",
+    "notApproved": "لم تتم الموافقة على الإجازة.",
+    "refuseQuestion": "رفض هذه الإجازة؟",
+    "readsRefusal": "سيظهر سبب الرفض لـ{{name}}.",
+    "refusalReason": "سبب الرفض",
+    "cancelLeaveQuestion": "إلغاء هذه الإجازة؟",
+    "cancelRequestQuestion": "إلغاء هذا الطلب؟",
+    "cancelLeaveText": "لن تُحتسب الأيام بعد الآن؛ تبقى الإجازة في القائمة بعلامة «{{status}}».",
+    "cancelRequestText": "يختفي الطلب من القائمة.",
+    "cancelLeave": "إلغاء الإجازة",
+    "cancelRequest": "إلغاء الطلب",
+    "balanceLeft_0": "الإجازة خالصة الأجر في {{year}}: لم يؤخذ أي يوم من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceLeft_1": "الإجازة خالصة الأجر في {{year}}: أُخذ يوم واحد من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceLeft_2": "الإجازة خالصة الأجر في {{year}}: أُخذ يومان من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceLeft_3": "الإجازة خالصة الأجر في {{year}}: أُخذت {{count}} أيام من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceLeft_4": "الإجازة خالصة الأجر في {{year}}: أُخذ {{count}} يومًا من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceLeft_5": "الإجازة خالصة الأجر في {{year}}: أُخذ {{count}} يوم من أصل {{allowance}}، ويبقى {{left}}.",
+    "balanceOver_0": "الإجازة خالصة الأجر في {{year}}: لم يؤخذ أي يوم من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "balanceOver_1": "الإجازة خالصة الأجر في {{year}}: أُخذ يوم واحد من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "balanceOver_2": "الإجازة خالصة الأجر في {{year}}: أُخذ يومان من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "balanceOver_3": "الإجازة خالصة الأجر في {{year}}: أُخذت {{count}} أيام من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "balanceOver_4": "الإجازة خالصة الأجر في {{year}}: أُخذ {{count}} يومًا من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "balanceOver_5": "الإجازة خالصة الأجر في {{year}}: أُخذ {{count}} يوم من أصل {{allowance}}، أي بزيادة {{over}}.",
+    "for": "لفائدة",
+    "myself": "نفسي",
+    "type": "نوع الإجازة",
+    "send": "إرسال الطلب",
+    "daysCounted_0": "{{days}} ({{count}} يوم)",
+    "daysCounted_1": "{{days}} (يوم واحد)",
+    "daysCounted_2": "{{days}} (يومان)",
+    "daysCounted_3": "{{days}} ({{count}} أيام)",
+    "daysCounted_4": "{{days}} ({{count}} يومًا)",
+    "daysCounted_5": "{{days}} ({{count}} يوم)",
+    "answer": "الرد",
+    "lastDay": "آخر يوم في الإجازة.",
+    "nothingCancelled": "لم يُلغَ أي شيء.",
+    "requestNotCancelled": "لم يتم إلغاء الطلب."
   },
   "payslips": {
     "title": "بطاقات الخلاص"
   },
   "days": {
     "between": "من {{first}} إلى {{last}}",
-    "since": "ابتداءً من {{day}}"
+    "since": "ابتداءً من {{day}}",
+    "one": "يوم {{day}}"
   },
   "employee": "الموظف",
   "searchEmployee": "البحث عن موظف",
@@ -64,6 +120,12 @@
       "notLoaded": "تعذّر تحميل عقدك.",
       "noneText": "لم تسجّل الإدارة عقدك بعد.",
       "tab": "العقد"
+    },
+    "leave": {
+      "intro": "تردّ الإدارة على طلباتك ويصلك إشعار بذلك. لإلغاء إجازة تمت الموافقة عليها، اتصل بها.",
+      "notLoaded": "تعذّر تحميل إجازاتك.",
+      "noneText": "لم تطلب أي إجازة بعد.",
+      "cancelText": "الإجازة المطلوبة {{days}}. لن تحتاج الإدارة إلى الرد عليها."
     }
   },
   "noEmployeeFound": "لا يوجد موظف مطابق.",
@@ -73,9 +135,25 @@
     "hours": "بين {{min}} و{{max}} ساعة.",
     "threeDecimals": "لا يتجاوز المبلغ ثلاثة أرقام بعد الفاصلة.",
     "tooLarge": "هذا المبلغ كبير جدًا.",
-    "endBeforeStart": "لا يمكن أن يسبق تاريخ النهاية تاريخ البداية."
+    "endBeforeStart": "لا يمكن أن يسبق تاريخ النهاية تاريخ البداية.",
+    "reason": "اذكر السبب."
   },
   "employeesNotLoaded": "تعذّر تحميل قائمة الموظفين.",
   "start": "البداية",
-  "end": "النهاية"
+  "end": "النهاية",
+  "leaveTypes": {
+    "PAID": "إجازة خالصة الأجر",
+    "SICK": "إجازة مرضية",
+    "UNPAID": "إجازة دون أجر",
+    "OTHER": "إجازة أخرى"
+  },
+  "leaveStatuses": {
+    "PENDING": "في الانتظار",
+    "APPROVED": "موافق عليه",
+    "REJECTED": "مرفوض",
+    "CANCELLED": "ملغى"
+  },
+  "status": "الحالة",
+  "allStatuses": "كل الحالات",
+  "reason": "السبب"
 }

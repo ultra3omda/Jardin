@@ -32,14 +32,54 @@
     "hours_plural": "{{count}} heures par semaine"
   },
   "leave": {
-    "title": "Congés"
+    "title": "Congés",
+    "count": "{{count}} demande",
+    "count_plural": "{{count}} demandes",
+    "ask": "Demander un congé",
+    "notLoaded": "Impossible de charger les congés.",
+    "none": "Aucune demande",
+    "noneText": "Les employés font leur demande depuis « Mon dossier ». Vous pouvez aussi l'écrire pour eux.",
+    "noneWith": "Aucune demande avec le statut « {{status}} »",
+    "noneWithText": "Choisissez un autre statut pour voir les autres demandes.",
+    "approve": "Approuver",
+    "refuse": "Refuser",
+    "cancel": "Annuler",
+    "someoneElse": "Une autre personne de la direction doit y répondre.",
+    "asked": "{{type}} {{days}}, pour {{name}}.",
+    "told": "{{name}} reçoit une notification.",
+    "approveQuestion": "Approuver ce congé ?",
+    "notApproved": "Le congé n'est pas approuvé.",
+    "refuseQuestion": "Refuser ce congé ?",
+    "readsRefusal": "{{name}} lira le motif du refus.",
+    "refusalReason": "Motif du refus",
+    "cancelLeaveQuestion": "Annuler ce congé ?",
+    "cancelRequestQuestion": "Annuler cette demande ?",
+    "cancelLeaveText": "Les jours ne sont plus décomptés ; le congé reste dans la liste, marqué « {{status}} ».",
+    "cancelRequestText": "La demande disparaît de la liste.",
+    "cancelLeave": "Annuler le congé",
+    "cancelRequest": "Annuler la demande",
+    "balanceLeft": "Congés payés en {{year}} : {{count}} jour pris sur {{allowance}}, il en reste {{left}}.",
+    "balanceLeft_plural": "Congés payés en {{year}} : {{count}} jours pris sur {{allowance}}, il en reste {{left}}.",
+    "balanceOver": "Congés payés en {{year}} : {{count}} jour pris sur {{allowance}}, soit {{over}} de trop.",
+    "balanceOver_plural": "Congés payés en {{year}} : {{count}} jours pris sur {{allowance}}, soit {{over}} de trop.",
+    "for": "Pour",
+    "myself": "Moi-même",
+    "type": "Type de congé",
+    "send": "Envoyer la demande",
+    "daysCounted": "{{days}} ({{count}} jour)",
+    "daysCounted_plural": "{{days}} ({{count}} jours)",
+    "answer": "Réponse",
+    "lastDay": "Le dernier jour de congé.",
+    "nothingCancelled": "Rien n'est annulé.",
+    "requestNotCancelled": "La demande n'est pas annulée."
   },
   "payslips": {
     "title": "Fiches de paie"
   },
   "days": {
     "between": "du {{first}} au {{last}}",
-    "since": "à partir du {{day}}"
+    "since": "à partir du {{day}}",
+    "one": "le {{day}}"
   },
   "employee": "Employé",
   "searchEmployee": "Rechercher un employé",
@@ -56,6 +96,12 @@
       "notLoaded": "Impossible de charger votre contrat.",
       "noneText": "La direction n'a pas encore enregistré votre contrat.",
       "tab": "Contrat"
+    },
+    "leave": {
+      "intro": "La direction répond à vos demandes, et vous recevez une notification. Pour annuler un congé approuvé, adressez-vous à elle.",
+      "notLoaded": "Impossible de charger vos congés.",
+      "noneText": "Vous n'avez pas encore demandé de congé.",
+      "cancelText": "Congé demandé {{days}}. La direction n'aura plus à y répondre."
     }
   },
   "noEmployeeFound": "Aucun employé ne correspond.",
@@ -65,9 +111,25 @@
     "hours": "Entre {{min}} et {{max}} heures.",
     "threeDecimals": "Un montant a trois décimales au plus.",
     "tooLarge": "Ce montant est trop grand.",
-    "endBeforeStart": "La date de fin ne peut pas être avant la date de début."
+    "endBeforeStart": "La date de fin ne peut pas être avant la date de début.",
+    "reason": "Donnez le motif."
   },
   "employeesNotLoaded": "Impossible de charger les employés.",
   "start": "Début",
-  "end": "Fin"
+  "end": "Fin",
+  "leaveTypes": {
+    "PAID": "Congé payé",
+    "SICK": "Congé maladie",
+    "UNPAID": "Congé sans solde",
+    "OTHER": "Autre congé"
+  },
+  "leaveStatuses": {
+    "PENDING": "En attente",
+    "APPROVED": "Approuvé",
+    "REJECTED": "Refusé",
+    "CANCELLED": "Annulé"
+  },
+  "status": "Statut",
+  "allStatuses": "Tous les statuts",
+  "reason": "Motif"
 }

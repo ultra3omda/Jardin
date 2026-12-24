@@ -1,5 +1,6 @@
 /** The staff file of a school that writes in Arabic: a Latin word left on a screen comes from the app. */
 import { WrittenText } from '@/components/ui/written-text';
+import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
 
@@ -29,6 +30,9 @@ export const STAFF_IN_ARABIC: Routes = {
       deletedAt: '2026-10-15T09:00:00.000Z',
     }),
 };
+
+/** What the school answers when it does not do what it is asked. */
+export const refusedInArabic = () => json(409, { code: 'ANY', message: 'سبب الرفض.' });
 
 /** What people wrote: its lines are kept, and each one runs its own way. */
 export const writtenOn = (screen: Screen): string[] =>

@@ -32,14 +32,54 @@
     "hours_plural": "{{count}} hours per week"
   },
   "leave": {
-    "title": "Leave"
+    "title": "Leave",
+    "count": "{{count}} request",
+    "count_plural": "{{count}} requests",
+    "ask": "Request leave",
+    "notLoaded": "The leave could not be loaded.",
+    "none": "No requests",
+    "noneText": "Employees make their request from “My file”. You can also write it for them.",
+    "noneWith": "No requests with the status “{{status}}”",
+    "noneWithText": "Choose another status to see the other requests.",
+    "approve": "Approve",
+    "refuse": "Refuse",
+    "cancel": "Cancel",
+    "someoneElse": "Someone else in the school management must answer it.",
+    "asked": "{{type}} {{days}}, for {{name}}.",
+    "told": "{{name}} receives a notification.",
+    "approveQuestion": "Approve this leave?",
+    "notApproved": "The leave has not been approved.",
+    "refuseQuestion": "Refuse this leave?",
+    "readsRefusal": "{{name}} will read the reason for the refusal.",
+    "refusalReason": "Reason for the refusal",
+    "cancelLeaveQuestion": "Cancel this leave?",
+    "cancelRequestQuestion": "Cancel this request?",
+    "cancelLeaveText": "The days are no longer counted; the leave stays in the list, marked “{{status}}”.",
+    "cancelRequestText": "The request disappears from the list.",
+    "cancelLeave": "Cancel the leave",
+    "cancelRequest": "Cancel the request",
+    "balanceLeft": "Paid leave in {{year}}: {{count}} day taken out of {{allowance}}, {{left}} left.",
+    "balanceLeft_plural": "Paid leave in {{year}}: {{count}} days taken out of {{allowance}}, {{left}} left.",
+    "balanceOver": "Paid leave in {{year}}: {{count}} day taken out of {{allowance}}, which is {{over}} too many.",
+    "balanceOver_plural": "Paid leave in {{year}}: {{count}} days taken out of {{allowance}}, which is {{over}} too many.",
+    "for": "For",
+    "myself": "Myself",
+    "type": "Type of leave",
+    "send": "Send the request",
+    "daysCounted": "{{days}} ({{count}} day)",
+    "daysCounted_plural": "{{days}} ({{count}} days)",
+    "answer": "Answer",
+    "lastDay": "The last day of the leave.",
+    "nothingCancelled": "Nothing has been cancelled.",
+    "requestNotCancelled": "The request has not been cancelled."
   },
   "payslips": {
     "title": "Payslips"
   },
   "days": {
     "between": "from {{first}} to {{last}}",
-    "since": "from {{day}}"
+    "since": "from {{day}}",
+    "one": "on {{day}}"
   },
   "employee": "Employee",
   "searchEmployee": "Search for an employee",
@@ -56,6 +96,12 @@
       "notLoaded": "Your contract could not be loaded.",
       "noneText": "The school management has not recorded your contract yet.",
       "tab": "Contract"
+    },
+    "leave": {
+      "intro": "The school management answers your requests, and you receive a notification. To cancel an approved leave, contact them.",
+      "notLoaded": "Your leave could not be loaded.",
+      "noneText": "You have not requested any leave yet.",
+      "cancelText": "Leave requested {{days}}. The school management will no longer have to answer it."
     }
   },
   "noEmployeeFound": "No employee matches.",
@@ -65,9 +111,25 @@
     "hours": "Between {{min}} and {{max}} hours.",
     "threeDecimals": "An amount has three decimals at most.",
     "tooLarge": "This amount is too large.",
-    "endBeforeStart": "The end date cannot be before the start date."
+    "endBeforeStart": "The end date cannot be before the start date.",
+    "reason": "Give the reason."
   },
   "employeesNotLoaded": "The employees could not be loaded.",
   "start": "Start",
-  "end": "End"
+  "end": "End",
+  "leaveTypes": {
+    "PAID": "Paid leave",
+    "SICK": "Sick leave",
+    "UNPAID": "Unpaid leave",
+    "OTHER": "Other leave"
+  },
+  "leaveStatuses": {
+    "PENDING": "Pending",
+    "APPROVED": "Approved",
+    "REJECTED": "Refused",
+    "CANCELLED": "Cancelled"
+  },
+  "status": "Status",
+  "allStatuses": "All statuses",
+  "reason": "Reason"
 }

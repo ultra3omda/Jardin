@@ -35,12 +35,12 @@ export const CONTRACT_TYPES = {
   TEMPS_PARTIEL: 'hr.contractTypes.TEMPS_PARTIEL',
 } as const satisfies Record<ContractType, Text>;
 
-export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
-  PAID: 'Congé payé',
-  SICK: 'Maladie',
-  UNPAID: 'Sans solde',
-  OTHER: 'Autre',
-};
+export const LEAVE_TYPES = {
+  PAID: 'hr.leaveTypes.PAID',
+  SICK: 'hr.leaveTypes.SICK',
+  UNPAID: 'hr.leaveTypes.UNPAID',
+  OTHER: 'hr.leaveTypes.OTHER',
+} as const satisfies Record<LeaveType, Text>;
 
 export const LINE_KIND_LABELS: Record<PayslipLineKind, string> = {
   EARNING: 'Gain',
@@ -78,11 +78,18 @@ export const CONTRACT_COLORS: Record<ContractStanding, string> = {
   OVER,
 };
 
-export const LEAVE_STATUSES: Record<LeaveStatus, StatusLook> = {
-  PENDING: { label: 'En attente', color: WAITING },
-  APPROVED: { label: 'Approuvé', color: SUCCESS_TEXT },
-  REJECTED: { label: 'Refusé', color: PROBLEM_TEXT },
-  CANCELLED: { label: 'Annulé', color: OVER },
+export const LEAVE_STATUSES = {
+  PENDING: 'hr.leaveStatuses.PENDING',
+  APPROVED: 'hr.leaveStatuses.APPROVED',
+  REJECTED: 'hr.leaveStatuses.REJECTED',
+  CANCELLED: 'hr.leaveStatuses.CANCELLED',
+} as const satisfies Record<LeaveStatus, Text>;
+
+export const LEAVE_COLORS: Record<LeaveStatus, string> = {
+  PENDING: WAITING,
+  APPROVED: SUCCESS_TEXT,
+  REJECTED: PROBLEM_TEXT,
+  CANCELLED: OVER,
 };
 
 export const PAYSLIP_STATUSES: Record<PayslipStatus, StatusLook> = {

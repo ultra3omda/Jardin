@@ -26,6 +26,7 @@ import {
   SAMI_WHO_LEFT,
   STAFF_IN_ARABIC,
   expectArabic,
+  refusedInArabic,
   writtenOn,
 } from './support/staff-file-in-arabic';
 import { itIs } from './support/today';
@@ -46,8 +47,6 @@ const TO_COME = contractOf({
   startDate: '2027-01-04T00:00:00.000Z',
   weeklyHours: 2,
 });
-
-const REFUSED = () => json(409, { code: 'ANY', message: 'سبب الرفض.' });
 
 const ROUTES: Routes = {
   ...STAFF_IN_ARABIC,
@@ -148,8 +147,8 @@ describe('the contracts of the staff in Arabic', () => {
     const [question, consequence, notDone] = said;
     const screen = await openStaffFile('ar', {
       ...only(RUNNING),
-      'POST /api/hr/contracts/contract-1/end': REFUSED,
-      'DELETE /api/hr/contracts/contract-1': REFUSED,
+      'POST /api/hr/contracts/contract-1/end': refusedInArabic,
+      'DELETE /api/hr/contracts/contract-1': refusedInArabic,
     });
 
     const since = `ابتداءً من ${formatDay('2026-09-01')}`;
