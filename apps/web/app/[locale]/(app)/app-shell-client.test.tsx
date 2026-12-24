@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@/lib/api/query-client';
 import { fakeApi, jsonAnswer, noNetwork, sessionOf } from '@/lib/auth/__tests__/fake-api';
 import { hardNavigate } from '@/lib/auth/navigation';
-import type { AuthSessionResponse } from '@/lib/auth/types';
+import type { AuthSessionResponse, TenantType } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import fr from '@/messages/fr.json';
 
@@ -171,6 +171,37 @@ describe('the colours of a page', () => {
     open({ user: agent, tenant: null });
 
     expect(document.head.querySelector(PAINT)).toBeNull();
+  });
+});
+
+describe('a page of primary schools', () => {
+  const NOT_USED = "Un jardin d'enfants n'utilise pas cette page.";
+  const open = (type: TenantType, address: string) => {
+    window.history.replaceState(null, '', address);
+    const session = sessionOf('fresh');
+    useAuthStore.getState().setSession({ ...session, tenant: { ...session.tenant!, type } });
+    fakeApi();
+    openBackOffice();
+  };
+
+  it('tells a nursery that it is not one of theirs, and loads nothing', () => {
+    open('KINDERGARTEN', '/fr/bulletins');
+
+    expect(screen.getByRole('main')).toHaveTextContent(NOT_USED);
+    expect(screen.queryByLabelText('Remarque')).toBeNull();
+    const wayBack = within(screen.getByRole('main')).getByRole('link', { name: 'tableau de bord' });
+    expect(wayBack).toHaveAttribute('href', '/dashboard');
+  });
+
+  it.each([
+    ['KINDERGARTEN', '/fr/absences'],
+    ['PRIMARY_SCHOOL', '/fr/bulletins'],
+    ['MIXED', '/fr/bulletins'],
+  ] as const)('leaves a %s its page %s', (type, address) => {
+    open(type, address);
+
+    expect(screen.getByLabelText('Remarque')).toBeInTheDocument();
+    expect(screen.queryByText(NOT_USED, { exact: false })).toBeNull();
   });
 });
 

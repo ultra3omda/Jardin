@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'r
 
 import { Sidebar } from '@/components/app-shell/sidebar';
 import { Topbar } from '@/components/app-shell/topbar';
+import { PageOfSchool } from '@/components/app-shell/page-of-school';
 import { PageLoader, SessionGate } from '@/components/auth/session-gate';
 import { Toaster } from '@/components/ui/toaster';
 import { useRouter } from '@/i18n/routing';
@@ -115,7 +116,7 @@ function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenuClick={() => setMobileNavOpen(true)} isMenuOpen={mobileNavOpen} />
           <main id={CONTENT_ID} tabIndex={-1} className="flex-1 px-4 pb-6 outline-none sm:px-6">
-            {children}
+            <PageOfSchool>{children}</PageOfSchool>
           </main>
         </div>
       </div>
