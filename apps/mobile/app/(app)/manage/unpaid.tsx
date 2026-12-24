@@ -1,82 +1,112 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
-import { UnpaidRow } from '@/components/billing/unpaid-row';
+import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
+import { UnpaidActions } from '@/components/billing/unpaid-actions';
+import { EveryUnpaid, UnpaidRow } from '@/components/billing/unpaid-row';
 import { Notice } from '@/components/ui/notice';
-import { Refusal } from '@/components/ui/refusal';
 import { Reserved } from '@/components/ui/reserved';
-import { useRemindUnpaid, useUnpaid } from '@/lib/api/fees';
+import { MOST_UNPAID, useUnpaid, type UnpaidInstalment } from '@/lib/api/fees';
 import { useAuthStore } from '@/lib/auth/store';
+import type { News } from '@/lib/billing/unpaid-news';
+import { useRefreshControl } from '@/lib/use-refresh-control';
 
-/** The instalments families still owe. The direction ticks some and reminds the families. */
+/** What families owe and is late. The direction invoices it, collects it or reminds the parents. */
 export default function ManageUnpaidScreen() {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
   const { data, isLoading, refetch } = useUnpaid(role);
-  const reminding = useRemindUnpaid();
-  const [selected, setSelected] = useState<string[]>([]);
 
   if (role !== 'SCHOOL_ADMIN') return <Reserved text={t('unpaid.onlySchool')} />;
+  if (data) return <UnpaidList unpaid={data} refetch={refetch} />;
+  return (
+    <View style={{ flex: 1, padding: 16, backgroundColor: colors.paper[50] }}>
+      {isLoading ? (
+        <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
+      ) : (
+        <ErrorState message={t('unpaid.notLoaded')} onRetry={() => void refetch()} />
+      )}
+    </View>
+  );
+}
 
-  function toggle(id: string): void {
-    setSelected((ids) => (ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id]));
+const NOTHING: ReadonlySet<string> = new Set();
+
+interface UnpaidListProps {
+  unpaid: UnpaidInstalment[];
+  refetch: () => Promise<unknown>;
+}
+
+function UnpaidList({ unpaid, refetch }: UnpaidListProps) {
+  const { t } = useTranslation();
+  const refreshControl = useRefreshControl(refetch);
+  const [ticked, setTicked] = useState(NOTHING);
+  const [news, setNews] = useState<News | null>(null);
+  // What was paid meanwhile is no longer in the list, hence no longer chosen.
+  const chosen = unpaid.filter(({ installmentId }) => ticked.has(installmentId));
+  const isAllTicked = chosen.length === unpaid.length;
+
+  /** What was done before has been read by whoever goes on. */
+  function tick(ids: string[]): void {
+    setNews(null);
+    setTicked(new Set(ids));
   }
+  const toggle = (id: string) =>
+    tick(ticked.has(id) ? [...ticked].filter((one) => one !== id) : [...ticked, id]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper[50] }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
-        {reminding.data ? (
-          <View style={{ marginBottom: 16 }}>
-            <Notice tone="success" text={t('unpaid.sent', { count: reminding.data.sent })} />
-          </View>
-        ) : null}
-
-        {isLoading ? (
-          <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />
-        ) : !data ? (
-          <ErrorState message={t('unpaid.notLoaded')} onRetry={() => void refetch()} />
-        ) : data.length === 0 ? (
+      {news ? (
+        <View style={{ padding: 16, paddingBottom: 0 }}>
+          <Notice tone={news.isDone ? 'success' : 'info'} text={news.lines.join('\n')} />
+        </View>
+      ) : null}
+      <FlatList
+        data={unpaid}
+        keyExtractor={({ installmentId }) => installmentId}
+        renderItem={({ item }) => (
+          <UnpaidRow
+            instalment={item}
+            isTicked={ticked.has(item.installmentId)}
+            onToggle={() => toggle(item.installmentId)}
+          />
+        )}
+        refreshControl={refreshControl}
+        contentContainerStyle={{ padding: 16 }}
+        ListHeaderComponent={
+          unpaid.length > 0 ? (
+            <>
+              <EveryUnpaid
+                instalments={unpaid}
+                isTicked={isAllTicked}
+                onToggle={() => tick(isAllTicked ? [] : unpaid.map((one) => one.installmentId))}
+              />
+              {unpaid.length === MOST_UNPAID ? (
+                <Text style={{ fontSize: 13, color: colors.ink[700], marginBottom: 12 }}>
+                  {t('unpaid.tooMany', { shown: MOST_UNPAID })}
+                </Text>
+              ) : null}
+            </>
+          ) : null
+        }
+        ListEmptyComponent={
           <EmptyState
             icon="checkmark-done-outline"
             title={t('unpaid.none')}
             description={t('unpaid.noneText')}
           />
-        ) : (
-          data.map((instalment) => (
-            <UnpaidRow
-              key={instalment.installmentId}
-              instalment={instalment}
-              isSelected={selected.includes(instalment.installmentId)}
-              onToggle={() => toggle(instalment.installmentId)}
-            />
-          ))
-        )}
-      </ScrollView>
-
-      {selected.length > 0 ? (
-        <View
-          style={{
-            position: 'absolute',
-            start: 0,
-            end: 0,
-            bottom: 0,
-            paddingHorizontal: 16,
-            paddingTop: 4,
-            paddingBottom: 24,
-            backgroundColor: colors.paper[50],
+        }
+      />
+      {chosen.length > 0 ? (
+        <UnpaidActions
+          chosen={chosen}
+          onInvoiced={setNews}
+          onReminded={(sent) => {
+            setTicked(NOTHING);
+            setNews(sent);
           }}
-        >
-          <Refusal error={reminding.error} />
-          <View style={{ marginTop: 8 }}>
-            <Button
-              label={t('unpaid.remind', { count: selected.length })}
-              onPress={() => reminding.mutate(selected, { onSuccess: () => setSelected([]) })}
-              loading={reminding.isPending}
-            />
-          </View>
-        </View>
+        />
       ) : null}
     </View>
   );

@@ -1,52 +1,66 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchApi } from './client';
+import { useQuery } from '@tanstack/react-query';
 
-/**
- * G2 — Référentiel de frais (admin). Impayés (échéances non réglées) + relance.
- * Miroir de apps/api/src/billing/billing.controller.ts (routes /api/billing/unpaid).
- */
-export interface UnpaidInstallment {
+import { fetchApi } from './client';
+import { LIVE_DATA_STALE_MS } from './live-data';
+
+/** What families owe and is late, for the direction. Mirrors apps/api/src/billing/fees. */
+const UNPAID = '/api/billing/unpaid';
+
+/** As many as the API gives at once, the oldest first. */
+export const MOST_UNPAID = 1000;
+
+export interface UnpaidInstalment {
   installmentId: string;
   studentId: string;
   studentName: string;
+  /** Out of the school, but still owing. */
+  studentLeft: boolean;
+  className: string | null;
   feeName: string;
   label: string;
   dueDate: string;
+  /** What is left to pay. */
   amount: number;
-  overdue: boolean;
+  /** The instalment as a whole: more than what is left once a part is paid. */
+  installmentAmount: number;
+  /** Only what is on an invoice can be paid. */
+  invoiceId: string | null;
 }
 
-export interface RemindUnpaidResult {
+export interface InvoicedInstalments {
+  invoices: number;
+  /** Invoiced, paid or taken back by somebody else meanwhile. */
+  skipped: number;
+}
+
+/** Counted in pupils: their parents get one message, however many instalments are late. */
+export interface Reminders {
   sent: number;
+  /** Among them, those whose parents left no phone number: no SMS. */
+  withoutPhone: number;
+  skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 
-export const FEES_KEYS = {
-  unpaid: ['billing', 'unpaid'] as const,
-};
-
-/**
- * Endpoint admin-only (SCHOOL_ADMIN). On passe le rôle pour ne fetcher que
- * quand c'est autorisé — évite le 403 pour les autres personas.
- */
+/** Asked only for the direction: the API refuses everybody else. */
 export function useUnpaid(role: string | undefined) {
   return useQuery({
-    queryKey: FEES_KEYS.unpaid,
-    queryFn: () => fetchApi<UnpaidInstallment[]>('/api/billing/unpaid'),
+    queryKey: ['billing', 'unpaid'],
+    queryFn: () => fetchApi<UnpaidInstalment[]>(UNPAID),
     enabled: role === 'SCHOOL_ADMIN',
-    staleTime: 30_000,
+    staleTime: LIVE_DATA_STALE_MS,
   });
 }
 
-export function useRemindUnpaid() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (installmentIds: string[]) =>
-      fetchApi<RemindUnpaidResult>('/api/billing/unpaid/remind', {
-        method: 'POST',
-        body: JSON.stringify({ installmentIds }),
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: FEES_KEYS.unpaid });
-    },
+const send = <Answer>(action: 'invoice' | 'remind', installmentIds: string[]): Promise<Answer> =>
+  fetchApi<Answer>(`${UNPAID}/${action}`, {
+    method: 'POST',
+    body: JSON.stringify({ installmentIds }),
   });
-}
+
+/** One invoice for each pupil, with a line for each instalment. */
+export const invoiceInstalments = (installmentIds: string[]): Promise<InvoicedInstalments> =>
+  send('invoice', installmentIds);
+
+/** The messages leave after the answer, which tells who they are for. */
+export const remindParents = (installmentIds: string[]): Promise<Reminders> =>
+  send('remind', installmentIds);

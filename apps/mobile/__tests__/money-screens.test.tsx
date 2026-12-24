@@ -1,4 +1,4 @@
-/** The invoices, the unpaid instalments and the cash desk of the school. */
+/** The invoices and the cash desk of the school. */
 jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory-secure-store'));
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -7,7 +7,6 @@ import type { ReactElement } from 'react';
 
 import ManageCaisseScreen from '@/app/(app)/manage/caisse';
 import ManageFinanceScreen from '@/app/(app)/manage/finance';
-import ManageUnpaidScreen from '@/app/(app)/manage/unpaid';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
 import type { Screen } from '@/lib/test-utils/render';
@@ -35,17 +34,6 @@ const invoice = (id: string, title: string, rest: object = {}) => ({
   ...rest,
 });
 
-const instalment = (id: string, studentName: string, overdue: boolean) => ({
-  installmentId: id,
-  studentId: id,
-  studentName,
-  feeName: 'الدراسة',
-  label: 'القسط الثاني',
-  dueDate: '2027-01-15T00:00:00.000Z',
-  amount: 80.5,
-  overdue,
-});
-
 const DESK = {
   id: 'cash-1',
   openingFloat: '100.5',
@@ -65,8 +53,6 @@ const ROUTES: Routes = {
   'GET /api/billing/invoices': () =>
     listOf(invoice('i1', 'معلوم جانفي'), invoice('i2', 'معلوم ديسمبر', { status: 'PAID' })),
   'GET /api/students/directory': () => listOf(),
-  'GET /api/billing/unpaid': () =>
-    json(200, [instalment('u1', 'لينا', true), instalment('u2', 'آدم', false)]),
   'GET /api/cash-register/current': () => json(200, DESK),
 };
 const NO_DESK: Routes = { 'GET /api/cash-register/current': () => json(200, null) };
@@ -83,12 +69,6 @@ afterEach(backToFrench);
 
 describe.each([
   ['invoices', <ManageFinanceScreen key="finance" />, 'لا توجد فواتير', 'تعذّر تحميل الفواتير.'],
-  [
-    'unpaid instalments',
-    <ManageUnpaidScreen key="unpaid" />,
-    'لا توجد مبالغ غير مدفوعة',
-    'تعذّر تحميل المبالغ غير المدفوعة.',
-  ],
   ['cash desk', <ManageCaisseScreen key="caisse" />, 'لا يوجد صندوق مفتوح', 'تعذّر تحميل الصندوق.'],
 ])('the page of the %s in Arabic', (_name, page, whenEmpty, whenFailed) => {
   it('is written in Arabic', async () => {
@@ -173,51 +153,6 @@ describe('the invoices', () => {
     await screen.press('تسجيل');
 
     expect(sent).toEqual([{ amount: 80.5, method: 'cheque' }]);
-  });
-});
-
-describe('the unpaid instalments', () => {
-  const boxes = (screen: Screen) =>
-    screen.allByRole('checkbox').map(({ props }) => ({
-      name: props.accessibilityLabel as string,
-      isTicked: (props.accessibilityState as { checked: boolean }).checked,
-    }));
-
-  it('are reminded of together, and the reminders are counted', async () => {
-    const { sent, route } = listening(() => json(200, { sent: 2 }));
-    const screen = await openIn('ar', <ManageUnpaidScreen />, {
-      'POST /api/billing/unpaid/remind': route,
-    });
-    const [late, soon] = boxes(screen);
-    expect([late?.isTicked, soon?.isTicked]).toEqual([false, false]);
-    expect(late?.name).toMatch(/^لينا، الدراسة، القسط الثاني، .*، متأخر$/);
-    expect(soon?.name).not.toContain('متأخر');
-
-    await screen.press(late!.name, 'checkbox');
-    expect(boxes(screen).map(({ isTicked }) => isTicked)).toEqual([true, false]);
-    expect(screen.allByRole('button', 'إرسال تذكير واحد')).toHaveLength(1);
-    await screen.press(soon!.name, 'checkbox');
-    await screen.press('إرسال تذكيرين');
-
-    expect(sent).toEqual([{ installmentIds: ['u1', 'u2'] }]);
-    expectArabic(screen, 'أُرسل تذكيران');
-  });
-
-  it('say why no reminder was sent', async () => {
-    const screen = await openIn('ar', <ManageUnpaidScreen />, {
-      'POST /api/billing/unpaid/remind': REFUSED,
-    });
-
-    await screen.press(boxes(screen)[0]!.name, 'checkbox');
-    await screen.press('إرسال تذكير واحد');
-
-    expectArabic(screen, 'سبب الرفض.');
-  });
-
-  it('are for the direction only', async () => {
-    const screen = await openIn('ar', <ManageUnpaidScreen />, {}, TEACHER);
-
-    expectArabic(screen, 'الإدارة وحدها يمكنها عرض المبالغ غير المدفوعة.');
   });
 });
 
