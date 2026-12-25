@@ -1,6 +1,7 @@
 {
   "INVALID_CREDENTIALS": "Correo electrónico o contraseña incorrectos.",
   "EMAIL_NOT_VERIFIED": "Tu dirección de correo aún no está confirmada. Abre el enlace de confirmación que recibiste por correo.",
+  "GIVEN_PASSWORD_EXPIRED": "Esta contraseña provisional ya no se acepta. Elige la tuya con «¿Has olvidado tu contraseña?».",
   "ACCOUNT_TEMPORARILY_LOCKED": "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos o restablece tu contraseña.",
   "ACCOUNT_DEACTIVATED": "Una cuenta desactivada ya usa esta dirección de correo. Reactívala en lugar de crear otra.",
   "TENANT_SLUG_REQUIRED": "Esta dirección se utiliza en varios centros. Elige el tuyo.",

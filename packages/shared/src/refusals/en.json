@@ -1,6 +1,7 @@
 {
   "INVALID_CREDENTIALS": "Incorrect email or password.",
   "EMAIL_NOT_VERIFIED": "Your email address is not confirmed yet. Open the confirmation link you received by email.",
+  "GIVEN_PASSWORD_EXPIRED": "This temporary password is no longer accepted. Choose your own with “Forgot your password?”.",
   "ACCOUNT_TEMPORARILY_LOCKED": "Too many sign-in attempts. Try again in a few minutes or reset your password.",
   "ACCOUNT_DEACTIVATED": "A deactivated account already uses this email address. Reactivate it instead of creating another one.",
   "TENANT_SLUG_REQUIRED": "This address is used in several schools. Choose yours.",

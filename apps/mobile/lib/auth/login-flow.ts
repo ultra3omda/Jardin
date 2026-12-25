@@ -13,6 +13,7 @@ export type LoginFailure =
   | 'invalidCredentials'
   | 'locked'
   | 'emailNotVerified'
+  | 'givenPasswordExpired'
   | 'tooManyTries'
   | 'offline'
   | 'unavailable'
@@ -25,6 +26,7 @@ export type LoginErrorResult =
 const REASON_OF_CODE: Readonly<Record<string, LoginFailure>> = {
   ACCOUNT_TEMPORARILY_LOCKED: 'locked',
   EMAIL_NOT_VERIFIED: 'emailNotVerified',
+  GIVEN_PASSWORD_EXPIRED: 'givenPasswordExpired',
   [NETWORK_ERROR_CODE]: 'offline',
 };
 
