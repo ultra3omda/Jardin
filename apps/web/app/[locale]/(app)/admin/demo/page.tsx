@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { ResourceListPage } from '@/components/crud/resource-list-page';
 import { SELECT_CLASS } from '@/components/ui/field-styles';
+import { LongText } from '@/components/ui/long-text';
 import { WideTable } from '@/components/ui/wide-table';
 import {
   DEMO_STATUSES,
@@ -18,11 +19,16 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource } from '@/lib/hooks/use-resource';
 import { useFormats } from '@/lib/i18n/use-formats';
+import { isStudentsCountRange, STUDENTS_COUNT_TEXTS } from '@/lib/school/students-count';
 import { useToast } from '@/lib/ui/use-toast';
 import { cn } from '@/lib/utils';
 
+import { RequestContact } from './request-contact';
+
 const ADMIN_DEMO_KEY = ['admin', 'demo'] as const;
 const ADMIN_OVERVIEW_KEY = ['admin', 'overview'] as const;
+
+const CELL = 'px-4 py-3 align-top text-muted-foreground';
 
 function isDemoStatus(value: string): value is DemoStatus {
   return (DEMO_STATUSES as readonly string[]).includes(value);
@@ -44,7 +50,7 @@ export default function AdminDemoPage() {
       errorMessage={t('notLoaded')}
       emptyTitle={t('none')}
       emptyDescription={t('noneText')}
-      skeletonCols={5}
+      skeletonCols={6}
     >
       <RequestsTable requests={requests} />
     </ResourceListPage>
@@ -55,7 +61,7 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
   const t = useTranslations('platform.demo');
   const tSchools = useTranslations('schools');
   const tFields = useTranslations('fields');
-  const { dayOf, number } = useFormats();
+  const { dayOf } = useFormats();
   return (
     <WideTable label={t('title')}>
       <thead>
@@ -63,6 +69,7 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
           <Th>{tSchools('school')}</Th>
           <Th>{t('contact')}</Th>
           <Th>{t('size')}</Th>
+          <Th>{t('message')}</Th>
           <Th>{t('receivedOn')}</Th>
           <Th>{tFields('status')}</Th>
         </tr>
@@ -70,19 +77,24 @@ function RequestsTable({ requests }: { requests: DemoRequestAdmin[] }) {
       <tbody>
         {requests.map((request) => (
           <tr key={request.requestId} className="border-b last:border-0">
-            <td className="min-w-48 px-4 py-3 font-medium text-navy-900">
+            <td className={cn(CELL, 'min-w-32 font-medium text-navy-900')}>
               <bdi>{request.schoolName}</bdi>
             </td>
-            <td className="px-4 py-3 text-muted-foreground">
-              <bdi>{request.email}</bdi>
+            <td className={cn(CELL, 'min-w-48')}>
+              <RequestContact request={request} />
             </td>
-            <td className="px-4 py-3 text-muted-foreground">
-              {request.studentsCount === null ? '—' : number(request.studentsCount)}
+            <td className={cn(CELL, 'min-w-28')}>
+              <SchoolSize studentsCount={request.studentsCount} />
             </td>
-            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-              {dayOf(request.receivedAt)}
+            <td className={cn(CELL, 'min-w-64 max-w-md')}>
+              {request.message ? (
+                <LongText text={request.message} about={request.schoolName} />
+              ) : (
+                '—'
+              )}
             </td>
-            <td className="px-4 py-3">
+            <td className={cn(CELL, 'whitespace-nowrap')}>{dayOf(request.receivedAt)}</td>
+            <td className={CELL}>
               <StatusField request={request} />
             </td>
           </tr>
@@ -98,6 +110,15 @@ function Th({ children }: { children: string }) {
       {children}
     </th>
   );
+}
+
+/** In the words that the prospect chose. The oldest requests hold a plain number. */
+function SchoolSize({ studentsCount }: Pick<DemoRequestAdmin, 'studentsCount'>) {
+  const t = useTranslations('landing.demoForm.studentsCountOptions');
+  const { number } = useFormats();
+  if (studentsCount === null) return '—';
+  if (isStudentsCountRange(studentsCount)) return t(STUDENTS_COUNT_TEXTS[studentsCount]);
+  return /^\d+$/.test(studentsCount) ? number(Number(studentsCount)) : studentsCount;
 }
 
 /** Where a request stands. The answer is saved as soon as it is chosen. */
