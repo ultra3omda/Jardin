@@ -126,6 +126,8 @@
     "noneText": "No demo request has been received yet.",
     "contact": "Contact",
     "size": "Students",
+    "message": "Message",
+    "language": "Language",
     "receivedOn": "Received on",
     "states": {
       "NEW": "New",

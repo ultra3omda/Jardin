@@ -35,6 +35,18 @@ for (const [locale, { landing }] of SITE) {
     expect(errors).toEqual([]);
   });
 
+  test(`Search engines read the prices of /${locale} in the page they are given`, async ({
+    request,
+  }) => {
+    const page = await (await request.get(`/${locale}`)).text();
+    const [, block = '{}'] = /<script type="application\/ld\+json">([^<]*)</.exec(page) ?? [];
+
+    const plans = Object.values(landing.pricing.tiers);
+    expect(JSON.parse(block)['@graph']?.[1].offers).toMatchObject(
+      plans.map(({ name, price }) => ({ name, price, priceCurrency: 'TND' })),
+    );
+  });
+
   test(`The first button of /${locale} leads to the demo form`, async ({ page }) => {
     await page.goto(`/${locale}`);
     await page

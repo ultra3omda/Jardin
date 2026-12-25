@@ -8,6 +8,7 @@
   "search": "Search for a parent",
   "searchBy": "Name, email or phone",
   "noneNamed": "No parent matches “{text}”.",
+  "next": "Show the next parents",
   "registeredOn": "Registered on {day}",
   "manageChildren": "Manage the children",
   "edit": "Edit {name}",

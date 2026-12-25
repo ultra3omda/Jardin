@@ -7,13 +7,7 @@ import { DeckleEdge } from './atoms/deckle-edge';
 import { Eyebrow } from './atoms/eyebrow';
 import { Section } from './atoms/section';
 import { MODULES } from './modules';
-
-type TierKey = 'starter' | 'standard' | 'pro';
-const TIERS: ReadonlyArray<{ key: TierKey; featured: boolean }> = [
-  { key: 'starter', featured: false },
-  { key: 'standard', featured: true },
-  { key: 'pro', featured: false },
-];
+import { TIERS } from './tiers';
 
 /** The plans differ only by price and number of students: every school gets all of this. */
 const INCLUDED = ['modules', 'imports', 'accounts', 'support'] as const;
