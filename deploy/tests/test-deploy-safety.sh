@@ -1,7 +1,85 @@
 # shellcheck shell=bash
-# Tests of what deploy.sh does before it replaces anything: disk space,
-# database migrations, files the release expects on the server. Sourced by
-# run.sh, after test-deploy.sh (run_deploy).
+# Tests of what deploy.sh does before it replaces anything: disk space, first
+# load of the new API, database migrations, files the release expects on the
+# server. Sourced by run.sh, after test-deploy.sh (run_deploy).
+
+# Exit code of the command that loads the API, run for real by Node on a stand-in
+# of the built API: a dist/app.module.js with this content, or none at all.
+load_exit_code() { # command [content]
+  local dir="$SANDBOX/api" code=0
+  rm -rf "$dir"
+  mkdir -p "$dir/dist"
+  [[ $# -lt 2 ]] || printf '%s\n' "$2" > "$dir/dist/app.module.js"
+  (cd "$dir" && timeout 30 node -e "$1" > /dev/null 2>&1) || code=$?
+  echo "$code"
+}
+
+test_deploy_first_load() {
+  echo 'deploy.sh: first load of the new API'
+
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  run_deploy preprod "$SHA_B"
+  local pull load migrate call
+  pull="$(call_position ' pull')"
+  load="$(call_position 'dist/app.module')"
+  migrate="$(call_position 'prisma migrate deploy')"
+  call="$(grep 'dist/app.module' "$STUB_LOG")"
+  assert_eq 'loads the new API after the pull and before anything changes' 'yes' \
+    "$([[ "$pull" -gt 0 && "$load" -gt "$pull" && "$migrate" -gt "$load" ]] && echo yes || echo "pull=$pull load=$load migrate=$migrate")"
+  assert_contains 'loads it in a throwaway container' "$call" ' run --rm '
+  assert_contains 'starts nothing else for that' "$call" ' --no-deps '
+  assert_contains 'loads the new version, not the running one' "$call" 'images.next.env'
+  assert_contains 'loads the API, with its settings' "$call" ' --no-deps api node -e '
+
+  local command="${call#* node -e }" module
+  assert_eq 'accepts an API that loads' 0 "$(load_exit_code "$command" 'module.exports = {};')"
+  assert_eq 'does not wait for what an API leaves open' 0 \
+    "$(load_exit_code "$command" 'setInterval(() => {}, 1000); module.exports = {};')"
+  # How Nest reports a refused setting: a promise that has already failed when
+  # `require` returns.
+  assert_eq 'refuses an API that refuses its settings' 1 \
+    "$(load_exit_code "$command" 'module.exports = { imports: [Promise.reject(new Error("refused"))] };')"
+  assert_eq 'refuses an API that is not there' 1 "$(load_exit_code "$command")"
+  # Renamed in the API and not here, it would stop every deployment.
+  module="${command#*dist/}"
+  assert_contains 'loads the module the API starts from' \
+    "$(cat "$TESTS_DIR/../../apps/api/src/main.ts")" "from './${module%%\'*}'"
+  assert_eq 'an API that loads leaves no details' 0 "$(find "$KLASSO_ROOT/preprod/logs" -name 'load-*.log' | wc -l | tr -d ' ')"
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env preprod
+  write_images preprod "$SHA_A"
+  export STUB_FAIL_LOAD=1
+  run_deploy preprod "$SHA_B"
+  assert_eq 'an API that does not load exits 6' 6 "$DEPLOY_CODE"
+  assert_not_contains 'an API that does not load leaves the database alone' "$(cat "$STUB_LOG")" 'prisma migrate deploy'
+  assert_not_contains 'an API that does not load replaces no container' "$(cat "$STUB_LOG")" ' up -d'
+  assert_contains 'an API that does not load leaves the running version described' "$(cat "$KLASSO_ROOT/preprod/images.env")" "klasso-api:$SHA_A"
+  assert_eq 'an API that does not load leaves no temporary file' 0 "$(find "$KLASSO_ROOT/preprod" -name 'images.next.env' | wc -l | tr -d ' ')"
+  assert_contains 'an API that does not load says that nothing changed' "$(cat "$SANDBOX/deploy.out")" 'nothing was changed'
+  # The CI prints this output in a public log.
+  assert_not_contains 'an API that does not load shows no setting to the CI' "$(cat "$SANDBOX/deploy.out")" 'a-private-value'
+  local details
+  details="$(find "$KLASSO_ROOT/preprod/logs" -name 'load-*.log')"
+  assert_eq 'but says where its details are' 'yes' "$([[ -n "$details" && "$(cat "$SANDBOX/deploy.out")" == *"$details"* ]] && echo yes || echo no)"
+  assert_contains 'the reason stays on the server' "$(cat "$details")" 'RESEND_API_KEY'
+  assert_eq 'where only the deployment account reads it' 'private' "$(is_private "$details")"
+  cleanup_sandbox
+
+  new_sandbox
+  mount_disk
+  install_env preprod
+  export STUB_FAIL_LOAD=1
+  run_deploy preprod "$SHA_A"
+  assert_eq 'an API that does not load on a first deploy exits 6' 6 "$DEPLOY_CODE"
+  assert_eq 'an API that does not load on a first deploy records nothing' 'absent' "$([[ -f "$KLASSO_ROOT/preprod/images.env" ]] && echo present || echo absent)"
+  cleanup_sandbox
+}
 
 test_deploy_migrations() {
   echo 'deploy.sh: migrations'
