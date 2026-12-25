@@ -22,6 +22,16 @@ export type InvoiceWithDetail = Prisma.InvoiceGetPayload<{ include: typeof INVOI
 export const studentNameOf = ({ student }: Pick<InvoiceWithDetail, 'student'>): string | null =>
   student && `${student.firstName} ${student.lastName}`.trim();
 
+/**
+ * What it bills, on its page as on paper. The first invoices were kept without any line: their
+ * title says what they are for, and stands for the only one. Nothing is written back.
+ */
+export function linesOf(invoice: Pick<InvoiceWithDetail, 'id' | 'title' | 'amount' | 'items'>) {
+  const { id, title, amount, items } = invoice;
+  if (items.length > 0) return items;
+  return [{ id, invoiceId: id, label: title, quantity: 1, unitPrice: amount, amount }];
+}
+
 /** An invoice as every screen reads it: amounts are numbers, to the millime. */
 export function toInvoiceResponse(invoice: InvoiceWithDetail, today: string): InvoiceResponseDto {
   const { status, paidAmount, balance, isOverdue } = invoiceStateOf(invoice, today);
@@ -45,7 +55,7 @@ export function toInvoiceResponse(invoice: InvoiceWithDetail, today: string): In
     notes: invoice.notes,
     createdAt: invoice.createdAt,
     updatedAt: invoice.updatedAt,
-    items: invoice.items.map(toItemResponse),
+    items: linesOf(invoice).map(toItemResponse),
     payments: invoice.payments.map(toPaymentResponse),
   };
 }

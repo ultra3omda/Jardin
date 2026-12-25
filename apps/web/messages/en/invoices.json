@@ -50,7 +50,6 @@
   "createdOn": "Created on {day}",
   "isCancelled": "This invoice is cancelled: there is nothing to pay.",
   "lines": "Invoice lines",
-  "noLines": "No detailed lines.",
   "line": "Description",
   "quantity": "Quantity",
   "unitPrice": "Unit price",

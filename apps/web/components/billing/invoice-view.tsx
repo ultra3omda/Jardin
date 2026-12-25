@@ -88,7 +88,6 @@ const WIDE_ONLY = 'hidden sm:table-cell';
 function InvoiceLines({ invoice: { items, currency } }: { invoice: Invoice }) {
   const t = useTranslations('invoices');
   const { money, number } = useFormats();
-  if (items.length === 0) return <p className="text-sm text-muted-foreground">{t('noLines')}</p>;
   return (
     <DataTable
       label={t('lines')}

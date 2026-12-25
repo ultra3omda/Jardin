@@ -2,6 +2,7 @@ import { isoDateIn } from '@ecole-saas/shared';
 import { InvoiceStatus } from '@prisma/client';
 
 import { fromDateColumn } from '../../attendance/classroom/calendar-day';
+import { linesOf } from '../invoice-response';
 import { type InvoiceState, invoiceStateOf } from '../invoice-state';
 import type { InvoicePage } from '../templates/invoice-document';
 import type { InvoiceOnPaper } from './billing-documents.service';
@@ -38,7 +39,7 @@ export function toInvoicePage(invoice: InvoiceOnPaper, printing: Printing): Invo
       `Échéance le ${printedDay(fromDateColumn(invoice.dueDate))}`,
     ],
     payer: printedPayer(invoice, printing),
-    lines: invoice.items.map(({ label, quantity, unitPrice, amount }) => ({
+    lines: linesOf(invoice).map(({ label, quantity, unitPrice, amount }) => ({
       label,
       quantity: String(quantity),
       unitPrice: money(unitPrice),

@@ -17,8 +17,10 @@ disagreement, and a family that had paid was still asked for money.
 **What is owed is computed, not kept.**
 
 - An invoice comes to the sum of its lines, to the millime (`createInvoices`).
-  Its state follows its payments (`invoiceStateOf`). "Late" is never stored: it
-  depends on the day it is at the school.
+  The first ones were kept without any: their title stands for the only one, on
+  their page as on paper (`linesOf`). The state of an invoice follows its payments
+  (`invoiceStateOf`). "Late" is never stored: it depends on the day it is at the
+  school.
 - An instalment follows the invoice it is on (`duesOf`). What was received on a
   partly paid invoice settles its instalments from the oldest to the latest. An
   invoice written by hand is on none and settles none: its form says so of a

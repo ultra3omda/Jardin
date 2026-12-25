@@ -50,7 +50,6 @@
   "createdOn": "Créée le {day}",
   "isCancelled": "Cette facture est annulée : il n'y a rien à payer.",
   "lines": "Lignes de la facture",
-  "noLines": "Aucune ligne détaillée.",
   "line": "Libellé",
   "quantity": "Quantité",
   "unitPrice": "Prix unitaire",
