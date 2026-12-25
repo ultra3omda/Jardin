@@ -38,6 +38,35 @@ export function fileStore(): FileStore | null {
   };
 }
 
+/** What the storage answers when the key of Klasso does not open the space of the schools. */
+const REFUSED_KEY = 'AccessDenied';
+
+/**
+ * Removes them and says, for the log of the night, what became of them. A key that opens
+ * nothing is a setting to correct, not a failure: counted as one, it would fail every
+ * night and hide the night that really does. Any other error is thrown.
+ */
+export async function reportOnFiles(
+  store: FileStore | null,
+  schools: ResetSchool[],
+): Promise<string> {
+  if (!store) return 'aucun stockage configuré, rien à retirer.';
+  if (!(await isOpen(store))) {
+    return "le stockage refuse la clé de Klasso, rien n'a été retiré. À régler : docs/operations/file-storage.md.";
+  }
+  return `${await removeFiles(store, schools)} retirés.`;
+}
+
+async function isOpen({ client, bucket: Bucket }: FileStore): Promise<boolean> {
+  try {
+    await client.send(new ListObjectsV2Command({ Bucket, MaxKeys: 1 }));
+    return true;
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === REFUSED_KEY) return false;
+    throw error;
+  }
+}
+
 /**
  * Removes them and says how many there were. To call once the schools are written again:
  * no row speaks of these files any more, and the next night removes what is left when the

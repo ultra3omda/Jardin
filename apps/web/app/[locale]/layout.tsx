@@ -12,7 +12,8 @@ import '../globals.css';
 const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-display',
-  axes: ['SOFT', 'opsz'],
+  // Each axis weighs on every page: only the one browsers use by themselves.
+  axes: ['opsz'],
   display: 'swap',
 });
 

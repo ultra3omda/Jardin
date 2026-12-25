@@ -58,8 +58,5 @@ async function resetSchool(
 }
 
 /** The offers are the same for every school: the reset reads them, only the seed writes them. */
-async function planOnSale(tx: Prisma.TransactionClient): Promise<SubscriptionPlan> {
-  const plan = await tx.subscriptionPlan.findUnique({ where: { code: PLAN_CODE } });
-  if (!plan) throw new Error(`The plan ${PLAN_CODE} is missing: run the seed first`);
-  return plan;
-}
+const planOnSale = (tx: Prisma.TransactionClient): Promise<SubscriptionPlan | null> =>
+  tx.subscriptionPlan.findUnique({ where: { code: PLAN_CODE } });

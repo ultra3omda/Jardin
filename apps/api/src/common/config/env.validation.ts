@@ -10,6 +10,7 @@ import {
   MinLength,
   validateSync,
 } from 'class-validator';
+import { parseTrustProxy } from './trust-proxy';
 
 export enum NodeEnv {
   Development = 'development',
@@ -59,7 +60,7 @@ export class EnvironmentVariables {
   CORS_ORIGIN: string = 'http://localhost:3000';
 
   // Reverse proxies allowed to report the client address (see trust-proxy.ts).
-  // Unset = trust nobody. The value itself is checked by parseTrustProxy.
+  // Unset = trust nobody. The value itself is checked at the end of validateEnv.
   @IsOptional() @IsString() TRUST_PROXY?: string;
 
   @IsString()
@@ -127,6 +128,11 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
       .join('\n');
     throw new Error(`Invalid environment variables:\n${messages}`);
   }
+
+  // configuration() reads this value again, but only once the application is being
+  // created: too late for a deployment, which would already have replaced the
+  // running version.
+  parseTrustProxy(validated.TRUST_PROXY);
 
   // Fail-fast: domain automation requires all DNS/Vercel credentials at boot time.
   if (process.env.ENABLE_TENANT_DOMAIN_AUTOMATION === 'true') {

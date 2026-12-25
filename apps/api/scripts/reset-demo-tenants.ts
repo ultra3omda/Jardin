@@ -16,7 +16,7 @@ import { PrismaClient } from '@prisma/client';
 import { demoNow } from '../prisma/demo/demo-clock';
 import { failureOf } from '../prisma/demo/failure';
 import { resetDemoSchools, type ResetSchool } from '../prisma/demo/reset-demo-schools';
-import { fileStore, removeFiles } from '../prisma/demo/school-files';
+import { fileStore, reportOnFiles } from '../prisma/demo/school-files';
 
 async function main(): Promise<void> {
   if (process.argv.length > 2) {
@@ -36,15 +36,9 @@ async function main(): Promise<void> {
 
 /** After the schools: until then, their pages still show these files. */
 async function removeSentFiles(schools: ResetSchool[]): Promise<void> {
-  const store = fileStore();
-  if (!store) {
-    console.log('Fichiers envoyés par les visiteurs : aucun stockage configuré, rien à retirer.');
-    return;
-  }
   try {
-    console.log(
-      `Fichiers envoyés par les visiteurs : ${await removeFiles(store, schools)} retirés.`,
-    );
+    const report = await reportOnFiles(fileStore(), schools);
+    console.log(`Fichiers envoyés par les visiteurs : ${report}`);
   } catch (error: unknown) {
     throw new Error(
       `les fichiers envoyés par les visiteurs restent à retirer (${failureOf(error)}). Relancer la tâche.`,
