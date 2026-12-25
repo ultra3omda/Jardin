@@ -27,7 +27,7 @@ interface Props {
   /** Sent once confirmed, with the pupils who are kept: what is read here is what is written. */
   asked: FeeToAssign;
   preview: FeeAssignmentPreview;
-  /** The pupils the fee is not for, by id. */
+  /** The pupils the fee is not for, by id, those of the classes looked at before included. */
   leftOut: ReadonlySet<string>;
   onLeaveOut: (pupils: ReadonlySet<string>) => void;
   /** What is being checked again. */
@@ -61,7 +61,7 @@ export function AssignReview(props: Props) {
         preview={preview}
         isForSeveralClasses={asked.level !== undefined}
         chosen={chosen}
-        onChoose={(kept) => props.onLeaveOut(allBut(everybody, kept))}
+        onChoose={(kept) => props.onLeaveOut(leaveOutAllBut(kept, everybody, leftOut))}
         isDisabled={isBusy}
       />
       <TakenBackBefore
@@ -88,9 +88,18 @@ export function AssignReview(props: Props) {
   );
 }
 
-function allBut(everybody: string[], kept: string[]): ReadonlySet<string> {
+/** Whoever was left out of another class stays so: they are only not shown here. */
+function leaveOutAllBut(
+  kept: string[],
+  shown: string[],
+  before: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const isShown = new Set(shown);
   const isKept = new Set(kept);
-  return new Set(everybody.filter((id) => !isKept.has(id)));
+  return new Set([
+    ...[...before].filter((id) => !isShown.has(id)),
+    ...shown.filter((id) => !isKept.has(id)),
+  ]);
 }
 
 /** The button that led here is gone: the focus goes to the title. */

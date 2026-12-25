@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeSchool } from '@/lib/api/__tests__/fake-school-api';
 import { useToastStore } from '@/lib/ui/use-toast';
 
-import { ASSIGN, bodies, choose, go, open, PREVIEW, said } from './giving-a-fee';
+import { ASSIGN, bodies, CHECK, choose, go, open, PREVIEW, pupil, said } from './giving-a-fee';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
@@ -65,6 +65,42 @@ describe('Some of the pupils left out', () => {
     await choose(user, 'f2');
     await go(user);
     expect(await screen.findByRole('group', { name: 'Élèves (25 sur 25)' })).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: 'Élève numéro 5, CP A' }));
+
+    await user.click(screen.getByRole('button', { name: 'Modifier ces choix' }));
+    await choose(user, 'f1', 'c1');
+    await go(user);
+    expect(await screen.findByRole('group', { name: 'Élèves (24 sur 25)' })).toBeVisible();
+    expect(screen.getByRole('checkbox', numbered(3))).not.toBeChecked();
+    expect(screen.getByRole('checkbox', numbered(5))).toBeChecked();
+  });
+
+  it('who stay out when some of another class are left out too', async () => {
+    const others = [pupil('t1', 'Lina Ben Ali', 'CP B'), pupil('t2', 'Nour Trabelsi', 'CP B')];
+    const { user } = open({
+      [`POST ${CHECK}`]: ({ body }) =>
+        (body as { classId: string }).classId === 'c2' ? { ...PREVIEW, students: others } : PREVIEW,
+    });
+    const showClass = async (classId: string) => {
+      await choose(user, 'f1', classId);
+      await go(user);
+    };
+    const correct = () => user.click(screen.getByRole('button', { name: 'Modifier ces choix' }));
+    await showClass('c1');
+    await user.click(await screen.findByRole('checkbox', numbered(2)));
+    await user.click(screen.getByRole('checkbox', numbered(3)));
+    await correct();
+    await showClass('c2');
+    await user.click(await screen.findByRole('checkbox', { name: 'Nour Trabelsi' }));
+    await correct();
+
+    await showClass('c1');
+
+    expect(await screen.findByRole('group', { name: 'Élèves (23 sur 25)' })).toBeVisible();
+    expect(screen.getByRole('checkbox', numbered(2))).not.toBeChecked();
+    await correct();
+    await showClass('c2');
+    expect(await screen.findByRole('group', { name: 'Élèves (1 sur 2)' })).toBeVisible();
   });
 
   it('and none of them can be changed while the fee is being given', async () => {

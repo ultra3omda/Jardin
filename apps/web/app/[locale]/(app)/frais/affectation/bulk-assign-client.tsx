@@ -76,12 +76,9 @@ interface Asked {
 }
 type Checked = Asked & { preview: FeeAssignmentPreview };
 
-/** The pupils a fee is not for, kept while the other choices about it are corrected. */
-interface LeftOut {
-  feeTypeId: string;
-  pupils: ReadonlySet<string>;
-}
-const NOBODY: LeftOut = { feeTypeId: '', pupils: new Set() };
+/** The pupils each fee is not for, kept while the other choices are corrected. */
+type LeftOut = Partial<Record<string, ReadonlySet<string>>>;
+const NOBODY: ReadonlySet<string> = new Set();
 
 function Steps({ fees, classes }: { fees: FeeType[]; classes: SchoolClass[] }) {
   const form = useForm<TypedAssignFee, unknown, AssignFeeValues>({
@@ -89,7 +86,7 @@ function Steps({ fees, classes }: { fees: FeeType[]; classes: SchoolClass[] }) {
     defaultValues: NOTHING_CHOSEN,
   });
   const [checked, setChecked] = useState<Checked | null>(null);
-  const [leftOut, setLeftOut] = useState(NOBODY);
+  const [leftOut, setLeftOut] = useState<LeftOut>({});
   const [isBack, setIsBack] = useState(false);
   const { mutate: check, isPending, variables, error } = useCheck(setChecked);
   useUnsavedChanges(form.formState.isDirty && !checked);
@@ -99,8 +96,8 @@ function Steps({ fees, classes }: { fees: FeeType[]; classes: SchoolClass[] }) {
     return (
       <AssignReview
         {...checked}
-        leftOut={leftOut.feeTypeId === feeTypeId ? leftOut.pupils : NOBODY.pupils}
-        onLeaveOut={(pupils) => setLeftOut({ feeTypeId, pupils })}
+        leftOut={leftOut[feeTypeId] ?? NOBODY}
+        onLeaveOut={(pupils) => setLeftOut({ ...leftOut, [feeTypeId]: pupils })}
         checking={isPending ? variables.asked : undefined}
         checkError={error}
         onCheckAgain={(asked) => check({ fee: checked.fee, asked })}
