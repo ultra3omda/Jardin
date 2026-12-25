@@ -172,8 +172,8 @@ export function DishesClient() {
         </WideTable>
       )}
 
-      <DishModal open={createOpen} onClose={() => setCreateOpen(false)} />
-      <DishModal open={editing !== null} dish={editing} onClose={() => setEditing(null)} />
+      {createOpen && <DishModal onClose={() => setCreateOpen(false)} />}
+      {editing && <DishModal dish={editing} onClose={() => setEditing(null)} />}
       <DeleteDialog
         item={deleting}
         title={(dish) => tCommon('deleteNamed', { name: dish.name })}

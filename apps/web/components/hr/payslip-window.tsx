@@ -16,7 +16,7 @@ import type { PayslipLineValues } from '@/lib/validation/hr.schemas';
 
 import { useDownloadPayslip } from './download-payslip';
 import { useGeneratePayslip } from './generate-payslip';
-import { PayslipFrame } from './payslip-frame';
+import { PAYSLIP_CHANGE, PayslipFrame } from './payslip-frame';
 import { PayslipQuestions, type PayslipQuestion } from './payslip-questions';
 import { PayslipSheet } from './payslip-sheet';
 
@@ -63,6 +63,7 @@ function useLines(id: string) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: HR_KEY });
   const adding = useMutation({
+    mutationKey: PAYSLIP_CHANGE,
     mutationFn: ({ line }: { line: PayslipLineValues; emptyForm: () => void }) =>
       addPayslipLine(requireToken(token), id, line),
     onSuccess: async (_answer, { emptyForm }) => {
@@ -71,6 +72,7 @@ function useLines(id: string) {
     },
   });
   const removing = useMutation({
+    mutationKey: PAYSLIP_CHANGE,
     mutationFn: (lineId: string) => removePayslipLine(requireToken(token), id, lineId),
     onSuccess: refresh,
   });

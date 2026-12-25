@@ -78,7 +78,13 @@ export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Eleme
   const { errors, isDirty } = formState;
 
   return (
-    <Modal open title={t('newSlot')} onClose={onClose} dismissible={!isDirty}>
+    <Modal
+      open
+      title={t('newSlot')}
+      onClose={onClose}
+      dismissible={!isDirty}
+      isBusy={create.isPending}
+    >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         {!isOwn && (
           <HostField error={errors.staffUserId?.message} field={register('staffUserId')} />
@@ -104,7 +110,7 @@ export function CreateSlotModal({ onClose }: { onClose: () => void }): JSX.Eleme
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>

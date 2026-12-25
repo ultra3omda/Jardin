@@ -45,7 +45,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       onClose={onCancel}
-      dismissible={!loading}
+      isBusy={loading}
       closeButton={false}
     >
       <ModalActions className="mt-2">

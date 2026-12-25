@@ -64,6 +64,7 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
       title={subject ? t('editTitle', { name: subject.name }) : t('new')}
       onClose={onClose}
       dismissible={!form.formState.isDirty}
+      isBusy={isSaving}
     >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <SubjectFields form={form} />
@@ -73,7 +74,7 @@ export function SubjectModal(props: SubjectModalProps): JSX.Element {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>

@@ -79,6 +79,7 @@ export function MenuSheet({ menu, onClose }: MenuSheetProps) {
       visible
       title={menu ? t('canteen.menuOn', { day: dayName(menu.date) }) : t('canteen.newMenu')}
       onClose={onClose}
+      isBusy={form.saving.isPending}
       footer={
         <SheetFooter
           submitLabel={menu ? t('common.save') : t('common.create')}

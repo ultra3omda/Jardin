@@ -148,6 +148,7 @@ function EntryDialog({
       title={t(entry ? 'editEntry' : 'addEntry')}
       onClose={onClose}
       dismissible={false}
+      isBusy={saving.isPending}
     >
       <DailyLogForm
         entry={entry}

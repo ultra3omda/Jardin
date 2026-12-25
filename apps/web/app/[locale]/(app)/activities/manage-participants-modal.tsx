@@ -1,7 +1,7 @@
 'use client';
 
 import { isoDateIn } from '@ecole-saas/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
@@ -41,6 +41,7 @@ function useParticipantsChange<Input, Output>(
   const token = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
   const changing = useMutation({
+    mutationKey: participantsKey(activityId),
     mutationFn: (input: Input) => change(requireToken(token), input),
     onSuccess: async () => {
       await Promise.all([
@@ -66,6 +67,8 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
     listParticipations(token, activity.id),
   );
   const { data } = participants;
+  // Each press is sent at once, and only this window says why one was refused.
+  const isChanging = useIsMutating({ mutationKey: participantsKey(activity.id) }) > 0;
 
   return (
     <CrudModal
@@ -73,6 +76,7 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
       title={tCommon('labelled', { label: t('participants'), value: activity.name })}
       onClose={onClose}
       dismissible
+      isBusy={isChanging}
     >
       <div className="space-y-6">
         {activity.classId ? (
@@ -95,7 +99,7 @@ export function ManageParticipantsModal({ activity, onClose }: Props) {
           <ErrorRetry message={t('participantsNotLoaded')} onRetry={participants.refetch} />
         )}
         <ModalActions>
-          <Button type="button" onClick={onClose}>
+          <Button type="button" onClick={onClose} disabled={isChanging}>
             {t('done')}
           </Button>
         </ModalActions>

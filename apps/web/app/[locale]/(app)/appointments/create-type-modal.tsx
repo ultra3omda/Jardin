@@ -42,7 +42,13 @@ export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Eleme
   );
 
   return (
-    <Modal open title={t('newTypeTitle')} onClose={onClose} dismissible={!formState.isDirty}>
+    <Modal
+      open
+      title={t('newTypeTitle')}
+      onClose={onClose}
+      dismissible={!formState.isDirty}
+      isBusy={create.isPending}
+    >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <FormField label={tFields('name')} error={formState.errors.name?.message}>
           <Input required dir="auto" placeholder={t('typeExample')} {...register('name')} />
@@ -63,7 +69,7 @@ export function CreateTypeModal({ onClose }: { onClose: () => void }): JSX.Eleme
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>

@@ -72,6 +72,7 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
       description={list([className, subjectName, gradePeriodName])}
       onClose={onClose}
       dismissible={!formState.isDirty}
+      isBusy={isSaving}
     >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <EvaluationDetailsFields
@@ -85,7 +86,7 @@ export function EditEvaluationDialog(props: EditEvaluationDialogProps): JSX.Elem
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>

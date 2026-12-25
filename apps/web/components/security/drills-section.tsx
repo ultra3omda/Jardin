@@ -162,7 +162,12 @@ export function DrillsSection() {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('newDrill')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newDrill')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <SafetyDrillForm
           submitLabel={tCommon('save')}
           pending={createMut.isPending}
@@ -171,7 +176,12 @@ export function DrillsSection() {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title={t('editDrill')} onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={t('editDrill')}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <SafetyDrillForm
             key={editing.id}

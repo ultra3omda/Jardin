@@ -48,6 +48,7 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('security.newVisitor')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t('common.save')}

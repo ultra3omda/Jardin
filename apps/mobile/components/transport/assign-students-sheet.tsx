@@ -87,10 +87,16 @@ export function AssignStudentsSheet({ route, onClose }: AssignStudentsSheetProps
       visible
       title={t('common.labelled', { label: t('transport.assign'), value: route.name })}
       onClose={onClose}
+      isBusy={saveM.isPending}
       footer={
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
+            <Button
+              label={t('common.cancel')}
+              variant="secondary"
+              onPress={onClose}
+              disabled={saveM.isPending}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Button

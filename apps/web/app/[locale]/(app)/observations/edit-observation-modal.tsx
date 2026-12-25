@@ -52,7 +52,13 @@ export function EditObservationModal({ observation, onClose }: EditObservationMo
   });
 
   return (
-    <CrudModal open title={t('editTitle')} onClose={onClose} dismissible={false}>
+    <CrudModal
+      open
+      title={t('editTitle')}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={saving.isPending}
+    >
       <Form {...form}>
         <form
           noValidate

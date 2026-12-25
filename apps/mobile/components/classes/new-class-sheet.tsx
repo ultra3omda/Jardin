@@ -47,6 +47,7 @@ export function NewClassSheet({ onClose, onCreated }: NewClassSheetProps) {
       visible
       title={t('classes.new')}
       onClose={onClose}
+      isBusy={create.isPending}
       footer={
         <SheetButtons
           label={t('common.create')}

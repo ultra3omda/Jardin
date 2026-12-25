@@ -71,7 +71,6 @@ export function NewAccountSheet({ kind, onClose, onCreated }: NewAccountSheetPro
             onSubmit={form.submit}
             isSubmitting={isSending}
             onClose={onClose}
-            mustWait
           />
         )
       }
