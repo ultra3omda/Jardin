@@ -10,6 +10,7 @@
 #   3  the images could not be pulled; nothing was changed
 #   4  not enough free disk space; nothing was changed
 #   5  the database migration failed; the running version was not touched
+#   6  the new API does not load; nothing was changed
 #   64 / 66 / 70 / 75  bad arguments / not installed / data disk missing / busy
 #
 # Rolling back restores the previous images only. Database migrations applied
@@ -27,6 +28,9 @@ readonly PROBE_DELAY_SECONDS="${KLASSO_PROBE_DELAY:-2}"
 readonly PROBE_TIMEOUT_SECONDS=5
 readonly WEB_PROBE_PATH='/fr'
 readonly API_PROBE_PATH='/health'
+# Reads everything the API needs to start, without starting it. Leaving right after
+# `require` would miss a refused setting, which is reported a moment later.
+readonly LOAD_API="require('./dist/app.module'); setImmediate(() => process.exit());"
 # Room for one more set of images, unpacked, plus what the rest of the server
 # needs to keep working: the disk is shared with other projects.
 readonly MIN_FREE_GB="${KLASSO_MIN_FREE_GB:-4}"
@@ -37,6 +41,7 @@ readonly EXIT_STOPPED=2
 readonly EXIT_PULL_FAILED=3
 readonly EXIT_NO_SPACE=4
 readonly EXIT_MIGRATION_FAILED=5
+readonly EXIT_DOES_NOT_LOAD=6
 
 env="${1:-}"
 sha="${2:-}"
@@ -129,6 +134,22 @@ report_outdated_files() {
   printf '::warning title=Klasso server files are out of date::Install them as described in docs/deploy/vps.md: %s\n' "${outdated[*]}"
 }
 
+# In a container of its own, while the current version keeps serving. The disk is
+# slow when a file is read for the first time: an API that started on such files
+# once kept its visitors waiting for 37 seconds. Here they reach the memory first,
+# and a version that cannot start for want of a setting goes no further.
+load_api() {
+  local details
+  details="$(new_log "$env" load "${sha:0:7}")"
+  if KLASSO_IMAGES_FILE="$candidate_file" compose "$env" run --rm -T --no-deps api \
+    node -e "$LOAD_API" > "$details" 2>&1; then
+    rm -f "$details"
+    return 0
+  fi
+  log "the new API does not load. Details, on the server only: $details"
+  return 1
+}
+
 # From the new image, in a container of its own, while the current version keeps
 # serving: a migration that fails must not take the site down.
 #
@@ -199,7 +220,13 @@ if ! KLASSO_IMAGES_FILE="$candidate_file" compose "$env" pull api web; then
 fi
 report_outdated_files
 
-# 2. Bring the database to the schema the new version needs.
+# 2. Load it once beside the version that is running.
+if ! load_api; then
+  log "$sha cannot run: nothing was changed on $env"
+  exit "$EXIT_DOES_NOT_LOAD"
+fi
+
+# 3. Bring the database to the schema the new version needs.
 if ! migrate_database; then
   if [[ -f "$images_file" ]]; then
     log "the database migration of $sha failed: the previous version is still running on $env"
@@ -210,7 +237,7 @@ if ! migrate_database; then
   exit "$EXIT_MIGRATION_FAILED"
 fi
 
-# 3. Make it the current version, remembering the one it replaces.
+# 4. Make it the current version, remembering the one it replaces.
 had_previous='no'
 if [[ -f "$images_file" ]]; then
   had_previous='yes'
@@ -221,7 +248,7 @@ if [[ -f "$images_file" ]]; then
 fi
 mv "$candidate_file" "$images_file"
 
-# 4. Start it. A stack that does not start is treated like failed probes.
+# 5. Start it. A stack that does not start is treated like failed probes.
 if replace_containers && is_healthy; then
   log "deployed $sha on $env"
   prune_images

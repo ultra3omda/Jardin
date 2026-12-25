@@ -18,6 +18,7 @@ done
 
 test_dispatcher
 test_deploy
+test_deploy_first_load
 test_deploy_migrations
 test_deploy_disk_space
 test_deploy_outdated_files
