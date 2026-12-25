@@ -1,4 +1,5 @@
 {
+  "title": "School transport",
   "notLoaded": "The bus lines could not be loaded.",
   "none": "No lines",
   "addFirst": "Add a bus line with “New line”.",
@@ -21,5 +22,22 @@
   "nothingSaved": "Nothing is saved.",
   "savedOf": "{{count}} student of {{total}} saved.",
   "savedOf_plural": "{{count}} students of {{total}} saved.",
-  "ridersNotLoaded": "The students of the line could not be loaded."
+  "ridersNotLoaded": "The students of the line could not be loaded.",
+  "family": {
+    "notRiding": "{{name}} does not use school transport.",
+    "inactive": "Inactive",
+    "journeys": {
+      "MORNING": "Morning",
+      "EVENING": "Evening",
+      "BOTH": "Both ways"
+    },
+    "departure": "Departure",
+    "stop": "Stop",
+    "withoutStop": "No particular stop",
+    "stopTime": "Time at the stop",
+    "return": "Return",
+    "timeNotGiven": "Time not given",
+    "plate": "Number plate"
+  },
+  "stopOfAdded": "Stop of the students added"
 }

@@ -37,8 +37,8 @@ demandent l'application des stores ; dans la version web, elles se lisent dans l
 ## 2. Comptes de démonstration
 
 Aucun mot de passe : les boutons de la page de connexion ouvrent chacun de ces comptes. Les deux écoles
-sont partagées et remises à neuf chaque nuit : n'y entrez aucune donnée réelle. Pour se connecter avec une
-adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
+sont partagées et remises à neuf chaque nuit : n'y entrez aucune donnée réelle. Elles n'acceptent ni photo,
+ni PDF, ni logo. Pour se connecter avec une adresse, voir [`docs/DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 
 ### École primaire — `demo-ecole` (Démo École Pilote)
 | Rôle | Email | Ce qu'il voit |
@@ -105,6 +105,10 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 Un parent importé sans adresse e-mail ne reçoit rien de Klasso. La page **Parents** les montre à part
 (« Sans adresse e-mail ») : une fois l'adresse saisie, un message part pour ouvrir le compte.
 
+Quand un enseignant quitte l'école, ses cours restent à l'emploi du temps. La page **Classes** compte ceux
+qui attendent quelqu'un d'autre (« cours à réattribuer ») : ouvrir la classe, puis choisir un enseignant pour
+chacun.
+
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les
 **annonces** et les **messages**. **Mon dossier** montre son contrat, ses congés et ses fiches de paie, et
@@ -118,7 +122,7 @@ l'**appel**, que font la direction et les enseignants. Il a aussi son **dossier*
 ### Parent
 Ses enfants : **notes**, **bulletins**, **devoirs**, **absences**, **cantine**, **transport**, **santé**, ses
 **factures**, les **rendez-vous** et les **messages**. Il est prévenu dans l'application, par e-mail, par
-notification sur le téléphone et par SMS.
+notification sur le téléphone et par SMS. Tout se lit sur le site comme dans l'application.
 
 ### Tout le monde
 **Profil** : changer de mot de passe, choisir la langue (français, arabe, anglais, espagnol), qui vaut aussi

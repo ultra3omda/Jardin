@@ -1,4 +1,5 @@
 {
+  "title": "النقل المدرسي",
   "notLoaded": "تعذّر تحميل خطوط النقل.",
   "none": "لا توجد خطوط",
   "addFirst": "أضف خط حافلة عبر «خط جديد».",
@@ -33,5 +34,22 @@
   "savedOf_3": "حُفظ {{count}} تلاميذ من أصل {{total}}.",
   "savedOf_4": "حُفظ {{count}} تلميذًا من أصل {{total}}.",
   "savedOf_5": "حُفظ {{count}} تلميذ من أصل {{total}}.",
-  "ridersNotLoaded": "تعذّر تحميل تلاميذ الخط."
+  "ridersNotLoaded": "تعذّر تحميل تلاميذ الخط.",
+  "family": {
+    "notRiding": "لم يُسجَّل أي مقعد باسم {{name}} في النقل المدرسي.",
+    "inactive": "متوقّف",
+    "journeys": {
+      "MORNING": "الصباح",
+      "EVENING": "المساء",
+      "BOTH": "ذهاب وإياب"
+    },
+    "departure": "الانطلاق",
+    "stop": "المحطة",
+    "withoutStop": "دون محطة محدّدة",
+    "stopTime": "ساعة المرور",
+    "return": "العودة",
+    "timeNotGiven": "الساعة غير محدّدة",
+    "plate": "رقم اللوحة"
+  },
+  "stopOfAdded": "محطة التلاميذ المضافين"
 }

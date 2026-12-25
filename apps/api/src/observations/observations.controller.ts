@@ -81,7 +81,7 @@ export class ObservationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: MediaUploadUrlDto,
   ): Promise<MediaUploadUrlResponseDto> {
-    return this.service.openMediaUpload(dto.contentType, user);
+    return this.service.openMediaUpload(dto, user);
   }
 
   @Patch(':id')

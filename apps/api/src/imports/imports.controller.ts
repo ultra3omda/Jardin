@@ -10,7 +10,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
@@ -25,6 +24,7 @@ import { MAX_IMPORT_BYTES } from './file-parse.util';
 import type { ImportList, ImportResult } from './import-types';
 import { ImportsService } from './imports.service';
 import { inWordsOf, refusal } from './refusal';
+import { SpreadsheetForm } from './spreadsheet-form';
 import { buildCsvTemplate, buildXlsxTemplate } from './template.util';
 import { importTexts } from './texts';
 
@@ -76,7 +76,7 @@ export class ImportsController {
   @Throttle(FILES)
   @ApiOperation({ summary: 'Validate (dryRun) or import an uploaded .xlsx/.csv file' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_BYTES } }))
+  @UseInterceptors(new SpreadsheetForm(MAX_IMPORT_BYTES, 'FILE_TOO_LARGE'))
   async run(
     @CurrentUser() user: AuthenticatedUser,
     @Param('entity') entityId: string,

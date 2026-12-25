@@ -11,6 +11,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import { findActivity, participantsOf, type ActivityWithReport } from './activity-lookup';
 import { ActivityReportNoticesService } from './activity-report-notices.service';
 import { ActivityReportPdfService } from './activity-report-pdf.service';
@@ -140,12 +141,15 @@ export class ActivityReportService {
 
   async photoUploadUrl(
     activityId: string,
-    contentType: string,
+    file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<UploadSlot> {
     const tenantId = schoolOf(user);
     await findActivity(this.prisma, tenantId, activityId);
-    return this.files.openPhotoUpload(reportFolder(tenantId, activityId), contentType);
+    return this.files.openPhotoUpload(
+      { tenantId, folder: reportFolder(tenantId, activityId) },
+      file,
+    );
   }
 
   private async write(

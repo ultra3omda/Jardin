@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { ErrorState, colors } from '@klasso/ui-mobile';
+import { reportCrash } from '@/lib/crash-report';
 import { hideLaunchScreen } from '@/lib/launch-screen';
-import { reportError } from '@/lib/log';
 
 /**
  * Shown in the place of the whole app when its frame breaks: neither the fonts, nor the colours of
@@ -13,7 +13,7 @@ import { reportError } from '@/lib/log';
  */
 export function AppCrash({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
-  useEffect(() => reportError('app', error), [error]);
+  useEffect(() => reportCrash(error), [error]);
   // The app may break before it has anything to show.
   useEffect(hideLaunchScreen, []);
 

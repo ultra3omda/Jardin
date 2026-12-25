@@ -234,7 +234,8 @@
     "savedOf_3": "حُفظ {{count}} أطفال من أصل {{total}}.",
     "savedOf_4": "حُفظ {{count}} طفلًا من أصل {{total}}.",
     "savedOf_5": "حُفظ {{count}} طفل من أصل {{total}}.",
-    "ridersNotLoaded": "تعذّر تحميل أطفال الخط."
+    "ridersNotLoaded": "تعذّر تحميل أطفال الخط.",
+    "stopOfAdded": "محطة الأطفال المضافين"
   },
   "evaluations": {
     "loadingClasses": "جارٍ تحميل المجموعات"

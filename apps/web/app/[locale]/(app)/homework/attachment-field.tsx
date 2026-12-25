@@ -50,7 +50,7 @@ export function AttachmentField({ address, onChange, onSending }: AttachmentFiel
           onPick={(files) => void sendAll(files)}
         />
       )}
-      <NotSaved what={t('attachmentNotSent')} error={error} />
+      <NotSaved what={t('attachmentNotSent')} error={error} comesIntoView />
     </section>
   );
 }

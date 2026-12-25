@@ -16,13 +16,13 @@ import {
   UpdateBrandingDto,
 } from './dto/update-branding.dto';
 
-const EXTENSIONS: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/svg+xml': 'svg',
-  'image/x-icon': 'ico',
-  'image/vnd.microsoft.icon': 'ico',
-};
+const EXTENSIONS = new Map([
+  ['image/png', 'png'],
+  ['image/jpeg', 'jpg'],
+  ['image/svg+xml', 'svg'],
+  ['image/x-icon', 'ico'],
+  ['image/vnd.microsoft.icon', 'ico'],
+]);
 
 const PICTURES = ['logo', 'favicon'] as const;
 type Picture = (typeof PICTURES)[number];
@@ -159,13 +159,14 @@ export class TenantBrandService {
     tenantId: string,
     dto: CreateBrandingUploadUrlDto,
   ): Promise<UploadSlot> {
-    const extension = EXTENSIONS[dto.contentType];
+    const extension = EXTENSIONS.get(dto.contentType);
     if (!extension) {
       throw new BadRequestException({
         code: 'BRAND_CONTENT_TYPE_FORBIDDEN',
         message: 'Choisissez une image au format PNG, JPEG, SVG ou ICO.',
       });
     }
-    return this.files.openUpload(folderOf(tenantId, dto.kind), dto.contentType, extension);
+    const place = { tenantId, folder: folderOf(tenantId, dto.kind) };
+    return this.files.openUpload(place, dto, { extension, kind: 'logo' });
   }
 }

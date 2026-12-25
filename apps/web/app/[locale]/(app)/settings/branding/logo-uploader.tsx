@@ -6,10 +6,10 @@ import { useRef, useState } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import { getBrandingUploadUrl } from '@/lib/api/client';
-import { uploadToStorage } from '@/lib/api/http';
+import { sendBrandingPicture } from '@/lib/api/client';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 
 export const LARGEST_KB = 500;
 const BYTES_PER_KB = 1024;
@@ -62,9 +62,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
     if (wrong) return;
     setState('sending');
     try {
-      const place = await getBrandingUploadUrl(requireToken(token), kind, file.type);
-      await uploadToStorage(place.uploadUrl, file);
-      choose(place.finalUrl, 'sent');
+      choose(await sendBrandingPicture(requireToken(token), kind, file), 'sent');
     } catch (error) {
       setFailure(error);
       setState('idle');
@@ -109,11 +107,11 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
         )}
       </div>
       {problem && (
-        <p role="alert" className="text-sm text-destructive">
+        <p ref={bringIntoView} role="alert" className="text-sm text-destructive">
           {problem}
         </p>
       )}
-      <NotSaved what={t(`${kind}.notSent`)} error={failure} />
+      <NotSaved what={t(`${kind}.notSent`)} error={failure} comesIntoView />
       <p role="status" className="text-sm text-muted-foreground">
         {state === 'sent' && t('sent')}
       </p>

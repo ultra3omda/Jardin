@@ -14,6 +14,7 @@ import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { schoolYearToday } from '../classes/class-lookup';
 import { AuditTrailService } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import { circularFolder } from './circular-folder';
 import { CreateEventDto } from './dto/calendar.dto';
 
@@ -111,14 +112,15 @@ export class CalendarService {
   }
 
   /** URL signée pour joindre un PDF de circulaire. */
-  async attachmentUploadUrl(tenantId: string, contentType: string) {
-    if (contentType !== 'application/pdf') {
+  async attachmentUploadUrl(tenantId: string, file: AnnouncedFile) {
+    if (file.contentType !== 'application/pdf') {
       throw new BadRequestException(ONLY_PDF);
     }
     // Without a public address the document could be sent, but never opened.
     if (!this.config.get<string>('r2.publicUrl')) {
       throw new ServiceUnavailableException(NO_STORAGE);
     }
-    return this.files.openUpload(circularFolder(tenantId), contentType, 'pdf');
+    const place = { tenantId, folder: circularFolder(tenantId) };
+    return this.files.openUpload(place, file, { extension: 'pdf', kind: 'document' });
   }
 }

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 /** Each of them is fetched every time the report is printed. */
@@ -29,6 +30,6 @@ export class ActivityReportResponseDto {
   @ApiProperty() generatedAt!: string;
 }
 
-export class ReportPhotoUrlDto {
+export class ReportPhotoUrlDto extends AnnouncedSizeDto {
   @ApiProperty() @IsString() contentType!: string;
 }

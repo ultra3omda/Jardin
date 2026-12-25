@@ -11,5 +11,5 @@ const options = sentryOptions();
 
 if (options) {
   // KLASSO_RELEASE is set by compose.yml: the deployed commit.
-  Sentry.init({ ...options, release: process.env.KLASSO_RELEASE || undefined });
+  Sentry.init({ ...options, release: process.env.KLASSO_RELEASE || options.release });
 }

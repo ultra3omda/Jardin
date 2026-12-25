@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 
 import { IsNotBlank } from '../../attendance/classroom/not-blank';
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
 import { IsJsonBoolean } from '../../common/validation/is-json-boolean';
 
 const MAX_PAGE_SIZE = 100;
@@ -144,7 +145,7 @@ export class ListObservationsQueryDto extends ObservationFiltersDto {
   pageSize: number = DEFAULT_PAGE_SIZE;
 }
 
-export class MediaUploadUrlDto {
+export class MediaUploadUrlDto extends AnnouncedSizeDto {
   @ApiProperty() @IsString() contentType!: string;
 }
 

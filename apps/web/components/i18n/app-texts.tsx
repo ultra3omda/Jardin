@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n';
 
 /** All the texts of a language in one file, which the browser keeps from one page to the next. */
 const FILES: Record<Locale, () => Promise<{ default: Messages }>> = {
-  fr: () => import('@/messages/fr/index'),
+  fr: () => import('@/messages/fr/typeset'),
   en: () => import('@/messages/en/index'),
   es: () => import('@/messages/es/index'),
   ar: () => import('@/messages/ar/index'),

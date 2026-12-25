@@ -121,6 +121,20 @@ reconnecter avec un compte de la préprod.
 - **Textes** : nom (Klasso), sous-titre, description, mots-clés, catégorie
   (Éducation), classification d'âge.
 
+### Données à déclarer (App Privacy chez Apple, Data safety chez Google)
+
+| Catégorie du formulaire   | Dans Klasso                                                   | Liée à la personne |
+| ------------------------- | ------------------------------------------------------------- | ------------------ |
+| Coordonnées               | Nom, adresse e-mail, téléphone du compte                      | Oui                |
+| Santé                     | Allergies, visites à l'infirmerie, vaccins d'un enfant        | Oui                |
+| Informations financières  | Factures et paiements de l'école, jamais un numéro de carte   | Oui                |
+| Contenu de l'utilisateur  | Messages, photos, documents joints                            | Oui                |
+| Identifiants              | Identifiant du compte, adresse de notification de l'appareil  | Oui                |
+| Diagnostics               | Page qui a cassé, système et version (`/api/crash-reports`)   | Non                |
+
+Tout sert au fonctionnement de l'application : ni publicité, ni suivi d'une application à l'autre. Les
+échanges sont chiffrés (HTTPS), et chacun supprime son compte depuis son profil.
+
 ---
 
 ## 5. Soumission

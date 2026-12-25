@@ -56,7 +56,11 @@ describe('GradesService', () => {
       parentStudent: {
         findMany: () => Promise.resolve([{ parentUserId: 'mother' }, { parentUserId: 'father' }]),
       },
-      grade: { findFirst: () => Promise.resolve(existing), upsert },
+      grade: {
+        findFirst: () => Promise.resolve(existing),
+        upsert,
+        delete: () => Promise.resolve(existing),
+      },
       $transaction: (work: (tx: unknown) => unknown) => work(prisma),
     };
     service = new GradesService(
@@ -75,13 +79,29 @@ describe('GradesService', () => {
     return saved;
   };
 
-  it('tells every parent about a new grade, with the subject and the term', async () => {
+  it.each([
+    ['a new grade', null, false],
+    ['a corrected grade, which is not a second one', gradeOf(12), true],
+    ['a zero that was corrected', gradeOf(0), true],
+  ])('tells every parent about %s', async (_what, before, isCorrection) => {
+    existing = before;
+
     await save(15);
 
     expect(fanoutGrade.mock.calls).toEqual([
-      ['school', 'mother', 'Lina Exemple', 'Mathématiques', 'Trimestre 1'],
-      ['school', 'father', 'Lina Exemple', 'Mathématiques', 'Trimestre 1'],
+      ['school', 'mother', 'Lina Exemple', 'Mathématiques', 'Trimestre 1', isCorrection],
+      ['school', 'father', 'Lina Exemple', 'Mathématiques', 'Trimestre 1', isCorrection],
     ]);
+  });
+
+  it('tells nobody that a grade was taken back', async () => {
+    existing = gradeOf(15);
+
+    await service.remove('test', 'lina', director);
+    await Promise.all(detached);
+
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(fanoutGrade).not.toHaveBeenCalled();
   });
 
   it('writes nothing and tells nobody when the grade is saved again unchanged', async () => {

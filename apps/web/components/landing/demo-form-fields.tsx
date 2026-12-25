@@ -3,10 +3,15 @@
 import { useTranslations } from 'next-intl';
 import type { UseFormReturn } from 'react-hook-form';
 
+import {
+  STUDENTS_COUNT_RANGES,
+  STUDENTS_COUNT_TEXTS,
+  type StudentsCountRange,
+} from '@/lib/school/students-count';
 import type { DemoRequestFormValues } from '@/lib/validation/demo-request.schemas';
 import { DemoFormField } from './demo-form-field';
 
-const DEFAULT_STUDENTS_COUNT = '50-200';
+const DEFAULT_STUDENTS_COUNT: StudentsCountRange = '50-200';
 
 /** Addresses and numbers are typed left to right, in Arabic too. */
 const LTR_VALUE = { dir: 'ltr' } as const;
@@ -35,10 +40,11 @@ export function DemoFormFields({ form }: { form: UseFormReturn<DemoRequestFormVa
       <DemoFormField form={form} name="studentsCount" isRequired>
         {(control) => (
           <select {...control} defaultValue={DEFAULT_STUDENTS_COUNT}>
-            <option value="<50">{t('studentsCountOptions.lt50')}</option>
-            <option value="50-200">{t('studentsCountOptions.50to200')}</option>
-            <option value="200-500">{t('studentsCountOptions.200to500')}</option>
-            <option value="500+">{t('studentsCountOptions.gt500')}</option>
+            {STUDENTS_COUNT_RANGES.map((range) => (
+              <option key={range} value={range}>
+                {t(`studentsCountOptions.${STUDENTS_COUNT_TEXTS[range]}`)}
+              </option>
+            ))}
           </select>
         )}
       </DemoFormField>

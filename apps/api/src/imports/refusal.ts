@@ -8,6 +8,7 @@ type Values<C extends Code> = Parameters<RefusalTexts[C]>;
 /** For the refusals that do not say that something is wrong with the file. */
 const STATUS: Partial<Record<Code, HttpStatus>> = {
   CSV_TOO_LARGE: HttpStatus.PAYLOAD_TOO_LARGE,
+  FILE_TOO_LARGE: HttpStatus.PAYLOAD_TOO_LARGE,
   DEMO_SCHOOL_LIMIT: HttpStatus.FORBIDDEN,
   IMPORT_BUSY: HttpStatus.SERVICE_UNAVAILABLE,
 };

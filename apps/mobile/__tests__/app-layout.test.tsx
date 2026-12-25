@@ -84,8 +84,9 @@ it('keeps the menu when a page breaks, and opens the page again on demand', asyn
     </WithQueries>,
   );
   expect(screen.shows("Cette page n'a pas pu s'afficher.")).toBe(true);
+  // Says which page it was.
   expect(consoleError).toHaveBeenCalledWith(
-    expect.stringMatching(/^\[klasso\] screen \(TypeError/),
+    expect.stringMatching(/^\[klasso\] dashboard \(TypeError/),
   );
 
   isBroken = false;

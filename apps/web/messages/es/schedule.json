@@ -21,5 +21,6 @@
   "shareRoom": "Compartir el aula",
   "removeQuestion": "{schoolType, select, kindergarten {¿Eliminar esta actividad?} other {¿Eliminar esta sesión?}}",
   "removeText": "{subject}, el {day} de {start} a {end}.",
-  "removed": "{schoolType, select, kindergarten {Actividad eliminada.} other {Sesión eliminada.}}"
+  "removed": "{schoolType, select, kindergarten {Actividad eliminada.} other {Sesión eliminada.}}",
+  "lessonsToReassign": "{schoolType, select, kindergarten {{count, plural, one {{count} actividad por reasignar} other {{count} actividades por reasignar}}} other {{count, plural, one {{count} sesión por reasignar} other {{count} sesiones por reasignar}}}}"
 }

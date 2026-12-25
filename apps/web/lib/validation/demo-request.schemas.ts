@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const STUDENTS_COUNT_RANGES = ['<50', '50-200', '200-500', '500+'] as const;
+import { STUDENTS_COUNT_RANGES } from '@/lib/school/students-count';
 
 /**
  * What a visitor types in the demo form, with the same limits as the API.

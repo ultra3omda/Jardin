@@ -79,7 +79,7 @@ identifiants de Klasso. Aucun message d'erreur ne cite une ligne de l'export.
 | Code                                                       | Sens                                                                                                                          |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `guessed-names`                                            | EducaKids donne nom et prénom ensemble, et aucun paiement n'aide à les séparer                                                |
-| `default-sex`                                              | Sexe pris de `DEFAULT_SEX`, à corriger                                                                                        |
+| `default-sex`, `sex-to-check`                              | Sexe pris de `DEFAULT_SEX`, à corriger ; déjà importé sans que le fichier le donne, à vérifier sur la fiche                   |
 | `unlikely-birth-dates`, `same-identity`                    | Date de naissance étonnante ; même enfant, peut-être, sous deux numéros                                                       |
 | `kept-by-hand`, `left-in-klasso`                           | Ce que l'école a modifié ou archivé dans Klasso n'est jamais écrasé                                                           |
 | `no-phone`                                                 | Pas de compte parent : le créer depuis la page Parents                                                                        |

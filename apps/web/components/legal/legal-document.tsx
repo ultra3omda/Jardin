@@ -1,3 +1,5 @@
+import { holdFrenchSpaces } from '@ecole-saas/shared';
+
 import type { LegalDoc } from '@/lib/legal/content';
 
 /**
@@ -6,6 +8,7 @@ import type { LegalDoc } from '@/lib/legal/content';
  * of the site, and marked as such for screen readers and for the layout.
  */
 export function LegalDocument({ doc }: { doc: LegalDoc }) {
+  const { title, intro, sections } = holdFrenchSpaces(doc);
   const formattedDate = new Date(doc.updatedAt).toLocaleDateString('fr-FR', {
     year: 'numeric',
     month: 'long',
@@ -15,12 +18,12 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
   return (
     <article lang="fr" dir="ltr" className="prose-legal mx-auto max-w-3xl">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-        {doc.title}
+        {title}
       </h1>
-      <p className="mt-2 text-sm text-ink-faded">Dernière mise à jour : {formattedDate}</p>
+      <p className="mt-2 text-sm text-ink-faded">Dernière mise à jour&nbsp;: {formattedDate}</p>
 
       <div className="mt-8 space-y-4">
-        {doc.intro.map((p, i) => (
+        {intro.map((p, i) => (
           <p key={i} className="text-ink-muted">
             {p}
           </p>
@@ -28,7 +31,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
       </div>
 
       <div className="mt-10 space-y-10">
-        {doc.sections.map((section, si) => (
+        {sections.map((section, si) => (
           <section key={si}>
             <h2 className="font-display text-xl font-semibold text-ink">{section.heading}</h2>
             <SectionBody body={section.body} />

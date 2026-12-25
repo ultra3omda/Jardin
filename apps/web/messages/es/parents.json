@@ -8,6 +8,7 @@
   "search": "Buscar un familiar",
   "searchBy": "Nombre, correo o teléfono",
   "noneNamed": "Ningún familiar coincide con «{text}».",
+  "next": "Ver las familias siguientes",
   "registeredOn": "Alta: {day}",
   "manageChildren": "Gestionar los hijos",
   "edit": "Editar a {name}",

@@ -1,6 +1,7 @@
 import { type Class, type ClassTeacher, Prisma, type TimeSlot, UserRole } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
+import { CURRENT_STUDENT } from '../students/student-roster';
 import type {
   ClassResponseDto,
   ClassTeacherResponseDto,
@@ -30,6 +31,18 @@ export const CLASS_DETAIL_INCLUDE = {
 
 type ClassDetailRow = Prisma.ClassGetPayload<{ include: typeof CLASS_DETAIL_INCLUDE }>;
 
+/** What the list says of a class beside its name: see `toListedClass`. */
+export const CLASS_LIST_INCLUDE = {
+  _count: {
+    select: {
+      students: { where: CURRENT_STUDENT },
+      timeSlots: { where: { teacher: { deletedAt: { not: null } } } },
+    },
+  },
+} satisfies Prisma.ClassInclude;
+
+type ListedClassRow = Prisma.ClassGetPayload<{ include: typeof CLASS_LIST_INCLUDE }>;
+
 /**
  * A teacher as one reader sees them. Families get the name, not the address, which
  * is also what the teacher signs in with. Somebody whose account is closed is shown
@@ -50,7 +63,7 @@ function toTeacher(teacher: TeacherRow | null, reader: Reader): TeacherSummary |
   };
 }
 
-export function toClassResponse(row: Class, studentCount?: number): ClassResponseDto {
+export function toClassResponse(row: Class): ClassResponseDto {
   return {
     id: row.id,
     name: row.name,
@@ -58,7 +71,16 @@ export function toClassResponse(row: Class, studentCount?: number): ClassRespons
     schoolYear: row.schoolYear,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    ...(studentCount === undefined ? {} : { studentCount }),
+  };
+}
+
+/** The lessons of a closed account are told to the direction alone, like its name above. */
+export function toListedClass(row: ListedClassRow, reader: Reader): ClassResponseDto {
+  const { students: studentCount, timeSlots: lessonsToReassign } = row._count;
+  return {
+    ...toClassResponse(row),
+    studentCount,
+    ...(reader.role === UserRole.SCHOOL_ADMIN ? { lessonsToReassign } : {}),
   };
 }
 

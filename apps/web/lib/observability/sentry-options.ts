@@ -17,6 +17,8 @@ export function sentryOptions() {
   return {
     dsn,
     environment: sentryEnvironment(nodeEnv, process.env.NEXT_PUBLIC_WEB_URL),
+    // The commit the image was built from: a browser cannot read the server's.
+    release: process.env.NEXT_PUBLIC_RELEASE || undefined,
     tracesSampleRate: nodeEnv === 'production' ? MEASURED_IN_PRODUCTION : 0,
     // Not enough by itself: the library still sends the forms, the cookies and
     // the full address of the page.

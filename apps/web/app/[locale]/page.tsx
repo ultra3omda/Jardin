@@ -13,6 +13,7 @@ import { ModulesGrid } from '@/components/landing/modules-grid';
 import { Pricing } from '@/components/landing/pricing';
 import { SchoolSegments } from '@/components/landing/school-segments';
 import { Stats } from '@/components/landing/stats';
+import { StructuredData } from '@/components/landing/structured-data';
 import { TopNav } from '@/components/landing/top-nav';
 import { Trust } from '@/components/landing/trust';
 import type { Locale } from '@/i18n';
@@ -33,6 +34,7 @@ export default function LandingPage({ params: { locale } }: Props) {
 
   return (
     <PageTexts locale={locale} domains={['landing']}>
+      <StructuredData />
       <main className="min-h-screen bg-paper text-ink">
         <TopNav />
         <Hero />

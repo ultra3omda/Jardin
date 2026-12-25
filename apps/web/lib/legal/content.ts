@@ -27,7 +27,7 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-const LAST_UPDATED = '2026-12-23';
+const LAST_UPDATED = '2026-12-25';
 
 /**
  * Who runs Klasso, for the legal notice. To be supplied by the owner: the law
@@ -174,7 +174,7 @@ export const PRIVACY: LegalDoc = {
       body: [
         "Conformément à la loi organique n°2004-63 (Tunisie) et au RGPD (UE) le cas échéant, vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité.",
         `Pour les données saisies par un établissement, adressez votre demande à l'établissement (responsable de traitement). Pour les autres traitements, contactez ${CONTACT_EMAIL}.`,
-        "La plateforme permet l'export et la suppression des données d'un utilisateur depuis l'espace profil.",
+        "Depuis son profil, chaque utilisateur peut télécharger ses données et supprimer son compte : ses appareils sont alors déconnectés et il ne peut plus entrer dans Klasso. Son nom et ses coordonnées restent sur les dossiers et les factures de l'établissement, à qui il peut en demander l'effacement.",
         "Vous pouvez introduire une réclamation auprès de l'Instance Nationale de Protection des Données Personnelles (INPDP, Tunisie) ou de l'autorité de contrôle compétente.",
       ],
     },

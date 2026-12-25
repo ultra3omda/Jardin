@@ -212,6 +212,10 @@ export class ClassResponseDto {
   @ApiProperty() updatedAt!: Date;
   @ApiPropertyOptional({ description: 'Pupils of today: neither gone nor archived' })
   studentCount?: number;
+  @ApiPropertyOptional({
+    description: 'Lessons whose teacher has a closed account: in the list of the direction only',
+  })
+  lessonsToReassign?: number;
   @ApiPropertyOptional({ type: [ClassTeacherResponseDto] })
   teachers?: ClassTeacherResponseDto[];
   @ApiPropertyOptional({ type: [TimeSlotResponseDto] })

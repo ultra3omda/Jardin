@@ -25,6 +25,8 @@ export const GAPS = {
 export const NOTES = {
   'guessed-names': 'élèves dont la séparation du nom et du prénom est à vérifier',
   'default-sex': 'élèves enregistrés avec le sexe de --default-sex, à corriger',
+  'sex-to-check':
+    'élèves déjà importés dont EducaKids ne donne pas le sexe : celui de leur fiche est à vérifier',
   'unlikely-birth-dates': 'élèves dont la date de naissance est à vérifier',
   'same-identity': 'élèves de même nom et de même date de naissance sous deux numéros',
   'kept-by-hand': 'élèves modifiés dans Klasso, laissés ainsi',

@@ -176,7 +176,7 @@ describe('the logo of the school', () => {
 
     await press('Changer le logo');
 
-    expect(asked).toEqual([{ kind: 'logo', contentType: 'image/png' }]);
+    expect(asked).toEqual([{ kind: 'logo', contentType: 'image/png', size: 40_000 }]);
     expect(pictures()).toEqual([NEW_LOGO]);
     expect(texts()).toContain("Logo envoyé. Enregistrez pour l'appliquer.");
     expect(painted().logoUrl).toBe(LOGO);

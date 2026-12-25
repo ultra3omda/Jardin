@@ -35,7 +35,7 @@ export class CalendarController {
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.STAFF, UserRole.TEACHER)
   @ApiOperation({ summary: 'URL signée pour joindre un PDF de circulaire' })
   attachmentUrl(@CurrentUser() u: AuthenticatedUser, @Body() dto: AttachmentUrlDto) {
-    return this.service.attachmentUploadUrl(u.tenantId!, dto.contentType);
+    return this.service.attachmentUploadUrl(u.tenantId!, dto);
   }
 
   @Delete(':id')

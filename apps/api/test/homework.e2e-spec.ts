@@ -334,7 +334,7 @@ describe('Homework of a school (e2e)', () => {
 
     it('takes as an attachment only a file sent through the platform', async () => {
       const slot = await as(teacherToken, harness.http.post('/api/homework/attachment-upload-url'))
-        .send({ contentType: 'application/pdf' })
+        .send({ contentType: 'application/pdf', size: 184_320 })
         .expect(200);
 
       const ours = await give(teacherToken, { attachmentUrl: slot.body.finalUrl }).expect(201);

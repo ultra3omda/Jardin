@@ -69,6 +69,20 @@ afterEach(() => {
 });
 
 describe('Classes of the school', () => {
+  it('says which classes have lessons to hand over', async () => {
+    school([
+      aClass({ lessonsToReassign: 3 }),
+      aClass({ id: 'c3', name: 'CP-B', lessonsToReassign: 1 }),
+      aClass({ id: 'c4', name: 'CP-C', lessonsToReassign: 0 }),
+    ]);
+    await openList();
+
+    const [cpA, cpB, cpC] = names();
+    expect(cpA).toContain('3 cours à réattribuer');
+    expect(cpB).toContain('1 cours à réattribuer');
+    expect(cpC).not.toContain('réattribuer');
+  });
+
   it('shows the school year in progress, and the others on request', async () => {
     school([NEXT_YEAR, THIS_YEAR, LAST_YEAR]);
     const user = await openList();

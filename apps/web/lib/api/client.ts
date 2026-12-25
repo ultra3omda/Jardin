@@ -9,7 +9,15 @@ import type {
   RegisterFormValues,
 } from '@/lib/validation/auth.schemas';
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiPostPublic } from './http';
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPostPublic,
+  sendToStorage,
+  type UploadedFile,
+} from './http';
 
 export { ApiError } from './http';
 
@@ -184,10 +192,13 @@ export async function resetBranding(accessToken: string): Promise<TenantBrand> {
   return apiDelete(`${ADMIN_PROXY_BASE}/tenant/branding`, accessToken);
 }
 
-export async function getBrandingUploadUrl(
+/** Sends the logo of a school or the icon of its tabs, and gives its address. */
+export async function sendBrandingPicture(
   accessToken: string,
   kind: 'logo' | 'favicon',
-  contentType: string,
-): Promise<{ uploadUrl: string; finalUrl: string }> {
-  return apiPost(`${ADMIN_PROXY_BASE}/tenant/branding/upload-url`, accessToken, { kind, contentType });
+  picture: File,
+): Promise<string> {
+  const path = `${ADMIN_PROXY_BASE}/tenant/branding/upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(accessToken, path, picture, { kind });
+  return finalUrl;
 }
