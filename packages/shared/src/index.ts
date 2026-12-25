@@ -131,6 +131,10 @@ export * from './text-search';
 
 export * from './of-name';
 
+// ============================================================================
+// Ponctuation française : l'espace devant « ? » ne finit pas une ligne
+// ============================================================================
+
 export * from './french-spaces';
 
 // ============================================================================
@@ -169,6 +173,7 @@ export * from './journal-words';
 // ============================================================================
 
 export * from './error-report';
+export * from './crash-words';
 
 // ============================================================================
 // Design system V7 « Médina » — token contract (web + mobile)

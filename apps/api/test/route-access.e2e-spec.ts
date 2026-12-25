@@ -40,6 +40,7 @@ const OPEN_TO_EVERY_ACCOUNT = [
   'PATCH /users/me',
   'PATCH /users/me/notification-preferences',
   'POST /auth/email/resend',
+  'POST /crash-reports',
   'POST /document-links',
   'POST /notifications/:id/read',
   'POST /notifications/read-all',
