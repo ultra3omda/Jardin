@@ -487,6 +487,7 @@ tournent sur celle du serveur : les changer ensemble, un contrôle refuse deux v
 
 | Symptôme                                    | Cause probable et action                                                                 |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| « Publish images » en rouge sur GitHub      | trois envois coupés de suite ; le serveur n'a rien reçu : « Re-run failed jobs »         |
 | Déploiement en code `70`                    | disque non monté : `findmnt /mnt/klasso`, puis `sudo mount -a`                           |
 | Déploiement en code `3`                     | paquet GHCR encore privé (voir « Paquets GHCR ») ou image absente ; rien n'a été modifié |
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                      |
