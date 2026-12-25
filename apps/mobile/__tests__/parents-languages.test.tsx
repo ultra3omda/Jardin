@@ -35,6 +35,7 @@ import {
   withNothing,
   type Routes,
 } from './support/in-language';
+import { invoiceOf, partPaid } from './support/invoices';
 
 /** Half past ten on Thursday 15 October, at school. */
 const NOW = Date.parse('2026-10-15T09:30:00.000Z');
@@ -119,17 +120,6 @@ const journal = (mood: string, rest: object = {}) => ({
   ...rest,
 });
 
-const invoice = (status: string) => ({
-  id: status,
-  title: 'معلوم الدراسة',
-  amount: 1450.5,
-  currency: 'TND',
-  status,
-  dueDate: '2026-10-31T00:00:00.000Z',
-  createdAt: '',
-  updatedAt: '',
-});
-
 const MENU = {
   id: 'menu',
   date: '2026-10-15',
@@ -189,7 +179,12 @@ const ROUTES: Routes = {
       journal('SICK', { meals: 'نصف الطبق', nap: null }),
     ),
   'GET /api/billing/my-invoices': () =>
-    page(...['PENDING', 'PARTIAL', 'PAID', 'OVERDUE', 'CANCELLED'].map(invoice)),
+    page(
+      invoiceOf('i1'),
+      partPaid('i2', { isOverdue: true }),
+      invoiceOf('i3', { status: 'PAID', paidAmount: 150, balance: 0 }),
+      invoiceOf('i4', { status: 'CANCELLED', balance: 0 }),
+    ),
   'GET /api/canteen-menus': () => page(MENU),
   'GET /api/canteen/reservations': () =>
     json(200, [

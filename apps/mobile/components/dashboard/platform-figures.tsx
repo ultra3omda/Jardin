@@ -69,14 +69,14 @@ function Figures({ overview }: { overview: PlatformOverview }) {
       />
       <PlainFigure
         label={t('home.platform.monthlyRevenue')}
-        value={formatAmount(Number(mrr), currency)}
+        value={formatAmount(mrr, currency)}
         variant="amber"
         icon="trending-up-outline"
         isWide
       />
       <PlainFigure
         label={t('home.platform.yearlyRevenue')}
-        value={formatAmount(Number(arr), currency)}
+        value={formatAmount(arr, currency)}
         variant="orange"
         icon="cash-outline"
         isWide

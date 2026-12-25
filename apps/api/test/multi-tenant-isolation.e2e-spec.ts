@@ -1321,6 +1321,36 @@ describe('Multi-tenant isolation (CRITICAL)', () => {
     }
   });
 
+  // The last number given to an invoice, by school and year: it has no id of its own.
+  describe('Invoice counters isolation', () => {
+    const inSchoolA = <T>(read: () => Promise<T>) =>
+      tenantContext.run(
+        { tenantId: tenantAId, userId: userAId, role: UserRole.SCHOOL_ADMIN, skipTenantFilter: false },
+        // Prisma sends a query when it is awaited: that must happen inside the context.
+        async () => await read(),
+      );
+
+    beforeEach(async () => {
+      await prisma.invoiceCounter.createMany({
+        data: [
+          { tenantId: tenantAId, year: 2026, lastNumber: 4 },
+          { tenantId: tenantBId, year: 2026, lastNumber: 9 },
+        ],
+      });
+    });
+
+    it('invoiceCounter.findMany returns only the counters of tenant A', async () => {
+      const counters = await inSchoolA(() => tenantPrisma.client.invoiceCounter.findMany());
+      expect(counters).toEqual([{ tenantId: tenantAId, year: 2026, lastNumber: 4 }]);
+    });
+
+    it('invoiceCounter.updateMany from tenant A leaves the counter of tenant B alone', async () => {
+      await inSchoolA(() => tenantPrisma.client.invoiceCounter.updateMany({ data: { lastNumber: 0 } }));
+      const ofB = await prisma.invoiceCounter.findFirst({ where: { tenantId: tenantBId } });
+      expect(ofB?.lastNumber).toBe(9);
+    });
+  });
+
   // ==========================================================================
   // Phase 1 — Global wiring: the PrismaService that every domain service
   // injects IS the guarded client (extension applied in its constructor).

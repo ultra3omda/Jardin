@@ -9,32 +9,44 @@ import {
   Patch,
   Post,
   Query,
-  Res,
+  Req,
+  type StreamableFile,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
-import type { Response } from 'express';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { OpenedByLink } from '../auth/document-links/opened-by-link.decorator';
+import { getRequestMeta } from '../auth/utils/request-meta.utils';
+import { pdfFile } from '../common/http/pdf-file';
 import {
   BillingDashboardStatsDto,
-  CreateInvoiceDto,
-  InvoiceQueryDto,
   InvoiceResponseDto,
   ListInvoicesResponseDto,
-  RecordPaymentDto,
-  UpdateInvoiceDto,
+  PaidInvoiceResponseDto,
 } from './dto/billing.dto';
+import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice-input.dto';
+import { InvoiceQueryDto } from './dto/invoice-query.dto';
+import { RecordPaymentDto, ReversePaymentDto } from './dto/payment.dto';
 import { BillingService } from './billing.service';
+import { BillingDocumentsService } from './documents/billing-documents.service';
+import { InvoiceChangesService } from './invoice-changes.service';
+import { InvoicePaymentsService } from './invoice-payments.service';
 
 /** V8 — Billing / Invoices & Payments (SCHOOL_ADMIN). */
 @ApiTags('billing')
 @ApiBearerAuth()
 @Controller('billing')
 export class BillingController {
-  constructor(private readonly service: BillingService) {}
+  constructor(
+    private readonly service: BillingService,
+    private readonly changes: InvoiceChangesService,
+    private readonly payments: InvoicePaymentsService,
+    private readonly documents: BillingDocumentsService,
+  ) {}
 
   // NOTE: /stats must be declared BEFORE /:id routes to avoid NestJS routing ambiguity.
 
@@ -48,7 +60,10 @@ export class BillingController {
 
   @Get('my-invoices')
   @Roles(UserRole.PARENT)
-  @ApiOperation({ summary: "Invoices for the connected parent's children (read-only)" })
+  @ApiOperation({
+    summary: "Invoices for the connected parent's children (read-only)",
+    description: 'What is left to pay first, the soonest due first, then the rest from the latest.',
+  })
   @ApiResponse({ status: 200, type: ListInvoicesResponseDto })
   myInvoices(@CurrentUser() user: AuthenticatedUser): Promise<ListInvoicesResponseDto> {
     return this.service.myInvoices(user);
@@ -56,7 +71,10 @@ export class BillingController {
 
   @Get('invoices')
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'List invoices (paginated, optional filters: status, studentId)' })
+  @ApiOperation({
+    summary: 'List invoices, the latest first',
+    description: 'By state, pupil name or number, class, and due date.',
+  })
   @ApiResponse({ status: 200, type: ListInvoicesResponseDto })
   list(
     @CurrentUser() user: AuthenticatedUser,
@@ -73,8 +91,9 @@ export class BillingController {
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateInvoiceDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.create(user.tenantId!, dto);
+    return this.changes.create(user, dto, getRequestMeta(req));
   }
 
   @Get('invoices/:id')
@@ -89,6 +108,7 @@ export class BillingController {
   }
 
   @Get('invoices/:id/pdf')
+  @OpenedByLink()
   @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
   @ApiOperation({
     summary: 'Download the invoice PDF (parents → own children only)',
@@ -97,44 +117,91 @@ export class BillingController {
   async pdf(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Res() res: Response,
-  ): Promise<void> {
-    const pdf = await this.service.getInvoicePdf(user.tenantId!, id, user);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="facture_${id}.pdf"`);
-    res.send(pdf);
+  ): Promise<StreamableFile> {
+    const { pdf, name } = await this.documents.invoice(user, id);
+    return pdfFile(pdf, name);
+  }
+
+  @Get('invoices/:id/payments/:paymentId/receipt/pdf')
+  @OpenedByLink()
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.PARENT)
+  @ApiOperation({ summary: 'Download the receipt of a payment (parents → own children only)' })
+  @ApiResponse({ status: 200, description: 'application/pdf' })
+  async receipt(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('paymentId') paymentId: string,
+  ): Promise<StreamableFile> {
+    const { pdf, name } = await this.documents.receipt(user, id, paymentId);
+    return pdfFile(pdf, name);
   }
 
   @Patch('invoices/:id')
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Update invoice status, dueDate, or notes' })
+  @ApiOperation({
+    summary: 'Move the due date of an invoice, or change its notes',
+    description:
+      'The state comes from the payments. An amount is corrected by cancelling and creating again.',
+  })
   @ApiResponse({ status: 200, type: InvoiceResponseDto })
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateInvoiceDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.update(user.tenantId!, id, dto);
+    return this.changes.update(user, id, dto, getRequestMeta(req));
   }
 
   @Delete('invoices/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Cancel an invoice (soft delete — sets status to CANCELLED)' })
-  remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<void> {
-    return this.service.remove(user.tenantId!, id);
+  @ApiOperation({
+    summary: 'Cancel an invoice',
+    description: 'Tells the parents and frees its instalments. Answers 409 when it has payments.',
+  })
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.changes.cancel(user, id, getRequestMeta(req));
   }
 
   @Post('invoices/:id/payments')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Record a payment — auto-updates invoice status (PARTIAL / PAID)' })
-  @ApiResponse({ status: 201, type: InvoiceResponseDto })
+  @ApiOperation({
+    summary: 'Record a payment',
+    description:
+      'Cash enters the open till, unless it was received before that till opened. Answers 409 when the invoice is settled or cancelled, or when the same payment was recorded within ten seconds.',
+  })
+  @ApiResponse({ status: 201, type: PaidInvoiceResponseDto })
   recordPayment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') invoiceId: string,
     @Body() dto: RecordPaymentDto,
+    @Req() req: Request,
+  ): Promise<PaidInvoiceResponseDto> {
+    return this.payments.record(user, invoiceId, dto, getRequestMeta(req));
+  }
+
+  @Post('invoices/:id/payments/:paymentId/reversal')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.SCHOOL_ADMIN)
+  @ApiOperation({
+    summary: 'Undo a payment entered by mistake',
+    description:
+      'The invoice, its instalments and the till follow. Answers 409 when its cash is in a closed till and none is open.',
+  })
+  @ApiResponse({ status: 200, type: InvoiceResponseDto })
+  reversePayment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') invoiceId: string,
+    @Param('paymentId') paymentId: string,
+    @Body() dto: ReversePaymentDto,
+    @Req() req: Request,
   ): Promise<InvoiceResponseDto> {
-    return this.service.recordPayment(user.tenantId!, invoiceId, dto);
+    return this.payments.reverse(user, invoiceId, paymentId, dto, getRequestMeta(req));
   }
 }

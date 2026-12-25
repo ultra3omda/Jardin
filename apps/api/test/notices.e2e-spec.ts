@@ -4,7 +4,7 @@
  */
 import { ConfigService } from '@nestjs/config';
 import { createId } from '@paralleldrive/cuid2';
-import { FeeCategory, type Tenant, UserRole } from '@prisma/client';
+import { type Tenant, UserRole } from '@prisma/client';
 import { render } from '@react-email/render';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -225,21 +225,32 @@ describe('What people are told (e2e)', () => {
     it('gives the amount of an invoice to the millime, with the currency', async () => {
       const parent = await parentOf();
 
-      await fanout.fanoutInvoice(school.id, parent.user.id, CHILD, 125.755);
+      await fanout.fanoutInvoice(school.id, parent.user.id, {
+        student: CHILD,
+        amount: 125.755,
+        currency: 'TND',
+        invoiceId: 'invoice-1',
+      });
 
       expect((await listOf(parent))[0].body).toMatch(/125,755\sTND/);
     });
 
     it('reminds of an amount due with all there is to know, in the language of the parent', async () => {
       const parent = await parentOf({ locale: 'en' });
-      const installmentId = await instalmentOf(harness, school);
+      const due = {
+        fee: 'Scolarité',
+        instalment: 'Tranche 2',
+        amount: 300,
+        dueDay: new Date('2027-01-15'),
+      };
 
-      await fanout.fanoutPaymentReminder(
-        school.id,
-        parent.user.id,
-        'Rappel: Scolarité (Tranche 2) de 300.000 TND pour Lina Ayari est dû.',
-        installmentId,
-      );
+      await fanout.fanoutPaymentReminder(school.id, parent.user.id, {
+        student: CHILD,
+        studentId: 'lina',
+        total: 300,
+        currency: 'TND',
+        dues: [due],
+      });
 
       const { title, body } = (await listOf(parent))[0];
       expect(title).toBe('Payment reminder');
@@ -315,39 +326,3 @@ describe('What people are told (e2e)', () => {
 
 const close = ({ prisma }: SchoolHarness, { user }: Account) =>
   prisma.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
-
-async function instalmentOf(harness: SchoolHarness, school: Tenant): Promise<string> {
-  const pupil = await harness.addPupil(school, null, { firstName: 'Lina', lastName: 'Ayari' });
-  const schoolYear = '2026-2027';
-  const fee = await harness.prisma.feeType.create({
-    data: {
-      id: createId(),
-      tenantId: school.id,
-      name: 'Scolarité',
-      category: FeeCategory.STANDARD,
-      defaultAmount: 900,
-      schoolYear,
-    },
-  });
-  const assignment = await harness.prisma.feeAssignment.create({
-    data: {
-      id: createId(),
-      tenantId: school.id,
-      studentId: pupil.id,
-      feeTypeId: fee.id,
-      schoolYear,
-      totalAmount: 900,
-    },
-  });
-  const { id } = await harness.prisma.feeInstallment.create({
-    data: {
-      id: createId(),
-      tenantId: school.id,
-      assignmentId: assignment.id,
-      label: 'Tranche 2',
-      dueDate: new Date('2027-01-15'),
-      amount: 300,
-    },
-  });
-  return id;
-}

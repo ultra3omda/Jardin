@@ -10,6 +10,12 @@ export interface AuditActor {
   tenantId: string | null;
 }
 
+/** For what nobody signed in did: the bank says that a payment is made. */
+export interface NobodySignedIn {
+  id: null;
+  tenantId: string;
+}
+
 export interface AuditEvent {
   /** `<entity>.<what happened>`, in the past: `grade.updated`, `period.reopened`. */
   action: string;
@@ -34,7 +40,7 @@ export class AuditTrailService {
 
   async record(
     event: AuditEvent,
-    actor: AuditActor,
+    actor: AuditActor | NobodySignedIn,
     meta: RequestMeta = {},
     db: AuditWriter = this.prisma,
   ): Promise<void> {

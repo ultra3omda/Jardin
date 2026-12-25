@@ -6,10 +6,10 @@ export class OverviewDto {
   @ApiProperty() students!: number;
   @ApiProperty() pendingDemoRequests!: number;
   @ApiProperty() activeSubscriptions!: number;
-  @ApiProperty({ description: 'Monthly Recurring Revenue (TND), normalised from active subs' })
-  mrr!: string;
-  @ApiProperty({ description: 'Annual Recurring Revenue (TND) = MRR × 12' })
-  arr!: string;
+  @ApiProperty({ description: 'What schools pay for the plans of today, brought to a month (TND)' })
+  mrr!: number;
+  @ApiProperty({ description: 'The same for a year (TND)' })
+  arr!: number;
   @ApiProperty({ description: 'Devise du revenu' }) currency!: string;
 }
 

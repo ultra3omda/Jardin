@@ -102,10 +102,10 @@ describe('CashRegister (e2e)', () => {
     const close = await request(app.getHttpServer())
       .post(`/api/cash-register/${sid}/close`)
       .set('Authorization', `Bearer ${adminA.accessToken}`)
-      .send({ countedAmount: 599.5 })
+      .send({ countedAmount: 599.5, notes: 'Erreur de rendu de monnaie' })
       .expect(201);
-    expect(Number(close.body.expectedAmount)).toBe(600);
-    expect(Number(close.body.variance)).toBeCloseTo(-0.5, 3);
+    expect(close.body.expectedAmount).toBe(600);
+    expect(close.body.variance).toBe(-0.5);
     expect(close.body.status).toBe('CLOSED');
   });
 
@@ -135,7 +135,7 @@ describe('CashRegister (e2e)', () => {
       .get('/api/cash-register/closures')
       .set('Authorization', `Bearer ${adminB.accessToken}`)
       .expect(200);
-    expect(res.body.length).toBe(0);
+    expect(res.body).toMatchObject({ items: [], total: 0 });
   });
 });
 

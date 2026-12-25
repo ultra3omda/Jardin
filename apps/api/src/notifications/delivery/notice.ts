@@ -12,15 +12,23 @@ interface NoticeFacts {
     was: 'away' | 'late';
     is: 'present' | 'late';
   };
-  invoice: { student: string; amount: number; currency: string; invoiceId?: string };
-  'payment-reminder': {
-    fee: string;
-    instalment: string;
+  invoice: { student: string; amount: number; currency: string; invoiceId: string };
+  /** Several made at once for one pupil: one message, which leads to all of them. */
+  invoices: {
     student: string;
-    amount: number;
+    count: number;
+    total: number;
     currency: string;
-    dueDay: Date;
-    installmentId: string;
+    firstDay: Date;
+    lastDay: Date;
+  };
+  /** All that is past due for one pupil, in one message: `total` is what `dues` add up to. */
+  'payment-reminder': {
+    student: string;
+    studentId: string;
+    total: number;
+    currency: string;
+    dues: { fee: string; instalment: string; amount: number; dueDay: Date }[];
   };
   observation: { title: string; studentId: string };
   'activity-report': { activity: string; title: string; activityId: string };

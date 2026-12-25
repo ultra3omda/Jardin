@@ -100,6 +100,7 @@ export const PEOPLE_IN_THE_SCHEMA: Record<string, Place> = {
   'InfirmaryVisit.recordedById': WORK,
   'LeaveRequest.reviewedById': WORK,
   'Observation.authorId': WORK,
+  'Payment.recordedById': WORK,
   'SafetyDrill.recordedById': WORK,
   'SecurityIncident.reportedById': WORK,
   'SecurityIncident.resolvedById': WORK,

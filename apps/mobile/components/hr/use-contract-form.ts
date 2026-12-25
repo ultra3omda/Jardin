@@ -11,7 +11,9 @@ import {
   type EmploymentContract,
 } from '@/lib/api/hr';
 import { useSendOnce } from '@/lib/api/use-send-once';
+import { readAmount } from '@/lib/billing/millimes';
 import i18n from '@/lib/i18n';
+import { typedAmount } from '@/lib/school/money';
 import { amountProblem, dayProblem, hasProblem, lastDayProblem } from './form-checks';
 
 const WEEKLY_HOURS = { min: 1, max: 80 };
@@ -31,7 +33,7 @@ function textsOf(contract: EmploymentContract | null): ContractTexts {
   return {
     userId: contract?.userId ?? '',
     type: contract?.type ?? 'CDI',
-    baseSalary: contract?.baseSalary ?? '',
+    baseSalary: contract ? typedAmount(Number(contract.baseSalary)) : '',
     startDate: contract?.startDate.slice(0, 10) ?? '',
     endDate: contract?.endDate?.slice(0, 10) ?? '',
     weeklyHours: contract?.weeklyHours?.toString() ?? '',
@@ -54,7 +56,8 @@ function problemsOf({ userId, baseSalary, startDate, endDate, weeklyHours }: Con
 function inputOf({ baseSalary, endDate, weeklyHours, notes, ...rest }: ContractTexts) {
   return {
     ...rest,
-    baseSalary: Number(baseSalary),
+    // Nothing is sent while the salary does not read as an amount.
+    baseSalary: readAmount(baseSalary) ?? 0,
     endDate: endDate || null,
     weeklyHours: weeklyHours ? Number(weeklyHours) : null,
     notes: notes.trim() || null,

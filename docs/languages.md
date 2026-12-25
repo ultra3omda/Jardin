@@ -99,6 +99,12 @@ phrase pour tout texte qui parle d'élèves, de classes ou d'enseignants.
 - Les liens du site viennent de `@/i18n/routing` : ceux de `next/link` perdent la langue.
 - Ce qui reste écrit de gauche à droite dans une phrase arabe (adresse e-mail, numéro de téléphone,
   code) porte `dir="ltr"`.
+- Un numéro ou une référence passé comme variable à une phrase va par `asWritten` de
+  `@ecole-saas/shared` : sans lui, « الفاتورة 2026-000123 » s'affiche `000123-2026`. Pas dans le nom
+  d'un fichier, ni dans ce qui est envoyé à l'API.
+- Un texte tapé par quelqu'un (note, motif, message) s'affiche avec `WrittenText`
+  (`components/ui/written-text`) : il garde ses retours à la ligne, et chaque paragraphe suit le sens
+  de sa langue.
 
 ## Le ton
 
@@ -150,11 +156,17 @@ Le même mot partout, sur le site comme dans l'application.
 | annonce | announcement | aviso | إعلان |
 | rendez-vous | appointment | cita | موعد |
 | calendrier | calendar | calendario | رزنامة |
-| facture | invoice | factura | فاتورة |
-| échéance | instalment | plazo | قسط |
+| frais | fee | cuota | رسم (رسوم) |
+| facture | invoice | factura | فاتورة (فواتير) |
+| échéance (ce qui est dû) | instalment | plazo | قسط (أقساط) |
+| échéance (la date) | due date | vencimiento | تاريخ الاستحقاق |
+| paiement | payment | pago | دفعة (دفوعات) |
+| relance | reminder | recordatorio | تذكير |
 | caisse | cash desk | caja | الصندوق |
 | dépense | expense | gasto | مصروف (مصاريف) |
+| fournisseur | supplier | proveedor | مورّد (مورّدون) |
 | impayés | unpaid | impagos | المبالغ غير المدفوعة |
+| abonnement, formule (Klasso) | subscription, plan | suscripción, plan | اشتراك، صيغة |
 | fiche de paie | payslip | nómina | بطاقة خلاص |
 | exercice (sécurité) | drill | simulacro | تمرين |
 

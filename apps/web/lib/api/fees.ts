@@ -1,273 +1,284 @@
 'use client';
 
-/**
- * G2 — Référentiel de frais (fee reference) API + TanStack Query hooks.
- *
- * Mirrors `lib/api/billing.ts` for the data layer (requests through `http.ts`,
- * formatting) and the project hook conventions (`useResource` for reads,
- * `useMutation` + cache invalidation for writes, `useAuthStore` for the token).
- *
- * All requests go through the Next.js passthrough proxy `/api/billing/*` →
- * NestJS `/api/billing/*` (catch-all route handler already in place).
- */
+/** G2 — The fees of the school: its catalogue, what each pupil owes, what is left to pay. */
 
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
+import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
-import { apiFetch } from './http';
+import { ApiError } from './api-error';
+import { apiDelete, apiGet, apiPatch, apiPost } from './http';
+import type { PageRequest } from './list-page';
+import { withQuery } from './query-string';
 
 const BASE = '/api/billing';
+const STUDENTS = '/api/students';
 
-// ─── Domain types ────────────────────────────────────────────────────────────
+// ─── The catalogue ───────────────────────────────────────────────────────────
 
-export type FeeCategory = 'STANDARD' | 'DIVERS' | 'OPTIONNEL';
-export type FeeRecurrence = 'ONCE' | 'MONTHLY' | 'TERM' | 'YEARLY';
+export const FEE_CATEGORIES = ['STANDARD', 'DIVERS', 'OPTIONNEL'] as const;
+export type FeeCategory = (typeof FEE_CATEGORIES)[number];
 
-export const FEE_CATEGORY_LABELS: Record<FeeCategory, string> = {
-  STANDARD: 'Standard',
-  DIVERS: 'Divers',
-  OPTIONNEL: 'Optionnel',
-};
-
-export const FEE_RECURRENCE_LABELS: Record<FeeRecurrence, string> = {
-  ONCE: 'Unique',
-  MONTHLY: 'Mensuel',
-  TERM: 'Trimestriel',
-  YEARLY: 'Annuel',
-};
+export const FEE_RECURRENCES = ['ONCE', 'MONTHLY', 'TERM', 'YEARLY'] as const;
+export type FeeRecurrence = (typeof FEE_RECURRENCES)[number];
 
 export interface FeeType {
   id: string;
   name: string;
   category: FeeCategory;
+  /** For one month or one term when the fee comes back that often, else the whole fee. */
   defaultAmount: number;
   recurrence: FeeRecurrence;
-  level?: string | null;
+  /** The level it is meant for; `null` for everybody. */
+  level: string | null;
   schoolYear: string;
   active: boolean;
+  /** Pupils who have it. */
+  assignedCount: number;
 }
 
-export interface UnpaidRow {
-  installmentId: string;
-  studentId: string;
-  studentName: string;
-  feeName: string;
+export type NewFeeType = Pick<
+  FeeType,
+  'name' | 'category' | 'defaultAmount' | 'recurrence' | 'schoolYear'
+> & { level?: string };
+
+export type FeeTypeChanges = Partial<Pick<FeeType, 'name' | 'defaultAmount' | 'active'>>;
+
+export const listFeeTypes = (token: string): Promise<FeeType[]> =>
+  apiGet(`${BASE}/fee-types`, token);
+
+export const createFeeType = (token: string, fee: NewFeeType): Promise<FeeType> =>
+  apiPost(`${BASE}/fee-types`, token, fee);
+
+export const updateFeeType = (
+  token: string,
+  id: string,
+  changes: FeeTypeChanges,
+): Promise<FeeType> => apiPatch(`${BASE}/fee-types/${id}`, token, changes);
+
+/** 409 `FEE_TYPE_ASSIGNED` while pupils have it, unless it is taken back from them. */
+export const deleteFeeType = (
+  token: string,
+  id: string,
+  { takenBack = false }: { takenBack?: boolean } = {},
+): Promise<null> =>
+  apiDelete(
+    withQuery(`${BASE}/fee-types/${id}`, { assignments: takenBack ? 'cancel' : undefined }),
+    token,
+  );
+
+// ─── What each pupil owes ────────────────────────────────────────────────────
+
+export type FeeAssignmentStatus = 'DUE' | 'PARTIAL' | 'PAID' | 'CANCELLED';
+
+export interface FeeInstalment {
+  id: string;
   label: string;
+  /** `YYYY-MM-DD`. */
   dueDate: string;
   amount: number;
-  overdue: boolean;
+  /** What is left to pay of it. */
+  left: number;
+  invoiceId: string | null;
 }
 
-export interface BulkAssignResult {
-  created: number;
-  skipped: number;
-  total: number;
-}
-
-export interface RemindResult {
-  sent: number;
-}
-
-// ─── Input types ─────────────────────────────────────────────────────────────
-
-export interface CreateFeeTypeInput {
-  name: string;
-  category: FeeCategory;
-  defaultAmount: number;
-  recurrence: FeeRecurrence;
-  level?: string;
+export interface FeeAssignment {
+  id: string;
+  studentId: string;
+  studentName: string;
+  /** No longer at the school. */
+  studentLeft: boolean;
+  classId: string | null;
+  className: string | null;
+  feeTypeId: string;
+  feeName: string;
   schoolYear: string;
+  status: FeeAssignmentStatus;
+  totalAmount: number;
+  paidAmount: number;
+  balance: number;
+  /** An advance taken off the instalments in the past, which nobody is asked for. */
+  untrackedAdvance: number;
+  installments: FeeInstalment[];
 }
 
-export interface UpdateFeeTypeInput {
-  name?: string;
-  defaultAmount?: number;
-  active?: boolean;
+export interface FeeAssignmentFilter {
+  classId?: string;
+  feeTypeId?: string;
+  schoolYear?: string;
+  /** Those that were taken back, instead of those in force. */
+  takenBack?: boolean;
 }
 
-export interface BulkAssignInput {
+export const listFeeAssignments = (
+  token: string,
+  { takenBack, ...request }: PageRequest & FeeAssignmentFilter,
+): Promise<{ items: FeeAssignment[]; total: number }> =>
+  apiGet(
+    withQuery(`${BASE}/fee-assignments`, {
+      ...request,
+      cancelled: takenBack ? 'true' : undefined,
+    }),
+    token,
+  );
+
+export const changeFeeAmount = (
+  token: string,
+  { id, totalAmount }: Pick<FeeAssignment, 'id' | 'totalAmount'>,
+): Promise<FeeAssignment> => apiPatch(`${BASE}/fee-assignments/${id}`, token, { totalAmount });
+
+/** Takes a fee back from a pupil. The invoices it is on are cancelled first. */
+export async function takeFeeBack(
+  token: string,
+  { id, invoiceIds }: { id: string; invoiceIds: string[] },
+): Promise<void> {
+  for (const invoiceId of invoiceIds) await apiDelete(`${BASE}/invoices/${invoiceId}`, token);
+  await apiPost(`${BASE}/fee-assignments/${id}/cancel`, token);
+}
+
+// ─── Giving a fee ────────────────────────────────────────────────────────────
+
+/** A fee, for the pupils of a class or of a level. */
+export interface FeeToAssign {
   feeTypeId: string;
   classId?: string;
   level?: string;
-  schoolYear: string;
+  /** The one of the catalogue when left out; zero for a scholarship. */
   amount?: number;
   advanceAmount?: number;
   installments: number;
+  firstDueDate: string;
+  /** Gives it again to those from whom it was taken back. */
+  reassignCancelled?: boolean;
 }
 
-export interface UnpaidParams {
+export interface FeePupil {
+  id: string;
+  name: string;
+  className: string | null;
+}
+
+/** What would happen; nothing is written yet. */
+export interface FeeAssignmentPreview {
+  students: FeePupil[];
+  alreadyAssigned: number;
+  cancelledBefore: FeePupil[];
+  perStudent: {
+    total: number;
+    installments: Pick<FeeInstalment, 'label' | 'dueDate' | 'amount'>[];
+  };
+}
+
+export const previewFeeAssignment = (
+  token: string,
+  fee: FeeToAssign,
+): Promise<FeeAssignmentPreview> => apiPost(`${BASE}/fee-assignments/preview`, token, fee);
+
+export const assignFee = (token: string, fee: FeeToAssign): Promise<{ created: number }> =>
+  apiPost(`${BASE}/fee-assignments/bulk`, token, fee);
+
+// ─── What is left to pay ─────────────────────────────────────────────────────
+
+/** The most instalments a list holds: the oldest ones. */
+export const MOST_UNPAID = 1000;
+
+export interface UnpaidInstalment {
+  installmentId: string;
+  studentId: string;
+  studentName: string;
+  studentLeft: boolean;
+  className: string | null;
+  schoolYear: string;
+  feeName: string;
+  label: string;
+  /** Midnight UTC of the day. */
+  dueDate: string;
+  /** What is left to pay of it. */
+  amount: number;
+  installmentAmount: number;
+  invoiceId: string | null;
+}
+
+export interface UnpaidFilter {
+  when: 'late' | 'upcoming';
   classId?: string;
-  studentId?: string;
+  feeTypeId?: string;
+  schoolYear?: string;
 }
 
-// ─── Error ───────────────────────────────────────────────────────────────────
+export const listUnpaid = (token: string, filter: UnpaidFilter): Promise<UnpaidInstalment[]> =>
+  apiGet(withQuery(`${BASE}/unpaid`, { ...filter }), token);
 
-/** The shared error, under the name the screens of this module know. */
-export { ApiError as FeesApiError } from './http';
-
-// ─── Data layer ──────────────────────────────────────────────────────────────
-
-export async function listFeeTypes(token: string): Promise<FeeType[]> {
-  return apiFetch(`${BASE}/fee-types`, token, { method: 'GET' });
+export interface InvoicedInstalments {
+  /** One per pupil and per due day. */
+  invoices: number;
+  /** Already invoiced, paid or taken back in the meantime. */
+  skipped: number;
 }
 
-export async function createFeeType(token: string, data: CreateFeeTypeInput): Promise<FeeType> {
-  return apiFetch(`${BASE}/fee-types`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
-
-export async function updateFeeType(
+export const invoiceInstalments = (
   token: string,
-  id: string,
-  data: UpdateFeeTypeInput,
-): Promise<FeeType> {
-  return apiFetch(`${BASE}/fee-types/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
+  installmentIds: string[],
+): Promise<InvoicedInstalments> => apiPost(`${BASE}/unpaid/invoice`, token, { installmentIds });
+
+/** Counted in pupils. The messages leave after the answer. */
+export interface Reminders {
+  sent: number;
+  withoutPhone: number;
+  skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 
-export async function deleteFeeType(token: string, id: string): Promise<void> {
-  return apiFetch(`${BASE}/fee-types/${id}`, token, { method: 'DELETE' });
+export const remindParents = (token: string, installmentIds: string[]): Promise<Reminders> =>
+  apiPost(`${BASE}/unpaid/remind`, token, { installmentIds });
+
+// ─── A pupil who leaves with something to pay ────────────────────────────────
+
+/** What the pupil owes: past due or invoiced, and still to come. */
+export interface OpenBalance {
+  due: number;
+  upcoming: number;
 }
 
-export async function bulkAssignFees(
+/** What becomes of the instalments to come. */
+export type OpenBalanceChoice = 'cancel' | 'keep';
+
+export const archiveStudentOwing = (
   token: string,
-  data: BulkAssignInput,
-): Promise<BulkAssignResult> {
-  return apiFetch(`${BASE}/fee-assignments/bulk`, token, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+  { id, openBalance }: { id: string; openBalance: OpenBalanceChoice },
+): Promise<null> => apiDelete(withQuery(`${STUDENTS}/${id}`, { openBalance }), token);
 
-export async function listUnpaid(token: string, params: UnpaidParams = {}): Promise<UnpaidRow[]> {
-  const qs = new URLSearchParams();
-  if (params.classId) qs.set('classId', params.classId);
-  if (params.studentId) qs.set('studentId', params.studentId);
-  const q = qs.toString();
-  return apiFetch(`${BASE}/unpaid${q ? `?${q}` : ''}`, token, { method: 'GET' });
-}
+// ─── In the screens ──────────────────────────────────────────────────────────
 
-export async function remindUnpaid(token: string, installmentIds: string[]): Promise<RemindResult> {
-  return apiFetch(`${BASE}/unpaid/remind`, token, {
-    method: 'POST',
-    body: JSON.stringify({ installmentIds }),
-  });
-}
+export const FEE_ASSIGNMENTS_KEY = ['fees', 'assignments'];
 
-export async function generateInstallmentInvoice(
-  token: string,
-  installmentId: string,
-): Promise<{ invoiceId: string }> {
-  return apiFetch(`${BASE}/installments/${installmentId}/invoice`, token, { method: 'POST' });
-}
+export const useFeeTypes = (): UseResourceResult<FeeType[]> =>
+  useResource(['fees', 'fee-types'], listFeeTypes);
 
-// ─── Query keys ──────────────────────────────────────────────────────────────
+export const useUnpaid = (filter: UnpaidFilter): UseResourceResult<UnpaidInstalment[]> =>
+  useResource(['fees', 'unpaid', filter], (token) => listUnpaid(token, filter));
 
-export const FEE_TYPES_KEY: QueryKey = ['fees', 'fee-types'];
-export const unpaidKey = (params: UnpaidParams = {}): QueryKey => [
-  'fees',
-  'unpaid',
-  params.classId ?? null,
-  params.studentId ?? null,
-];
+/** What shows money owed: a fee that is assigned, invoiced or taken back changes them all. */
+const OUTDATED = ['fees', 'billing', 'dashboard'];
 
-// ─── Read hooks ──────────────────────────────────────────────────────────────
-
-export function useFeeTypes(): UseResourceResult<FeeType[]> {
-  return useResource(FEE_TYPES_KEY, (token) => listFeeTypes(token));
-}
-
-export function useUnpaid(params: UnpaidParams = {}): UseResourceResult<UnpaidRow[]> {
-  return useResource(unpaidKey(params), (token) => listUnpaid(token, params));
-}
-
-// ─── Write hooks ─────────────────────────────────────────────────────────────
-
-export function useCreateFeeType() {
+/**
+ * A write about fees, done once the lists on screen are up to date. A refusal often means
+ * that they were not: they are read again then too.
+ */
+export function useFeeWrite<Input, Answer>(send: (token: string, input: Input) => Promise<Answer>) {
   const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
+  const client = useQueryClient();
+  const readAgain = () =>
+    Promise.all(OUTDATED.map((root) => client.invalidateQueries({ queryKey: [root] })));
   return useMutation({
-    mutationFn: (data: CreateFeeTypeInput) => createFeeType(requireToken(token), data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: FEE_TYPES_KEY });
-    },
+    mutationFn: (input: Input) => send(requireToken(token), input),
+    onSuccess: readAgain,
+    onError: () => void readAgain(),
   });
 }
 
-export function useUpdateFeeType() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateFeeTypeInput }) =>
-      updateFeeType(requireToken(token), id, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: FEE_TYPES_KEY });
-    },
-  });
-}
-
-export function useDeleteFeeType() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteFeeType(requireToken(token), id),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: FEE_TYPES_KEY });
-    },
-  });
-}
-
-export function useBulkAssignFees() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: BulkAssignInput) => bulkAssignFees(requireToken(token), data),
-    onSuccess: () => {
-      // New installments may create unpaid rows; refresh those views.
-      void qc.invalidateQueries({ queryKey: ['fees', 'unpaid'] });
-    },
-  });
-}
-
-export function useRemindUnpaid() {
-  const token = useAuthStore((s) => s.accessToken);
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (installmentIds: string[]) => remindUnpaid(requireToken(token), installmentIds),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['fees', 'unpaid'] });
-    },
-  });
-}
-
-// ─── Formatting helpers ──────────────────────────────────────────────────────
-
-/** Format a millime amount as e.g. "900.000 TND" (TND, 3 decimals). */
-export function formatTnd(amount: number): string {
-  if (amount == null || Number.isNaN(amount)) return '— TND';
-  const formatted = amount.toLocaleString('fr-TN', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  });
-  return `${formatted} TND`;
-}
-
-/** Format an ISO date string as DD/MM/YYYY. */
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-TN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
+/** What the API adds to this refusal, such as a count; `null` for any other error. */
+export function refusalDetail<Detail>(error: unknown, code: string): Detail | null {
+  return error instanceof ApiError && error.code === code ? (error.body as Detail) : null;
 }

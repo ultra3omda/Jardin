@@ -25,5 +25,7 @@
   "CLASS_NOT_FOUND": "هذه المجموعة غير موجودة أو تم حذفها.",
   "MEAL_PLAN_ALREADY_EXISTS": "لهذا الطفل نظام غذائي بالفعل. عدّله بدل إنشاء نظام آخر.",
   "PARTICIPATION_ALREADY_EXISTS": "هذا الطفل مسجّل بالفعل في هذا النشاط.",
-  "PARTICIPATION_NOT_FOUND": "هذا الطفل غير مسجّل في هذا النشاط."
+  "PARTICIPATION_NOT_FOUND": "هذا الطفل غير مسجّل في هذا النشاط.",
+  "FEE_TARGET_REQUIRED": "اختر مجموعة أو فئة عمرية.",
+  "FEE_YEAR_MISMATCH": "هذا الرسم وهذه المجموعة ليسا من السنة الدراسية نفسها."
 }

@@ -48,11 +48,28 @@ export const ar: NoticeCatalogue = {
     body: `صدرت فاتورة جديدة بمبلغ ${format.money(amount, currency)} باسم ${student}.`,
     action: 'الاطلاع على الفاتورة',
   }),
-  'payment-reminder': (due, format) => ({
-    title: 'تذكير بالدفع',
-    body: `${due.fee} (${due.instalment}) باسم ${due.student}: ${format.money(due.amount, due.currency)}، أجل الدفع ${format.day(due.dueDay)}.`,
+  // The number stands alone: what is counted changes with it, not a figure after a colon.
+  invoices: ({ student, count, total, currency, firstDay, lastDay }, format) => ({
+    title: 'فواتير جديدة',
+    body:
+      `عدد الفواتير الصادرة باسم ${student}: ${count}، بمبلغ جملي قدره ${format.money(total, currency)}. ` +
+      `آجال الدفع من ${format.day(firstDay)} إلى ${format.day(lastDay)}.`,
     action: 'الاطلاع على فواتيري',
   }),
+  'payment-reminder': ({ student, total, currency, dues }, format) => {
+    const title = 'تذكير بالدفع';
+    const left = `المبلغ المتبقي للدفع باسم ${student}: ${format.money(total, currency)}.`;
+    const details = dues.map(({ fee, instalment, amount, dueDay }) => {
+      const money = dues.length > 1 ? `: ${format.money(amount, currency)}` : '';
+      return `${fee} (${instalment})${money}، أجل الدفع ${format.day(dueDay)}.`;
+    });
+    return {
+      title,
+      body: [left, ...details].join(' '),
+      action: 'الاطلاع على فواتيري',
+      discreet: { title, body: left },
+    };
+  },
   observation: ({ title }) => ({
     title: 'ملاحظة جديدة',
     body: title,

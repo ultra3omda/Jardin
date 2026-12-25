@@ -11,7 +11,7 @@ import { formatDay, useSchoolTimeZone } from '@/lib/api/school-day';
 import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import i18n from '@/lib/i18n';
 import { asTitle } from '@/lib/i18n/punctuation';
-import { formatAmount } from '@/lib/school/money';
+import { formatAmount, signedAmount } from '@/lib/school/money';
 import { PAYSLIP_COLORS, PAYSLIP_STATUSES, lookOf } from './labels';
 import { monthText, whoseEntry } from './texts';
 
@@ -42,7 +42,11 @@ export function PayslipDetails({ payslip, onRemove, isChanging }: PayslipDetails
       >
         <Row label={t('hr.contracts.baseSalary')} amount={amount(baseSalary)} />
         {components.map((line) => (
-          <Row key={line.id} label={lineText(line)} amount={signedAmount(line, currency)}>
+          <Row
+            key={line.id}
+            label={lineText(line)}
+            amount={signedAmount(Number(line.amount), line.kind !== 'DEDUCTION', currency)}
+          >
             {onRemove ? (
               <RemoveLine line={line} disabled={isChanging} onPress={() => onRemove(line)} />
             ) : null}
@@ -72,12 +76,6 @@ const LINES = {
 function lineText({ label, kind }: PayslipLine): string {
   const text: (typeof LINES)[PayslipLineKind] | undefined = LINES[kind];
   return text ? i18n.t(text, { label }) : `${label} (${kind})`;
-}
-
-/** « +100,000 TND » or « -50,125 TND », the sign where the language writes a minus. */
-function signedAmount({ kind, amount }: PayslipLine, currency: string): string {
-  const taken = formatAmount(-Number(amount), currency);
-  return kind === 'DEDUCTION' ? taken : taken.replace('-', '+');
 }
 
 function PayslipHeading({ payslip }: { payslip: Payslip }) {

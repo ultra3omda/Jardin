@@ -132,7 +132,9 @@
     "noClassFound": "Ningún grupo coincide."
   },
   "finance": {
-    "forStudent": "Opcional: vincular un niño…"
+    "forStudent": "Opcional: vincular un niño…",
+    "search": "Nombre del niño o número de factura",
+    "withoutStudent": "Sin niño, ninguna familia ve la factura."
   },
   "health": {
     "readByKitchen": "El comedor lo ve con cada comida de este niño.",

@@ -42,3 +42,28 @@ describe('parseDecimal', () => {
     },
   );
 });
+
+describe('parseDecimal, told what sets the thousands apart', () => {
+  it.each([
+    ['1,450', ',', 1450],
+    ['1,450.500', ',', 1450.5],
+    ['1.450,500', '.', 1450.5],
+    ['12,345,678.9', ',', 12345678.9],
+    // Without three digits after it, or with none that counts before it, it announces the decimals.
+    ['1,45', ',', 1.45],
+    ['1,4505', ',', 1.4505],
+    ['0,500', ',', 0.5],
+    ['1450.750', '.', 1450.75],
+    [',250', ',', 0.25],
+  ])('reads %j, where %j does, as %d', (text, thousands, expected) => {
+    expect(parseDecimal(text, thousands)).toBe(expected);
+  });
+
+  it.each([
+    ['1,45,000', ','],
+    ['1,450,50', ','],
+    ['1,450.500', '.'],
+  ])('refuses %j, where %j does, rather than guessing', (text, thousands) => {
+    expect(parseDecimal(text, thousands)).toBeNull();
+  });
+});

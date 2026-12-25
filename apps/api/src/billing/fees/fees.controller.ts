@@ -1,84 +1,80 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
-
-import { CurrentUser } from '../../auth/decorators/current-user.decorator';
-import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
-import { Roles } from '../../auth/decorators/roles.decorator';
 import {
-  BulkAssignDto,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { UserRole } from '@prisma/client';
+import type { Request } from 'express';
+
+import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { getRequestMeta } from '../../auth/utils/request-meta.utils';
+import {
   CreateFeeTypeDto,
-  RemindUnpaidDto,
+  DeleteFeeTypeQueryDto,
+  FeeTypeDto,
   UpdateFeeTypeDto,
 } from './dto/fees.dto';
 import { FeesService } from './fees.service';
 
-/** G2 — Référentiel de frais & affectation (SCHOOL_ADMIN). */
+/** G2 — The catalogue of fees (school management only). */
 @ApiTags('billing-fees')
 @ApiBearerAuth()
-@Controller('billing')
+@Roles(UserRole.SCHOOL_ADMIN)
+@Controller('billing/fee-types')
 export class FeesController {
-  constructor(private readonly service: FeesService) {}
+  constructor(private readonly fees: FeesService) {}
 
-  @Get('fee-types')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'List fee types' })
-  listFeeTypes(@CurrentUser() u: AuthenticatedUser) {
-    return this.service.listFeeTypes(u.tenantId!);
+  @Get()
+  @ApiOperation({ summary: 'The fees of the school, the latest year first' })
+  @ApiOkResponse({ type: [FeeTypeDto] })
+  list(@CurrentUser() user: AuthenticatedUser): Promise<FeeTypeDto[]> {
+    return this.fees.list(user);
   }
 
-  @Post('fee-types')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Create a fee type' })
-  createFeeType(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateFeeTypeDto) {
-    return this.service.createFeeType(u.tenantId!, dto);
+  @Post()
+  @ApiOperation({ summary: 'Add a fee' })
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateFeeTypeDto,
+    @Req() req: Request,
+  ): Promise<FeeTypeDto> {
+    return this.fees.create(user, dto, getRequestMeta(req));
   }
 
-  @Patch('fee-types/:id')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  updateFeeType(
-    @CurrentUser() u: AuthenticatedUser,
+  @Patch(':id')
+  @ApiOperation({ summary: 'Rename a fee, change its price or stop giving it to pupils' })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
     @Body() dto: UpdateFeeTypeDto,
-  ) {
-    return this.service.updateFeeType(u.tenantId!, id, dto);
+    @Req() req: Request,
+  ): Promise<FeeTypeDto> {
+    return this.fees.update(user, id, dto, getRequestMeta(req));
   }
 
-  @Delete('fee-types/:id')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  deleteFeeType(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string) {
-    return this.service.deleteFeeType(u.tenantId!, id);
-  }
-
-  @Post('fee-assignments/bulk')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Affecte un frais en masse (classe/niveau)' })
-  bulkAssign(@CurrentUser() u: AuthenticatedUser, @Body() dto: BulkAssignDto) {
-    return this.service.bulkAssign(u.tenantId!, dto);
-  }
-
-  @Post('installments/:id/invoice')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Génère une Invoice pour une échéance' })
-  invoice(@CurrentUser() u: AuthenticatedUser, @Param('id') id: string) {
-    return this.service.generateInvoiceForInstallment(u.tenantId!, id);
-  }
-
-  @Get('unpaid')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Tableau de bord des impayés' })
-  unpaid(
-    @CurrentUser() u: AuthenticatedUser,
-    @Query('classId') classId?: string,
-    @Query('studentId') studentId?: string,
-  ) {
-    return this.service.listUnpaid(u.tenantId!, { classId, studentId });
-  }
-
-  @Post('unpaid/remind')
-  @Roles(UserRole.SCHOOL_ADMIN)
-  @ApiOperation({ summary: 'Relance notif + SMS pour les échéances impayées' })
-  remind(@CurrentUser() u: AuthenticatedUser, @Body() dto: RemindUnpaidDto) {
-    return this.service.remindUnpaid(u.tenantId!, dto.installmentIds);
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a fee',
+    description:
+      '409 FEE_TYPE_ASSIGNED when pupils have it, unless `assignments=cancel` takes it back from them. 409 FEE_TYPE_INVOICED once a family was invoiced.',
+  })
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query() query: DeleteFeeTypeQueryDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.fees.delete(user, id, query, getRequestMeta(req));
   }
 }

@@ -1,49 +1,53 @@
 import { z } from 'zod';
 
-export const FEE_CATEGORIES = ['STANDARD', 'DIVERS', 'OPTIONNEL'] as const;
-export const FEE_RECURRENCES = ['ONCE', 'MONTHLY', 'TERM', 'YEARLY'] as const;
+import { FEE_CATEGORIES, FEE_RECURRENCES } from '@/lib/api/fees';
 
-const SCHOOL_YEAR_PATTERN = /^\d{4}-\d{4}$/;
+import { say } from './say';
+import { amountField, optionalAmountField } from './typed-amount';
 
-export const createFeeTypeSchema = z.object({
-  name: z.string().trim().min(1, 'Nom requis').max(120),
-  category: z.enum(FEE_CATEGORIES),
-  defaultAmount: z.coerce
-    .number({ invalid_type_error: 'Montant invalide' })
-    .min(0, 'Le montant doit être positif'),
+export const MAX_FEE_NAME_LENGTH = 120;
+/** A fee of zero is a scholarship. */
+const FEE_AMOUNT = { orZero: true };
+
+/** A fee of the catalogue. */
+export const feeTypeSchema = z.object({
+  name: z.string().trim().min(1).max(MAX_FEE_NAME_LENGTH),
   recurrence: z.enum(FEE_RECURRENCES),
-  level: z.string().trim().max(60).optional(),
-  schoolYear: z
-    .string()
-    .trim()
-    .regex(SCHOOL_YEAR_PATTERN, 'Format attendu : AAAA-AAAA (ex. 2025-2026)'),
+  defaultAmount: amountField(FEE_AMOUNT),
+  schoolYear: z.string(),
+  /** Empty for everybody. */
+  level: z.string(),
+  category: z.enum(FEE_CATEGORIES),
 });
-export type CreateFeeTypeValues = z.infer<typeof createFeeTypeSchema>;
+export type FeeTypeValues = z.infer<typeof feeTypeSchema>;
 
-export const bulkAssignSchema = z
-  .object({
-    feeTypeId: z.string().min(1, 'Frais requis'),
-    target: z.enum(['class', 'level']),
-    classId: z.string().optional(),
-    level: z.string().trim().max(60).optional(),
-    schoolYear: z
-      .string()
-      .trim()
-      .regex(SCHOOL_YEAR_PATTERN, 'Format attendu : AAAA-AAAA (ex. 2025-2026)'),
-    installments: z.coerce
-      .number({ invalid_type_error: 'Nombre invalide' })
-      .int('Nombre entier requis')
-      .min(1, 'Au moins 1 échéance')
-      .max(12, 'Maximum 12 échéances'),
-    amount: z.coerce.number().min(0).optional(),
-    advanceAmount: z.coerce.number().min(0).optional(),
-  })
-  .refine((v) => (v.target === 'class' ? !!v.classId : true), {
-    message: 'Sélectionnez une classe',
-    path: ['classId'],
-  })
-  .refine((v) => (v.target === 'level' ? !!v.level?.trim() : true), {
-    message: 'Indiquez un niveau',
-    path: ['level'],
-  });
-export type BulkAssignValues = z.infer<typeof bulkAssignSchema>;
+/** What a pupil owes for a fee, corrected. */
+export const feeTotalSchema = z.object({ totalAmount: amountField(FEE_AMOUNT) });
+export type FeeTotalValues = z.infer<typeof feeTotalSchema>;
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A fee, for a class or for a level, and how it is paid. */
+export const assignFeeSchema = z.object({
+  feeTypeId: z.string().refine(Boolean, say('choose')),
+  target: z.enum(['class', 'level']),
+  /** The id of the class, or the level. */
+  chosen: z.string().refine(Boolean, say('choose')),
+  /** Empty for the amount of the catalogue. */
+  amount: optionalAmountField(FEE_AMOUNT),
+  installments: z.string().transform(Number),
+  firstDueDate: z.string().refine((typed) => ISO_DAY.test(typed), say('day')),
+  advanceAmount: optionalAmountField(FEE_AMOUNT),
+});
+export type TypedAssignFee = z.input<typeof assignFeeSchema>;
+export type AssignFeeValues = z.output<typeof assignFeeSchema>;
+
+export const NOTHING_CHOSEN: TypedAssignFee = {
+  feeTypeId: '',
+  target: 'class',
+  chosen: '',
+  amount: null,
+  installments: '1',
+  firstDueDate: '',
+  advanceAmount: null,
+};

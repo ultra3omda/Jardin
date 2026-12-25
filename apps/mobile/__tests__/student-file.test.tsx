@@ -85,15 +85,16 @@ describe('Archiving a pupil', () => {
   });
 
   it('says why the school refused', async () => {
-    const message = 'Il reste 120 DT à régler pour cet élève.';
+    const message = 'Cette fiche est en cours de modification.';
     await openFile(ALI, {
-      'DELETE /api/students/s1': () => refuse(409, { code: 'STUDENT_HAS_OPEN_BALANCE', message }),
+      'DELETE /api/students/s1': () => refuse(409, { code: 'NOT_KNOWN_YET', message }),
     });
 
     await press("Archiver l'élève");
     await press('Archiver');
+    expect(texts()).toContain(`Erreur : ${message}`);
 
-    expect(texts()).toContain(message);
+    await press('Annuler');
     expect(buttonNames()).toContain("Modifier l'élève");
   });
 

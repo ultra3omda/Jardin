@@ -164,7 +164,6 @@
     "employee": "Choisissez un employé.",
     "baseSalary": "Indiquez le salaire de base.",
     "hours": "Entre {{min}} et {{max}} heures.",
-    "threeDecimals": "Un montant a trois décimales au plus.",
     "tooLarge": "Ce montant est trop grand.",
     "endBeforeStart": "La date de fin ne peut pas être avant la date de début.",
     "reason": "Donnez le motif.",

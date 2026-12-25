@@ -25,5 +25,7 @@
   "CLASS_NOT_FOUND": "This group does not exist or has been deleted.",
   "MEAL_PLAN_ALREADY_EXISTS": "This child already has a diet. Edit it instead of creating another one.",
   "PARTICIPATION_ALREADY_EXISTS": "This child is already taking part in this activity.",
-  "PARTICIPATION_NOT_FOUND": "This child is not taking part in this activity."
+  "PARTICIPATION_NOT_FOUND": "This child is not taking part in this activity.",
+  "FEE_TARGET_REQUIRED": "Choose a group or an age group.",
+  "FEE_YEAR_MISMATCH": "This fee and this group are not in the same school year."
 }

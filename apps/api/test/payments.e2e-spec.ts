@@ -1,5 +1,5 @@
 /**
- * GTM — Payments e2e (via MockGateway; CLICTOPAY_USER unset → mock selected).
+ * GTM — Payments e2e (via MockGateway, which ALLOW_MOCK_PAYMENTS asks for).
  *
  * Couvre : checkout (SCHOOL_ADMIN → 201 + redirectUrl) ; TEACHER → 403 ;
  * callback ClicToPay → 200 ; vérification serveur → transaction PAID +
@@ -38,6 +38,7 @@ describe('Payments (e2e)', () => {
   let teacher: Actor;
 
   beforeAll(async () => {
+    vi.stubEnv('ALLOW_MOCK_PAYMENTS', 'true');
     const fakeR2 = {
       signedPutUrl: vi.fn().mockResolvedValue('https://signed.r2.example/x?sig=mock'),
     };
@@ -102,6 +103,7 @@ describe('Payments (e2e)', () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await cleanup(prisma);
     await app.close();
   });
@@ -159,7 +161,11 @@ describe('Payments (e2e)', () => {
       .set('Authorization', `Bearer ${admin.accessToken}`)
       .send({ planCode: CAPPED_PLAN_CODE })
       .expect(400);
-    expect(res.body.code).toBe('PLAN_STUDENT_LIMIT_EXCEEDED');
+    expect(res.body).toMatchObject({
+      code: 'PLAN_STUDENT_LIMIT_EXCEEDED',
+      studentCount: STUDENT_COUNT,
+      maxStudents: 2,
+    });
   });
 
   it('return rejects a malformed orderNumber (400, no gateway round-trip)', async () => {

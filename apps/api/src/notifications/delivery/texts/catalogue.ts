@@ -7,7 +7,7 @@ export interface NoticeWords {
   action: string;
   /**
    * What the subject line of the mail and the push say instead: they show on a
-   * locked phone, where a matter of health or discipline has no place.
+   * locked phone, where a matter of health or discipline has no place, nor a long list.
    */
   discreet?: { title: string; body: string };
 }
