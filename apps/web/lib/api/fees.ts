@@ -202,6 +202,7 @@ export interface UnpaidInstalment {
 
 export interface UnpaidFilter {
   when: 'late' | 'upcoming';
+  studentId?: string;
   classId?: string;
   feeTypeId?: string;
   schoolYear?: string;

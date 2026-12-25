@@ -31,8 +31,10 @@ import {
 } from '@/lib/billing/invoice-schema';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
+import { useUnsavedChanges } from '@/lib/ui/use-unsaved-changes';
 import { useReadingResolver } from '@/lib/validation/use-reading-resolver';
 
+import { FeesToInvoice } from './fees-to-invoice';
 import { InvoiceLineFields } from './invoice-line-fields';
 
 const DAYS_TO_PAY = 30;
@@ -56,6 +58,9 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
     },
   });
   const create = useMoneyWrite(createInvoice);
+  // A pupil may lead to their instalments: that choice alone is nothing to lose.
+  const isTyped = Object.keys(form.formState.dirtyFields).some((name) => name !== 'studentId');
+  useUnsavedChanges(isTyped, create.isPending);
   const send = useSendOnce(async ({ studentId, notes, lines, ...invoice }: ReadInvoice) => {
     const created = await create.mutateAsync({
       ...invoice,
@@ -79,6 +84,8 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} noValidate className="space-y-4">
+          {/* First: whether an invoice has to be written at all may depend on the pupil. */}
+          <StudentField />
           <TextField
             name="title"
             label={tFields('title')}
@@ -86,7 +93,6 @@ export function CreateInvoiceModal({ onClose }: { onClose: () => void }) {
             maxLength={LONGEST_TITLE}
             required
           />
-          <StudentField />
           <TextField name="dueDate" type="date" label={t('dueDate')} required />
           <InvoiceLineFields />
           <LongTextField
@@ -123,6 +129,7 @@ function StudentField() {
             <StudentPicker value={value as string} onChange={onChange} />
           </FormControl>
           <FormDescription>{t('withoutStudent')}</FormDescription>
+          {value && <FeesToInvoice studentId={value as string} />}
         </FormItem>
       )}
     />

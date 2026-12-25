@@ -3,6 +3,12 @@
   "notLoaded": "The unpaid instalments could not be loaded.",
   "none": "No overdue instalment",
   "noneText": "Every fee instalment due so far is paid. The other invoices are in “Finance”.",
+  "onePupil": {
+    "owes": "What is left to pay for {{name}}, overdue or to come.",
+    "none": "No instalment to pay",
+    "noneText": "This child's fees are paid. The other invoices are in “Finance”.",
+    "showAll": "Show everything"
+  },
   "summary": "{{count}} instalment, {{amount}} to collect",
   "summary_plural": "{{count}} instalments, {{amount}} to collect",
   "invoice": "Invoice",

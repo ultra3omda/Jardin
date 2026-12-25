@@ -4,10 +4,10 @@
   "awaited": "En attente",
   "late": "En retard",
   "new": "Nouvelle facture",
-  "titleExample": "Scolarité de janvier",
+  "titleExample": "Sortie au musée",
   "forStudent": "Facultatif : rattacher un élève…",
   "line": "Libellé de la ligne",
-  "lineExample": "Frais de scolarité",
+  "lineExample": "Billet d'entrée",
   "lineNeeded": "Libellé requis",
   "quantity": "Quantité",
   "unitPrice": "Prix unitaire",
@@ -60,5 +60,7 @@
   "total": "Total",
   "created": "Facture {{number}} créée.",
   "notCreated": "La facture n'est pas créée.",
+  "feesToInvoice": "{{name}} a {{count}} échéance à facturer ({{amount}}). Une facture écrite ici ne la règle pas : facturez-la depuis « Impayés ».",
+  "feesToInvoice_plural": "{{name}} a {{count}} échéances à facturer ({{amount}}). Une facture écrite ici ne les règle pas : facturez-les depuis « Impayés ».",
   "maybeCreated": "Nous ne savons pas si la facture est créée. Avant de recommencer, regardez la liste des factures."
 }

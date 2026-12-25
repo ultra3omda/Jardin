@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
@@ -5,6 +6,7 @@ import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
 import { UnpaidActions } from '@/components/billing/unpaid-actions';
 import { UnpaidNews } from '@/components/billing/unpaid-news';
+import { UnpaidOfOnePupil } from '@/components/billing/unpaid-of-one-pupil';
 import { EveryUnpaid, UnpaidRow } from '@/components/billing/unpaid-row';
 import { Reserved } from '@/components/ui/reserved';
 import { MOST_UNPAID, useUnpaid, type UnpaidInstalment } from '@/lib/api/fees';
@@ -12,14 +14,20 @@ import { useAuthStore } from '@/lib/auth/store';
 import type { News } from '@/lib/billing/unpaid-news';
 import { useRefreshControl } from '@/lib/use-refresh-control';
 
-/** What families owe and is late. The direction invoices it, collects it or reminds the parents. */
+/**
+ * What families owe and is late. The direction invoices it, collects it or reminds the parents.
+ * With `?student=…`, what one pupil owes, late or still to come: the form of an invoice leads there.
+ */
 export default function ManageUnpaidScreen() {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
-  const { data, isLoading, refetch } = useUnpaid(role);
+  const { student } = useLocalSearchParams<{ student?: string }>();
+  const { data, isLoading, refetch } = useUnpaid(role, student);
 
   if (role !== 'SCHOOL_ADMIN') return <Reserved text={t('unpaid.onlySchool')} />;
-  if (data) return <UnpaidList unpaid={data} refetch={refetch} />;
+  if (data) {
+    return <UnpaidList key={student} unpaid={data} isOfOnePupil={!!student} refetch={refetch} />;
+  }
   return (
     <View style={{ flex: 1, padding: 16, backgroundColor: colors.paper[50] }}>
       {isLoading ? (
@@ -35,10 +43,11 @@ const NOTHING: ReadonlySet<string> = new Set();
 
 interface UnpaidListProps {
   unpaid: UnpaidInstalment[];
+  isOfOnePupil: boolean;
   refetch: () => Promise<unknown>;
 }
 
-function UnpaidList({ unpaid, refetch }: UnpaidListProps) {
+function UnpaidList({ unpaid, isOfOnePupil, refetch }: UnpaidListProps) {
   const { t } = useTranslation();
   const refreshControl = useRefreshControl(refetch);
   const [ticked, setTicked] = useState(NOTHING);
@@ -71,26 +80,27 @@ function UnpaidList({ unpaid, refetch }: UnpaidListProps) {
         refreshControl={refreshControl}
         contentContainerStyle={{ padding: 16 }}
         ListHeaderComponent={
-          unpaid.length > 0 ? (
-            <>
+          <>
+            {isOfOnePupil ? <UnpaidOfOnePupil name={unpaid[0]?.studentName} /> : null}
+            {unpaid.length > 0 ? (
               <EveryUnpaid
                 instalments={unpaid}
                 isTicked={isAllTicked}
                 onToggle={() => tick(isAllTicked ? [] : unpaid.map((one) => one.installmentId))}
               />
-              {unpaid.length === MOST_UNPAID ? (
-                <Text style={{ fontSize: 13, color: colors.ink[700], marginBottom: 12 }}>
-                  {t('unpaid.tooMany', { shown: MOST_UNPAID })}
-                </Text>
-              ) : null}
-            </>
-          ) : null
+            ) : null}
+            {unpaid.length === MOST_UNPAID ? (
+              <Text style={{ fontSize: 13, color: colors.ink[700], marginBottom: 12 }}>
+                {t('unpaid.tooMany', { shown: MOST_UNPAID })}
+              </Text>
+            ) : null}
+          </>
         }
         ListEmptyComponent={
           <EmptyState
             icon="checkmark-done-outline"
-            title={t('unpaid.none')}
-            description={t('unpaid.noneText')}
+            title={t(isOfOnePupil ? 'unpaid.onePupil.none' : 'unpaid.none')}
+            description={t(isOfOnePupil ? 'unpaid.onePupil.noneText' : 'unpaid.noneText')}
           />
         }
       />

@@ -28,6 +28,8 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
   const { t } = useTranslation();
   const [asked, setAsked] = useState<'invoice' | 'remind' | null>(null);
   const toInvoice = chosen.filter(({ invoiceId }) => invoiceId === null);
+  // What is still to come is neither asked for nor invoiced by a reminder.
+  const late = chosen.filter(({ overdue }) => overdue);
   const toInvoiceTotal = toInvoice.reduce((sum, { amount }) => sum + amount, 0);
   const invoices = [...new Set(chosen.map(({ invoiceId }) => invoiceId))];
   const payable = invoices.length === 1 ? invoices[0] : null;
@@ -53,11 +55,13 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
         />
       ) : null}
       {payable ? <ReceiveButton invoiceId={payable} /> : null}
-      <Button
-        label={t('unpaid.remind')}
-        accessibilityLabel={t('unpaid.remind')}
-        onPress={() => setAsked('remind')}
-      />
+      {late.length > 0 ? (
+        <Button
+          label={t('unpaid.remind')}
+          accessibilityLabel={t('unpaid.remind')}
+          onPress={() => setAsked('remind')}
+        />
+      ) : null}
 
       {asked === 'invoice' ? (
         <ConfirmedAction
@@ -76,13 +80,13 @@ export function UnpaidActions({ chosen, onInvoiced, onReminded }: UnpaidActionsP
         <ConfirmedAction
           {...question}
           title={t('unpaid.remindQuestion', {
-            count: new Set(chosen.map(({ studentId }) => studentId)).size,
+            count: new Set(late.map(({ studentId }) => studentId)).size,
           })}
           message={t('unpaid.remindText')}
           // Short: half a phone is narrow, and the question says the rest.
           confirmLabel={t('unpaid.remindNow')}
           notDone={t('unpaid.notReminded')}
-          act={async () => onReminded(newsOfReminders(await remindParents(idsOf(chosen))))}
+          act={async () => onReminded(newsOfReminders(await remindParents(idsOf(late))))}
         />
       ) : null}
     </View>

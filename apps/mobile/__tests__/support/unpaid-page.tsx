@@ -29,7 +29,7 @@ export const instalment = (installmentId: string, studentName: string, rest: obj
 export const LINA = instalment('u1', 'Lina Ben Ali');
 export const ADAM = instalment('u2', 'Adam Trabelsi', { amount: 30, invoiceId: 'invoice-2' });
 
-const IN_ARABIC = {
+export const IN_ARABIC = {
   className: 'القسم الأول',
   feeName: 'الدراسة',
   label: 'القسط الثاني',

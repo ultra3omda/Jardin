@@ -3,6 +3,12 @@
   "notLoaded": "Impossible de charger les impayés.",
   "none": "Aucune échéance en retard",
   "noneText": "Toutes les échéances de frais dues à ce jour sont réglées. Les autres factures se suivent dans « Finances ».",
+  "onePupil": {
+    "owes": "Ce qui reste à payer pour {{name}}, en retard ou à venir.",
+    "none": "Aucune échéance à payer",
+    "noneText": "Les frais de cet enfant sont réglés. Les autres factures se suivent dans « Finances ».",
+    "showAll": "Tout afficher"
+  },
   "summary": "{{count}} échéance, {{amount}} à encaisser",
   "summary_plural": "{{count}} échéances, {{amount}} à encaisser",
   "invoice": "Facturer",

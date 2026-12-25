@@ -105,9 +105,14 @@ interface LinkProps {
   children: ReactElement<{ onPress?: () => void }>;
 }
 
-/** As on a phone, it gives its press to the element it holds (`asChild`). */
+/** As on a phone, it gives its press to the element it holds (`asChild`), after the one it has. */
 export const Link = ({ href, children }: LinkProps) =>
-  cloneElement(children, { onPress: () => router.push(href) });
+  cloneElement(children, {
+    onPress: () => {
+      children.props.onPress?.();
+      router.push(href);
+    },
+  });
 
 let onTabFocus: (() => void) | undefined;
 let page: ReactNode = null;

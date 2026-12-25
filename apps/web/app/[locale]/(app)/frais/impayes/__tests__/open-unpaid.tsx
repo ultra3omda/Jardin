@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes } from '@/lib/api/__tests__/fake-school-routes';
@@ -35,12 +36,13 @@ export const NOUR: UnpaidInstalment = {
 };
 
 type Routes = Parameters<typeof fakeSchoolRoutes>[0];
+type Address = ComponentProps<typeof UnpaidPage>['searchParams'];
 type Sent = ReturnType<typeof fakeSchoolRoutes>;
 export const INVOICE = '/api/billing/unpaid/invoice';
 export const REMIND = '/api/billing/unpaid/remind';
 
 /** Opens the page as the director of a school. Returns the requests it sends. */
-export function open(unpaid: () => UnpaidInstalment[], routes: Routes = {}) {
+export function open(unpaid: () => UnpaidInstalment[], routes: Routes = {}, address?: Address) {
   signIn('SCHOOL_ADMIN');
   const sent = fakeSchoolRoutes({
     'GET /api/billing/unpaid': unpaid,
@@ -54,8 +56,8 @@ export function open(unpaid: () => UnpaidInstalment[], routes: Routes = {}) {
     }),
     ...routes,
   });
-  renderScreen(<UnpaidPage />);
-  return { sent, user: userEvent.setup() };
+  const page = renderScreen(<UnpaidPage searchParams={address} />);
+  return { sent, user: userEvent.setup(), page };
 }
 
 export const rowOf = async (name: RegExp) => within(await screen.findByRole('row', { name }));
