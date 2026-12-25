@@ -56,7 +56,11 @@ describe('SchoolFilesService', () => {
     const { files, signedPutUrl } = setUp();
     const place = { tenantId: DEMO_SCHOOL, folder: `journal/${DEMO_SCHOOL}` };
 
-    for (const file of [PHOTO, { ...PHOTO, size: 10 * MEGABYTE + 1 }, { contentType: 'image/png' }]) {
+    for (const file of [
+      PHOTO,
+      { ...PHOTO, size: 10 * MEGABYTE + 1 },
+      { contentType: 'image/png' },
+    ]) {
       await expect(files.openPhotoUpload(place, file)).rejects.toEqual(
         refusedWith('DEMO_TAKES_NO_FILE', 403),
       );
