@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 
 import { IsCalendarDay } from '../../attendance/classroom/calendar-day';
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
 
 /** Far above any group: only protects the API from an absurd volume. */
 const MAX_CHILDREN_PER_GROUP = 500;
@@ -79,7 +80,7 @@ export class ListJournalResponseDto {
 
 const JOURNAL_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-export class JournalPhotoUploadDto {
+export class JournalPhotoUploadDto extends AnnouncedSizeDto {
   @ApiProperty({ enum: JOURNAL_PHOTO_MIMES })
   @IsString()
   @IsIn(JOURNAL_PHOTO_MIMES as unknown as string[])

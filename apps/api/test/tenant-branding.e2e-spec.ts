@@ -81,7 +81,7 @@ describe('Tenant branding (e2e)', () => {
     const res = await request(app.getHttpServer())
       .post('/api/admin/tenant/branding/upload-url')
       .set('Authorization', `Bearer ${token}`)
-      .send({ kind, contentType: 'image/png' })
+      .send({ kind, contentType: 'image/png', size: 184_320 })
       .expect(200);
     return res.body.finalUrl as string;
   }
@@ -300,7 +300,7 @@ describe('Tenant branding (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/tenant/branding/upload-url')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({ kind: 'logo', contentType: 'image/png' })
+        .send({ kind: 'logo', contentType: 'image/png', size: 184_320 })
         .expect(200);
       expect(res.body.uploadUrl).toMatch(/^https:\/\/upload\.test\/signed\/tenants\//);
       expect(res.body.finalUrl).toMatch(/^https:\/\/assets\.ecole-saas\.test\/tenants\//);
@@ -311,7 +311,7 @@ describe('Tenant branding (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/tenant/branding/upload-url')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({ kind: 'logo', contentType: 'application/pdf' })
+        .send({ kind: 'logo', contentType: 'application/pdf', size: 184_320 })
         .expect(400);
       expect(res.body.code).toBe('BRAND_CONTENT_TYPE_FORBIDDEN');
     });
@@ -320,7 +320,7 @@ describe('Tenant branding (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/admin/tenant/branding/upload-url')
         .set('Authorization', `Bearer ${adminA_token}`)
-        .send({ kind: 'banner', contentType: 'image/png' })
+        .send({ kind: 'banner', contentType: 'image/png', size: 184_320 })
         .expect(400);
     });
   });

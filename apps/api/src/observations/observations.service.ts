@@ -13,6 +13,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile, KindOfFile } from '../common/r2/announced-file';
 import {
   BulkObservationDto,
   BulkObservationResponseDto,
@@ -41,6 +42,11 @@ const MEDIA_TYPES: Record<string, { extension: string; kind: ObservationMediaKin
   'video/mp4': { extension: 'mp4', kind: ObservationMediaKind.VIDEO },
   'video/quicktime': { extension: 'mov', kind: ObservationMediaKind.VIDEO },
 };
+/** A film weighs more than a photo. */
+const WEIGHED_AS = {
+  [ObservationMediaKind.PHOTO]: 'photo',
+  [ObservationMediaKind.VIDEO]: 'film',
+} satisfies Record<ObservationMediaKind, KindOfFile>;
 
 /** What a phone that asks for no page gets. */
 const PLAIN_LIST_SIZE = 500;
@@ -162,19 +168,21 @@ export class ObservationsService {
   }
 
   async openMediaUpload(
-    contentType: string,
+    file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<MediaUploadUrlResponseDto> {
-    const type = MEDIA_TYPES[contentType];
+    const type = MEDIA_TYPES[file.contentType];
     if (!type) {
       throw new BadRequestException({
         code: 'MEDIA_CONTENT_TYPE_FORBIDDEN',
         message: 'Choisissez une photo (JPEG, PNG, WebP) ou un film (MP4, MOV).',
       });
     }
-    const folder = mediaFolderOf(schoolOf(user));
-    const slot = await this.files.openUpload(folder, contentType, type.extension);
-    return { ...slot, kind: type.kind };
+    const { extension, kind } = type;
+    const tenantId = schoolOf(user);
+    const place = { tenantId, folder: mediaFolderOf(tenantId) };
+    const slot = await this.files.openUpload(place, file, { extension, kind: WEIGHED_AS[kind] });
+    return { ...slot, kind };
   }
 
   /** What the caller may read, narrowed by what they ask for. */

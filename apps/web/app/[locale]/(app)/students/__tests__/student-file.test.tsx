@@ -232,6 +232,7 @@ describe('The photo of a pupil', () => {
     expect(upload?.body).toBe(lightPhoto);
     expect(sent.find((r) => r.path.endsWith('photo-upload-url'))?.body).toEqual({
       contentType: 'image/jpeg',
+      size: lightPhoto.size,
     });
   });
 
@@ -254,6 +255,47 @@ describe('The photo of a pupil', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/fichier/);
     expect(changesSent(sent)).toEqual([]);
+  });
+
+  it('says beside it that a demo school takes none, and the rest is saved without it', async () => {
+    const sent = school(aStudentFile({ photoUrl: PHOTO }), {
+      'POST /api/students/s1/photo-upload-url': () => refuseWith(403, 'DEMO_TAKES_NO_FILE'),
+    });
+    const user = await openForm();
+    await user.type(screen.getByLabelText(/Prénom/), 'e');
+    await user.upload(chooseFile(), fromPhone);
+    await save(user);
+
+    // The form is long: the field at fault comes into view, as the others do.
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent(/^Cette école de démonstration n'accepte pas de fichiers\./);
+    expect(chooseFile()).toHaveAccessibleDescription(refusal.textContent!);
+    expect(chooseFile()).toHaveFocus();
+
+    // Taking the new photo off brings back the one of the file, which stays.
+    await user.click(screen.getByRole('button', { name: 'Retirer la photo' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await save(user);
+
+    await waitFor(() => expect(changesSent(sent)).toEqual([{ firstName: 'Linae' }]));
+    expect(sent.some((r) => r.method === 'PUT')).toBe(false);
+  });
+
+  it('is forgotten, then removed, one press after the other', async () => {
+    const sent = school(aStudentFile({ photoUrl: PHOTO }));
+    const user = await openForm();
+    const shown = () => document.querySelector('form img')?.getAttribute('src');
+    const remove = () => user.click(screen.getByRole('button', { name: 'Retirer la photo' }));
+
+    await user.upload(chooseFile(), fromPhone);
+    await waitFor(() => expect(shown()).toBe('blob:preview'));
+    await remove();
+    expect(shown()).toBe(PHOTO);
+    await remove();
+    expect(shown()).toBeUndefined();
+    await save(user);
+
+    await waitFor(() => expect(changesSent(sent)).toEqual([{ photoUrl: null }]));
   });
 
   it('is refused at once when it is not an image', async () => {

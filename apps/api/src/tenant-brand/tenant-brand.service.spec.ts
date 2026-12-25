@@ -6,6 +6,7 @@ import { DEFAULT_BRAND } from '@ecole-saas/shared';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import { TenantBrandService } from './tenant-brand.service';
 import type { AuditTrailService } from '../common/audit/audit-trail.service';
+import type { DemoSchoolsService } from '../common/demo/demo-schools.service';
 import type { PrismaService } from '../common/prisma/prisma.service';
 import type { R2Service } from '../common/r2/r2.service';
 import type { TenantContextService } from '../common/tenant/tenant-context.service';
@@ -22,6 +23,8 @@ interface MockR2 {
 interface MockConfig {
   get: ReturnType<typeof vi.fn>;
 }
+
+const TWO_MEGABYTES = 2 * 1024 * 1024;
 
 describe('TenantBrandService', () => {
   let svc: TenantBrandService;
@@ -40,10 +43,15 @@ describe('TenantBrandService', () => {
     config = { get: vi.fn() };
     const tx = { ...prisma, $executeRaw: vi.fn() };
     const inTransaction = (work: (client: typeof tx) => unknown) => work(tx);
+    const realSchools = { isDemo: () => Promise.resolve(false) };
     // Who changed what is in test/tenant-branding.e2e-spec.ts.
     svc = new TenantBrandService(
       { ...prisma, $transaction: inTransaction } as unknown as PrismaService,
-      new SchoolFilesService(r2 as unknown as R2Service, config as unknown as ConfigService),
+      new SchoolFilesService(
+        r2 as unknown as R2Service,
+        config as unknown as ConfigService,
+        realSchools as unknown as DemoSchoolsService,
+      ),
       { record: vi.fn() } as unknown as AuditTrailService,
       { get: () => ({ userId: 'u1' }) } as unknown as TenantContextService,
     );
@@ -200,6 +208,7 @@ describe('TenantBrandService', () => {
       const result = await svc.createUploadUrl('t1', {
         kind: 'logo',
         contentType: 'image/png',
+        size: TWO_MEGABYTES,
       });
       expect(result.uploadUrl).toBe('https://upload.example/signed');
       expect(result.finalUrl).toMatch(
@@ -208,10 +217,19 @@ describe('TenantBrandService', () => {
       expect(result.finalUrl).toMatch(/\.png$/);
       expect(r2.signedPutUrl).toHaveBeenCalledWith(
         expect.stringMatching(/^tenants\/t1\/logo\//),
-        'image/png',
+        { contentType: 'image/png', size: TWO_MEGABYTES },
         300,
         'ecole-saas-tenant-assets',
       );
+    });
+
+    it.each(['logo', 'favicon'] as const)('refuses too heavy a %s', async (kind) => {
+      const heavier = { kind, contentType: 'image/png', size: TWO_MEGABYTES + 1 };
+
+      await expect(svc.createUploadUrl('t1', heavier)).rejects.toMatchObject({
+        response: { code: 'UPLOAD_TOO_LARGE', megabytes: 2 },
+      });
+      expect(r2.signedPutUrl).not.toHaveBeenCalled();
     });
 
     it('falls back to r2:// scheme when publicUrl undefined', async () => {
@@ -222,6 +240,7 @@ describe('TenantBrandService', () => {
       const result = await svc.createUploadUrl('t1', {
         kind: 'favicon',
         contentType: 'image/x-icon',
+        size: 4_096,
       });
       expect(result.finalUrl).toMatch(
         /^r2:\/\/ecole-saas-tenant-assets\/tenants\/t1\/favicon\//,

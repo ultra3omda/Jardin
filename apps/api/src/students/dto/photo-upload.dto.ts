@@ -1,12 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsString } from 'class-validator';
 
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
+
 /**
  * V2 — Photo upload DTOs.
  * Réutilise le pattern V1.6 tenant-brand : front demande une signed PUT URL,
  * upload direct R2, puis PATCH /students/:id { photoUrl: finalUrl }.
  */
-export class PhotoUploadUrlDto {
+export class PhotoUploadUrlDto extends AnnouncedSizeDto {
   @ApiProperty({ enum: ['image/jpeg', 'image/png', 'image/webp'] })
   @IsString()
   @IsIn(['image/jpeg', 'image/png', 'image/webp'])

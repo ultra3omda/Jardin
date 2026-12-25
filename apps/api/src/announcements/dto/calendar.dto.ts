@@ -3,6 +3,7 @@ import { CalendarEventType } from '@prisma/client';
 import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 import { IsSchoolYear, Trimmed } from '../../classes/dto/class-fields';
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
 import { IsCalendarDay } from '../../student-health/shared/request-fields';
 
 export class EventsQueryDto {
@@ -29,6 +30,6 @@ export class CreateEventDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) notes?: string;
 }
 
-export class AttachmentUrlDto {
+export class AttachmentUrlDto extends AnnouncedSizeDto {
   @ApiProperty() @IsString() contentType!: string;
 }

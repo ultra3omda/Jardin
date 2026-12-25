@@ -91,7 +91,7 @@ export class HomeworkController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: HomeworkAttachmentUploadDto,
   ): Promise<HomeworkAttachmentUploadResponseDto> {
-    return this.service.openAttachmentUpload(dto.contentType, user);
+    return this.service.openAttachmentUpload(dto, user);
   }
 
   @Get(':id')
