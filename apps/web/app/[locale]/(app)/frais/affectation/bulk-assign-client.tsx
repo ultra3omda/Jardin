@@ -6,15 +6,16 @@ import { useForm } from 'react-hook-form';
 import { useBulkAssignFees, useFeeTypes, FeesApiError, formatTnd } from '@/lib/api/fees';
 import { listClasses, type SchoolClass } from '@/lib/api/classes';
 import { useResource } from '@/lib/hooks/use-resource';
+import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
 import { useToast } from '@/lib/ui/use-toast';
 import { bulkAssignSchema, type BulkAssignValues } from '@/lib/validation/fees.schemas';
 
-const CURRENT_YEAR = `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
 const INPUT =
   'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
 
 export function BulkAssignClient() {
   const toast = useToast();
+  const currentYear = useCurrentSchoolYear();
   const feeTypesQuery = useFeeTypes();
   const classesQuery = useResource<{ items: SchoolClass[]; total: number }>(
     ['classes', 'fee-assign-options'],
@@ -32,7 +33,7 @@ export function BulkAssignClient() {
     resolver: zodResolver(bulkAssignSchema),
     defaultValues: {
       target: 'class',
-      schoolYear: CURRENT_YEAR,
+      schoolYear: currentYear,
       installments: 1,
     },
   });

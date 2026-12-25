@@ -11,6 +11,7 @@ import {
   type FeeCategory,
   type FeeRecurrence,
 } from '@/lib/api/fees';
+import { useCurrentSchoolYear } from '@/lib/school/use-current-school-year';
 import { useToast } from '@/lib/ui/use-toast';
 import {
   createFeeTypeSchema,
@@ -24,12 +25,12 @@ interface Props {
   onClose: () => void;
 }
 
-const CURRENT_YEAR = `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
 const INPUT =
   'h-10 w-full rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500';
 
 export function CreateFeeTypeModal({ open, onClose }: Props) {
   const toast = useToast();
+  const currentYear = useCurrentSchoolYear();
   const mutation = useCreateFeeType();
 
   const {
@@ -42,7 +43,7 @@ export function CreateFeeTypeModal({ open, onClose }: Props) {
     defaultValues: {
       category: 'STANDARD',
       recurrence: 'YEARLY',
-      schoolYear: CURRENT_YEAR,
+      schoolYear: currentYear,
       defaultAmount: 0,
     },
   });
