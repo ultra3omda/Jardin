@@ -40,6 +40,9 @@ const sentencesOf = (texts: Texts, prefix = ''): [path: string, text: string][] 
       : sentencesOf(value, `${prefix}${key}.`),
   );
 
+/** Numbers joined by a dash that nothing holds together: read among Arabic letters, they turn round. */
+const TURNED_ROUND = /(^|[^\u2068\d-])\d+(-\d+)+/;
+
 /** The texts that count, with the forms they have. */
 const counted = (texts: Texts): [path: string, forms: string][] =>
   Object.entries(formsOf(texts))
@@ -61,6 +64,10 @@ describe('the texts of the app', () => {
       /\bde \{\{(name|names|title|class)\}\}/.test(text),
     );
     expect(wrong).toEqual([]);
+  });
+
+  it('show in Arabic a date as it has to be typed: 2026-10-15, and not 15-10-2026', () => {
+    expect(sentencesOf(ar).filter(([, text]) => TURNED_ROUND.test(text))).toEqual([]);
   });
 
   it.each([

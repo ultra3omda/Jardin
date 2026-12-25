@@ -42,6 +42,12 @@ describe('the sentences of the refusals', () => {
     expect(all.filter(([, sentence]) => /[{}<>]|\s$|^\s|^$/.test(sentence))).toEqual([]);
     expect(all.filter(([, sentence]) => !/[.؟?]$/.test(sentence))).toEqual([]);
   });
+
+  it('show in Arabic a year as it has to be typed: 2026-2027, and not 2027-2026', () => {
+    const turnedRound = /(^|[^\u2068\d-])\d+(-\d+)+/;
+
+    expect(Object.entries(ar).filter(([, sentence]) => turnedRound.test(sentence))).toEqual([]);
+  });
 });
 
 describe('the sentences of a nursery', () => {

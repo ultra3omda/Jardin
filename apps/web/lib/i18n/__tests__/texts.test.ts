@@ -56,6 +56,9 @@ const formsOf = (text: string) =>
     ? [...text.matchAll(/\b(zero|one|two|few|many|other) \{/g)].map(([, form]) => form).join()
     : 'none';
 
+/** Numbers joined by a dash that nothing holds together: read among Arabic letters, they turn round. */
+const TURNED_ROUND = /(^|[^\u2068\d-])\d+(-\d+)+/;
+
 /** More than one word: a single one may be the same in two languages, as « menu » is. */
 const isSentence = (text: string) =>
   text
@@ -68,6 +71,10 @@ const describeTexts = (texts: object, read: (text: string) => unknown) =>
   Object.fromEntries(sayingsOf(texts).map(([path, text]) => [path, read(text)]));
 
 describe('the texts of the site', () => {
+  it('show in Arabic a year as it has to be typed: 2026-2027, and not 2027-2026', () => {
+    expect(textsOf(ar).filter(([, text]) => TURNED_ROUND.test(text))).toEqual([]);
+  });
+
   it.each(TRANSLATIONS)('are all there in %s, with the variables and tags of French', (locale) => {
     const parts = (text: string) => [...variablesOf(text).map(inEveryLanguage), ...tagsOf(text)];
     expect(describeTexts(MESSAGES[locale], parts)).toEqual(describeTexts(fr, parts));

@@ -4,6 +4,9 @@ jest.mock('expo-router', () => jest.requireActual('@/lib/test-utils/expo-router-
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
+import { I18nManager, StyleSheet, type ViewStyle } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
+
 import { colors } from '@klasso/ui-mobile';
 
 import GradeEntryScreen from '@/app/(app)/pedagogy/evaluations/[id]';
@@ -345,7 +348,26 @@ describe('a mark that is cleared', () => {
   });
 });
 
+/** How the box of a mark and what it is out of are placed: « 12 », then « /20 ». */
+function placedAs(field: ReactTestInstance): ViewStyle['flexDirection'] {
+  let holder = field.parent;
+  while (holder && typeof holder.type !== 'string') holder = holder.parent;
+  return StyleSheet.flatten(holder?.props.style as ViewStyle).flexDirection;
+}
+
 describe('the sheet', () => {
+  it.each([
+    ['from left to right', false, 'row'],
+    ['from right to left', true, 'row-reverse'],
+  ])('reads « 12/20 » when the screens run %s', async (_, isRTL, expected) => {
+    installSheet();
+    const layout = jest.replaceProperty(I18nManager, 'isRTL', isRTL);
+    const screen = await openSheet();
+    layout.restore();
+
+    expect(placedAs(screen.field('Note de Lina Ben Ali'))).toBe(expected);
+  });
+
   it('says in colours that can be read what is saved, what is not, and why', async () => {
     let isRefused = true;
     installSheet({
