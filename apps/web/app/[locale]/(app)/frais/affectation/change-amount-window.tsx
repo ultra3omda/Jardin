@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
-import { NotSaved } from '@/components/crud/not-saved';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -60,7 +60,7 @@ export function ChangeAmountWindow({ assignment, onClose }: Props) {
           )}
         />
         <Schedule assignment={assignment} />
-        <NotSaved what={t('change.notDone')} error={failure} />
+        <WriteFailed what={t('change.notDone')} maybe={t('change.maybeDone')} error={failure} />
         <ModalActions>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
             {tCommon('cancel')}

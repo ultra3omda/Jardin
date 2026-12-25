@@ -101,7 +101,8 @@
     "cancelFirst": "{count, plural, one {{invoiced} is already invoiced. To go down to {lowest}, first cancel the unpaid invoice (<invoices></invoices>).} other {{invoiced} is already invoiced. To go down to {lowest}, first cancel the unpaid invoices (<invoices></invoices>).}}",
     "advanceOff": "An advance of {amount} was taken off, but no instalment asks for it. If it was paid, type the total amount without it, {without}. Otherwise, save: it is added to the instalments.",
     "done": "Amount changed.",
-    "notDone": "The amount has not been changed."
+    "notDone": "The amount has not been changed.",
+    "maybeDone": "We do not know whether the amount was changed. Look at the list before trying again."
   },
   "takeBack": {
     "action": "Remove the fee",
@@ -126,7 +127,8 @@
     "seeLate": "See the overdue instalments",
     "seeUpcoming": "See the instalments to come",
     "result": "Result",
-    "notDone": "The fee has not been removed."
+    "notDone": "The fee has not been removed.",
+    "maybeDone": "We do not know whether the fee was removed. Look at the list before trying again."
   },
   "give": {
     "action": "Assign a fee",

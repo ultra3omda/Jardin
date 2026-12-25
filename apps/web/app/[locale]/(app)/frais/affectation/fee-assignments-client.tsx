@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { EVERY_FEE, FeeFilters, type FeeFilter } from '../_components/fee-filters';
 import { FeePage } from '../_components/fee-page';
 import { FeeAssignmentRows } from './fee-assignment-rows';
+import { FeeWindow, type Correction } from './fee-window';
 import { LeftToInvoice, type TakenBackFrom } from './left-to-invoice';
 
 const ASSIGN_A_FEE = '/frais/affectation/new';
@@ -64,12 +65,19 @@ function Assignments() {
     narrow(IN_FORCE);
   };
   const isNarrowed = list.search !== '' || Object.values(filter).some(Boolean);
+  const [asked, setAsked] = useState<Correction | null>(null);
   const { left, tellTakenBack, close } = useTakenBack();
   return (
     <div className="space-y-4">
       <Controls list={list} filter={filter} onChange={narrow} />
       {left && <LeftToInvoice outcome={left} onClose={close} />}
-      <Shown list={list} onTakenBack={tellTakenBack} onShowAll={isNarrowed ? showAll : undefined} />
+      <Shown list={list} onAct={setAsked} onShowAll={isNarrowed ? showAll : undefined} />
+      <FeeWindow
+        asked={asked}
+        assignments={list.items}
+        onAsk={setAsked}
+        onTakenBack={tellTakenBack}
+      />
     </div>
   );
 }
@@ -122,12 +130,12 @@ function Controls({ list, filter, onChange }: ControlsProps) {
 
 interface ShownProps {
   list: PagedList<FeeAssignment>;
-  onTakenBack: (outcome: TakenBackFrom) => void;
+  onAct: (asked: Correction) => void;
   /** Left out when nothing is hidden. */
   onShowAll?: () => void;
 }
 
-function Shown({ list, onTakenBack, onShowAll }: ShownProps) {
+function Shown({ list, onAct, onShowAll }: ShownProps) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   if (list.isLoading) return <TableSkeleton rows={6} cols={6} />;
@@ -148,7 +156,7 @@ function Shown({ list, onTakenBack, onShowAll }: ShownProps) {
   return (
     <div className="space-y-4">
       <div aria-busy={list.isStale} className={cn(list.isStale && 'opacity-60')}>
-        <FeeAssignmentRows assignments={list.items} onTakenBack={onTakenBack} />
+        <FeeAssignmentRows assignments={list.items} onAct={onAct} />
       </div>
       <ListPagination {...list} counted={t('owed.count', { count: list.total })} />
     </div>

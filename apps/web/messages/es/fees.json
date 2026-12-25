@@ -101,7 +101,8 @@
     "cancelFirst": "{count, plural, one {Ya se han facturado {invoiced}. Para bajar hasta {lowest}, anula primero la factura sin pagar (<invoices></invoices>).} other {Ya se han facturado {invoiced}. Para bajar hasta {lowest}, anula primero las facturas sin pagar (<invoices></invoices>).}}",
     "advanceOff": "Se descontó un anticipo de {amount}, pero ningún plazo lo reclama. Si se pagó, escribe el importe total sin él: {without}. Si no, guarda: se añade a los plazos.",
     "done": "Importe modificado.",
-    "notDone": "El importe no se ha modificado."
+    "notDone": "El importe no se ha modificado.",
+    "maybeDone": "No sabemos si el importe se ha modificado. Mira la lista antes de volver a intentarlo."
   },
   "takeBack": {
     "action": "Quitar la cuota",
@@ -126,7 +127,8 @@
     "seeLate": "Ver los plazos vencidos",
     "seeUpcoming": "Ver los plazos por vencer",
     "result": "Resultado",
-    "notDone": "No se ha quitado la cuota."
+    "notDone": "No se ha quitado la cuota.",
+    "maybeDone": "No sabemos si la cuota se ha quitado. Mira la lista antes de volver a intentarlo."
   },
   "give": {
     "action": "Asignar una cuota",

@@ -2,8 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import { NotSaved } from '@/components/crud/not-saved';
 import { useSendOnce } from '@/components/crud/use-send-once';
+import { WriteFailed } from '@/components/crud/write-failed';
 import { Button } from '@/components/ui/button';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
@@ -20,7 +20,7 @@ interface Props {
   assignment: FeeAssignment;
   /** What may be left to do once something was paid. */
   onChangeInstead: () => void;
-  /** Says what became of its invoices, and closes this window: its line may be gone by then. */
+  /** Says what became of its invoices, and closes this window. */
   onTakenBack: (outcome: FeeTakenBack) => void;
   onClose: () => void;
 }
@@ -59,7 +59,9 @@ export function TakeBackDialog({ assignment, onChangeInstead, onTakenBack, onClo
       {isUnread && (
         <ErrorRetry message={errorMessage(reading.error)} onRetry={() => void reading.refetch()} />
       )}
-      {isAsked && <NotSaved what={t('takeBack.notDone')} error={error} />}
+      {isAsked && (
+        <WriteFailed what={t('takeBack.notDone')} maybe={t('takeBack.maybeDone')} error={error} />
+      )}
       <ModalActions>
         <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>
           {tCommon(wayOut ? 'close' : 'back')}

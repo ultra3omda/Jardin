@@ -101,7 +101,8 @@
     "cancelFirst": "{count, plural, one {{invoiced} sont déjà facturés. Pour descendre jusqu'à {lowest}, annulez d'abord la facture non payée (<invoices></invoices>).} other {{invoiced} sont déjà facturés. Pour descendre jusqu'à {lowest}, annulez d'abord les factures non payées (<invoices></invoices>).}}",
     "advanceOff": "Une avance de {amount} a été déduite, mais aucune échéance ne la demande. Si elle a été payée, écrivez le montant total sans elle, soit {without}. Sinon, enregistrez : elle s'ajoute aux échéances.",
     "done": "Montant modifié.",
-    "notDone": "Le montant n'est pas modifié."
+    "notDone": "Le montant n'est pas modifié.",
+    "maybeDone": "Nous ne savons pas si le montant est modifié. Regardez la liste avant de recommencer."
   },
   "takeBack": {
     "action": "Retirer le frais",
@@ -126,7 +127,8 @@
     "seeLate": "Voir les échéances en retard",
     "seeUpcoming": "Voir les échéances à venir",
     "result": "Résultat",
-    "notDone": "Le frais n'est pas retiré."
+    "notDone": "Le frais n'est pas retiré.",
+    "maybeDone": "Nous ne savons pas si le frais est retiré. Regardez la liste avant de recommencer."
   },
   "give": {
     "action": "Affecter un frais",
