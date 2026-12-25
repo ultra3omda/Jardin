@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { uploadJournalPhoto } from '@/lib/api/journal';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 
 export interface JournalPhotoFieldProps {
   /** Address of the photo, empty when there is none. */
@@ -73,7 +74,7 @@ export function JournalPhotoField({ value, onChange, onSending }: JournalPhotoFi
         </p>
       )}
       {error !== null && (
-        <p role="alert" className="text-xs text-destructive">
+        <p ref={bringIntoView} role="alert" className="text-xs text-destructive">
           {errorMessage(error)}
         </p>
       )}

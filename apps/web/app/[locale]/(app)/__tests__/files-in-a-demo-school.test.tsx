@@ -92,11 +92,14 @@ const pick = async (label: RegExp, value: string) =>
   userEvent.selectOptions(await form().findByLabelText(label), value);
 
 async function tryFile(label: string | RegExp, file: File) {
+  const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
   await userEvent.upload(await form().findByLabelText(label), file);
   await waitFor(() => {
     const alerts = form().getAllByRole('alert');
     expect(alerts.map((alert) => alert.textContent).join(' ')).toContain(REFUSAL);
   });
+  // It comes under the button just pressed, often the last line above the bar of the window.
+  expect(shown.mock.contexts.at(-1)).toHaveTextContent(REFUSAL);
 }
 
 async function choosePupil() {

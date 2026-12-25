@@ -104,13 +104,15 @@ describe('Registering a school that has signed', () => {
       'POST /api/commercial/contracts/upload-url': () =>
         refuseWith(413, 'UPLOAD_TOO_LARGE', { megabytes: 20 }),
     });
+    const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
     await user.upload(screen.getByLabelText('Choisir le fichier'), contractFile());
     type('Date de signature', '2026-11-03');
     type('Début', '2027-01-01');
     await user.click(submit());
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ce fichier dépasse 20 Mo. Choisissez-en un plus léger.',
-    );
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent('Ce fichier dépasse 20 Mo. Choisissez-en un plus léger.');
+    // Pressed from the bar, which stays in sight: the end of the form may not be.
+    expect(shown.mock.contexts).toEqual([refusal]);
     expect(screen.getByLabelText(NAME)).toHaveValue('Les Jasmins');
 
     await user.click(screen.getByRole('button', { name: 'Retirer' }));

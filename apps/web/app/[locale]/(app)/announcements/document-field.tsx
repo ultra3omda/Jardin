@@ -7,6 +7,7 @@ import { FilePick } from '@/components/crud/file-pick';
 import { FormField } from '@/components/crud/form-page';
 import type { useCircularAttachmentUploadUrl } from '@/lib/api/calendar';
 import { useErrorMessage } from '@/lib/api/use-error-message';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 import type { AnnouncementValues } from '@/lib/validation/announcements.schemas';
 
 interface Props {
@@ -31,7 +32,13 @@ export function DocumentField({ form, upload }: Props): JSX.Element {
     <FormField
       label={t('document')}
       required
-      error={upload.error ? errorText(upload.error) : form.formState.errors.attachmentUrl?.message}
+      error={
+        upload.error ? (
+          <span ref={bringIntoView}>{errorText(upload.error)}</span>
+        ) : (
+          form.formState.errors.attachmentUrl?.message
+        )
+      }
     >
       <div className="flex flex-wrap items-center gap-3">
         {documentUrl && (
