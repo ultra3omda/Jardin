@@ -130,6 +130,8 @@ const VALUES: Record<string, Value> = {
   periodEnd: '11:00',
   periodStart: '10:00',
   schoolYear: '2025-2026',
+  // Its rules let it out, so that the refusal can say what to do: every upload needs it.
+  size: () => 184_320,
   startDate: '2025-10-20',
   startsAt: '2099-01-01T09:00:00.000Z',
   to: '2025-10-22',
