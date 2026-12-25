@@ -72,6 +72,7 @@ export const SCREENS: Record<string, Screen> = {
   'parent/homework': { roles: FAMILIES, schools: HAS_PUPILS_MARKED },
   'parent/observations': { roles: FAMILIES },
   'parent/canteen': { roles: FAMILIES },
+  'parent/transport': { roles: FAMILIES },
   'parent/activities': { roles: FAMILIES },
   'parent/appointments': { roles: FAMILIES },
   'parent/calendar': { roles: ROLES },

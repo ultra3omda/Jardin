@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
+import { ClassSelect } from '@/components/attendance/class-select';
 import { AllergyWatch } from '@/components/canteen/allergy-watch';
 import { DayMenu } from '@/components/canteen/day-menu';
 import { MealsTable, type MealRow } from '@/components/canteen/meals-table';
@@ -17,11 +18,10 @@ import {
   type Meal,
   type ReserveClassResult,
 } from '@/lib/api/canteen-reservation';
-import { listClasses } from '@/lib/api/classes';
+import { useClassChoices } from '@/lib/api/classroom';
 import { useSchoolClock } from '@/lib/api/school-clock';
 import { useStudentDirectory } from '@/lib/api/student-directory';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { useResource } from '@/lib/hooks/use-resource';
 import type { TextsOf } from '@/lib/i18n/texts-of';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
@@ -69,7 +69,7 @@ export function ReservationsClient() {
   const tField = useSchoolTexts('fields');
   const tClasses = useSchoolTexts('classes');
   const { today } = useSchoolClock();
-  const classes = useResource(['canteen', 'classes'], listClasses);
+  const { groups } = useClassChoices();
 
   const [classId, setClassId] = useState('');
   const [date, setDate] = useState(today);
@@ -82,19 +82,14 @@ export function ReservationsClient() {
           <label htmlFor="res-class" className={FIELD_LABEL}>
             {tField('class')}
           </label>
-          <select
+          <ClassSelect
             id="res-class"
+            groups={groups}
+            noClass={tClasses('all')}
             value={classId}
-            onChange={(e) => setClassId(e.target.value)}
+            onChange={setClassId}
             className={SELECT}
-          >
-            <option value="">{tClasses('all')}</option>
-            {classes.data?.items.map((schoolClass) => (
-              <option key={schoolClass.id} value={schoolClass.id}>
-                {schoolClass.name}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <div>
           <label htmlFor="res-date" className={FIELD_LABEL}>

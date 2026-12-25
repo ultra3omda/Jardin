@@ -61,6 +61,12 @@ const CANTEEN: FamilyShortcut = {
   icon: 'restaurant-outline',
   color: colors.teal[600],
 };
+const TRANSPORT: FamilyShortcut = {
+  route: '/(app)/parent/transport',
+  label: 'transport.title',
+  icon: 'bus-outline',
+  color: colors.gold[600],
+};
 const ACTIVITIES: FamilyShortcut = {
   route: '/(app)/parent/activities',
   label: 'activities.title',
@@ -109,6 +115,7 @@ const TO_A_PUPIL = [
   OBSERVATIONS,
   ACTIVITIES,
   CANTEEN,
+  TRANSPORT,
   HEALTH,
   APPOINTMENTS,
   CALENDAR,
@@ -123,6 +130,7 @@ const TO_A_NURSERY_CHILD = [
   MESSAGES,
   ATTENDANCE,
   OBSERVATIONS,
+  TRANSPORT,
   HEALTH,
   SCHEDULE,
   APPOINTMENTS,

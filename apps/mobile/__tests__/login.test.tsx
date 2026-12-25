@@ -61,7 +61,7 @@ describe('a login that fails', () => {
       () => json(403, { code: 'EMAIL_NOT_VERIFIED' }),
       'Ouvrez le lien de confirmation',
     ],
-    ['too many requests', () => json(429, {}), 'Patientez une minute'],
+    ['too many requests', () => json(429, {}), 'Patientez un moment'],
     ['no network', networkDown, 'Vérifiez votre connexion internet'],
     ['a server that is restarting', () => json(502, {}), 'momentanément indisponible'],
   ])('says what to do about %s', async (_, answer, advice) => {

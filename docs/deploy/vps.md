@@ -121,7 +121,8 @@ Pour chaque environnement, copier `deploy/env/stack.env.example` et `app.env.exa
 
 - générer **sur le serveur** le mot de passe PostgreSQL (`openssl rand -hex 32`) et les deux secrets
   JWT (`openssl rand -hex 48`) ; reporter ce mot de passe dans `DATABASE_URL`, dans le même `stack.env` ;
-- recopier à la main les clés des services externes (R2, Resend, Sentry) ;
+- recopier à la main les clés des services externes (R2, Resend, Sentry) ; le stockage R2 demande aussi
+  des réglages chez Cloudflare : [`file-storage.md`](../operations/file-storage.md) ;
 - renseigner `EMAIL_FROM` avec une adresse d'un domaine vérifié dans Resend : sans elle, l'API écrit
   depuis l'adresse d'essai de Resend, qui ne distribue qu'au titulaire du compte ;
 - garder `TRUST_PROXY=uniquelocal` : l'API n'est joignable qu'à travers Caddy, et sans ce réglage
@@ -161,7 +162,8 @@ le serveur ne peut pas les récupérer.
 ### 7. Unités systemd
 
 Démarrage après un redémarrage du serveur, sauvegarde quotidienne, essai mensuel de restauration,
-remise à neuf des écoles de démonstration chaque nuit, surveillance toutes les cinq minutes :
+remise à neuf des écoles de démonstration et retrait des anciennes sessions chaque nuit, surveillance
+toutes les cinq minutes :
 
 ```bash
 sudo install -m 644 deploy/systemd/* /etc/systemd/system/
@@ -169,6 +171,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable klasso-stack@prod.service klasso-stack@preprod.service
 sudo systemctl enable --now klasso-backup@prod.timer klasso-restore-check@prod.timer klasso-watch.timer
 sudo systemctl enable --now klasso-demo-reset@prod.timer klasso-demo-reset@preprod.timer
+sudo systemctl enable --now klasso-purge@prod.timer klasso-purge@preprod.timer
 systemctl list-timers 'klasso-*'
 sudo systemctl start klasso-watch.service && journalctl -u klasso-watch.service -n 5
 ```
@@ -288,6 +291,31 @@ sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> reset-demo-tenants < 
 ```
 
 Ce que montrent ces écoles : [`docs/demo-scenarios.md`](../demo-scenarios.md).
+
+### Retirer les anciennes sessions
+
+La minuterie `klasso-purge@<env>.timer` retire chaque nuit à 4 h 30, heure de Tunis, ce qui ne sert plus à
+personne, dans toutes les écoles :
+
+| Ce qui est retiré                                                                               | Quand                        |
+| ----------------------------------------------------------------------------------------------- | ---------------------------- |
+| Jetons de session, utilisés ou non                                                              | 30 jours après leur échéance |
+| Liens envoyés par e-mail pour confirmer une adresse ou choisir un mot de passe                  | 30 jours après leur échéance |
+| Renouvellements de session écrits dans le journal (`auth.refresh`, `auth.refresh.grace_window`) | au bout de 90 jours          |
+
+Rien d'autre ne sort du journal : les connexions, réussies ou refusées (`auth.login.*`), y restent avec
+l'adresse IP et le navigateur. Les invitations restent aussi.
+
+Les durées sont dans le code (`apps/api/src/auth/retention/how-long.ts`), et la tâche n'accepte aucun
+paramètre. Elle se lance aussi à tout moment ; la relancer ne change rien :
+
+```bash
+sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> purge-old-sessions < /dev/null
+journalctl -u klasso-purge@prod.service -n 20     # résultat de la dernière nuit
+```
+
+Le résultat ne contient que des nombres. Les sauvegardes déjà faites gardent ces lignes jusqu'à leur
+propre fin.
 
 ### Rattacher les élèves à leur classe et à leurs parents
 

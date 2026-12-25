@@ -1,6 +1,7 @@
 /**
- * A pupil who is archived no longer takes a place on the bus nor a meal, although
- * nothing is deleted: brought back, they find both again.
+ * A pupil who is archived no longer takes a place on the bus nor a meal, and their
+ * parent no longer reads their file, although nothing is deleted: brought back,
+ * they find everything again.
  *
  * Requires the same env as the other e2e specs (DATABASE_URL, JWT_*_SECRET, migrations).
  */
@@ -71,5 +72,40 @@ describe('Archiving a pupil (e2e)', () => {
     await direction.post(`/students/${child.id}/restore`, {}).expect(200);
 
     expect(await counted()).toEqual(before);
+  });
+
+  it('closes their absences and their journal to their parent, and opens them again', async () => {
+    const { direction, parent, child, classId } = school;
+    const today = new Date().toISOString().slice(0, 10);
+    await direction
+      .post('/attendance/bulk', {
+        classId,
+        date: today,
+        entries: [{ studentId: child.id, status: 'ABSENT' }],
+      })
+      .expect(201);
+    const { body: day } = await direction
+      .post('/journal', { studentId: child.id, date: today, mood: 'HAPPY' })
+      .expect(201);
+    const read = async () => {
+      const [absences, journal, one] = await Promise.all([
+        parent.get('/attendance/my-children').expect(200),
+        parent.get('/journal').expect(200),
+        parent.get(`/journal/${day.id}`),
+      ]);
+      return {
+        absences: absences.body.items.length,
+        days: journal.body.items.length,
+        dayOpened: one.status,
+      };
+    };
+    const before = { absences: 1, days: 1, dayOpened: 200 };
+    expect(await read()).toEqual(before);
+
+    await direction.delete(`/students/${child.id}`).expect(204);
+    expect(await read()).toEqual({ absences: 0, days: 0, dayOpened: 403 });
+
+    await direction.post(`/students/${child.id}/restore`, {}).expect(200);
+    expect(await read()).toEqual(before);
   });
 });

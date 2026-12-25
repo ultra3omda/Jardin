@@ -34,13 +34,18 @@ l'adresse va dans `BACKUP_HEARTBEAT_URL`. Il alerte aussi quand la sauvegarde n'
 
 ## 3. Erreurs : Sentry
 
-| Application | Réglage                                                                               |
-| ----------- | ------------------------------------------------------------------------------------- |
-| API         | `SENTRY_DSN_API` dans `/mnt/klasso/<env>/app.env`                                     |
-| Web         | variable GitHub Actions `NEXT_PUBLIC_SENTRY_DSN_WEB`, lue à la compilation de l'image |
+| Application | Réglage                                                                                |
+| ----------- | -------------------------------------------------------------------------------------- |
+| API         | `SENTRY_DSN_API` dans `/mnt/klasso/<env>/app.env`                                      |
+| Web         | variable GitHub Actions `NEXT_PUBLIC_SENTRY_DSN_WEB`, lue à la compilation de l'image  |
+| Téléphone   | aucun : une page qui casse le dit à l'API (`POST /api/crash-reports`), qui le transmet |
 
 Chaque erreur porte son environnement (`prod` ou `preprod`) et, côté serveur, le commit déployé. Aucune
 donnée personnelle n'est envoyée (`sendDefaultPii: false`).
+
+Les rapports du téléphone portent l'étiquette `app: mobile`, la page, le système et la version de
+l'application. Sans Sentry, il en reste une ligne dans le journal de l'API (`phone app: …`). Une panne
+du système lui-même, qui ferme l'application, n'y figure pas : les stores la montrent.
 
 ## 4. Journaux
 

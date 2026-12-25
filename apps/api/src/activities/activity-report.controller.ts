@@ -56,6 +56,6 @@ export class ActivityReportController {
     @Param('id') id: string,
     @Body() dto: ReportPhotoUrlDto,
   ) {
-    return this.service.photoUploadUrl(id, dto.contentType, u);
+    return this.service.photoUploadUrl(id, dto, u);
   }
 }

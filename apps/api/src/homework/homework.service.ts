@@ -10,6 +10,7 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import type {
   CreateHomeworkDto,
   HomeworkAttachmentUploadResponseDto,
@@ -146,18 +147,19 @@ export class HomeworkService {
   }
 
   openAttachmentUpload(
-    contentType: string,
+    file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<HomeworkAttachmentUploadResponseDto> {
-    const folder = attachmentsOf(schoolOf(user));
-    const extension = ATTACHMENT_EXTENSIONS[contentType];
+    const tenantId = schoolOf(user);
+    const extension = ATTACHMENT_EXTENSIONS[file.contentType];
     if (!extension) {
       throw new BadRequestException({
         code: 'ATTACHMENT_CONTENT_TYPE_FORBIDDEN',
         message: 'Choisissez un fichier PDF, ou une photo au format JPEG, PNG ou WebP.',
       });
     }
-    return this.files.openUpload(folder, contentType, extension);
+    const place = { tenantId, folder: attachmentsOf(tenantId) };
+    return this.files.openUpload(place, file, { extension, kind: 'document' });
   }
 
   /** The class can be corrected as long as nobody has handed anything in. */

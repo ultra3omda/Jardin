@@ -160,15 +160,16 @@ describe('The schools of an agent', () => {
       'https://storage.test/signed',
     );
 
+    const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
     await user.upload(inDialog().getByLabelText('Choisir le fichier'), contractFile('avenant.pdf'));
     for (const label of ['Date de signature', 'Début']) {
       fireEvent.change(inDialog().getByLabelText(label), { target: { value: '2026-11-03' } });
     }
     await user.click(inDialog().getByRole('button', { name: 'Enregistrer le contrat' }));
 
-    expect(await inDialog().findByRole('alert')).toHaveTextContent(
-      "L'envoi de fichiers n'est pas disponible pour le moment.",
-    );
+    const refusal = await inDialog().findByRole('alert');
+    expect(refusal).toHaveTextContent("L'envoi de fichiers n'est pas disponible pour le moment.");
+    expect(shown.mock.contexts).toEqual([refusal]);
     expect(screen.getByRole('dialog')).toHaveTextContent('avenant.pdf');
   });
 });

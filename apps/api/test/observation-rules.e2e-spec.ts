@@ -241,7 +241,7 @@ describe('Observations of a school (e2e)', () => {
       );
       const [jad, kenza] = [await childWithParent('Jad'), await childWithParent('Kenza')];
       const slot = await as(teacherToken, harness.http.post('/api/observations/media-upload-url'))
-        .send({ contentType: 'image/jpeg' })
+        .send({ contentType: 'image/jpeg', size: 184_320 })
         .expect(201);
       const media = [{ kind: slot.body.kind, url: slot.body.finalUrl }];
 

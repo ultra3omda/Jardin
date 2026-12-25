@@ -42,6 +42,12 @@ describe('requests of the web client', () => {
     expect(filesWith(directCall, new Set([...DOORS, ...NOT_MOVED_YET]))).toEqual([]);
   });
 
+  it('announce every file they send to the storage', () => {
+    const sentUnannounced = /uploadToStorage\s*\(/;
+
+    expect(filesWith(sentUnannounced, new Set(['lib/api/http.ts']))).toEqual([]);
+  });
+
   it('reject with one single error class', () => {
     expect(filesWith(/class \w*ApiError\b/, new Set(['lib/api/api-error.ts']))).toEqual([]);
   });

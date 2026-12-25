@@ -118,6 +118,8 @@ export interface CreateTransportAssignmentInput {
   studentId: string;
   routeId: string;
   direction?: TransportDirection;
+  /** Where the pupil gets on, when it is known. */
+  stopId?: string;
 }
 
 export function createTransportAssignment(
@@ -142,9 +144,9 @@ async function unlessAlreadyDone(request: Promise<unknown>, codeWhenDone: string
   }
 }
 
-/** Puts a pupil on a line, both ways. */
-export function seatStudent(studentId: string, routeId: string): Promise<void> {
-  const request = createTransportAssignment({ studentId, routeId, direction: 'BOTH' });
+/** Puts a pupil on a line, both ways, at a stop if one is given. */
+export function seatStudent(studentId: string, routeId: string, stopId?: string): Promise<void> {
+  const request = createTransportAssignment({ studentId, routeId, direction: 'BOTH', stopId });
   return unlessAlreadyDone(request, 'ASSIGNMENT_ALREADY_EXISTS');
 }
 

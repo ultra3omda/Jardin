@@ -13,6 +13,7 @@ import { normalizeEmail } from '../../users/accounts/new-account';
 import type { LoginDto } from '../dto/login.dto';
 import { openAccountsWhere } from '../utils/open-accounts.utils';
 import type { RequestMeta } from '../utils/request-meta.utils';
+import { isOutdatedGivenPassword } from './given-password';
 import { LoginAttemptsService, type LoginTarget } from './login-attempts.service';
 
 const DEFAULT_BCRYPT_ROUNDS = 12;
@@ -55,7 +56,15 @@ export class CredentialsService {
     const stillOpen = await this.findOpen(target, meta);
 
     const matches = right.filter((account) => stillOpen.includes(account));
-    if (matches.length > 0) return this.pickOne(matches);
+    const usable = matches.filter((account) => !isOutdatedGivenPassword(account, dto.password));
+    if (usable.length > 0) return this.pickOne(usable);
+    if (matches.length > 0) {
+      throw new ForbiddenException({
+        code: 'GIVEN_PASSWORD_EXPIRED',
+        message:
+          "Ce mot de passe provisoire n'est plus accepté. Choisissez le vôtre avec « Mot de passe oublié ? ».",
+      });
+    }
 
     await this.attempts.recordFailure(target, meta);
     throw new UnauthorizedException('Invalid credentials');

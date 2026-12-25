@@ -50,6 +50,8 @@ export interface SchoolClass {
   updatedAt: string;
   /** Current pupils of the class. Left out of the file of a single class. */
   studentCount?: number;
+  /** Lessons whose teacher has a closed account: told to the direction, in the list only. */
+  lessonsToReassign?: number;
   teachers?: ClassTeacher[];
   timeSlots?: TimeSlot[];
 }

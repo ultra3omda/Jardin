@@ -56,7 +56,7 @@ function AppTabs() {
       )}
       screenListeners={RELOAD_ON_DISPLAY}
       screenLayout={({ route, children }) => (
-        <ScreenBoundary>
+        <ScreenBoundary screen={route.name}>
           <ScreenGate path={route.name}>{children}</ScreenGate>
         </ScreenBoundary>
       )}

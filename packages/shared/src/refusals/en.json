@@ -1,6 +1,7 @@
 {
   "INVALID_CREDENTIALS": "Incorrect email or password.",
   "EMAIL_NOT_VERIFIED": "Your email address is not confirmed yet. Open the confirmation link you received by email.",
+  "GIVEN_PASSWORD_EXPIRED": "This temporary password is no longer accepted. Choose your own with “Forgot your password?”.",
   "ACCOUNT_TEMPORARILY_LOCKED": "Too many sign-in attempts. Try again in a few minutes or reset your password.",
   "ACCOUNT_DEACTIVATED": "A deactivated account already uses this email address. Reactivate it instead of creating another one.",
   "TENANT_SLUG_REQUIRED": "This address is used in several schools. Choose yours.",
@@ -32,6 +33,10 @@
   "TENANT_REQUIRED": "This account is not linked to any school.",
   "R2_NOT_CONFIGURED": "File uploads are not available at the moment.",
   "UPLOAD_FAILED": "The file could not be sent. Check your connection, then try again.",
+  "UPLOAD_TOO_LARGE": "This file is too heavy. Choose a lighter one.",
+  "UPLOAD_EMPTY": "This file is empty. Choose another one.",
+  "UPLOAD_SIZE_MISSING": "Reload the page, then send the file again.",
+  "DEMO_TAKES_NO_FILE": "This demonstration school does not accept files. In your own, you will be able to add them.",
   "PHOTO_UNREADABLE": "This image cannot be read. Choose a JPEG, PNG or WebP photo.",
   "ATTACHMENT_CONTENT_TYPE_FORBIDDEN": "Choose a PDF file, or a JPEG, PNG or WebP photo.",
   "MEDIA_CONTENT_TYPE_FORBIDDEN": "Choose a photo (JPEG, PNG, WebP) or a film (MP4, MOV).",

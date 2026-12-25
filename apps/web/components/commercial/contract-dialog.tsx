@@ -20,6 +20,7 @@ import { attachContract, getContractLink, type OrganizationSummary } from '@/lib
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 import { useToast } from '@/lib/ui/use-toast';
 
 /** The link to a file works for ten minutes: a window left open asks for another one. */
@@ -75,7 +76,7 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
       <form onSubmit={submit} className="space-y-4">
         <ContractFields draft={draft} onChange={setDraft} />
         {problem && (
-          <p role="alert" className="text-sm text-destructive">
+          <p ref={bringIntoView} role="alert" className="text-sm text-destructive">
             {problem}
           </p>
         )}

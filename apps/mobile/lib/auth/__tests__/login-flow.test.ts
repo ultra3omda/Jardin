@@ -28,6 +28,7 @@ describe('interpretLoginError', () => {
     ['invalidCredentials', new ApiError(400, 'email must be an email')],
     ['locked', new ApiError(403, 'Locked', 'ACCOUNT_TEMPORARILY_LOCKED')],
     ['emailNotVerified', new ApiError(403, 'Not verified', 'EMAIL_NOT_VERIFIED')],
+    ['givenPasswordExpired', new ApiError(403, 'Too easy', 'GIVEN_PASSWORD_EXPIRED')],
     ['tooManyTries', new ApiError(429, 'Too Many Requests')],
     ['offline', new ApiError(0, 'No network', NETWORK_ERROR_CODE)],
     ['unavailable', new ApiError(502, 'Bad gateway')],

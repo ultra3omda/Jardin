@@ -56,7 +56,7 @@ flaky build Docker API.
 
 ## 🧰 Programme « Amélioration générale » — EN COURS (décembre 2026)
 
-> Revue de tout le produit après le passage sur le VPS, puis corrections en cinq vagues. Chaque
+> Revue de tout le produit après le passage sur le VPS, puis corrections en six vagues. Chaque
 > correction part d'un test qui échoue, passe par la préprod, et n'atteint la production que sur
 > validation de l'utilisateur.
 
@@ -67,6 +67,7 @@ flaky build Docker API.
 | 3. Finitions | Menus, accueils, RH, profil et réglages en quatre langues · mots du jardin d'enfants sur le téléphone · icônes, écran de lancement et installation de l'app web · accessibilité des tableaux · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 préprod |
 | 4. Derniers manques | Familles sans adresse e-mail signalées et jointes · message commencé gardé, message en route jamais envoyé deux fois · informations anciennes datées quand le réseau manque · fiches de l'élève et de l'enfant complétées · colonnes, boutons et nom arabe de Klasso | 🔄 préprod |
 | 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel consulte l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | 🔄 préprod |
+| 6. Fichiers, sessions et transport | Un fichier annoncé, vérifié puis accepté par le stockage, et une commande qui dit si ce stockage est bien réglé · anciennes sessions retirées chaque nuit · transport des familles dans l'application · demandes de démonstration avec de quoi rappeler · cours à réattribuer signalés dans la liste des classes · pannes de l'application transmises · ponctuation française qui ne commence plus une ligne | 🔄 préprod |
 
 **Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
 workflows GitHub, activation de la RLS, textes et mentions légales.

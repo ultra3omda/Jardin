@@ -41,19 +41,21 @@ export class NotificationFanoutService {
     });
   }
 
-  /** A grade was published for a student. */
+  /** A grade was published for a student, or the one they had was corrected. */
   fanoutGrade(
     tenantId: string,
     parentUserId: string,
     studentName: string,
     subjectName: string,
     periodName?: string,
+    isCorrection = false,
   ): Promise<void> {
     return this.delivery.tell(tenantId, parentUserId, {
       subject: 'grade',
       student: studentName,
       course: subjectName,
       period: periodName,
+      isCorrection,
     });
   }
 

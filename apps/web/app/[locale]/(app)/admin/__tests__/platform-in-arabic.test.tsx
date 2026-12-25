@@ -17,7 +17,23 @@ const REQUESTS = '/api/admin/demo-requests';
 
 /** Without a Latin letter: an address the public form accepts always has some. */
 const request = (overrides: Parameters<typeof aDemoRequest>[0] = {}) =>
-  aDemoRequest({ schoolName: 'الزيتون', email: '30@10.9', ...overrides });
+  aDemoRequest({
+    firstName: 'لينا',
+    lastName: 'الطرابلسي',
+    schoolName: 'الزيتون',
+    email: '30@10.9',
+    message: 'نفتح في سبتمبر.',
+    ...overrides,
+  });
+/** The oldest requests hold little more than an address. */
+const NOTHING_ELSE = {
+  firstName: null,
+  lastName: null,
+  phone: null,
+  studentsCount: null,
+  message: null,
+  locale: null,
+};
 
 readsInArabic('The dashboard of the platform', {
   ...platform,
@@ -50,7 +66,11 @@ const requests = {
 readsInArabic('The demo requests, one just followed up', {
   ...requests,
   routes: {
-    [REQUESTS]: () => [request(), request({ requestId: 'r2', studentsCount: null })],
+    [REQUESTS]: () => [
+      request(),
+      request({ requestId: 'r2', ...NOTHING_ELSE }),
+      request({ requestId: 'r3', studentsCount: '500+', message: 'نفتح في سبتمبر. '.repeat(20) }),
+    ],
     [`${REQUESTS}/r1/status`]: () => request({ status: 'SCHEDULED' }),
   },
   open: async () => {

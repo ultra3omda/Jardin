@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { TurnstileProps } from '@marsidev/react-turnstile';
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react';
@@ -102,6 +102,19 @@ describe.each(LOCALES)('DemoForm in %s, without an anti-spam key', (locale) => {
       locale,
       elapsedMs: expect.any(Number) as number,
     });
+  });
+
+  it('offers the sizes of a school in words', async () => {
+    await openForm(locale);
+
+    const sizes = within(screen.getByRole('combobox')).getAllByRole('option');
+    const words = text(locale).studentsCountOptions;
+    expect(sizes.map((size) => [size.getAttribute('value'), size.textContent])).toEqual([
+      ['<50', words.lt50],
+      ['50-200', words['50to200']],
+      ['200-500', words['200to500']],
+      ['500+', words.gt500],
+    ]);
   });
 
   it('explains each missing field next to it, and sends nothing', async () => {

@@ -8,6 +8,7 @@ import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { RequiredMark } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 
 interface FormPageProps {
   title?: string;
@@ -40,7 +41,12 @@ export function FormPage({
 
       <div className="space-y-5 rounded-lg border bg-card p-6">{children}</div>
 
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {/* `scroll-mb-28` leaves room for the bar below, drawn over the end of the page. */}
+      {error ? (
+        <p ref={bringIntoView} role="alert" className="scroll-mb-28 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
 
       <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-3 border-t border-border bg-paper-50/90 px-2 py-3 backdrop-blur">
         {cancelHref ? (
@@ -77,7 +83,7 @@ export function FormSection({ legend, optional, children }: { legend: string; op
 interface FormFieldProps {
   label: string;
   hint?: ReactNode;
-  error?: string | null;
+  error?: ReactNode;
   /** Read from the control itself; only needed when there are several. */
   required?: boolean;
   children: ReactNode;

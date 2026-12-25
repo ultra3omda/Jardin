@@ -61,7 +61,7 @@ describe('Students (e2e)', () => {
       signedPutUrl: vi
         .fn()
         .mockImplementation(
-          async (key: string, _contentType: string, ttl: number) =>
+          async (key: string, _file: object, ttl: number) =>
             `https://signed.r2.example/${key}?ttl=${ttl}&sig=mock`,
         ),
     };
@@ -487,7 +487,7 @@ describe('Students (e2e)', () => {
     const res = await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ contentType: 'image/jpeg' })
+      .send({ contentType: 'image/jpeg', size: 184_320 })
       .expect(200);
     expect(res.body.uploadUrl).toMatch(/^https?:\/\//);
     expect(res.body.finalUrl).toContain(
@@ -501,7 +501,7 @@ describe('Students (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${teacherA.accessToken}`)
-      .send({ contentType: 'image/png' })
+      .send({ contentType: 'image/png', size: 184_320 })
       .expect(403);
   });
 
@@ -509,7 +509,7 @@ describe('Students (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/api/students/${studentInA_ofParent}/photo-upload-url`)
       .set('Authorization', `Bearer ${schoolAdminA.accessToken}`)
-      .send({ contentType: 'application/pdf' })
+      .send({ contentType: 'application/pdf', size: 184_320 })
       .expect(400);
   });
 });

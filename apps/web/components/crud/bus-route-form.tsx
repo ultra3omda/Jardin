@@ -105,7 +105,12 @@ export function BusRouteForm({
             <FormItem>
               <FormLabel>{t('plate')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('plateExample')} {...field} value={field.value ?? ''} />
+                <Input
+                  dir="auto"
+                  placeholder={t('plateExample')}
+                  {...field}
+                  value={field.value ?? ''}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -1,22 +1,28 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@klasso/ui-mobile';
-import { reportError } from '@/lib/log';
+import { reportCrash } from '@/lib/crash-report';
+
+interface Props {
+  /** The route of the page, as its file is named: « students/[id] ». */
+  screen: string;
+  children: ReactNode;
+}
 
 /**
  * Around each page: one that breaks is replaced by an explanation, and the rest of the app goes
  * on working. React only offers this to a class.
  */
-export class ScreenBoundary extends Component<{ children: ReactNode }, { isBroken: boolean }> {
+export class ScreenBoundary extends Component<Props, { isBroken: boolean }> {
   state = { isBroken: false };
 
   static getDerivedStateFromError() {
     return { isBroken: true };
   }
 
-  componentDidCatch(error: unknown) {
-    reportError('screen', error);
+  componentDidCatch(error: unknown, { componentStack }: ErrorInfo) {
+    reportCrash(error, this.props.screen, componentStack);
   }
 
   render() {

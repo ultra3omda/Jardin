@@ -165,6 +165,32 @@ export async function apiBlob(path: string, token: string): Promise<Blob> {
   return res.ok ? fromNetwork(() => res.blob()) : apiOk<never>(res);
 }
 
+/** Where a file goes. The API says beside how to name it afterwards. */
+interface StoragePlace {
+  uploadUrl: string;
+}
+
+export interface UploadedFile extends StoragePlace {
+  /** The address to save with the record. */
+  finalUrl: string;
+}
+
+/**
+ * Sends a file to the object storage, by a link that the API gives for it. The link takes the
+ * type and the weight that are announced, and nothing else: a photo is redrawn before, not after.
+ */
+export async function sendToStorage<Place extends StoragePlace>(
+  token: string,
+  path: string,
+  file: File,
+  details: { contentType?: string; fileName?: string; kind?: string } = {},
+): Promise<Place> {
+  const announced = { contentType: file.type, ...details, size: file.size };
+  const place = await apiPost<Place>(path, token, announced);
+  await uploadToStorage(place.uploadUrl, file, announced.contentType);
+  return place;
+}
+
 /**
  * Puts a file at a signed address of the object storage. This goes to another
  * host: neither our token nor our error format apply there.

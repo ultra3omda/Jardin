@@ -24,7 +24,9 @@ const nextConfig = {
   reactStrictMode: true,
   // Self-contained server bundle (.next/standalone) for the Docker image.
   output: 'standalone',
-  transpilePackages: ['@ecole-saas/shared'],
+  // The second one is on every page, and written for Safari 16.4: on an older iPhone, nothing
+  // answered any more (e2e/older-phones.spec.ts).
+  transpilePackages: ['@ecole-saas/shared', 'intl-messageformat'],
   async headers() {
     return [
       {

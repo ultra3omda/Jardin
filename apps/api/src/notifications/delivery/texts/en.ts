@@ -13,11 +13,22 @@ export const en: NoticeCatalogue = {
     body: `A new announcement has been published: “${title}”.`,
     action: 'Read the announcement',
   }),
-  grade: ({ student, course, period }) => ({
-    title: `New mark: ${course}`,
-    body: `A new mark in ${course} has been published for ${student}${period ? ` (${period})` : ''}.`,
-    action: 'See the marks',
-  }),
+  grade: ({ student, course, period, isCorrection }) => {
+    const term = period ? ` (${period})` : '';
+    const action = 'See the marks';
+    if (isCorrection) {
+      return {
+        title: `Mark changed: ${course}`,
+        body: `${student}'s mark in ${course} has been changed${term}.`,
+        action,
+      };
+    }
+    return {
+      title: `New mark: ${course}`,
+      body: `A new mark in ${course} has been published for ${student}${term}.`,
+      action,
+    };
+  },
   absence: ({ student, day, isExcused }, format) => ({
     title: `${student} was marked absent`,
     body: `${student} was marked absent on ${format.day(day)} (${isExcused ? 'excused' : 'not excused'}).`,

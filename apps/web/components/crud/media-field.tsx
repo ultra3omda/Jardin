@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 import { FilePick } from './file-pick';
 import { NotSaved } from './not-saved';
 import { useFileSending } from './use-file-sending';
@@ -65,11 +66,11 @@ export function MediaField({
         />
       )}
       {isTooMany && (
-        <p role="alert" className="text-xs text-destructive">
+        <p ref={bringIntoView} role="alert" className="text-xs text-destructive">
           {t('tooMany', { label, max, room })}
         </p>
       )}
-      <NotSaved what={t('notSent')} error={error} />
+      <NotSaved what={t('notSent')} error={error} comesIntoView />
     </section>
   );
 }

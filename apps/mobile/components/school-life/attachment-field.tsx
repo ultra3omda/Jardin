@@ -4,6 +4,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 
 import { colors, radius } from '@klasso/ui-mobile';
 import { pickAndUploadAttachment } from '@/lib/api/homework';
+import { FileRefused } from './file-refused';
 
 interface AttachmentFieldProps {
   /** Where the file was sent; empty when there is none. */
@@ -42,14 +43,7 @@ export function AttachmentField({ address, onChange, isSending, onSending }: Att
       ) : (
         <AttachButton isSending={isSending} onPress={() => void attach()} />
       )}
-      {failure ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ fontSize: 13, color: colors.danger, marginTop: 6 }}
-        >
-          {failure}
-        </Text>
-      ) : null}
+      <FileRefused reason={failure} />
     </View>
   );
 }

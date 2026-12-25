@@ -9,7 +9,7 @@ import { defaultLocale, locales, type Locale } from '@/i18n';
  * it would carry all the texts along.
  */
 const MESSAGES = {
-  fr: () => import('@/messages/fr/index'),
+  fr: () => import('@/messages/fr/typeset'),
   en: () => import('@/messages/en/index'),
   es: () => import('@/messages/es/index'),
   ar: () => import('@/messages/ar/index'),
