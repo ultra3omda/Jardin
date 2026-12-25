@@ -121,7 +121,8 @@ Pour chaque environnement, copier `deploy/env/stack.env.example` et `app.env.exa
 
 - générer **sur le serveur** le mot de passe PostgreSQL (`openssl rand -hex 32`) et les deux secrets
   JWT (`openssl rand -hex 48`) ; reporter ce mot de passe dans `DATABASE_URL`, dans le même `stack.env` ;
-- recopier à la main les clés des services externes (R2, Resend, Sentry) ;
+- recopier à la main les clés des services externes (R2, Resend, Sentry) ; le stockage R2 demande aussi
+  des réglages chez Cloudflare : [`file-storage.md`](../operations/file-storage.md) ;
 - renseigner `EMAIL_FROM` avec une adresse d'un domaine vérifié dans Resend : sans elle, l'API écrit
   depuis l'adresse d'essai de Resend, qui ne distribue qu'au titulaire du compte ;
 - garder `TRUST_PROXY=uniquelocal` : l'API n'est joignable qu'à travers Caddy, et sans ce réglage

@@ -33,6 +33,7 @@ $C logs --since 15m api web postgres
 | **Un mot de passe provisoire est refusé** | `GIVEN_PASSWORD_EXPIRED` : prénom et quatre chiffres, trop facile à deviner. La personne choisit le sien avec « Mot de passe oublié ? »       |
 | **Les e-mails n'arrivent pas**            | `EMAIL_FROM` défini et domaine vérifié ? voir [email-domain-setup.md](email-domain-setup.md). Puis la liste des envois dans la console Resend |
 | **Photo, logo ou export refusé (`503`)**  | Variables `R2_*` de `app.env`, jeton encore valide chez Cloudflare                                                                            |
+| **Une photo ne part pas, « connexion »**  | Le stockage refuse les envois du navigateur : tâche `check-storage`, voir [file-storage.md](file-storage.md)                                  |
 | **Paiement : `PLAN_NOT_FOUND`**           | Les formules d'abonnement ne sont pas en base : `gh workflow run seed-demo.yml`                                                               |
 | **Paiement : `NO_STUDENTS_TO_BILL`**      | L'école n'a aucun élève actif : normal, la facturation est par élève                                                                          |
 | **Paiement qui reste `PENDING`**          | Adresse de retour enregistrée chez la banque ? voir [clictopay-production-activation.md](clictopay-production-activation.md)                  |

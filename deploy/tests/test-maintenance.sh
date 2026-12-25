@@ -90,6 +90,11 @@ test_maintenance() {
   assert_eq 'it accepts no parameter (64)' 64 "$MAINT_CODE"
   assert_eq 'and removes nothing then' '' "$(cat "$STUB_LOG")"
 
+  : > "$STUB_LOG"
+  run_maintenance prod check-storage ''
+  assert_eq 'check-storage runs on prod' 0 "$MAINT_CODE"
+  assert_contains 'it runs the script that sends one file' "$(cat "$STUB_LOG")" 'scripts/check-storage.ts'
+
   # Writes in the files of every school: counting is the default.
   : > "$STUB_LOG"
   run_maintenance preprod backfill-student-links ''

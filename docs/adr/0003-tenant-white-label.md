@@ -92,6 +92,10 @@ Préparation du contrat partagé `TenantBrand` dans `packages/shared`. Le shell 
 | Browser CORS sur PUT direct R2 | Configuré côté Cloudflare R2 bucket (allowlist `https://ecole-saas-*.vercel.app` + localhost). |
 | Upload abuse (gros fichiers) | MIME allowlist client + serveur, max 500KB côté client. Server-side max via R2 bucket settings. |
 
+> **Depuis le 2026-12-25** : le lien d'envoi est signé pour le poids annoncé, 2 Mo au plus pour un logo
+> (`apps/api/src/common/r2/announced-file.ts`), et une école de démonstration ne prend aucun fichier.
+> La règle CORS à poser est dans [`file-storage.md`](../operations/file-storage.md).
+
 ## Migration
 
 Migration `20260523000000_v1_6_tenant_brand` : `ALTER TABLE "tenants" ADD COLUMN "brand" JSONB;`. Tous les tenants existants restent sur DEFAULT_BRAND automatiquement (`brand` NULL → service merge sur DEFAULT_BRAND à la lecture).

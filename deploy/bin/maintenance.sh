@@ -66,6 +66,13 @@ case "$task" in
     required_parameters=''
     container_command='pnpm exec tsx scripts/purge-old-sessions.ts'
     ;;
+  check-storage)
+    # Sends one small file to the storage, always the same, the way a browser
+    # does. Fails when something is left to set.
+    allowed_parameters=''
+    required_parameters=''
+    container_command='pnpm exec tsx scripts/check-storage.ts'
+    ;;
   set-tenant-admin)
     allowed_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
     required_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
