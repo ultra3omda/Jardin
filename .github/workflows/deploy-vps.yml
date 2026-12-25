@@ -198,12 +198,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The registry sometimes cuts a connection. What it already received is
+      # not sent twice.
       - name: Publish images
         if: github.event_name != 'pull_request'
         run: |
-          docker push "$API_IMAGE"
-          docker push "$TOOLS_IMAGE"
-          docker push "$WEB_IMAGE"
+          for image in "$API_IMAGE" "$TOOLS_IMAGE" "$WEB_IMAGE"; do
+            docker push "$image" \
+              || { sleep 10; docker push "$image"; } \
+              || { sleep 30; docker push "$image"; }
+          done
 
   mobile:
     name: Mobile web bundle (${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }})

@@ -85,11 +85,45 @@ comes_before() { # file first second -> true when both are there, in this order
   [[ -n "$first" && -n "$second" && "$first" -lt "$second" ]]
 }
 
+# Prints the commands of one step.
+step_script() { # workflow step-name
+  awk -v step="      - name: $2" '
+    $0 == step { inside = 1; next }
+    inside && /^      - |^  [a-z]/ { exit }
+    body { sub(/^          /, ""); print }
+    inside && $0 == "        run: |" { body = 1 }' "$WORKFLOWS_DIR/$1.yml"
+}
+
+# Runs the step that publishes the images, with a registry that cuts the first
+# connections, and prints the images that reached it.
+publish_with_cuts() { # number
+  (
+    docker() {
+      ((cuts-- > 0)) && return 1
+      echo "$2"
+    }
+    sleep() { :; }
+    export -f docker sleep
+    cuts="$1" API_IMAGE=api TOOLS_IMAGE=tools WEB_IMAGE=web bash -e -c "$(step_script deploy-vps 'Publish images')"
+  )
+}
+
+publishes_despite_cuts() { # number
+  [[ "$(publish_with_cuts "$1" | xargs)" == 'api tools web' ]]
+}
+
+gives_up_publishing() {
+  ! publish_with_cuts 99 > /dev/null
+}
+
 check 'every action of a third party is pinned to a commit' nothing unpinned_actions
 check 'the tests of every package run before a deployment' nothing untested_packages
 check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
 check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
 check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
+check 'the images are published when nothing goes wrong' publishes_despite_cuts 0
+check 'an image is sent again when the registry cuts the connection' publishes_despite_cuts 2
+check 'a deployment stops when the registry stays out of reach' gives_up_publishing
 check 'the mobile web is installed after the API it calls' \
   comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
 check 'an error of the site is told with the commit it runs' \
