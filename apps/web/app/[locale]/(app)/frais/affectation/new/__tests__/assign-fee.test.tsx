@@ -157,7 +157,7 @@ describe('What is chosen', () => {
 });
 
 describe('What is checked before anything is written', () => {
-  it('says who and how much, then gives the fee to these pupils', async () => {
+  it('says who and how much, then gives the fee to these pupils, never to « the class »', async () => {
     const { user, sent } = open();
     await choose(user, 'f1', 'c1');
     await go(user);
@@ -178,10 +178,10 @@ describe('What is checked before anything is written', () => {
     await user.click(screen.getByRole('button', { name: 'Affecter le frais' }));
 
     await waitFor(() => expect(said()).toEqual(['Frais affecté à 25 élèves.']));
-    expect(bodies(sent, ASSIGN)).toEqual([
-      { feeTypeId: 'f1', classId: 'c1', installments: 10, firstDueDate: '2026-09-05' },
-    ]);
-    expect(bodies(sent, CHECK)).toEqual(bodies(sent, ASSIGN));
+    const asked = { feeTypeId: 'f1', classId: 'c1', installments: 10, firstDueDate: '2026-09-05' };
+    expect(bodies(sent, CHECK)).toEqual([asked]);
+    const studentIds = PREVIEW.students.map(({ id }) => id);
+    expect(bodies(sent, ASSIGN)).toEqual([{ ...asked, studentIds }]);
     expect(useRouter().push).toHaveBeenCalledWith('/frais/affectation');
   });
 

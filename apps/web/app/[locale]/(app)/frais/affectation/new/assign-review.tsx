@@ -24,7 +24,7 @@ import { AssignOutcome } from './assign-outcome';
 
 interface Props {
   fee: FeeType;
-  /** Sent once confirmed, for those who are kept: what is read here is what is written. */
+  /** Sent once confirmed, with the pupils who are kept: what is read here is what is written. */
   asked: FeeToAssign;
   preview: FeeAssignmentPreview;
   /** The pupils the fee is not for, by id. */
@@ -50,7 +50,6 @@ export function AssignReview(props: Props) {
   const isBusy = isLeaving || checking !== undefined;
   const everybody = preview.students.map(({ id }) => id);
   const chosen = everybody.filter((id) => !leftOut.has(id));
-  const isForAll = chosen.length === everybody.length;
   return (
     <section
       aria-labelledby="check"
@@ -80,7 +79,7 @@ export function AssignReview(props: Props) {
         <Button
           type="button"
           disabled={isBusy || chosen.length === 0}
-          onClick={() => assign(isForAll ? asked : { ...asked, studentIds: chosen })}
+          onClick={() => assign({ ...asked, studentIds: chosen })}
         >
           {isLeaving ? tCommon('pleaseWait') : t('give.confirm')}
         </Button>

@@ -1,4 +1,5 @@
 /** Giving a fee to some pupils of a class only: the canteen, the bus, one enrolment. */
+import { createId } from '@paralleldrive/cuid2';
 import { type Class, FeeAssignmentStatus, type Student } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -132,6 +133,16 @@ describe('Giving a fee to some pupils only (e2e)', () => {
     expect(status).toBe(400);
     expect(body.code).toBe('FEE_NO_STUDENT');
     expect(await owing()).toEqual([]);
+  });
+
+  it('may name everybody of the biggest level, and no more', async () => {
+    const named = (count: number) => [
+      pupils[0]!.id,
+      ...Array.from({ length: count - 1 }, createId),
+    ];
+
+    expect((await giveTo(named(3001))).status).toBe(400);
+    expect((await giveTo(named(3000))).body).toMatchObject({ created: 1, total: 1 });
   });
 
   it.each([

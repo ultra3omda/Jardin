@@ -19,7 +19,8 @@ import { MayBeLeftOut } from '../../../student-health/shared/request-fields';
 
 const LEVEL_LENGTH = 40;
 const MOST_INSTALMENTS = 12;
-const MOST_PUPILS = 1000;
+/** More than any level has: the site names every pupil it showed. */
+const MOST_PUPILS = 3000;
 
 /** A fee, for the pupils of one class or of all the classes of a level, or for some of them. */
 export class AssignFeeDto {
