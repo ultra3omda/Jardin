@@ -31,7 +31,11 @@ it.each([
   await send('token', fromPhone);
 
   const [slot, storage] = server.mock.calls.map(([, init]) => init!);
-  expect(JSON.parse(String(slot.body))).toEqual({ contentType: 'image/jpeg' });
+  // The storage takes this weight and no other: it is not the one of the photo that was chosen.
+  expect(JSON.parse(String(slot.body))).toEqual({
+    contentType: 'image/jpeg',
+    size: LIGHT_PHOTO.length,
+  });
   expect(storage.headers).toEqual({ 'Content-Type': 'image/jpeg' });
   expect(await (storage.body as File).text()).toBe(LIGHT_PHOTO);
 });

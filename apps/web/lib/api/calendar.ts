@@ -11,7 +11,7 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 
-import { apiDelete, apiGet, apiPost, uploadToStorage } from './http';
+import { apiDelete, apiGet, apiPost, sendToStorage, type UploadedFile } from './http';
 
 const BASE = '/api/calendar';
 
@@ -71,23 +71,18 @@ export function isOver({ endDate }: Pick<CalendarEvent, 'endDate'>, today: strin
   return endDate.slice(0, 10) < today;
 }
 
-interface UploadAddress {
-  uploadUrl: string;
-  finalUrl: string;
+/** Sends the PDF of a circular to the storage; gives back the address to publish. */
+export async function sendCircular(token: string, file: File): Promise<string> {
+  const path = `${BASE}/attachment-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, file, {
+    contentType: 'application/pdf',
+  });
+  return finalUrl;
 }
 
-/** Sends the PDF of a circular to the storage; gives back the address to publish. */
 export function useCircularAttachmentUploadUrl() {
   const accessToken = useAuthStore((s) => s.accessToken);
   return useMutation({
-    mutationFn: async (file: File): Promise<string> => {
-      const { uploadUrl, finalUrl } = await apiPost<UploadAddress>(
-        `${BASE}/attachment-upload-url`,
-        requireToken(accessToken),
-        { contentType: 'application/pdf' },
-      );
-      await uploadToStorage(uploadUrl, file, 'application/pdf');
-      return finalUrl;
-    },
+    mutationFn: async (file: File) => sendCircular(requireToken(accessToken), file),
   });
 }

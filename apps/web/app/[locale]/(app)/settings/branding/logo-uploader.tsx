@@ -6,8 +6,7 @@ import { useRef, useState } from 'react';
 
 import { NotSaved } from '@/components/crud/not-saved';
 import { Button } from '@/components/ui/button';
-import { getBrandingUploadUrl } from '@/lib/api/client';
-import { uploadToStorage } from '@/lib/api/http';
+import { sendBrandingPicture } from '@/lib/api/client';
 import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 
@@ -62,9 +61,7 @@ export function LogoUploader({ kind, url, onChange }: LogoUploaderProps) {
     if (wrong) return;
     setState('sending');
     try {
-      const place = await getBrandingUploadUrl(requireToken(token), kind, file.type);
-      await uploadToStorage(place.uploadUrl, file);
-      choose(place.finalUrl, 'sent');
+      choose(await sendBrandingPicture(requireToken(token), kind, file), 'sent');
     } catch (error) {
       setFailure(error);
       setState('idle');

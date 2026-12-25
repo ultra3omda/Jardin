@@ -184,7 +184,7 @@ describe('The homework given by a teacher', () => {
     expect(sent()).toEqual([
       {
         to: 'POST /api/homework/attachment-upload-url',
-        body: { contentType: 'application/pdf' },
+        body: { contentType: 'application/pdf', size: '%PDF'.length },
       },
       {
         to: 'POST /api/homework',

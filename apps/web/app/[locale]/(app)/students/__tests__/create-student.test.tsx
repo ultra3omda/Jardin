@@ -206,6 +206,22 @@ describe('The photo chosen while enrolling', () => {
     expect(sent.find((r) => r.method === 'PUT')?.body).toBe(lightPhoto);
   });
 
+  it('is left out by a demo school, which says why once the pupil is enrolled', async () => {
+    const sent = school({
+      'POST /api/students/s1/photo-upload-url': () => refuseWith(403, 'DEMO_TAKES_NO_FILE'),
+    });
+    const user = await openForm();
+    await user.upload(screen.getByLabelText('Choisir une photo'), fromPhone);
+    await fillIn(user);
+    await enrol(user);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "La photo n'a pas été enregistrée. Cette école de démonstration n'accepte pas de fichiers.",
+    );
+    expect(screen.getByRole('link', { name: 'Voir la fiche' })).toBeInTheDocument();
+    expect(written(sent)).toEqual(['POST /api/students', 'POST /api/students/s1/photo-upload-url']);
+  });
+
   it('can be sent again when it failed, without enrolling the pupil twice', async () => {
     let attempts = 0;
     const sent = school({
