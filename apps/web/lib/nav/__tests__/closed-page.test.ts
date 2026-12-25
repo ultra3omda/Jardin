@@ -32,12 +32,11 @@ describe.each(CASES)('for a $role in a $school', ({ role, school }) => {
     expect(readers).toEqual(others.map(({ href, readers: made }) => [href, made]));
   });
 
-  it('says which schools use the pages that nobody opens in this one', () => {
+  it('says that the pages nobody opens there are those of primary schools', () => {
     const unused = others.filter(({ readers }) => readers.length === 0);
-    const by = school === 'KINDERGARTEN' ? 'primarySchools' : 'nurseries';
 
     expect(unused.map(({ closed }) => closed)).toEqual(
-      unused.map(() => ({ why: 'otherSchools', by })),
+      unused.map(() => ({ why: 'primarySchools' })),
     );
   });
 });
@@ -75,7 +74,7 @@ it('follows a page in what it opens, in every language', () => {
 
   for (const address of ofPrimary) {
     expect(closedPage('SCHOOL_ADMIN', 'KINDERGARTEN', address), address).toMatchObject({
-      why: 'otherSchools',
+      why: 'primarySchools',
     });
     expect(closedPage('SCHOOL_ADMIN', 'PRIMARY_SCHOOL', address), address).toBeNull();
   }

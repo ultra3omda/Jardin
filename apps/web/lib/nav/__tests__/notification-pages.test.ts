@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { AuthTenant, AuthUser, TenantType } from '@/lib/auth/types';
-import { getNavForUser } from '@/lib/nav/menu';
+import type { TenantType } from '@/lib/auth/types';
+import { closedPage } from '@/lib/nav/closed-page';
 
 // The table that the API uses for the mails and for what the bell opens.
 import {
@@ -18,7 +18,6 @@ const EVERY_SCHOOL: TenantType[] = ['PRIMARY_SCHOOL', 'KINDERGARTEN', 'MIXED'];
 const SCHOOLS: Partial<Record<NotificationSubject, TenantType[]>> = {
   grade: ['PRIMARY_SCHOOL', 'MIXED'],
   discipline: ['PRIMARY_SCHOOL', 'MIXED'],
-  journal: ['KINDERGARTEN', 'MIXED'],
 };
 
 /** What follows the page in the address: the tab to open. */
@@ -27,11 +26,6 @@ const TAB = /\?.*$/;
 const DESTINATIONS = Object.entries(NOTIFICATION_DESTINATIONS).flatMap(([subject, places]) =>
   places.flatMap(({ readers, web }) => readers.map((reader) => ({ subject, reader, web }))),
 );
-
-const pagesOf = (role: AuthUser['role'], type: TenantType): string[] =>
-  getNavForUser({ id: 'u1', tenantId: 't1', role } as AuthUser, { id: 't1', type } as AuthTenant)
-    .flatMap(({ items }) => items)
-    .map(({ href }) => href);
 
 describe('the page that a notification opens', () => {
   it.each(DESTINATIONS)('exists: $web ($subject, $reader)', ({ web }) => {
@@ -43,10 +37,10 @@ describe('the page that a notification opens', () => {
 
   it.each(DESTINATIONS)('is open to its reader: $web ($subject, $reader)', (destination) => {
     const { subject, reader, web } = destination;
-    const page = web.replace(TAB, '').replace(/\/:\w+/, '');
+    const page = web.replace(TAB, '').replace(/:\w+/, '42');
 
     for (const school of SCHOOLS[subject as NotificationSubject] ?? EVERY_SCHOOL) {
-      expect(pagesOf(reader, school), school).toContain(page);
+      expect(closedPage(reader, school, `/fr${page}`), school).toBeNull();
     }
   });
 });

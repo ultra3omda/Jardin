@@ -118,10 +118,6 @@
       "PARENT": "the parents",
       "SUPER_ADMIN": "the administration of Klasso",
       "COMMERCIAL": "the sales agents"
-    },
-    "nurseries": {
-      "title": "A page for kindergartens",
-      "text": "A primary school does not use this page. Find yours in the menu or on the <home>dashboard</home>."
     }
   }
 }

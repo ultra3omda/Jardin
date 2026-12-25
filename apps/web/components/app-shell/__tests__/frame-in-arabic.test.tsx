@@ -74,12 +74,6 @@ readsInArabic('a page that only primary schools have', {
   routes: {},
 });
 
-readsInArabic('a page that only nurseries have', {
-  role: 'SCHOOL_ADMIN',
-  page: asked('/ar/journal', { type: 'PRIMARY_SCHOOL' }),
-  routes: {},
-});
-
 readsInArabic('a page made for others', {
   role: 'PARENT',
   page: asked('/ar/commercial', {}),

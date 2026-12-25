@@ -9,8 +9,8 @@ import type { MenuPage } from './menu-parts';
 export type ClosedPage =
   /** It is a page of a school, and they have none. */
   | { why: 'noSchool' }
-  /** Their kind of school has no use for it. */
-  | { why: 'otherSchools'; by: 'primarySchools' | 'nurseries' }
+  /** It is made for primary schools, and theirs is a nursery. */
+  | { why: 'primarySchools' }
   /** It is made for others, whose menu leads there. */
   | { why: 'others'; name: MenuPage['name']; readers: UserRole[] };
 
@@ -29,6 +29,10 @@ const SELF_EXPLAINED = ['/hr', '/mon-dossier'];
 
 /** Open to these roles, and left out of their menu on purpose. */
 export const LEFT_OUT: Partial<Record<UserRole, string[]>> = {
+  // A primary school may keep a journal on the phone: its families are told of it, and read it here.
+  SCHOOL_ADMIN: ['/journal'],
+  TEACHER: ['/journal'],
+  PARENT: ['/journal'],
   // Each school has to say whether its staff may see the till: nothing asks it yet.
   STAFF: ['/caisse', '/caisse/closures', '/depenses', '/fournisseurs'],
 };
@@ -47,7 +51,7 @@ export function closedPage(
   if (!school && readers.length === 0) return PLATFORM.includes(role) ? { why: 'noSchool' } : null;
   if (SELF_EXPLAINED.includes(asked.href)) return null;
   if (readers.length > 0) return { why: 'others', name: asked.name, readers };
-  return { why: 'otherSchools', by: school === 'KINDERGARTEN' ? 'primarySchools' : 'nurseries' };
+  return { why: 'primarySchools' };
 }
 
 function isMadeFor(role: UserRole, school: TenantType | null, href: string): boolean {

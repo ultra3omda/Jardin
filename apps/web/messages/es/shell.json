@@ -118,10 +118,6 @@
       "PARENT": "a las familias",
       "SUPER_ADMIN": "a la administración de Klasso",
       "COMMERCIAL": "a los comerciales"
-    },
-    "nurseries": {
-      "title": "Página de los jardines de infancia",
-      "text": "Una escuela primaria no utiliza esta página. Encontrarás las tuyas en el menú o en el <home>panel de control</home>."
     }
   }
 }

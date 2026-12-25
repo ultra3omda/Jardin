@@ -35,11 +35,11 @@ export function OpenPage({ children }: { children: ReactNode }) {
   if (closed.why === 'noSchool') return <PageOfASchool list={LIST_OF_SCHOOLS[role]} />;
 
   const home = wayTo('/dashboard');
-  if (closed.why === 'otherSchools') {
+  if (closed.why === 'primarySchools') {
     return (
       <Elsewhere
-        title={t(`closed.${closed.by}.title`)}
-        text={t.rich(`closed.${closed.by}.text`, { home })}
+        title={t('closed.primarySchools.title')}
+        text={t.rich('closed.primarySchools.text', { home })}
       />
     );
   }

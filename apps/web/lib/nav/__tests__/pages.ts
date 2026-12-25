@@ -7,7 +7,6 @@ export type SchoolRole = Extract<UserRole, 'SCHOOL_ADMIN' | 'TEACHER' | 'STAFF' 
 export const ROLES: SchoolRole[] = ['SCHOOL_ADMIN', 'TEACHER', 'STAFF', 'PARENT'];
 export const SCHOOLS: TenantType[] = ['PRIMARY_SCHOOL', 'KINDERGARTEN', 'MIXED'];
 const HAS_PUPILS_MARKED: TenantType[] = ['PRIMARY_SCHOOL', 'MIXED'];
-const HAS_A_NURSERY: TenantType[] = ['KINDERGARTEN', 'MIXED'];
 
 const DIRECTION: SchoolRole[] = ['SCHOOL_ADMIN'];
 const OFFICE: SchoolRole[] = ['SCHOOL_ADMIN', 'STAFF'];
@@ -41,7 +40,7 @@ export const PAGES: Record<string, Page> = {
   '/evaluations': { roles: CLASSROOM, schools: HAS_PUPILS_MARKED },
   '/bulletins': { roles: ROLES, schools: HAS_PUPILS_MARKED },
   '/homework': { roles: CLASSROOM_AND_FAMILIES, schools: HAS_PUPILS_MARKED },
-  '/journal': { roles: CLASSROOM_AND_FAMILIES, schools: HAS_A_NURSERY },
+  '/journal': { roles: CLASSROOM_AND_FAMILIES },
   '/observations': { roles: CLASSROOM_AND_FAMILIES },
   '/activities': { roles: CLASSROOM_AND_FAMILIES },
 
