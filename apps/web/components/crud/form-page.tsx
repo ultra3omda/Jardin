@@ -77,7 +77,7 @@ export function FormSection({ legend, optional, children }: { legend: string; op
 interface FormFieldProps {
   label: string;
   hint?: ReactNode;
-  error?: string | null;
+  error?: ReactNode;
   /** Read from the control itself; only needed when there are several. */
   required?: boolean;
   children: ReactNode;

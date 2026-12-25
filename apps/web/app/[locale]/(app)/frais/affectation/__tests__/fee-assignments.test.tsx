@@ -12,6 +12,7 @@ import FeeAssignmentsPage from '../page';
 import {
   ask,
   INVOICED,
+  invoice,
   open,
   OWED,
   PAID_IN_PART,
@@ -196,19 +197,38 @@ describe('Another amount', () => {
     expect(sent.find(({ method }) => method === 'PATCH')?.body).toEqual({ totalAmount: 0 });
   });
 
-  it('is never less than what is invoiced: the field says so', async () => {
-    const refusal = refuseWith(409, 'FEE_AMOUNT_BELOW_INVOICED');
-    Object.assign(refusal.body, { invoicedAmount: 100 });
-    const { user, dialog, total } = await change(INVOICED, () => refusal);
+  const paid = invoice(0, { canBeCancelled: false });
+  it.each([
+    [
+      'the field says so',
+      { invoices: [paid], lowestAmount: 100 },
+      /100,000.TND sont déjà facturés : écrivez ce montant ou plus\.$/,
+      [],
+    ],
+    [
+      'the field names the invoice to cancel first',
+      { invoices: [paid, invoice(1)], lowestAmount: 40 },
+      /100,000.TND sont déjà facturés\. Pour descendre jusqu'à 40,000.TND, annulez d'abord la facture non payée \(2026-000121 ?\(nouvel onglet\)\)\.$/,
+      ['/billing/i1'],
+    ],
+    [
+      'the field names the invoices to cancel first',
+      { invoices: [paid, invoice(1), invoice(2)], lowestAmount: 0 },
+      /Pour descendre jusqu'à 0,000.TND, annulez d'abord les factures non payées \(2026-000121.*, 2026-000122.*\)\.$/,
+      ['/billing/i1', '/billing/i2'],
+    ],
+  ])('is never less than what is invoiced: %s', async (_what, allows, sentence, links) => {
+    const { user, dialog, total } = await change(INVOICED, () =>
+      refuseWith(409, 'FEE_AMOUNT_BELOW_INVOICED', { invoicedAmount: 100, ...allows }),
+    );
 
     await user.clear(total);
-    await user.type(total, '50');
+    await user.type(total, '30');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() =>
-      expect(total).toHaveAccessibleDescription(/100,000.TND sont déjà facturés/),
-    );
+    await waitFor(() => expect(total).toHaveAccessibleDescription(sentence));
     expect(total).toBeInvalid();
+    expect(dialog.queryAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(links);
     expect(dialog.queryByText(/n'est pas modifié/)).toBeNull();
   });
 

@@ -1,12 +1,13 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { StateBadge, type StateTone } from '@/components/billing/state-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
 import { Button } from '@/components/ui/button';
-import type { FeeAssignment, FeeAssignmentStatus } from '@/lib/api/fees';
+import { FEE_ASSIGNMENTS_KEY, type FeeAssignment, type FeeAssignmentStatus } from '@/lib/api/fees';
 import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
@@ -39,6 +40,12 @@ export function FeeAssignmentRows({ assignments, onTakenBack }: Props) {
   // As the list has it now: a first try may have cancelled its invoice before it failed.
   const current = assignments.find(({ id }) => id === asked?.assignment.id) ?? asked?.assignment;
   const close = () => setAsked(null);
+  const client = useQueryClient();
+  const changeInstead = (assignment: FeeAssignment) => {
+    // Its invoices may have been cancelled in another tab a moment ago.
+    void client.invalidateQueries({ queryKey: FEE_ASSIGNMENTS_KEY });
+    setAsked({ action: 'change', assignment });
+  };
   const columns = [
     { name: tField('student') },
     { name: t('fee') },
@@ -64,7 +71,7 @@ export function FeeAssignmentRows({ assignments, onTakenBack }: Props) {
       {current && asked?.action === 'takeBack' && (
         <TakeBackDialog
           assignment={current}
-          onChangeInstead={() => setAsked({ action: 'change', assignment: current })}
+          onChangeInstead={() => changeInstead(current)}
           onTakenBack={(outcome) => {
             close();
             onTakenBack({ ...outcome, studentId: current.studentId });

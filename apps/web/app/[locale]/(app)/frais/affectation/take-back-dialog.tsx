@@ -5,21 +5,20 @@ import { useTranslations } from 'next-intl';
 import { NotSaved } from '@/components/crud/not-saved';
 import { useSendOnce } from '@/components/crud/use-send-once';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { Modal, ModalActions } from '@/components/ui/modal';
 import { useFeeInvoices, type FeeInvoices } from '@/lib/api/fee-invoices';
 import { takeFeeBack, useFeeWrite, type FeeAssignment, type FeeTakenBack } from '@/lib/api/fees';
 import { mayBeRecorded } from '@/lib/api/money-write';
 import { useErrorMessage } from '@/lib/api/use-error-message';
-import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { TakenWithIt } from './taken-with-it';
+import { wayOutOf, WhyItStays } from './why-it-stays';
 
 interface Props {
   assignment: FeeAssignment;
-  /** What is left to do once something was paid. */
+  /** What may be left to do once something was paid. */
   onChangeInstead: () => void;
   /** Says what became of its invoices, and closes this window: its line may be gone by then. */
   onTakenBack: (outcome: FeeTakenBack) => void;
@@ -28,41 +27,28 @@ interface Props {
 
 /**
  * Asks before a fee is taken back from a pupil, and says what goes with it: the invoices the
- * family holds. What was paid stays, so the fee does too: only its amount may change.
+ * family holds. What was paid stays, so the fee does too: the window then gives the way to ask
+ * for nothing more.
  */
 export function TakeBackDialog({ assignment, onChangeInstead, onTakenBack, onClose }: Props) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
-  const { money } = useFormats();
   const errorMessage = useErrorMessage();
   const { known, reading, isPending, error, takeBack } = useTakeBack(assignment, onTakenBack);
-  const { studentName, feeName, paidAmount } = assignment;
-  const title = t('takeBack.question', { fee: feeName, name: studentName });
-
-  if (paidAmount > 0) {
-    return (
-      <ConfirmDialog
-        open
-        title={title}
-        description={t('takeBack.paidText', { amount: money(paidAmount) })}
-        confirmLabel={t('change.action')}
-        cancelLabel={tCommon('close')}
-        onConfirm={onChangeInstead}
-        onCancel={onClose}
-      />
-    );
-  }
+  const wayOut = known ? wayOutOf(known, assignment) : null;
+  const isAsked = known !== undefined && wayOut === null;
   const isUnread = !known && reading.isLoadingError;
-  const count = known?.invoices.length ?? 0;
   return (
     <Modal
       open
       size="sm"
-      title={title}
+      title={t('takeBack.question', { fee: assignment.feeName, name: assignment.studentName })}
       description={
         !isUnread && (
           <span role="status" aria-busy={!known}>
-            {known ? <TakenWithIt known={known} /> : tCommon('loading')}
+            {!known && tCommon('loading')}
+            {known && isAsked && <TakenWithIt known={known} />}
+            {known && wayOut && <WhyItStays known={known} wayOut={wayOut} />}
           </span>
         )
       }
@@ -73,27 +59,43 @@ export function TakeBackDialog({ assignment, onChangeInstead, onTakenBack, onClo
       {isUnread && (
         <ErrorRetry message={errorMessage(reading.error)} onRetry={() => void reading.refetch()} />
       )}
-      {known && <NotSaved what={t('takeBack.notDone')} error={error} />}
+      {isAsked && <NotSaved what={t('takeBack.notDone')} error={error} />}
       <ModalActions>
         <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>
-          {tCommon('back')}
+          {tCommon(wayOut ? 'close' : 'back')}
         </Button>
-        {known && (
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => takeBack(count > 0)}
-          >
-            {isPending
-              ? tCommon('pleaseWait')
-              : count > 0
-                ? t('takeBack.withInvoices', { count })
-                : t('takeBack.action')}
+        {isAsked && <Confirm known={known} isPending={isPending} onConfirm={takeBack} />}
+        {wayOut === 'lowerAmount' && (
+          <Button type="button" onClick={onChangeInstead}>
+            {t('change.action')}
           </Button>
         )}
       </ModalActions>
     </Modal>
+  );
+}
+
+interface ConfirmProps {
+  known: FeeInvoices;
+  isPending: boolean;
+  onConfirm: (withInvoices: boolean) => void;
+}
+
+/** Names what goes, and sends it: the invoices only go if the direction knew of them. */
+function Confirm({ known, isPending, onConfirm }: ConfirmProps) {
+  const t = useSchoolTexts('fees');
+  const tCommon = useTranslations('common');
+  const count = known.invoices.length;
+  const action = count > 0 ? t('takeBack.withInvoices', { count }) : t('takeBack.action');
+  return (
+    <Button
+      type="button"
+      variant="destructive"
+      disabled={isPending}
+      onClick={() => onConfirm(count > 0)}
+    >
+      {isPending ? tCommon('pleaseWait') : action}
+    </Button>
   );
 }
 
@@ -107,12 +109,12 @@ const ON_NO_INVOICE: FeeInvoices = {
 };
 
 function useTakeBack(
-  { id, installments }: FeeAssignment,
+  { id, paidAmount, installments }: FeeAssignment,
   onTakenBack: (outcome: FeeTakenBack) => void,
 ) {
   const { mutateAsync, isPending, error } = useFeeWrite(takeFeeBack);
-  const isOnInvoices = installments.some(({ invoiceId }) => invoiceId !== null);
-  const reading = useFeeInvoices(id, { enabled: isOnInvoices });
+  const isToRead = paidAmount > 0 || installments.some(({ invoiceId }) => invoiceId !== null);
+  const reading = useFeeInvoices(id, { enabled: isToRead });
   // Something changed since the list was read: an invoice, or a payment.
   const isRefused = error !== null && !mayBeRecorded(error);
   const takeBack = useSendOnce(async (withInvoices: boolean) => {
@@ -121,6 +123,6 @@ function useTakeBack(
     };
     onTakenBack(await mutateAsync({ id, withInvoices }, { onError: readAgain }));
   });
-  const known = reading.data ?? (isOnInvoices || isRefused ? undefined : ON_NO_INVOICE);
+  const known = reading.data ?? (isToRead || isRefused ? undefined : ON_NO_INVOICE);
   return { known, reading, isPending, error, takeBack };
 }

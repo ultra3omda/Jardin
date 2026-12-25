@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/crud/form-page';
@@ -9,6 +9,7 @@ import { NotSaved } from '@/components/crud/not-saved';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalActions } from '@/components/ui/modal';
+import type { FeeInvoices } from '@/lib/api/fee-invoices';
 import { changeFeeAmount, refusalDetail, useFeeWrite, type FeeAssignment } from '@/lib/api/fees';
 import { sumOf } from '@/lib/billing/parent-stats';
 import { useFormats } from '@/lib/i18n/use-formats';
@@ -19,6 +20,7 @@ import { useSchemaResolver } from '@/lib/validation/use-schema-resolver';
 
 import { YearInText } from '../_components/fee-cells';
 import { InstalmentTable, stateOf } from './instalment-table';
+import { linksTo } from './invoice-links';
 
 interface Props {
   assignment: FeeAssignment;
@@ -78,7 +80,6 @@ const addsUp = ({ totalAmount, installments }: FeeAssignment): boolean =>
 
 function useNewTotal(assignment: FeeAssignment, onDone: () => void) {
   const t = useSchoolTexts('fees');
-  const { money } = useFormats();
   const toast = useToast();
   // The list is read again behind the window: a colleague may have given a discount since.
   const [opened] = useState(assignment.totalAmount);
@@ -100,16 +101,25 @@ function useNewTotal(assignment: FeeAssignment, onDone: () => void) {
       },
     );
   });
-  const tooLow = refusalDetail<{ invoicedAmount: number }>(error, 'FEE_AMOUNT_BELOW_INVOICED');
-  return {
-    control,
-    save,
-    isPending,
-    problem:
-      formState.errors.totalAmount?.message ??
-      (tooLow && t('change.tooLow', { amount: money(tooLow.invoicedAmount) })),
-    failure: tooLow ? null : error,
-  };
+  const tooLow = refusalDetail<UnderInvoicedProps>(error, 'FEE_AMOUNT_BELOW_INVOICED');
+  const problem: ReactNode =
+    formState.errors.totalAmount?.message ?? (tooLow && <UnderInvoiced {...tooLow} />);
+  return { control, save, isPending, problem, failure: tooLow ? null : error };
+}
+
+interface UnderInvoicedProps extends Pick<FeeInvoices, 'invoices' | 'lowestAmount'> {
+  invoicedAmount: number;
+}
+
+/** What is invoiced cannot change: which invoices to cancel first, and how low it can go then. */
+function UnderInvoiced({ invoicedAmount, invoices, lowestAmount }: UnderInvoicedProps) {
+  const t = useSchoolTexts('fees');
+  const { money } = useFormats();
+  const invoiced = money(invoicedAmount);
+  const unpaid = invoices.filter(({ canBeCancelled }) => canBeCancelled);
+  if (unpaid.length === 0) return <>{t('change.tooLow', { amount: invoiced })}</>;
+  const lowest = money(lowestAmount);
+  return <>{t.rich('change.cancelFirst', { ...linksTo(unpaid), invoiced, lowest })}</>;
 }
 
 /** What cannot change, and where the difference goes. */
