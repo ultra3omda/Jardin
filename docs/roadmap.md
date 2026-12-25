@@ -54,7 +54,7 @@ flaky build Docker API.
 
 ---
 
-## 🧰 Programme « Amélioration générale » — EN COURS (décembre 2026)
+## 🧰 Programme « Amélioration générale » — EN PRODUCTION (25 décembre 2026)
 
 > Revue de tout le produit après le passage sur le VPS, puis corrections en six vagues. Chaque
 > correction part d'un test qui échoue, passe par la préprod, et n'atteint la production que sur
@@ -62,15 +62,16 @@ flaky build Docker API.
 
 | Vague | Contenu | Statut |
 |---|---|---|
-| 1. Fondations | Comptes et sessions (API, web, mobile) · site public en quatre langues · composants partagés et contrastes · déploiement, sauvegardes et surveillance du serveur | 🔄 préprod |
-| 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | 🔄 préprod |
-| 3. Finitions | Menus, accueils, RH, profil et réglages en quatre langues · mots du jardin d'enfants sur le téléphone · icônes, écran de lancement et installation de l'app web · accessibilité des tableaux · vitesse des écrans chargés · parcours automatiques de tous les rôles | 🔄 préprod |
-| 4. Derniers manques | Familles sans adresse e-mail signalées et jointes · message commencé gardé, message en route jamais envoyé deux fois · informations anciennes datées quand le réseau manque · fiches de l'élève et de l'enfant complétées · colonnes, boutons et nom arabe de Klasso | 🔄 préprod |
-| 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel consulte l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | 🔄 préprod |
-| 6. Fichiers, sessions et transport | Un fichier annoncé, vérifié puis accepté par le stockage, et une commande qui dit si ce stockage est bien réglé · anciennes sessions retirées chaque nuit · transport des familles dans l'application · demandes de démonstration avec de quoi rappeler · cours à réattribuer signalés dans la liste des classes · pannes de l'application transmises · ponctuation française qui ne commence plus une ligne | 🔄 préprod |
+| 1. Fondations | Comptes et sessions (API, web, mobile) · site public en quatre langues · composants partagés et contrastes · déploiement, sauvegardes et surveillance du serveur | ✅ production 2026-12-25 |
+| 2. Modules métier | Élèves et classes · présences, journal, activités, devoirs · notes et bulletins · santé, cantine, transport · communication · console de la plateforme · tableau de bord et RH · données de démonstration | ✅ production 2026-12-25 |
+| 3. Finitions | Menus, accueils, RH, profil et réglages en quatre langues · mots du jardin d'enfants sur le téléphone · icônes, écran de lancement et installation de l'app web · accessibilité des tableaux · vitesse des écrans chargés · parcours automatiques de tous les rôles | ✅ production 2026-12-25 |
+| 4. Derniers manques | Familles sans adresse e-mail signalées et jointes · message commencé gardé, message en route jamais envoyé deux fois · informations anciennes datées quand le réseau manque · fiches de l'élève et de l'enfant complétées · colonnes, boutons et nom arabe de Klasso | ✅ production 2026-12-25 |
+| 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel consulte l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | ✅ production 2026-12-25 |
+| 6. Fichiers, sessions et transport | Un fichier annoncé, vérifié puis accepté par le stockage, et une commande qui dit si ce stockage est bien réglé · anciennes sessions retirées chaque nuit · transport des familles dans l'application · demandes de démonstration avec de quoi rappeler · cours à réattribuer signalés dans la liste des classes · pannes de l'application transmises · ponctuation française qui ne commence plus une ligne | ✅ production 2026-12-25 |
 
-**Traités à part, sur accord explicite** : facturation et paiements, migrations du schéma Prisma,
-workflows GitHub, activation de la RLS, textes et mentions légales.
+**Traités à part, sur accord explicite** : facturation et paiements (prêts, demande #248), workflows
+GitHub (prêts, demande #242), migrations du schéma Prisma, activation de la RLS, textes et mentions
+légales.
 
 ---
 
@@ -364,3 +365,4 @@ Pour chaque vague N :
 | 2026-05-23 PM | Claude Code + ultra3omda | **4 fixes post-V1.6** : PR #12 (`8f8ab00b`, React.cache partiel), PR #13 (`245448fe`, rollback (app) layout Client Component — fix boucle infinie 985 fonts car V1.5 refresh-rotation incompatible avec Server Components Next 14), PR #14 (`590b7c9e`, web prebuild shared — Vercel build cassé), PR #15 (`a6f73e8e`, fix `setHydrated(true)` on mount — fix spinner dashboard perpétuel). V1.6 enfin stable end-to-end. |
 | 2026-05-24 | Claude Code + ultra3omda | **D21 Klasso naming + V1.7 split** : naming SaaS finalisé = **Klasso**, domaine `klasso.tn` acheté chez OVH (livraison validée ATI en cours). Roadmap V11 wildcard subdomain remonté en **V1.7** (split en V1.7-A code 1.5j + V1.7-B activation 5min ops dès livraison OVH). V2 dépend désormais de V1.7-A (scaffold mobile inclus). V11 reste pour custom domain per-école (`portail.ecole-xyz.fr`) + cross-tenant admin + premium tier. Effort V11 −1j, V1.7-A +1.5j → total ~34-35j. |
 | 2026-05-27 | Claude Code + ultra3omda | **V7-A Design Refactor livré** — nouvelle vague V7 insérée entre V6 et V8 Finance (ancien V7) qui glisse à V8. Toutes les vagues subséquentes glissées de +1 (V8→V9, V9→V10, V10→V11, V11→V12, V12→V13). V7-A web inclut : design tokens navy/ambre/paper/ink + Tailwind extend, demo-login API NestJS (`POST /api/auth/demo-login` rate-limited 60/h/IP + 6 unit tests), seed étendu (2 tenants démo + 9 users + ~50 students), nav matrix `getNavForUser()` (5 rôles × 3 tenant types + 7 unit tests), dashboard config `getDashboardConfig()` (8 variantes persona × type), 4 composants dashboard (KpiCard + QuickAction + NotesPanel + AnnouncementsPanel), 4 composants app-shell (Sidebar navy + Topbar + UserPill + NavSection), DemoAccountsBlock (8 personas 1-clic), auth layout 2-col + login V7, AppShellClient refactor, landing TopNav sticky + 4 anchors + section IDs. ADR 0013. V7-B mobile à venir dans plan séparé. |
+| 2026-12-25 | Claude Code + ultra3omda | **Programme « Amélioration générale » en production** (demande #253, six vagues, aucune migration de la base). Répété avant sur une copie isolée des données. Sur le serveur : redémarrage automatique, surveillance, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit. |
