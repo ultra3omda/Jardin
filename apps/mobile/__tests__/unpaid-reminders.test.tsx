@@ -24,6 +24,7 @@ import {
 
 const NOUR = { id: 'nour', name: 'Nour Trabelsi' };
 const SAMI = { id: 'sami', name: 'Sami Gharbi' };
+const YASSINE = { id: 'yassine', name: 'Yassine Ayari' };
 
 /** Asked for everybody in the list. */
 async function remind(screen: Screen): Promise<void> {
@@ -83,14 +84,15 @@ describe('reminding the parents', () => {
     expect(screen.shows('Relancer les parents de 1 enfant ?')).toBe(true);
   });
 
-  it('says who gets no SMS, who was left out and why, then whom nothing gets to', async () => {
+  it('says who gets no SMS, who was left out and why, then whom to see to', async () => {
     const screen = await open({
       [REMIND]: () =>
         reminders({
           sent: 5,
           withoutPhone: 2,
           outOfReach: [NOUR, SAMI],
-          skipped: { recentlyReminded: 3, withoutParent: 1, left: 1 },
+          withoutParent: [YASSINE],
+          skipped: { recentlyReminded: 3, left: 1 },
         }),
     });
 
@@ -100,11 +102,24 @@ describe('reminding the parents', () => {
       "Rappels en cours d'envoi aux parents de 5 enfants.",
       "Pas de SMS pour 2 d'entre eux : aucun numéro de téléphone n'est connu.",
       '3 enfants : un rappel est déjà parti il y a moins de 24 heures.',
-      "1 enfant : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
       '1 enfant parti : ses parents ne reçoivent plus de messages.',
-      "2 enfants : rien n'arrive à leurs parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",
     ];
-    expect(screen.texts()).toContain(news.join('\n'));
+    const said = screen.texts();
+    const first = said.indexOf(news.join('\n'));
+    // Each name follows the sentence that asks to see to them.
+    expect(said.slice(first + 1, first + 6)).toEqual([
+      "1 enfant : aucun parent n'a de compte. Rattachez-en un sur le site web, depuis sa fiche.",
+      'Yassine Ayari',
+      "2 enfants : rien n'arrive à leurs parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",
+      'Nour Trabelsi',
+      'Sami Gharbi',
+    ]);
+
+    await screen.press('Yassine Ayari', 'link');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(app)/students/[id]',
+      params: { id: 'yassine' },
+    });
   });
 
   it('names those whom nothing gets to, and leads to the page of each', async () => {
@@ -114,7 +129,8 @@ describe('reminding the parents', () => {
 
     await remind(screen);
 
-    expect(screen.shows("Aucun rappel n'est parti.\n2 enfants : rien n'arrive")).toBe(true);
+    expect(screen.shows("Aucun rappel n'est parti.")).toBe(true);
+    expect(screen.shows("2 enfants : rien n'arrive")).toBe(true);
     expect(screen.allByRole('link')).toHaveLength(2);
     expect(screen.allByRole('link', 'Nour Trabelsi')).toHaveLength(1);
 

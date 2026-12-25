@@ -69,7 +69,13 @@ function Unpaid() {
   return (
     <>
       <UnpaidOfOnePupil />
-      <UnpaidNews news={{ isDone: false, lines: [], unreached: [{ id: '42', name: 'Nour' }] }} />
+      <UnpaidNews
+        news={{
+          isDone: false,
+          lines: [],
+          toSeeTo: [{ text: '', pupils: [{ id: '42', name: 'Nour' }] }],
+        }}
+      />
     </>
   );
 }

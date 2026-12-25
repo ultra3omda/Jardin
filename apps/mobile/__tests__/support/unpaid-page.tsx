@@ -71,6 +71,7 @@ interface ToRemind {
   withoutPhone?: number;
   /** The pupils whose parents nothing gets to. */
   outOfReach?: { id: string; name: string }[];
+  withoutParent?: { id: string; name: string }[];
   skipped?: object;
 }
 
@@ -78,7 +79,8 @@ export const reminders = ({ skipped, ...rest }: ToRemind) =>
   json(200, {
     withoutPhone: 0,
     outOfReach: [],
-    skipped: { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0, ...skipped },
+    withoutParent: [],
+    skipped: { notDue: 0, recentlyReminded: 0, left: 0, ...skipped },
     ...rest,
   });
 

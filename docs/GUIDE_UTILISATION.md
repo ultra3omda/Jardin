@@ -109,8 +109,9 @@ factures : si elles contenaient d'autres frais, la page dit combien il reste à 
 déjà payé une partie, le frais reste, et la fenêtre dit quelles factures annuler et à combien ramener le
 montant pour ne rien demander de plus. Ce qui est en retard se lit dans
 *Impayés* : on y fait les factures (une par élève et par date d'échéance), on relance la famille, on
-encaisse. Une facture hors frais se crée dans *Facturation* : elle ne règle aucune échéance, et le formulaire
-prévient si l'élève choisi en a à facturer. Des espèces n'entrent dans la *Caisse du jour*,
+encaisse. Après une relance, la page nomme les élèves dont les parents n'ont rien reçu : un parent à
+rattacher, ou une adresse à corriger. Une facture hors frais se crée dans *Facturation* : elle ne règle
+aucune échéance, et le formulaire prévient si l'élève choisi en a à facturer. Des espèces n'entrent dans la *Caisse du jour*,
 ou n'en sortent, que si elle est ouverte, et si elles ont changé de main depuis le jour de son ouverture.
 Seule la direction supprime une dépense ou annule un paiement : si la caisse a été clôturée entre-temps,
 les espèces reviennent dans la caisse ouverte, ou en sortent. Pour archiver un élève qui doit encore

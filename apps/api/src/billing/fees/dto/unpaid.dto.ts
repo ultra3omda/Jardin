@@ -74,11 +74,10 @@ export class InvoicedInstallmentsDto {
 export class SkippedPupilsDto {
   @ApiProperty({ description: 'Nothing chosen is past due and still owed' }) notDue!: number;
   @ApiProperty({ description: 'Reminded less than a day ago' }) recentlyReminded!: number;
-  @ApiProperty({ description: 'No parent has an account' }) withoutParent!: number;
   @ApiProperty({ description: 'No longer at the school' }) left!: number;
 }
 
-export class UnreachedPupilDto {
+export class NamedPupilDto {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
 }
@@ -92,11 +91,16 @@ export class RemindersDto {
   })
   withoutPhone!: number;
   @ApiProperty({
-    type: [UnreachedPupilDto],
+    type: [NamedPupilDto],
     description:
       'Beside these, those whose parents get no SMS, mail or push: they only read it if they open Klasso. They can be reminded again as soon as something gets to one of them.',
   })
-  outOfReach!: UnreachedPupilDto[];
+  outOfReach!: NamedPupilDto[];
+  @ApiProperty({
+    type: [NamedPupilDto],
+    description: 'Those of whom no parent has an account: there is nobody to write to',
+  })
+  withoutParent!: NamedPupilDto[];
   @ApiProperty({ type: SkippedPupilsDto, description: 'Pupils nobody is written to about' })
   skipped!: SkippedPupilsDto;
 }

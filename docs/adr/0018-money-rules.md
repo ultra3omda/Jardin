@@ -64,7 +64,8 @@ end. A cancelled invoice keeps its number.
 **Nothing leaves by itself.** A family is reminded when the direction asks for it,
 once for each child in 24 hours, and only for what is late and unpaid. The 24
 hours start with a reminder that got to a parent: a family that nothing gets to
-can be reminded as soon as its address is corrected.
+can be reminded as soon as its address is corrected, and reads each instalment
+once in its app until then.
 
 **A subscription starts when the bank says that the order is paid**, asked for by
 the API. What the browser brings back is never believed.

@@ -216,7 +216,12 @@ describe('the page of what is late, in Arabic', () => {
           sent: 2,
           withoutPhone: 1,
           outOfReach: [{ id: 'u3', name: 'سلمى' }],
-          skipped: { notDue: 1, recentlyReminded: 2, withoutParent: 3, left: 11 },
+          withoutParent: [
+            { id: 'u5', name: 'ياسين' },
+            { id: 'u6', name: 'مريم' },
+            { id: 'u7', name: 'آدم' },
+          ],
+          skipped: { notDue: 1, recentlyReminded: 2, left: 11 },
         }),
       [INVOICE]: () => json(200, { invoices: 2, installments: 2, amount: 110, skipped: 1 }),
     });

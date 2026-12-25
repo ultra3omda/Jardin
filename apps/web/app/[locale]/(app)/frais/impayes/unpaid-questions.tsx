@@ -16,7 +16,10 @@ import { useToast } from '@/lib/ui/use-toast';
 
 import type { NewsLine } from './news';
 
-const LEFT_OUT = ['recentlyReminded', 'withoutParent', 'notDue', 'left'] as const;
+const LEFT_OUT = ['recentlyReminded', 'notDue', 'left'] as const;
+
+/** Those that the direction has to see to, one by one. */
+const TO_SEE_TO = ['outOfReach', 'withoutParent'] as const;
 
 interface Props {
   instalments: UnpaidInstalment[];
@@ -52,17 +55,18 @@ export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
   );
 }
 
-/** One message per pupil, however many instalments are late. The answer names who gets none. */
+/** One message per pupil, however many instalments are late. The answer names whom to see to. */
 export function RemindQuestion({ instalments, onDone, onClose }: Props) {
   const t = useSchoolTexts('unpaid');
   const notDone = t('notReminded');
   const { isPending, send } = useSending(remindParents, notDone);
-  const newsOf = ({ sent, withoutPhone, outOfReach, skipped }: Reminders): NewsLine[] => [
+  const newsOf = ({ sent, withoutPhone, skipped, ...named }: Reminders): NewsLine[] => [
     { text: sent > 0 ? t('reminding', { count: sent }) : notDone },
     ...(withoutPhone > 0 ? [{ text: t('withoutPhone', { count: withoutPhone }) }] : []),
-    ...(outOfReach.length > 0
-      ? [{ text: t('outOfReach', { count: outOfReach.length }), pupils: outOfReach }]
-      : []),
+    ...TO_SEE_TO.filter((why) => named[why].length > 0).map((why) => ({
+      text: t(why, { count: named[why].length }),
+      pupils: named[why],
+    })),
     ...LEFT_OUT.filter((why) => skipped[why] > 0).map((why) => ({
       text: t(`skipped.${why}`, { count: skipped[why] }),
     })),

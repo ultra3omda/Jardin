@@ -37,7 +37,7 @@ export interface InvoicedInstalments {
   skipped: number;
 }
 
-export interface UnreachedPupil {
+export interface NamedPupil {
   id: string;
   name: string;
 }
@@ -48,8 +48,10 @@ export interface Reminders {
   /** Among them, those whose parents left no phone number: no SMS. */
   withoutPhone: number;
   /** Whose parents get no SMS, mail or push: they are not counted as reminded. */
-  outOfReach: UnreachedPupil[];
-  skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
+  outOfReach: NamedPupil[];
+  /** No parent of theirs has an account: there is nobody to write to. */
+  withoutParent: NamedPupil[];
+  skipped: Record<'recentlyReminded' | 'notDue' | 'left', number>;
 }
 
 const readUnpaid = (query = '') => fetchApi<UnpaidInstalment[]>(`${UNPAID}${query}`);

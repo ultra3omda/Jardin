@@ -3,10 +3,10 @@ import type { AuditLog } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { familyReminders } from './support/family-reminders';
-import { FeeOffice } from './support/fee-office';
+import { FeeOffice, type UnpaidLine } from './support/fee-office';
 import { SchoolHarness } from './support/school-harness';
 
-const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0 };
+const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, left: 0 };
 const SENT = 'fee.reminders_sent';
 
 describe('Reminding a family that nothing gets to (e2e)', () => {
@@ -40,6 +40,7 @@ describe('Reminding a family that nothing gets to (e2e)', () => {
       sent: 0,
       withoutPhone: 0,
       outOfReach: [{ id: pupil.id, name: `${pupil.firstName} ${pupil.lastName}` }],
+      withoutParent: [],
       skipped: NOBODY_SKIPPED,
     });
     expect((await reminderOf(mother)).body).toMatch(/600,000\sTND/);
@@ -127,6 +128,30 @@ describe('Reminding a family that nothing gets to (e2e)', () => {
       expect(await rounds()).toHaveLength(1);
     });
 
+    it('do not keep another fee of theirs from their app: it is invoiced, and written to them once', async () => {
+      const { pupil, mother, late } = await owing(invented());
+      const [first, second] = late as [UnpaidLine, UnpaidLine];
+      await remind(first);
+      await reminderOf(mother);
+
+      // The second month alone, then both: only what they were not told of is written.
+      const answers = [await remind(second), await remind(first, second)];
+
+      for (const { body } of answers) {
+        expect(body).toMatchObject({ sent: 0, outOfReach: [{ id: pupil.id }] });
+      }
+      const told = await harness.accounts.eventually(
+        () => received(mother),
+        (found) => found.length > 1,
+      );
+      expect(told).toHaveLength(2);
+      expect((await office.unpaid()).every(({ invoiceId }) => invoiceId !== null)).toBe(true);
+      expect((await rounds()).map(({ metadata }) => metadata)).toMatchObject([
+        { amount: 300, installmentIds: [first.installmentId] },
+        { amount: 300, installmentIds: [second.installmentId] },
+      ]);
+    });
+
     it('count every pupil of a round written before the journal named those nothing got to', async () => {
       const { pupil, late } = await owing();
       await remind(...late);
@@ -154,6 +179,7 @@ describe('Reminding a family that nothing gets to (e2e)', () => {
       sent: 0,
       withoutPhone: 0,
       outOfReach: [pupil.id],
+      withoutParent: [],
       skipped: NOBODY_SKIPPED,
       amount: 600,
       studentIds: [pupil.id],

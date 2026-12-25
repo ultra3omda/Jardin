@@ -25,9 +25,15 @@ afterEach(close);
 describe('Parents to remind', () => {
   const NONE: Reminders['skipped'] = {
     recentlyReminded: 0,
-    withoutParent: 0,
     notDue: 0,
     left: 0,
+  };
+  const NOBODY: Reminders = {
+    sent: 0,
+    withoutPhone: 0,
+    outOfReach: [],
+    withoutParent: [],
+    skipped: NONE,
   };
   async function remind(answer: Reminders | ReturnType<typeof refuseWith>) {
     const school = open(() => [LINA, LINA_NEXT, NOUR], { [`POST ${REMIND}`]: () => answer });
@@ -42,7 +48,7 @@ describe('Parents to remind', () => {
   }
 
   it('are told once per pupil, and the page never says that a message has arrived', async () => {
-    const { sent } = await remind({ sent: 2, withoutPhone: 1, outOfReach: [], skipped: NONE });
+    const { sent } = await remind({ ...NOBODY, sent: 2, withoutPhone: 1 });
 
     expect(await news()).toEqual([
       "Rappels en cours d'envoi aux parents de 2 élèves.",
@@ -54,7 +60,7 @@ describe('Parents to remind', () => {
 
   it('are not all reached: the direction reads which, and is led to each of them', async () => {
     const nour = { id: 's2', name: 'Nour Trabelsi' };
-    await remind({ sent: 1, withoutPhone: 0, outOfReach: [nour], skipped: NONE });
+    await remind({ ...NOBODY, sent: 1, outOfReach: [nour] });
 
     const [sent, unreached] = await news();
     expect(sent).toBe("Rappel en cours d'envoi aux parents de 1 élève.");
@@ -72,7 +78,7 @@ describe('Parents to remind', () => {
       { id: 's1', name: 'Lina Ben Ali' },
       { id: 's2', name: 'Nour Trabelsi' },
     ];
-    await remind({ sent: 0, withoutPhone: 0, outOfReach, skipped: NONE });
+    await remind({ ...NOBODY, outOfReach });
 
     const [sent, unreached] = await news();
     expect(sent).toBe("Aucun rappel n'est parti.");
@@ -81,18 +87,22 @@ describe('Parents to remind', () => {
   });
 
   it('are not all written to: the page says who was left out, and why', async () => {
+    const lina = { id: 's1', name: 'Lina Ben Ali' };
     await remind({
-      sent: 0,
-      withoutPhone: 0,
-      outOfReach: [],
-      skipped: { ...NONE, recentlyReminded: 1, withoutParent: 1 },
+      ...NOBODY,
+      withoutParent: [lina],
+      skipped: { ...NONE, recentlyReminded: 1 },
     });
 
+    const LINK = 'Lina Ben Ali (nouvel onglet)';
     expect(await news()).toEqual([
       "Aucun rappel n'est parti.",
+      `1 élève : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.${LINK}`,
+      LINK,
       '1 élève : un rappel est déjà parti il y a moins de 24 heures.',
-      "1 élève : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
     ]);
+    // « Sa fiche » is one click away.
+    expect(screen.getByRole('link', { name: LINK })).toHaveAttribute('href', '/students/s1');
   });
 
   it('are left alone when all is paid by then: the empty list does not hide the answer', async () => {
@@ -100,7 +110,7 @@ describe('Parents to remind', () => {
     const { user } = open(() => unpaid, {
       [`POST ${REMIND}`]: () => {
         unpaid = [];
-        return { sent: 0, withoutPhone: 0, outOfReach: [], skipped: { ...NONE, notDue: 1 } };
+        return { ...NOBODY, skipped: { ...NONE, notDue: 1 } };
       },
     });
     await user.click(await screen.findByRole('checkbox', { name: /Lina/ }));

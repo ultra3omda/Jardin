@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { groupBy } from '../../common/group-by';
 import { WITHIN_REACH } from '../../notifications/delivery/within-reach';
 import { compareByName } from '../../students/student-name-search';
-import type { SkippedPupilsDto, UnreachedPupilDto } from './dto/unpaid.dto';
+import type { NamedPupilDto, SkippedPupilsDto } from './dto/unpaid.dto';
 import { type HeldAssignment, type HeldInstalment, isPupilOfToday } from './held-assignments';
 import { oldestFirst } from './instalment-dues';
 
@@ -36,8 +36,10 @@ export interface ReminderPlan {
   /** What is written in the app of the parents, and leaves for those that something gets to. */
   reminders: Reminder[];
   /** The pupils whose parents nothing gets to: they are still to be reminded. */
-  outOfReach: UnreachedPupilDto[];
-  /** How many pupils nobody is written to about, and why. */
+  outOfReach: NamedPupilDto[];
+  /** The pupils of whom no parent has an account: one is to be linked. */
+  withoutParent: NamedPupilDto[];
+  /** How many other pupils nobody is written to about, and why. */
   skipped: SkippedPupilsDto;
 }
 
@@ -63,7 +65,8 @@ export async function planReminders(
   const plan: ReminderPlan = {
     reminders: [],
     outOfReach: [],
-    skipped: { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0 },
+    withoutParent: [],
+    skipped: { notDue: 0, recentlyReminded: 0, left: 0 },
   };
   for (const [studentId, assignments] of byPupil) {
     const parents = parentsOf.get(studentId) ?? [];
@@ -74,27 +77,35 @@ export async function planReminders(
       plan.skipped[reason] += 1;
       continue;
     }
-    if (!reminder.isReached) plan.outOfReach.push(pupilOf(assignments[0]!));
+    if (parents.length === 0) {
+      plan.withoutParent.push(pupilOf(assignments[0]!));
+      continue;
+    }
+    if (reminder.isReached) {
+      plan.reminders.push(reminder);
+      continue;
+    }
+    plan.outOfReach.push(pupilOf(assignments[0]!));
     // The same line does not fill the app of a family that nothing gets to.
-    if (reminder.isReached || !written.has(studentId)) plan.reminders.push(reminder);
+    const unwritten = dues.filter(({ instalment }) => !written.has(instalment.id));
+    if (unwritten.length > 0) plan.reminders.push({ ...reminder, dues: unwritten });
   }
   return plan;
 }
 
-const pupilOf = ({ studentId, student }: HeldAssignment): UnreachedPupilDto => ({
+const pupilOf = ({ studentId, student }: HeldAssignment): NamedPupilDto => ({
   id: studentId,
   name: `${student.firstName} ${student.lastName}`.trim(),
 });
 
 function whyNot(
-  { studentId, dues, parents }: Reminder,
+  { studentId, dues }: Reminder,
   assignment: HeldAssignment,
   reminded: ReadonlySet<string>,
 ): keyof SkippedPupilsDto | null {
   if (!isPupilOfToday(assignment)) return 'left';
   if (dues.length === 0) return 'notDue';
-  if (reminded.has(studentId)) return 'recentlyReminded';
-  return parents.length === 0 ? 'withoutParent' : null;
+  return reminded.has(studentId) ? 'recentlyReminded' : null;
 }
 
 /** An instalment is late the day after its date. */
@@ -141,9 +152,9 @@ async function parentsToWriteTo(
 }
 
 interface LastDay {
-  /** Something got to one of their parents: they are left in peace. */
+  /** The pupils whose parents something got to: they are left in peace. */
   reminded: Set<string>;
-  /** These, and those whose parents only have it in their app. */
+  /** The instalments that the parents were written to about, whether anything got to them or not. */
   written: Set<string>;
 }
 
@@ -152,14 +163,14 @@ async function writtenWithinADay(tx: Prisma.TransactionClient, tenantId: string)
     where: { tenantId, action: REMINDERS_SENT, createdAt: { gt: new Date(Date.now() - PEACE_MS) } },
     select: { metadata: true },
   });
-  const pupils = rounds.flatMap(({ metadata }) => {
+  const reached = rounds.flatMap(({ metadata }) => {
     // A round written before the pupils were named only has their number: all of them count.
     const unreached = new Set(idsIn(metadata, 'outOfReach'));
-    return idsIn(metadata, 'studentIds').map((id) => ({ id, isReached: !unreached.has(id) }));
+    return idsIn(metadata, 'studentIds').filter((id) => !unreached.has(id));
   });
   return {
-    reminded: new Set(pupils.filter(({ isReached }) => isReached).map(({ id }) => id)),
-    written: new Set(pupils.map(({ id }) => id)),
+    reminded: new Set(reached),
+    written: new Set(rounds.flatMap(({ metadata }) => idsIn(metadata, 'installmentIds'))),
   };
 }
 

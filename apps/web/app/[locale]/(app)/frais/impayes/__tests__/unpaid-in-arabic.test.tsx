@@ -32,7 +32,11 @@ const reminders: Reminders = {
     { id: 's1', name: 'لينا بن علي' },
     { id: 's2', name: 'نور الطرابلسي' },
   ],
-  skipped: { recentlyReminded: 1, withoutParent: 2, notDue: 11, left: 4 },
+  withoutParent: [
+    { id: 's3', name: 'ياسين الغربي' },
+    { id: 's4', name: 'سلمى العياري' },
+  ],
+  skipped: { recentlyReminded: 1, notDue: 11, left: 4 },
 };
 
 const unpaid = {

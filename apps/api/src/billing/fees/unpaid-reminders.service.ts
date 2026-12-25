@@ -67,13 +67,14 @@ export class UnpaidRemindersService {
     return this.summaryOf(plan);
   }
 
-  private summaryOf({ reminders, outOfReach, skipped }: ReminderPlan): RemindersDto {
+  private summaryOf({ reminders, outOfReach, withoutParent, skipped }: ReminderPlan): RemindersDto {
     const reached = reminders.filter(({ isReached }) => isReached);
     const withoutPhone = reached.filter(({ parents }) => !parents.some(({ phone }) => !!phone));
     return {
       sent: reached.length,
       withoutPhone: this.messages.isTexting ? withoutPhone.length : 0,
       outOfReach,
+      withoutParent,
       skipped,
     };
   }
@@ -101,6 +102,7 @@ function remindersEvent(plan: ReminderPlan, summary: RemindersDto) {
   const metadata = {
     ...summary,
     outOfReach: plan.outOfReach.map(({ id }) => id),
+    withoutParent: plan.withoutParent.map(({ id }) => id),
     skipped: { ...plan.skipped },
     amount: totalOf(dues.map(({ instalment }) => instalment.left)),
     studentIds: plan.reminders.map(({ studentId }) => studentId),

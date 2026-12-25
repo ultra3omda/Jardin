@@ -91,6 +91,7 @@ describe('The traces of the fees', () => {
         sent: 12,
         withoutPhone: 2,
         outOfReach: [PUPIL],
+        withoutParent: [PUPIL],
         skipped: { recentlyReminded: 1, left: 0 },
         amount: 640,
       }),
@@ -98,6 +99,7 @@ describe('The traces of the fees', () => {
       ['Élèves dont les parents sont relancés', '12'],
       ['Sans téléphone', '2'],
       ['Sans SMS, e-mail ni notification', 'Lina Haddad'],
+      ['Sans parent rattaché', 'Lina Haddad'],
       ['Montant', '640,000'],
       ['Laissés de côté', "Déjà relancés depuis moins d'un jour : 1 ; Partis : 0"],
     ]);

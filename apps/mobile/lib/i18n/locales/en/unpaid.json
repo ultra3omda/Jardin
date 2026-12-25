@@ -34,8 +34,6 @@
   "skipped": {
     "recentlyReminded": "{{count}} child: a reminder already went out less than 24 hours ago.",
     "recentlyReminded_plural": "{{count}} children: a reminder already went out less than 24 hours ago.",
-    "withoutParent": "{{count}} child: no parent has an account. Link one from the child's file.",
-    "withoutParent_plural": "{{count}} children: no parent has an account. Link one from their files.",
     "notDue": "{{count}} child: nothing is overdue any more.",
     "notDue_plural": "{{count}} children: nothing is overdue any more.",
     "left": "{{count}} child who left: the parents no longer get messages.",
@@ -46,5 +44,7 @@
   "gone": "Has left the school",
   "selectAll": "Select all",
   "outOfReach": "{{count}} child: nothing gets to the parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",
-  "outOfReach_plural": "{{count}} children: nothing gets to their parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself."
+  "outOfReach_plural": "{{count}} children: nothing gets to their parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",
+  "withoutParent": "{{count}} child: no parent has an account. Link one on the website, from the child's file.",
+  "withoutParent_plural": "{{count}} children: no parent has an account. Link one on the website, from their files."
 }

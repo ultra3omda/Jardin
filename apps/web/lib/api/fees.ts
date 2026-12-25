@@ -248,7 +248,9 @@ export interface Reminders {
   withoutPhone: number;
   /** Beside them: no SMS, mail or notification. The parents have to open Klasso to know. */
   outOfReach: Pick<FeePupil, 'id' | 'name'>[];
-  skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
+  /** No parent of theirs has an account: there is nobody to write to. */
+  withoutParent: Pick<FeePupil, 'id' | 'name'>[];
+  skipped: Record<'recentlyReminded' | 'notDue' | 'left', number>;
 }
 
 export const remindParents = (token: string, installmentIds: string[]): Promise<Reminders> =>

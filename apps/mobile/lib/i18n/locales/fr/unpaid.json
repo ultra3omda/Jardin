@@ -34,8 +34,6 @@
   "skipped": {
     "recentlyReminded": "{{count}} enfant : un rappel est déjà parti il y a moins de 24 heures.",
     "recentlyReminded_plural": "{{count}} enfants : un rappel est déjà parti il y a moins de 24 heures.",
-    "withoutParent": "{{count}} enfant : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
-    "withoutParent_plural": "{{count}} enfants : aucun parent n'a de compte. Rattachez-en un depuis leur fiche.",
     "notDue": "{{count}} enfant : plus rien n'est en retard.",
     "notDue_plural": "{{count}} enfants : plus rien n'est en retard.",
     "left": "{{count}} enfant parti : ses parents ne reçoivent plus de messages.",
@@ -46,5 +44,7 @@
   "gone": "A quitté l'établissement",
   "selectAll": "Tout sélectionner",
   "outOfReach": "{{count}} enfant : rien n'arrive à ses parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",
-  "outOfReach_plural": "{{count}} enfants : rien n'arrive à leurs parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même."
+  "outOfReach_plural": "{{count}} enfants : rien n'arrive à leurs parents, ni SMS, ni e-mail, ni notification. Ils ne verront ce rappel qu'en ouvrant Klasso. Corrigez leur adresse e-mail sur le site web, dans « Parents », puis relancez-les, ou prévenez-les vous-même.",
+  "withoutParent": "{{count}} enfant : aucun parent n'a de compte. Rattachez-en un sur le site web, depuis sa fiche.",
+  "withoutParent_plural": "{{count}} enfants : aucun parent n'a de compte. Rattachez-en un sur le site web, depuis leur fiche."
 }

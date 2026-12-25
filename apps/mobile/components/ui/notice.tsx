@@ -9,24 +9,33 @@ const TONES = {
   success: { background: colors.status.success100, text: colors.success },
 } as const;
 
-interface NoticeProps {
+interface NoticeTextProps {
   tone: keyof typeof TONES;
   text: string;
+}
+
+interface NoticeProps extends NoticeTextProps {
   /** What the text leads to. */
   children?: ReactNode;
 }
 
 /** What the person has to know before going on; read out as soon as it appears. */
 export function Notice({ tone, text, children }: NoticeProps) {
-  const { background, text: color } = TONES[tone];
   return (
     <View
       accessibilityRole="alert"
-      style={{ backgroundColor: background, borderRadius: radius.md, padding: 12 }}
+      style={{ backgroundColor: TONES[tone].background, borderRadius: radius.md, padding: 12 }}
     >
-      <Text style={{ color, fontSize: 13, fontFamily: fonts.body }}>{text}</Text>
+      <NoticeText tone={tone} text={text} />
       {children}
     </View>
+  );
+}
+
+/** One more sentence of a notice, after what the one before leads to. */
+export function NoticeText({ tone, text }: NoticeTextProps) {
+  return (
+    <Text style={{ color: TONES[tone].text, fontSize: 13, fontFamily: fonts.body }}>{text}</Text>
   );
 }
 

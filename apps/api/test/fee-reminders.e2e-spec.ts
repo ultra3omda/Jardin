@@ -7,8 +7,8 @@ import { familyReminders } from './support/family-reminders';
 import { FeeOffice, type UnpaidLine } from './support/fee-office';
 import { SchoolHarness } from './support/school-harness';
 
-const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0 };
-const ALL_REACHED = { withoutPhone: 0, outOfReach: [] };
+const NOBODY_SKIPPED = { notDue: 0, recentlyReminded: 0, left: 0 };
+const ALL_REACHED = { withoutPhone: 0, outOfReach: [], withoutParent: [] };
 const MARKS = /[\u2068\u2069]/;
 
 describe('Reminding the families (e2e)', () => {
@@ -181,8 +181,8 @@ describe('Reminding the families (e2e)', () => {
       expect(await received(mother)).toEqual([]);
     });
 
-    it('is nobody when no parent can read it: said, and nothing is invoiced', async () => {
-      const { mother, late } = await owing();
+    it('is nobody when no parent has an account: the pupil is named, nothing is invoiced', async () => {
+      const { pupil, mother, late } = await owing();
       await office.prisma.user.update({
         where: { id: mother.user.id },
         data: { deletedAt: new Date() },
@@ -190,7 +190,13 @@ describe('Reminding the families (e2e)', () => {
 
       const { body } = await remind(...late);
 
-      expect(body).toMatchObject({ sent: 0, skipped: { withoutParent: 1 } });
+      const name = `${pupil.firstName} ${pupil.lastName}`;
+      expect(body).toEqual({
+        sent: 0,
+        ...ALL_REACHED,
+        withoutParent: [{ id: pupil.id, name }],
+        skipped: NOBODY_SKIPPED,
+      });
       expect(await office.unpaid()).toMatchObject([{ invoiceId: null }, { invoiceId: null }]);
     });
   });
