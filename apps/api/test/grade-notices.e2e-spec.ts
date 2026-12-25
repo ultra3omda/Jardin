@@ -9,6 +9,7 @@ import { phoneToken, watchPhones, type ShownPush } from './support/phone';
 
 const NEW = 'Nouvelle note : Maths';
 const CORRECTED = 'Note modifiée : Maths';
+const NEW_IN_READING = 'Nouvelle note : Lecture';
 const PAGE = { web: '/notes', mobile: '/(app)/pedagogy' };
 
 const titlesOf = (told: { title: string }[]): string[] => told.map(({ title }) => title);
@@ -19,6 +20,7 @@ describe('What a family hears about a mark (e2e)', () => {
   let shown: ShownPush[];
   let yasmine: Student;
   let test: Evaluation;
+  let readingTest: Evaluation;
   let mother: User;
   let teacher: Caller;
 
@@ -30,15 +32,17 @@ describe('What a family hears about a mark (e2e)', () => {
   beforeEach(async () => {
     book = await Gradebook.open(harness);
     const klass = await book.addClass('CP-A');
-    const maths = await book.addSubject('Maths', 4);
+    const [maths, reading] = [await book.addSubject('Maths'), await book.addSubject('Lecture')];
     yasmine = await book.addPupil(klass, { firstName: 'Yasmine' });
     test = await book.addTest(klass, maths);
+    readingTest = await book.addTest(klass, reading);
     const { id } = await book.addParentOf(yasmine);
     mother = await harness.prisma.user.update({
       where: { id },
       data: { expoPushToken: phoneToken() },
     });
-    teacher = await book.as(await book.addTeacher({ klass, subject: maths.name }));
+    const charges = [maths, reading].map(({ name }) => ({ klass, subject: name }));
+    teacher = await book.as(await book.addTeacher(...charges));
     return () => book.clear();
   });
 
@@ -47,9 +51,9 @@ describe('What a family hears about a mark (e2e)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function mark(score: number): Promise<void> {
+  async function mark(score: number, { id } = test): Promise<void> {
     const body = { studentId: yasmine.id, score };
-    expect((await teacher('put', `evaluations/${test.id}/grades`, body)).status).toBe(200);
+    expect((await teacher('put', `evaluations/${id}/grades`, body)).status).toBe(200);
   }
 
   const listed = async (): Promise<{ title: string; body: string }[]> =>
@@ -96,10 +100,12 @@ describe('What a family hears about a mark (e2e)', () => {
     expect(removed.status).toBe(204);
     // Nothing is left to correct: the next one is a new mark.
     await mark(14);
+    // Leaves last: once it is there, whatever else was said is there too.
+    await mark(9, readingTest);
 
-    const { items, subjects, pushes } = await heard(2);
+    const { items, subjects, pushes } = await heard(3);
     for (const titles of [titlesOf(items), subjects, titlesOf(pushes)]) {
-      expect(titles).toEqual([NEW, NEW]);
+      expect([...titles].sort()).toEqual([NEW_IN_READING, NEW, NEW]);
     }
   });
 
