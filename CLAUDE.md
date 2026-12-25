@@ -76,7 +76,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
 - Demandes prêtes, en brouillon, **à ne pas fusionner sans accord explicite** : finances (PR #248, avec migration ; la PR #249 n'en reprend que l'année scolaire) et contrôles GitHub (PR #242)
-- Bibliothèques à mettre à jour (failles publiées), puis Next.js 15 à part
+- Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
 
