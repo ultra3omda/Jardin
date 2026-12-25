@@ -3,6 +3,17 @@
 # load of the new API, database migrations, files the release expects on the
 # server. Sourced by run.sh, after test-deploy.sh (run_deploy).
 
+# Exit code of the command that loads the API, run for real by Node on a stand-in
+# of the built API: a dist/app.module.js with this content, or none at all.
+load_exit_code() { # command [content]
+  local dir="$SANDBOX/api" code=0
+  rm -rf "$dir"
+  mkdir -p "$dir/dist"
+  [[ $# -lt 2 ]] || printf '%s\n' "$2" > "$dir/dist/app.module.js"
+  (cd "$dir" && timeout 30 node -e "$1" > /dev/null 2>&1) || code=$?
+  echo "$code"
+}
+
 test_deploy_first_load() {
   echo 'deploy.sh: first load of the new API'
 
@@ -21,6 +32,21 @@ test_deploy_first_load() {
   assert_contains 'loads it in a throwaway container' "$call" ' run --rm '
   assert_contains 'starts nothing else for that' "$call" ' --no-deps '
   assert_contains 'loads the new version, not the running one' "$call" 'images.next.env'
+  assert_contains 'loads the API, with its settings' "$call" ' --no-deps api node -e '
+
+  local command="${call#* node -e }" module
+  assert_eq 'accepts an API that loads' 0 "$(load_exit_code "$command" 'module.exports = {};')"
+  assert_eq 'does not wait for what an API leaves open' 0 \
+    "$(load_exit_code "$command" 'setInterval(() => {}, 1000); module.exports = {};')"
+  # How Nest reports a refused setting: a promise that has already failed when
+  # `require` returns.
+  assert_eq 'refuses an API that refuses its settings' 1 \
+    "$(load_exit_code "$command" 'module.exports = { imports: [Promise.reject(new Error("refused"))] };')"
+  assert_eq 'refuses an API that is not there' 1 "$(load_exit_code "$command")"
+  # Renamed in the API and not here, it would stop every deployment.
+  module="${command#*dist/}"
+  assert_contains 'loads the module the API starts from' \
+    "$(cat "$TESTS_DIR/../../apps/api/src/main.ts")" "from './${module%%\'*}'"
   assert_eq 'an API that loads leaves no details' 0 "$(find "$KLASSO_ROOT/preprod/logs" -name 'load-*.log' | wc -l | tr -d ' ')"
   cleanup_sandbox
 

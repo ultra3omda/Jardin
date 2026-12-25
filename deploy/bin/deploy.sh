@@ -28,8 +28,9 @@ readonly PROBE_DELAY_SECONDS="${KLASSO_PROBE_DELAY:-2}"
 readonly PROBE_TIMEOUT_SECONDS=5
 readonly WEB_PROBE_PATH='/fr'
 readonly API_PROBE_PATH='/health'
-# Reads everything the API needs to start, without starting it. Leaving right after
-# `require` would miss a refused setting, which is reported a moment later.
+# Reads nearly every file the API needs to start, and checks its settings, without
+# starting it. Leaving right after `require` would miss a refused setting, which is
+# reported a moment later.
 readonly LOAD_API="require('./dist/app.module'); setImmediate(() => process.exit());"
 # Room for one more set of images, unpacked, plus what the rest of the server
 # needs to keep working: the disk is shared with other projects.

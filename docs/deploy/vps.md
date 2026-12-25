@@ -210,12 +210,13 @@ connexion coupée côté CI n'interrompt pas le déploiement : il va à son term
 journal est dans `/mnt/klasso/<env>/logs/`.
 
 Ce premier chargement met en mémoire des fichiers que le disque est lent à lire : sans lui, l'API a déjà
-mis 37 secondes à revenir. Il arrête aussi, avant tout changement, une version à qui il manque un réglage.
+mis 37 secondes à revenir. Il arrête aussi, avant tout changement, une version qui refuse les réglages
+d'`app.env`.
 
 L'API est remplacée, puis le site une fois que l'API répond. Caddy fait patienter les visiteurs qui
-ouvrent une page à ce moment-là : environ 5 secondes, et jusqu'à 30 s'il le faut. Un formulaire envoyé
-pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est interrompu au bout de
-5 secondes : éviter de déployer pendant un gros import.
+ouvrent une page à ce moment-là : environ 5 secondes d'habitude. Au bout de 30, ils voient une erreur. Un
+formulaire envoyé pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est
+interrompu au bout de 5 secondes : éviter de déployer pendant un gros import.
 
 | Code | Signification                                                                 |
 | ---- | ----------------------------------------------------------------------------- |
@@ -229,6 +230,9 @@ pendant ce temps est refusé et doit être renvoyé, et un traitement en cours e
 | `66` | environnement non installé                                                    |
 | `70` | disque de données non monté                                                   |
 | `75` | une autre opération a duré plus de 5 minutes sur cet environnement            |
+
+« Rien n'a été modifié » vaut pour le site, l'API et la base. L'application mobile web est livrée à part :
+elle peut déjà être la nouvelle.
 
 Le retour arrière restaure les images, pas le schéma : une migration déjà appliquée le reste. D'où
 la règle du projet, des migrations toujours rétro-compatibles.
@@ -476,7 +480,7 @@ restauration.
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                      |
 | Déploiement en code `4`                     | libérer de la place sur le disque système ; les anciennes images de Klasso le sont déjà  |
 | Déploiement en code `5`                     | voir « Une migration a échoué »                                                          |
-| Déploiement en code `6`                     | souvent un réglage absent d'`app.env` : la raison est dans `logs/load-….log`             |
+| Déploiement en code `6`                     | souvent un réglage absent ou refusé d'`app.env` : la raison est dans `logs/load-….log`   |
 | `/health` répond `503`                      | l'API tourne mais n'atteint pas PostgreSQL : état et journaux du conteneur `postgres`    |
 | Le site répond mais pas l'API               | `curl -i http://127.0.0.1:<port API>/health` sur le serveur, puis les journaux de `api`  |
 | Certificat absent sur un nouveau nom d'hôte | l'enregistrement DNS ne pointe pas encore sur le serveur                                 |
