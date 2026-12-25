@@ -92,6 +92,8 @@ check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
 check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
 check 'the mobile web is installed after the API it calls' \
   comes_before "$WORKFLOWS_DIR/deploy-vps.yml" 'command: deploy ' 'command: mobile '
+check 'an error of the site is told with the commit it runs' \
+  file_has "$WORKFLOWS_DIR/deploy-vps.yml" '^ +NEXT_PUBLIC_RELEASE=\$\{\{ github\.sha \}\}$'
 check 'the Caddy configuration is tested' file_has "$WORKFLOWS_DIR/ci.yml" 'deploy/tests/caddy\.sh'
 check 'the journey of the platform has an account to sign in with' \
   file_has "$WORKFLOWS_DIR/ci.yml" 'SUPER_ADMIN_PASSWORD: \$\{\{ steps\.platform\.outputs\.password \}\}'

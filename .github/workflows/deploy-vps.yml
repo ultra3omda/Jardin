@@ -131,6 +131,7 @@ jobs:
             NEXT_PUBLIC_BASE_DOMAIN=klasso.tn
             NEXT_PUBLIC_SENTRY_DSN_WEB=${{ vars.NEXT_PUBLIC_SENTRY_DSN_WEB }}
             NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+            NEXT_PUBLIC_RELEASE=${{ github.sha }}
             HTTPS_DEPLOYMENT=1
 
       - name: API image stays under the size budget

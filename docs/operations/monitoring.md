@@ -40,7 +40,7 @@ l'adresse va dans `BACKUP_HEARTBEAT_URL`. Il alerte aussi quand la sauvegarde n'
 | Web         | variable GitHub Actions `NEXT_PUBLIC_SENTRY_DSN_WEB`, lue à la compilation de l'image  |
 | Téléphone   | aucun : une page qui casse le dit à l'API (`POST /api/crash-reports`), qui le transmet |
 
-Chaque erreur porte son environnement (`prod` ou `preprod`) et, côté serveur, le commit déployé. Aucune
+Chaque erreur porte son environnement (`prod` ou `preprod`) et le commit déployé. Aucune
 donnée personnelle n'est envoyée (`sendDefaultPii: false`).
 
 Les rapports du téléphone portent l'étiquette `app: mobile`, la page, le système et la version de
