@@ -20,7 +20,7 @@ interface StudentMultiSelectProps {
   onChange: (ids: string[]) => void;
   label?: string;
   emptyHint?: string;
-  /** Tailwind max-height for the scrollable list. */
+  /** Tailwind max-height for the scrollable list: best in the middle of a line. */
   maxHeightClass?: string;
   /** While what was chosen is being sent. */
   disabled?: boolean;
@@ -38,7 +38,8 @@ export function StudentMultiSelect({
   onChange,
   label,
   emptyHint,
-  maxHeightClass = 'max-h-48',
+  // Six lines and a half: the one that is cut in two shows that the list goes on.
+  maxHeightClass = 'max-h-52',
   disabled = false,
 }: StudentMultiSelectProps) {
   const t = useSchoolTexts('fields');
