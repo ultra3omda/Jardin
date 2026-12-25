@@ -30,7 +30,7 @@ $C logs --since 15m api web postgres
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Personne n'arrive à se connecter**      | Heure du serveur (`timedatectl`), puis les événements `auth.login.*` du journal d'audit. Limite : 10 essais par minute et par adresse         |
 | **Un compte précis est bloqué**           | `ACCOUNT_TEMPORARILY_LOCKED` : dix échecs en 15 minutes. Attendre, ou réinitialiser le mot de passe                                           |
-| **Un mot de passe provisoire est refusé** | `GIVEN_PASSWORD_EXPIRED` : prénom et quatre chiffres, trop facile à deviner. La personne choisit le sien avec « Mot de passe oublié ? »       |
+| **Un mot de passe provisoire est refusé** | `GIVEN_PASSWORD_EXPIRED` : donné par l'école avant décembre 2026. La personne choisit le sien avec « Mot de passe oublié ? »                  |
 | **Les e-mails n'arrivent pas**            | `EMAIL_FROM` défini et domaine vérifié ? voir [email-domain-setup.md](email-domain-setup.md). Puis la liste des envois dans la console Resend |
 | **Photo, logo ou export refusé (`503`)**  | Variables `R2_*` de `app.env`, jeton encore valide chez Cloudflare                                                                            |
 | **Une photo ne part pas, « connexion »**  | Le stockage refuse les envois du navigateur : tâche `check-storage`, voir [file-storage.md](file-storage.md)                                  |
