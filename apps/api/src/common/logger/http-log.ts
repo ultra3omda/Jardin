@@ -4,6 +4,9 @@ import type { Options } from 'pino-http';
 
 import { requestLog, responseLog } from './request-log';
 
+/** Asked by Docker every fifteen seconds. */
+const HEALTH_PATH = '/health';
+
 const HIDDEN = [
   'req.headers.authorization',
   'req.headers.cookie',
@@ -46,7 +49,7 @@ const READABLE_ON_A_TERMINAL = {
   },
 };
 
-/** What is written about every request, once it is answered. */
+/** What is written about a request, once it is answered. */
 export function httpLog(isProduction: boolean): Options {
   return {
     level: isProduction ? 'info' : 'debug',
@@ -62,9 +65,11 @@ export function httpLog(isProduction: boolean): Options {
       remove: false,
     },
     transport: isProduction ? undefined : READABLE_ON_A_TERMINAL,
-    customLogLevel: (_req, res, err) => {
+    customLogLevel: (req, res, err) => {
       if (err || res.statusCode >= 500) return 'error';
       if (res.statusCode >= 400) return 'warn';
+      // The log has a limited size: these lines would push all the others out.
+      if (req.url === HEALTH_PATH) return 'silent';
       return 'info';
     },
   };

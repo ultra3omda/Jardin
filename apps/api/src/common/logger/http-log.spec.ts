@@ -11,6 +11,7 @@ import { httpLog } from './http-log';
 async function written(
   answer: (response: ServerResponse) => void,
   headers: Record<string, string> = {},
+  path = '/api/report?search=Yassine',
 ): Promise<string> {
   const lines: string[] = [];
   const output = new Writable({
@@ -26,7 +27,7 @@ async function written(
   });
   await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
   const { port } = server.address() as AddressInfo;
-  await (await fetch(`http://127.0.0.1:${port}/api/report?search=Yassine`, { headers })).text();
+  await (await fetch(`http://127.0.0.1:${port}${path}`, { headers })).text();
   await new Promise((closed) => server.close(closed));
   return lines.join('');
 }
@@ -69,5 +70,22 @@ describe('httpLog', () => {
 
     expect(line).toContain('"statusCode":200');
     expect(line).not.toContain('opens-the-account');
+  });
+
+  it('says nothing of a health check that went well', async () => {
+    expect(await written((response) => response.end('{"status":"ok"}'), {}, '/health')).toBe('');
+  });
+
+  it('tells a health check that failed', async () => {
+    const line = await written(
+      (response) => {
+        response.statusCode = 503;
+        response.end();
+      },
+      {},
+      '/health',
+    );
+
+    expect(JSON.parse(line)).toMatchObject({ req: { url: '/health' }, res: { statusCode: 503 } });
   });
 });
