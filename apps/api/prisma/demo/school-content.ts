@@ -31,8 +31,8 @@ import { subscriptionRows } from './shared/subscription';
 import { tillRows } from './shared/till';
 
 export interface ContentSettings {
-  /** What Klasso sells to the school. */
-  plan: Pick<SubscriptionPlan, 'id' | 'price'>;
+  /** What Klasso sells to the school. With nothing on sale yet, it has no subscription. */
+  plan: Pick<SubscriptionPlan, 'id' | 'price'> | null;
   /** The one of every account of the demo; nobody needs it to open the demo. */
   passwordHash: string;
 }
@@ -52,7 +52,7 @@ export function schoolRows(school: DemoSchool, settings: ContentSettings): Schoo
     registerRows(school),
     ...(isNursery(school) ? nurseryRows(school) : primaryRows(school)),
     moneyRows(school),
-    subscriptionRows(school, settings.plan),
+    settings.plan ? subscriptionRows(school, settings.plan) : {},
   );
   return mergeRows(rows, noticeRows(school, rows));
 }
