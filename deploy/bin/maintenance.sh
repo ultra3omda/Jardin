@@ -48,7 +48,9 @@ case "$task" in
     container_command='pnpm exec prisma migrate reset --force --skip-seed && pnpm exec prisma migrate deploy && pnpm exec prisma db seed'
     ;;
   reset-super-admin)
-    allowed_parameters='SUPER_ADMIN_EMAIL SUPER_ADMIN_NEW_PASSWORD'
+    # OPERATOR: who asked for it, for the journal. Not known to someone who runs
+    # the task by hand, so never required.
+    allowed_parameters='SUPER_ADMIN_EMAIL SUPER_ADMIN_NEW_PASSWORD OPERATOR'
     # Without a password the script generates one and PRINTS it; this output
     # is relayed to a CI log, which is public.
     required_parameters='SUPER_ADMIN_NEW_PASSWORD'
@@ -74,7 +76,7 @@ case "$task" in
     container_command='pnpm exec tsx scripts/check-storage.ts'
     ;;
   set-tenant-admin)
-    allowed_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
+    allowed_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD OPERATOR'
     required_parameters='TENANT_SLUG ADMIN_EMAIL ADMIN_PASSWORD'
     container_command='pnpm exec tsx scripts/set-tenant-admin-password.ts --slug "$TENANT_SLUG" --email "$ADMIN_EMAIL"'
     ;;

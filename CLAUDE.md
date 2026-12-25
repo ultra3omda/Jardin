@@ -24,7 +24,7 @@
 ## 🏗️ Architecture & Stack technique (état réel)
 
 ### Monorepo
-- **Turborepo 2** + **pnpm 9.12.0** (Node ≥ 20)
+- **Turborepo 2** + **pnpm 9.12.0** (Node 24)
 - Structure réelle :
   ```
   apps/web      → Next.js 14.2 (App Router) · React 18 — back-office + landing
@@ -39,7 +39,7 @@
 ### Stack
 - **Web** : Next.js 14 App Router · TS strict · Tailwind · shadcn/Radix · TanStack Query · Zustand · react-hook-form + Zod · next-intl v4 (`[locale]` sub-paths, fr/en/ar/es + RTL)
 - **Mobile** : Expo SDK 54 · Expo Router 6 · NativeWind 4 · Zustand + TanStack Query · expo-secure-store · i18next · New Architecture + Hermes (worklets/reanimated 4 — ne PAS repasser en JSC)
-- **API** : NestJS 10 · Prisma 5 · PostgreSQL 16 · class-validator · Pino (redaction PII) · Helmet + Throttler · Swagger `/api/docs` · Socket.IO (`/messaging`, handshake JWT)
+- **API** : NestJS 10 · Prisma 5 · PostgreSQL 17 · class-validator · Pino (redaction PII) · Helmet + Throttler · Swagger `/api/docs` · Socket.IO (`/messaging`, handshake JWT)
 - **Auth** : JWT HS256 access 15min + refresh 30j (rotation en DB, détection de réutilisation) · bcrypt 12 · Rôles : `SUPER_ADMIN, COMMERCIAL, SCHOOL_ADMIN, TEACHER, PARENT, STAFF`
 - **Multi-tenant** : `tenantId` sur tous les modèles scoped + `TenantContextService` (AsyncLocalStorage) + extension Prisma qui injecte le filtre automatiquement. **L'extension est câblée globalement dans `PrismaService` (proxy constructeur)** — le client injecté par tous les services EST le client gardé, y compris dans `$transaction`. La liste `TENANT_SCOPED_MODELS` est vérifiée par un test garde-fou (`tenant-scoped-models.spec.ts`) qui échoue en CI si un modèle avec `tenantId` n'y figure pas (ou dans `TENANT_SCOPED_EXCEPTIONS` documenté). Test d'isolation e2e obligatoire pour CHAQUE nouvelle table tenant-scoped (risque R10).
 - **White-label** : `Tenant.brand` JSON (logo R2, couleurs) injecté en CSS vars post-auth + routes pré-auth `/t/[slug]/*`. Middleware subdomain `*.klasso.tn` écrit mais gated (`ENABLE_SUBDOMAIN_RESOLVER`).
@@ -47,11 +47,11 @@
 
 ### Hébergement & déploiement
 - **Cible : tout sur le VPS** (web, API, PostgreSQL 17, mobile web), en conteneurs Docker derrière le Caddy de l'hôte. Conception : `docs/superpowers/specs/2026-12-22-vps-self-hosting-design.md` · exploitation : `docs/deploy/vps.md`.
-- **Déploiement** : `.github/workflows/deploy-vps.yml` — `fatma` → préprod, `main` → production. Les images sont compilées par GitHub Actions et publiées sur GHCR ; le serveur ne fait que les lancer. La CI n'a pas de shell sur le serveur : sa clé SSH est verrouillée sur `deploy/bin/klasso-ci`.
+- **Déploiement** : `.github/workflows/deploy-vps.yml` — `fatma` → préprod, `main` → production. Il lance d'abord tous les tests (`ci.yml`, qui tourne aussi sur chaque PR) ; une modification des guides seuls ne déploie rien. Les images sont compilées par GitHub Actions et publiées sur GHCR ; le serveur ne fait que les lancer. La CI n'a pas de shell sur le serveur : sa clé SSH est verrouillée sur `deploy/bin/klasso-ci`.
 - **Préprod** : `preprod.klasso.tn` · `api-preprod.klasso.tn` · `app-preprod.klasso.tn`, base séparée alimentée par les données de démonstration — voir `docs/deploy/preprod.md`.
 - **Migration (état au 2026-12-23)** — plans A (socle + préprod), B (base + API de production) et C (site + mobile web) **faits** : `docs/superpowers/plans/2026-12-22-vps-self-hosting-a-socle-preprod.md`, `…-b-base-api-production.md`, `2026-12-23-…-c-site-mobile-web.md`. **Tout Klasso est servi par le VPS** : `klasso.tn`, `www`, `app.klasso.tn`, `api.klasso.tn` et la base PostgreSQL 17, sauvegardée chaque jour par `klasso-backup@prod.timer`. Le site appelle l'API par le réseau interne (`API_INTERNAL_URL`) en transmettant l'adresse du visiteur (`apps/web/lib/api/upstream.ts` — toute nouvelle route mandataire doit passer par `upstreamFetch`, un test l'impose). Le site tourne en **mode chemin** (cookie de session limité à l'hôte ; il efface l'ancien cookie `.klasso.tn`). **Reste à faire (plan D, après 14 jours d'observation)** : retirer les projets Vercel et leur intégration Git (elle compile encore chaque `push`, sans plus rien servir), le projet Railway, le nom temporaire `next.klasso.tn`, les secrets GitHub obsolètes ; remonter le TTL DNS de `klasso.tn` et `www` (60 s) ; supprimer Neon après 30 jours (copie figée au 2026-12-23).
 - **Stores** : EAS Build/Submit (profils dans `eas.json`, API URL = `api.klasso.tn`, inchangée par la migration).
-- Tâches de maintenance (workflows manuels, exécutés **sur le serveur**) : `seed-demo.yml`, `reset-super-admin.yml`, `purge-demo-fixtures.yml`, `set-tenant-admin.yml`, `import-educakids.yml`. La base n'est joignable ni depuis Internet ni depuis les runners GitHub.
+- Tâches de maintenance (workflows manuels, exécutés **sur le serveur**) : `seed-demo.yml`, `reset-super-admin.yml`, `purge-demo-fixtures.yml`, `set-tenant-admin.yml`, `backfill-student-links.yml`, `import-educakids.yml`. Leurs journaux sont publics : rien de ce qui y est tapé (école, adresse, mot de passe) ne passe par `${{ inputs.* }}` ni par un bloc `env:` (vérifié par `deploy/tests/workflows.sh`). La base n'est joignable ni depuis Internet ni depuis les runners GitHub.
 - **Règle cloud-first (D22)** : toute fonctionnalité doit être visible via une URL cloud sans setup local. Avant d'ajouter une config de déploiement, vérifier l'existant (`deploy/`, `docs/deploy/vps.md`, `curl https://api.klasso.tn/health`).
 
 ---
@@ -75,7 +75,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - Sur le serveur, activés le même jour : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
-- Demandes prêtes, en brouillon, **à ne pas fusionner sans accord explicite** : finances (PR #248, avec migration ; la PR #249 n'en reprend que l'année scolaire) et contrôles GitHub (PR #242)
+- **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml`, `dependabot.yml` et le formulaire `backfill-student-links.yml` ne servent qu'une fois sur `main`)
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part
@@ -191,7 +191,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Caddy du VPS partagé avec d'autres projets** : jamais de `restart`. Copie datée du `Caddyfile`, `caddy validate`, `reload`, puis contrôle qu'un autre site répond (`docs/deploy/vps.md`).
 - **Disque de données du VPS** : tout Klasso vit sur `/mnt/klasso`. Sans le fichier témoin `.klasso-disk`, les scripts et les conteneurs refusent de démarrer — c'est voulu, ne pas contourner.
 - **Docker contourne `ufw`** pour les ports publiés sur toutes les interfaces : toute publication de port est préfixée `127.0.0.1:` (vérifié par `deploy/tests/compose.sh`).
-- **Type-check local sous Windows** : `tsc`/`next build` peuvent échouer sur un conflit `@types/react` 18/19 propre au poste (« bigint is not assignable to ReactNode »). La CI et les builds Docker n'ont pas ce problème et font foi.
+- **Types de React** : le `package.json` racine déclare `@types/react` 18, et doit le garder. Sans lui, pnpm tire au sort la version (18 ou 19) que lisent les bibliothèques sans types à elles, et une installation sur quelques-unes ne compile plus (« bigint is not assignable to ReactNode », « cannot be used as a JSX component »). Une installation d'avant garde l'ancien tirage : supprimer `node_modules` une fois, puis `pnpm install`.
 - **Build mobile web** : `flatten-vercel-assets.mjs` « de-dotte » les assets de l'export Expo (héritage Vercel, inoffensif hors Vercel ; cf. commits `0a8b197`, `033f861`).
 - **Mobile = Hermes + New Architecture obligatoires** (reanimated 4/worklets ont besoin de SharedArrayBuffer). `react-native-reanimated` et `react-native-worklets` doivent rester en deps directes (autolinking iOS).
 - **pnpm + Metro** : `node-linker` + `public-hoist-pattern` réglés dans `.npmrc` pour que Metro résolve en monorepo. Ne pas toucher sans tester `expo export`.
@@ -200,7 +200,7 @@ gh workflow run seed-demo.yml               # (re)seed des données démo, exéc
 - **Saisie non enregistrée** : une page avec saisie appelle `useUnsavedChanges` (web) ou `<LeaveQuestion />` (mobile), et un formulaire mobile s'écrit dans `FormScreen` ou `FormSheet` (sinon le clavier d'Android cache les champs).
 - **React 18 (web/api) vs React 19 (mobile)** : isolation volontaire depuis le passage SDK 54 (PR #137).
 - **Next 14 + refresh rotation** : le layout `(app)` est volontairement Client Component (la rotation V1.5 est incompatible RSC — fix boucle infinie, PR #13). Ne pas « optimiser » en Server Component.
-- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md`. Le demo-login recrée l'école et le compte qui manquent, mais **pas leur contenu** : celui-ci vient de `seed-demo.yml`, ou de `maintenance.sh <env> reset-demo-tenants`, qui remet les deux écoles à la date du jour (chaque nuit, par la minuterie `klasso-demo-reset@<env>.timer`). Rien n'est envoyé hors de Klasso depuis une école de démonstration (e-mail, SMS, push).
+- **Démo** : comptes et données dans `docs/DEMO_CREDENTIALS.md`. Le demo-login recrée l'école et le compte qui manquent, mais **pas leur contenu** : celui-ci vient de `seed-demo.yml`, ou de la tâche `reset-demo-tenants` (case `refresh` du même workflow, ou `maintenance.sh <env> reset-demo-tenants`), qui remet les deux écoles à la date du jour (chaque nuit, par la minuterie `klasso-demo-reset@<env>.timer`). Rien n'est envoyé hors de Klasso depuis une école de démonstration (e-mail, SMS, push).
 - **Wildcard `*.klasso.tn`** : bloqué historiquement par la validation wildcard de Vercel (D25). Sur le VPS le sujet se simplifie (DNS générique + certificats Caddy) mais reste **hors périmètre** de la migration ; path-based `/t/<slug>/` reste l'URL tenant effective.
 
 ---

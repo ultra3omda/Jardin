@@ -8,8 +8,8 @@
 ## Vue d'ensemble
 
 ```
-push fatma ─▶ deploy-vps.yml ─▶ images sur GHCR ─▶ SSH restreint ─▶ préprod
-push main  ─▶ deploy-vps.yml ─▶ images sur GHCR ─▶ SSH restreint ─▶ production
+push fatma ─▶ deploy-vps.yml ─▶ tests, images sur GHCR ─▶ SSH restreint ─▶ préprod
+push main  ─▶ deploy-vps.yml ─▶ tests, images sur GHCR ─▶ SSH restreint ─▶ production
 ```
 
 - Rien n'est compilé sur le serveur : il récupère des images et les lance avec Docker Compose.
@@ -112,7 +112,7 @@ Dans GitHub → Settings → Secrets and variables → Actions, créer les secre
 | `VPS_KNOWN_HOSTS` | résultat de `ssh-keyscan -t ed25519 <hôte>`                  |
 
 Variables optionnelles (non secrètes) : `NEXT_PUBLIC_SENTRY_DSN_WEB`,
-`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `EXPO_PUBLIC_PERSONA`.
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 ### 4. Secrets des environnements
 
@@ -200,8 +200,14 @@ ou tout de suite avec `docker compose … up -d` (voir « Retour arrière manuel
 
 ## Déployer
 
-Automatique : merger dans `fatma` (préprod) ou dans `main` (production). `deploy-vps.yml` peut
-aussi être relancé à la main depuis l'onglet Actions.
+Automatique : merger dans `fatma` (préprod) ou dans `main` (production). `deploy-vps.yml` compile les
+images pendant que tous les tests tournent (`ci.yml`), et ne déploie que si les deux réussissent. Une
+modification des guides seuls ne déploie rien : si elle répare un test qui bloquait, lancer le workflow à
+la main.
+
+Il se lance à la main depuis l'onglet Actions. La case « Urgence : déployer sans attendre les tests » est
+faite pour une panne en cours : elle arrête l'exécution en cours sur la branche au lieu de l'attendre, et le
+résumé dit alors que rien n'a été testé. Ce que le serveur avait commencé va à son terme.
 
 `deploy.sh` vérifie la place libre et récupère les images. Dans des conteneurs à part, pendant que la
 version en service continue de répondre, il **charge la nouvelle API** une première fois, puis **migre la
@@ -218,6 +224,9 @@ ouvrent une page à ce moment-là : environ 5 secondes d'habitude. Au bout de 30
 formulaire envoyé pendant ce temps est refusé et doit être renvoyé, et un traitement en cours est
 interrompu au bout de 5 secondes : éviter de déployer pendant un gros import.
 
+L'application web mobile est installée en dernier : elle n'appelle jamais une API plus ancienne qu'elle.
+Si elle ne se compile pas, le site et l'API sont déployés quand même, et l'exécution finit en rouge.
+
 | Code | Signification                                                                 |
 | ---- | ----------------------------------------------------------------------------- |
 | `0`  | déployé                                                                       |
@@ -231,8 +240,7 @@ interrompu au bout de 5 secondes : éviter de déployer pendant un gros import.
 | `70` | disque de données non monté                                                   |
 | `75` | une autre opération a duré plus de 5 minutes sur cet environnement            |
 
-« Rien n'a été modifié » vaut pour le site, l'API et la base. L'application mobile web est livrée à part :
-elle peut déjà être la nouvelle.
+« Rien n'a été modifié » vaut aussi pour l'application mobile web, livrée après l'API.
 
 Le retour arrière restaure les images, pas le schéma : une migration déjà appliquée le reste. D'où
 la règle du projet, des migrations toujours rétro-compatibles.
@@ -262,14 +270,31 @@ sudo -u klasso-deploy cp images.prev.env images.env
 $C up -d
 ```
 
-Pour une version plus ancienne, relancer le workflow `Deploy (VPS)` sur le commit voulu.
+Pour une version plus ancienne, relancer l'exécution de `Deploy (VPS)` du commit voulu : GitHub le permet
+pendant 30 jours. Pour la même raison, « Re-run jobs » sur une exécution qui n'est pas la dernière remet en
+service une version dépassée.
 
 ## Tâches de maintenance
 
 Les workflows manuels `Seed demo data`, `Reset super-admin password`, `Purge demo fixtures`,
-`Définir le mot de passe admin d'un tenant` et `Import EducaKids` s'exécutent **sur le serveur**, dans
-un conteneur jetable de l'image `klasso-tools`. La liste des tâches est fermée
-(`deploy/bin/maintenance.sh`) et leurs paramètres ne passent jamais par une ligne de commande.
+`Définir le mot de passe admin d'un tenant`, `Rattacher les élèves à leur classe et à leurs parents` et
+`Import EducaKids` s'exécutent **sur le serveur**, dans un conteneur jetable de l'image `klasso-tools`.
+La liste des tâches est fermée (`deploy/bin/maintenance.sh`) et leurs paramètres ne passent jamais par
+une ligne de commande.
+
+Les journaux de GitHub sont publics : l'école, l'adresse et le mot de passe tapés dans un formulaire y
+sont masqués. Aucun formulaire ne propose d'école ni d'adresse : c'est à vous de les écrire. Deux
+précautions :
+
+- « Run workflow » propose la branche `main`, avec les formulaires de la version en production. Ceux d'avant
+  la demande #242 ne masquent que le mot de passe : tant qu'elle n'est pas sur `main`, choisir `fatma`. Un
+  formulaire nouveau, lui, n'apparaît dans la liste qu'une fois sur `main` ;
+- pour recommencer, remplir un nouveau formulaire. « Re-run jobs » avec « Enable debug logging » peut
+  ajouter au journal ce que GitHub a transmis, sans le masquer.
+
+Une tâche refusée avec le code `64` n'a rien fait. Le plus souvent, le formulaire et le `maintenance.sh` du
+serveur ne sont pas de la même version : vérifier la branche choisie, puis « Mettre à jour les fichiers du
+serveur ».
 
 La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même, et un
 import EducaKids réel l'est ailleurs que sur `prod` : la préprod ne contient que des personnes inventées.
@@ -278,7 +303,8 @@ Reprendre une école, lire le rapport, relancer : [`docs/educakids/import.md`](.
 ### Remettre à neuf les écoles de démonstration
 
 La minuterie `klasso-demo-reset@<env>.timer` le fait chaque nuit à 3 h 30, heure de Tunis. La même tâche se
-lance à tout moment, et ne touche à aucune autre école :
+lance à tout moment, et ne touche à aucune autre école : workflow `Seed demo data` avec la case `refresh`
+(« Remet seulement les deux écoles de démonstration à la date d'aujourd'hui »), ou sur le serveur :
 
 ```bash
 sudo -u klasso-deploy /mnt/klasso/bin/maintenance.sh <env> reset-demo-tenants < /dev/null
@@ -317,6 +343,9 @@ propre fin.
 classe par son identifiant et un parent voit ses enfants par un lien, et non plus par un nom de classe et
 une adresse recopiés sur la fiche. Sans cela, les anciennes fiches sortent des listes d'appel et leurs
 parents ne les voient plus.
+
+Le workflow du même nom compte seulement, tant que « Simulation » est cochée ; le relancer sans la case
+pour écrire. Les mêmes tâches sur le serveur :
 
 ```bash
 # compte seulement, n'écrit rien
@@ -460,8 +489,8 @@ echo 'Essai' | sudo -u klasso-deploy /mnt/klasso/bin/notify.sh 'Klasso : essai d
 ```
 
 Cette surveillance vit sur le serveur, et ses scripts sur le disque de données : elle ne peut signaler
-ni l'arrêt du serveur, ni l'absence de ce disque. Pour cela, un service extérieur doit appeler les adresses, voir
-[`monitoring.md`](../operations/monitoring.md).
+ni l'arrêt du serveur, ni l'absence de ce disque. C'est le rôle du workflow `Uptime`, qui appelle les
+adresses depuis GitHub, voir [`monitoring.md`](../operations/monitoring.md).
 
 ## Mettre à jour PostgreSQL
 
@@ -471,10 +500,14 @@ fichier sur le serveur, puis `$C up -d postgres` (quelques secondes d'arrêt) �
 version majeure ne relit pas les données de la précédente : elle demande un dossier `pgdata` neuf et une
 restauration.
 
+La même version est écrite dans `docker-compose.yml`, `ci.yml` et `deploy-vps.yml`, pour que les tests
+tournent sur celle du serveur : les changer ensemble, un contrôle refuse deux versions différentes.
+
 ## Dépannage
 
 | Symptôme                                    | Cause probable et action                                                                 |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| « Publish images » en rouge sur GitHub      | trois envois coupés, rien d'installé : « Re-run failed jobs » sur la dernière exécution  |
 | Déploiement en code `70`                    | disque non monté : `findmnt /mnt/klasso`, puis `sudo mount -a`                           |
 | Déploiement en code `3`                     | paquet GHCR encore privé (voir « Paquets GHCR ») ou image absente ; rien n'a été modifié |
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                      |
