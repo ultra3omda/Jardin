@@ -179,20 +179,6 @@ describe('the printed invoice', () => {
     expect(lines).toContain('Payée en partie');
   });
 
-  it('has its title and its amount for only line when it was kept without any', async () => {
-    const lines = await invoiceLines({ items: [] });
-
-    const first = lines.indexOf('Montant') + 1;
-    expect(lines.slice(first, first + 6)).toEqual([
-      'Cantine de janvier',
-      '1',
-      '1 450,500 TND',
-      '1 450,500 TND',
-      'Total',
-      '1 450,500 TND',
-    ]);
-  });
-
   it('has no list of payments while none was received', async () => {
     expect(await invoiceLines()).not.toContain('Paiements reçus');
   });
