@@ -47,6 +47,7 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
         visible
         title={t('activities.enrol')}
         onClose={onClose}
+        isBusy={enrolment.isSaving}
         footer={
           enrolment.added ? (
             <Button label={t('activities.done')} onPress={onClose} />
@@ -57,6 +58,7 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
               }
               cancelLabel={opened ? t('common.cancel') : t('activities.later')}
               onCancel={onClose}
+              isSending={enrolment.isSaving}
             >
               <Button
                 label={t('activities.enrol')}
@@ -77,11 +79,13 @@ export function ActivitySheet({ activity: opened, onClose }: ActivitySheetProps)
       visible
       title={t('activities.new')}
       onClose={onClose}
+      isBusy={form.isSaving}
       footer={
         <Choices
           failure={form.saveError && t('activities.notSaved', { reason: form.saveError.message })}
           cancelLabel={t('common.cancel')}
           onCancel={onClose}
+          isSending={form.isSaving}
         >
           <Button
             label={t('common.create')}
@@ -101,10 +105,11 @@ interface ChoicesProps {
   failure: string | null;
   cancelLabel: string;
   onCancel: () => void;
+  isSending: boolean;
   children: React.ReactNode;
 }
 
-function Choices({ failure, cancelLabel, onCancel, children }: ChoicesProps) {
+function Choices({ failure, cancelLabel, onCancel, isSending, children }: ChoicesProps) {
   return (
     <View style={{ gap: 10 }}>
       {failure ? (
@@ -114,7 +119,7 @@ function Choices({ failure, cancelLabel, onCancel, children }: ChoicesProps) {
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
+          <Button label={cancelLabel} variant="secondary" onPress={onCancel} disabled={isSending} />
         </View>
         <View style={{ flex: 1 }}>{children}</View>
       </View>

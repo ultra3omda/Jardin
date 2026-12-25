@@ -108,7 +108,12 @@ Un parent importé sans adresse e-mail ne reçoit rien de Klasso. La page **Pare
 ### Enseignant
 Ses classes et son emploi du temps, les **notes**, les **devoirs**, l'**appel**, le **journal quotidien**, les
 **annonces** et les **messages**. **Mon dossier** montre son contrat, ses congés et ses fiches de paie, et
-permet de demander un congé. Le personnel l'a aussi.
+permet de demander un congé.
+
+### Personnel
+Les **élèves** et leurs classes, la **cantine**, le **transport**, la **santé**, la **sécurité**, les
+**rendez-vous**, les **messages** et l'import de données, sur le site comme dans l'application. Il consulte
+l'**appel**, que font la direction et les enseignants. Il a aussi son **dossier**.
 
 ### Parent
 Ses enfants : **notes**, **bulletins**, **devoirs**, **absences**, **cantine**, **transport**, **santé**, ses

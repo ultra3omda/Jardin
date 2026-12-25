@@ -55,6 +55,7 @@ export function ReasonSheet({
       visible
       title={title}
       onClose={onClose}
+      isBusy={acting.isPending}
       footer={
         <SheetFooter
           submitLabel={confirmLabel}

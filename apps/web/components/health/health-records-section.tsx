@@ -175,7 +175,12 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('newRecord')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newRecord')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <HealthRecordForm
           submitLabel={tCommon('create')}
           pending={createMut.isPending}
@@ -188,6 +193,7 @@ export function HealthRecordsSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && t('editRecord', whose(editing.studentName))}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <HealthRecordForm

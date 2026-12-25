@@ -36,6 +36,7 @@ export function LeaveSheet({ onClose, whoseLeave }: LeaveSheetProps) {
       visible
       title={t('hr.leave.ask')}
       onClose={onClose}
+      isBusy={sending.isPending}
       footer={
         <SheetFooter
           submitLabel={t('hr.leave.send')}

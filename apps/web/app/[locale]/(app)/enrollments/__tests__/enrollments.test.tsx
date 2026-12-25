@@ -108,9 +108,11 @@ describe('Enrolments', () => {
     const user = await openPage();
 
     await user.click(screen.getByRole('button', { name: 'Suivant' }));
-    await waitFor(() => expect(sent.at(-1)?.query.get('page')).toBe('2'));
 
-    expect(await screen.findByText('Nom0 Lina')).toBeInTheDocument();
+    // The second one is asked for no longer than an instant: only the whole list can be waited for.
+    const asked = () => sent.flatMap(({ query }) => query.get('page') ?? []);
+    await waitFor(() => expect(asked()).toEqual(['1', '2', '1']));
+    expect(screen.getByText('Nom0 Lina')).toBeInTheDocument();
     expect(screen.queryByText('Aucun élève')).not.toBeInTheDocument();
   });
 

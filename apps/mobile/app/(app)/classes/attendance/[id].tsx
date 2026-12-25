@@ -4,28 +4,24 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
-import { Button, ConfirmDialog, EmptyState, ErrorState, colors, radius } from '@klasso/ui-mobile';
+import { Button, ConfirmDialog, EmptyState, ErrorState, colors } from '@klasso/ui-mobile';
 import {
-  ATTENDANCE_COLORS,
   useRollCall,
   type AttendanceSheet,
-  type AttendanceStatus,
   type RollCallState,
   type SheetLine,
 } from '@/lib/api/attendance';
 import { DayField } from '@/components/school-life/day-field';
-import { StatusChoice } from '@/components/school-life/status-choice';
+import { RollCallLine } from '@/components/school-life/roll-call-line';
 import { LeaveQuestion } from '@/components/ui/leave-question';
-import { WrittenText } from '@/components/ui/written-text';
 import { useSchoolTimeZone } from '@/lib/api/school-day';
 import i18n, { currentLanguage } from '@/lib/i18n';
+import { useTakesRollCall } from '@/lib/school/roll-call';
 
 /**
- * Lot 2 — Pointage de présence d'une classe pour une date (admin + enseignant).
- * Par défaut tout le monde est « présent » : on ne marque que les autres.
+ * The roll call of a class for a day. Whoever takes it marks the missing ones: the others are
+ * there. The rest of the team reads what is recorded.
  */
-const STATUSES = Object.keys(ATTENDANCE_COLORS) as AttendanceStatus[];
-
 export default function AttendanceScreen() {
   const { t } = useTranslation();
   const { id: classId } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +33,8 @@ export default function AttendanceScreen() {
   const date = chosenDate ?? today;
   const rollCall = useRollCall(classId, date);
   const { sheet, unsavedCount, isSaving } = rollCall;
+  const takesIt = useTakesRollCall();
+  const statusOf = takesIt ? rollCall.statusOf : recordedStatus;
 
   function moveTo(day: string) {
     setChosenDate(day);
@@ -52,7 +50,7 @@ export default function AttendanceScreen() {
         {sheet?.className ?? t('fields.class')}
       </Text>
       <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 16 }}>
-        {sheet ? countsOf(rollCall, sheet) : ' '}
+        {sheet ? countsOf(sheet, statusOf) : ' '}
       </Text>
 
       <DayField
@@ -62,7 +60,7 @@ export default function AttendanceScreen() {
         disabled={isSaving}
       />
 
-      <Sheet rollCall={rollCall} timeZone={timeZone} />
+      <Sheet rollCall={rollCall} statusOf={statusOf} takesIt={takesIt} timeZone={timeZone} />
 
       <ConfirmDialog
         visible={pendingDate !== null}
@@ -79,7 +77,11 @@ export default function AttendanceScreen() {
   );
 }
 
-function countsOf({ statusOf }: RollCallState, { lines }: AttendanceSheet): string {
+type StatusOf = (line: SheetLine) => SheetLine['status'];
+
+const recordedStatus: StatusOf = ({ status }) => status;
+
+function countsOf({ lines }: AttendanceSheet, statusOf: StatusOf): string {
   const present = lines.filter((line) => statusOf(line) === 'PRESENT').length;
   return [
     i18n.t('students.count', { count: lines.length }),
@@ -101,9 +103,17 @@ function stateOf(sheet: AttendanceSheet, unsavedCount: number, timeZone: string)
   return sentences.join(' ');
 }
 
-function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: string }) {
+interface SheetProps {
+  rollCall: RollCallState;
+  statusOf: StatusOf;
+  /** Left to read only for the others. */
+  takesIt: boolean;
+  timeZone: string;
+}
+
+function Sheet({ rollCall, statusOf, takesIt, timeZone }: SheetProps) {
   const { t } = useTranslation();
-  const { sheet, isLoading, reload, statusOf, mark } = rollCall;
+  const { sheet, isLoading, reload, mark } = rollCall;
   const { unsavedCount, save, isSaving, saveError } = rollCall;
 
   if (isLoading) return <ActivityIndicator color={colors.ambre[500]} style={{ marginTop: 24 }} />;
@@ -117,12 +127,12 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
   return (
     <View style={{ marginTop: 8 }}>
       {sheet.lines.map((line) => (
-        <PupilCard
+        <RollCallLine
           key={line.studentId}
           line={line}
           status={statusOf(line)}
+          onMark={takesIt ? (status) => mark(line, status) : undefined}
           isSaving={isSaving}
-          onMark={(status) => mark(line, status)}
         />
       ))}
 
@@ -140,72 +150,7 @@ function Sheet({ rollCall, timeZone }: { rollCall: RollCallState; timeZone: stri
       >
         {stateOf(sheet, unsavedCount, timeZone)}
       </Text>
-      <Button label={t('rollCall.save')} onPress={save} loading={isSaving} />
-    </View>
-  );
-}
-
-function PupilCard({
-  line,
-  status,
-  isSaving,
-  onMark,
-}: {
-  line: SheetLine;
-  status: AttendanceStatus;
-  /** A mark made meanwhile would be lost: the sheet is replaced by what is stored. */
-  isSaving: boolean;
-  onMark: (status: AttendanceStatus) => void;
-}) {
-  const { t } = useTranslation();
-  const name = `${line.lastName} ${line.firstName}`;
-  return (
-    <View
-      style={{
-        backgroundColor: colors.white,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 12,
-        marginBottom: 10,
-      }}
-    >
-      <Text style={{ fontSize: 15, fontWeight: '600', color: colors.ink[900] }}>{name}</Text>
-      {line.notes ? (
-        <WrittenText style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>
-          {line.notes}
-        </WrittenText>
-      ) : null}
-      {line.recordedIn ? (
-        <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 6 }}>
-          {t('rollCall.markedIn', {
-            status: t(`rollCall.status.${status}`),
-            name: line.recordedIn.name,
-            year: line.recordedIn.schoolYear,
-          })}
-        </Text>
-      ) : (
-        <View
-          accessibilityRole="radiogroup"
-          accessibilityLabel={name}
-          style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}
-        >
-          {STATUSES.map((value) => {
-            const label = t(`rollCall.status.${value}`);
-            return (
-              <StatusChoice
-                key={value}
-                name={t('common.labelled', { label: name, value: label })}
-                label={label}
-                color={ATTENDANCE_COLORS[value]}
-                isChosen={status === value}
-                disabled={isSaving}
-                onChoose={() => onMark(value)}
-              />
-            );
-          })}
-        </View>
-      )}
+      {takesIt ? <Button label={t('rollCall.save')} onPress={save} loading={isSaving} /> : null}
     </View>
   );
 }

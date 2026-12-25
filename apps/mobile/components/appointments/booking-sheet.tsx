@@ -55,6 +55,7 @@ export function BookingSheet({ slot, types, onClose }: BookingSheetProps) {
       visible
       title={t('appointments.bookTitle')}
       onClose={() => onClose(false)}
+      isBusy={booking.isPending}
       footer={
         <SheetFooter
           submitLabel={t('appointments.book')}

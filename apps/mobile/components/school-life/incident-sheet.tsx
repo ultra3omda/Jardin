@@ -73,6 +73,7 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('discipline.report')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <View style={{ gap: 10 }}>
           {saving.error ? (
@@ -82,7 +83,12 @@ export function IncidentSheet({ onClose }: { onClose: () => void }) {
           ) : null}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
+              <Button
+                label={t('common.cancel')}
+                variant="secondary"
+                onPress={onClose}
+                disabled={saving.isPending}
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Button label={t('discipline.send')} onPress={save} loading={saving.isPending} />

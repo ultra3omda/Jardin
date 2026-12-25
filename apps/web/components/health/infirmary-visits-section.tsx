@@ -194,7 +194,12 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('newVisit')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('newVisit')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <InfirmaryVisitForm
           submitLabel={tCommon('save')}
           pending={createMut.isPending}
@@ -207,6 +212,7 @@ export function InfirmaryVisitsSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && t('editVisit', whose(editing.studentName))}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <InfirmaryVisitForm

@@ -91,6 +91,7 @@ export function HealthRecordSheet({ record, onClose }: HealthRecordSheetProps) {
       visible
       title={record ? t('health.recordOf', whose(record.studentName)) : t('health.new')}
       onClose={onClose}
+      isBusy={form.saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t('common.save')}

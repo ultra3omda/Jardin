@@ -3,12 +3,12 @@ import type { UserEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { fakeNotifications } from '@/components/notifications/__tests__/fake-notifications';
-import type { UserRole } from '@/lib/auth/types';
+import type { AuthTenant, UserRole } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { readsInArabic } from '@/lib/test-utils/in-arabic';
 import { MESSAGES } from '@/lib/test-utils/in-locale';
 
-import { PageOfSchool } from '../page-of-school';
+import { OpenPage } from '../open-page';
 import { Sidebar } from '../sidebar';
 import { Topbar } from '../topbar';
 
@@ -61,12 +61,27 @@ for (const role of ROLES) {
   });
 }
 
+const asked = (pathname: string, tenant: Partial<AuthTenant> | null) =>
+  function askedPage() {
+    page.pathname = pathname;
+    useAuthStore.setState((now) => ({ tenant: tenant && { ...now.tenant!, ...tenant } }));
+    return <OpenPage>{MESSAGES.ar.common.loading}</OpenPage>;
+  };
+
 readsInArabic('a page that only primary schools have', {
   role: 'SCHOOL_ADMIN',
-  page: () => {
-    page.pathname = '/ar/bulletins';
-    useAuthStore.setState(({ tenant }) => ({ tenant: { ...tenant!, type: 'KINDERGARTEN' } }));
-    return <PageOfSchool>{MESSAGES.ar.common.loading}</PageOfSchool>;
-  },
+  page: asked('/ar/bulletins', { type: 'KINDERGARTEN' }),
+  routes: {},
+});
+
+readsInArabic('a page made for others', {
+  role: 'PARENT',
+  page: asked('/ar/commercial', {}),
+  routes: {},
+});
+
+readsInArabic('a page of a school, for the platform', {
+  role: 'SUPER_ADMIN',
+  page: asked('/ar/messages', null),
   routes: {},
 });

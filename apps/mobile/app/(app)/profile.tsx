@@ -71,7 +71,10 @@ export default function ProfileScreen() {
             {initials}
           </Text>
         </View>
-        <Text style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900] }}>
+        <Text
+          style={{ fontSize: 24, fontFamily: fonts.displayBold, color: colors.ink[900] }}
+          accessibilityRole="header"
+        >
           {user.firstName} {user.lastName}
         </Text>
         {/* Role chip in the tenant accent */}

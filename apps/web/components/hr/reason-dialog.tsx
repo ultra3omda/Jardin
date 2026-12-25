@@ -69,7 +69,14 @@ export function ReasonDialog({
   const send = useSendOnce(action.mutateAsync);
 
   return (
-    <Modal open title={title} description={description} onClose={onClose} dismissible={false}>
+    <Modal
+      open
+      title={title}
+      description={description}
+      onClose={onClose}
+      dismissible={false}
+      isBusy={action.isPending}
+    >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(send)} className="space-y-4" noValidate>
           <FormField

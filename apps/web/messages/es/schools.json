@@ -42,10 +42,5 @@
     "refused": "El navegador no ha permitido copiar: copia tú el texto seleccionado.",
     "open": "Abrir",
     "openNamed": "Abrir: {label} (pestaña nueva)"
-  },
-  "noSchool": {
-    "title": "Esta página es la de un centro",
-    "text": "Tu cuenta no está vinculada a ningún centro. Es la dirección quien abre esta página, con su propia cuenta.",
-    "action": "Ver los centros"
   }
 }

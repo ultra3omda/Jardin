@@ -5,9 +5,7 @@
   "myToolsIntro": "Everything you can do from your phone.",
   "run": "Run the school",
   "closed": {
-    "title": "Restricted access",
-    "role": "This page is not open to your account. Ask the school management if you need it.",
-    "school": "A kindergarten does not use this page."
+    "role": "This page is not open to your account. Ask the school management if you need it."
   },
   "domains": {
     "scolarite": "Schooling",
@@ -110,6 +108,10 @@
     "calendar": {
       "title": "Calendar",
       "text": "School holidays, public holidays, events"
+    },
+    "rollCall": {
+      "title": "Attendance",
+      "text": "Today's attendance, class by class"
     }
   }
 }

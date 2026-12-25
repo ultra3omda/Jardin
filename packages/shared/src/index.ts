@@ -148,6 +148,7 @@ export * from './code-names';
 // ============================================================================
 
 export * from './calendar';
+export * from './canteen-menu';
 
 // ============================================================================
 // Montants, écrits dans la langue du lecteur

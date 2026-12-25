@@ -163,7 +163,12 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('addVaccination')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('addVaccination')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <VaccinationForm
           submitLabel={tCommon('add')}
           pending={createMut.isPending}
@@ -176,6 +181,7 @@ export function VaccinationsSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && t('editVaccination', whose(editing.studentName))}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <VaccinationForm

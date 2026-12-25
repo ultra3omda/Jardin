@@ -31,7 +31,7 @@ export const SCREENS: Record<string, Screen> = {
   'messages/announcements': { roles: ROLES, from: ['messages'] },
 
   students: { roles: ROLES },
-  classes: { roles: CLASSROOM },
+  classes: { roles: TEAM },
   'classes/schedule': { roles: ['TEACHER'], from: ['classes'] },
   pedagogy: { roles: [...CLASSROOM, 'PARENT'], schools: HAS_PUPILS_MARKED },
   'pedagogy/evaluations': {

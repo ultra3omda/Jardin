@@ -80,8 +80,8 @@ export function pupilRoutes(students: ReturnType<typeof pupil>[]): Record<string
   };
 }
 
-/** Signs in to a primary school of Tunis, or to the school described. */
-export function signIn(role: UserRole, school: Partial<AuthTenant> = {}): void {
+/** Signs in to a primary school of Tunis, or to the school described: `null` for Klasso's own team. */
+export function signIn(role: UserRole, school: Partial<AuthTenant> | null = {}): void {
   setAccessToken('token');
   useAuthStore.setState({
     accessToken: 'token',
@@ -91,10 +91,10 @@ export function signIn(role: UserRole, school: Partial<AuthTenant> = {}): void {
       firstName: 'Test',
       lastName: role,
       role,
-      tenantId: 't1',
+      tenantId: school && 't1',
       locale: 'fr',
     },
-    tenant: { ...SCHOOL, ...school },
+    tenant: school && { ...SCHOOL, ...school },
     isHydrated: true,
   });
 }

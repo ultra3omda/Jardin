@@ -3,8 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
-import { PageHeader } from '@/components/ui/page-header';
-import { ReservedTo } from '@/components/ui/reserved-to';
 import { Tabs } from '@/components/ui/tabs';
 import { MenusSection } from '@/components/canteen/menus-section';
 import { MealPlansSection } from '@/components/canteen/meal-plans-section';
@@ -16,18 +14,8 @@ export default function CanteenPage() {
   const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<string>('menus');
 
-  // RBAC (spec §4.8) : SCHOOL_ADMIN + STAFF manage, PARENT reads, TEACHER no access.
+  // The parents read what the direction and the staff write.
   const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
-  const canView = canManage || user?.role === 'PARENT';
-
-  if (!canView) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('title')} />
-        <ReservedTo people="staffAndParents" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

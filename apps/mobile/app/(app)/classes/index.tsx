@@ -8,11 +8,11 @@ import { whose } from '@ecole-saas/shared';
 import { EmptyState, ErrorState, Skeleton, colors, radius } from '@klasso/ui-mobile';
 import { YearPicker } from '@/components/classes/year-picker';
 import { StatusChip } from '@/components/school-life/status-chip';
+import { SectionHeading } from '@/components/ui/section-heading';
 import { useMyClasses, type ClassSummary } from '@/lib/api/classes';
-import { useMyGrades, type ChildGrades } from '@/lib/api/evaluations';
 import { useAuthStore } from '@/lib/auth/store';
-import { averageText } from '@/lib/grades/marks';
 import { useClassesOfYear } from '@/lib/school/class-years';
+import { useTakesRollCall } from '@/lib/school/roll-call';
 
 const LEVEL_COLORS: Record<string, string> = {
   CP: '#3b82f6',
@@ -32,32 +32,29 @@ function levelColor(level: string): string {
   return known?.[1] ?? colors.navy[700];
 }
 
-/** The classes: those of the school or of the teacher, or those of the children of a parent. */
+/** The classes: a teacher has their own, the rest of the team all those of the school. */
 export default function ClassesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const role = useAuthStore((s) => s.user?.role);
   const isNursery = useAuthStore((s) => s.tenant?.type === 'KINDERGARTEN');
-  const isDirection = role === 'SCHOOL_ADMIN';
   const isTeacher = role === 'TEACHER';
-  const whose = isTeacher ? 'mine' : isDirection ? 'all' : 'ofChildren';
+  const givesMarks = !isNursery && (isTeacher || role === 'SCHOOL_ADMIN');
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper[50] }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: 32 }}
     >
-      <Text
-        style={{ fontSize: 22, fontWeight: '700', color: colors.ink[900], marginBottom: 4 }}
-        accessibilityRole="header"
-      >
-        {t('classes.title')}
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginBottom: 20 }}>
-        {t(`classes.${whose}`)}
-      </Text>
+      <View style={{ marginBottom: 20 }}>
+        <SectionHeading
+          section="classes"
+          title={isTeacher ? t('classes.title') : t('shell.tabs.classes')}
+          subtitle={isTeacher ? t('classes.mine') : t('classes.all')}
+        />
+      </View>
 
-      {(isTeacher || isDirection) && !isNursery ? (
+      {givesMarks ? (
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
           <Shortcut icon="📋" label={t('homework.title')} to="/(app)/pedagogy/homework" isMain />
           <Shortcut
@@ -74,8 +71,7 @@ export default function ClassesScreen() {
         </View>
       ) : null}
 
-      {isTeacher || isDirection ? <SchoolClasses isDirection={isDirection} /> : null}
-      {!role || role === 'PARENT' ? <ChildrenClasses /> : null}
+      <SchoolClasses isMine={isTeacher} />
     </ScrollView>
   );
 }
@@ -114,15 +110,15 @@ function Shortcut({ icon, label, to, isMain }: ShortcutProps) {
   );
 }
 
-function SchoolClasses({ isDirection }: { isDirection: boolean }) {
+function SchoolClasses({ isMine }: { isMine: boolean }) {
   const { t } = useTranslation();
-  const { data, refetch, isLoading } = useMyClasses(!isDirection);
+  const { data, refetch, isLoading } = useMyClasses(isMine);
   const { classes, year, years, showYear } = useClassesOfYear(data ?? []);
 
   if (isLoading) return <CardPlaceholders />;
   if (!data) return <NotLoaded onRetry={refetch} />;
   if (data.length === 0) {
-    const message = isDirection ? t('classes.noneInSchool') : t('classes.noneMine');
+    const message = isMine ? t('classes.noneMine') : t('classes.noneInSchool');
     return <EmptyState icon="school-outline" title={message} />;
   }
   return (
@@ -130,30 +126,6 @@ function SchoolClasses({ isDirection }: { isDirection: boolean }) {
       <YearPicker years={years} value={year} onChange={showYear} />
       {classes.map((schoolClass) => (
         <ClassCard key={schoolClass.id} schoolClass={schoolClass} />
-      ))}
-    </View>
-  );
-}
-
-function ChildrenClasses() {
-  const { t } = useTranslation();
-  const { data, refetch, isLoading } = useMyGrades();
-
-  if (isLoading) return <CardPlaceholders />;
-  if (!data) return <NotLoaded onRetry={refetch} />;
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        icon="people-outline"
-        title={t('children.none')}
-        description={t('children.noneText')}
-      />
-    );
-  }
-  return (
-    <View>
-      {data.map((child) => (
-        <ChildCard key={child.studentId} child={child} />
       ))}
     </View>
   );
@@ -200,6 +172,7 @@ function Card({ children, stripe }: { children: ReactNode; stripe?: string }) {
 function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
   const { t } = useTranslation();
   const { id, name, level, subject, studentCount = 0 } = schoolClass;
+  const takesRollCall = useTakesRollCall();
   return (
     <Card stripe={levelColor(level)}>
       <Text style={{ fontSize: 16, fontWeight: '700', color: colors.ink[900] }}>{name}</Text>
@@ -215,7 +188,7 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
       <Pressable
         onPress={() => router.push({ pathname: '/(app)/classes/attendance/[id]', params: { id } })}
         accessibilityRole="button"
-        accessibilityLabel={t('rollCall.of', whose(name))}
+        accessibilityLabel={t(takesRollCall ? 'rollCall.of' : 'rollCall.read.of', whose(name))}
         style={{
           marginTop: 12,
           paddingVertical: 10,
@@ -227,27 +200,9 @@ function ClassCard({ schoolClass }: { schoolClass: ClassSummary }) {
         }}
       >
         <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ambre[700] }}>
-          {t('rollCall.title')}
+          {t(takesRollCall ? 'rollCall.title' : 'rollCall.read.see')}
         </Text>
       </Pressable>
-    </Card>
-  );
-}
-
-function ChildCard({ child }: { child: ChildGrades }) {
-  const { t } = useTranslation();
-  const { childName, className, period, average } = child;
-  return (
-    <Card>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink[900] }}>{childName}</Text>
-      <Text style={{ fontSize: 13, color: colors.ink[500], marginTop: 2 }}>{className}</Text>
-      {average === null ? null : (
-        <Text style={{ fontSize: 12, color: colors.ambre[700], marginTop: 4, fontWeight: '600' }}>
-          {period
-            ? t('classes.averageIn', { term: period.name, value: averageText(average) })
-            : t('classes.average', { value: averageText(average) })}
-        </Text>
-      )}
     </Card>
   );
 }

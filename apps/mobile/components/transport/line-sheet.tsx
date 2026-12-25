@@ -70,6 +70,7 @@ export function LineSheet({ onClose }: { onClose: () => void }) {
       visible
       title={t('transport.new')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t('common.create')}

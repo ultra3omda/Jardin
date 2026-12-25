@@ -9,12 +9,13 @@ jest.unmock('@react-navigation/native');
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { ExpoRoot, Slot, router, useLocalSearchParams, usePathname } from 'expo-router';
+import { ExpoRoot, Slot, router, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import { useEffect, type ReactNode } from 'react';
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
+import ManageHubScreen from '@/app/(app)/manage/index';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { openAfterLogin } from '@/lib/auth/return-path';
 import { endSession, openSession } from '@/lib/auth/session';
@@ -62,6 +63,7 @@ function Marks() {
 
 const CONTENTS: Record<string, () => ReactNode> = {
   dashboard: FirstScreen,
+  'manage/index': ManageHubScreen,
   'manage/settings': SchoolLook,
   'manage/transport': Transport,
   'bulletin/[id]': Marks,
@@ -342,6 +344,41 @@ describe('the tools', () => {
     await go(screen, () => openScreen('/(app)/manage/transport'));
     expect(address).toBe('/manage/transport');
     await pressArrow(screen);
+
+    expect(address).toBe('/manage');
+  });
+
+  const openTool = async (screen: Screen, tool: string) => {
+    await go(screen, () => openScreen('/(app)/manage'));
+    await screen.press(tool);
+    await screen.wait(CHANGE_OF_TAB_MS);
+  };
+
+  it('are left for their list, once, when they were opened from it', async () => {
+    const screen = await openAppAs(DIRECTION);
+    await openTool(screen, 'Transport');
+    expect(address).toBe('/manage/transport');
+
+    await pressArrow(screen);
+    expect(address).toBe('/manage');
+
+    await pressArrow(screen);
+    expect(address).toBe('/dashboard');
+  });
+
+  it.each([
+    ['Élèves', '/students', '/students/42'],
+    ['Notes et devoirs', '/pedagogy', '/pedagogy/evaluations'],
+  ])('open « %s » at its list, whatever was left open there', async (tool, list, page) => {
+    const screen = await openAppAs(TEACHER);
+    await openTool(screen, tool);
+    await go(screen, () => router.push(`/(app)${page}` as Href));
+    expect(address).toBe(page);
+    await openTab(screen, 'Accueil');
+
+    await openTool(screen, tool);
+    expect(address).toBe(list);
+    await go(screen, () => router.back());
 
     expect(address).toBe('/manage');
   });

@@ -3,7 +3,7 @@ import { router, useNavigationContainerRef, type Href } from 'expo-router';
 import { LIST, closeLeftPages } from './left-pages';
 
 /** Sections whose first screen is the list that their other screens belong to. */
-const SECTIONS_WITH_A_LIST = ['manage', 'classes', 'pedagogy'];
+const SECTIONS_WITH_A_LIST = ['manage', 'classes', 'pedagogy', 'students'];
 export const ANNOUNCEMENTS_SCREEN = '/(app)/messages/announcements';
 
 /** The section in an address, then the screen of this section unless it is its list. */

@@ -213,7 +213,12 @@ export function IncidentsSection() {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('reportIncident')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('reportIncident')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <SecurityIncidentForm
           submitLabel={t('report')}
           pending={createMut.isPending}
@@ -222,7 +227,12 @@ export function IncidentsSection() {
         />
       </CrudModal>
 
-      <CrudModal open={!!editing} title={t('editIncident')} onClose={() => setEditing(null)}>
+      <CrudModal
+        open={!!editing}
+        title={t('editIncident')}
+        onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
+      >
         {editing && (
           <SecurityIncidentForm
             key={editing.id}

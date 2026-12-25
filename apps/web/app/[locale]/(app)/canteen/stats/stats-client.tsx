@@ -5,10 +5,8 @@ import { useMemo, useState } from 'react';
 
 import { ErrorRetry } from '@/components/ui/error-retry';
 import { PageHeader } from '@/components/ui/page-header';
-import { ReservedTo } from '@/components/ui/reserved-to';
 import { useCanteenStats } from '@/lib/api/canteen-reservation';
 import { addDays, useSchoolClock } from '@/lib/api/school-clock';
-import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useFormats } from '@/lib/i18n/use-formats';
 
 /** Days before today that the screen opens on. */
@@ -22,8 +20,6 @@ export function StatsClient() {
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
   const { day, number } = useFormats();
-  const user = useAuthStore((s) => s.user);
-  const canManage = user?.role === 'SCHOOL_ADMIN' || user?.role === 'STAFF';
 
   const { today } = useSchoolClock();
   const [from, setFrom] = useState(() => addDays(today(), -LAST_WEEK));
@@ -38,15 +34,6 @@ export function StatsClient() {
     () => (data?.regimes ?? []).reduce((sum, r) => sum + r.count, 0),
     [data],
   );
-
-  if (!canManage) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('figuresTitle')} />
-        <ReservedTo people="staff" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

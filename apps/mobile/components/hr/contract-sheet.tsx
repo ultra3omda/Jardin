@@ -40,6 +40,7 @@ export function ContractSheet({ contract, onClose }: ContractSheetProps) {
       visible
       title={t(contract ? 'hr.contracts.edit' : 'hr.contracts.new')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <SheetFooter
           submitLabel={t(contract ? 'common.save' : 'hr.contracts.create')}

@@ -76,7 +76,13 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
   const { errors, isDirty } = form.formState;
 
   return (
-    <Modal open title={t(term ? 'editTitle' : 'new')} onClose={onClose} dismissible={!isDirty}>
+    <Modal
+      open
+      title={t(term ? 'editTitle' : 'new')}
+      onClose={onClose}
+      dismissible={!isDirty}
+      isBusy={isSaving}
+    >
       <form noValidate onSubmit={(event) => void save(event)} className="space-y-4">
         <FormField label={tField('name')} error={errors.name?.message}>
           <Input id="gp-name" required placeholder={t('nameExample')} {...register('name')} />
@@ -99,7 +105,7 @@ export function GradePeriodModal(props: GradePeriodModalProps): JSX.Element {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={isSaving}>

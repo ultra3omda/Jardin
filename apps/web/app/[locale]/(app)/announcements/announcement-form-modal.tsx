@@ -98,6 +98,7 @@ export function AnnouncementFormModal(props: Props): JSX.Element {
       description={isPublished ? t('alreadyTold') : undefined}
       onClose={onClose}
       dismissible={!form.formState.isDirty}
+      isBusy={save.isPending}
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <TextFields form={form} />
@@ -117,7 +118,7 @@ export function AnnouncementFormModal(props: Props): JSX.Element {
           </p>
         )}
         <ModalActions>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
             {tCommon('cancel')}
           </Button>
           <Button type="submit" disabled={save.isPending || upload.isPending}>

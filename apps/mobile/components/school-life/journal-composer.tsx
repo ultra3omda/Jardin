@@ -87,12 +87,18 @@ export function JournalComposer({
       visible={visible}
       title={entry ? t('journal.editEntry') : t('journal.addEntry')}
       onClose={onClose}
+      isBusy={saving.isPending}
       footer={
         <View style={{ gap: 10 }}>
           <ErrorText text={errors.content ?? failure} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Button label={t('common.cancel')} variant="secondary" onPress={onClose} />
+              <Button
+                label={t('common.cancel')}
+                variant="secondary"
+                onPress={onClose}
+                disabled={saving.isPending}
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Button

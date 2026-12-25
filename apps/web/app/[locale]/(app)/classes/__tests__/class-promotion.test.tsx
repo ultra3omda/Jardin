@@ -325,14 +325,3 @@ describe('A promotion taken back right after', () => {
     expect(screen.queryByRole('region', { name: /Passage effectué/ })).not.toBeInTheDocument();
   });
 });
-
-describe('Who can move a class', () => {
-  it('is the direction only: nothing is asked for the others', () => {
-    signIn('TEACHER');
-    const sent = school();
-    render(<ClassPromotionClient />, { wrapper: frenchTab() });
-
-    expect(screen.getByText(/réservé à la direction/)).toBeInTheDocument();
-    expect(sent).toEqual([]);
-  });
-});

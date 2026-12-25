@@ -68,7 +68,8 @@ export function ContractDialog({ organization, onClose }: ContractDialogProps) {
       size="lg"
       title={t(isFirst ? 'firstOf' : 'allOf', whose(organization.name))}
       onClose={onClose}
-      dismissible={isBlank(draft) && !saving.isPending}
+      dismissible={isBlank(draft)}
+      isBusy={saving.isPending}
     >
       {!isFirst && <LastContract organizationId={organization.id} />}
       <form onSubmit={submit} className="space-y-4">

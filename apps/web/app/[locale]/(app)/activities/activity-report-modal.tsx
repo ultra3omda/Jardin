@@ -48,6 +48,7 @@ export function ActivityReportModal({ activity, onClose }: Props) {
   const t = useTranslations('activities');
   const tCommon = useTranslations('common');
   const { data, isLoading, refetch } = useActivityReport(activity.id);
+  const saving = useUpsertActivityReport(activity.id);
 
   return (
     <CrudModal
@@ -56,6 +57,7 @@ export function ActivityReportModal({ activity, onClose }: Props) {
       onClose={onClose}
       // What was typed is not lost to a press around the panel.
       dismissible={data === undefined}
+      isBusy={saving.isPending}
     >
       {isLoading ? (
         <p role="status" className="py-8 text-center text-sm text-muted-foreground">
@@ -65,19 +67,24 @@ export function ActivityReportModal({ activity, onClose }: Props) {
         // An empty form would replace the report that could not be read.
         <ErrorRetry message={t('reportNotLoaded')} onRetry={refetch} />
       ) : (
-        <ReportForm activity={activity} report={data} onClose={onClose} />
+        <ReportForm activity={activity} report={data} saving={saving} onClose={onClose} />
       )}
     </CrudModal>
   );
 }
 
-function ReportForm({ activity, report, onClose }: Props & { report: ActivityReport | null }) {
+interface ReportFormProps extends Props {
+  report: ActivityReport | null;
+  /** Owned by the window, which stays open until it is answered. */
+  saving: ReturnType<typeof useUpsertActivityReport>;
+}
+
+function ReportForm({ activity, report, saving, onClose }: ReportFormProps) {
   const t = useSchoolTexts('activities');
   const tCommon = useTranslations('common');
   const tField = useTranslations('fields');
   const toast = useToast();
   const [isSending, setSending] = useState(false);
-  const saving = useUpsertActivityReport(activity.id);
   const form = useForm<ActivityReportValues>({
     resolver: useSchemaResolver(activityReportSchema),
     values: reportValues(report),

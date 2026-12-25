@@ -168,7 +168,12 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('addDiet')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('addDiet')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <MealPlanForm
           submitLabel={tCommon('add')}
           pending={createMut.isPending}
@@ -181,6 +186,7 @@ export function MealPlansSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && t('editDiet', whose(editing.studentName))}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <MealPlanForm

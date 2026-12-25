@@ -63,10 +63,6 @@
   "adding": "Adding…",
   "newTab": "(new tab)",
   "editNamed": "Edit “{name}”",
-  "reservedTo": {
-    "staff": "This page is for the school management and the staff only.",
-    "staffAndParents": "This page is for the school management, the staff and the parents only."
-  },
   "quoted": "“{text}”",
   "readMore": "Read more",
   "readMoreOf": "Read more of “{name}”",

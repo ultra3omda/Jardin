@@ -1,5 +1,6 @@
 'use client';
 
+import { dishesBesideCourses } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
 
 import type { CanteenMenu } from '@/lib/api/canteen';
@@ -20,6 +21,7 @@ export function MenuContents({ menu, className }: { menu: CanteenMenu; className
   const { list } = useFormats();
   const { vegetarian, dishes, allergens } = menu;
   const courses = COURSES.filter((course) => menu[course] || dishes.length === 0);
+  const otherDishes = dishesBesideCourses(menu);
 
   return (
     <dl className={cn('text-sm', className)}>
@@ -35,10 +37,10 @@ export function MenuContents({ menu, className }: { menu: CanteenMenu; className
           <dd className="text-xs text-green-800">{vegetarian}</dd>
         </div>
       )}
-      {dishes.length > 0 && (
+      {otherDishes.length > 0 && (
         <div>
           <dt className={TERM}>{t('courses.dishes')}</dt>
-          <dd>{list(dishes.map((dish) => dish.name))}</dd>
+          <dd>{list(otherDishes)}</dd>
         </div>
       )}
       <div>

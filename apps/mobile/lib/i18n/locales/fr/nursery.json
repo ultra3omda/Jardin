@@ -54,6 +54,9 @@
       "observations": {
         "title": "Observations",
         "text": "Noter les progrès d'un enfant"
+      },
+      "rollCall": {
+        "text": "Présences du jour, groupe par groupe"
       }
     }
   },
@@ -61,6 +64,12 @@
     "tabs": {
       "students": "Enfants",
       "classes": "Groupes"
+    },
+    "closed": {
+      "team": "Cet écran est réservé à l'équipe du jardin d'enfants.",
+      "classroom": "Cet écran est réservé à la direction et aux animateurs.",
+      "teachers": "Cet écran est réservé aux animateurs.",
+      "classroomAndParents": "Cet écran est réservé à la direction, aux animateurs et aux parents."
     }
   },
   "children": {
@@ -90,7 +99,6 @@
     "title": "Mes groupes",
     "mine": "Vos groupes assignés",
     "all": "Tous les groupes",
-    "ofChildren": "Groupes de vos enfants",
     "noneInSchool": "Aucun groupe dans cet établissement.",
     "noneMine": "Aucun groupe assigné.",
     "yours": "Votre groupe, {{year}}",

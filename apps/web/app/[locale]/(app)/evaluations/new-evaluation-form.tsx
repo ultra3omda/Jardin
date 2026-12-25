@@ -9,7 +9,7 @@ import { OptionsByYear } from '@/components/grades/options-by-year';
 import { SelectBox } from '@/components/grades/select-box';
 import { Button } from '@/components/ui/button';
 import { ModalActions } from '@/components/ui/modal';
-import { useCreateEvaluation } from '@/lib/api/evaluations';
+import type { useCreateEvaluation } from '@/lib/api/evaluations';
 import type { GradePeriod } from '@/lib/api/grade-periods';
 import type { Subject } from '@/lib/api/subjects';
 import { useErrorMessage } from '@/lib/api/use-error-message';
@@ -32,6 +32,8 @@ export interface NewEvaluationFormProps {
   periods: GradePeriod[];
   /** What was already chosen on the page behind. */
   preset?: { classId?: string; subjectId?: string; gradePeriodId?: string };
+  /** Owned by the window, which stays open until it is answered. */
+  create: ReturnType<typeof useCreateEvaluation>;
   onCreated?: (evaluation: { id: string; gradePeriodId: string }) => void;
   onClose: () => void;
 }
@@ -67,7 +69,7 @@ export function NewEvaluationForm(props: NewEvaluationFormProps): JSX.Element {
         </p>
       )}
       <ModalActions>
-        <Button type="button" variant="outline" onClick={props.onClose}>
+        <Button type="button" variant="outline" onClick={props.onClose} disabled={isSaving}>
           {tCommon('cancel')}
         </Button>
         <Button type="submit" disabled={isSaving}>
@@ -134,12 +136,12 @@ function useNewEvaluation({
   classes,
   periods,
   preset = {},
+  create,
   onCreated,
   onClose,
 }: NewEvaluationFormProps) {
   const t = useTranslations('evaluations');
   const today = useSchoolToday();
-  const create = useCreateEvaluation();
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const form = useForm<NewEvaluationValues>({

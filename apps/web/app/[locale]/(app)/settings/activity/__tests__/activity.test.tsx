@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useRouter } from '@/i18n/routing';
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import {
   fakeSchoolRoutes,
@@ -277,27 +276,5 @@ describe('Looking for something in the journal', () => {
     await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByRole('link', { name: 'Lina Haddad' })).toBeInTheDocument();
-  });
-});
-
-describe('Who may read it', () => {
-  it('sends a teacher back to the dashboard without asking anything', async () => {
-    signIn('TEACHER');
-
-    const { sent } = openPage();
-
-    await waitFor(() => expect(useRouter().replace).toHaveBeenCalledWith('/dashboard'));
-    expect(sent).toEqual([]);
-  });
-
-  it('tells the platform that this page belongs to a school', async () => {
-    signIn('SUPER_ADMIN');
-
-    const { sent } = openPage();
-
-    expect(
-      await screen.findByRole('status', { name: "Cette page est celle d'une école" }),
-    ).toBeInTheDocument();
-    expect(sent).toEqual([]);
   });
 });

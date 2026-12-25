@@ -66,6 +66,16 @@ describe('Menus de la cantine', () => {
     expect(requested.some((url) => url.startsWith('/api/canteen/dishes'))).toBe(false);
   });
 
+  it('does not repeat the dishes that a course names already', async () => {
+    const courses = { main: 'Couscous royal', vegetarian: 'Yaourt' };
+    openMenus({ menus: [menu([COUSCOUS, YOGURT], courses)], canManage: false });
+
+    const day = (await screen.findByText('jeudi 24 décembre 2026')).closest('article');
+
+    expect(day).toHaveTextContent(/Plat\s*Couscous royal.*Yaourt.*gluten, amandes/);
+    expect(day).not.toHaveTextContent('Plats servis');
+  });
+
   it('says that the allergens of a menu are missing instead of leaving a blank', async () => {
     openMenus({ menus: [menu([], { main: 'Couscous' })], canManage: false });
 

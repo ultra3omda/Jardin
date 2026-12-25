@@ -133,7 +133,12 @@ export function AssignmentsSection({ canManage }: { canManage: boolean }) {
         </WideTable>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('assignOne')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('assignOne')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         {lines.isError && <ErrorRetry message={t('linesNotLoaded')} onRetry={lines.refetch} />}
         {lines.isLoading && <TableSkeleton rows={4} cols={1} />}
         {lines.data && (

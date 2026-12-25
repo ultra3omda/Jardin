@@ -117,14 +117,14 @@ export function Tabs({
 }: {
   children?: ReactNode;
   screenListeners?: { focus?: () => void };
-  screenLayout?: (props: { children: ReactNode }) => ReactNode;
+  screenLayout?: (props: { route: { name: string }; children: ReactNode }) => ReactNode;
   tabBar?: (props: typeof AT_THE_FIRST_SCREEN) => ReactNode;
 }) {
   onTabFocus = screenListeners?.focus;
   return (
     <>
       {children}
-      {screenLayout ? screenLayout({ children: page }) : page}
+      {screenLayout ? screenLayout({ route: FIRST_TAB, children: page }) : page}
       {tabBar?.(AT_THE_FIRST_SCREEN)}
     </>
   );

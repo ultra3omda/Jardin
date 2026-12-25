@@ -2,13 +2,12 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { closeSchool } from '@/lib/api/__tests__/fake-school-api';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
 import { latinWords } from '@/lib/test-utils/in-locale';
 
 import { CopyLink } from '../copy-link';
 import { InvitationNews } from '../school-created';
-import { SchoolOnly } from '../school-only';
 
 const URL = 'https://klasso.test/register?token=premier';
 
@@ -56,13 +55,4 @@ it('keeps an address in its own order inside an Arabic sentence', () => {
 
   expect(document.body).toHaveTextContent('أُرسلت الدعوة إلى lina@ecole.example.');
   expect(screen.getByText('lina@ecole.example')).toHaveAttribute('dir', 'ltr');
-});
-
-it('tells the platform, in its language, that a page belongs to a school', () => {
-  signIn('SUPER_ADMIN');
-  renderScreen(<SchoolOnly title="الإعدادات">محتوى</SchoolOnly>, 'ar');
-
-  expect(document.body).toHaveTextContent('هذه الصفحة خاصة بمؤسسة');
-  expect(document.body).not.toHaveTextContent('محتوى');
-  expect(latinWords(document.body)).toEqual([]);
 });

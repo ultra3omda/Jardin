@@ -142,7 +142,12 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         </div>
       </SearchableList>
 
-      <CrudModal open={createOpen} title={t('addMenu')} onClose={() => setCreateOpen(false)}>
+      <CrudModal
+        open={createOpen}
+        title={t('addMenu')}
+        onClose={() => setCreateOpen(false)}
+        isBusy={createMut.isPending}
+      >
         <CanteenMenuForm
           submitLabel={tCommon('add')}
           pending={createMut.isPending}
@@ -155,6 +160,7 @@ export function MenusSection({ canManage }: { canManage: boolean }) {
         open={!!editing}
         title={editing && t('editMenu', { day: longDay(editing.date) })}
         onClose={() => setEditing(null)}
+        isBusy={editMut.isPending}
       >
         {editing && (
           <CanteenMenuForm

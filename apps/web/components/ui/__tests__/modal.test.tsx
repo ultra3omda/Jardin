@@ -151,8 +151,11 @@ describe('Modal', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('ignores Escape, the area around and the back gesture when it is not dismissible', async () => {
-    const { user, dialog } = await openExample({ dismissible: false });
+  it.each([
+    ['it is not dismissible', { dismissible: false }],
+    ['the server has not answered', { dismissible: true, isBusy: true }],
+  ])('ignores Escape, the area around and the back gesture when %s', async (_when, props) => {
+    const { user, dialog } = await openExample(props);
     await user.keyboard('{Escape}');
     await user.click(dialog);
     const backGesture = new Event('cancel', { cancelable: true });

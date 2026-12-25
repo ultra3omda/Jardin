@@ -1,4 +1,4 @@
-import type { AuthTenant, AuthUser } from '@/lib/auth/types';
+import type { AuthTenant, AuthUser, TenantType, UserRole } from '@/lib/auth/types';
 
 import { ACCOUNT, domain, page, type MenuDomain } from './menu-parts';
 import { schoolMenu } from './school-menu';
@@ -26,9 +26,13 @@ const PLATFORM = [
   ACCOUNT,
 ];
 
-/** What somebody finds in the back-office: every page made for them, and no other. */
+/** What a role finds in the back-office: every page made for it, and no other. */
+export function menuOf(role: UserRole, school: TenantType | null): MenuDomain[] {
+  if (role === 'SUPER_ADMIN') return PLATFORM;
+  if (role === 'COMMERCIAL') return SALES;
+  return school === null ? [] : schoolMenu(role, school);
+}
+
 export function getNavForUser(user: AuthUser, tenant: AuthTenant | null): MenuDomain[] {
-  if (user.role === 'SUPER_ADMIN') return PLATFORM;
-  if (user.role === 'COMMERCIAL') return SALES;
-  return tenant ? schoolMenu(user.role, tenant.type) : [];
+  return menuOf(user.role, tenant && tenant.type);
 }
