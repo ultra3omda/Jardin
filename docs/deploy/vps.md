@@ -286,13 +286,15 @@ Les journaux de GitHub sont publics : l'école, l'adresse et le mot de passe tap
 sont masqués. Aucun formulaire ne propose d'école ni d'adresse : c'est à vous de les écrire. Deux
 précautions :
 
-- « Run workflow » propose la branche `main`, avec les formulaires de la version en production. Quand
-  `fatma` en a de plus récents, choisir `fatma` ;
+- « Run workflow » propose la branche `main`, avec les formulaires de la version en production. Ceux d'avant
+  la demande #242 ne masquent que le mot de passe : tant qu'elle n'est pas sur `main`, choisir `fatma`. Un
+  formulaire nouveau, lui, n'apparaît dans la liste qu'une fois sur `main` ;
 - pour recommencer, remplir un nouveau formulaire. « Re-run jobs » avec « Enable debug logging » peut
   ajouter au journal ce que GitHub a transmis, sans le masquer.
 
-Une tâche refusée avec le code `64` n'a rien fait : le formulaire et le `maintenance.sh` du serveur ne sont
-pas de la même version. Vérifier la branche choisie, puis « Mettre à jour les fichiers du serveur ».
+Une tâche refusée avec le code `64` n'a rien fait. Le plus souvent, le formulaire et le `maintenance.sh` du
+serveur ne sont pas de la même version : vérifier la branche choisie, puis « Mettre à jour les fichiers du
+serveur ».
 
 La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même, et un
 import EducaKids réel l'est ailleurs que sur `prod` : la préprod ne contient que des personnes inventées.

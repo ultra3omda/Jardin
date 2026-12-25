@@ -7,6 +7,8 @@ import { MaintenanceRefusal, type MaintenanceTools } from './tools';
 
 const BCRYPT_ROUNDS = 12;
 const MIN_PASSWORD_LENGTH = 12;
+/** The longest one the sign-in accepts (`LoginDto`). */
+const MAX_PASSWORD_LENGTH = 128;
 
 /**
  * Gives the director of a school a new password: every device is signed out and
@@ -116,10 +118,12 @@ async function createSuperAdmin(
   return done;
 }
 
-async function hashPassword(password: string): Promise<string> {
-  if (password.trim().length < MIN_PASSWORD_LENGTH) {
+/** The spaces that a copy and paste brings around a password are not part of it. */
+async function hashPassword(typed: string): Promise<string> {
+  const password = typed.trim();
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
     throw new MaintenanceRefusal(
-      `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
+      `Le mot de passe doit contenir de ${MIN_PASSWORD_LENGTH} à ${MAX_PASSWORD_LENGTH} caractères.`,
     );
   }
   return bcrypt.hash(password, BCRYPT_ROUNDS);

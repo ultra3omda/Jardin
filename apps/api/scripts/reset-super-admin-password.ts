@@ -24,17 +24,15 @@ const GENERATED_PASSWORD_BYTES = 18;
 
 // The form that starts this script sends an empty text for what was left out.
 const email = process.env.SUPER_ADMIN_EMAIL?.trim() || PLATFORM_SUPER_ADMIN_EMAIL;
-const typed = process.env.SUPER_ADMIN_NEW_PASSWORD;
+const chosen = process.env.SUPER_ADMIN_NEW_PASSWORD;
 
 void runMaintenance(async (tools) => {
-  const password = typed
-    ? typed.trim()
-    : randomBytes(GENERATED_PASSWORD_BYTES).toString('base64url');
+  const password = chosen || randomBytes(GENERATED_PASSWORD_BYTES).toString('base64url');
   const { accountId, isNew } = await resetSuperAdminPassword(tools, { email, password });
   return [
     isNew
       ? `Compte super-admin ${accountId} créé.`
       : `Mot de passe changé pour le compte super-admin ${accountId}. Tous ses appareils sont déconnectés.`,
-    ...(typed ? [] : [`Mot de passe : ${password}`, 'Notez-le : il ne sera plus affiché.']),
+    ...(chosen ? [] : [`Mot de passe : ${password}`, 'Notez-le : il ne sera plus affiché.']),
   ];
 });

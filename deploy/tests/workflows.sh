@@ -160,9 +160,20 @@ read_form() { # workflow inputs-as-json
   )
 }
 
-masks_every_line() { # workflow inputs-as-json
-  local log
-  log="$(read_form "$@")" && [[ -n "$log" ]] && ! grep -qv '^::add-mask::' <<< "$log"
+prints_only() { # workflow inputs-as-json line...
+  local form="$1" inputs="$2" log
+  shift 2
+  log="$(read_form "$form" "$inputs")" && [[ "$log" == "$(printf '%s\n' "$@")" ]]
+}
+
+# The server reads one parameter per line. A text of several lines is masked whole,
+# then refused.
+stops_on_line_breaks() { # workflow inputs-as-json line...
+  local form="$1" inputs="$2" log
+  shift 2
+  log="$(read_form "$form" "$inputs")" && return 1
+  [[ "$log" == "$(printf '%s\n' "$@" '::error::Une réponse tient sur une seule ligne.')" ]] \
+    && [[ ! -e "$form_dir/parameters" && ! -e "$form_dir/import-input" ]]
 }
 
 accepts_password() { # workflow password
@@ -226,12 +237,26 @@ for name in reset-super-admin set-tenant-admin import-educakids; do
 done
 
 check 'jq is there to run the forms' has_jq
-check 'reset-super-admin: masks a text of several lines' \
-  masks_every_line reset-super-admin '{"password":"first-part\nof-a-password","email":"100%\r\nsure@klasso.test"}'
-check 'set-tenant-admin: masks a text of several lines' \
-  masks_every_line set-tenant-admin '{"password":"first-part\nof-a-password","email":"one\ntwo@klasso.test","slug":"une\necole"}'
-check 'import-educakids: masks a text of several lines' \
-  masks_every_line import-educakids '{"tenant_slug":"une\necole","tenant_name":"Une\nécole","dry_run":"true"}'
+check 'reset-super-admin: masks all that was typed' \
+  prints_only reset-super-admin '{"password":"100%0A-a-password","email":"one@klasso.test"}' \
+  '::add-mask::100%250A-a-password' '::add-mask::one@klasso.test'
+check 'reset-super-admin: the address can be left out' \
+  prints_only reset-super-admin '{"password":"a-long-password","email":""}' '::add-mask::a-long-password'
+check 'set-tenant-admin: masks all that was typed' \
+  prints_only set-tenant-admin '{"password":"100%0A-a-password","email":"one@klasso.test","slug":"une-ecole"}' \
+  '::add-mask::100%250A-a-password' '::add-mask::one@klasso.test' '::add-mask::une-ecole'
+check 'import-educakids: masks all that was typed' \
+  prints_only import-educakids '{"tenant_slug":"une-ecole","tenant_name":"100% école","dry_run":"true"}' \
+  '::add-mask::une-ecole' '::add-mask::100%25 école'
+check 'reset-super-admin: masks a text of several lines, then refuses it' \
+  stops_on_line_breaks reset-super-admin '{"password":"first-part-%\n\nTHE_REST==","email":"one@klasso.test"}' \
+  '::add-mask::first-part-%25%0A%0ATHE_REST==' '::add-mask::one@klasso.test'
+check 'set-tenant-admin: masks a text of several lines, then refuses it' \
+  stops_on_line_breaks set-tenant-admin '{"password":"a-long-password","email":"one\r\ntwo@klasso.test","slug":"une-ecole"}' \
+  '::add-mask::a-long-password' '::add-mask::one%0D%0Atwo@klasso.test' '::add-mask::une-ecole'
+check 'import-educakids: masks a text of several lines, then refuses it' \
+  stops_on_line_breaks import-educakids '{"tenant_slug":"une-ecole","tenant_name":"Une\nécole","dry_run":"true"}' \
+  '::add-mask::une-ecole' '::add-mask::Une%0Aécole'
 for name in reset-super-admin set-tenant-admin; do
   check "$name: takes a password of 12 characters" accepts_password "$name" 'abcdefghijkl'
   check "$name: refuses a shorter one" refuses_password "$name" 'abcdefghijk'

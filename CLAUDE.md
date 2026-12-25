@@ -75,7 +75,7 @@ Le projet est en **phase GTM/consolidation** — bien au-delà de la roadmap ini
 - Sur le serveur, activés le même jour : redémarrage automatique, surveillance toutes les cinq minutes, restauration d'essai chaque mois, remise à neuf des démonstrations et ménage des sessions chaque nuit
 
 ### Prochaines étapes probables (à confirmer avec l'utilisateur)
-- **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml` et `dependabot.yml` ne démarrent qu'une fois sur `main`)
+- **En préprod depuis le 2026-12-25, à mettre en production sur accord explicite** : finances (PR #248, avec migration) et contrôles GitHub (PR #242 ; `uptime.yml`, `dependabot.yml` et le formulaire `backfill-student-links.yml` ne servent qu'une fois sur `main`)
 - Bibliothèques à mettre à jour, puis Next.js 15 à part
 - Soumission stores réelle (EAS Submit — credentials Apple/Google à fournir)
 - Activation subdomain wildcard `*.klasso.tn` (V1.7-B, voir D25) · protection par ligne de PostgreSQL (RLS), chantier à part

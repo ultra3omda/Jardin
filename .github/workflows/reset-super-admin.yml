@@ -44,6 +44,11 @@ jobs:
           jq -r '.inputs | .password, .email
             | select((. // "") != "")
             | "::add-mask::" + (gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"))' "$GITHUB_EVENT_PATH"
+          # The server reads one parameter per line.
+          if jq -e '[.inputs[] | strings | test("[\r\n]")] | any' "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "::error::Une réponse tient sur une seule ligne."
+            exit 1
+          fi
           # The spaces around it do not count, as in the script.
           if ! jq -e '.inputs.password | gsub("^\\s+|\\s+$"; "") | length >= 12' "$GITHUB_EVENT_PATH" > /dev/null; then
             echo "::error::Le mot de passe doit contenir au moins 12 caractères."

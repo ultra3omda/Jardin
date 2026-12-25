@@ -89,6 +89,14 @@ describe('Giving an access back from the server (e2e)', () => {
       expect((await signIn(director.email, FIXTURE_PASSWORD)).status).toBe(401);
     });
 
+    it('leaves out the spaces that a copy and paste brings around it', async () => {
+      const password = randomUUID();
+
+      await give(director.email, ` ${password}  `);
+
+      expect((await signIn(director.email, password)).status).toBe(200);
+    });
+
     it('signs every device out, and ends the links sent before', async () => {
       await harness.prisma.user.update({
         where: { id: director.id },
@@ -155,9 +163,10 @@ describe('Giving an access back from the server (e2e)', () => {
       expect(await harness.prisma.user.count({ where: { email: emails.at(-1) } })).toBe(0);
     });
 
-    it('refuses a short password and a school that does not exist', async () => {
-      await expect(give(director.email, 'x'.repeat(11))).rejects.toThrow(/12 caractères/);
-      await expect(give(director.email, ` ${'x'.repeat(10)} `)).rejects.toThrow(/12 caractères/);
+    it('refuses a password too short or too long, and a school that does not exist', async () => {
+      for (const refused of ['x'.repeat(11), ` ${'x'.repeat(10)} `, 'x'.repeat(129)]) {
+        await expect(give(director.email, refused)).rejects.toThrow(/de 12 à 128 caractères/);
+      }
       await expect(give(director.email, randomUUID(), 'nulle-part')).rejects.toThrow(
         /Aucune école/,
       );
@@ -261,7 +270,7 @@ describe('Giving an access back from the server (e2e)', () => {
 
       expect(refused).toEqual({
         code: 1,
-        output: 'Le mot de passe doit contenir au moins 12 caractères.\n',
+        output: 'Le mot de passe doit contenir de 12 à 128 caractères.\n',
       });
       expect(await tracesOf(owner.id)).toHaveLength(0);
     }, 60_000);
