@@ -1,3 +1,4 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import { ConflictException } from '@nestjs/common';
 import { InvoiceStatus, type Prisma } from '@prisma/client';
 
@@ -19,12 +20,7 @@ export async function cancelInvoice(
 ): Promise<AuditEvent | null> {
   const { id, tenantId, status } = invoice;
   if (status === InvoiceStatus.CANCELLED) return null;
-  if (invoice.payments.length > 0) {
-    throw new ConflictException({
-      code: 'INVOICE_HAS_PAYMENTS',
-      message: "Des paiements sont enregistrés sur cette facture. Annulez-les d'abord.",
-    });
-  }
+  if (invoice.payments.length > 0) throw hasPayments(invoice);
   await syncInstallmentsWithInvoice(tx, { tenantId, invoiceId: id, state: 'CANCELLED' });
   await tx.invoice.update({
     where: { id },
@@ -36,4 +32,14 @@ export async function cancelInvoice(
     resource: 'invoice',
     metadata: { ...factsOf(invoice), statusBefore: status },
   };
+}
+
+/** Says which one: whoever takes a fee back asked for several at once. */
+function hasPayments({ number, title }: InvoiceWithDetail): ConflictException {
+  const invoiceNumber = number ?? title;
+  return new ConflictException({
+    code: 'INVOICE_HAS_PAYMENTS',
+    message: namedRefusal('fr', 'INVOICE_HAS_PAYMENTS', { invoiceNumber }),
+    invoiceNumber,
+  });
 }

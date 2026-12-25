@@ -14,6 +14,9 @@ import { cancelHeld, type HeldAssignment, holdAssignment } from './held-assignme
 import { lockAssignments } from './installment-ledger';
 import { LONG_WRITE } from './long-write';
 
+/** Beyond that, somebody is invoicing the same fee over and over: they had better talk. */
+const MOST_TRIES = 3;
+
 /** G2 — Takes a fee back from a pupil. */
 @Injectable()
 export class TakeFeeBackService {
@@ -34,11 +37,14 @@ export class TakeFeeBackService {
   ): Promise<void> {
     const tenantId = schoolOf(user);
     await this.prisma.$transaction(async (tx) => {
-      const invoices = withInvoices ? await holdInvoicesOf(tx, tenantId, id) : [];
-      const held = await holdAssignment(tx, tenantId, id, { mayBeCancelled: true });
+      const { held, invoices } = await (withInvoices ? holdWithInvoices : holdAlone)(
+        tx,
+        tenantId,
+        id,
+      );
       if (held.status === FeeAssignmentStatus.CANCELLED) return;
       assertNothingPaid(held);
-      assertNoOtherInvoice(held, invoices);
+      assertNoOtherInvoice({ held, invoices });
       for (const invoice of invoices) {
         const cancelled = await cancelInvoice(tx, invoice);
         if (cancelled) await this.audit.record(cancelled, user, meta, tx);
@@ -47,6 +53,51 @@ export class TakeFeeBackService {
       await this.audit.record(takenBack(held), user, meta, tx);
     }, LONG_WRITE);
   }
+}
+
+/** A fee, and the invoices that are held with it. */
+interface Held {
+  held: HeldAssignment;
+  invoices: InvoiceWithDetail[];
+}
+
+async function holdAlone(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  id: string,
+): Promise<Held> {
+  return { held: await holdAssignment(tx, tenantId, id, { mayBeCancelled: true }), invoices: [] };
+}
+
+/**
+ * An invoice may be born after they were looked for and before the fee is held. It is too late to
+ * hold that one then, since the invoices come first: everything is let go, and looked for again.
+ *
+ * A savepoint, and not one transaction after the other: a request may already be in one, and only
+ * this lets go of what is held.
+ */
+async function holdWithInvoices(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  id: string,
+): Promise<Held> {
+  await tx.$executeRaw`SAVEPOINT nothing_held`;
+  for (let tries = 1; ; tries += 1) {
+    const invoices = await holdInvoicesOf(tx, tenantId, id);
+    const { held } = await holdAlone(tx, tenantId, id);
+    if (tries === MOST_TRIES || othersThan(invoices, held).length === 0) return { held, invoices };
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT nothing_held`;
+  }
+}
+
+/** The invoices of a fee that are not among these. */
+function othersThan(
+  known: readonly InvoiceWithDetail[],
+  { installments }: HeldAssignment,
+): string[] {
+  const standing = new Set(installments.flatMap(({ invoiceId }) => invoiceId ?? []));
+  for (const { id } of known) standing.delete(id);
+  return [...standing];
 }
 
 /**
@@ -90,17 +141,13 @@ function assertNothingPaid({ installments }: HeldAssignment): void {
 }
 
 /** A family holds an invoice: it only goes if the direction knew of it. */
-function assertNoOtherInvoice(
-  { installments }: HeldAssignment,
-  known: readonly InvoiceWithDetail[],
-): void {
-  const standing = new Set(installments.flatMap(({ invoiceId }) => invoiceId ?? []));
-  for (const { id } of known) standing.delete(id);
-  if (standing.size === 0) return;
+function assertNoOtherInvoice({ held, invoices }: Held): void {
+  const invoiceIds = othersThan(invoices, held);
+  if (invoiceIds.length === 0) return;
   throw new ConflictException({
     code: 'FEE_ASSIGNMENT_INVOICED',
     message: "La famille a reçu une facture pour ce frais. Annulez d'abord la facture.",
-    invoiceIds: [...standing],
+    invoiceIds,
   });
 }
 
