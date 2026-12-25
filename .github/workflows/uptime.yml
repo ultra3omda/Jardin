@@ -21,10 +21,11 @@ jobs:
     timeout-minutes: 10
     steps:
       # Three tries a minute apart: a deployment or a lost packet is not an alert.
+      # The site is asked for a page: /api/health answers even when no page does.
       - name: Site, API with its database, mobile web
         run: |
           failed=0
-          for url in https://klasso.tn/api/health https://api.klasso.tn/health https://app.klasso.tn/; do
+          for url in https://klasso.tn/fr https://api.klasso.tn/health https://app.klasso.tn/; do
             for attempt in 1 2 3; do
               if curl --fail --silent --show-error --location --max-time 20 --output /dev/null "$url"; then
                 echo "ok   $url"

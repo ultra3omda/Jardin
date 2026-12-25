@@ -173,7 +173,8 @@ jobs:
           path: apps/api/.vitest-reports/
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 1
+          # As long as GitHub lets the run be started again.
+          retention-days: 30
 
   # ---------------------------------------------------------------------
   # Job 3 — Coverage of the API, on its four parts put together

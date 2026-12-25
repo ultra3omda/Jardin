@@ -14,7 +14,8 @@
 
 Sans les trois secrets `VPS_*`, le job de déploiement est sauté avec un avis. Les secrets `VERCEL_*`,
 `RAILWAY_TOKEN*` et `RESEND_API_KEY`, et la variable `EXPO_PUBLIC_PERSONA`, ne sont plus lus par aucun
-workflow.
+workflow. Ne les retirer de GitHub qu'une fois ces workflows sur `main` : les précédents lisent encore les
+deux derniers.
 
 ## Serveur
 

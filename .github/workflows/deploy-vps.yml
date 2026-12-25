@@ -13,7 +13,8 @@ name: Deploy (VPS)
 on:
   push:
     branches: [main, fatma]
-    # A change of the guides does not restart the service.
+    # A change of the guides does not restart the service. When it repairs a test
+    # that held a deployment back, start this workflow by hand.
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
@@ -37,10 +38,13 @@ on:
         type: boolean
         default: false
 
-# One deployment per branch at a time, and never interrupted half-way.
+# One deployment per branch at a time. A run waits for the one before it, except
+# in an emergency: it would wait for the very tests it comes to skip. The run it
+# stops leaves nothing half-done, since what the server has started goes on to
+# its end (deploy/bin/deploy.sh), or changes nothing (deploy/bin/mobile.sh).
 concurrency:
   group: deploy-vps-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ inputs.skip_tests == true }}
 
 permissions:
   contents: read
@@ -262,7 +266,8 @@ jobs:
         with:
           name: mobile-web
           path: mobile-web.tar.gz
-          retention-days: 3
+          # As long as GitHub lets the run be started again.
+          retention-days: 30
 
   deploy:
     name: Deploy to ${{ github.ref == 'refs/heads/main' && 'prod' || 'preprod' }}

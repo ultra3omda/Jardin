@@ -68,11 +68,11 @@ flaky build Docker API.
 | 4. Derniers manques | Familles sans adresse e-mail signalées et jointes · message commencé gardé, message en route jamais envoyé deux fois · informations anciennes datées quand le réseau manque · fiches de l'élève et de l'enfant complétées · colonnes, boutons et nom arabe de Klasso | ✅ production 2026-12-25 |
 | 5. Pages réservées et fenêtres | Une page ou un écran faits pour d'autres disent pour qui · une fenêtre reste ouverte tant que l'école n'a pas la réponse · le personnel consulte l'appel sur le téléphone · retour vers les outils à côté du titre · le site abandonne une demande restée sans réponse | ✅ production 2026-12-25 |
 | 6. Fichiers, sessions et transport | Un fichier annoncé, vérifié puis accepté par le stockage, et une commande qui dit si ce stockage est bien réglé · anciennes sessions retirées chaque nuit · transport des familles dans l'application · demandes de démonstration avec de quoi rappeler · cours à réattribuer signalés dans la liste des classes · pannes de l'application transmises · ponctuation française qui ne commence plus une ligne | ✅ production 2026-12-25 |
-| 7. Finances | Frais et impayés, factures, paiements, caisse, dépenses, abonnement Klasso · migration `20261224100000_invoice_numbers`, qui numérote les factures existantes | 🔄 préprod |
+| 7. Finances | Frais et impayés, factures, paiements, caisse, dépenses, abonnement Klasso · migration `20261224100000_invoice_numbers`, qui numérote les factures existantes | 🔄 préprod 2026-12-25 |
 
-**Traités à part, sur accord explicite** : workflows GitHub (prêts, demande #242), migrations du schéma
-Prisma, activation de la RLS, textes et mentions légales. Les finances l'ont été aussi : elles arrivent
-en une seule pull request, avec leur migration.
+**Traités à part, sur accord explicite** : workflows GitHub (demande #242, en préprod depuis le
+2026-12-25), migrations du schéma Prisma, activation de la RLS, textes et mentions légales. Les finances
+l'ont été aussi : elles sont arrivées en une seule pull request, avec leur migration.
 
 ---
 

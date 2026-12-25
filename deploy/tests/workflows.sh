@@ -4,7 +4,7 @@
 # The repository is public, so its Actions logs are too. A step's `env:` block
 # is printed in the log, and workflow inputs are not masked: a password must
 # never be read through `${{ inputs.* }}`.
-# Usage: bash deploy/tests/workflows.sh
+# Usage: bash deploy/tests/workflows.sh   (needs jq, as the forms do)
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -136,6 +136,47 @@ first_load() { # code-with-every-setting code-without-one
   )
 }
 
+# GitHub lets a run be started again for 30 days: what a job hands to the next one
+# has to last as long, or the second start stops half-way.
+short_lived_files() {
+  grep -hE 'retention-days:' "$WORKFLOWS_DIR"/*.yml | grep -vE 'retention-days: 30$'
+}
+
+form_dir="$(mktemp -d)"
+trap 'rm -rf "$form_dir"' EXIT
+mkdir -p "$form_dir/tools/educakids-export/output/data"
+
+# Runs the step that reads a form and prints what it writes in the public log. What
+# the server would receive is left in $form_dir.
+read_form() { # workflow inputs-as-json
+  local step='Prepare parameters'
+  [[ "$1" == 'import-educakids' ]] && step='Prepare parameters and export payload'
+  rm -f "$form_dir/parameters" "$form_dir/import-input"
+  printf '{"inputs":%s}' "$2" > "$form_dir/event.json"
+  (
+    cd "$form_dir" || exit 1
+    GITHUB_EVENT_PATH="$form_dir/event.json" RUNNER_TEMP="$form_dir" GITHUB_TRIGGERING_ACTOR=tester \
+      bash -e -c "$(step_script "$1" "$step")"
+  )
+}
+
+masks_every_line() { # workflow inputs-as-json
+  local log
+  log="$(read_form "$@")" && [[ -n "$log" ]] && ! grep -qv '^::add-mask::' <<< "$log"
+}
+
+accepts_password() { # workflow password
+  read_form "$1" "{\"password\":\"$2\"}" > /dev/null && grep -qE "PASSWORD=$2\$" "$form_dir/parameters"
+}
+
+refuses_password() { # workflow password
+  ! read_form "$1" "{\"password\":\"$2\"}" > /dev/null && [[ ! -e "$form_dir/parameters" ]]
+}
+
+has_jq() {
+  command -v jq > /dev/null
+}
+
 refuses_first_load() { # code-with-every-setting code-without-one
   [[ -n "$(step_script deploy-vps 'Smoke test — first load of the API')" ]] && ! first_load "$@"
 }
@@ -145,6 +186,11 @@ check 'the tests of every package run before a deployment' nothing untested_pack
 check 'tests, developers and the server share one PostgreSQL version' one_line postgres_versions
 check 'no test job holds a real e-mail key' absent 'secrets\.RESEND_API_KEY'
 check 'a deployment waits for the whole test suite' file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'uses: \./\.github/workflows/ci\.yml'
+check 'an emergency does not wait for the run it replaces' \
+  file_has "$WORKFLOWS_DIR/deploy-vps.yml" 'cancel-in-progress: \$\{\{ inputs\.skip_tests == true \}\}'
+check 'what a run hands over is still there when it is started again' nothing short_lived_files
+check 'the site is watched on a page, not on an answer that never changes' \
+  file_has "$WORKFLOWS_DIR/uptime.yml" ' https://klasso\.tn/fr '
 check 'the images are published when nothing goes wrong' publishes_despite_cuts 0
 check 'an image is sent again when the registry cuts the connection' publishes_despite_cuts 2
 check 'a deployment stops when the registry stays out of reach' gives_up_publishing
@@ -179,8 +225,18 @@ for name in reset-super-admin set-tenant-admin import-educakids; do
   check "$name: reads what was typed from the event payload" file_has "$file" 'GITHUB_EVENT_PATH'
 done
 
+check 'jq is there to run the forms' has_jq
+check 'reset-super-admin: masks a text of several lines' \
+  masks_every_line reset-super-admin '{"password":"first-part\nof-a-password","email":"100%\r\nsure@klasso.test"}'
+check 'set-tenant-admin: masks a text of several lines' \
+  masks_every_line set-tenant-admin '{"password":"first-part\nof-a-password","email":"one\ntwo@klasso.test","slug":"une\necole"}'
+check 'import-educakids: masks a text of several lines' \
+  masks_every_line import-educakids '{"tenant_slug":"une\necole","tenant_name":"Une\nécole","dry_run":"true"}'
 for name in reset-super-admin set-tenant-admin; do
-  check "$name: asks for 12 characters, as the script does" file_has "$WORKFLOWS_DIR/$name.yml" 'password \| length >= 12'
+  check "$name: takes a password of 12 characters" accepts_password "$name" 'abcdefghijkl'
+  check "$name: refuses a shorter one" refuses_password "$name" 'abcdefghijk'
+  check "$name: does not count the spaces around it" refuses_password "$name" ' abcdefghij '
+  check "$name: refuses a password made of spaces" refuses_password "$name" '            '
   check "$name: says who started it" file_has "$WORKFLOWS_DIR/$name.yml" 'OPERATOR=.*GITHUB_TRIGGERING_ACTOR'
 done
 

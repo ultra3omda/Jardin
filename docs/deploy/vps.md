@@ -202,10 +202,12 @@ ou tout de suite avec `docker compose … up -d` (voir « Retour arrière manuel
 
 Automatique : merger dans `fatma` (préprod) ou dans `main` (production). `deploy-vps.yml` compile les
 images pendant que tous les tests tournent (`ci.yml`), et ne déploie que si les deux réussissent. Une
-modification des guides seuls ne déploie rien.
+modification des guides seuls ne déploie rien : si elle répare un test qui bloquait, lancer le workflow à
+la main.
 
-Il se lance aussi à la main depuis l'onglet Actions. La case « Urgence : déployer sans attendre les
-tests » est faite pour une panne en cours ; le résumé de l'exécution dit alors que rien n'a été testé.
+Il se lance à la main depuis l'onglet Actions. La case « Urgence : déployer sans attendre les tests » est
+faite pour une panne en cours : elle arrête l'exécution en cours sur la branche au lieu de l'attendre, et le
+résumé dit alors que rien n'a été testé. Ce que le serveur avait commencé va à son terme.
 
 `deploy.sh` vérifie la place libre et récupère les images. Dans des conteneurs à part, pendant que la
 version en service continue de répondre, il **charge la nouvelle API** une première fois, puis **migre la
@@ -268,7 +270,9 @@ sudo -u klasso-deploy cp images.prev.env images.env
 $C up -d
 ```
 
-Pour une version plus ancienne, relancer le workflow `Deploy (VPS)` sur le commit voulu.
+Pour une version plus ancienne, relancer l'exécution de `Deploy (VPS)` du commit voulu : GitHub le permet
+pendant 30 jours. Pour la même raison, « Re-run jobs » sur une exécution qui n'est pas la dernière remet en
+service une version dépassée.
 
 ## Tâches de maintenance
 
@@ -279,10 +283,16 @@ La liste des tâches est fermée (`deploy/bin/maintenance.sh`) et leurs paramèt
 une ligne de commande.
 
 Les journaux de GitHub sont publics : l'école, l'adresse et le mot de passe tapés dans un formulaire y
-sont masqués. Aucun formulaire ne propose d'école ni d'adresse : c'est à vous de les écrire.
+sont masqués. Aucun formulaire ne propose d'école ni d'adresse : c'est à vous de les écrire. Deux
+précautions :
 
-Une tâche refusée avec le code `64` n'a rien fait : le serveur garde sans doute un ancien
-`maintenance.sh`, voir « Mettre à jour les fichiers du serveur ».
+- « Run workflow » propose la branche `main`, avec les formulaires de la version en production. Quand
+  `fatma` en a de plus récents, choisir `fatma` ;
+- pour recommencer, remplir un nouveau formulaire. « Re-run jobs » avec « Enable debug logging » peut
+  ajouter au journal ce que GitHub a transmis, sans le masquer.
+
+Une tâche refusée avec le code `64` n'a rien fait : le formulaire et le `maintenance.sh` du serveur ne sont
+pas de la même version. Vérifier la branche choisie, puis « Mettre à jour les fichiers du serveur ».
 
 La remise à zéro de la base (`reset-and-seed-demo`) est refusée sur `prod` par le serveur lui-même, et un
 import EducaKids réel l'est ailleurs que sur `prod` : la préprod ne contient que des personnes inventées.
@@ -495,7 +505,7 @@ tournent sur celle du serveur : les changer ensemble, un contrôle refuse deux v
 
 | Symptôme                                    | Cause probable et action                                                                 |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| « Publish images » en rouge sur GitHub      | trois envois coupés de suite ; le serveur n'a rien reçu : « Re-run failed jobs »         |
+| « Publish images » en rouge sur GitHub      | trois envois coupés, rien d'installé : « Re-run failed jobs » sur la dernière exécution  |
 | Déploiement en code `70`                    | disque non monté : `findmnt /mnt/klasso`, puis `sudo mount -a`                           |
 | Déploiement en code `3`                     | paquet GHCR encore privé (voir « Paquets GHCR ») ou image absente ; rien n'a été modifié |
 | Déploiement en code `1` ou `2`              | `docker compose … logs --tail 100 api web` dans `/mnt/klasso/<env>`                      |

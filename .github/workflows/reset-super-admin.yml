@@ -42,8 +42,10 @@ jobs:
         run: |
           umask 077
           jq -r '.inputs | .password, .email
-            | select((. // "") != "") | "::add-mask::" + gsub("%"; "%25")' "$GITHUB_EVENT_PATH"
-          if ! jq -e '.inputs.password | length >= 12' "$GITHUB_EVENT_PATH" > /dev/null; then
+            | select((. // "") != "")
+            | "::add-mask::" + (gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"))' "$GITHUB_EVENT_PATH"
+          # The spaces around it do not count, as in the script.
+          if ! jq -e '.inputs.password | gsub("^\\s+|\\s+$"; "") | length >= 12' "$GITHUB_EVENT_PATH" > /dev/null; then
             echo "::error::Le mot de passe doit contenir au moins 12 caractères."
             exit 1
           fi

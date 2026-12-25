@@ -16,14 +16,14 @@ GitHub, tous les quarts d'heure :
 | Adresse                        | Réponse attendue                              |
 | ------------------------------ | --------------------------------------------- |
 | `https://api.klasso.tn/health` | `200` ; `503` si l'API n'atteint plus la base |
-| `https://klasso.tn/api/health` | `200`                                         |
+| `https://klasso.tn/fr`         | `200` : la page d'accueil                     |
 | `https://app.klasso.tn/`       | `200`                                         |
 
 Après trois essais manqués à une minute d'écart, l'exécution échoue et GitHub écrit à la dernière
 personne qui a modifié l'horaire du workflow. Trois limites :
 
 - il ne tourne que depuis `main`, la branche par défaut ;
-- GitHub peut le lancer avec quelques minutes de retard ;
+- GitHub peut le lancer avec quelques minutes de retard, ou en sauter un ;
 - GitHub l'arrête après 60 jours sans activité dans le dépôt : le réactiver alors dans l'onglet Actions.
 
 Pour être prévenu plus vite, ou par SMS, un service extérieur gratuit (Better Stack, UptimeRobot…) peut

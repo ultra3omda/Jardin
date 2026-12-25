@@ -6,7 +6,8 @@
 >
 > Le workflow GitHub « Import EducaKids → Klasso » extrait et importe en une fois. Il se connecte à
 > EducaKids avec les secrets `EDUCAKIDS_IDENTIFIANT` et `EDUCAKIDS_PASSWORD` : y mettre d'abord ceux de
-> l'école à reprendre.
+> l'école à reprendre. Quelle branche choisir dans « Run workflow » : [« Tâches de
+> maintenance »](../deploy/vps.md).
 
 ## Marche à suivre
 

@@ -94,7 +94,8 @@ jobs:
         run: |
           umask 077
           jq -r '.inputs | .tenant_slug, .tenant_name
-            | select((. // "") != "") | "::add-mask::" + gsub("%"; "%25")' "$GITHUB_EVENT_PATH"
+            | select((. // "") != "")
+            | "::add-mask::" + (gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"))' "$GITHUB_EVENT_PATH"
           {
             jq -r '.inputs |
               "TENANT_SLUG=\(.tenant_slug)",

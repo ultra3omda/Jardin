@@ -157,6 +157,7 @@ describe('Giving an access back from the server (e2e)', () => {
 
     it('refuses a short password and a school that does not exist', async () => {
       await expect(give(director.email, 'x'.repeat(11))).rejects.toThrow(/12 caractères/);
+      await expect(give(director.email, ` ${'x'.repeat(10)} `)).rejects.toThrow(/12 caractères/);
       await expect(give(director.email, randomUUID(), 'nulle-part')).rejects.toThrow(
         /Aucune école/,
       );
@@ -249,6 +250,21 @@ describe('Giving an access back from the server (e2e)', () => {
 
       expect(await harness.prisma.user.count({ where: { email: agent.email } })).toBe(1);
     });
+
+    it('refuses a password made of spaces: one made up in its place would be printed', async () => {
+      const owner = await harness.createAccount(null, UserRole.SUPER_ADMIN);
+
+      const refused = await run('reset-super-admin-password', [], {
+        SUPER_ADMIN_EMAIL: owner.email,
+        SUPER_ADMIN_NEW_PASSWORD: ' '.repeat(12),
+      });
+
+      expect(refused).toEqual({
+        code: 1,
+        output: 'Le mot de passe doit contenir au moins 12 caractères.\n',
+      });
+      expect(await tracesOf(owner.id)).toHaveLength(0);
+    }, 60_000);
 
     it('prints a password only when it made it up', async () => {
       const owner = await harness.createAccount(null, UserRole.SUPER_ADMIN);

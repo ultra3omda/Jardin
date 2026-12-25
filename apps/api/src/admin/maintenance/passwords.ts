@@ -117,7 +117,7 @@ async function createSuperAdmin(
 }
 
 async function hashPassword(password: string): Promise<string> {
-  if (password.length < MIN_PASSWORD_LENGTH) {
+  if (password.trim().length < MIN_PASSWORD_LENGTH) {
     throw new MaintenanceRefusal(
       `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
     );

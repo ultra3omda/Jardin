@@ -29,7 +29,7 @@ feature branch ──PR──▶ fatma ──(tests préprod OK + validation)─
 
 Au push, `deploy-vps.yml` lance lui-même `ci.yml` : un seul test en échec, et rien n'arrive sur le
 serveur. En urgence, lancer `Deploy (VPS)` à la main en cochant « Urgence : déployer sans attendre les
-tests ».
+tests » : l'exécution en cours sur la branche est arrêtée, pas attendue.
 
 Un déploiement lancé depuis une ref autre que `main` (y compris en `workflow_dispatch`) ne peut
 jamais cibler la production : l'environnement est déduit de la branche dans le workflow.
