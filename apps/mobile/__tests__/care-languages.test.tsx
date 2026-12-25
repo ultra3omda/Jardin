@@ -310,7 +310,7 @@ describe('the safety registers in Arabic', () => {
     await screen.pressInDialog('إبلاغ');
     expect(screen.texts()).toEqual(
       expect.arrayContaining([
-        'اكتب التاريخ هكذا: 2026-10-15',
+        'اكتب التاريخ هكذا: \u20682026-10-15\u2069',
         'اكتب الساعة هكذا: 14:30',
         'أدخل الوصف',
       ]),

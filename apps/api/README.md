@@ -74,6 +74,12 @@ L'API tourne sur `http://localhost:4000`.
 | `pnpm test`        | Vitest (unit + e2e)                  |
 | `pnpm test:cov`    | Coverage (seuil 70%)                 |
 
+Les tests lisent `DATABASE_URL` (dans l'environnement, ou dans le `.env` de l'API), une base où les migrations
+sont passées. Plusieurs fichiers tournent à la fois, chacun sur une copie de cette base, faite au début et
+supprimée à la fin (`test/support/databases.ts`) : le compte doit pouvoir créer des bases, et rien d'autre
+ne doit être connecté à celle-ci (ni l'API, ni Prisma Studio). Sans base, seuls passent les tests qui n'en
+ont pas besoin : `npx vitest run src`.
+
 ## Variables d'environnement
 
 Voir `.env.example` à la racine du monorepo. Toutes sont validées par

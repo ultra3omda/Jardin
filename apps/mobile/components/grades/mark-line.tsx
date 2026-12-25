@@ -6,6 +6,7 @@ import { colors, radius } from '@klasso/ui-mobile';
 import { PROBLEM_TEXT } from '@/lib/grades/grade-tone';
 import { cleanMark, pupilName, scoreText } from '@/lib/grades/marks';
 import type { MarkEntryRow } from '@/lib/grades/use-mark-entry';
+import { isLayoutRtl } from '@/lib/i18n';
 
 interface MarkLineProps {
   row: MarkEntryRow;
@@ -61,7 +62,14 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
   const { t } = useTranslation();
   const { pupil, text, message } = row;
   return (
-    <>
+    <View
+      style={{
+        // « 12/20 » reads from left to right in Arabic too.
+        flexDirection: isLayoutRtl() ? 'row-reverse' : 'row',
+        alignItems: 'center',
+        gap: 8,
+      }}
+    >
       <TextInput
         value={text}
         onChangeText={(typed) => onType(cleanMark(typed))}
@@ -83,6 +91,6 @@ function MarkField({ row, maxScore, onType }: Omit<MarkLineProps, 'canEdit'>) {
         }}
       />
       <Text style={{ fontSize: 13, color: colors.ink[500] }}>/{scoreText(maxScore)}</Text>
-    </>
+    </View>
   );
 }

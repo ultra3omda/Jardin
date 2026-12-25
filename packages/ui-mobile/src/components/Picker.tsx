@@ -168,7 +168,15 @@ export function Picker({
                   autoCapitalize="none"
                   autoCorrect={false}
                   accessibilityLabel={texts.searchInList}
-                  style={{ flex: 1, height: 44, marginStart: 8, fontSize: 15, color: colors.ink[900] }}
+                  style={{
+                    flex: 1,
+                    height: 44,
+                    marginStart: 2,
+                    // The ring that a browser draws around the field being typed in stays off the text.
+                    paddingHorizontal: 6,
+                    fontSize: 15,
+                    color: colors.ink[900],
+                  }}
                 />
               </View>
             </View>

@@ -101,6 +101,9 @@ phrase pour tout texte qui parle d'élèves, de classes ou d'enseignants.
 - Les liens du site viennent de `@/i18n/routing` : ceux de `next/link` perdent la langue.
 - Ce qui reste écrit de gauche à droite dans une phrase arabe (adresse e-mail, numéro de téléphone,
   code) porte `dir="ltr"`.
+- Des nombres reliés par un tiret se retournent après une lettre arabe : `2026-10-15` se lit `15-10-2026`.
+  Un texte qui montre comment les taper les tient ensemble : `\u20682026-10-15\u2069` (vérifié par les tests
+  des textes).
 
 ## Le ton
 

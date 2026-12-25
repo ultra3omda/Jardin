@@ -99,7 +99,7 @@ describe('Importing the records of a school (e2e)', () => {
     expect(errors).toEqual([
       {
         row: 2,
-        message: 'Nom: خانة يجب ملؤها؛ Fin: «demain» ليس تاريخًا (15/09/2026 أو 2026-09-15)',
+        message: 'Nom: خانة يجب ملؤها؛ Fin: «demain» ليس تاريخًا (15/09/2026 أو \u200e2026-09-15)',
       },
     ]);
     expect(refused.body).toMatchObject({
