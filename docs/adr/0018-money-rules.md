@@ -20,7 +20,9 @@ disagreement, and a family that had paid was still asked for money.
   Its state follows its payments (`invoiceStateOf`). "Late" is never stored: it
   depends on the day it is at the school.
 - An instalment follows the invoice it is on (`duesOf`). What was received on a
-  partly paid invoice settles its instalments from the oldest to the latest.
+  partly paid invoice settles its instalments from the oldest to the latest. An
+  invoice written by hand is on none and settles none: its form says so of a
+  pupil who has some to invoice.
 - Every invoice and every instalment that is shown, printed or reminded starts
   from these two functions. The totals, and the filters of the list of invoices,
   do not: they are computed by the database, where the rule of `invoiceStateOf`
