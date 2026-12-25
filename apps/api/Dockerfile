@@ -36,8 +36,9 @@ COPY apps/api/prisma/schema.prisma ./apps/api/prisma/
 # ---- build stage: install the api workspace closure, build shared + api ----
 FROM manifests AS build
 # `api...` = the api plus the workspace packages it depends on. Leaves the web
-# and mobile toolchains out of the image.
-RUN pnpm install --frozen-lockfile --filter "@ecole-saas/api..."
+# and mobile toolchains out of the image. `ecole-saas` = the root, whose React
+# types are read by the libraries that declare none (see .npmrc).
+RUN pnpm install --frozen-lockfile --filter "@ecole-saas/api..." --filter ecole-saas
 COPY . .
 RUN pnpm --filter @ecole-saas/shared build \
   && pnpm --filter @ecole-saas/api exec prisma generate \
