@@ -1,4 +1,5 @@
 {
+  "title": "Transporte escolar",
   "notLoaded": "No se han podido cargar las líneas.",
   "none": "No hay líneas",
   "addFirst": "Añade una línea de autobús con «Nueva línea».",
@@ -21,5 +22,21 @@
   "nothingSaved": "No se ha guardado nada.",
   "savedOf": "{{count}} alumno de {{total}} guardado.",
   "savedOf_plural": "{{count}} alumnos de {{total}} guardados.",
-  "ridersNotLoaded": "No se han podido cargar los alumnos de la línea."
+  "ridersNotLoaded": "No se han podido cargar los alumnos de la línea.",
+  "family": {
+    "notRiding": "{{name}} no utiliza el transporte escolar.",
+    "inactive": "Inactiva",
+    "journeys": {
+      "MORNING": "Mañana",
+      "EVENING": "Tarde",
+      "BOTH": "Ida y vuelta"
+    },
+    "departure": "Salida",
+    "stop": "Parada",
+    "withoutStop": "Ninguna parada en concreto",
+    "stopTime": "Hora de paso",
+    "return": "Regreso",
+    "timeNotGiven": "Hora sin indicar",
+    "plate": "Matrícula"
+  }
 }

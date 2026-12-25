@@ -21,6 +21,7 @@ export interface MyChild {
 export const PARENT_KEYS = {
   children: ['parent', 'children'] as const,
   invoices: ['parent', 'invoices'] as const,
+  seats: ['parent', 'seats'] as const,
 };
 
 export function useMyChildren() {
