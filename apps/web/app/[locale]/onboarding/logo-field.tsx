@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl';
 import { useState, type ChangeEvent } from 'react';
 
 import { FormField } from '@/components/crud/form-page';
-import { getBrandingUploadUrl } from '@/lib/api/client';
-import { uploadToStorage } from '@/lib/api/http';
+import { sendBrandingPicture } from '@/lib/api/client';
 import { useErrorMessage } from '@/lib/api/use-error-message';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
+import { bringIntoView } from '@/lib/ui/bring-into-view';
 
 const ACCEPTED_TYPES = 'image/png,image/jpeg,image/svg+xml';
 
@@ -25,9 +25,7 @@ export function LogoField({ onSent }: { onSent: (url: string) => void }) {
     setState('sending');
     setFailure(null);
     try {
-      const { uploadUrl, finalUrl } = await getBrandingUploadUrl(token, 'logo', file.type);
-      await uploadToStorage(uploadUrl, file);
-      onSent(finalUrl);
+      onSent(await sendBrandingPicture(token, 'logo', file));
       setState('sent');
     } catch (error) {
       setFailure(error);
@@ -40,7 +38,13 @@ export function LogoField({ onSent }: { onSent: (url: string) => void }) {
       <FormField
         label={t('logo')}
         hint={t('logoHint')}
-        error={failure ? `${errorMessage(failure)} ${t('logoLater')}` : null}
+        error={
+          failure ? (
+            <span ref={bringIntoView}>
+              {errorMessage(failure)} {t('logoLater')}
+            </span>
+          ) : null
+        }
       >
         <input
           type="file"

@@ -111,7 +111,9 @@ describe('ClassesService', () => {
         create: vi.fn().mockResolvedValue(makeClassRow()),
         findMany: vi
           .fn()
-          .mockResolvedValue([{ ...makeClassRow(), _count: { students: STUDENT_COUNT } }]),
+          .mockResolvedValue([
+            { ...makeClassRow(), _count: { students: STUDENT_COUNT, timeSlots: 0 } },
+          ]),
         findFirst: vi.fn().mockResolvedValue(null),
         count: vi.fn().mockResolvedValue(1),
         update: vi.fn().mockResolvedValue(makeClassRow()),

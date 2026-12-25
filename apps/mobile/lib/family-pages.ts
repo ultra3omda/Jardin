@@ -14,6 +14,7 @@ export const FAMILY_PAGES: readonly FamilyPage[] = [
   { page: 'homework', title: 'homework.title' },
   { page: 'observations', title: 'observations.title' },
   { page: 'canteen', title: 'canteen.title' },
+  { page: 'transport', title: 'transport.title' },
   { page: 'activities', title: 'activities.title' },
   { page: 'appointments', title: 'appointments.title' },
   { page: 'calendar', title: 'calendar.title' },

@@ -21,5 +21,6 @@
   "shareRoom": "Share the room",
   "removeQuestion": "{schoolType, select, kindergarten {Delete this activity?} other {Delete this lesson?}}",
   "removeText": "{subject}, {day} from {start} to {end}.",
-  "removed": "{schoolType, select, kindergarten {Activity deleted.} other {Lesson deleted.}}"
+  "removed": "{schoolType, select, kindergarten {Activity deleted.} other {Lesson deleted.}}",
+  "lessonsToReassign": "{schoolType, select, kindergarten {{count, plural, one {{count} activity to reassign} other {{count} activities to reassign}}} other {{count, plural, one {{count} lesson to reassign} other {{count} lessons to reassign}}}}"
 }

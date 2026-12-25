@@ -3,6 +3,7 @@ import type { Prisma, User } from '@prisma/client';
 
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthTrailService } from '../core/auth-trail.service';
+import { USUAL_PLACE_MS } from '../retention/how-long';
 import type { RequestMeta } from '../utils/request-meta.utils';
 import { FAILED_ACTION, findFailedTries, type FailedTry } from './failed-tries';
 
@@ -20,7 +21,6 @@ const REFUSED_ACTION = 'auth.login.locked';
 const SUCCESS_ACTION = 'auth.login.success';
 /** Only the owner of an account leaves these behind. */
 const OWNER_ACTIONS = [SUCCESS_ACTION, 'auth.refresh', 'auth.password.reset'];
-const USUAL_PLACE_MS = 90 * DAY_MS;
 
 type TriedAccount = Pick<User, 'id' | 'tenantId' | 'passwordChangedAt'>;
 

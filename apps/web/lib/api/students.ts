@@ -2,7 +2,7 @@
 
 import type { CreateStudentFormValues } from '@/lib/validation/student.schemas';
 
-import { apiDelete, apiGet, apiPatch, apiPost, uploadToStorage } from './http';
+import { apiDelete, apiGet, apiPatch, apiPost, sendToStorage, type UploadedFile } from './http';
 import { type FileSending, sendFile } from './imports';
 
 /**
@@ -85,12 +85,6 @@ export interface BulkImportResponse {
   rows: ImportedRow[];
   /** Headings of the file that nothing was read from. */
   ignoredColumns: string[];
-}
-
-interface PhotoUploadResponse {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
 }
 
 interface ListStudentsParams {
@@ -221,12 +215,8 @@ export function importStudents(token: string, sending: FileSending): Promise<Bul
  * it once `updateStudent` has written that address.
  */
 export async function uploadStudentPhoto(token: string, id: string, photo: File): Promise<string> {
-  const { uploadUrl, finalUrl } = await apiPost<PhotoUploadResponse>(
-    `${BASE}/${id}/photo-upload-url`,
-    token,
-    { contentType: photo.type },
-  );
-  await uploadToStorage(uploadUrl, photo);
+  const path = `${BASE}/${id}/photo-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, photo);
   return finalUrl;
 }
 

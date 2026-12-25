@@ -83,6 +83,8 @@ const { day, money } = useFormats();
 - **Fonction hors d'un composant** : elle reçoit `t` (`TextsOf<'homework'>`), elle ne le cherche pas.
 - Une page qui affiche des textes est un composant client (`'use client'`) dans `(app)`.
 - Dans une phrase ICU, l'apostrophe droite se double juste avant `{`, `}` ou `<` : `l''{name}`.
+- En français, l'espace devant « : ; ? ! » et dans les guillemets s'écrit comme une espace ordinaire. Le site et
+  l'application la rendent insécable au chargement (`holdFrenchSpaces`), pour qu'aucun signe ne commence une ligne.
 
 Dans l'application mobile, les règles sont les mêmes avec `useTranslation()` ; un texte qui compte
 s'écrit `count` et `count_plural` (`count_0` à `count_5` en arabe), et `formatDay`, `formatAmount`,

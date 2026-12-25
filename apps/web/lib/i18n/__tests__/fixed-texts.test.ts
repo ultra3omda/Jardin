@@ -19,6 +19,8 @@ const withFixedTexts = filesWithFixedTexts(
     'lib/api/upstream.ts',
     // What the picture holds, the same in every language.
     'lib/seo/public-metadata.ts',
+    // The vocabulary of schema.org, which only search engines read. Its texts are tested.
+    'components/landing/structured-data.tsx',
     // The names of the browsers and of the systems.
     'lib/ui/device-name.ts',
     // The names of the languages, each in its own.

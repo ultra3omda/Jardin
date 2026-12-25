@@ -2,7 +2,7 @@
 
 import { PORTRAIT_SIDE } from '@ecole-saas/shared';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { FileButton } from '@/components/students/file-button';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ interface Props {
   initials: string;
   value: PhotoChoice;
   onChange: (value: PhotoChoice) => void;
+  /** Why the chosen photo was not taken, once the form was sent. */
+  error?: string | null;
 }
 
 const SIDE = 80;
@@ -25,11 +27,19 @@ const SIDE = 80;
  * Chooses, replaces or removes the photo of a pupil. The photo is reduced on the spot, so what
  * is shown is what will be sent. Nothing leaves the browser before the form is saved.
  */
-export function PhotoUpload({ current, initials, value, onChange }: Props) {
+export function PhotoUpload({ current, initials, value, onChange, error }: Props) {
   const t = useTranslations('students');
   const [isUnreadable, setIsUnreadable] = useState(false);
   const chosen = usePreview(value);
   const shown = value === undefined ? current : chosen;
+  const problem = isUnreadable ? t('photoUnreadable') : error;
+  const errorId = useId();
+  const button = useRef<HTMLInputElement>(null);
+  // Whoever pressed « Enregistrer » is at the other end of the form: like any field at fault,
+  // this one comes to them.
+  useEffect(() => {
+    if (error) button.current?.focus();
+  }, [error]);
 
   async function choose(file: File) {
     setIsUnreadable(false);
@@ -61,7 +71,12 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
       )}
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <FileButton accept="image/jpeg,image/png,image/webp" onChoose={choose}>
+          <FileButton
+            ref={button}
+            accept="image/jpeg,image/png,image/webp"
+            onChoose={choose}
+            errorId={problem ? errorId : undefined}
+          >
             {shown ? t('changePhoto') : t('choosePhoto')}
           </FileButton>
           {shown && (
@@ -69,16 +84,17 @@ export function PhotoUpload({ current, initials, value, onChange }: Props) {
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => onChange(current ? null : undefined)}
+              // A photo just chosen is forgotten first, and the one of the file shown again.
+              onClick={() => onChange(value || !current ? undefined : null)}
             >
               {t('removePhoto')}
             </Button>
           )}
         </div>
         <p className="text-xs text-muted-foreground">{t('photoFormats')}</p>
-        {isUnreadable && (
-          <p className="text-sm text-destructive" role="alert">
-            {t('photoUnreadable')}
+        {problem && (
+          <p id={errorId} className="text-sm text-destructive" role="alert">
+            {problem}
           </p>
         )}
       </div>

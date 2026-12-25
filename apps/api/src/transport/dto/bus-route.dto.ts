@@ -78,7 +78,7 @@ export class BusRouteResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
   @ApiPropertyOptional() driverName?: string | null;
-  @ApiPropertyOptional() driverPhone?: string | null;
+  @ApiPropertyOptional({ description: 'Left out for a parent' }) driverPhone?: string | null;
   @ApiPropertyOptional() vehiclePlate?: string | null;
   @ApiProperty() departureTime!: string;
   @ApiPropertyOptional() returnTime?: string | null;

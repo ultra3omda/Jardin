@@ -54,7 +54,7 @@ export class JournalController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: JournalPhotoUploadDto,
   ): Promise<JournalPhotoUploadResponseDto> {
-    return this.service.getPhotoUploadUrl(dto.contentType, user);
+    return this.service.getPhotoUploadUrl(dto, user);
   }
 
   @Post()

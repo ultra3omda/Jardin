@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 
 import { IsCalendarDayOrTime } from '../../attendance/classroom/calendar-day';
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
 
 /** Devoirs (TAF) — DTOs. */
 
@@ -108,7 +109,7 @@ const ATTACHMENT_MIMES = [
   'application/pdf',
 ] as const;
 
-export class HomeworkAttachmentUploadDto {
+export class HomeworkAttachmentUploadDto extends AnnouncedSizeDto {
   @ApiProperty({ enum: ATTACHMENT_MIMES })
   @IsString()
   @IsIn(ATTACHMENT_MIMES as unknown as string[])

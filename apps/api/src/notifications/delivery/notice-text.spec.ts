@@ -9,6 +9,12 @@ const AT = new Date('2026-12-02T09:30:00Z');
 const DAY = new Date('2026-12-02T00:00:00Z');
 const TUNIS = 'Africa/Tunis';
 
+const GRADE = {
+  subject: 'grade',
+  student: 'Lina Ayari',
+  course: 'Calcul',
+  period: 'Trimestre 1',
+} as const;
 const LEAVE = {
   subject: 'leave',
   firstDay: DAY,
@@ -21,7 +27,8 @@ const REFUSED_LEAVE = { ...LEAVE, event: 'refused', reason: 'Semaine des examens
 const NOTICES: Notice[] = [
   { subject: 'message', sender: 'Sonia Trabelsi', conversationId: 'c1' },
   { subject: 'announcement', title: 'Sortie au zoo', announcementId: 'n1' },
-  { subject: 'grade', student: 'Lina Ayari', course: 'Calcul', period: 'Trimestre 1' },
+  { ...GRADE, isCorrection: false },
+  { ...GRADE, isCorrection: true },
   { subject: 'absence', student: 'Lina Ayari', day: DAY, isExcused: false },
   { subject: 'late-arrival', student: 'Lina Ayari', day: DAY },
   { subject: 'attendance-correction', student: 'Lina Ayari', day: DAY, was: 'away', is: 'present' },
@@ -343,10 +350,38 @@ describe('the text of a notice', () => {
     });
   });
 
-  it('leaves out the period of a grade that has none', () => {
-    expect(read({ ...noticeOf('grade'), period: undefined }).body).toBe(
-      'Une nouvelle note en Calcul a été publiée pour Lina Ayari.',
-    );
+  it.each([
+    [
+      'fr',
+      'Note modifiée : Calcul',
+      "La note d'Amine Ayari en Calcul a été modifiée (Trimestre 1).",
+    ],
+    ['en', 'Mark changed: Calcul', "Amine Ayari's mark in Calcul has been changed (Trimestre 1)."],
+    [
+      'es',
+      'Nota modificada: Calcul',
+      'La nota de Amine Ayari en Calcul se ha modificado (Trimestre 1).',
+    ],
+    [
+      'ar',
+      'تعديل عدد: \u2068Calcul\u2069',
+      'عُدّل عدد \u2068Amine Ayari\u2069 في \u2068Calcul\u2069 (\u2068Trimestre 1\u2069).',
+    ],
+  ] as const)('does not announce a corrected grade as a second one (%s)', (locale, title, body) => {
+    const { action } = read({ ...GRADE, isCorrection: false }, locale);
+
+    expect(read({ ...GRADE, student: 'Amine Ayari', isCorrection: true }, locale)).toMatchObject({
+      title,
+      body,
+      action,
+    });
+  });
+
+  it.each([
+    [false, 'Une nouvelle note en Calcul a été publiée pour Lina Ayari.'],
+    [true, 'La note de Lina Ayari en Calcul a été modifiée.'],
+  ])('leaves out the period of a grade that has none (corrected: %s)', (isCorrection, body) => {
+    expect(read({ ...GRADE, isCorrection, period: undefined }).body).toBe(body);
   });
 });
 

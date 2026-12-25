@@ -1,7 +1,7 @@
 'use client';
 
 import type { InviteStatus, InviteSummary, SentInvite } from './admin-tenants';
-import { apiGet, apiPatch, apiPost, uploadToStorage } from './http';
+import { apiGet, apiPatch, apiPost, sendToStorage } from './http';
 
 const BASE = '/api/commercial';
 const PDF = 'application/pdf';
@@ -86,12 +86,12 @@ export function resendOrganizationInvite(
 
 /** Sends the file straight to the storage. Returns the key that names it in a contract. */
 export async function sendContractFile(token: string, file: File): Promise<string> {
-  const { uploadUrl, fileKey } = await apiPost<{ uploadUrl: string; fileKey: string }>(
-    `${BASE}/contracts/upload-url`,
+  const { fileKey } = await sendToStorage<{ uploadUrl: string; fileKey: string }>(
     token,
+    `${BASE}/contracts/upload-url`,
+    file,
     { fileName: file.name, contentType: PDF },
   );
-  await uploadToStorage(uploadUrl, file, PDF);
   return fileKey;
 }
 

@@ -6,6 +6,7 @@ jardin d'enfants. Ce que chaque compte montre et comment remettre les écoles à
 
 > **Données partagées, effacées chaque nuit : n'entrez aucune donnée réelle.** Tous les visiteurs
 > ouvrent les mêmes comptes : chacun lit ce que les autres y ont écrit depuis la nuit précédente.
+> Ces écoles n'acceptent aucun fichier : ni photo, ni PDF, ni logo.
 
 ## Ouvrir la démonstration
 

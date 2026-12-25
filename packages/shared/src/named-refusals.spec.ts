@@ -22,6 +22,7 @@ const BODIES: Record<(typeof NAMED_REFUSALS)[number], object> = {
   EMAIL_ALREADY_USED: { role: 'TEACHER' },
   ACCOUNT_DEACTIVATED: { role: 'PARENT' },
   PLAN_STUDENT_LIMIT_EXCEEDED: { studentCount: 250, maxStudents: 200 },
+  UPLOAD_TOO_LARGE: { megabytes: 20 },
 };
 
 /** All of it at once. */
@@ -31,6 +32,7 @@ const BODY = {
   maxStudents: 20,
   date: '2027-03-01',
   role: 'TEACHER',
+  megabytes: 20,
 };
 
 describe('namedRefusal', () => {
@@ -64,6 +66,16 @@ describe('namedRefusal', () => {
     expect(namedRefusal('es', 'PLAN_STUDENT_LIMIT_EXCEEDED', body, true)).toBe(
       'Este plan llega hasta 200 niños y el centro tiene 250. Elige un plan más amplio.',
     );
+  });
+
+  it('says how much a file may weigh', () => {
+    const say = (language: Locale) =>
+      namedRefusal(language, 'UPLOAD_TOO_LARGE', { code: 'UPLOAD_TOO_LARGE', megabytes: 20 });
+
+    expect(say('fr')).toBe('Ce fichier dépasse 20 Mo. Choisissez-en un plus léger.');
+    expect(say('en')).toBe('This file is over 20 MB. Choose a lighter one.');
+    expect(say('es')).toBe('Este archivo supera los 20 MB. Elige uno más ligero.');
+    expect(say('ar')).toBe('يتجاوز هذا الملف 20 ميغابايت. اختر ملفًا أخفّ.');
   });
 
   it('says whose address it is, and who can open a closed account again', () => {

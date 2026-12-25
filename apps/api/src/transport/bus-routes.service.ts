@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { createId } from '@paralleldrive/cuid2';
 
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
@@ -71,12 +71,12 @@ export class BusRoutesService {
       }),
       this.prisma.busRoute.count({ where }),
     ]);
-    return { items: rows.map((r) => this.toResponse(r)), total };
+    return { items: rows.map((r) => this.toResponse(r, user)), total };
   }
 
   async getById(id: string, user: AuthenticatedUser): Promise<BusRouteResponseDto> {
     const row = await this.findRouteOrThrow(id, user);
-    return this.toResponse(row);
+    return this.toResponse(row, user);
   }
 
   async create(dto: CreateBusRouteDto, user: AuthenticatedUser): Promise<BusRouteResponseDto> {
@@ -221,12 +221,13 @@ export class BusRoutesService {
     return row;
   }
 
-  private toResponse(r: Row): BusRouteResponseDto {
+  private toResponse(r: Row, { role }: AuthenticatedUser): BusRouteResponseDto {
     return {
       id: r.id,
       name: r.name,
       driverName: r.driverName,
-      driverPhone: r.driverPhone,
+      // A driver's own number: for the school, not for every family.
+      driverPhone: role === UserRole.PARENT ? undefined : r.driverPhone,
       vehiclePlate: r.vehiclePlate,
       departureTime: r.departureTime,
       returnTime: r.returnTime,

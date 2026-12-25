@@ -3,9 +3,8 @@
 /**
  * G5 — Rapports d'activité PDF : API client + TanStack Query hooks.
  *
- * Mirrors `lib/api/activities.ts` (http helpers) for reads/writes. The signed
- * photo-upload flow mirrors `lib/api/observations.ts` (request upload URL → PUT
- * raw file → store finalUrl).
+ * Mirrors `lib/api/activities.ts` (http helpers) for reads/writes. The photos are sent
+ * as in `lib/api/observations.ts`: the report keeps the address of each.
  *
  * All requests go through the existing Next.js proxy `/api/activities/*`
  * → NestJS `/api/activities/*`.
@@ -13,7 +12,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { apiBlob, apiGet, apiPost, uploadToStorage } from '@/lib/api/http';
+import { apiBlob, apiGet, apiPost, sendToStorage, type UploadedFile } from '@/lib/api/http';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { requireToken } from '@/lib/auth/require-token';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
@@ -37,12 +36,6 @@ export interface UpsertActivityReportInput {
   visibleToParent?: boolean;
 }
 
-export interface ReportPhotoUploadUrl {
-  uploadUrl: string;
-  finalUrl: string;
-  expiresIn: number;
-}
-
 // ─── Data layer ──────────────────────────────────────────────────────────────
 
 /** GET the report for an activity — resolves to `null` when none exists yet. */
@@ -55,19 +48,6 @@ export const upsertActivityReport = (
   activityId: string,
   input: UpsertActivityReportInput,
 ) => apiPost<ActivityReport>(`${BASE}/${activityId}/report`, token, input);
-
-/**
- * Request a signed upload URL for a report photo. The caller then PUTs the raw
- * file to `uploadUrl` and submits `finalUrl` inside `photoUrls`.
- */
-export const requestReportPhotoUploadUrl = (
-  token: string,
-  activityId: string,
-  contentType: string,
-) =>
-  apiPost<ReportPhotoUploadUrl>(`${BASE}/${activityId}/report/photo-upload-url`, token, {
-    contentType,
-  });
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
 
@@ -107,8 +87,8 @@ export async function uploadReportPhoto(
   file: File,
 ): Promise<string> {
   const photo = await readyToSend(file);
-  const { uploadUrl, finalUrl } = await requestReportPhotoUploadUrl(token, activityId, photo.type);
-  await uploadToStorage(uploadUrl, photo);
+  const path = `${BASE}/${activityId}/report/photo-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, photo);
   return finalUrl;
 }
 

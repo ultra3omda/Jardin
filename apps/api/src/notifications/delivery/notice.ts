@@ -2,7 +2,14 @@
 interface NoticeFacts {
   message: { sender: string; conversationId: string };
   announcement: { title: string; announcementId: string };
-  grade: { student: string; course: string; period?: string };
+  /** Never the mark itself: a notice shows on a locked phone. */
+  grade: {
+    student: string;
+    course: string;
+    period?: string;
+    /** The family knew of a mark already: this one takes its place. */
+    isCorrection: boolean;
+  };
   absence: { student: string; day: Date; isExcused: boolean };
   'late-arrival': { student: string; day: Date };
   /** What was told before was a mistake: `was` is what the parents believe, `is` the truth. */

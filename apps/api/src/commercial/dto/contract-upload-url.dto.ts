@@ -1,10 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { AnnouncedSizeDto } from '../../common/r2/announced-size.dto';
+
 /** Allowed MIME types for a signed contract upload (PDF only for now). */
 export const CONTRACT_CONTENT_TYPES = ['application/pdf'] as const;
 
-export class ContractUploadUrlDto {
+export class ContractUploadUrlDto extends AnnouncedSizeDto {
   @ApiProperty({ example: 'contrat-ecole-saint-pierre.pdf', maxLength: 255 })
   @IsString()
   @MinLength(1)

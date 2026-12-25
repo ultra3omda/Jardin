@@ -55,10 +55,15 @@ export function EditStudentForm({ student, onClose }: Props) {
   const save = useSaveStudent(student.id, onClose);
   useUnsavedChanges(isDirty || photo !== undefined, save.isPending);
 
+  function choosePhoto(choice: PhotoChoice) {
+    save.forgetPhotoError();
+    setPhoto(choice);
+  }
+
   const submit = form.handleSubmit((values) => {
     const changes = toChanges(values, dirtyFields);
     if (Object.keys(changes).length === 0 && photo === undefined) return onClose();
-    save.mutate({ changes, photo });
+    save.start({ changes, photo });
   });
 
   return (
@@ -69,7 +74,8 @@ export function EditStudentForm({ student, onClose }: Props) {
             current={student.photoUrl}
             initials={`${student.firstName[0] ?? ''}${student.lastName[0] ?? ''}`}
             value={photo}
-            onChange={setPhoto}
+            onChange={choosePhoto}
+            error={save.photoError && errorText(save.photoError)}
           />
           <IdentityFields />
         </FormCard>
@@ -143,16 +149,19 @@ interface Correction {
   photo: PhotoChoice;
 }
 
-/** The photo goes first: when the storage refuses it, the file stays as it was. */
+/** The photo goes first: when it is refused, the file stays as it was, and the photo says why. */
 function useSaveStudent(studentId: string, onSaved: () => void) {
   const accessToken = useAuthStore((s) => s.accessToken);
   const queryClient = useQueryClient();
-  return useMutation({
+  const sending = useMutation({
+    mutationFn: async (photo: File) =>
+      uploadStudentPhoto(requireToken(accessToken), studentId, photo),
+  });
+  const saving = useMutation({
     mutationFn: async ({ changes, photo }: Correction) => {
-      const token = requireToken(accessToken);
-      const photoUrl = photo && (await uploadStudentPhoto(token, studentId, photo));
+      const photoUrl = photo && (await sending.mutateAsync(photo));
       return updateStudent(
-        token,
+        requireToken(accessToken),
         studentId,
         photoUrl === undefined ? changes : { ...changes, photoUrl },
       );
@@ -165,4 +174,17 @@ function useSaveStudent(studentId: string, onSaved: () => void) {
       onSaved();
     },
   });
+  /** Another photo, or none: the save that this one stopped is over. */
+  function forgetPhotoError() {
+    if (!sending.error) return;
+    sending.reset();
+    saving.reset();
+  }
+  return {
+    start: saving.mutate,
+    isPending: saving.isPending,
+    error: sending.error ? null : saving.error,
+    photoError: sending.error,
+    forgetPhotoError,
+  };
 }

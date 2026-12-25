@@ -75,7 +75,9 @@ export class GradesService {
       return grade;
     });
     // Once the grade is committed: a notification never delays or cancels it.
-    this.tenantContext.runDetached(() => this.notifyParents(tenantId, evaluation, studentId));
+    this.tenantContext.runDetached(() =>
+      this.notifyParents(tenantId, evaluation, studentId, existing !== null),
+    );
     return toGradeResponse(saved);
   }
 
@@ -110,6 +112,7 @@ export class GradesService {
     tenantId: string,
     evaluation: Pick<Evaluation, 'subjectId' | 'gradePeriodId'>,
     studentId: string,
+    isCorrection: boolean,
   ): Promise<void> {
     const parents = await this.prisma.parentStudent.findMany({
       where: { tenantId, studentId },
@@ -134,7 +137,14 @@ export class GradesService {
     const studentName = `${student.firstName} ${student.lastName}`.trim();
     await Promise.allSettled(
       parents.map(({ parentUserId }) =>
-        this.fanout.fanoutGrade(tenantId, parentUserId, studentName, subject.name, period?.name),
+        this.fanout.fanoutGrade(
+          tenantId,
+          parentUserId,
+          studentName,
+          subject.name,
+          period?.name,
+          isCorrection,
+        ),
       ),
     );
   }

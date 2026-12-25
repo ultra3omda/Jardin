@@ -30,6 +30,8 @@ interface Details {
   date?: string;
   /** Of the account that has the address. */
   role?: string;
+  /** What a file of this kind may weigh. */
+  megabytes?: number;
 }
 
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -74,7 +76,7 @@ function templateOf(texts: NamedTexts, code: NamedRefusal, { role }: Details): s
 function valuesOf(
   texts: NamedTexts,
   language: Locale,
-  { conflict, studentCount, maxStudents, date, role }: Details,
+  { conflict, studentCount, maxStudents, date, role, megabytes }: Details,
 ): Record<string, string | null | undefined> {
   const accounts = new Map(Object.entries(texts.accounts));
   return {
@@ -84,6 +86,7 @@ function valuesOf(
     day: date && inWords(language, date, { day: 'numeric', month: 'long', year: 'numeric' }),
     from: conflict?.periodStart,
     limit: maxStudents?.toString(),
+    megabytes: megabytes?.toString(),
     room: conflict?.room,
     subject: conflict?.subject,
     teacher: conflict?.teacherName,

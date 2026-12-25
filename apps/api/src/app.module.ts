@@ -54,6 +54,7 @@ import { HrModule } from './hr/hr.module';
 import { SecurityModule } from './security/security.module';
 import { StudentsModule } from './students/students.module';
 import { PaymentsModule } from './payments/payments.module';
+import { CrashReportsModule } from './crash-reports/crash-reports.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { SubjectsModule } from './subjects/subjects.module';
 import { TenantBrandModule } from './tenant-brand/tenant-brand.module';
@@ -99,6 +100,7 @@ import { UsersModule } from './users/users.module';
     OnboardingModule, // GTM — onboarding bloquant (nom + couleurs + logo)
     ImportsModule, // Import Excel/CSV générique (tous modules)
     DemoRequestsModule,
+    CrashReportsModule, // Screens of the phone app that broke
     UsersModule,
     HealthModule,
     TenantBrandModule,

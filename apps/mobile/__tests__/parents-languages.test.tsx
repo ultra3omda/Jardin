@@ -21,6 +21,7 @@ import ParentHomeworkScreen from '@/app/(app)/parent/homework';
 import ParentObservationsScreen from '@/app/(app)/parent/observations';
 import ParentPaymentsScreen from '@/app/(app)/parent/payments';
 import ParentScheduleScreen from '@/app/(app)/parent/schedule';
+import ParentTransportScreen from '@/app/(app)/parent/transport';
 import { visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
 import { latinWordsOn } from '@/lib/test-utils/latin-words';
@@ -36,6 +37,7 @@ import {
   type Routes,
 } from './support/in-language';
 import { invoiceOf, partPaid } from './support/invoices';
+import { NORTH, seat } from './support/school-bus';
 
 /** Half past ten on Thursday 15 October, at school. */
 const NOW = Date.parse('2026-10-15T09:30:00.000Z');
@@ -150,6 +152,16 @@ const meal = (status: string, date: string, regime = 'NO_PORK') => ({
 
 const TERM = { id: 't1', name: 'الثلاثي الأول', schoolYear: '2026-2027' };
 
+const BUS_LINE = {
+  ...NORTH,
+  name: 'الخط الشمالي',
+  driverName: 'نبيل الغربي',
+  vehiclePlate: '000 تونس 0002',
+  stops: [{ id: 'market', name: 'ساحة السوق', order: 1, pickupTime: '07:20' }],
+};
+
+const SEAT = seat({ studentName: LINA_NAME, routeName: BUS_LINE.name, stopName: 'ساحة السوق' });
+
 const ROUTES: Routes = {
   'GET /api/students/my-children': () => json(200, [LINA, ADAM]),
   'GET /api/homework/my-children': () =>
@@ -193,6 +205,14 @@ const ROUTES: Routes = {
       meal('SERVED', '2026-10-17'),
     ]),
   'POST /api/canteen/reservations': () => json(201, {}),
+  'GET /api/transport-assignments': () =>
+    page(
+      SEAT,
+      { ...SEAT, id: 'morning', direction: 'MORNING', stopId: null, stopName: null },
+      { ...SEAT, id: 'evening', direction: 'EVENING', routeId: 'stopped' },
+    ),
+  'GET /api/bus-routes': () =>
+    page(BUS_LINE, { ...BUS_LINE, id: 'stopped', status: 'INACTIVE', returnTime: null }),
   'GET /api/classes/c1': () =>
     json(200, {
       id: 'c1',
@@ -305,6 +325,7 @@ const SCREENS: [name: string, page: ReactElement][] = [
   ['observations', <ParentObservationsScreen key="observations" />],
   ['activities', <ParentActivitiesScreen key="activities" />],
   ['canteen', <ParentCanteenScreen key="canteen" />],
+  ['school bus', <ParentTransportScreen key="school bus" />],
   ['timetable', <ParentScheduleScreen key="timetable" />],
   ['payments', <ParentPaymentsScreen key="payments" />],
   ['journal', <SchoolLifeScreen key="journal" />],

@@ -14,7 +14,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
@@ -27,6 +26,7 @@ import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { DeleteStudentQueryDto } from '../billing/fees/dto/open-balance.dto';
 import { LocalePipe } from '../common/http/locale.pipe';
 import { inWordsOf, refusal } from '../imports/refusal';
+import { SpreadsheetForm } from '../imports/spreadsheet-form';
 import { importTexts } from '../imports/texts';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
@@ -78,7 +78,7 @@ export class StudentsController {
   @Throttle(FILES)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PUPILS_FILE_BYTES } }))
+  @UseInterceptors(new SpreadsheetForm(MAX_PUPILS_FILE_BYTES, 'CSV_TOO_LARGE'))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
@@ -233,6 +233,6 @@ export class StudentsController {
     @Param('id') id: string,
     @Body() dto: PhotoUploadUrlDto,
   ): Promise<PhotoUploadResponseDto> {
-    return this.photo.getPhotoUploadUrl(id, dto.contentType, user);
+    return this.photo.getPhotoUploadUrl(id, dto, user);
   }
 }

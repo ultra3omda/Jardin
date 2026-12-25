@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   closeSchool,
@@ -31,11 +31,14 @@ const MEAL_OF_LINA: Meal = {
   warnings: [],
 };
 
+/** The same name comes back every year. */
+const cpA = (id: string, schoolYear: string) => ({ id, name: 'CP-A', level: 'CP', schoolYear });
+
 function canteenOf(pupils: () => unknown) {
   return {
     '/api/students/directory': pupils,
     '/api/students': paginatedStudents([LINA, ADAM, ELYES]),
-    '/api/classes': () => ({ items: [{ id: 'c1', name: 'CP-A' }], total: 1 }),
+    '/api/classes': () => ({ items: [cpA('c1', '2026-2027')], total: 1 }),
     '/api/canteen/reservations': () => [MEAL_OF_LINA],
     '/api/canteen-menus': () => ({ items: [], total: 0 }),
   };
@@ -50,8 +53,14 @@ async function openClass() {
   return user;
 }
 
-beforeEach(() => signIn('STAFF'));
-afterEach(closeSchool);
+beforeEach(() => {
+  signIn('STAFF');
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T09:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  closeSchool();
+});
 
 describe('Réservations cantine', () => {
   it('lists the pupils of the chosen class with their reservation', async () => {
@@ -63,6 +72,33 @@ describe('Réservations cantine', () => {
     expect(screen.getByRole('row', { name: /Lina Ben Ali.*Standard Réservé/ })).toBeVisible();
     expect(screen.queryByText('Élyes Zouari')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réserver toute la classe' })).toBeEnabled();
+  });
+
+  it('offers the classes of this year first, and says the year of the others', async () => {
+    // As the API sends them: the latest year first, even when it is only being prepared.
+    const items = [cpA('c3', '2027-2028'), cpA('c1', '2026-2027'), cpA('c0', '2025-2026')];
+    const requested = fakeSchoolApi({
+      ...canteenOf(wholeSchool),
+      '/api/classes': () => ({ items, total: 3 }),
+    });
+    renderScreen(<ReservationsClient />);
+    const picker = within(screen.getByLabelText('Classe'));
+
+    await waitFor(() =>
+      expect(picker.getAllByRole('option').map(({ textContent }) => textContent)).toEqual([
+        'Toutes les classes',
+        'CP-A',
+        'CP-A (2025-2026)',
+        'CP-A (2027-2028)',
+      ]),
+    );
+    const groups = picker.getAllByRole('group').map((group) => group.getAttribute('label'));
+    expect(groups).toEqual(['Année 2026-2027', 'Année 2025-2026', 'Année 2027-2028']);
+
+    await userEvent.setup().selectOptions(screen.getByLabelText('Classe'), 'CP-A');
+    await waitFor(() =>
+      expect(requested).toContain('/api/canteen/reservations?date=2026-12-01&classId=c1'),
+    );
   });
 
   it('asks for no pupil until a class is chosen', async () => {

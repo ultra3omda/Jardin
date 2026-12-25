@@ -74,6 +74,15 @@ describe('NotificationFanoutService', () => {
       },
     ],
     [
+      'a grade that was corrected',
+      (to: NotificationFanoutService) => to.fanoutGrade('t1', 'u1', 'Lina', 'Calcul', 'T1', true),
+      {
+        type: 'GRADE',
+        title: 'Note modifiée : Calcul',
+        body: 'La note de Lina en Calcul a été modifiée (T1).',
+      },
+    ],
+    [
       'an absence given as a day',
       (to: NotificationFanoutService) => to.fanoutAbsence('t1', 'u1', 'Lina', '2025-10-15', true),
       {

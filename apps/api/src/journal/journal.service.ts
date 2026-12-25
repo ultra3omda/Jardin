@@ -2,10 +2,11 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import type { Prisma } from '@prisma/client';
 
 import { toDateColumn } from '../attendance/classroom/calendar-day';
-import { schoolOf } from '../attendance/classroom/school-checks';
+import { childrenOf, schoolOf } from '../attendance/classroom/school-checks';
 import { SchoolFilesService } from '../attendance/classroom/school-files.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import type {
   DailyLogResponseDto,
   JournalPhotoUploadResponseDto,
@@ -24,18 +25,16 @@ export class JournalService {
   ) {}
 
   async getPhotoUploadUrl(
-    contentType: string,
+    file: AnnouncedFile,
     user: AuthenticatedUser,
   ): Promise<JournalPhotoUploadResponseDto> {
-    return this.files.openPhotoUpload(journalFolder(schoolOf(user)), contentType);
+    const tenantId = schoolOf(user);
+    return this.files.openPhotoUpload({ tenantId, folder: journalFolder(tenantId) }, file);
   }
 
-  private async parentStudentIds(tenantId: string, parentUserId: string): Promise<string[]> {
-    const rows = await this.prisma.parentStudent.findMany({
-      where: { tenantId, parentUserId },
-      select: { studentId: true },
-    });
-    return rows.map((r) => r.studentId);
+  private async childIdsOf(tenantId: string, parentUserId: string): Promise<string[]> {
+    const children = await childrenOf(this.prisma, tenantId, parentUserId);
+    return children.map((child) => child.id);
   }
 
   async list(
@@ -51,7 +50,7 @@ export class JournalService {
       ...(classId ? { student: { classId } } : {}),
     };
     if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(tenantId, user.id);
+      const ids = await this.childIdsOf(tenantId, user.id);
       where.studentId = studentId && ids.includes(studentId) ? studentId : { in: ids };
     }
     const [entries, total] = await Promise.all([
@@ -85,7 +84,7 @@ export class JournalService {
       });
     }
     if (user.role === 'PARENT') {
-      const ids = await this.parentStudentIds(tenantId, user.id);
+      const ids = await this.childIdsOf(tenantId, user.id);
       if (!ids.includes(entry.studentId)) {
         throw new ForbiddenException({
           code: 'STUDENT_NOT_OWNED_BY_PARENT',

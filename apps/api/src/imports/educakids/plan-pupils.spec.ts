@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { codes, known, plan, row } from '../../../test/support/educakids-pupils';
+import type { KnownPupil } from './school-snapshot';
 
 describe('planPupils, for a pupil the school does not have', () => {
   it('writes the whole file, enrolled on the first day of the year', () => {
@@ -114,12 +115,21 @@ describe('planPupils, for a pupil whose sex EducaKids does not know', () => {
     expect(codes(plans)).toEqual(['unknown-sex élève#101']);
   });
 
-  it('leaves the sex of a pupil who is already there', () => {
-    const plans = plan([...rows.slice(0, 20), row('101', { sex: null, name: 'Testfam Lina' })], {
-      pupils: [known('101', { sex: 'F', firstName: 'Lina' })],
-    });
+  it('leaves the sex of a pupil who is already there, and asks to check it', () => {
+    const plans = planKnownLina();
 
     expect(plans.update).toEqual([]);
-    expect(codes(plans)).toEqual([]);
+    expect(codes(plans)).toEqual(['sex-to-check élève#101']);
   });
+
+  it('asks nothing once the school has chosen it', () => {
+    expect(codes(planKnownLina({ editedFields: new Set(['sex']) }))).toEqual([]);
+  });
+
+  /** An earlier import had to choose a sex, which EducaKids still does not give. */
+  function planKnownLina(file: Partial<KnownPupil> = {}) {
+    return plan([...rows.slice(0, 20), row('101', { sex: null, name: 'Testfam Lina' })], {
+      pupils: [known('101', { sex: 'F', firstName: 'Lina', ...file })],
+    });
+  }
 });

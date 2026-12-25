@@ -58,9 +58,10 @@ export async function pickAndUpload({
   if (wrong) throw new Error(wrong);
   const file = photoSide ? await redrawn(chosen, photoSide) : chosen;
 
+  // The place takes a file of this kind and of this weight, and nothing else.
   const signed = await fetchApi<UploadSlot>(slotPath, {
     method: 'POST',
-    body: JSON.stringify({ ...slot, contentType: file.type }),
+    body: JSON.stringify({ ...slot, contentType: file.type, size: file.size }),
   });
   const sent = await fetch(signed.uploadUrl, {
     method: 'PUT',

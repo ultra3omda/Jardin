@@ -298,7 +298,7 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
         teacherToken,
         harness.http.post(`/api/activities/${outing.id}/report/photo-upload-url`),
       )
-        .send({ contentType: 'image/png' })
+        .send({ contentType: 'image/png', size: 184_320 })
         .expect(201);
       const saved = await write(outing, { photoUrls: [slot.body.finalUrl] }).expect(201);
 
@@ -345,7 +345,7 @@ describe('Report of an activity, shared with the parents (e2e)', () => {
         strangerToken,
         harness.http.post(`/api/activities/${outing.id}/report/photo-upload-url`),
       )
-        .send({ contentType: 'image/png' })
+        .send({ contentType: 'image/png', size: 184_320 })
         .expect(404);
       await write(outing, {}, strangerToken).expect(404);
     });

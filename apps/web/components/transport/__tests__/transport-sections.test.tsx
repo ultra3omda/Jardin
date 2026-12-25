@@ -60,6 +60,16 @@ afterEach(() => {
 });
 
 describe('Lignes de bus', () => {
+  it('keeps the plate in the order of its own letters, on an Arabic page too', async () => {
+    const line = { ...NORTH, vehiclePlate: '247 TU 1234' };
+    fakeSchoolApi(fakeRegister('/api/bus-routes', [line]).routes);
+    renderScreen(<RoutesSection canManage />);
+    expect((await screen.findByText('247 TU 1234')).tagName).toBe('BDI');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Modifier/ }));
+    expect(screen.getByLabelText('Immatriculation')).toHaveAttribute('dir', 'auto');
+  });
+
   it('erases the return time and the number of seats of a line', async () => {
     const { user, writes } = openLines();
     await user.click(await screen.findByRole('button', { name: /^Modifier/ }));

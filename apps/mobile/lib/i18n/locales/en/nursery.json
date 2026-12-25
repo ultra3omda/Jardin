@@ -208,7 +208,8 @@
     "seatsLost_plural": "{{count}} children are assigned to this line and will lose their seats.",
     "savedOf": "{{count}} child of {{total}} saved.",
     "savedOf_plural": "{{count}} children of {{total}} saved.",
-    "ridersNotLoaded": "The children of the line could not be loaded."
+    "ridersNotLoaded": "The children of the line could not be loaded.",
+    "stopOfAdded": "Stop of the children added"
   },
   "evaluations": {
     "loadingClasses": "Loading the groups"

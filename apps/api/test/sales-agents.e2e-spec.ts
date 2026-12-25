@@ -94,6 +94,7 @@ describe('Sales agents (e2e)', () => {
     const { body } = await post(who, 'contracts/upload-url', {
       fileName: CONTRACT.fileName,
       contentType: 'application/pdf',
+      size: 184_320,
     }).expect(201);
     return body.fileKey;
   }

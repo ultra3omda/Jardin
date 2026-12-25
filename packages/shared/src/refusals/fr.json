@@ -1,6 +1,7 @@
 {
   "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
   "EMAIL_NOT_VERIFIED": "Votre adresse e-mail n'est pas encore confirmée. Ouvrez le lien de confirmation reçu par e-mail.",
+  "GIVEN_PASSWORD_EXPIRED": "Ce mot de passe provisoire n'est plus accepté. Choisissez le vôtre avec « Mot de passe oublié ? ».",
   "ACCOUNT_TEMPORARILY_LOCKED": "Trop de tentatives de connexion. Réessayez dans quelques minutes ou réinitialisez votre mot de passe.",
   "ACCOUNT_DEACTIVATED": "Un compte désactivé utilise déjà cette adresse e-mail. Réactivez-le au lieu d'en créer un autre.",
   "TENANT_SLUG_REQUIRED": "Cette adresse est utilisée dans plusieurs établissements. Choisissez le vôtre.",
@@ -32,6 +33,10 @@
   "TENANT_REQUIRED": "Ce compte n'est rattaché à aucun établissement.",
   "R2_NOT_CONFIGURED": "L'envoi de fichiers n'est pas disponible pour le moment.",
   "UPLOAD_FAILED": "L'envoi du fichier a échoué. Vérifiez votre connexion, puis réessayez.",
+  "UPLOAD_TOO_LARGE": "Ce fichier est trop lourd. Choisissez-en un plus léger.",
+  "UPLOAD_EMPTY": "Ce fichier est vide. Choisissez-en un autre.",
+  "UPLOAD_SIZE_MISSING": "Rechargez la page, puis envoyez de nouveau le fichier.",
+  "DEMO_TAKES_NO_FILE": "Cette école de démonstration n'accepte pas de fichiers. Dans la vôtre, vous pourrez en ajouter.",
   "PHOTO_UNREADABLE": "Cette image ne peut pas être lue. Choisissez une photo JPEG, PNG ou WebP.",
   "ATTACHMENT_CONTENT_TYPE_FORBIDDEN": "Choisissez un fichier PDF, ou une photo au format JPEG, PNG ou WebP.",
   "MEDIA_CONTENT_TYPE_FORBIDDEN": "Choisissez une photo (JPEG, PNG, WebP) ou un film (MP4, MOV).",

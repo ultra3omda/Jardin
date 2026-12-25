@@ -7,7 +7,15 @@ import { requireToken } from '@/lib/auth/require-token';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { useResource, type UseResourceResult } from '@/lib/hooks/use-resource';
 import { readyToSend } from '@/lib/ui/resize-image';
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut, uploadToStorage } from './http';
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  sendToStorage,
+  type UploadedFile,
+} from './http';
 import type { Page } from './page';
 
 /**
@@ -115,12 +123,8 @@ export const deleteHomework = (token: string, id: string) => apiDelete(`${BASE}/
 /** Sends the file that goes with a homework, and gives its address. */
 export async function uploadHomeworkAttachment(token: string, file: File): Promise<string> {
   const attachment = await readyToSend(file, PAGE_SIDE);
-  const { uploadUrl, finalUrl } = await apiPost<{ uploadUrl: string; finalUrl: string }>(
-    `${BASE}/attachment-upload-url`,
-    token,
-    { contentType: attachment.type },
-  );
-  await uploadToStorage(uploadUrl, attachment);
+  const path = `${BASE}/attachment-upload-url`;
+  const { finalUrl } = await sendToStorage<UploadedFile>(token, path, attachment);
   return finalUrl;
 }
 

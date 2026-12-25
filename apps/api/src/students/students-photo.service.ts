@@ -4,6 +4,7 @@ import type { Student } from '@prisma/client';
 import { SchoolFilesService, type UploadSlot } from '../attendance/classroom/school-files.service';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { PrismaService } from '../common/prisma/prisma.service';
+import type { AnnouncedFile } from '../common/r2/announced-file';
 import { STUDENT_NOT_FOUND } from './student-visibility';
 
 type Pupil = Pick<Student, 'id' | 'tenantId'>;
@@ -23,7 +24,7 @@ export class StudentsPhotoService {
 
   async getPhotoUploadUrl(
     id: string,
-    contentType: string,
+    file: AnnouncedFile,
     { tenantId }: AuthenticatedUser,
   ): Promise<UploadSlot> {
     if (!tenantId) throw new ForbiddenException({ code: 'TENANT_REQUIRED' });
@@ -33,7 +34,7 @@ export class StudentsPhotoService {
       select: { id: true, tenantId: true },
     });
     if (!pupil) throw new NotFoundException(STUDENT_NOT_FOUND);
-    return this.files.openPhotoUpload(folderOf(pupil), contentType);
+    return this.files.openPhotoUpload({ tenantId, folder: folderOf(pupil) }, file);
   }
 
   /** The photo already there may be sent back; a new one is a file sent for this pupil. */
