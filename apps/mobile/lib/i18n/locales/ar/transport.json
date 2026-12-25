@@ -36,7 +36,7 @@
   "savedOf_5": "حُفظ {{count}} تلميذ من أصل {{total}}.",
   "ridersNotLoaded": "تعذّر تحميل تلاميذ الخط.",
   "family": {
-    "notRiding": "لا يوجد مقعد لـ {{name}} في النقل المدرسي.",
+    "notRiding": "لم يُسجَّل أي مقعد باسم {{name}} في النقل المدرسي.",
     "inactive": "متوقّف",
     "journeys": {
       "MORNING": "الصباح",
