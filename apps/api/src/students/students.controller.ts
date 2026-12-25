@@ -14,7 +14,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
   ApiConsumes,
@@ -32,6 +31,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { getRequestMeta } from '../auth/utils/request-meta.utils';
 import { LocalePipe } from '../common/http/locale.pipe';
 import { inWordsOf, refusal } from '../imports/refusal';
+import { SpreadsheetForm } from '../imports/spreadsheet-form';
 import { importTexts } from '../imports/texts';
 import { BulkImportResponseDto } from './dto/bulk-import.dto';
 import { PhotoUploadResponseDto, PhotoUploadUrlDto } from './dto/photo-upload.dto';
@@ -78,7 +78,7 @@ export class StudentsController {
   @Throttle(FILES)
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.SCHOOL_ADMIN)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PUPILS_FILE_BYTES } }))
+  @UseInterceptors(new SpreadsheetForm(MAX_PUPILS_FILE_BYTES, 'CSV_TOO_LARGE'))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
