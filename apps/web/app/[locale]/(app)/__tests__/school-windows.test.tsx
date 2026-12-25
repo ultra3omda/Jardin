@@ -124,7 +124,6 @@ const ABOUT_MONEY =
 const QUESTIONS_THAT_SEND_NOTHING = [
   'classes/[id]/grades/grades-client.tsx',
   'classes/[id]/grades/score-cell.tsx',
-  'frais/affectation/take-back-dialog.tsx',
   'components/app-shell/leave-question.tsx',
   'components/attendance/class-day-filter.tsx',
 ];
