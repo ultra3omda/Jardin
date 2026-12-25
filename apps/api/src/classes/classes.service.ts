@@ -13,15 +13,17 @@ import type { AuthenticatedUser } from '../auth/decorators/current-user.decorato
 import type { RequestMeta } from '../auth/utils/request-meta.utils';
 import { AuditTrailService, describeChanges } from '../common/audit/audit-trail.service';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { CURRENT_STUDENT, rosterOf } from '../students/student-roster';
+import { rosterOf } from '../students/student-roster';
 import { childrenOf } from '../students/student-visibility';
 import { CLASS_NOT_FOUND } from './class-lookup';
 import { releaseName, retiredName, withFreeName } from './class-names';
 import {
   CLASS_DETAIL_INCLUDE,
+  CLASS_LIST_INCLUDE,
   toAssignment,
   toClassDetail,
   toClassResponse,
+  toListedClass,
 } from './class-response';
 import {
   type AssignTeacherDto,
@@ -88,11 +90,11 @@ export class ClassesService {
       this.prisma.class.findMany({
         where,
         orderBy: [{ schoolYear: 'desc' }, { level: 'asc' }, { name: 'asc' }],
-        include: { _count: { select: { students: { where: CURRENT_STUDENT } } } },
+        include: CLASS_LIST_INCLUDE,
       }),
       this.prisma.class.count({ where }),
     ]);
-    return { items: items.map((row) => toClassResponse(row, row._count.students)), total };
+    return { items: items.map((row) => toListedClass(row, user)), total };
   }
 
   async findById(id: string, user: AuthenticatedUser): Promise<ClassResponseDto> {

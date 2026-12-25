@@ -104,8 +104,9 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
   const tCommon = useTranslations('common');
   const tField = useSchoolTexts('fields');
   const tStudents = useSchoolTexts('students');
+  const tSchedule = useSchoolTexts('schedule');
   const { list } = useFormats();
-  const { id, name, level, studentCount: count = 0 } = schoolClass;
+  const { id, name, level, studentCount: count = 0, lessonsToReassign = 0 } = schoolClass;
   return (
     <li className="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-muted/40">
       <Link href={`/classes/${id}` as Route} className="min-w-0 flex-1 py-1">
@@ -116,6 +117,11 @@ function ClassRow({ schoolClass, onTask }: ClassRowProps) {
             tStudents('count', { count }),
           ])}
         </p>
+        {lessonsToReassign > 0 && (
+          <p className="mt-1 text-xs text-ambre-700">
+            {tSchedule('lessonsToReassign', { count: lessonsToReassign })}
+          </p>
+        )}
       </Link>
       {onTask && (
         <div className="flex shrink-0 items-center gap-1">

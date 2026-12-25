@@ -188,6 +188,26 @@ describe('Classes (e2e)', () => {
       expect(forColleague.body.timeSlots).toMatchObject([{ subject: 'Maths', teacher: null }]);
       expect(JSON.stringify(forColleague.body)).not.toContain('Gharbi');
     });
+
+    it('leaves lessons to hand over, which the list counts for the direction alone', async () => {
+      const [gone, colleague] = await Promise.all([
+        harness.account(school, UserRole.TEACHER),
+        harness.account(school, UserRole.TEACHER),
+      ]);
+      const cpB = await harness.addClass(school, { name: 'CP-B' });
+      await addLesson(gone);
+      await harness.as(direction).delete(`/api/users/teachers/${gone.user.id}`).expect(204);
+
+      const forDirection = await harness.as(direction).get('/api/classes').expect(200);
+      expect(forDirection.body.items).toMatchObject([
+        { id: cpA.id, lessonsToReassign: 1 },
+        { id: cpB.id, lessonsToReassign: 0 },
+      ]);
+
+      const forColleague = await harness.as(colleague).get('/api/classes').expect(200);
+      expect(forColleague.body.items).toHaveLength(2);
+      expect(JSON.stringify(forColleague.body)).not.toContain('lessonsToReassign');
+    });
   });
 
   describe('for a parent', () => {

@@ -21,5 +21,6 @@
   "shareRoom": "مشاركة القاعة",
   "removeQuestion": "{schoolType, select, kindergarten {حذف هذا النشاط؟} other {حذف هذه الحصة؟}}",
   "removeText": "{subject}، يوم {day} من {start} إلى {end}.",
-  "removed": "{schoolType, select, kindergarten {حُذف النشاط.} other {حُذفت الحصة.}}"
+  "removed": "{schoolType, select, kindergarten {حُذف النشاط.} other {حُذفت الحصة.}}",
+  "lessonsToReassign": "{schoolType, select, kindergarten {{count, plural, zero {لا توجد أنشطة بحاجة إلى إسناد جديد} one {نشاط واحد بحاجة إلى إسناد جديد} two {نشاطان بحاجة إلى إسناد جديد} few {{count} أنشطة بحاجة إلى إسناد جديد} many {{count} نشاطًا بحاجة إلى إسناد جديد} other {{count} نشاط بحاجة إلى إسناد جديد}}} other {{count, plural, zero {لا توجد حصص بحاجة إلى إسناد جديد} one {حصة واحدة بحاجة إلى إسناد جديد} two {حصتان بحاجة إلى إسناد جديد} few {{count} حصص بحاجة إلى إسناد جديد} many {{count} حصة بحاجة إلى إسناد جديد} other {{count} حصة بحاجة إلى إسناد جديد}}}}"
 }
