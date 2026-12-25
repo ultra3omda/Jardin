@@ -1,82 +1,29 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
-import type { FeeAssignment, FeeInstalment } from '@/lib/api/fees';
+import type { FeeAssignment } from '@/lib/api/fees';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import FeeAssignmentsPage from '../page';
 
+import {
+  ask,
+  INVOICED,
+  invoice,
+  open,
+  OWED,
+  PAID_IN_PART,
+  type Routes,
+  said,
+  type Sent,
+  writes,
+} from './assigned-fees';
+
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
-const instalment = (id: string, changes: Partial<FeeInstalment> = {}): FeeInstalment => ({
-  id,
-  label: `Échéance ${id}`,
-  dueDate: `2026-0${id}-05`,
-  amount: 100,
-  left: 100,
-  invoiceId: null,
-  ...changes,
-});
-
-const OWED: FeeAssignment = {
-  id: 'a1',
-  studentId: 's1',
-  studentName: 'Lina Ben Ali',
-  studentLeft: false,
-  classId: 'c1',
-  className: 'CP A',
-  feeTypeId: 'f1',
-  feeName: 'Scolarité',
-  schoolYear: '2026-2027',
-  status: 'DUE',
-  totalAmount: 300,
-  paidAmount: 0,
-  balance: 300,
-  untrackedAdvance: 0,
-  installments: [instalment('1'), instalment('2'), instalment('3')],
-};
-/** The first instalment is invoiced, and nothing is paid. */
-const INVOICED: FeeAssignment = {
-  ...OWED,
-  installments: [instalment('1', { invoiceId: 'i1' }), instalment('2'), instalment('3')],
-};
-const PAID_IN_PART: FeeAssignment = {
-  ...INVOICED,
-  status: 'PARTIAL',
-  paidAmount: 40,
-  balance: 260,
-  installments: [instalment('1', { invoiceId: 'i1', left: 60 }), instalment('2'), instalment('3')],
-};
-
-type Routes = Parameters<typeof fakeSchoolRoutes>[0];
-const LIST = 'GET /api/billing/fee-assignments';
-
-function open(owed: () => FeeAssignment[], routes: Routes = {}) {
-  signIn('SCHOOL_ADMIN');
-  const sent = fakeSchoolRoutes({
-    [LIST]: () => ({ items: owed(), total: owed().length }),
-    'GET /api/billing/fee-types': () => [
-      { id: 'f1', name: 'Scolarité', schoolYear: '2026-2027', active: true },
-      { id: 'f0', name: 'Scolarité', schoolYear: '2025-2026', active: false },
-    ],
-    'GET /api/classes': () => ({
-      items: [{ id: 'c1', name: 'CP A', level: 'CP', schoolYear: '2026-2027' }],
-      total: 1,
-    }),
-    ...routes,
-  });
-  renderScreen(<FeeAssignmentsPage />);
-  return { sent, user: userEvent.setup() };
-}
-
-type Sent = ReturnType<typeof fakeSchoolRoutes>;
-const said = () => useToastStore.getState().toasts.map(({ message }) => message);
-const writes = (sent: Sent) =>
-  sent.filter(({ method }) => method !== 'GET').map(({ method, path }) => `${method} ${path}`);
 const lastAsked = (sent: Sent) =>
   Object.fromEntries(
     sent.filter(({ path }) => path === '/api/billing/fee-assignments').at(-1)?.query ?? [],
@@ -204,9 +151,7 @@ describe('Another amount', () => {
     const school = open(() => [assignment], {
       'PATCH /api/billing/fee-assignments/a1': answer ?? (() => assignment),
     });
-    const name = 'Modifier le montant : Lina Ben Ali, Scolarité';
-    await school.user.click(await screen.findByRole('button', { name }));
-    const dialog = within(await screen.findByRole('dialog'));
+    const dialog = await ask(school.user, 'Modifier le montant');
     return { ...school, dialog, total: dialog.getByLabelText(/^Montant total/) };
   }
 
@@ -252,19 +197,38 @@ describe('Another amount', () => {
     expect(sent.find(({ method }) => method === 'PATCH')?.body).toEqual({ totalAmount: 0 });
   });
 
-  it('is never less than what is invoiced: the field says so', async () => {
-    const refusal = refuseWith(409, 'FEE_AMOUNT_BELOW_INVOICED');
-    Object.assign(refusal.body, { invoicedAmount: 100 });
-    const { user, dialog, total } = await change(INVOICED, () => refusal);
+  const paid = invoice(0, { canBeCancelled: false });
+  it.each([
+    [
+      'the field says so',
+      { invoices: [paid], lowestAmount: 100 },
+      /100,000.TND sont déjà facturés : écrivez ce montant ou plus\.$/,
+      [],
+    ],
+    [
+      'the field names the invoice to cancel first',
+      { invoices: [paid, invoice(1)], lowestAmount: 40 },
+      /100,000.TND sont déjà facturés\. Pour descendre jusqu'à 40,000.TND, annulez d'abord la facture non payée \(2026-000121 ?\(nouvel onglet\)\)\.$/,
+      ['/billing/i1'],
+    ],
+    [
+      'the field names the invoices to cancel first',
+      { invoices: [paid, invoice(1), invoice(2)], lowestAmount: 0 },
+      /Pour descendre jusqu'à 0,000.TND, annulez d'abord les factures non payées \(2026-000121.*, 2026-000122.*\)\.$/,
+      ['/billing/i1', '/billing/i2'],
+    ],
+  ])('is never less than what is invoiced: %s', async (_what, allows, sentence, links) => {
+    const { user, dialog, total } = await change(INVOICED, () =>
+      refuseWith(409, 'FEE_AMOUNT_BELOW_INVOICED', { invoicedAmount: 100, ...allows }),
+    );
 
     await user.clear(total);
-    await user.type(total, '50');
+    await user.type(total, '30');
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }));
 
-    await waitFor(() =>
-      expect(total).toHaveAccessibleDescription(/100,000.TND sont déjà facturés/),
-    );
+    await waitFor(() => expect(total).toHaveAccessibleDescription(sentence));
     expect(total).toBeInvalid();
+    expect(dialog.queryAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(links);
     expect(dialog.queryByText(/n'est pas modifié/)).toBeNull();
   });
 
@@ -285,92 +249,5 @@ describe('Another amount', () => {
 
     expect(await dialog.findByRole('alert')).toHaveTextContent(/^Le montant n'est pas modifié\./);
     expect(said()).toEqual([]);
-  });
-});
-
-describe('A fee taken back', () => {
-  const CANCEL = 'POST /api/billing/fee-assignments/a1/cancel';
-  const asked = (sent: ReturnType<typeof open>['sent']) =>
-    sent.filter(({ path }) => path.endsWith('/a1/cancel')).map(({ body }) => body);
-  const askToTakeBack = async (user: ReturnType<typeof userEvent.setup>) => {
-    const name = 'Retirer le frais : Lina Ben Ali, Scolarité';
-    await user.click(await screen.findByRole('button', { name }));
-    return within(await screen.findByRole('dialog'));
-  };
-
-  it('leaves the pupil, once the question is answered', async () => {
-    let owed = [OWED];
-    const { user, sent } = open(() => owed, {
-      [CANCEL]: () => {
-        owed = [];
-        return null;
-      },
-    });
-    const dialog = await askToTakeBack(user);
-    expect(dialog.getByText('Retirer « Scolarité » à Lina Ben Ali ?')).toBeInTheDocument();
-
-    await user.click(dialog.getByRole('button', { name: 'Retirer le frais' }));
-
-    await waitFor(() => expect(said()).toEqual(['Frais retiré.']));
-    expect(writes(sent)).toEqual([CANCEL]);
-    expect(asked(sent)).toEqual([{ withInvoices: false }]);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('row', { name: /Lina/ })).toBeNull();
-  });
-
-  it('takes its invoice with it, and says so before', async () => {
-    const { user, sent } = open(() => [INVOICED], { [CANCEL]: () => null });
-    const dialog = await askToTakeBack(user);
-    expect(dialog.getByText(/^La famille a une facture pour ce frais/)).toBeInTheDocument();
-
-    await user.click(
-      dialog.getByRole('button', { name: 'Annuler la facture et retirer le frais' }),
-    );
-
-    await waitFor(() => expect(said()).toEqual(['Frais retiré.']));
-    // In one request: the invoice never goes without the fee.
-    expect(writes(sent)).toEqual([CANCEL]);
-    expect(asked(sent)).toEqual([{ withInvoices: true }]);
-  });
-
-  // « Annuler » beside « Annuler la facture » : which of the two takes nothing back?
-  it('is given up with « Retour », and nothing is sent', async () => {
-    const { user, sent } = open(() => [INVOICED]);
-    const dialog = await askToTakeBack(user);
-    expect(dialog.queryByRole('button', { name: 'Annuler' })).toBeNull();
-
-    await user.click(dialog.getByRole('button', { name: 'Retour' }));
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(writes(sent)).toEqual([]);
-  });
-
-  it('is asked again as a whole after a failure', async () => {
-    let isDown = true;
-    const { user, sent } = open(() => [INVOICED], {
-      [CANCEL]: () => (isDown ? refuseWith(503, 'UNAVAILABLE') : null),
-    });
-    const dialog = await askToTakeBack(user);
-    await user.click(dialog.getByRole('button', { name: /^Annuler la facture/ }));
-    await waitFor(() => expect(said()).toHaveLength(1));
-    expect(said()[0]).toMatch(/^Le frais n'est pas retiré\. /);
-
-    isDown = false;
-    await user.click(await dialog.findByRole('button', { name: /^Annuler la facture/ }));
-
-    await waitFor(() => expect(said().at(-1)).toBe('Frais retiré.'));
-    expect(asked(sent)).toEqual([{ withInvoices: true }, { withInvoices: true }]);
-  });
-
-  it('is refused once something is paid: its amount may be changed instead', async () => {
-    const { user, sent } = open(() => [PAID_IN_PART]);
-    const dialog = await askToTakeBack(user);
-    expect(dialog.getByText(/^La famille a déjà payé 40,000.TND/)).toBeInTheDocument();
-    expect(dialog.queryByRole('button', { name: /retirer/i })).toBeNull();
-
-    await user.click(dialog.getByRole('button', { name: 'Modifier le montant' }));
-
-    expect(await screen.findByLabelText(/^Montant total/)).toBeInTheDocument();
-    expect(writes(sent)).toEqual([]);
   });
 });

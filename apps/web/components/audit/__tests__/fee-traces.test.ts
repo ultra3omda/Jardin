@@ -14,19 +14,17 @@ const UNNAMED = 'z'.repeat(24);
 const NAMES = { [PUPIL]: 'Lina Haddad', [CLASS_A]: 'CP A' };
 
 /** What a French director reads: each detail, then what it says. */
-function lines(details: Trace['details']): string[][] {
+function lines(details: Trace['details'], about: Partial<Trace> = {}): string[][] {
   const { result } = renderHook(() => useWords(), {
     wrapper: ({ children }) => inLocale(createElement(Fragment, null, children), 'fr'),
   });
   const words = { ...result.current, names: NAMES };
-  return describeTrace({ details, listLengths: {} }, words).lines.map(({ label, texts }) => [
-    label,
-    ...texts,
-  ]);
+  const { lines: said } = describeTrace({ details, listLengths: {}, ...about }, words);
+  return said.map(({ label, texts }) => [label, ...texts]);
 }
 
 describe('The traces of the fees', () => {
-  it('say who was given a fee, and in how many times', () => {
+  it('say which class was given a fee, in how many times, and who had it already', () => {
     const assigned = {
       feeTypeId: UNNAMED,
       name: 'Scolarité',
@@ -38,10 +36,11 @@ describe('The traces of the fees', () => {
         { dueDate: '2026-10-05', amount: 75.5 },
         { dueDate: '2026-11-05', amount: 74.5 },
       ],
+      created: 22,
       skipped: 3,
       assignmentIds: [UNNAMED],
     };
-    expect(lines(assigned)).toEqual([
+    expect(lines(assigned, { action: 'fee.assigned' })).toEqual([
       ['Classe', 'CP A'],
       ['Nom', 'Scolarité'],
       ['Année scolaire', '2026-2027'],
@@ -52,13 +51,37 @@ describe('The traces of the fees', () => {
         'Échéance : 05/10/2026 ; Montant : 75,500',
         'Échéance : 05/11/2026 ; Montant : 74,500',
       ],
-      ['Laissés de côté', '3'],
+      ['Ont reçu le frais', '22'],
+      ["L'avaient déjà", '3'],
     ]);
 
     expect(lines({ category: 'DIVERS', recurrence: 'MONTHLY', level: 'CP' })).toEqual([
       ['Niveau', 'CP'],
       ['Fréquence', 'Chaque mois'],
       ['Catégorie', 'Divers'],
+    ]);
+  });
+
+  it('name those who received a fee when the whole class did not, thirty at most', () => {
+    const chosen = { classId: CLASS_A, studentIds: [PUPIL], created: 1, skipped: 0 };
+    expect(lines(chosen, { action: 'fee.assigned' })).toEqual([
+      ['Élèves', 'Lina Haddad'],
+      ['Classe', 'CP A'],
+      ['Ont reçu le frais', '1'],
+      ["L'avaient déjà", '0'],
+    ]);
+
+    const [names] = lines(
+      { studentIds: Array(30).fill(PUPIL) },
+      { action: 'fee.assigned', listLengths: { studentIds: 34 } },
+    );
+    expect(names[1]).toMatch(/^Lina Haddad, .*Lina Haddad et 4 autres$/);
+  });
+
+  it('call the accounts of a new school what they were called', () => {
+    expect(lines({ created: 4, skipped: 1 }, { action: 'admin.tenant.accounts' })).toEqual([
+      ['Créés', '4'],
+      ['Laissés de côté', '1'],
     ]);
   });
 

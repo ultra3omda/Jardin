@@ -1,9 +1,10 @@
+import { namedRefusal } from '@ecole-saas/shared';
 import { ConflictException } from '@nestjs/common';
 import { InvoiceStatus, type Prisma } from '@prisma/client';
 
 import type { AuditEvent } from '../common/audit/audit-trail.service';
 import { syncInstallmentsWithInvoice } from './fees/installment-ledger';
-import { tellInvoiceCancelled } from './invoice-notices';
+import { tellInvoicesCancelled } from './invoice-notices';
 import type { InvoiceWithDetail } from './invoice-response';
 import { factsOf } from './invoice-traces';
 
@@ -17,23 +18,45 @@ export async function cancelInvoice(
   tx: Prisma.TransactionClient,
   invoice: InvoiceWithDetail,
 ): Promise<AuditEvent | null> {
-  const { id, tenantId, status } = invoice;
-  if (status === InvoiceStatus.CANCELLED) return null;
-  if (invoice.payments.length > 0) {
-    throw new ConflictException({
-      code: 'INVOICE_HAS_PAYMENTS',
-      message: "Des paiements sont enregistrés sur cette facture. Annulez-les d'abord.",
+  const [cancelled = null] = await cancelInvoices(tx, [invoice], { isRestDue: false });
+  return cancelled;
+}
+
+/**
+ * The same for several invoices of one pupil, which the parents hear of once. `isRestDue`: they
+ * hold something that will be invoiced again.
+ *
+ * @returns what the journal has to keep of each; nothing for one that was cancelled already.
+ */
+export async function cancelInvoices(
+  tx: Prisma.TransactionClient,
+  invoices: readonly InvoiceWithDetail[],
+  { isRestDue }: { isRestDue: boolean },
+): Promise<AuditEvent[]> {
+  const standing = invoices.filter(({ status }) => status !== InvoiceStatus.CANCELLED);
+  const withPayments = standing.find(({ payments }) => payments.length > 0);
+  if (withPayments) throw hasPayments(withPayments);
+  for (const { id, tenantId } of standing) {
+    await syncInstallmentsWithInvoice(tx, { tenantId, invoiceId: id, state: 'CANCELLED' });
+    await tx.invoice.update({
+      where: { id },
+      data: { status: InvoiceStatus.CANCELLED, paidAt: null },
     });
   }
-  await syncInstallmentsWithInvoice(tx, { tenantId, invoiceId: id, state: 'CANCELLED' });
-  await tx.invoice.update({
-    where: { id },
-    data: { status: InvoiceStatus.CANCELLED, paidAt: null },
-  });
-  await tellInvoiceCancelled(tx, invoice);
-  return {
+  await tellInvoicesCancelled(tx, standing, { isRestDue });
+  return standing.map((invoice) => ({
     action: 'invoice.cancelled',
     resource: 'invoice',
-    metadata: { ...factsOf(invoice), statusBefore: status },
-  };
+    metadata: { ...factsOf(invoice), statusBefore: invoice.status },
+  }));
+}
+
+/** Says which one: whoever takes a fee back asked for several at once. */
+function hasPayments({ number, title }: InvoiceWithDetail): ConflictException {
+  const invoiceNumber = number ?? title;
+  return new ConflictException({
+    code: 'INVOICE_HAS_PAYMENTS',
+    message: namedRefusal('fr', 'INVOICE_HAS_PAYMENTS', { invoiceNumber }),
+    invoiceNumber,
+  });
 }

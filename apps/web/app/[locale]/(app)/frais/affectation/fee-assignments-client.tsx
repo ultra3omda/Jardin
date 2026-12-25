@@ -15,11 +15,14 @@ import { Link } from '@/i18n/routing';
 import { FEE_ASSIGNMENTS_KEY, listFeeAssignments, type FeeAssignment } from '@/lib/api/fees';
 import { usePagedList, type PagedList } from '@/lib/hooks/use-paged-list';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
+import { useToast } from '@/lib/ui/use-toast';
 import { cn } from '@/lib/utils';
 
 import { EVERY_FEE, FeeFilters, type FeeFilter } from '../_components/fee-filters';
 import { FeePage } from '../_components/fee-page';
 import { FeeAssignmentRows } from './fee-assignment-rows';
+import { FeeWindow, type Correction } from './fee-window';
+import { LeftToInvoice, type TakenBackFrom } from './left-to-invoice';
 
 const ASSIGN_A_FEE = '/frais/affectation/new';
 /** The longest text the API searches for. */
@@ -62,12 +65,35 @@ function Assignments() {
     narrow(IN_FORCE);
   };
   const isNarrowed = list.search !== '' || Object.values(filter).some(Boolean);
+  const [asked, setAsked] = useState<Correction | null>(null);
+  const { left, tellTakenBack, close } = useTakenBack();
   return (
     <div className="space-y-4">
       <Controls list={list} filter={filter} onChange={narrow} />
-      <Shown list={list} onShowAll={isNarrowed ? showAll : undefined} />
+      {left && <LeftToInvoice outcome={left} onClose={close} />}
+      <Shown list={list} onAct={setAsked} onShowAll={isNarrowed ? showAll : undefined} />
+      <FeeWindow
+        asked={asked}
+        assignments={list.items}
+        onAsk={setAsked}
+        onTakenBack={tellTakenBack}
+      />
     </div>
   );
+}
+
+/** What became of the invoices of a fee: said in passing, or kept while something is left to do. */
+function useTakenBack() {
+  const t = useSchoolTexts('fees');
+  const toast = useToast();
+  const [left, setLeft] = useState<TakenBackFrom | null>(null);
+  const tellTakenBack = (outcome: TakenBackFrom) => {
+    const { invoices: count, leftToInvoice } = outcome;
+    setLeft(leftToInvoice > 0 ? outcome : null);
+    if (leftToInvoice > 0) return;
+    toast.success(count > 0 ? t('takeBack.doneWithInvoices', { count }) : t('takeBack.done'));
+  };
+  return { left, tellTakenBack, close: () => setLeft(null) };
 }
 
 interface ControlsProps {
@@ -104,11 +130,12 @@ function Controls({ list, filter, onChange }: ControlsProps) {
 
 interface ShownProps {
   list: PagedList<FeeAssignment>;
+  onAct: (asked: Correction) => void;
   /** Left out when nothing is hidden. */
   onShowAll?: () => void;
 }
 
-function Shown({ list, onShowAll }: ShownProps) {
+function Shown({ list, onAct, onShowAll }: ShownProps) {
   const t = useSchoolTexts('fees');
   const tCommon = useTranslations('common');
   if (list.isLoading) return <TableSkeleton rows={6} cols={6} />;
@@ -129,7 +156,7 @@ function Shown({ list, onShowAll }: ShownProps) {
   return (
     <div className="space-y-4">
       <div aria-busy={list.isStale} className={cn(list.isStale && 'opacity-60')}>
-        <FeeAssignmentRows assignments={list.items} />
+        <FeeAssignmentRows assignments={list.items} onAct={onAct} />
       </div>
       <ListPagination {...list} counted={t('owed.count', { count: list.total })} />
     </div>

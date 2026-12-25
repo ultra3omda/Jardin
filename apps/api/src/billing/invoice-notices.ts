@@ -1,72 +1,135 @@
-import { formatMoney, ofName, type Locale } from '@ecole-saas/shared';
+import { formatMoney, intlLocaleOf, type Locale, ofName } from '@ecole-saas/shared';
 import { createId } from '@paralleldrive/cuid2';
-import { NotificationType, type Prisma } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
 
 import { CURRENT_STUDENT } from '../students/student-roster';
 import { type InvoiceWithDetail, studentNameOf } from './invoice-response';
 
-interface CancelledInvoice {
-  /** Its number, else its title. */
-  invoice: string;
+interface CancelledInvoices {
+  /** Their numbers, else their titles: one, or a list of them. */
+  invoices: string;
   student: string;
   /** « d'Amine », « de Lina »: for the French sentence. */
   ofStudent: string;
   amount: string;
 }
 
-type Words = (facts: CancelledInvoice) => { title: string; body: string };
+type Words = (facts: CancelledInvoices) => { title: string; body: string };
 
-const CANCELLED: Record<Locale, Words> = {
-  fr: ({ invoice, ofStudent, amount }) => ({
-    title: 'Facture annulée',
-    body: `La facture ${invoice} ${ofStudent} (${amount}) est annulée : elle n'est plus à payer.`,
-  }),
-  en: ({ invoice, student, amount }) => ({
-    title: 'Invoice cancelled',
-    body: `Invoice ${invoice} for ${student} (${amount}) is cancelled: it no longer has to be paid.`,
-  }),
-  es: ({ invoice, student, amount }) => ({
-    title: 'Factura anulada',
-    body: `La factura ${invoice} de ${student} (${amount}) está anulada: ya no hay que pagarla.`,
-  }),
-  ar: ({ invoice, student, amount }) => ({
-    title: 'فاتورة ملغاة',
-    body: `أُلغيت الفاتورة ${invoice} الخاصة بـ ${student} (${amount}): لم يعد عليك دفعها.`,
-  }),
+interface Notice {
+  one: Words;
+  several: Words;
+  /** Said after either, when they held something that remains due. */
+  rest: string;
+}
+
+const CANCELLED: Record<Locale, Notice> = {
+  fr: {
+    one: ({ invoices, ofStudent, amount }) => ({
+      title: 'Facture annulée',
+      body: `La facture ${invoices} ${ofStudent} (${amount}) est annulée : elle n'est plus à payer.`,
+    }),
+    several: ({ invoices, ofStudent }) => ({
+      title: 'Factures annulées',
+      body: `Les factures ${invoices} ${ofStudent} sont annulées : elles ne sont plus à payer.`,
+    }),
+    rest: 'Le reste vous sera facturé de nouveau.',
+  },
+  en: {
+    one: ({ invoices, student, amount }) => ({
+      title: 'Invoice cancelled',
+      body: `Invoice ${invoices} for ${student} (${amount}) is cancelled: it no longer has to be paid.`,
+    }),
+    several: ({ invoices, student }) => ({
+      title: 'Invoices cancelled',
+      body: `Invoices ${invoices} for ${student} are cancelled: they no longer have to be paid.`,
+    }),
+    rest: 'You will be invoiced again for the rest.',
+  },
+  es: {
+    one: ({ invoices, student, amount }) => ({
+      title: 'Factura anulada',
+      body: `La factura ${invoices} de ${student} (${amount}) está anulada: ya no hay que pagarla.`,
+    }),
+    several: ({ invoices, student }) => ({
+      title: 'Facturas anuladas',
+      body: `Las facturas ${invoices} de ${student} están anuladas: ya no hay que pagarlas.`,
+    }),
+    rest: 'El resto se te facturará de nuevo.',
+  },
+  ar: {
+    one: ({ invoices, student, amount }) => ({
+      title: 'فاتورة ملغاة',
+      body: `أُلغيت الفاتورة ${invoices} الخاصة بـ ${student} (${amount}): لم يعد عليك دفعها.`,
+    }),
+    several: ({ invoices, student }) => ({
+      title: 'فواتير ملغاة',
+      body: `أُلغيت الفواتير ${invoices} الخاصة بـ ${student}: لم يعد عليك دفعها.`,
+    }),
+    rest: 'ستصلك فاتورة جديدة بالمبلغ الباقي.',
+  },
 };
 
 /** Keeps a name in the other script in its place in the sentence; nobody sees these marks. */
 const isolated = (text: string): string => `\u2068${text}\u2069`;
 
-/**
- * Tells the parents, in the list of their notifications, that an invoice they
- * had received is cancelled. Written with the cancellation: they are told if and
- * only if it is done. The family of a pupil who left hears nothing any more.
- */
-export async function tellInvoiceCancelled(
-  tx: Prisma.TransactionClient,
-  invoice: InvoiceWithDetail,
-): Promise<void> {
-  const { id, tenantId, studentId, amount, currency } = invoice;
-  if (!studentId) return;
-  const links = await tx.parentStudent.findMany({
+/** The parents who read of it. The family of a pupil who left hears nothing any more. */
+export async function parentsToTell(
+  db: Pick<Prisma.TransactionClient, 'parentStudent'>,
+  tenantId: string,
+  studentId: string,
+): Promise<{ id: string; locale: Locale }[]> {
+  const links = await db.parentStudent.findMany({
     where: { tenantId, studentId, student: CURRENT_STUDENT, parent: { deletedAt: null } },
     select: { parent: { select: { id: true, locale: true } } },
   });
-  const student = studentNameOf(invoice) ?? '';
+  return links.map(({ parent }) => parent);
+}
+
+/**
+ * Tells the parents, in the list of their notifications, that invoices of their child that they
+ * had received are cancelled: once, however many there are. Written with the cancellation: they
+ * are told if and only if it is done.
+ */
+export async function tellInvoicesCancelled(
+  tx: Prisma.TransactionClient,
+  invoices: readonly InvoiceWithDetail[],
+  { isRestDue }: { isRestDue: boolean },
+): Promise<void> {
+  const [first] = invoices;
+  if (!first?.studentId) return;
+  const { tenantId, studentId, currency } = first;
+  const parents = await parentsToTell(tx, tenantId, studentId);
+  const student = studentNameOf(first) ?? '';
+  const amount = invoices
+    .reduce((sum, invoice) => sum.add(invoice.amount), new Prisma.Decimal(0))
+    .toNumber();
+  const which =
+    invoices.length === 1 ? { invoiceId: first.id } : { invoiceIds: invoices.map(({ id }) => id) };
   await tx.notification.createMany({
-    data: links.map(({ parent }) => ({
-      id: createId(),
-      tenantId,
-      userId: parent.id,
-      type: NotificationType.INVOICE,
-      ...CANCELLED[parent.locale]({
-        invoice: isolated(invoice.number ?? invoice.title),
+    data: parents.map(({ id: userId, locale }) => {
+      const { one, several, rest } = CANCELLED[locale];
+      const { title, body } = (invoices.length === 1 ? one : several)({
+        invoices: listed(invoices, locale),
         student: isolated(student),
         ofStudent: isolated(ofName(student)),
-        amount: isolated(formatMoney(amount.toNumber(), currency, parent.locale)),
-      }),
-      data: { invoiceId: id, studentName: student, amount: amount.toNumber() },
-    })),
+        amount: isolated(formatMoney(amount, currency, locale)),
+      });
+      return {
+        id: createId(),
+        tenantId,
+        userId,
+        type: NotificationType.INVOICE,
+        title,
+        body: isRestDue ? `${body} ${rest}` : body,
+        data: { ...which, studentName: student, amount },
+      };
+    }),
   });
 }
+
+/** « 2026-000120, 2026-000121 et 2026-000122 ». */
+const listed = (invoices: readonly InvoiceWithDetail[], locale: Locale): string =>
+  new Intl.ListFormat(intlLocaleOf(locale), { type: 'conjunction' }).format(
+    invoices.map(({ number, title }) => isolated(number ?? title)),
+  );

@@ -238,8 +238,8 @@
   "FEE_ADVANCE_EXCEEDS_AMOUNT": "The advance is more than the total of the fee.",
   "INSTALLMENT_NOT_FOUND": "This instalment no longer exists. Refresh the page.",
   "FEE_ASSIGNMENT_NOT_FOUND": "This assigned fee no longer exists. Refresh the page.",
-  "FEE_ASSIGNMENT_PAID": "The family has already paid part of this fee. Change its amount instead.",
-  "FEE_ASSIGNMENT_INVOICED": "The family has an invoice for this fee. Cancel it first.",
+  "FEE_ASSIGNMENT_PAID": "The family has already paid part of this fee: it can no longer be removed.",
+  "FEE_ASSIGNMENT_INVOICED": "The family has just received an invoice for this fee. Check what will be cancelled before you confirm.",
   "FEE_AMOUNT_BELOW_INVOICED": "This amount is less than what is already invoiced.",
   "STUDENT_HAS_OPEN_BALANCE": "There are still fees to pay. Archiving cancelled."
 }

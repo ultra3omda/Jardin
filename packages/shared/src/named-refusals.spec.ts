@@ -21,6 +21,7 @@ const BODIES: Record<(typeof NAMED_REFUSALS)[number], object> = {
   ROLL_CALL_NOT_TAKEN: { date: '2027-03-01' },
   EMAIL_ALREADY_USED: { role: 'TEACHER' },
   ACCOUNT_DEACTIVATED: { role: 'PARENT' },
+  INVOICE_HAS_PAYMENTS: { invoiceNumber: '2026-000121' },
   PLAN_STUDENT_LIMIT_EXCEEDED: { studentCount: 250, maxStudents: 200 },
   UPLOAD_TOO_LARGE: { megabytes: 20 },
 };
@@ -33,6 +34,7 @@ const BODY = {
   date: '2027-03-01',
   role: 'TEACHER',
   megabytes: 20,
+  invoiceNumber: '2026-000121',
 };
 
 describe('namedRefusal', () => {
@@ -88,6 +90,16 @@ describe('namedRefusal', () => {
     expect(namedRefusal('fr', 'ACCOUNT_DEACTIVATED', { role: 'SCHOOL_ADMIN' })).toContain(
       'Contactez le support',
     );
+  });
+
+  it('says on which invoice something was received, its number in its order in Arabic too', () => {
+    const say = (language: Locale) =>
+      namedRefusal(language, 'INVOICE_HAS_PAYMENTS', { invoiceNumber: '2026-000121' });
+
+    expect(say('fr')).toBe(
+      "Des paiements sont enregistrés sur la facture 2026-000121. Annulez-les d'abord.",
+    );
+    expect(say('ar')).toContain('\u20682026-000121\u2069');
   });
 
   it('speaks of children, groups and educators in a nursery', () => {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { StateBadge, type StateTone } from '@/components/billing/state-badge';
 import { DataCell, DataRow, DataTable } from '@/components/crud/data-table';
@@ -11,10 +10,7 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
 import { FeeActions, OwedForCell, PupilCell } from '../_components/fee-cells';
-import { ChangeAmountWindow } from './change-amount-window';
-import { TakeBackDialog } from './take-back-dialog';
-
-type Action = 'change' | 'takeBack';
+import type { Correction } from './fee-window';
 
 const TONES: Record<FeeAssignmentStatus, StateTone> = {
   DUE: 'waiting',
@@ -23,15 +19,17 @@ const TONES: Record<FeeAssignmentStatus, StateTone> = {
   CANCELLED: 'over',
 };
 
-/** What each pupil owes, and the windows that correct it. */
-export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[] }) {
+interface Props {
+  assignments: FeeAssignment[];
+  /** Asks for the window that corrects a line. */
+  onAct: (asked: Correction) => void;
+}
+
+/** What each pupil owes, and the buttons that correct it. */
+export function FeeAssignmentRows({ assignments, onAct }: Props) {
   const t = useSchoolTexts('fees');
   const tField = useSchoolTexts('fields');
   const tCommon = useTranslations('common');
-  const [asked, setAsked] = useState<{ action: Action; assignment: FeeAssignment } | null>(null);
-  // As the list has it now: a first try may have cancelled its invoice before it failed.
-  const current = assignments.find(({ id }) => id === asked?.assignment.id) ?? asked?.assignment;
-  const close = () => setAsked(null);
   const columns = [
     { name: tField('student') },
     { name: t('fee') },
@@ -41,27 +39,15 @@ export function FeeAssignmentRows({ assignments }: { assignments: FeeAssignment[
     { name: tCommon('actions'), isActions: true },
   ];
   return (
-    <>
-      <DataTable label={t('owed.title')} columns={columns}>
-        {assignments.map((assignment) => (
-          <Row
-            key={assignment.id}
-            assignment={assignment}
-            onAct={(action) => setAsked({ action, assignment })}
-          />
-        ))}
-      </DataTable>
-      {current && asked?.action === 'change' && (
-        <ChangeAmountWindow assignment={current} onClose={close} />
-      )}
-      {current && asked?.action === 'takeBack' && (
-        <TakeBackDialog
-          assignment={current}
-          onChangeInstead={() => setAsked({ action: 'change', assignment: current })}
-          onClose={close}
+    <DataTable label={t('owed.title')} columns={columns}>
+      {assignments.map((assignment) => (
+        <Row
+          key={assignment.id}
+          assignment={assignment}
+          onAct={(action) => onAct({ action, assignment })}
         />
-      )}
-    </>
+      ))}
+    </DataTable>
   );
 }
 
@@ -90,7 +76,7 @@ function LeftCell({ balance, paidAmount, untrackedAdvance }: LeftProps) {
 
 interface RowProps {
   assignment: FeeAssignment;
-  onAct: (action: Action) => void;
+  onAct: (action: Correction['action']) => void;
 }
 
 function Row({ assignment, onAct }: RowProps) {

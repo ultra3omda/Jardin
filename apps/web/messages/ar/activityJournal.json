@@ -251,6 +251,8 @@
     "commercialId": "المندوب التجاري",
     "created": "ما تم إنشاؤه",
     "skipped": "ما تُرك جانبًا",
+    "fee_assigned_created": "أُسند إليهم الرسم",
+    "fee_assigned_skipped": "كان لديهم الرسم من قبل",
     "requestId": "الطلب",
     "studentsCount": "{schoolType, select, kindergarten {عدد الأطفال} other {عدد التلاميذ}}",
     "message": "الرسالة",

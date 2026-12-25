@@ -170,7 +170,12 @@ const WINDOWS: MoneyWindow[] = [
   {
     file: 'frais/affectation/take-back-dialog.tsx',
     window: (onClose) => (
-      <TakeBackDialog assignment={owed} onChangeInstead={nothing} onClose={onClose} />
+      <TakeBackDialog
+        assignment={owed}
+        onChangeInstead={nothing}
+        onTakenBack={nothing}
+        onClose={onClose}
+      />
     ),
     send: 'Retirer le frais',
     sent: 'POST /api/billing/fee-assignments/a1/cancel',

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
@@ -10,8 +11,21 @@ import { inLocale } from '@/lib/test-utils/in-locale';
 import { useToastStore } from '@/lib/ui/use-toast';
 
 import { FeeAssignmentRows } from '../fee-assignment-rows';
+import { FeeWindow, type Correction } from '../fee-window';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
+
+/** A list of one line, with the window that corrects it. */
+function OneLine({ owed }: { owed: FeeAssignment }) {
+  const [asked, setAsked] = useState<Correction | null>(null);
+  const list = { assignments: [owed] };
+  return (
+    <>
+      <FeeAssignmentRows {...list} onAct={setAsked} />
+      <FeeWindow {...list} asked={asked} onAsk={setAsked} onTakenBack={() => undefined} />
+    </>
+  );
+}
 
 /** Three instalments of 33.367, 33.367 and 33.366, which computers do not add up to 100.1. */
 const OWED: FeeAssignment = {
@@ -42,7 +56,7 @@ const OWED: FeeAssignment = {
 /** Opens the window on what a pupil owes. `readAgain` is the list as it comes back meanwhile. */
 async function open(owed: FeeAssignment, answer: () => unknown = () => owed) {
   const sent = fakeSchoolRoutes({ 'PATCH /api/billing/fee-assignments/a1': answer });
-  const { rerender } = renderScreen(<FeeAssignmentRows assignments={[owed]} />);
+  const { rerender } = renderScreen(<OneLine owed={owed} />);
   await userEvent.click(screen.getByRole('button', { name: /^Modifier le montant/ }));
   const dialog = within(screen.getByRole('dialog'));
   const total = dialog.getByLabelText(/^Montant total/);
@@ -53,8 +67,7 @@ async function open(owed: FeeAssignment, answer: () => unknown = () => owed) {
       await userEvent.clear(total);
       await userEvent.type(total, amount);
     },
-    readAgain: (now: FeeAssignment) =>
-      rerender(inLocale(<FeeAssignmentRows assignments={[now]} />, 'fr')),
+    readAgain: (now: FeeAssignment) => rerender(inLocale(<OneLine owed={now} />, 'fr')),
     save: () => userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' })),
   };
 }

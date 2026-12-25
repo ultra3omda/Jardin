@@ -104,8 +104,10 @@ bulletins, ni discipline, et parle d'**enfants**, de **groupes** et d'**animateu
 
 **De la rentrée au paiement** : un frais se crée dans *Référentiel de frais*, puis s'affecte à une classe
 ou à un niveau, avec ses échéances, dans *Affectations de frais* : avant de confirmer, on décoche les élèves
-qu'il ne concerne pas (la cantine ou le bus, par exemple). Retirer un frais déjà facturé annule aussi sa
-facture, sauf si la famille en a payé une partie. Ce qui est en retard se lit dans
+qu'il ne concerne pas (la cantine ou le bus, par exemple). Retirer un frais déjà facturé annule aussi ses
+factures : si elles contenaient d'autres frais, la page dit combien il reste à facturer. Si la famille en a
+déjà payé une partie, le frais reste, et la fenêtre dit quelles factures annuler et à combien ramener le
+montant pour ne rien demander de plus. Ce qui est en retard se lit dans
 *Impayés* : on y fait les factures (une par élève et par date d'échéance), on relance la famille, on
 encaisse. Une facture hors frais se crée dans *Facturation* : elle ne règle aucune échéance, et le formulaire
 prévient si l'élève choisi en a à facturer. Des espèces n'entrent dans la *Caisse du jour*,

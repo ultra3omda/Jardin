@@ -6,6 +6,7 @@ export const NAMED_REFUSALS = [
   'CLASS_ALREADY_HAS_LESSON',
   'CLASS_NOT_EMPTY',
   'EMAIL_ALREADY_USED',
+  'INVOICE_HAS_PAYMENTS',
   'PLAN_STUDENT_LIMIT_EXCEEDED',
   'ROLL_CALL_NOT_TAKEN',
   'ROOM_ALREADY_USED',
@@ -34,6 +35,8 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
         'Élèves encore dans cette classe : {count}. Changez-les de classe avant de la supprimer.',
       EMAIL_ALREADY_USED:
         'Cette adresse e-mail est déjà utilisée par {account} de cet établissement.',
+      INVOICE_HAS_PAYMENTS:
+        "Des paiements sont enregistrés sur la facture {invoice}. Annulez-les d'abord.",
       PLAN_STUDENT_LIMIT_EXCEEDED:
         "Cette formule s'arrête à {limit} élèves et l'établissement en a {count}. Choisissez une formule plus large.",
       ROLL_CALL_NOT_TAKEN:
@@ -60,6 +63,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       CLASS_NOT_EMPTY:
         'Students still in this class: {count}. Move them to another class before you delete it.',
       EMAIL_ALREADY_USED: 'This email address is already used by {account} of this school.',
+      INVOICE_HAS_PAYMENTS: 'Payments are recorded on invoice {invoice}. Cancel them first.',
       PLAN_STUDENT_LIMIT_EXCEEDED:
         'This plan stops at {limit} students and the school has {count}. Choose a larger plan.',
       ROLL_CALL_NOT_TAKEN:
@@ -86,6 +90,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       CLASS_NOT_EMPTY:
         'Alumnos que siguen en esta clase: {count}. Cámbialos de clase antes de eliminarla.',
       EMAIL_ALREADY_USED: 'Esta dirección de correo ya la usa {account} de este centro.',
+      INVOICE_HAS_PAYMENTS: 'La factura {invoice} tiene pagos registrados. Anúlalos primero.',
       PLAN_STUDENT_LIMIT_EXCEEDED:
         'Este plan llega hasta {limit} alumnos y el centro tiene {count}. Elige un plan más amplio.',
       ROLL_CALL_NOT_TAKEN: 'No se pasó lista el {day} en esta clase. Pásala o elige otro día.',
@@ -110,6 +115,7 @@ export const NAMED_TEXTS: Record<Locale, NamedTexts> = {
       CLASS_ALREADY_HAS_LESSON: 'لدى {class} حصة «{subject}» يوم {weekday} من {from} إلى {to}.',
       CLASS_NOT_EMPTY: 'تلاميذ ما زالوا في هذا القسم: {count}. انقلهم إلى قسم آخر قبل حذفه.',
       EMAIL_ALREADY_USED: 'يوجد في هذه المؤسسة {account} بعنوان البريد الإلكتروني هذا.',
+      INVOICE_HAS_PAYMENTS: 'سُجّلت دفعات على الفاتورة {invoice}. ألغها أوّلًا.',
       PLAN_STUDENT_LIMIT_EXCEEDED:
         'أقصى عدد من التلاميذ في هذه الصيغة {limit}، وعدد تلاميذ المؤسسة {count}. اختر صيغة أوسع.',
       ROLL_CALL_NOT_TAKEN: 'لم تتم المناداة في هذا القسم يوم {day}. قم بها أو اختر يومًا آخر.',

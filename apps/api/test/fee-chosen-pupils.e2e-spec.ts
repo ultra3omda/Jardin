@@ -1,4 +1,5 @@
 /** Giving a fee to some pupils of a class only: the canteen, the bus, one enrolment. */
+import { createId } from '@paralleldrive/cuid2';
 import { type Class, FeeAssignmentStatus, type Student } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -77,6 +78,44 @@ describe('Giving a fee to some pupils only (e2e)', () => {
     expect(await owing()).toEqual(idsOf(...pupils));
   });
 
+  describe('leaves in the journal', () => {
+    const traceOf = async (feeTypeId: string) => {
+      const traces = await harness.traces(office.school, 'fee.assigned');
+      const metadata = traces.map((trace) => trace.metadata as Record<string, unknown>);
+      return metadata.filter((facts) => facts.feeTypeId === feeTypeId).at(-1);
+    };
+
+    it('who received it, by name when it is not the whole class', async () => {
+      await giveTo([pupils[2]!.id, pupils[0]!.id]);
+
+      expect(await traceOf(fee.id)).toMatchObject({
+        classId: schoolClass.id,
+        created: 2,
+        skipped: 0,
+        studentIds: [pupils[0]!.id, pupils[2]!.id],
+      });
+    });
+
+    it('how many of the class had it already, even when only the others are named', async () => {
+      await giveTo([pupils[0]!.id]);
+      await giveTo([pupils[1]!.id, pupils[2]!.id]);
+
+      expect(await traceOf(fee.id)).toMatchObject({
+        created: 2,
+        skipped: 1,
+        studentIds: [pupils[1]!.id, pupils[2]!.id],
+      });
+    });
+
+    it('only the class when everybody in it received the fee', async () => {
+      await giveTo(pupils.map(({ id }) => id));
+
+      const trace = await traceOf(fee.id);
+      expect(trace).toMatchObject({ classId: schoolClass.id, created: 3, skipped: 0 });
+      expect(trace).not.toHaveProperty('studentIds');
+    });
+  });
+
   it('leaves out who is not in the class, nor in the school', async () => {
     const elsewhere = await office.classOf(1);
     const neighbour = await (await FeeOffice.open(harness)).classOf(1);
@@ -94,6 +133,16 @@ describe('Giving a fee to some pupils only (e2e)', () => {
     expect(status).toBe(400);
     expect(body.code).toBe('FEE_NO_STUDENT');
     expect(await owing()).toEqual([]);
+  });
+
+  it('may name everybody of the biggest level, and no more', async () => {
+    const named = (count: number) => [
+      pupils[0]!.id,
+      ...Array.from({ length: count - 1 }, createId),
+    ];
+
+    expect((await giveTo(named(3001))).status).toBe(400);
+    expect((await giveTo(named(3000))).body).toMatchObject({ created: 1, total: 1 });
   });
 
   it.each([

@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { expect, vi } from 'vitest';
 
+import { refuse } from '@/lib/api/__tests__/fake-school-api';
+import type { FeeInvoices } from '@/lib/api/fee-invoices';
 import {
   FEE_CATEGORIES,
   FEE_RECURRENCES,
@@ -95,11 +97,25 @@ const owed: FeeAssignment[] = [
   ...others.map((status) => ({ ...OWED, id: status, status })),
 ];
 
+const onInvoices: FeeInvoices = {
+  invoices: ['7', '8', '9'].map((place) => ({
+    id: `i${place}`,
+    number: `2026-00012${place}`,
+    title: 'معاليم الدراسة',
+    canBeCancelled: true,
+  })),
+  otherFees: [{ feeName: 'المطعم المدرسي', amount: 90 }],
+  paidAmount: 0,
+  lowestAmount: 0,
+  parentsTold: true,
+};
+
 const direction = {
   role: 'SCHOOL_ADMIN',
   routes: {
     '/api/billing/fee-types': () => fees,
     '/api/billing/fee-assignments': () => ({ items: owed, total: 40 }),
+    '/api/billing/fee-assignments/invoiced/invoices': () => onInvoices,
     '/api/classes': () => ({ items: classes, total: 1 }),
   },
 } as const;
@@ -144,12 +160,53 @@ readsInArabic('What a pupil owes, sent without an amount', {
   },
 });
 
-for (const [line, what] of ['is not invoiced', 'is invoiced', 'is paid in part'].entries()) {
+for (const [line, what] of ['is not invoiced', 'is invoiced'].entries()) {
   readsInArabic(`A fee that ${what}, about to be taken back`, {
     ...assignments,
     open: async (user: UserEvent) => openWindow(user, takeBackOf(line)),
   });
 }
+
+/** Three instalments of 100 are on the third line. */
+const received = { ...onInvoices.invoices[0]!, id: 'i6', canBeCancelled: false };
+const held: Record<string, Partial<FeeInvoices>> = {
+  'has invoices that nobody paid': {
+    invoices: [received, ...onInvoices.invoices],
+    paidAmount: 100,
+    lowestAmount: 100,
+  },
+  'is paid in part': { invoices: [received], paidAmount: 40, lowestAmount: 100 },
+  'has a payment for another fee on its invoice': { invoices: [received], lowestAmount: 300 },
+};
+
+for (const [what, read] of Object.entries(held)) {
+  const paidInvoices = () => ({ ...onInvoices, ...read });
+  readsInArabic(`A fee that ${what}, which stays`, {
+    ...assignments,
+    routes: { ...direction.routes, '/api/billing/fee-assignments/paid/invoices': paidInvoices },
+    open: async (user: UserEvent) => openWindow(user, takeBackOf(2)),
+  });
+}
+
+readsInArabic('An amount under what is invoiced', {
+  ...assignments,
+  routes: {
+    ...direction.routes,
+    '/api/billing/fee-assignments/paid': () =>
+      refuse(409, {
+        ...onInvoices,
+        code: 'FEE_AMOUNT_BELOW_INVOICED',
+        invoicedAmount: 300,
+        lowestAmount: 100,
+      }),
+  },
+  open: async (user: UserEvent) => {
+    const dialog = await openWindow(user, amountOf(2));
+    await user.type(dialog.getByRole('textbox'), '{Control>}a{/Control}50');
+    await sendAsItIs(user, dialog);
+    expect(dialog.getAllByRole('link')).toHaveLength(3);
+  },
+});
 
 /** After an Arabic word in the same text, a browser shows 2026-2027 as 2027-2026. */
 const YEAR_TURNED_ROUND = /[\u0621-\u064A][^A-Za-z]*\d{4}-\d{4}/;

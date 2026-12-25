@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { mayBeRecorded } from '@/lib/api/money-write';
 
@@ -9,7 +11,7 @@ interface Props {
   /** Said when the API refused: « La facture n'est pas créée. ». Its reason follows. */
   what: string;
   /** Said when no answer came: it may be done all the same, and where to look before trying again. */
-  maybe: string;
+  maybe: ReactNode;
   error: unknown;
 }
 
