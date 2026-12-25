@@ -1,6 +1,7 @@
 /**
  * The rule of `invoiceStateOf`, as the database reads it. What is stored tells
  * that an invoice is settled or cancelled; the payments and the day tell the rest.
+ * Whoever changes one changes the other: `invoice-one-rule.e2e-spec.ts` compares both.
  */
 import { matchesSearch } from '@ecole-saas/shared';
 import { InvoiceStatus, Prisma } from '@prisma/client';
