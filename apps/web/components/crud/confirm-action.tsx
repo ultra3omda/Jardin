@@ -38,7 +38,7 @@ export function ConfirmAction<T>({ action, refresh, done, onClose, ...dialog }: 
         const queryKey = typeof data === 'string' ? [data] : data;
         void queryClient.invalidateQueries({ queryKey });
       }
-      // A toast stays under an open dialog: the reason of a refusal would not be seen.
+      // Refused, the question is over too: the list is read again, and the toast says why.
       onClose();
     },
   });
