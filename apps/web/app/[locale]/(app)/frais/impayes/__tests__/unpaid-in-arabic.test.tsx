@@ -28,7 +28,10 @@ const GONE = { ...FREE, installmentId: 'n2', studentId: 's2', studentLeft: true 
 const reminders: Reminders = {
   sent: 3,
   withoutPhone: 1,
-  outOfReach: 2,
+  outOfReach: [
+    { id: 's1', name: 'لينا بن علي' },
+    { id: 's2', name: 'نور الطرابلسي' },
+  ],
   skipped: { recentlyReminded: 1, withoutParent: 2, notDue: 11, left: 4 },
 };
 

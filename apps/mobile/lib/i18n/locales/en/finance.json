@@ -4,10 +4,10 @@
   "awaited": "Awaited",
   "late": "Overdue",
   "new": "New invoice",
-  "titleExample": "January school fees",
+  "titleExample": "Museum trip",
   "forStudent": "Optional: link a student…",
   "line": "Line description",
-  "lineExample": "School fees",
+  "lineExample": "Entrance ticket",
   "lineNeeded": "Enter a description",
   "quantity": "Quantity",
   "unitPrice": "Unit price",
@@ -47,6 +47,7 @@
   "atMost": "{{amount}} is left to pay: write that amount or less.",
   "receivedTitle": "Payment recorded",
   "receivedAmount": "{{amount}} received for invoice {{number}}.",
+  "countedOnce": "This payment was already recorded: it is counted only once.",
   "settled": "The invoice is fully paid.",
   "stillLeft": "{{amount}} is left to pay.",
   "noTill": "No cash desk is open: this cash will not go into any cash desk.",
@@ -59,5 +60,7 @@
   "total": "Total",
   "created": "Invoice {{number}} created.",
   "notCreated": "The invoice has not been created.",
+  "feesToInvoice": "{{name}} has {{count}} instalment to invoice ({{amount}}). An invoice written here does not settle it: invoice it from “Unpaid”.",
+  "feesToInvoice_plural": "{{name}} has {{count}} instalments to invoice ({{amount}}). An invoice written here does not settle them: invoice them from “Unpaid”.",
   "maybeCreated": "We do not know whether the invoice was created. Before trying again, look at the list of invoices."
 }

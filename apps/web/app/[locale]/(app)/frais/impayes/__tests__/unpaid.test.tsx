@@ -1,86 +1,33 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { closeSchool, signIn } from '@/lib/api/__tests__/fake-school-api';
+import { signIn } from '@/lib/api/__tests__/fake-school-api';
 import { fakeSchoolRoutes, refuseWith } from '@/lib/api/__tests__/fake-school-routes';
 import { renderScreen } from '@/lib/api/__tests__/render-screen';
-import { MOST_UNPAID, type Reminders, type UnpaidInstalment } from '@/lib/api/fees';
+import { MOST_UNPAID } from '@/lib/api/fees';
 import type { AuthTenant } from '@/lib/auth/types';
 import { useAuthStore } from '@/lib/auth/use-auth-store';
 import { LOCALES, MESSAGES } from '@/lib/test-utils/in-locale';
-import { useToastStore } from '@/lib/ui/use-toast';
 
 import UnpaidPage from '../page';
+import {
+  asked,
+  close,
+  confirm,
+  INVOICE,
+  LINA,
+  LINA_NEXT,
+  news,
+  NOUR,
+  open,
+  rowOf,
+  said,
+  sentTo,
+} from './open-unpaid';
 
 vi.mock('@/i18n/routing', () => import('@/lib/api/__tests__/fake-navigation'));
 
-const LINA: UnpaidInstalment = {
-  installmentId: 'n1',
-  studentId: 's1',
-  studentName: 'Lina Ben Ali',
-  studentLeft: false,
-  className: 'CP A',
-  schoolYear: '2026-2027',
-  feeName: 'Scolarité',
-  label: 'Tranche 1',
-  dueDate: '2026-10-05T00:00:00.000Z',
-  amount: 80,
-  installmentAmount: 80,
-  invoiceId: null,
-};
-const LINA_NEXT: UnpaidInstalment = { ...LINA, installmentId: 'n2', label: 'Tranche 2' };
-/** Invoiced, and paid in part. */
-const NOUR: UnpaidInstalment = {
-  ...LINA,
-  installmentId: 'n3',
-  studentId: 's2',
-  studentName: 'Nour Trabelsi',
-  amount: 30,
-  invoiceId: 'i1',
-};
-
-type Routes = Parameters<typeof fakeSchoolRoutes>[0];
-type Sent = ReturnType<typeof fakeSchoolRoutes>;
-const INVOICE = '/api/billing/unpaid/invoice';
-const REMIND = '/api/billing/unpaid/remind';
-
-function open(unpaid: () => UnpaidInstalment[], routes: Routes = {}) {
-  signIn('SCHOOL_ADMIN');
-  const sent = fakeSchoolRoutes({
-    'GET /api/billing/unpaid': unpaid,
-    'GET /api/billing/fee-types': () => [
-      { id: 'f1', name: 'Scolarité', schoolYear: '2026-2027' },
-      { id: 'f0', name: 'Scolarité', schoolYear: '2025-2026' },
-    ],
-    'GET /api/classes': () => ({
-      items: [{ id: 'c1', name: 'CP A', level: 'CP', schoolYear: '2026-2027' }],
-      total: 1,
-    }),
-    ...routes,
-  });
-  renderScreen(<UnpaidPage />);
-  return { sent, user: userEvent.setup() };
-}
-
-const rowOf = async (name: RegExp) => within(await screen.findByRole('row', { name }));
-const asked = (sent: Sent) =>
-  Object.fromEntries(sent.filter(({ path }) => path === '/api/billing/unpaid').at(-1)!.query);
-const sentTo = (sent: Sent, to: string) =>
-  sent.filter(({ path }) => path === to).map(({ body }) => body);
-const said = () => useToastStore.getState().toasts.map(({ message }) => message);
-/** What the page says once it has acted, until it is closed. */
-const news = async () =>
-  within(await screen.findByRole('status', { name: 'Résultat' }))
-    .getAllByRole('listitem')
-    .map(({ textContent }) => textContent);
-const confirm = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(within(await screen.findByRole('dialog')).getByRole('button', { name }));
-
-afterEach(() => {
-  closeSchool();
-  useToastStore.getState().clear();
-});
+afterEach(close);
 
 describe('What families still owe', () => {
   it('starts with what is late: who, for what, since when, and what is left', async () => {
@@ -271,88 +218,6 @@ describe('An instalment to collect', () => {
 
     await waitFor(() => expect(said()).toHaveLength(1));
     expect(said()[0]).toMatch(/^Rien n'est facturé\. /);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-});
-
-describe('Parents to remind', () => {
-  const NONE: Reminders['skipped'] = {
-    recentlyReminded: 0,
-    withoutParent: 0,
-    notDue: 0,
-    left: 0,
-  };
-  async function remind(answer: Reminders | ReturnType<typeof refuseWith>) {
-    const school = open(() => [LINA, LINA_NEXT, NOUR], { [`POST ${REMIND}`]: () => answer });
-    const { user } = school;
-    await rowOf(/Nour/);
-    await user.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
-    await user.click(screen.getByRole('button', { name: 'Relancer les parents' }));
-    // Two pupils: three instalments are not three messages.
-    expect(await screen.findByText('Relancer les parents de 2 élèves ?')).toBeInTheDocument();
-    await confirm(user, 'Relancer les parents');
-    return school;
-  }
-
-  it('are told once per pupil, and the page never says that a message has arrived', async () => {
-    const { sent } = await remind({ sent: 2, withoutPhone: 1, outOfReach: 0, skipped: NONE });
-
-    expect(await news()).toEqual([
-      "Rappels en cours d'envoi aux parents de 2 élèves.",
-      "Pas de SMS pour 1 d'entre eux : aucun numéro de téléphone n'est connu.",
-    ]);
-    expect(sentTo(sent, REMIND)).toEqual([{ installmentIds: ['n1', 'n2', 'n3'] }]);
-    expect(document.body.textContent).not.toMatch(/envoyés?(?!\p{L})/u);
-  });
-
-  it('are not all reached: the direction reads whom to tell itself', async () => {
-    await remind({ sent: 2, withoutPhone: 0, outOfReach: 1, skipped: NONE });
-
-    expect(await news()).toEqual([
-      "Rappels en cours d'envoi aux parents de 2 élèves.",
-      "Rien n'arrive aux parents de l'un d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.",
-    ]);
-  });
-
-  it('are not all written to: the page says who was left out, and why', async () => {
-    await remind({
-      sent: 0,
-      withoutPhone: 0,
-      outOfReach: 0,
-      skipped: { ...NONE, recentlyReminded: 1, withoutParent: 1 },
-    });
-
-    expect(await news()).toEqual([
-      "Aucun rappel n'est parti.",
-      '1 élève : un rappel est déjà parti il y a moins de 24 heures.',
-      "1 élève : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
-    ]);
-  });
-
-  it('are left alone when all is paid by then: the empty list does not hide the answer', async () => {
-    let unpaid = [LINA];
-    const { user } = open(() => unpaid, {
-      [`POST ${REMIND}`]: () => {
-        unpaid = [];
-        return { sent: 0, withoutPhone: 0, outOfReach: 0, skipped: { ...NONE, notDue: 1 } };
-      },
-    });
-    await user.click(await screen.findByRole('checkbox', { name: /Lina/ }));
-    await user.click(screen.getByRole('button', { name: 'Relancer les parents' }));
-    await confirm(user, 'Relancer les parents');
-
-    expect(await news()).toEqual([
-      "Aucun rappel n'est parti.",
-      "1 élève : plus rien n'est en retard.",
-    ]);
-    expect(screen.getByText('Aucune échéance en retard')).toBeInTheDocument();
-  });
-
-  it('are not reminded when the API does not answer: the question stays', async () => {
-    await remind(refuseWith(503, 'UNAVAILABLE'));
-
-    await waitFor(() => expect(said()).toHaveLength(1));
-    expect(said()[0]).toMatch(/^Aucun rappel n'est parti\. /);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

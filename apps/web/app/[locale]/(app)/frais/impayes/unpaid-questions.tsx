@@ -14,11 +14,13 @@ import { useFormats } from '@/lib/i18n/use-formats';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 import { useToast } from '@/lib/ui/use-toast';
 
+import type { NewsLine } from './news';
+
 const LEFT_OUT = ['recentlyReminded', 'withoutParent', 'notDue', 'left'] as const;
 
 interface Props {
   instalments: UnpaidInstalment[];
-  onDone: (news: string[]) => void;
+  onDone: (news: NewsLine[]) => void;
   onClose: () => void;
 }
 
@@ -33,9 +35,9 @@ export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
   const total = instalments.reduce((sum, { amount }) => sum + amount, 0);
   const notDone = t('notInvoiced');
   const { isPending, send } = useSending(invoiceInstalments, notDone);
-  const newsOf = ({ invoices, skipped }: InvoicedInstalments) => [
-    invoices > 0 ? t('invoiced', { count: invoices }) : notDone,
-    ...(skipped > 0 ? [t('alreadyInvoiced', { count: skipped })] : []),
+  const newsOf = ({ invoices, skipped }: InvoicedInstalments): NewsLine[] => [
+    { text: invoices > 0 ? t('invoiced', { count: invoices }) : notDone },
+    ...(skipped > 0 ? [{ text: t('alreadyInvoiced', { count: skipped }) }] : []),
   ];
   return (
     <ConfirmDialog
@@ -50,18 +52,20 @@ export function InvoiceQuestion({ instalments, onDone, onClose }: Props) {
   );
 }
 
-/** One message per pupil, however many instalments are late. The answer says who gets none. */
+/** One message per pupil, however many instalments are late. The answer names who gets none. */
 export function RemindQuestion({ instalments, onDone, onClose }: Props) {
   const t = useSchoolTexts('unpaid');
   const notDone = t('notReminded');
   const { isPending, send } = useSending(remindParents, notDone);
-  const newsOf = ({ sent, withoutPhone, outOfReach, skipped }: Reminders) => [
-    sent > 0 ? t('reminding', { count: sent }) : notDone,
-    ...(withoutPhone > 0 ? [t('withoutPhone', { count: withoutPhone })] : []),
-    ...(outOfReach > 0 ? [t('outOfReach', { count: outOfReach })] : []),
-    ...LEFT_OUT.filter((why) => skipped[why] > 0).map((why) =>
-      t(`skipped.${why}`, { count: skipped[why] }),
-    ),
+  const newsOf = ({ sent, withoutPhone, outOfReach, skipped }: Reminders): NewsLine[] => [
+    { text: sent > 0 ? t('reminding', { count: sent }) : notDone },
+    ...(withoutPhone > 0 ? [{ text: t('withoutPhone', { count: withoutPhone }) }] : []),
+    ...(outOfReach.length > 0
+      ? [{ text: t('outOfReach', { count: outOfReach.length }), pupils: outOfReach }]
+      : []),
+    ...LEFT_OUT.filter((why) => skipped[why] > 0).map((why) => ({
+      text: t(`skipped.${why}`, { count: skipped[why] }),
+    })),
   ];
   return (
     <ConfirmDialog

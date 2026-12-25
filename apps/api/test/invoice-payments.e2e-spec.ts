@@ -12,7 +12,6 @@ import { type Account, SchoolHarness } from './support/school-harness';
 /** Never on the same day as each other, whatever the time it is. */
 const FURTHEST_EAST = 'Pacific/Kiritimati';
 const FURTHEST_WEST = 'Etc/GMT+12';
-const DOUBLE_CLICK_MS = 10_000;
 
 describe('Payments of an invoice (e2e)', () => {
   let harness: SchoolHarness;
@@ -71,25 +70,6 @@ describe('Payments of an invoice (e2e)', () => {
 
       expect([cash.status, cheque.status]).toEqual([201, 201]);
       expect(await stored()).toMatchObject({ status: 'PAID', paidAt: expect.any(Date) });
-    });
-
-    it('keeps one payment of a double click, and accepts the same amount later', async () => {
-      const sessionId = await openTill();
-      const answers = await Promise.all([
-        pay({ amount: 100, method: 'cash' }),
-        pay({ amount: 100, method: 'cash' }),
-      ]);
-
-      expect(answers.map(({ status }) => status).sort()).toEqual([201, 409]);
-      expect(answers.find(({ status }) => status === 409)?.body.code).toBe('DUPLICATE_PAYMENT');
-      expect(await movementsOf(sessionId)).toHaveLength(1);
-
-      const before = new Date(Date.now() - DOUBLE_CLICK_MS - 1);
-      await harness.prisma.payment.updateMany({
-        where: { invoiceId: invoice.id },
-        data: { recordedAt: before },
-      });
-      await pay({ amount: 100, method: 'cash' }).expect(201);
     });
 
     it('refuses more than what is left, and says how much that is', async () => {

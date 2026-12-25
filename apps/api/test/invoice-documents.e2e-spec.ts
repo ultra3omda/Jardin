@@ -109,6 +109,21 @@ describe('The papers of an invoice (e2e)', () => {
       expect(text).not.toContain('Reste à payer');
     });
 
+    it('has its title for only line when it was kept without any, as on its page', async () => {
+      const cantine = { studentId: lina.id, title: 'Cantine de janvier', amount: 120.5 };
+      const old = await addInvoice(harness, school, { ...cantine, items: {} });
+
+      const printed = textOf((await harness.as(mother).get(invoicePath(old)).expect(200)).body);
+      // What it is about, then the only line of its table: a price, and an amount.
+      expect(printed.match(/Cantine de janvier/g)).toHaveLength(2);
+      expect(printed.match(/120,500 TND/g)).toHaveLength(4);
+      const read = await harness.as(director).get(`/api/billing/invoices/${old.id}`).expect(200);
+      expect(read.body.items).toMatchObject([
+        { label: 'Cantine de janvier', quantity: 1, unitPrice: 120.5, amount: 120.5 },
+      ]);
+      expect(await harness.prisma.invoiceItem.count({ where: { invoiceId: old.id } })).toBe(0);
+    });
+
     it('is printed for a family, for its own children only', async () => {
       await harness.as(mother).get(invoicePath()).expect(200);
 

@@ -4,10 +4,10 @@
   "awaited": "Pendiente",
   "late": "Vencido",
   "new": "Nueva factura",
-  "titleExample": "Escolaridad de enero",
+  "titleExample": "Salida al museo",
   "forStudent": "Opcional: vincular un alumno…",
   "line": "Concepto de la línea",
-  "lineExample": "Gastos de escolaridad",
+  "lineExample": "Entrada",
   "lineNeeded": "Escribe un concepto",
   "quantity": "Cantidad",
   "unitPrice": "Precio unitario",
@@ -47,6 +47,7 @@
   "atMost": "Quedan {{amount}} por pagar: escribe ese importe o menos.",
   "receivedTitle": "Pago registrado",
   "receivedAmount": "{{amount}} recibidos por la factura {{number}}.",
+  "countedOnce": "Este pago ya estaba registrado: solo se cuenta una vez.",
   "settled": "La factura está pagada del todo.",
   "stillLeft": "Quedan {{amount}} por pagar.",
   "noTill": "No hay ninguna caja abierta: este efectivo no entrará en ninguna.",
@@ -59,5 +60,7 @@
   "total": "Total",
   "created": "Factura {{number}} creada.",
   "notCreated": "La factura no se ha creado.",
+  "feesToInvoice": "{{name}} tiene {{count}} plazo por facturar ({{amount}}). Una factura escrita aquí no lo salda: factúralo desde «Impagos».",
+  "feesToInvoice_plural": "{{name}} tiene {{count}} plazos por facturar ({{amount}}). Una factura escrita aquí no los salda: factúralos desde «Impagos».",
   "maybeCreated": "No sabemos si la factura se ha creado. Antes de volver a intentarlo, mira la lista de facturas."
 }

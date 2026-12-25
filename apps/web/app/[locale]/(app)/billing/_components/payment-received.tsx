@@ -12,8 +12,12 @@ import type { Received } from '@/lib/billing/receive-payment';
 import { useInvoiceNumber } from '@/lib/billing/use-invoice-number';
 import { useFormats } from '@/lib/i18n/use-formats';
 
+interface Props extends Received {
+  onClose: () => void;
+}
+
 /** What was just recorded, what is left to pay, and the receipt for the family. */
-export function PaymentReceived({ invoice, payment, onClose }: Received & { onClose: () => void }) {
+export function PaymentReceived({ invoice, payment, isCountedOnce, onClose }: Props) {
   const t = useTranslations('invoices');
   const tCommon = useTranslations('common');
   const { dayOf, money } = useFormats();
@@ -30,6 +34,7 @@ export function PaymentReceived({ invoice, payment, onClose }: Received & { onCl
         {payment && (
           <p>{t('receivedAmount', { amount: money(payment.amount, currency), number })}</p>
         )}
+        {isCountedOnce && <p>{t('countedOnce')}</p>}
         <p>{balance > 0 ? t('stillLeft', { amount: money(balance, currency) }) : t('settled')}</p>
         {payment?.method === 'cash' && payment.isInTill === false && <p>{t('outOfTill')}</p>}
       </div>

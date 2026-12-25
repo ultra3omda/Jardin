@@ -107,7 +107,8 @@ ou à un niveau, avec ses échéances, dans *Affectations de frais* : avant de c
 qu'il ne concerne pas (la cantine ou le bus, par exemple). Retirer un frais déjà facturé annule aussi sa
 facture, sauf si la famille en a payé une partie. Ce qui est en retard se lit dans
 *Impayés* : on y fait les factures (une par élève et par date d'échéance), on relance la famille, on
-encaisse. Une facture hors frais se crée dans *Facturation*. Des espèces n'entrent dans la *Caisse du jour*,
+encaisse. Une facture hors frais se crée dans *Facturation* : elle ne règle aucune échéance, et le formulaire
+prévient si l'élève choisi en a à facturer. Des espèces n'entrent dans la *Caisse du jour*,
 ou n'en sortent, que si elle est ouverte, et si elles ont changé de main depuis le jour de son ouverture.
 Seule la direction supprime une dépense ou annule un paiement : si la caisse a été clôturée entre-temps,
 les espèces reviennent dans la caisse ouverte, ou en sortent. Pour archiver un élève qui doit encore

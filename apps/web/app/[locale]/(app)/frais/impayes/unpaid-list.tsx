@@ -10,6 +10,7 @@ import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { useUnpaid, type UnpaidFilter, type UnpaidInstalment } from '@/lib/api/fees';
 import { useSchoolTexts } from '@/lib/i18n/use-school-texts';
 
+import type { NewsLine } from './news';
 import { UnpaidChoice, type UnpaidAction } from './unpaid-choice';
 import { InvoiceQuestion, RemindQuestion } from './unpaid-questions';
 
@@ -20,7 +21,7 @@ interface Props {
   filter: UnpaidFilter;
   /** Left out when nothing is hidden. */
   onShowAll?: () => void;
-  onNews: (news: string[]) => void;
+  onNews: (news: NewsLine[]) => void;
 }
 
 /** The instalments that a filter keeps, and the question asked before something is sent. */

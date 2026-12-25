@@ -67,7 +67,7 @@ export class UnpaidController {
   @ApiOperation({
     summary: 'Remind the parents of what is past due',
     description:
-      'One message per parent and pupil, sent after the answer, not twice within a day. What was not invoiced is invoiced first.',
+      'One message per parent and pupil, sent after the answer, not twice within a day once it got to one of them. What was not invoiced is invoiced first.',
   })
   @ApiOkResponse({ type: RemindersDto })
   remind(

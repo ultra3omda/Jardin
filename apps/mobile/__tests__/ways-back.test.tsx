@@ -16,6 +16,9 @@ import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import ManageHubScreen from '@/app/(app)/manage/index';
+import { FeesToInvoice } from '@/components/billing/fees-to-invoice';
+import { UnpaidNews } from '@/components/billing/unpaid-news';
+import { UnpaidOfOnePupil } from '@/components/billing/unpaid-of-one-pupil';
 import { LeaveQuestion } from '@/components/ui/leave-question';
 import { openAfterLogin } from '@/lib/auth/return-path';
 import { endSession, openSession } from '@/lib/auth/session';
@@ -55,6 +58,22 @@ function Transport() {
   return null;
 }
 
+/** A new invoice, for a pupil who has an instalment to invoice. */
+const Invoices = () => <FeesToInvoice studentId="42" onLeave={() => undefined} />;
+const TO_INVOICE = { studentName: 'Nour', amount: 80, invoiceId: null };
+
+/** What one pupil owes, or everybody, and whom the reminders did not get to. */
+let unpaidOf: string | undefined;
+function Unpaid() {
+  unpaidOf = useLocalSearchParams<{ student?: string }>().student;
+  return (
+    <>
+      <UnpaidOfOnePupil />
+      <UnpaidNews news={{ isDone: false, lines: [], unreached: [{ id: '42', name: 'Nour' }] }} />
+    </>
+  );
+}
+
 let marksOf: string | undefined;
 function Marks() {
   marksOf = useLocalSearchParams<{ id: string }>().id;
@@ -63,9 +82,11 @@ function Marks() {
 
 const CONTENTS: Record<string, () => ReactNode> = {
   dashboard: FirstScreen,
+  'manage/finance': Invoices,
   'manage/index': ManageHubScreen,
   'manage/settings': SchoolLook,
   'manage/transport': Transport,
+  'manage/unpaid': Unpaid,
   'bulletin/[id]': Marks,
 };
 
@@ -93,7 +114,10 @@ function emptiedApp() {
 }
 
 async function openAppAs(user: AuthUser, at = '/dashboard'): Promise<Screen> {
-  installFakeApi({ 'GET /api/notifications/unread-count': () => json(200, { count: 0 }) });
+  installFakeApi({
+    'GET /api/notifications/unread-count': () => json(200, { count: 0 }),
+    'GET /api/billing/unpaid': ({ query }) => json(200, query.when ? [] : [TO_INVOICE]),
+  });
   await openSession(sessionOf(user, 'current'));
   const screen = await render(
     <WithQueries>
@@ -237,6 +261,34 @@ it('the marks of a child do not lead back to those of another', async () => {
   await pressArrow(screen);
 
   expect(address).toBe('/students/43');
+});
+
+it('the page of a pupil whose parents nothing gets to has the list of pupils behind it', async () => {
+  const screen = await openAppAs(DIRECTION);
+  await go(screen, () => openScreen('/(app)/manage/unpaid'));
+
+  await screen.press('Nour', 'link');
+  await screen.wait(CHANGE_OF_TAB_MS);
+  expect(address).toBe('/students/42');
+
+  await pressArrow(screen);
+  expect(address).toBe('/students');
+  await go(screen, () => router.back());
+  expect(address).toBe('/manage/unpaid');
+});
+
+it('what a pupil has to invoice is found from the form of an invoice, then what everybody owes', async () => {
+  const screen = await openAppAs(DIRECTION);
+  await go(screen, () => openScreen('/(app)/manage/finance'));
+
+  await screen.press('Impayés', 'link');
+  await screen.wait(CHANGE_OF_TAB_MS);
+  expect({ address, unpaidOf }).toEqual({ address: '/manage/unpaid', unpaidOf: '42' });
+  await screen.press('Tout afficher');
+  expect({ address, unpaidOf }).toEqual({ address: '/manage/unpaid', unpaidOf: undefined });
+
+  await pressArrow(screen);
+  expect(address).toBe('/manage/finance');
 });
 
 describe('the tools', () => {

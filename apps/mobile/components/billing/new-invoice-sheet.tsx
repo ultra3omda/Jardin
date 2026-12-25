@@ -8,6 +8,7 @@ import { SheetButtons } from '@/components/ui/sheet-buttons';
 import type { Invoice } from '@/lib/api/billing';
 import { useInvoiceForm } from '@/lib/billing/use-invoice-form';
 import { formatAmount } from '@/lib/school/money';
+import { FeesToInvoice } from './fees-to-invoice';
 import { MoneyRefusal } from './money-refusal';
 
 /** As long as the API accepts. */
@@ -54,15 +55,7 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
         </View>
       }
     >
-      <FormField
-        label={t('fields.title')}
-        required
-        value={texts.title}
-        onChangeText={change('title')}
-        error={errors.title}
-        placeholder={t('finance.titleExample')}
-        maxLength={LONGEST_TEXT}
-      />
+      {/* First: whether an invoice has to be written at all may depend on the pupil. */}
       <StudentPicker
         value={texts.studentId}
         onChange={change('studentId')}
@@ -73,6 +66,19 @@ export function NewInvoiceSheet({ visible, onCreated, onClose }: NewInvoiceSheet
           {t('finance.withoutStudent')}
         </Text>
       )}
+      {/* Once it is sent, nothing leads out of the sheet before the answer. */}
+      {texts.studentId && !isSending ? (
+        <FeesToInvoice studentId={texts.studentId} onLeave={onClose} />
+      ) : null}
+      <FormField
+        label={t('fields.title')}
+        required
+        value={texts.title}
+        onChangeText={change('title')}
+        error={errors.title}
+        placeholder={t('finance.titleExample')}
+        maxLength={LONGEST_TEXT}
+      />
       <FormField
         label={t('finance.line')}
         required

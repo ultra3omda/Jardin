@@ -25,6 +25,8 @@ export interface UnpaidInstalment {
   amount: number;
   /** The instalment as a whole: more than what is left once a part is paid. */
   installmentAmount: number;
+  /** Its day has passed at the school: only then are the parents reminded of it. */
+  overdue: boolean;
   /** Only what is on an invoice can be paid. */
   invoiceId: string | null;
 }
@@ -35,21 +37,37 @@ export interface InvoicedInstalments {
   skipped: number;
 }
 
+export interface UnreachedPupil {
+  id: string;
+  name: string;
+}
+
 /** Counted in pupils: their parents get one message, however many instalments are late. */
 export interface Reminders {
   sent: number;
   /** Among them, those whose parents left no phone number: no SMS. */
   withoutPhone: number;
-  /** Among them, those whose parents get no SMS, mail or push: they have to open Klasso. */
-  outOfReach: number;
+  /** Whose parents get no SMS, mail or push: they are not counted as reminded. */
+  outOfReach: UnreachedPupil[];
   skipped: Record<'recentlyReminded' | 'withoutParent' | 'notDue' | 'left', number>;
 }
 
-/** Asked only for the direction: the API refuses everybody else. */
-export function useUnpaid(role: string | undefined) {
+const readUnpaid = (query = '') => fetchApi<UnpaidInstalment[]>(`${UNPAID}${query}`);
+
+async function readUnpaidOf(studentId: string): Promise<UnpaidInstalment[]> {
+  const query = `?studentId=${encodeURIComponent(studentId)}`;
+  const parts = await Promise.all([readUnpaid(query), readUnpaid(`${query}&when=upcoming`)]);
+  return parts.flat();
+}
+
+/**
+ * What everybody owes and is late or, for one pupil, what is still to come as well. Asked only for
+ * the direction: the API refuses everybody else.
+ */
+export function useUnpaid(role: string | undefined, studentId = '') {
   return useQuery({
-    queryKey: ['billing', 'unpaid'],
-    queryFn: () => fetchApi<UnpaidInstalment[]>(UNPAID),
+    queryKey: ['billing', 'unpaid', studentId],
+    queryFn: () => (studentId ? readUnpaidOf(studentId) : readUnpaid()),
     enabled: role === 'SCHOOL_ADMIN',
     staleTime: LIVE_DATA_STALE_MS,
   });

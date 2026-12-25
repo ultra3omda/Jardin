@@ -48,9 +48,11 @@ export function settlementOf(
 }
 
 /**
- * What an invoice is today, the only place that says it: every list, total and
- * document starts from here. `today` is the day it is at the school. An invoice
- * marked paid without a payment (an import, or the past) is settled.
+ * What an invoice is today: every one that is shown or printed starts from here. The
+ * totals and the filters of the lists read the same rule in the database. Whoever changes
+ * it here changes `invoice-queries.ts` too: `invoice-one-rule.e2e-spec.ts` compares both.
+ * `today` is the day it is at the school. An invoice marked paid without a payment (an
+ * import, or the past) is settled.
  */
 export function invoiceStateOf(invoice: InvoiceFacts, today: string): InvoiceState {
   const { amount, dueDate, payments } = invoice;

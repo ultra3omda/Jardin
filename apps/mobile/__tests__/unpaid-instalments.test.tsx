@@ -4,102 +4,30 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/lib/test-utils/memory
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
-import ManageUnpaidScreen from '@/app/(app)/manage/unpaid';
 import { router, visit } from '@/lib/test-utils/expo-router-mock';
 import { json } from '@/lib/test-utils/fake-api';
-import { latinWordsOn } from '@/lib/test-utils/latin-words';
-import type { Screen } from '@/lib/test-utils/render';
 import { TEACHER } from '@/lib/test-utils/sessions';
+import { RETRY_IN_ARABIC, backToFrench, outOfReach, withNothing } from './support/in-language';
 import {
-  DIRECTION,
-  RETRY_IN_ARABIC,
-  backToFrench,
-  openFor,
-  outOfReach,
-  withNothing,
-  type Routes,
-} from './support/in-language';
-
-const UNPAID = 'GET /api/billing/unpaid';
-const INVOICE = 'POST /api/billing/unpaid/invoice';
-const REMIND = 'POST /api/billing/unpaid/remind';
-
-const instalment = (installmentId: string, studentName: string, rest: object = {}) => ({
-  installmentId,
-  studentId: installmentId,
-  studentName,
-  studentLeft: false,
-  className: 'CE1 A',
-  schoolYear: '2026-2027',
-  feeName: 'Scolarité',
-  label: 'Novembre',
-  dueDate: '2026-11-05T00:00:00.000Z',
-  amount: 80,
-  installmentAmount: 80,
-  overdue: true,
-  invoiceId: null,
-  ...rest,
-});
-
-const LINA = instalment('u1', 'Lina Ben Ali');
-const ADAM = instalment('u2', 'Adam Trabelsi', { amount: 30, invoiceId: 'invoice-2' });
-
-const IN_ARABIC = {
-  className: 'القسم الأول',
-  feeName: 'الدراسة',
-  label: 'القسط الثاني',
-};
-const ARABIC_ROUTES: Routes = {
-  [UNPAID]: () =>
-    json(200, [
-      instalment('u1', 'لينا', IN_ARABIC),
-      instalment('u2', 'آدم', { ...IN_ARABIC, amount: 30, studentLeft: true }),
-    ]),
-};
-
-const open = (routes: Routes = {}) =>
-  openFor({ language: 'fr', user: DIRECTION }, <ManageUnpaidScreen />, {
-    [UNPAID]: () => json(200, [LINA, ADAM]),
-    ...routes,
-  });
-
-const openInArabic = (routes: Routes = {}, user = DIRECTION) =>
-  openFor({ language: 'ar', user }, <ManageUnpaidScreen />, { ...ARABIC_ROUTES, ...routes });
-
-/** A route that keeps what it is sent. */
-function listening(answer: () => Response) {
-  const sent: unknown[] = [];
-  const route = ({ body }: { body: unknown }) => {
-    sent.push(body);
-    return answer();
-  };
-  return { sent, route };
-}
-
-const reminders = (sent: number, withoutPhone = 0, skipped: object = {}, outOfReach = 0) =>
-  json(200, {
-    sent,
-    withoutPhone,
-    outOfReach,
-    skipped: { notDue: 0, recentlyReminded: 0, withoutParent: 0, left: 0, ...skipped },
-  });
-
-const REFUSED = () => json(409, { code: 'ANY', message: 'La raison du refus.' });
-
-/** The space before the currency does not break: any space will do here. */
-const plain = (text: string) => text.replace(/\s/g, ' ');
-
-/** The boxes to tick, the one for all of them first. */
-const boxes = (screen: Screen) =>
-  screen.allByRole('checkbox').map(({ props }) => ({
-    name: props.accessibilityLabel as string,
-    isTicked: (props.accessibilityState as { checked: boolean }).checked,
-  }));
-const ticked = (screen: Screen) => boxes(screen).map(({ isTicked }) => isTicked);
-const tick = (screen: Screen, name: string) =>
-  screen.press(boxes(screen).find((box) => box.name.startsWith(name))!.name, 'checkbox');
-const buttons = (screen: Screen) =>
-  screen.allByRole('button').map(({ props }) => props.accessibilityLabel as string | undefined);
+  ADAM,
+  ARABIC_ROUTES,
+  INVOICE,
+  LINA,
+  REFUSED,
+  REMIND,
+  UNPAID,
+  boxes,
+  buttons,
+  expectArabic,
+  instalment,
+  listening,
+  open,
+  openInArabic,
+  plain,
+  reminders,
+  tick,
+  ticked,
+} from './support/unpaid-page';
 
 beforeEach(() => visit('/manage/unpaid'));
 afterEach(backToFrench);
@@ -169,99 +97,6 @@ describe('what families owe and is late', () => {
     await tick(screen, 'Tout sélectionner');
     expect(ticked(screen)).toEqual([false, false, false]);
     expect(buttons(screen)).not.toContain('Relancer les parents');
-  });
-});
-
-describe('reminding the parents', () => {
-  it('asks first, then says to how many families it is writing', async () => {
-    const { sent, route } = listening(() => reminders(2));
-    const screen = await open({ [REMIND]: route });
-
-    await tick(screen, 'Tout sélectionner');
-    await screen.press('Relancer les parents');
-    expect(screen.shows('Relancer les parents de 2 enfants ?')).toBe(true);
-    expect(screen.shows('Chaque parent reçoit un seul message par enfant')).toBe(true);
-    expect(sent).toEqual([]);
-
-    await screen.pressInDialog('Relancer');
-    expect(sent).toEqual([{ installmentIds: ['u1', 'u2'] }]);
-    expect(screen.byRole('alert')).toBeTruthy();
-    expect(screen.shows("Rappels en cours d'envoi aux parents de 2 enfants.")).toBe(true);
-    expect(ticked(screen)).toEqual([false, false, false]);
-  });
-
-  it('leaves on an invoice what it speaks of, ready to be paid', async () => {
-    let invoiceId: string | null = null;
-    const screen = await open({
-      [UNPAID]: () => json(200, [{ ...LINA, invoiceId }]),
-      [REMIND]: () => {
-        invoiceId = 'invoice-1';
-        return reminders(1);
-      },
-    });
-
-    await tick(screen, 'Lina');
-    await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer');
-    await tick(screen, 'Lina');
-
-    expect(buttons(screen)).not.toContain('Facturer');
-    expect(buttons(screen)).toContain('Encaisser un paiement');
-    expect(screen.shows("Rappel en cours d'envoi")).toBe(false);
-  });
-
-  it('counts a child once, however many instalments are late', async () => {
-    const again = instalment('u4', 'Lina Ben Ali', { studentId: 'u1', label: 'Octobre' });
-    const screen = await open({ [UNPAID]: () => json(200, [LINA, again]) });
-
-    await tick(screen, 'Tout sélectionner');
-    await screen.press('Relancer les parents');
-
-    expect(screen.shows('Relancer les parents de 1 enfant ?')).toBe(true);
-  });
-
-  it('says who gets no SMS, whom nothing reaches, who was left out, and why', async () => {
-    const screen = await open({
-      [REMIND]: () => reminders(5, 2, { recentlyReminded: 3, withoutParent: 1, left: 1 }, 2),
-    });
-
-    await tick(screen, 'Tout sélectionner');
-    await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer');
-
-    const news = [
-      "Rappels en cours d'envoi aux parents de 5 enfants.",
-      "Pas de SMS pour 2 d'entre eux : aucun numéro de téléphone n'est connu.",
-      "Rien n'arrive aux parents de 2 d'entre eux, ni SMS, ni e-mail, ni notification : ils ne verront ce rappel qu'en ouvrant Klasso. Prévenez-les vous-même.",
-      '3 enfants : un rappel est déjà parti il y a moins de 24 heures.',
-      "1 enfant : aucun parent n'a de compte. Rattachez-en un depuis sa fiche.",
-      '1 enfant parti : ses parents ne reçoivent plus de messages.',
-    ];
-    expect(screen.texts()).toContain(news.join('\n'));
-  });
-
-  it('never says that a reminder has gone when none has', async () => {
-    const screen = await open({ [REMIND]: () => reminders(0, 0, { recentlyReminded: 1 }) });
-
-    await tick(screen, 'Lina');
-    await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer');
-
-    expect(screen.texts()).toContain(
-      "Aucun rappel n'est parti.\n1 enfant : un rappel est déjà parti il y a moins de 24 heures.",
-    );
-  });
-
-  it('says why it was refused, and keeps what was ticked', async () => {
-    const screen = await open({ [REMIND]: REFUSED });
-
-    await tick(screen, 'Lina');
-    await screen.press('Relancer les parents');
-    await screen.pressInDialog('Relancer');
-    expect(screen.shows("Aucun rappel n'est parti. La raison du refus.")).toBe(true);
-
-    await screen.press('Annuler');
-    expect(ticked(screen)).toEqual([false, true, false]);
   });
 });
 
@@ -359,11 +194,6 @@ describe('invoicing what is late', () => {
 });
 
 describe('the page of what is late, in Arabic', () => {
-  function expectArabic(screen: Screen, ...texts: string[]) {
-    for (const text of texts) expect(screen.texts().join('\n')).toContain(text);
-    expect(latinWordsOn(screen)).toEqual([]);
-  }
-
   it('is written in Arabic', async () => {
     expectArabic(await openInArabic(), 'لينا', 'غادر المؤسسة');
   });
@@ -382,7 +212,12 @@ describe('the page of what is late, in Arabic', () => {
   it('asks and answers in Arabic', async () => {
     const screen = await openInArabic({
       [REMIND]: () =>
-        reminders(2, 1, { notDue: 1, recentlyReminded: 2, withoutParent: 3, left: 11 }, 1),
+        reminders({
+          sent: 2,
+          withoutPhone: 1,
+          outOfReach: [{ id: 'u3', name: 'سلمى' }],
+          skipped: { notDue: 1, recentlyReminded: 2, withoutParent: 3, left: 11 },
+        }),
       [INVOICE]: () => json(200, { invoices: 2, installments: 2, amount: 110, skipped: 1 }),
     });
 
@@ -399,7 +234,10 @@ describe('the page of what is late, in Arabic', () => {
       screen,
       'يُرسَل التذكير الآن إلى أولياء طفلين.',
       'طفل واحد: لم يعد هناك أي متأخر.',
+      'طفل واحد: لا يصل شيء إلى أوليائه، لا رسالة نصية ولا بريد إلكتروني ولا إشعار.',
+      'صحّح عنوان بريدهم الإلكتروني على الموقع، في صفحة «الأولياء»، ثم ذكّرهم من جديد',
     );
+    expect(screen.allByRole('link', 'سلمى')).toHaveLength(1);
   });
 
   it('is for the direction only', async () => {

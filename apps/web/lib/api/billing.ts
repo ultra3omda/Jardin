@@ -61,6 +61,7 @@ export interface Invoice {
   dueDate: string;
   notes: string | null;
   createdAt: string;
+  /** One at least: the title of an old invoice stands for the lines it was kept without. */
   items: InvoiceLine[];
   /** The first received first. */
   payments: InvoicePayment[];

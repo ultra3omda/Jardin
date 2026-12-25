@@ -3,6 +3,12 @@
   "notLoaded": "The unpaid instalments could not be loaded.",
   "none": "No overdue instalment",
   "noneText": "Every fee instalment due so far is paid. The other invoices are in “Finance”.",
+  "onePupil": {
+    "owes": "What is left to pay for {{name}}, overdue or to come.",
+    "none": "No instalment to pay",
+    "noneText": "This child's fees are paid. The other invoices are in “Finance”.",
+    "showAll": "Show everything"
+  },
   "summary": "{{count}} instalment, {{amount}} to collect",
   "summary_plural": "{{count}} instalments, {{amount}} to collect",
   "invoice": "Invoice",
@@ -39,6 +45,6 @@
   "leftOf": "{{left}} left to pay out of {{amount}}",
   "gone": "Has left the school",
   "selectAll": "Select all",
-  "outOfReach": "Nothing gets to the parents of one of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself.",
-  "outOfReach_plural": "Nothing gets to the parents of {{count}} of them, no SMS, email or notification: they will only see this reminder if they open Klasso. Tell them yourself."
+  "outOfReach": "{{count}} child: nothing gets to the parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself.",
+  "outOfReach_plural": "{{count}} children: nothing gets to their parents, no SMS, email or notification. They will only see this reminder if they open Klasso. Correct their email address on the website, in “Parents”, then remind them again, or tell them yourself."
 }
